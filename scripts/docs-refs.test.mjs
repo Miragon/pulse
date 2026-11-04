@@ -817,7 +817,9 @@ const DOCS_BUDGETS = {
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
-  "cli/installation.md": 760,
+  // (raised for its shell completion section: the scripts of four shells, where they go and what
+  // they leave out)
+  "cli/installation.md": 850,
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
   // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
   // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841).

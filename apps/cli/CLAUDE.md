@@ -24,14 +24,16 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
   `pulse plan-migration` writes), the Camunda 8 family's core, `@miragon/pulse-c8-core`
   (`packages/connectors/c8/c8-core`), and the engine family's core, `@miragon/pulse-engine-core`
   (the contract c8-core answers in and c7-core's one dependency), are devDependencies that tsdown
-  bundles; everything else that ships is the code in `apps/cli/src/`. The built bundle imports only
-  commander and Node built-ins (`scripts/published-imports.test.mjs` reads `apps/cli/dist`), and
-  stays within its shrink-only ceiling (`apps/cli/test/__golden__/bundle-budget.json`, the root's
-  Contracts). The npm bundle leaves out every
-  comment of the sources but legal ones and is not minified (owner decision 2026-11-12), so a
-  comment that is not a legal one costs the budget nothing; the line rolldown writes where each
-  module starts (`// src/errors.ts`) stays, so a new source file costs one. The standalone
-  bundle keeps the same comments (`apps/cli/scripts/bundles.test.ts` holds both).
+  bundles; everything else that ships is the code in `apps/cli/src/`. `@bomb.sh/tab`, which reads
+  the commander program for shell completion (`pulse completion <shell>`, the hidden
+  `pulse complete -- <words>`), is a devDependency that tsdown bundles too. The built bundle
+  imports only commander and Node built-ins (`scripts/published-imports.test.mjs` reads
+  `apps/cli/dist`), and stays within its shrink-only ceiling
+  (`apps/cli/test/__golden__/bundle-budget.json`, the root's Contracts). The npm bundle leaves
+  out every comment of the sources but legal ones and is not minified (owner decision
+  2026-11-12), so a comment that is not a legal one costs the budget nothing; the line rolldown
+  writes where each module starts (`// src/errors.ts`) stays, so a new source file costs one. The
+  standalone bundle keeps the same comments (`apps/cli/scripts/bundles.test.ts` holds both).
 
 ## Layers
 

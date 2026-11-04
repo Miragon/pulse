@@ -82,6 +82,14 @@ describe("addressedCommand", () => {
     expect(addressedCommand(["help"])).toBeUndefined()
     expect(addressedCommand([])).toBeUndefined()
   })
+
+  it("names the group of a completion request after the global options before it", () => {
+    expect(addressedCommand(["complete", "--", "task", "cl"])).toBe("task")
+    expect(addressedCommand(["complete", "--", "--profile", "dev", "-ojson", "task", ""])).toBe(
+      "task",
+    )
+    expect(addressedCommand(["complete", "--", "--profile", ""])).toBeUndefined()
+  })
 })
 
 describe("outputFromArgv", () => {

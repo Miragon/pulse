@@ -26,7 +26,8 @@ pulse --version
 ```
 
 The formula installs the [standalone executable](#standalone-executable) (no Node.js needed) as
-`pulse-cli` and links `pulse` to it. `brew upgrade pulse-cli` updates it.
+`pulse-cli` and links `pulse` to it. `brew upgrade pulse-cli` updates it. It also installs the
+[shell completion](#shell-completion).
 
 ## Standalone executable
 
@@ -118,3 +119,20 @@ docker run --rm -it --user "$(id -u):$(id -g)" -v "$HOME/.config/pulse-cli:/conf
 
 The CLI works with Operaton, CIB seven and Camunda 7. The tested versions and how to choose the
 engine: [Engines](engines.md).
+
+## Shell completion
+
+`pulse completion <bash|zsh|fish|powershell>` prints a completion script for commands, options
+and fixed values. It never contacts the engine, so ids, profile names and file names are not
+completed: after `deploy`, `--config` or `@`, type the path. The second name `pulse-cli` gets no
+completion.
+
+```sh
+mkdir -p ~/.zfunc && pulse completion zsh > ~/.zfunc/_pulse
+pulse completion bash > ~/.local/share/bash-completion/completions/pulse
+pulse completion fish > ~/.config/fish/completions/pulse.fish
+pulse completion powershell >> $PROFILE
+```
+
+For zsh add `fpath=(~/.zfunc $fpath)` to `~/.zshrc` before `compinit`. The bash script needs bash
+4 or later and the bash-completion package.
