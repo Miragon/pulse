@@ -128,6 +128,8 @@ describe("registration of every catalog operation", () => {
       "status",
       "plan-migration",
       ...catalog.groups.map((group) => group.name).toSorted(),
+      "completion",
+      "complete",
     ])
   })
 })

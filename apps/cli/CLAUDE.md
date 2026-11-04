@@ -23,7 +23,9 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
   `pulse plan-migration` writes), are devDependencies that tsdown
   bundles, with the root-cause rule c7-core takes from the engine family's core
   (`@miragon/pulse-engine-core`, c7-core's one dependency); everything else that ships is the code
-  in `apps/cli/src/`. The built bundle imports only
+  in `apps/cli/src/`. `@bomb.sh/tab`, which reads the commander program for shell completion
+  (`pulse completion <shell>`, the hidden `pulse complete -- <words>`), is a devDependency that
+  tsdown bundles too. The built bundle imports only
   commander and Node built-ins (`scripts/published-imports.test.mjs` reads `apps/cli/dist`), and
   stays within its shrink-only ceiling (`apps/cli/test/__golden__/bundle-budget.json`, the root's
   Contracts). The npm bundle leaves out every

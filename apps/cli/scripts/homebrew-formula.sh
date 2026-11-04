@@ -69,6 +69,7 @@ class PulseCli < Formula
     bin.install "pulse-cli"
     bin.install_symlink bin/"pulse-cli" => "pulse"
     prefix.install "NODE_LICENSE", "THIRD_PARTY_LICENSES.txt"
+    generate_completions_from_executable(bin/"pulse", "completion")
   end
 
   test do

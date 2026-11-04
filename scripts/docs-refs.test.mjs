@@ -729,7 +729,9 @@ const DOCS_BUDGETS = {
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
-  "cli/installation.md": 760,
+  // (raised for its shell completion section: the scripts of four shells, where they go and what
+  // they leave out)
+  "cli/installation.md": 850,
   "cli/workflow-commands.md": 520,
   "cli/commands.md": 700,
   "cli/recipes.md": 410,

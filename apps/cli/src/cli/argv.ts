@@ -50,6 +50,16 @@ export function globalOptionLength(argv: readonly string[], index: number): numb
   return /^-[A-Za-z]/.test(token) ? shortOptionLength(token, hasNext) : 0
 }
 
+/** Index of the first token at or after `start` that is not a global option or its value. */
+function afterGlobalOptions(argv: readonly string[], start: number): number {
+  let index = start
+  for (let length = globalOptionLength(argv, index); length > 0;) {
+    index += length
+    length = globalOptionLength(argv, index)
+  }
+  return index
+}
+
 /** End index of the command path starting at `start`: a command and, for groups, a subcommand. */
 function commandPathEnd(
   argv: readonly string[],
@@ -71,18 +81,18 @@ export function normalizeArgv(
   argv: readonly string[],
   hasSubcommands: (name: string) => boolean,
 ): string[] {
-  let index = 0
-  for (let length = globalOptionLength(argv, 0); length > 0;) {
-    index += length
-    length = globalOptionLength(argv, index)
-  }
+  const index = afterGlobalOptions(argv, 0)
   const pathEnd = commandPathEnd(argv, index, hasSubcommands)
   // without leading globals or without a command path this is the list unchanged
   return [...argv.slice(index, pathEnd), ...argv.slice(0, index), ...argv.slice(pathEnd)]
 }
 
-/** The group named by a normalized argument list (`task list`, `help task`), if any. */
+/**
+ * The group named by a normalized argument list (`task list`, `help task`), if any. A completion
+ * request (`complete -- --profile dev task cl`) names it after the global options typed before it.
+ */
 export function addressedCommand(args: readonly string[]): string | undefined {
+  if (args[0] === "complete" && args[1] === "--") return args[afterGlobalOptions(args, 2)]
   return args[0] === "help" ? args[1] : args[0]
 }
 
