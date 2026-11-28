@@ -34,7 +34,13 @@ function incident(id: string): Incident {
   }
 }
 
-function cutView(incidents: readonly Incident[], state: "running" | "suspended" = "running") {
+const EVERY_LIST = { path: true, incidents: true, waitStates: true, variables: true }
+
+function cutView(
+  incidents: readonly Incident[],
+  state: "running" | "suspended" = "running",
+  truncated: InstanceDetail["truncated"] = EVERY_LIST,
+) {
   const detail: InstanceDetail = {
     instance: { id: ROOT, definition: ORDER, state, hasIncident: true },
     path: [],
@@ -42,7 +48,7 @@ function cutView(incidents: readonly Incident[], state: "running" | "suspended" 
     incidents,
     calledInstances: [],
     variables: [],
-    truncated: true,
+    truncated,
   }
   return new InstanceViewBuilder({
     writable: false,
@@ -73,6 +79,17 @@ describe("the head of an instance whose lists the engine cut", () => {
 
     expect(view.head).toEqual({ code: "incidentsAtLeast", count: 2, suspended: true })
     expect(view.headline?.title).toBe("≥ 2 incidents · suspended")
+  })
+
+  test("names each list it cut for its tab, and leaves the head of whole incidents without a bound", () => {
+    const view = cutView([incident("i-1"), incident("i-2")], "running", {
+      ...EVERY_LIST,
+      incidents: false,
+    })
+
+    expect(view.cut).toEqual(["path", "waits", "variables"])
+    expect(view.truncated).toBe(true)
+    expect(view.head).toEqual({ code: "incidents", count: 2, suspended: false })
   })
 
   test("keeps an exact count without the bound", () => {

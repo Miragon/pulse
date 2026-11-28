@@ -49,7 +49,12 @@ describe("the called tree of an instance", () => {
     const detail = await reader.read(InstanceId("1"))
 
     expect(detail?.calledInstances).toHaveLength(50)
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(limitsOf(camunda)).toEqual([51, 1])
   })
 
@@ -62,7 +67,12 @@ describe("the called tree of an instance", () => {
     const detail = await reader.read(InstanceId("1"))
 
     expect(detail?.calledInstances).toHaveLength(50)
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(limitsOf(camunda)).toEqual([51, 21, 1])
   })
 
@@ -72,7 +82,12 @@ describe("the called tree of an instance", () => {
     const detail = await reader.read(InstanceId("1"))
 
     expect(detail?.calledInstances).toHaveLength(50)
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: true,
+      waitStates: true,
+      variables: false,
+    })
     expect(limitsOf(camunda)).toEqual([51])
   })
 
@@ -86,7 +101,12 @@ describe("the called tree of an instance", () => {
 
     expect(detail?.calledInstances).toHaveLength(50)
     expect(detail?.calledInstances.at(-1)).toMatchObject({ id: "219", parentInstanceId: "105" })
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: true,
+      waitStates: true,
+      variables: false,
+    })
     expect(limitsOf(camunda)).toEqual([51, 21])
   })
 

@@ -15,7 +15,7 @@ import {
   TabsTrigger,
   type Count,
 } from "@miragon/pulse-ui"
-import type { InstanceScreenData } from "@miragon/pulse-screens"
+import type { InstanceListCode, InstanceScreenData } from "@miragon/pulse-screens"
 import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { INSTANCE_TABS, type InstanceTab } from "../../router/routes.js"
@@ -52,14 +52,22 @@ function rowsOf(screen: InstanceScreenFeed, tab: InstanceTab): number {
   }
 }
 
+/** The list of the screen's JSON form each tab shows, by the name its `cut` gives it. */
+const LIST_OF: Readonly<Record<InstanceTab, InstanceListCode>> = {
+  history: "path",
+  incidents: "incidents",
+  waiting: "waits",
+  variables: "variables",
+}
+
 /**
- * How many rows each tab holds, which its count says: a lower bound (`≥ n`) on every tab where the
- * engine cut some of the instance's lists (`truncated`, the strip's "Some lists are cut off"), since
- * its read names none of them, never the length of a cut list as its total.
+ * How many rows each tab holds, which its count says: a lower bound (`≥ n`) on the tab whose list
+ * the engine cut (`cut`, the strip's "Some lists are cut off"), never the length of a cut list as
+ * its total, and the length of every list the engine holds whole.
  */
 function countOf(screen: InstanceScreenFeed, tab: InstanceTab): Count {
   const rows = rowsOf(screen, tab)
-  return screen.truncated ? { atLeast: rows } : rows
+  return screen.cut?.includes(LIST_OF[tab]) === true ? { atLeast: rows } : rows
 }
 
 export interface InstanceDetailsProps {

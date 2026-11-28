@@ -64,6 +64,8 @@ export const CASE = {
     "detail: the path lists the elements an instance went through in start order, open ones without an end",
   detailVariableKinds: "detail: every variable of a running instance names its kind",
   detailElementScope: "detail: a variable local to an element names that element as its scope",
+  detailListsWhole:
+    "detail: each list says on its own whether the engine cut it, never one it holds whole",
   incidentsRootOnly: "incidents: only root incidents are listed",
   incidentsFiltered: "incidents: filter by process and by instance",
   incidentsNameTheirVersion: "incidents: each incident names the version it was raised in",

@@ -100,7 +100,12 @@ describe("the long history of an instance", TEN_THOUSAND_RUNS_LIMIT, () => {
       ["Review", "userTask"],
       ["Tick", "timer"],
     ])
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: true,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(detail?.path).toHaveLength(10_000)
     expect(detail?.path.at(0)).toMatchObject({ elementId: "Poll", startedAt: startOf(500) })
     expect(detail?.path.at(-1)).toMatchObject({ elementId: "Tick", startedAt: startOf(10_499) })
@@ -117,7 +122,12 @@ describe("the long history of an instance", TEN_THOUSAND_RUNS_LIMIT, () => {
 
     const detail = await reader.read(InstanceId("1"))
 
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(detail?.path).toHaveLength(10_000)
     expect(detail?.path.at(0)).toMatchObject({ elementId: "Review", startedAt: startOf(0) })
     expect(historyLimitsOf(camunda)).toEqual(TWENTY_PAGES)
@@ -154,7 +164,12 @@ describe("the long history of an instance", TEN_THOUSAND_RUNS_LIMIT, () => {
     ])
     expect(lookedUp(camunda).toSorted()).toEqual([pollKey(0), pollKey(1), pollKey(498)])
     expect(detail?.path).toHaveLength(10_000)
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: true,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
   })
 
   test("looks the element of a past run up once, not again on the next read", async () => {
@@ -202,6 +217,11 @@ describe("the long history of an instance", TEN_THOUSAND_RUNS_LIMIT, () => {
     )
     expect(lookedUp(camunda)).toHaveLength(499)
     expect(reading.most).toBe(8)
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: true,
+      incidents: false,
+      waitStates: false,
+      variables: true,
+    })
   })
 })

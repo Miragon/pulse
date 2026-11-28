@@ -83,6 +83,7 @@ export type {
   IncidentRow,
   InstanceHead,
   InstanceHeader,
+  InstanceList,
   InstanceListFilter,
   InstanceScope,
   InstanceRow,

@@ -162,5 +162,6 @@ export const C8_INSTANCE_VIEW: InstanceView = {
     { name: "express", valueJson: "true", truncated: false },
   ],
   truncated: true,
+  cut: ["path"],
   webUi: { label: "Open in Operate", title: "Open …13690412 in Operate on shop-c8" },
 }

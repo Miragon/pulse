@@ -46,6 +46,7 @@ function viewWith(overrides: Partial<InstanceView>): InstanceView {
     path: [],
     variables: [],
     truncated: false,
+    cut: [],
     ...overrides,
   }
 }

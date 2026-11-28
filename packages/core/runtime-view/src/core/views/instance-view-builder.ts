@@ -54,6 +54,7 @@ export class InstanceViewBuilder {
       path: PathRows.of(this.screen.path),
       variables: new VariableRows(detail, this.snapshot.writable).rows(),
       truncated: this.screen.truncated,
+      cut: this.screen.cut ?? [],
       ...(waits.moves.length === 0 ? {} : { moves: waits.moves }),
       ...(head === undefined ? {} : { head }),
       ...(headline === undefined ? {} : { headline }),

@@ -103,7 +103,12 @@ describe("the wait states of an instance at a job", () => {
 
     expect(detail?.waitStates).toHaveLength(1001)
     expect(detail?.waitStates.every((wait) => wait.kind === "workerTask")).toBe(true)
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(
       searchesOf(camunda, "POST /jobs/search")
         .map(

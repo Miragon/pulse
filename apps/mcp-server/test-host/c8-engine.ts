@@ -27,7 +27,13 @@ import {
   ZEEBE_ORDER,
 } from "./c8-world.js"
 
-export { COUNTED_ENDED, FAILED_ORDER_KEY, INCIDENT_KEY, LONG_ORDER_KEY } from "./c8-world.js"
+export {
+  COUNTED_ENDED,
+  FAILED_ORDER_KEY,
+  INCIDENT_KEY,
+  LONG_ORDER_KEY,
+  QUIET_ORDER_KEY,
+} from "./c8-world.js"
 
 /**
  * The Camunda 8 cluster of the host simulation's Camunda 8 composition (global-setup.ts and

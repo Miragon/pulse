@@ -241,7 +241,12 @@ describe("instanceDetailOf: what it holds", () => {
       },
     ])
     expect(detail.variables.map((variable) => variable.name)).toStrictEqual(["amount"])
-    expect(detail.truncated).toBe(false)
+    expect(detail.truncated).toStrictEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
   })
 
   it("takes the retries of a wait the incident blocks", () => {
@@ -255,13 +260,22 @@ describe("instanceDetailOf: what it holds", () => {
     expect(detail.incidents[0]?.retriesLeft).toBe(0)
   })
 
-  it("is cut when the inspection was, or when it read as many typed variables as it asks for", () => {
+  it("cuts its waits and incidents where the inspection cut the tree, never its path or variables", () => {
+    expect(detailOf({ truncated: true }).truncated).toStrictEqual({
+      path: false,
+      incidents: true,
+      waitStates: true,
+      variables: false,
+    })
+  })
+
+  it("cuts its variables alone where it read as many typed variables as it asks for", () => {
     const rows = (count: number) =>
       Array.from({ length: count }, (_, index) => ({ name: `v${String(index)}`, valueJson: "1" }))
+    const variablesAlone = { path: false, incidents: false, waitStates: false, variables: true }
 
-    expect(detailOf({ truncated: true }).truncated).toBe(true)
-    expect(detailOf({}, rows(500)).truncated).toBe(true)
-    expect(detailOf({}, rows(499)).truncated).toBe(false)
-    expect(detailOf({ state: "SUSPENDED" }, rows(500)).truncated).toBe(true)
+    expect(detailOf({}, rows(500)).truncated).toStrictEqual(variablesAlone)
+    expect(detailOf({}, rows(499)).truncated.variables).toBe(false)
+    expect(detailOf({ state: "SUSPENDED" }, rows(500)).truncated).toStrictEqual(variablesAlone)
   })
 })

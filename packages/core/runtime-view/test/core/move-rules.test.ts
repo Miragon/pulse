@@ -119,6 +119,8 @@ interface Token {
   readonly incident?: boolean
 }
 
+const WHOLE = { path: false, incidents: false, waitStates: false, variables: false }
+
 function kindOf(kind: TokenKind = "userTask") {
   return kind === "other" ? { kind, description: "waits for something else" } : { kind }
 }
@@ -135,7 +137,11 @@ function waitOf(token: Token): WaitState {
 
 function detailOf(
   tokens: readonly Token[],
-  options: { runs?: readonly string[]; state?: InstanceState; truncated?: boolean } = {},
+  options: {
+    runs?: readonly string[]
+    state?: InstanceState
+    truncated?: InstanceDetail["truncated"]
+  } = {},
 ): InstanceDetail {
   return {
     instance: {
@@ -158,7 +164,7 @@ function detailOf(
     incidents: [],
     calledInstances: [],
     variables: [],
-    truncated: options.truncated ?? false,
+    truncated: options.truncated ?? WHOLE,
   }
 }
 
@@ -461,8 +467,11 @@ describe("the tokens that can be moved", () => {
     expect(moves.map((move) => move.fromElementId)).toEqual(["Review"])
   })
 
-  test("refuse every token of a truncated instance", () => {
-    const { rows } = movesOf(detailOf([{ at: "Review" }], { truncated: true }))
+  test.each([
+    ["its path", { ...WHOLE, path: true }],
+    ["its wait states", { ...WHOLE, waitStates: true }],
+  ])("refuse every token of an instance whose engine cut %s", (_list, truncated) => {
+    const { rows } = movesOf(detailOf([{ at: "Review" }], { truncated }))
     expect(rows[0]).toEqual({
       elementId: "Review",
       kindLabel: "User task",

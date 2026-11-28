@@ -77,7 +77,7 @@ const BEHIND_A_GATEWAY: InstanceDetail = {
   incidents: [],
   calledInstances: [],
   variables: [],
-  truncated: false,
+  truncated: { path: false, incidents: false, waitStates: false, variables: false },
 }
 
 function connectionTo(target: EngineTarget): Connection {

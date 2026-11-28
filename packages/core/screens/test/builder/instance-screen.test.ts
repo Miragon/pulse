@@ -183,10 +183,10 @@ describe("the instance screen's reads", () => {
 })
 
 describe("an instance screen built from what a surface read", () => {
-  test("holds the instance as the engine gives it, its variables and whether the engine cut it", () => {
+  test("holds the instance as the engine gives it, its variables and which list the engine cut", () => {
     const detail = Instances.detail({
       instance: Instances.summary({ businessKey: "ORD-1", startedAt: Instances.SINCE }),
-      truncated: true,
+      truncated: Instances.cut("variables"),
     })
 
     const model = InstanceScreen.of(Instances.facts(detail))
@@ -195,7 +195,7 @@ describe("an instance screen built from what a surface read", () => {
       engine: "prod-a",
       asOf: Instances.AS_OF,
       instance: detail.instance,
-      truncated: true,
+      cut: ["variables"],
       unread: [],
     })
     expect(model.caller).toBeUndefined()

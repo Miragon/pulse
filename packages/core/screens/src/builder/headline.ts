@@ -8,12 +8,12 @@ export class Headline {
     instance: InstanceSummary,
     cards: readonly IncidentCardModel[],
     tree: InstanceTree,
-    listsCut: boolean,
+    incidentsCut: boolean,
   ): HeadlineData | undefined {
     const suspended = instance.state === "suspended"
     const [first, second] = cards
-    if (second !== undefined || (listsCut && first !== undefined)) {
-      return Headline.counted(cards.length, listsCut, suspended)
+    if (second !== undefined || (incidentsCut && first !== undefined)) {
+      return Headline.counted(cards.length, incidentsCut, suspended)
     }
     if (instance.state === "completed" || instance.state === "terminated") {
       return { code: "ended", state: instance.state }
@@ -24,8 +24,8 @@ export class Headline {
     return suspended ? { code: "suspended" } : undefined
   }
 
-  private static counted(count: number, listsCut: boolean, suspended: boolean): HeadlineData {
-    return { code: listsCut ? "incidentsAtLeast" : "incidents", count, suspended }
+  private static counted(count: number, incidentsCut: boolean, suspended: boolean): HeadlineData {
+    return { code: incidentsCut ? "incidentsAtLeast" : "incidents", count, suspended }
   }
 
   private static single(

@@ -1,7 +1,10 @@
 /**
  * The detail of an inspected instance as the engine contract's `InstanceDetail`: its summary, the
  * path the history recorded, where it and its called instances wait, the root incidents of its
- * tree, the instances it called and its variables, cut when the inspection or the variables were.
+ * tree, the instances it called and its variables, each list saying whether it was cut: the wait
+ * states and the incidents where the inspection cut the tree of called instances (at depth 10 or
+ * 100 instances), whose instances beyond the cut hold waits and incidents too, the variables where
+ * it read as many typed variables as it asks for; the path, which the inspection reads whole, never.
  * Pure.
  */
 
@@ -127,6 +130,11 @@ export function instanceDetailOf(
     ),
     calledInstances: view.children.map((child) => calledInstanceOf(child, view.timeline)),
     variables: variablesOf(instance.state, view.variables, typed),
-    truncated: view.truncated === true || (typed?.length ?? 0) >= VARIABLE_PAGE_SIZE,
+    truncated: {
+      path: false,
+      incidents: view.truncated === true,
+      waitStates: view.truncated === true,
+      variables: (typed?.length ?? 0) >= VARIABLE_PAGE_SIZE,
+    },
   }
 }

@@ -250,9 +250,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   endpoint's refusal as a refused login, as Camunda 7's (the kit reads the contract's
   `[unauthorized]`). A Camunda 8 engine's screen says under its bar, in one line a laptop's width
   holds, that its incidents and jobs show at their instances and how to get there, since the page
-  offers it no incidents and jobs. An instance whose engine cut some of its lists (its
-  `truncated`, the strip "Some lists are cut off") counts every tab as a lower bound (`≥ n`), since
-  the read names no list it cut, as Pulse for VS Code's tabs do.
+  offers it no incidents and jobs. An instance whose engine cut one of its lists (its
+  `cut`, the strip "Some lists are cut off") counts that list's tab alone as a lower bound (`≥ n`),
+  every other tab exact, as Pulse for VS Code's tabs do (`test/instance-tabs.test.tsx`).
   `src/screens/engine/engine-route.tsx` decides on the frame's one read of the engine list: the
   screen for an engine of a dialect that has it on the web (Camunda 7's and Camunda 8's), else the
   cockpit's view the page starts there, which shows a refused profile its one state, as before the

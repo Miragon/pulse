@@ -41,7 +41,7 @@ function detailWith(changes: Partial<InstanceDetail>): InstanceDetail {
     incidents: [],
     calledInstances: [],
     variables: [],
-    truncated: false,
+    truncated: { path: false, incidents: false, waitStates: false, variables: false },
     ...changes,
   }
 }

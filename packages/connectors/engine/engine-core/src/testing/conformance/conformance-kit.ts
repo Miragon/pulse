@@ -7,6 +7,7 @@ import { CALL_LAWS } from "./laws/call-laws.js"
 import { COMMAND_LAWS } from "./laws/command-laws.js"
 import { DEFINITION_LAWS } from "./laws/definition-laws.js"
 import { DETAIL_LAWS } from "./laws/detail-laws.js"
+import { DETAIL_LIST_LAWS } from "./laws/detail-list-laws.js"
 import { ENGINE_LAWS } from "./laws/engine-laws.js"
 import { INCIDENT_LAWS } from "./laws/incident-laws.js"
 import { INSTANCE_LAWS } from "./laws/instance-laws.js"
@@ -35,6 +36,7 @@ export class ConformanceKit {
       ...INSTANCE_LAWS,
       ...VARIABLE_LAWS,
       ...DETAIL_LAWS,
+      ...DETAIL_LIST_LAWS,
       ...INCIDENT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,

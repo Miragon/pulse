@@ -28,7 +28,12 @@
             "state": "running"
           },
           "path": [],
-          "truncated": false,
+          "truncated": {
+            "incidents": false,
+            "path": false,
+            "variables": false,
+            "waitStates": false
+          },
           "variables": [
             {
               "kind": "integer",

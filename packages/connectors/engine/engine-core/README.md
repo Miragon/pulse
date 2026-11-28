@@ -61,7 +61,7 @@ declares `writeVisibility`, one whose bulk work runs in the background `asyncWor
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
 into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 100 saboteurs, each the fake with one flaw, fail
+count every process. The kit proves itself: 104 saboteurs, each the fake with one flaw, fail
 exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -93,7 +93,7 @@ exactly their laws (the package's `test/`).
   the order of the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf`
   among the tenants a key's versions name, `versionsOf` with its versions over `listVersions` and
   `listDefinitions`, given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 56 read laws, 15 command laws and
+- **`./testing`:** the conformance kit (`ConformanceKit` with 57 read laws, 15 command laws and
   3 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
   fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
@@ -157,6 +157,20 @@ never with a flag that can disagree with what the engine does:
   `checkMigration?` plans no migration, and a surface offers none; an engine with one of them
   only fails the plan laws. An engine that migrates (`ProcessCommands.migrateInstances`) plans
   too: the migration command laws take their plan from `proposeMigration` and fail without it.
+- **An instance's lists each say whether they were cut.** `InstanceDetail.truncated` holds a flag
+  per list (`path`, `incidents`, `waitStates`, `variables`), set where the engine stopped reading
+  that list: Camunda 7 cuts the tree of called instances at depth 10 or 100 instances (its wait
+  states and incidents then, which span the tree) and its typed variables at 500, its path never;
+  Camunda 8 cuts the path at 10,000 runs, the incidents at 200, the called instances at 50 (the
+  wait states and incidents then) and the variables at 1,000. A surface counts a cut list as a
+  lower bound and every other list as exact. The law
+  `detail: each list says on its own whether the engine cut it, never one it holds whole` holds
+  both dialects to no cut over the world, whose lists fit every cap, and to every variable the
+  world gives an instance where its variables say whole: on engines it proves whole means whole.
+  A real cut of one list is each dialect's engine suite, an instance one past its variables cap
+  (the C7 adapter's `c7-variables-cut.engine.test.ts`, the C8 adapter's conformance suite): its
+  variables alone cut, its screen's Variables tab alone a bound. The mapping of every cap to its
+  list is held over fakes: c7-core's `instance-detail.test.ts`, c8-core's `list-cuts.test.ts`.
 - **Element statistics on Camunda 8 can stay undivided.** Camunda 8 keeps an incident at the
   element that raised it and counts it at every container around it, so its adapter splits a
   container's row with one incident search per container. When that search stops counting (above
@@ -231,7 +245,9 @@ cause in one line and point at a line of their text" holds both to the bounds of
 its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by the owner's decision). A
 breaking change for an implementation outside this repository came with the tenants:
 `DefinitionRef`, `CalledProcess` and `CalledInstance` require `tenantId`, `listVersions` and
-`getCalledProcesses` take the tenant.
+`getCalledProcesses` take the tenant; another with the lists of an instance:
+`InstanceDetail.truncated` is a flag per list (2026-11-28), its law passing on the fake, on
+Operaton and CIB seven and on a local Camunda 8 cluster.
 
 It is imported where a dialect is implemented (the `src` of a dialect's core, its main entry alone
 and never from the core's `./testing`: c7-core applies `RootCauses` and its `./runtime` answers

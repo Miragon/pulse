@@ -93,20 +93,34 @@ describe("the head strip of an instance", () => {
     })
   })
 
-  test("counts the incidents of cut lists as at least so many, one included, never one named incident", () => {
-    expect(headlineOf({ incidents: [HERE], truncated: true })).toEqual({
+  test("counts the incidents of a cut list as at least so many, one included, never one named incident", () => {
+    const incidentsCut = Instances.cut("incidents")
+    expect(headlineOf({ incidents: [HERE], truncated: incidentsCut })).toEqual({
       code: "incidentsAtLeast",
       count: 1,
       suspended: false,
     })
     expect(
-      headlineOf({ ...instance("suspended"), incidents: [HERE, DOWN], truncated: true }),
+      headlineOf({ ...instance("suspended"), incidents: [HERE, DOWN], truncated: incidentsCut }),
     ).toEqual({ code: "incidentsAtLeast", count: 2, suspended: true })
   })
 
+  test("names the one incident where another list was cut, its incidents whole", () => {
+    const othersCut = Instances.cut("path", "waitStates", "variables")
+    expect(headlineOf({ incidents: [HERE], truncated: othersCut })).toEqual(
+      headlineOf({ incidents: [HERE] }),
+    )
+    expect(headlineOf({ incidents: [HERE, DOWN], truncated: othersCut })).toEqual({
+      code: "incidents",
+      count: 2,
+      suspended: false,
+    })
+  })
+
   test("says nothing of incidents for cut lists that hold none", () => {
-    expect(headlineOf({ truncated: true })).toBeUndefined()
-    expect(headlineOf({ ...instance("suspended"), truncated: true })).toEqual({
+    const everyCut = Instances.cut("path", "incidents", "waitStates", "variables")
+    expect(headlineOf({ truncated: everyCut })).toBeUndefined()
+    expect(headlineOf({ ...instance("suspended"), truncated: everyCut })).toEqual({
       code: "suspended",
     })
   })

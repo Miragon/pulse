@@ -24,7 +24,8 @@ export class InstanceJson {
       waits: model.waits.map((row) => InstanceRowsJson.wait(row)),
       path: model.path.map((row) => InstanceRowsJson.path(row)),
       variables: model.variables.map((variable) => InstanceRowsJson.variable(variable)),
-      truncated: model.truncated,
+      truncated: model.cut.length > 0,
+      ...(model.cut.length === 0 ? {} : { cut: [...model.cut] }),
       unread: [...model.unread],
     }
   }

@@ -38,6 +38,17 @@ export class Instances {
     version: 3,
   }
 
+  static readonly WHOLE: InstanceDetail["truncated"] = {
+    path: false,
+    incidents: false,
+    waitStates: false,
+    variables: false,
+  }
+
+  static cut(...lists: (keyof InstanceDetail["truncated"])[]): InstanceDetail["truncated"] {
+    return { ...Instances.WHOLE, ...Object.fromEntries(lists.map((list) => [list, true])) }
+  }
+
   static summary(changes: Partial<InstanceSummary> = {}): InstanceSummary {
     return {
       id: Instances.ROOT,
@@ -56,7 +67,7 @@ export class Instances {
       incidents: [],
       calledInstances: [],
       variables: [],
-      truncated: false,
+      truncated: Instances.WHOLE,
       ...changes,
     }
   }

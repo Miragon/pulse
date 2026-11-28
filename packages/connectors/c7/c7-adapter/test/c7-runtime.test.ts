@@ -708,7 +708,12 @@ describe("the C7 runtime over recorded engine answers", () => {
         type: "Long",
       },
     ])
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toStrictEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(routesOf(engine)).toHaveLength(DETAIL_ROUTES.length + 2)
   })
 

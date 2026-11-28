@@ -255,6 +255,8 @@ export type InstanceHead =
   | { readonly code: "suspended" }
   | { readonly code: "ended"; readonly state: "completed" | "terminated" }
 
+export type InstanceList = "path" | "incidents" | "waits" | "variables"
+
 export interface InstanceView {
   readonly kind: "instance"
   readonly engine: EngineBadge
@@ -270,6 +272,7 @@ export interface InstanceView {
   readonly path: readonly PathRow[]
   readonly variables: readonly VariableRow[]
   readonly truncated: boolean
+  readonly cut: readonly InstanceList[]
   readonly moves?: readonly MoveOption[]
   readonly write?: WriteState
   readonly outcome?: Notice

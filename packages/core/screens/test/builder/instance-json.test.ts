@@ -168,4 +168,16 @@ describe("the JSON form of an instance screen", () => {
 
     expect(JSON.parse(JSON.stringify(data))).toStrictEqual(data)
   })
+
+  test("names each list the engine cut by the form's own name, and that some were", () => {
+    const formOf = (truncated: InstanceDetail["truncated"]) =>
+      ScreenJson.instance(InstanceScreen.of(Instances.facts(Instances.detail({ truncated }))))
+
+    expect(formOf(Instances.WHOLE).truncated).toBe(false)
+    expect(formOf(Instances.WHOLE)).not.toHaveProperty("cut")
+    expect(formOf(Instances.cut("waitStates"))).toMatchObject({ truncated: true, cut: ["waits"] })
+    expect(formOf(Instances.cut("variables", "path", "incidents", "waitStates")).cut).toStrictEqual(
+      ["path", "incidents", "waits", "variables"],
+    )
+  })
 })

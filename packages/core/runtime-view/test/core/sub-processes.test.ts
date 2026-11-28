@@ -72,7 +72,7 @@ function instanceWaitingAt(elementId: string, withIncident: boolean): InstanceDe
       : [],
     calledInstances: [],
     variables: [],
-    truncated: false,
+    truncated: { path: false, incidents: false, waitStates: false, variables: false },
   }
 }
 

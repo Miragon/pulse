@@ -150,5 +150,10 @@ export interface InstanceDetail {
   readonly incidents: readonly Incident[]
   readonly calledInstances: readonly CalledInstance[]
   readonly variables: readonly Variable[]
-  readonly truncated: boolean
+  readonly truncated: {
+    readonly path: boolean
+    readonly incidents: boolean
+    readonly waitStates: boolean
+    readonly variables: boolean
+  }
 }

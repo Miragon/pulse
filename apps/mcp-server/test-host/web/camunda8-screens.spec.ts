@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { c8Requests, FAILED_ORDER_KEY, INCIDENT_KEY } from "../c8-engine.js"
+import { c8Requests, FAILED_ORDER_KEY, INCIDENT_KEY, QUIET_ORDER_KEY } from "../c8-engine.js"
 import { C8_CONTROL_ENV, C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "../engines.js"
 import {
   collectErrors,
@@ -19,7 +19,9 @@ import {
  * incidents nor jobs. Its process screen draws the Zeebe diagram with its counts and lists the
  * running orders; the cluster stops counting at 10,000 ended orders, so Ended and All read as a
  * lower bound ("10k+", "≥ 10,000" and "≥ 10,003" in their titles). The instance screen of ORD-7001 shows its
- * incident, its card's text read in place. Nothing writes, axe finds nothing, German too, and no
+ * incident, its card's text read in place; that of ORD-7003, past the 1,000 variables the cluster's
+ * read gives, counts its Variables tab alone as a lower bound (step 22 of #670), every other tab
+ * exactly. Nothing writes, axe finds nothing, German too, and no
  * screen widens the page at 390 or 320 px (WCAG 1.4.10).
  */
 
@@ -167,6 +169,29 @@ test.describe("the screens of a Camunda 8 engine", () => {
       .first()
       .click()
     await expect(heading(page)).toHaveText("Order fulfillment", { timeout: 15_000 })
+  })
+
+  test("an instance past the variables the cluster reads: its Variables tab alone counts at least", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    await signIn(page, `${ENGINE}/instances/${QUIET_ORDER_KEY}`, { deployment: "camunda8" })
+    await expect(heading(page)).toHaveText("ORD-7003", { timeout: 15_000 })
+    const tabs = page.getByRole("tablist")
+    await expect(tabs.getByRole("tab", { name: /^Variables\s*at least 1,000$/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    // The lists the cluster gave whole count exactly: its path, its incidents, where it waits.
+    await expect(tabs.getByRole("tab", { name: /^History\s*2$/ })).toBeVisible()
+    await expect(tabs.getByRole("tab", { name: /^Incidents\s*0$/ })).toBeVisible()
+    await expect(tabs.getByRole("tab", { name: /^Waiting\s*1$/ })).toBeVisible()
+    await expect(tabs.getByText(/at least/)).toHaveCount(1)
+    await expect(
+      page.getByText("Some lists are cut off, so Pulse shows only part of them."),
+    ).toHaveCount(1)
+    await rendered(page)
+    expect(errors).toEqual([])
+    await expectNoAxeFinding(page)
   })
 
   test("in German, at 390 px: the engine screen's words and the lower bound", async ({
