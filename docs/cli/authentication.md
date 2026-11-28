@@ -90,7 +90,7 @@ $ pulse process-instance list --profile sso
 - `UNAUTHORIZED` or `FORBIDDEN` after a successful login are gateway (issuer, audience, clock) or
   permission problems, not login problems: do not ask for a new login. The gateway must expect exactly the issuer URL the CLI
   logs in with (`localhost` and `127.0.0.1` differ).
-- URLs must use `https://` (`http://` only for loopback); a remote issuer's discovery names none on loopback.
+- URLs must use `https://` (`http://` only for `localhost`, `127.0.0.1` or `[::1]`); a remote issuer's discovery names no endpoint on this machine, nor under `.localhost` or in 127.0.0.0/8.
 
 ### Shared logins
 
@@ -169,10 +169,10 @@ Only the environment sets a token command, never a profile or a
 
 ## Other headers
 
-API keys and gateway specific headers go into headers: `-H` per call, `PULSE_CLI_HEADERS` in the
-environment, or `--header` in a profile. They merge per name: profile, then `PULSE_CLI_HEADERS`,
-then `-H`. An `Authorization` header together with Basic auth, OAuth or a bearer token is a
-configuration error. Secret headers are masked unless `--show-secrets`.
+Gateway headers such as API keys go into a profile's `--header`, `PULSE_CLI_HEADERS` or `-H` per
+call, merged per name in that order. `Authorization` beside Basic auth, OAuth or a bearer token is a
+configuration error. A name with auth, cookie, credential, jwt, key, passwd, password, secret,
+session or token marks a secret header, masked unless `--show-secrets`.
 
 ```sh
 export PULSE_CLI_HEADERS='X-API-Key: k-7f3a...'

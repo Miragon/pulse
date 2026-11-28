@@ -23,8 +23,10 @@ import {
   ConnectionBuilder,
   CredentialStore,
   WriteAudit,
+  WriteConfirmations,
 } from "@miragon/pulse-runtime-view/host-kit"
 import { ConnectionRegistry } from "./connections/connection-registry.js"
+import { PulseSettings } from "./connections/pulse-settings.js"
 import { ConnectionWatcher } from "./connections/connection-watcher.js"
 import { TargetDiscovery } from "./connections/target-discovery.js"
 import { VSCODE_WRITES_WORDING } from "./connections/writes-wording.js"
@@ -39,7 +41,7 @@ import { INCIDENT_SCHEME, IncidentDocuments } from "./panels/incident-documents.
 import { PanelManager } from "./panels/panel-manager.js"
 import { SourceNavigation } from "./panels/source-navigation.js"
 import { StackFrameLinks } from "./panels/stack-frame-links.js"
-import { WriteConfirmation } from "./panels/write-confirmation.js"
+import { WriteDialog } from "./panels/write-dialog.js"
 import { MigrationPlanEditors } from "./plans/migration-plan-editors.js"
 import { PlanEngines } from "./plans/plan-engines.js"
 import { VsCodeWorkspaceFiles } from "./workspace/vscode-workspace-files.js"
@@ -73,7 +75,7 @@ export class PulseExtension {
         registry,
         documents,
         editor: new ConnectionEditor(setCredentials, openTargetsFile),
-        confirmation: new WriteConfirmation(audit),
+        confirmation: this.confirmations(audit),
         audit,
         navigation: new SourceNavigation(),
         sources,
@@ -105,6 +107,10 @@ export class PulseExtension {
     this.context.subscriptions.push(
       ...this.plans(new PlanEngines(registry, picker, root.engines), panels),
     )
+  }
+
+  private confirmations(audit: WriteAudit): WriteConfirmations {
+    return new WriteConfirmations(new WriteDialog(), audit, () => PulseSettings.environments())
   }
 
   private views(

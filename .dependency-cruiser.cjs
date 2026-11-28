@@ -258,13 +258,18 @@ const PROFILE = { name: "@miragon/pulse-profile", tree: "packages/core/profile" 
  * layer, the connections of the runtime view's host kit, where Pulse for VS Code and Pulse for Orca
  * parse their project files (its closed world, packages/core/runtime-view/.dependency-cruiser.cjs,
  * admits the edge on its own) and the engine connector's configuration (its module definition,
- * the profiles it builds from the environment, the provider port that names the flavors). Tests
+ * the profiles it builds from the environment, the provider port that names the flavors), and
+ * the two files of widget-shell's server half that hold its URL rules, which read the format's two
+ * rules of this machine (isLoopbackHost and LOOPBACK_HOSTS, reachesThisMachine) for the server's
+ * own sign-in (src/oauth-shared.ts) and its edge (src/http-edge.ts), and its request log
+ * (src/request-log.ts), whose trace redacts the format's secret headers (isSecretHeader). Tests
  * import it anywhere.
  */
 const PROFILE_READERS = [
   "^apps/cli/src/config/",
   "^packages/core/runtime-view/src/host-kit/connections/",
   "^packages/connectors/engine/engine-connector/src/(?:module|engine-profiles|engine-profile-auth|engine-profile-words|engine-provider)[.]ts$",
+  "^packages/core/widget-shell/src/(?:oauth-shared|http-edge|request-log)[.]ts$",
 ]
 
 /**
@@ -1264,8 +1269,12 @@ module.exports = {
         "(packages/core/runtime-view/src/host-kit/connections, where Pulse for VS Code and " +
         "Pulse for Orca parse their project files) and the engine " +
         "connector's configuration (src/module.ts, src/engine-profiles.ts with its " +
-        "src/engine-profile-auth.ts and src/engine-profile-words.ts, src/engine-provider.ts), and " +
-        "by tests anywhere. No widget, no other module, no other " +
+        "src/engine-profile-auth.ts and src/engine-profile-words.ts, src/engine-provider.ts), " +
+        "widget-shell's URL rules of the server's own sign-in and edge (src/oauth-shared.ts, " +
+        "src/http-edge.ts: the two rules of this machine, isLoopbackHost and " +
+        "reachesThisMachine) and its request log (src/request-log.ts: the secret headers its " +
+        "trace redacts, isSecretHeader), and " +
+        "by tests anywhere. No widget, no other module, no other file of a " +
         "foundation package and not the MCP server app: they get the engines the connector built " +
         "from the profiles, never the format. A relative escape into packages/core/profile is a " +
         "violation too.",

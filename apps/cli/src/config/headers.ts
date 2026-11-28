@@ -6,6 +6,7 @@
  */
 
 import { PulseCliError } from "../errors.js"
+export { isSecretHeader } from "@miragon/pulse-profile"
 import { mergeHeaders } from "../util.js"
 import { configError } from "./config-error.js"
 import type { Env } from "./pick.js"

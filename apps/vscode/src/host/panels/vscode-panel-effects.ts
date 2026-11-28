@@ -7,6 +7,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import type { EngineWebUi, SourceLocation } from "@miragon/pulse-runtime-view/ports"
 import type {
+  AskingPanel,
   BulkAnswer,
   BulkOutcomeReport,
   BulkRequest,
@@ -24,13 +25,13 @@ import type { ConnectionEditor } from "../commands/connection-editor.js"
 import {
   type Connection,
   type WriteAudit,
+  type WriteConfirmations,
   NotificationText,
 } from "@miragon/pulse-runtime-view/host-kit"
 import type { ConnectionRegistry } from "../connections/connection-registry.js"
 import { PulseSettings } from "../connections/pulse-settings.js"
 import type { IncidentDocuments } from "./incident-documents.js"
 import type { SourceNavigation } from "./source-navigation.js"
-import type { WriteConfirmation } from "./write-confirmation.js"
 
 export interface PanelNavigator {
   openInstance(connection: Connection, instanceId: InstanceId, column: vscode.ViewColumn): void
@@ -51,7 +52,7 @@ export interface PanelHost {
   readonly registry: ConnectionRegistry
   readonly documents: IncidentDocuments
   readonly editor: ConnectionEditor
-  readonly confirmation: WriteConfirmation
+  readonly confirmation: WriteConfirmations
   readonly audit: WriteAudit
   readonly navigation: SourceNavigation
   readonly sources?: LocalSources
@@ -143,12 +144,12 @@ export class VsCodePanelEffects implements PanelEffects {
     )
   }
 
-  confirmWrite(request: WriteRequest): Promise<boolean> {
-    return this.host.confirmation.confirm(this.connection, request)
+  confirmWrite(request: WriteRequest, panel: AskingPanel): Promise<boolean> {
+    return this.host.confirmation.confirm(this.connection, request, panel)
   }
 
-  confirmBulk(request: BulkRequest): Promise<BulkAnswer | undefined> {
-    return this.host.confirmation.confirmBulk(this.connection, request)
+  confirmBulk(request: BulkRequest, panel: AskingPanel): Promise<BulkAnswer | undefined> {
+    return this.host.confirmation.confirmBulk(this.connection, request, panel)
   }
 
   reportBulkOutcome(report: BulkOutcomeReport): void {

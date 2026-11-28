@@ -614,6 +614,11 @@ const SUITES = [
       ],
       // Unresolved subpaths (shape 3: dependency-cruiser reads no exports map).
       [`${SHELL}/src/profile-sub.ts`, `${PROFILE_NAME}/sub`, [PROFILE_USERS]],
+      // widget-shell reads the rules of this machine in its two URL rule files and the secret
+      // header rule in its request log, nowhere else.
+      [`${SHELL}/src/web/settings.ts`, PROFILE_NAME, [PROFILE_USERS]],
+      [`${SHELL}/src/oauth-shared-x.ts`, PROFILE_NAME, [PROFILE_USERS]],
+      [`${SHELL}/src/request-log-x.ts`, PROFILE_NAME, [PROFILE_USERS]],
       [`${SERVER}/src/profile-testing.ts`, `${PROFILE_NAME}/testing`, [PROFILE_USERS, NO_TESTING]],
       // A reader's shipped code reaches no ./testing entry either.
       [`${CLI}/src/config/fixtures.ts`, `${PROFILE_NAME}/testing`, [NO_TESTING]],
@@ -626,6 +631,9 @@ const SUITES = [
       [`${ENGINE_CONNECTOR}/src/engine-profile-words.ts`, PROFILE_NAME, []],
       [`${ENGINE_CONNECTOR}/src/module.test.ts`, `${PROFILE_NAME}/testing`, []],
       [`${SHELL}/src/profile.test.ts`, PROFILE_NAME, []],
+      [`${SHELL}/src/oauth-shared.ts`, PROFILE_NAME, []],
+      [`${SHELL}/src/http-edge.ts`, PROFILE_NAME, []],
+      [`${SHELL}/src/request-log.ts`, PROFILE_NAME, []],
       [`${CLI}/test/support/profiles.ts`, `${PROFILE_NAME}/testing`, []],
     ],
   },

@@ -55,7 +55,10 @@ describe("the fake ADFS's discovery", () => {
     })
     const [answer] = await discover(idp.issuer, platform)
     expect(answer.json).not.toHaveProperty("code_challenge_methods_supported")
-    const keys = keyMetadata(answer.json ?? {}, idp.issuer, { isLoopback: () => true })
+    const keys = keyMetadata(answer.json ?? {}, idp.issuer, {
+      isLoopback: () => true,
+      reachesThisMachine: () => true,
+    })
     expect(keys).toEqual({
       issuer: idp.issuer,
       jwksUri: `${idp.issuer}/discovery/keys`,

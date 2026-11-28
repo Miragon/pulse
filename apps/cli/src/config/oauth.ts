@@ -5,7 +5,7 @@
  * Messages name where a value came from (`label`) and never repeat a secret.
  */
 
-import { isLoopbackHost, isRedirectPort } from "@miragon/pulse-profile"
+import { isLoopbackHost, isRedirectPort, reachesThisMachine } from "@miragon/pulse-profile"
 import type { PulseCliError } from "../errors.js"
 import { isRecord } from "../util.js"
 import { configError } from "./config-error.js"
@@ -19,8 +19,12 @@ const VSCHAR = /^[\x20-\x7e]+$/
 const SCOPE_TOKEN = /^[\x21\x23-\x5b\x5d-\x7e]+$/
 const PORT = /^\d+$/
 
-/** The profile format's one rule of a loopback host, for the endpoints a discovery names too. */
-export { isLoopbackHost }
+/**
+ * The profile format's two rules of this machine: the loopback hosts plain http may reach, and
+ * the wider set of hosts that reach this machine, where a remote issuer's discovery document may
+ * name no endpoint.
+ */
+export { isLoopbackHost, reachesThisMachine }
 
 export const ISSUER_EXAMPLE = "https://login.example.com/realms/camunda"
 

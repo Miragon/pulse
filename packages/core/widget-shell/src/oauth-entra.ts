@@ -39,7 +39,7 @@ import { decodeJwt } from "jose"
 import { audienceClaimRefusal, createJwtVerifier, type JwtKeySet } from "./oauth-jwt.js"
 import { listOf } from "./oauth-oidc.js"
 import { mapSubject, type OAuthProvider, type ProviderOptions } from "./oauth-providers.js"
-import { invalidToken, isLocalHostname, normalizedStrings, type Claims } from "./oauth-shared.js"
+import { invalidToken, isLoopbackHost, normalizedStrings, type Claims } from "./oauth-shared.js"
 
 /** The provider's variables: the tenant and the API's client id are required, the others optional. */
 export const ENTRA_ENV = {
@@ -171,7 +171,7 @@ function appIdUrisOf(raw: string | undefined, apiClientId: string): string[] {
 
 /** A cloud's origin, or the machine itself (a test's identity provider). */
 function isAuthority(url: URL): boolean {
-  if (isLocalHostname(url.hostname)) return url.protocol === "http:" || url.protocol === "https:"
+  if (isLoopbackHost(url.hostname)) return url.protocol === "http:" || url.protocol === "https:"
   return url.protocol === "https:" && url.port === "" && CLOUDS.includes(url.hostname)
 }
 

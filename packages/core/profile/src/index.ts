@@ -45,8 +45,10 @@ export { describeProblem } from "./describe.js"
 export {
   credentialsInClearText,
   isLoopbackHost,
+  LOOPBACK_HOSTS,
   normalizeCockpitUrl,
   normalizeUrl,
+  reachesThisMachine,
   tokenEndpointUrlProblem,
   type TokenEndpointUrlProblemCode,
   urlProblem,

@@ -4,7 +4,8 @@
  */
 
 import type { MultipartPartPreview, RequestPreview } from "../operation/result.js"
-import { isRecord, isSecretHeader, stringifyJson } from "../util.js"
+import { isSecretHeader } from "../config/headers.js"
+import { isRecord, stringifyJson } from "../util.js"
 
 /** What a masked secret shows instead of its value. */
 export const MASK = "***"
@@ -47,7 +48,7 @@ function maskSecret(value: string): string {
   return scheme === undefined ? MASK : `${scheme} ${MASK}`
 }
 
-/** Masks the values of secret headers (authorization, cookies, tokens, passwords, API keys). */
+/** Masks the values of the secret headers, by the profile format's one rule (`isSecretHeader`). */
 export function maskHeaders(
   headers: Readonly<Record<string, string>>,
   show: boolean,

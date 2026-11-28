@@ -132,6 +132,22 @@ function contextOf(given: Connection): PanelContext {
 }
 
 describe("a panel the extension opens", () => {
+  test("ends its session as rebound when it changes engine and as closed when it closes", () => {
+    const ends: unknown[] = []
+    const session = () =>
+      ({
+        attend: () => undefined,
+        handle: () => Promise.resolve(),
+        dispose: (end: unknown) => ends.push(end),
+      }) as unknown as Panel
+    const panel = new OpenPanel(webviewPanel(), connection(), session, NAVIGATION)
+
+    panel.rebind(connection())
+    panel.dispose()
+
+    expect(ends).toEqual(["rebound", "closed"])
+  })
+
   test("hands its session the engine's CLI, which the move refusals name, and none without one", () => {
     expect(contextOf(connection(CLI)).cli).toBe(CLI)
     expect(contextOf(connection())).not.toHaveProperty("cli")

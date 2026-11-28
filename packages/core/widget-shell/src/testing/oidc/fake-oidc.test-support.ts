@@ -37,7 +37,11 @@ export async function metadataOf(fake: FakeOidc, issuer = fake.issuer): Promise<
   const answers = await discover(issuer, platform)
   const document = answers.at(-1)?.json
   if (document === undefined) throw new Error("no discovery document")
-  const metadata = serverMetadata(document, issuer, { confidential: true, isLoopback })
+  const metadata = serverMetadata(document, issuer, {
+    confidential: true,
+    isLoopback,
+    reachesThisMachine: isLoopback,
+  })
   if (!("authorizationEndpoint" in metadata)) throw new Error(`unusable: ${metadata.problem}`)
   return metadata
 }

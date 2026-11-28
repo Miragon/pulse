@@ -43,6 +43,36 @@ describe("prompts waiting in the Pulse panel", () => {
     expect(prompts.list()).toEqual([])
   })
 
+  test("take a prompt back without an answer when its withdrawal says so", async () => {
+    const counts: number[] = []
+    const prompts = new Prompts((count) => counts.push(count))
+    let withdraw = (): void => undefined
+    let stopped = 0
+    const asking = prompts.ask({ kind: "pick", title: "Which instance?", choices: [] }, (when) => {
+      withdraw = when
+      return () => (stopped += 1)
+    })
+
+    withdraw()
+
+    expect(await asking).toBeUndefined()
+    expect(prompts.list()).toEqual([])
+    expect(counts).toEqual([1, 0])
+    expect(stopped).toBe(1)
+  })
+
+  test("take a prompt back at once when its withdrawal already happened", async () => {
+    const prompts = new Prompts(() => undefined)
+
+    const asking = prompts.ask({ kind: "pick", title: "Which instance?", choices: [] }, (when) => {
+      when()
+      return () => undefined
+    })
+
+    expect(await asking).toBeUndefined()
+    expect(prompts.list()).toEqual([])
+  })
+
   test("settle every waiting prompt without an answer when the worker stops", async () => {
     const counts: number[] = []
     const prompts = new Prompts((count) => counts.push(count))

@@ -185,6 +185,14 @@ describe("the target policy on client credentials", () => {
       { ...SAAS, endpoint: "http://c8.example.com/v2" },
       "c8-saas would send its tokens over plain HTTP. Use an https endpoint.",
     ],
+    [
+      "a token endpoint elsewhere on 127.0.0.0/8, beyond the loopback hosts of the profile format",
+      {
+        ...KEYCLOAK,
+        auth: { kind: "clientCredentials", tokenEndpoint: "http://127.0.0.2:18089/token" },
+      },
+      "c8-local would send its client secret over plain HTTP. Use an https token endpoint.",
+    ],
   ] as const)("refuses %s", (_, target, refusal) => {
     expect(TargetPolicy.refusal(target, NONE)).toBe(refusal)
   })
@@ -197,13 +205,6 @@ describe("the target policy on client credentials", () => {
         ...KEYCLOAK,
         endpoint: "http://127.0.0.1:18088/v2",
         auth: { kind: "clientCredentials", tokenEndpoint: "http://[::1]:18089/token" },
-      },
-    ],
-    [
-      "a token endpoint elsewhere on 127.0.0.0/8, the loopback of the profile format",
-      {
-        ...KEYCLOAK,
-        auth: { kind: "clientCredentials", tokenEndpoint: "http://127.0.0.2:18089/token" },
       },
     ],
     ["https everywhere", SAAS],

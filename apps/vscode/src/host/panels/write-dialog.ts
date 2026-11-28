@@ -1,68 +1,130 @@
-import type { WriteRequest } from "@miragon/pulse-runtime-view/core"
+import type { AskingPanel } from "@miragon/pulse-runtime-view/core"
 import * as vscode from "vscode"
-import { type Confirmation, NotificationText } from "@miragon/pulse-runtime-view/host-kit"
+import {
+  type AskedEngine,
+  type BulkAsk,
+  type BulkReply,
+  type ConfirmationDialogs,
+  MAX_REASON_LENGTH,
+  type WriteAsk,
+  WriteConfirmations,
+  type WriteReply,
+} from "@miragon/pulse-runtime-view/host-kit"
 
-const NO_LOGIN: Readonly<Record<string, string>> = {
-  moveToken: "No login: the engine records neither who nor why.",
-  migrateInstances: "No login: the engine doesn't record who migrated.",
+const ENVIRONMENT_LABELS: Readonly<Record<AskedEngine["environment"], string>> = {
+  local: "LOCAL",
+  test: "TEST",
+  production: "PRODUCTION",
+  unclassified: "unclassified",
 }
 
-export interface WriteTargetEngine {
-  readonly name: string
-  readonly environment: string
-  readonly host: string
-  readonly identity?: string
-}
+const REASON_PROBLEMS = {
+  required: "Give a reason to go ahead",
+  "too-long": `At most ${MAX_REASON_LENGTH} characters`,
+} as const
 
-export type DialogRequest = Pick<WriteRequest, "title" | "facts" | "confirmLabel"> & {
-  readonly action: string
-}
+type InputBox = (token: vscode.CancellationToken) => Thenable<string | undefined>
 
-export class WriteDialog {
-  constructor(
-    private readonly request: DialogRequest,
-    private readonly engine: WriteTargetEngine,
-  ) {}
-
-  async confirm(confirmation: Confirmation): Promise<boolean> {
-    if (confirmation === "none") {
-      return true
+export class WriteDialog implements ConfirmationDialogs {
+  async confirm(ask: WriteAsk, panel: AskingPanel): Promise<WriteReply | undefined> {
+    if (!(await this.confirmedInModal(ask))) {
+      return { confirmed: false }
     }
-    if (!(await this.confirmedInModal())) {
-      return false
+    if (ask.typeHost === undefined) {
+      return { confirmed: true }
     }
-    return confirmation === "modal" || this.hostTyped()
+    const typedHost = await this.whileOpen(panel, this.hostTyped(ask.engine, ask.typeHost))
+    return { confirmed: true, typedHost }
   }
 
-  async confirmedInModal(): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-      NotificationText.printable(this.request.title),
-      { modal: true, detail: this.detail() },
-      this.request.confirmLabel,
-    )
-    return choice === this.request.confirmLabel
+  async confirmBulk(ask: BulkAsk, panel: AskingPanel): Promise<BulkReply | undefined> {
+    if (!(await this.confirmedInModal(ask))) {
+      return undefined
+    }
+    const typedCount = await this.whileOpen(panel, this.countTyped(ask))
+    if (typedCount !== String(ask.count)) {
+      return undefined
+    }
+    const typedHost =
+      ask.typeHost === undefined
+        ? undefined
+        : await this.whileOpen(panel, this.hostTyped(ask.engine, ask.typeHost))
+    if (ask.typeHost !== undefined && typedHost !== ask.typeHost) {
+      return undefined
+    }
+    if (ask.reason === undefined) {
+      return { confirmed: true, typedCount, typedHost }
+    }
+    const reason = await this.whileOpen(panel, this.reasonTyped(ask.reason))
+    return reason === undefined ? undefined : { confirmed: true, typedCount, typedHost, reason }
   }
 
-  async hostTyped(): Promise<boolean> {
-    const engine = this.engine
-    const typed = await vscode.window.showInputBox({
-      title: `Type ${engine.host} to confirm`,
-      prompt: `${NotificationText.printable(engine.name)} (${engine.environment}) is not on this machine. Type its host to go ahead.`,
-      ignoreFocusOut: true,
-      validateInput: (value) => (value === engine.host ? undefined : `Type ${engine.host}`),
+  private async whileOpen(panel: AskingPanel, box: InputBox): Promise<string | undefined> {
+    if (panel.end !== undefined) {
+      return undefined
+    }
+    const withdrawal = new vscode.CancellationTokenSource()
+    const stop = panel.onEnd(() => {
+      withdrawal.cancel()
     })
-    return typed === engine.host
+    try {
+      return await box(withdrawal.token)
+    } finally {
+      stop()
+      withdrawal.dispose()
+    }
   }
 
-  private detail(): string {
-    const engine = this.engine
-    const who = engine.identity === undefined ? "" : ` · as ${engine.identity}`
-    const noLogin = Object.hasOwn(NO_LOGIN, this.request.action)
-      ? NO_LOGIN[this.request.action]
-      : undefined
-    const unrecorded = noLogin !== undefined && engine.identity === undefined ? [noLogin] : []
-    return [...this.request.facts, ...unrecorded, `Engine ${engine.name} · ${engine.host}${who}`]
-      .map((line) => NotificationText.printable(line))
-      .join("\n")
+  private async confirmedInModal(ask: WriteAsk): Promise<boolean> {
+    const choice = await vscode.window.showWarningMessage(
+      ask.title,
+      { modal: true, detail: ask.facts.join("\n") },
+      ask.confirmLabel,
+    )
+    return choice === ask.confirmLabel
+  }
+
+  private hostTyped(engine: AskedEngine, host: string): InputBox {
+    return (token) =>
+      vscode.window.showInputBox(
+        {
+          title: `Type ${host} to confirm`,
+          prompt: `${engine.name} (${ENVIRONMENT_LABELS[engine.environment]}) is not on this machine. Type its host to go ahead.`,
+          ignoreFocusOut: true,
+          validateInput: (value) => (value === host ? undefined : `Type ${host}`),
+        },
+        token,
+      )
+  }
+
+  private countTyped(ask: BulkAsk): InputBox {
+    const count = String(ask.count)
+    const engine = ask.engine
+    return (token) =>
+      vscode.window.showInputBox(
+        {
+          title: ask.countPrompt,
+          prompt: `${engine.name} (${ENVIRONMENT_LABELS[engine.environment]}) · ${engine.host}. ${ask.warning}`,
+          ignoreFocusOut: true,
+          validateInput: (value) => (value === "" || value === count ? undefined : `Type ${count}`),
+        },
+        token,
+      )
+  }
+
+  private reasonTyped(reason: NonNullable<BulkAsk["reason"]>): InputBox {
+    return (token) =>
+      vscode.window.showInputBox(
+        {
+          title: reason.required ? "Reason (required on this engine)" : "Reason (optional)",
+          prompt: reason.prompt,
+          ignoreFocusOut: true,
+          validateInput: (value) => {
+            const problem = WriteConfirmations.reasonProblem(value, reason.required)
+            return problem === undefined ? undefined : REASON_PROBLEMS[problem]
+          },
+        },
+        token,
+      )
   }
 }

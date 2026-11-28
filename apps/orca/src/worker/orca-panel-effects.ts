@@ -7,6 +7,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import type { EngineWebUi, SourceLocation } from "@miragon/pulse-runtime-view/ports"
 import type {
+  AskingPanel,
   BulkAnswer,
   BulkOutcomeReport,
   BulkRequest,
@@ -105,12 +106,12 @@ export class OrcaPanelEffects implements PanelEffects {
     })
   }
 
-  confirmWrite(request: WriteRequest): Promise<boolean> {
-    return this.host.services.confirmation.confirm(this.connection, request)
+  confirmWrite(request: WriteRequest, panel: AskingPanel): Promise<boolean> {
+    return this.host.services.confirmation.confirm(this.connection, request, panel)
   }
 
-  confirmBulk(request: BulkRequest): Promise<BulkAnswer | undefined> {
-    return this.host.services.confirmation.confirmBulk(this.connection, request)
+  confirmBulk(request: BulkRequest, panel: AskingPanel): Promise<BulkAnswer | undefined> {
+    return this.host.services.confirmation.confirmBulk(this.connection, request, panel)
   }
 
   reportBulkOutcome(report: BulkOutcomeReport): void {

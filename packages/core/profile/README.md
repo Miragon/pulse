@@ -102,8 +102,13 @@ for (const verdict of file.profiles) {
 - **Rules a reader applies elsewhere too:** `urlProblem`, `normalizeUrl` and
   `normalizeCockpitUrl` for a URL from a flag or a variable, `tokenEndpointUrlProblem` for the
   token endpoint of the client credentials grant (a query, but no credentials and no fragment),
-  `isLoopbackHost` and `credentialsInClearText` (a credential over plain http beyond the local machine),
-  `isHeaderName`, `isHeaderValue`, `isSecretHeader`, the value rules `isUsername`, `isEngineName`,
+  `isLoopbackHost` with `LOOPBACK_HOSTS` (`localhost`, `127.0.0.1`, `[::1]`: Pulse's one loopback
+  definition) and `credentialsInClearText` (a credential over plain http beyond them),
+  `reachesThisMachine` (wider: also every name under `localhost`, all of 127.0.0.0/8, `0.0.0.0`
+  and `[::]`, for a guard that refuses what a remote party names on this machine, never for trust),
+  `isHeaderName`, `isHeaderValue`, `isSecretHeader` (a name with auth, cookie, credential, jwt, key,
+  passwd, password, secret, session or token: refused in a shared file, masked by every reader), the
+  value rules `isUsername`, `isEngineName`,
   `isTimeout`, `isScopeList` and `isRedirectPort` (for a value a flag or a variable sets instead),
   `isConventionalVariable` (a variable name a message may show), `jsonErrorPosition`.
 - **Wording:** `describeProblem(problem)` is one English sentence that names the key and never a

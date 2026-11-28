@@ -95,4 +95,25 @@ describe("headers", () => {
     }
     expect(isSecretHeader("X-Tenant-Id")).toBe(false)
   })
+
+  it("knows the key, token and session headers of the gateways in front of an engine", () => {
+    const gateways = [
+      "Ocp-Apim-Subscription-Key",
+      "X-Functions-Key",
+      "API_KEY",
+      "X-Auth",
+      "Authentication",
+      "X-Credentials",
+      "X-JWT-Assertion",
+      "X-Passwd",
+      "X-Session-Id",
+      "Private-Token",
+    ]
+    for (const name of gateways) {
+      expect(isSecretHeader(name), name).toBe(true)
+    }
+    for (const name of ["Accept", "X-Request-Id", "X-Correlation-Id", "X-Pass", "Tenant"]) {
+      expect(isSecretHeader(name), name).toBe(false)
+    }
+  })
 })

@@ -22,6 +22,7 @@ import {
   type StartedTestContainer,
   Wait,
 } from "testcontainers"
+import { loopbackHostOf } from "./docker-host.js"
 import {
   ENGINE_NAMES,
   type EngineName,
@@ -39,8 +40,6 @@ const STARTUP_TIMEOUT_MS = 180_000
 const ENVOY_STARTUP_TIMEOUT_MS = 60_000
 /** Timeout of the `beforeAll` that starts the topology: image pulls plus startups. */
 export const TOPOLOGY_START_TIMEOUT_MS = 300_000
-/** Host names that reach the mapped ports of the Docker host on this machine. */
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"])
 
 function fixture(name: string): string {
   return fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url))
@@ -148,19 +147,13 @@ export async function startOAuthTopology(engine: EngineName): Promise<OAuthTopol
     if (keycloakResult.status === "rejected") throw keycloakResult.reason
     if (engineResult.status === "rejected") throw engineResult.reason
     const keycloak = keycloakResult.value
-    const host = keycloak.getHost()
-    if (!LOOPBACK_HOSTS.has(host)) {
-      throw new Error(
-        `The Docker host is "${host}", not this machine: pulse accepts http issuers only on ` +
-          "loopback hosts, so the OAuth integration test needs a local Docker daemon",
-      )
-    }
+    const host = loopbackHostOf(keycloak.getHost())
     const keycloakPort = keycloak.getMappedPort(HTTP_PORT)
     const keycloakUrl = `http://${host}:${keycloakPort}`
     const issuer = `${keycloakUrl}/realms/${REALM}`
     const envoy = await startEnvoy(network, issuer, upstream)
     stoppers.push(() => envoy.stop())
-    const url = `http://${envoy.getHost()}:${envoy.getMappedPort(HTTP_PORT)}/engine-rest`
+    const url = `http://${loopbackHostOf(envoy.getHost())}:${envoy.getMappedPort(HTTP_PORT)}/engine-rest`
     return { engine, host, keycloakPort, keycloakUrl, issuer, url, stop: () => stopAll(stoppers) }
   } catch (error) {
     await stopAll(stoppers).catch(() => undefined)

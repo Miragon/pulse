@@ -3,6 +3,7 @@ import { basicAuth } from "../auth/basic.js"
 import { noAuth } from "../auth/none.js"
 import { PulseCliError } from "../errors.js"
 import type { AuthProvider } from "../auth/types.js"
+import { isSecretHeader } from "../config/headers.js"
 import { type Client, createClient } from "../http/client.js"
 import type { HttpRequest } from "../http/types.js"
 import { sendRequest } from "./send.js"
@@ -17,7 +18,8 @@ function client(
     return Promise.resolve(response())
   }
   const url = "http://h/engine-rest"
-  return { urls, ...createClient({ url, fetch, auth, timeoutMs: 1000, now: () => 0 }) }
+  const options = { url, fetch, auth, timeoutMs: 1000, now: () => 0, isSecretHeader }
+  return { urls, ...createClient(options) }
 }
 
 async function caught(promise: Promise<unknown>): Promise<PulseCliError> {

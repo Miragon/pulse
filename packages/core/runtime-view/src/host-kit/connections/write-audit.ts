@@ -1,5 +1,5 @@
 import { RuntimeError } from "@miragon/pulse-engine-core"
-import type { BulkOutcomeReport } from "../../core/index.js"
+import type { BulkOutcomeReport, PanelEnd } from "../../core/index.js"
 import type { Environment } from "../../core/protocol/index.js"
 import type { EngineTarget } from "./engine-target.js"
 
@@ -24,6 +24,7 @@ export interface ConfirmationAnswer {
   readonly confirmation: string
   readonly confirmed: boolean
   readonly fields?: string
+  readonly dropped?: PanelEnd
 }
 
 const IDS_PER_LINE = 100
@@ -47,7 +48,7 @@ export class WriteAudit {
   recordConfirmation(engine: AuditedEngine, answer: ConfirmationAnswer): void {
     const fields = answer.fields === undefined ? "" : ` ${answer.fields}`
     this.log.info(
-      `confirm ${answer.action} ${this.engineFields(engine)} confirmation=${answer.confirmation} answer=${answer.confirmed ? "confirmed" : "cancelled"}${fields}`,
+      `confirm ${answer.action} ${this.engineFields(engine)} confirmation=${answer.confirmation} answer=${this.answerOf(answer)}${fields}`,
     )
   }
 
@@ -86,6 +87,13 @@ export class WriteAudit {
 
   private engineFields({ target, environment }: AuditedEngine): string {
     return `engine=${target.name} origin=${new URL(target.endpoint).origin} environment=${environment}`
+  }
+
+  private answerOf(answer: ConfirmationAnswer): string {
+    if (answer.dropped !== undefined) {
+      return `dropped panel=${answer.dropped}`
+    }
+    return answer.confirmed ? "confirmed" : "cancelled"
   }
 
   private resultOf(error: unknown): string {

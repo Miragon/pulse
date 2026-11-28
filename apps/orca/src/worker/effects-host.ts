@@ -2,12 +2,11 @@ import type { IncidentDetails } from "@miragon/pulse-engine-core"
 import type { SourceLocation } from "@miragon/pulse-runtime-view/ports"
 import type { InstanceChoice, MigrationTarget } from "@miragon/pulse-runtime-view/core"
 import type { Environment } from "@miragon/pulse-runtime-view/protocol"
-import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
+import type { Connection, WriteConfirmations } from "@miragon/pulse-runtime-view/host-kit"
 import type { FrameAction, Notice, ViewSpec } from "../protocol.js"
-import type { WriteConfirmation } from "./write-confirmation.js"
 
 export interface ServiceHost {
-  readonly confirmation: WriteConfirmation
+  readonly confirmation: WriteConfirmations
   pick(title: string, choices: readonly InstanceChoice[]): Promise<string | undefined>
   notice(notice: Notice): void
   showIncident(engine: string, title: string, details: IncidentDetails): void

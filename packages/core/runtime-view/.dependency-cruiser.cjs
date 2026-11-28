@@ -15,7 +15,7 @@ const SCREENS_BUILDER_ENTRY =
 const BLOCKS_ENTRY = "(^|/)node_modules/@miragon/pulse-blocks/dist/index[.]d[.]ts$"
 const MIGRATION_PLAN_ENTRY = "(^|/)node_modules/@miragon/pulse-migration-plan/dist/index[.]d[.]ts$"
 const PLANS = `${PACKAGE}src/core/plans/`
-const WRITE_PATH = `${PACKAGE}src/core/(?:index|panels/(?:bulk-(?!selection[.]ts$)[^/]+|cancel-instances-action|definition-panel|instance-panel|instance-writes|migrate-instances-action|migration-edits|migration-panel|migration-preview|selection-preview)|views/(?:bulk-requests|migration-requests|write-requests|write-outcomes|move-effects))[.]ts$`
+const WRITE_PATH = `${PACKAGE}src/core/(?:index|panels/(?:bulk-(?!selection[.]ts$)[^/]+|cancel-instances-action|definition-panel|instance-panel|instance-writes|migrate-instances-action|migration-edits|migration-panel|migration-preview|selection-preview|write-guard)|views/(?:bulk-requests|migration-requests|write-requests|write-outcomes|move-effects))[.]ts$`
 const BLOCKS =
   "(^|/)node_modules/@miragon/pulse-blocks/|^@miragon/pulse-blocks(/|$)|^packages/core/blocks/"
 const PULSE_UI = "(^|/)node_modules/@miragon/pulse-ui/|^@miragon/pulse-ui(/|$)|^packages/core/ui/"

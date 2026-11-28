@@ -4,12 +4,14 @@
  * blocks what verifying a token needs. Both take only a document that names exactly the expected
  * issuer (RFC 8414 §3.3). A client signs in by `serverMetadata`: PKCE with S256 when the document
  * lists methods, a client authentication the client can do, endpoints on https or plain http on a
- * loopback host (the caller's rule, so every surface keeps one definition of loopback), on a
- * loopback host only when the issuer is on one, so a remote document never sends the client's
- * secret, a code or a refresh token to the client's own machine; an endpoint a client can do
- * without (revocation, end session) is dropped when it fails those rules. A resource server
- * verifies tokens by `keyMetadata`: the key set's URL by the same rules, and the issuer its access
- * tokens carry.
+ * loopback host the caller trusts (`isLoopback`, narrow), on a host that reaches this machine
+ * (`reachesThisMachine`, wide) only when the issuer is on one, so a remote document never sends
+ * the client's secret, a code or a refresh token to the client's own machine. Both are the
+ * caller's rules, so every surface keeps one definition of each (the profile format's
+ * isLoopbackHost and reachesThisMachine); the guard takes the wide one, since a narrower set there
+ * would let more through. An endpoint a client can do without (revocation, end session) is
+ * dropped when it fails those rules. A resource server verifies tokens by `keyMetadata`: the key
+ * set's URL by the same rules, and the issuer its access tokens carry.
  */
 import type { Platform } from "../types.js"
 import { withoutTrailingSlashes } from "../url.js"
@@ -118,8 +120,9 @@ export type MetadataProblem =
       readonly urlProblem: OAuthUrlProblem
     }
   /**
-   * `url` is the endpoint as sent: on a loopback host while the issuer is on none, so a remote
-   * document would send the client's secret, a code or a token to the client's own machine.
+   * `url` is the endpoint as sent: on a host that reaches this machine while the issuer is on
+   * none, so a remote document would send the client's secret, a code or a token to the client's
+   * own machine.
    */
   | { readonly problem: "endpoint-loopback"; readonly key: EndpointKey; readonly url: string }
   | { readonly problem: "no-pkce" }
@@ -129,8 +132,14 @@ export type MetadataProblem =
 export interface MetadataNeeds {
   /** The client has a secret: the server must accept it by basic or post. */
   readonly confidential: boolean
-  /** Which hosts may be reached over plain http: the caller's one rule of loopback. */
+  /** Which hosts may be reached over plain http: the caller's one rule of loopback, narrow. */
   readonly isLoopback: (host: string) => boolean
+  /**
+   * Which hosts a connection may reach the caller's own machine through: the caller's one rule of
+   * this machine, wide (every name under `localhost`, all of 127.0.0.0/8), never narrower than
+   * `isLoopback`. An endpoint or key set a remote issuer names on such a host is refused.
+   */
+  readonly reachesThisMachine: (host: string) => boolean
 }
 
 type Document = Readonly<Record<string, unknown>>
@@ -141,18 +150,16 @@ function issuerProblem(document: Document, issuer: string): IssuerProblem | unde
   return named === issuer ? undefined : { problem: "other-issuer", named }
 }
 
-/** Whether `url` is a URL on a host `isLoopback` accepts. */
-function onLoopback(url: string, isLoopback: MetadataNeeds["isLoopback"]): boolean {
-  return URL.canParse(url) && isLoopback(new URL(url).hostname)
+type ThisMachineRule = MetadataNeeds["reachesThisMachine"]
+
+/** Whether `url` is a URL on a host that reaches this machine by `reachesThisMachine`. */
+function onThisMachine(url: string, reachesThisMachine: ThisMachineRule): boolean {
+  return URL.canParse(url) && reachesThisMachine(new URL(url).hostname)
 }
 
-/** Whether `url` (trimmed, usable) lies on a loopback host while `issuer` does not. */
-function strayLoopback(
-  url: string,
-  issuer: string,
-  isLoopback: MetadataNeeds["isLoopback"],
-): boolean {
-  return onLoopback(url, isLoopback) && !onLoopback(issuer, isLoopback)
+/** Whether `url` (trimmed, usable) lies on this machine while `issuer` does not. */
+function strayLoopback(url: string, issuer: string, reachesThisMachine: ThisMachineRule): boolean {
+  return onThisMachine(url, reachesThisMachine) && !onThisMachine(issuer, reachesThisMachine)
 }
 
 function endpointOf(document: Document, key: EndpointKey, issuer: string, needs: MetadataNeeds) {
@@ -165,7 +172,7 @@ function endpointOf(document: Document, key: EndpointKey, issuer: string, needs:
     return { problem: "endpoint-url", key, url: value, urlProblem } as const
   }
   const endpoint = value.trim()
-  if (strayLoopback(endpoint, issuer, needs.isLoopback)) {
+  if (strayLoopback(endpoint, issuer, needs.reachesThisMachine)) {
     return { problem: "endpoint-loopback", key, url: value } as const
   }
   return endpoint
@@ -186,7 +193,7 @@ function optionalEndpointOf(
     return undefined
   }
   const endpoint = value.trim()
-  return strayLoopback(endpoint, issuer, needs.isLoopback) ? undefined : endpoint
+  return strayLoopback(endpoint, issuer, needs.reachesThisMachine) ? undefined : endpoint
 }
 
 /** The endpoints a client can do without that the document names usable ones for. */
@@ -265,12 +272,12 @@ export type KeyMetadataProblem =
       readonly urlProblem: OAuthUrlProblem
     }
   /**
-   * `url` is the document's `jwks_uri` as sent: on a loopback host while the issuer is on none,
-   * so a remote document would point the verifier at the server's own machine.
+   * `url` is the document's `jwks_uri` as sent: on a host that reaches this machine while the
+   * issuer is on none, so a remote document would point the verifier at the server's own machine.
    */
   | { readonly problem: "jwks-loopback"; readonly url: string }
 
-type KeyNeeds = Pick<MetadataNeeds, "isLoopback">
+type KeyNeeds = Pick<MetadataNeeds, "isLoopback" | "reachesThisMachine">
 
 function jwksOf(document: Document, issuer: string, needs: KeyNeeds) {
   const value = document.jwks_uri
@@ -278,7 +285,7 @@ function jwksOf(document: Document, issuer: string, needs: KeyNeeds) {
   const urlProblem = oauthUrlProblem(value, needs.isLoopback)
   if (urlProblem !== undefined) return { problem: "jwks-insecure", url: value, urlProblem } as const
   const jwksUri = value.trim()
-  if (strayLoopback(jwksUri, issuer, needs.isLoopback)) {
+  if (strayLoopback(jwksUri, issuer, needs.reachesThisMachine)) {
     return { problem: "jwks-loopback", url: value } as const
   }
   return jwksUri

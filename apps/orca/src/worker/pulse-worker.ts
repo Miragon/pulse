@@ -1,5 +1,5 @@
 import { CompositionRoot } from "./composition-root.js"
-import { WriteAudit } from "@miragon/pulse-runtime-view/host-kit"
+import { WriteAudit, WriteConfirmations } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { ViewRequest } from "../protocol.js"
 import { BoardViews } from "./board-views.js"
@@ -18,7 +18,7 @@ import { StatusBar } from "./status-bar.js"
 import { ViewHandles } from "./view-handles.js"
 import { WorkerServices } from "./worker-services.js"
 import { WorkerTriggers } from "./worker-triggers.js"
-import { WriteConfirmation } from "./write-confirmation.js"
+import { WriteDialogs } from "./write-dialogs.js"
 
 export class PulseWorker {
   private loaded: Promise<void> | undefined
@@ -55,7 +55,7 @@ export class PulseWorker {
     this.prompts = new Prompts((count) => {
       this.promptsChanged(count)
     })
-    const confirmation = new WriteConfirmation(this.prompts, audit, () =>
+    const confirmation = new WriteConfirmations(new WriteDialogs(this.prompts), audit, () =>
       this.registry.environmentSettings(),
     )
     this.services = new WorkerServices(orca, this.registry, this.workspaces, {

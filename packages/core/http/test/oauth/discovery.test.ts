@@ -12,7 +12,7 @@ import { failureOf, oauthPlatform, omit } from "./support.js"
 
 const ISSUER = "https://login.example.com/realms/camunda"
 const isLoopback = (host: string) => ["localhost", "127.0.0.1", "[::1]"].includes(host)
-const PUBLIC: MetadataNeeds = { confidential: false, isLoopback }
+const PUBLIC: MetadataNeeds = { confidential: false, isLoopback, reachesThisMachine: isLoopback }
 const DOCUMENT = {
   issuer: ISSUER,
   authorization_endpoint: `${ISSUER}/auth`,

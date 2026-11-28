@@ -43,7 +43,7 @@ SaaS cluster's Operate (`https://<region>.operate.camunda.io/<cluster id>`).
 Entra ID, for example, needs a `.default` scope. A secret never sits in `.pulse.json`, and Pulse
 reads none from your CLI config: _Set Credentials_ (in Orca the panel's login form) keeps it in
 the editor's secret storage, bound to the origins of `url` and `tokenEndpoint`, and asks again when
-either moves. Pulse sends it over `https` only, or to this machine (`localhost`, `127.0.0.0/8`,
+either moves. Pulse sends it over `https` only, or to this machine (`localhost`, `127.0.0.1`,
 `[::1]`), and refuses a token endpoint that is no `http` or `https` URL or carries credentials or
 a fragment.
 

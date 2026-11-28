@@ -2,8 +2,9 @@
  * The URL rules of a profile, which the readers also apply to a URL from elsewhere (the CLI's
  * flags and environment): the REST root and the web app are http or https, without credentials,
  * a query or a fragment; a token endpoint, which a reader checks itself, takes a query but no
- * fragment. And the one loopback definition, for the rule that a credential never travels over
- * plain http beyond the local machine.
+ * fragment. And Pulse's two meanings of this machine, both kept here: the loopback hosts a
+ * credential may reach over plain http, and every host a connection may reach this machine
+ * through, which a guard refuses where a remote party names it.
  */
 
 import type { AuthType } from "./types.js"
@@ -28,8 +29,25 @@ export type UrlProblemCode =
 export type TokenEndpointUrlProblemCode =
   "url-invalid" | "url-credentials" | "url-not-http" | "url-fragment"
 
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "[::1]"])
-const LOOPBACK_V4 = /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/
+/**
+ * The loopback hosts as a URL's `hostname` spells them, Pulse's one loopback definition: what
+ * may take a credential over plain http (the profile readers, the CLI's OAuth, the transport's
+ * discovery through its caller, the MCP server's own sign-in), what is an engine on this machine
+ * to the editors (writes, the LOCAL badge, no confirmation) and which hosts the server's edge
+ * always admits. Only these three names: neither the rest of 127.0.0.0/8 nor a name under
+ * `.localhost`, which the resolver may send elsewhere (Node resolves it, unlike a browser). They
+ * grant trust, so they stay narrow; a guard that refuses what a remote party names on this
+ * machine takes the wide reachesThisMachine instead.
+ */
+export const LOOPBACK_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "[::1]"]
+
+/**
+ * The addresses a connection reaches this machine through, as a URL's `hostname` spells them: all
+ * of 127.0.0.0/8, the unspecified `0.0.0.0` and `[::]` (a connection to them ends here on Linux
+ * and macOS), `[::1]`, and 127.0.0.0/8 mapped into IPv6 (`[::ffff:7f00:2]`).
+ */
+const THIS_MACHINE_ADDRESS =
+  /^(?:127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[\da-f]{2}:[\da-f]{1,4}\])$/
 
 function parsed(url: string) {
   try {
@@ -89,9 +107,22 @@ export function normalizeCockpitUrl(url: string): string {
   return withoutTrailing(url.trim(), "/#")
 }
 
-/** True for a host on the loopback interface: localhost, [::1] and all of 127.0.0.0/8. */
+/** True for one of LOOPBACK_HOSTS, in any case. */
 export function isLoopbackHost(hostname: string): boolean {
-  return LOOPBACK_HOSTS.has(hostname.toLowerCase()) || LOOPBACK_V4.test(hostname)
+  return LOOPBACK_HOSTS.includes(hostname.toLowerCase())
+}
+
+/**
+ * True for a host a connection may reach this machine through, in any case and with or without
+ * the root's trailing dot: `localhost` and every name under it (RFC 6761), and the addresses of
+ * THIS_MACHINE_ADDRESS. Wider than isLoopbackHost and never a reason to trust plain http: it is
+ * the guard that refuses what a remote party names on this machine, such as the endpoints and
+ * the key set a remote issuer's discovery document names (@miragon/pulse-http's `MetadataNeeds`),
+ * where a narrower set would let more through.
+ */
+export function reachesThisMachine(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "")
+  return host === "localhost" || host.endsWith(".localhost") || THIS_MACHINE_ADDRESS.test(host)
 }
 
 /**

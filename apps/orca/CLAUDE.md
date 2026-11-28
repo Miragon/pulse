@@ -144,10 +144,13 @@ config at the default location names a profile of the sandbox.
   (`apps/orca/test/architecture/support/promise-words.ts`, a copy it holds word for word to the
   extension's, whose file `apps/orca/turbo.json` names as an input of the tests), and a state
   text such as "No boards yet." keeps its word only as an allowance with its reason.
-- Writes follow the extension's policy (`WritePolicy`, `ConfirmationPolicy` of the host kit). A
-  confirmation waits in the Pulse panel and only a request from the panel
+- Writes follow the extension's policy (`WritePolicy`, `ConfirmationPolicy` and the confirmation
+  and audit rules of `WriteConfirmations`, all of the host kit; `worker/write-dialogs.ts` only
+  shows them as prompt cards). A confirmation waits in the Pulse panel and only a request from the panel
   (`PanelCaller { surface: "panel", contributionId: "engines" }`, set by Orca) settles it; a tab's
-  request is refused and logged. Every answer lands in the write audit (`orca plugin logs`).
+  request is refused and logged. A card leaves the panel once its view closes or is rebound
+  (`Prompts.ask`'s withdrawal, from the host kit's `AskingPanel`). Every answer lands in the write
+  audit (`orca plugin logs`), a dropped one as `answer=dropped`.
 - A frame never holds authority: it posts the webview's intents, and what it does itself (open a
   URL, copy) comes back from the worker as an action within the user's gesture.
 - A request a frame or the panel holds open (a watch) answers within Orca's request timeout and

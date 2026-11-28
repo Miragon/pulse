@@ -75,7 +75,7 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
       return
     }
     this.connection = connection
-    this.current.dispose()
+    this.current.dispose("rebound")
     this.current = this.createSession(this.contextFor(connection))
     if (this.panel.visible && !connection.lane.isBlocked) {
       void this.current.handle({ type: "ready" })
@@ -90,7 +90,7 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
   }
 
   dispose(): void {
-    this.current.dispose()
+    this.current.dispose("closed")
     for (const subscription of this.subscriptions) {
       subscription.dispose()
     }

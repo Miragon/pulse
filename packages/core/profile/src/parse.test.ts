@@ -130,6 +130,26 @@ describe("parseProfileFile", () => {
     expect(file.profiles[0]?.problems).toEqual([{ code: "secret-header", key: "headers" }])
   })
 
+  it("treats a gateway's key header in a shared file exactly as Authorization", () => {
+    const problems = (name: string, policy: "none" | "env" | "env-or-literal") =>
+      parsed({ profiles: { p: { url: URL_A, headers: { [name]: "s3cret" } } } }, policy).profiles[0]
+        ?.problems
+    for (const name of ["Ocp-Apim-Subscription-Key", "X-Auth-Key", "X-Session-Id"]) {
+      for (const policy of ["none", "env", "env-or-literal"] as const) {
+        expect(problems(name, policy), `${name} ${policy}`).toEqual(
+          problems("Authorization", policy)?.map((problem) => ({
+            ...problem,
+            key: `headers.${name}`,
+          })),
+        )
+      }
+    }
+    expect(problems("Authorization", "none")).toEqual([
+      { code: "secret-header", key: "headers.Authorization" },
+    ])
+    expect(problems("X-Auth-Key", "env-or-literal")).toEqual([])
+  })
+
   it("hides a repeated root key that does not look like one", () => {
     const file = parseProfileFile('{"a b": 1, "a b": 2}', { credentials: "none" })
     expect(file.problem).toEqual({ code: "duplicate-key" })

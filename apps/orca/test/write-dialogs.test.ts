@@ -1,15 +1,16 @@
 import { describe, expect, test } from "vitest"
-import type { BulkRequest, WriteRequest } from "@miragon/pulse-runtime-view/core"
+import type { AskingPanel, BulkRequest, WriteRequest } from "@miragon/pulse-runtime-view/core"
 import {
   type Connection,
   type EngineTarget,
   WriteAudit,
+  WriteConfirmations,
   type EnvironmentSettings,
 } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./local-target.js"
 import type { Prompt, PromptAnswer } from "../src/protocol.js"
 import { Prompts } from "../src/worker/prompts.js"
-import { WriteConfirmation } from "../src/worker/write-confirmation.js"
+import { WriteDialogs } from "../src/worker/write-dialogs.js"
 
 const REMOTE: EngineTarget = {
   ...LOCAL_TARGET,
@@ -38,16 +39,17 @@ const CANCEL: BulkRequest = {
 }
 
 const NO_SETTINGS: EnvironmentSettings = { user: undefined, workspace: [] }
+const OPEN_PANEL: AskingPanel = { end: undefined, onEnd: () => () => undefined }
 
 class Harness {
   readonly lines: string[] = []
   readonly asked: Prompt[] = []
   readonly prompts = new Prompts(() => undefined)
-  readonly confirmation: WriteConfirmation
+  readonly confirmation: WriteConfirmations
 
   constructor(settings: EnvironmentSettings = NO_SETTINGS) {
-    this.confirmation = new WriteConfirmation(
-      this.prompts,
+    this.confirmation = new WriteConfirmations(
+      new WriteDialogs(this.prompts),
       new WriteAudit({ info: (line) => this.lines.push(line) }),
       () => settings,
     )
@@ -77,6 +79,7 @@ describe("confirming a write in the Pulse panel", () => {
     const confirmed = await harness.confirmation.confirm(
       harness.connectionOf(LOCAL_TARGET, "localhost:8080"),
       RETRY,
+      OPEN_PANEL,
     )
 
     expect(confirmed).toBe(true)
@@ -89,6 +92,7 @@ describe("confirming a write in the Pulse panel", () => {
     const asking = harness.confirmation.confirm(
       harness.connectionOf(LOCAL_TARGET, "localhost:8080"),
       RETRY,
+      OPEN_PANEL,
     )
     await harness.answer(() => ({ kind: "confirm", confirmed: true }))
 
@@ -104,9 +108,9 @@ describe("confirming a write in the Pulse panel", () => {
     const harness = new Harness()
     const connection = harness.connectionOf(REMOTE, "prod-eu.shop.example")
 
-    const wrongHost = harness.confirmation.confirm(connection, RETRY)
+    const wrongHost = harness.confirmation.confirm(connection, RETRY, OPEN_PANEL)
     await harness.answer(() => ({ kind: "confirm", confirmed: true, typedHost: "prod-eu" }))
-    const rightHost = harness.confirmation.confirm(connection, RETRY)
+    const rightHost = harness.confirmation.confirm(connection, RETRY, OPEN_PANEL)
     await harness.answer(() => ({
       kind: "confirm",
       confirmed: true,
@@ -123,6 +127,7 @@ describe("confirming a write in the Pulse panel", () => {
     const asking = harness.confirmation.confirm(
       harness.connectionOf(LOCAL_TARGET, "localhost:8080"),
       RETRY,
+      OPEN_PANEL,
     )
     await harness.answer(() => ({ kind: "confirm", confirmed: false }))
 
@@ -132,13 +137,37 @@ describe("confirming a write in the Pulse panel", () => {
 })
 
 describe("confirming a bulk write", () => {
+  test("shows the card the host kit asks for on this machine: the count, no host, no reason", async () => {
+    const harness = new Harness()
+    const asking = harness.confirmation.confirmBulk(
+      harness.connectionOf(LOCAL_TARGET, "localhost:8080"),
+      CANCEL,
+      OPEN_PANEL,
+    )
+    await harness.answer(() => ({ kind: "bulk", confirmed: true, typedCount: "2" }))
+
+    expect(await asking).toEqual({})
+    expect(harness.asked).toEqual([
+      {
+        id: harness.asked[0]?.id,
+        kind: "bulk",
+        title: "Cancel 2 instances?",
+        facts: ["Engine local · localhost:8080"],
+        confirmLabel: "Cancel 2 instances",
+        countPrompt: "Type 2 to cancel 2 instances",
+        count: 2,
+        warning: "Cancelling can't be undone.",
+      },
+    ])
+  })
+
   test("goes ahead only with the count typed", async () => {
     const harness = new Harness()
     const connection = harness.connectionOf(LOCAL_TARGET, "localhost:8080")
 
-    const wrongCount = harness.confirmation.confirmBulk(connection, CANCEL)
+    const wrongCount = harness.confirmation.confirmBulk(connection, CANCEL, OPEN_PANEL)
     await harness.answer(() => ({ kind: "bulk", confirmed: true, typedCount: "3" }))
-    const rightCount = harness.confirmation.confirmBulk(connection, CANCEL)
+    const rightCount = harness.confirmation.confirmBulk(connection, CANCEL, OPEN_PANEL)
     await harness.answer(() => ({
       kind: "bulk",
       confirmed: true,
@@ -157,14 +186,14 @@ describe("confirming a bulk write", () => {
     const harness = new Harness()
     const connection = harness.connectionOf(REMOTE, "prod-eu.shop.example")
 
-    const noReason = harness.confirmation.confirmBulk(connection, CANCEL)
+    const noReason = harness.confirmation.confirmBulk(connection, CANCEL, OPEN_PANEL)
     await harness.answer(() => ({
       kind: "bulk",
       confirmed: true,
       typedCount: "2",
       typedHost: "prod-eu.shop.example",
     }))
-    const withReason = harness.confirmation.confirmBulk(connection, CANCEL)
+    const withReason = harness.confirmation.confirmBulk(connection, CANCEL, OPEN_PANEL)
     await harness.answer(() => ({
       kind: "bulk",
       confirmed: true,

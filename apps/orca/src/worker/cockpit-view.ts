@@ -87,7 +87,7 @@ export class CockpitView {
       return
     }
     this.connection = connection
-    this.current.dispose()
+    this.current.dispose("rebound")
     this.current = this.newPanel()
     if (!this.isEmpty && !connection.lane.isBlocked) {
       void this.current.handle({ type: "ready" })
@@ -105,7 +105,7 @@ export class CockpitView {
   }
 
   dispose(): void {
-    this.current.dispose()
+    this.current.dispose("closed")
     this.frames.clear()
   }
 

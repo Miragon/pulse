@@ -153,22 +153,28 @@ describe("discovery and the resource", () => {
     oauthMetadata: { ...keycloak().oauthMetadata, issuer },
   })
 
-  it("validates the issuer once: HTTPS, or HTTP on a loopback name", () => {
+  it("validates the issuer once: HTTPS, or HTTP on one of the three loopback hosts", () => {
     expect(oauthDiscovery(provider("https://kc.example.com/realms/a"), RESOURCE)).toMatchObject({
       dangerouslyAllowInsecureIssuerUrl: false,
     })
     for (const issuer of [
       "http://127.0.0.1:1/realms/a",
       "http://[::1]:1/x",
-      "http://kc.localhost/x",
+      "http://localhost/x",
     ]) {
       expect(oauthDiscovery(provider(issuer), RESOURCE), issuer).toMatchObject({
         dangerouslyAllowInsecureIssuerUrl: true,
       })
     }
-    expect(() => oauthDiscovery(provider("http://kc.internal/realms/a"), RESOURCE)).toThrow(
-      "Issuer URL must be HTTPS",
-    )
+    for (const issuer of [
+      "http://kc.internal/realms/a",
+      "http://kc.localhost/x",
+      "http://127.0.0.2:1/realms/a",
+    ]) {
+      expect(() => oauthDiscovery(provider(issuer), RESOURCE), issuer).toThrow(
+        "Issuer URL must be HTTPS",
+      )
+    }
     expect(() => oauthDiscovery(provider("https://kc.example.com/?a=1"), RESOURCE)).toThrow(
       "must not have a query string",
     )

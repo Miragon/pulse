@@ -160,6 +160,11 @@
           "path": "templates/claude-artifact/package.json",
           "jsonpath": "$.dependencies['@miragon/pulse-widget-shell']"
         },
+        {
+          "type": "json",
+          "path": "templates/claude-artifact/package.json",
+          "jsonpath": "$.devDependencies['@miragon/pulse-profile']"
+        },
         { "type": "json", "path": "apps/cli/package.json", "jsonpath": "$.version" },
         {
           "type": "json",

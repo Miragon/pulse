@@ -1,91 +1,89 @@
-import type { WriteRequest } from "@miragon/pulse-runtime-view/core"
+import type { AskingPanel } from "@miragon/pulse-runtime-view/core"
+import type { WriteAsk } from "@miragon/pulse-runtime-view/host-kit"
 import { beforeEach, describe, expect, test, vi } from "vitest"
-import { WriteDialog } from "../../src/host/panels/write-dialog.js"
 
 const shown = vi.hoisted(() => ({
-  details: [] as string[],
+  modals: [] as { title: string; detail: string; label: string }[],
   answer: undefined as string | undefined,
   typed: undefined as string | undefined,
+  prompts: [] as string[],
   hints: [] as (string | undefined)[],
 }))
 
-vi.mock("vscode", () => ({
+vi.mock("vscode", async () => ({
+  CancellationTokenSource: (await import("./support/cancellation.js")).FakeCancellationTokenSource,
   window: {
-    showWarningMessage: (_title: string, options: { detail: string }) => {
-      shown.details.push(options.detail)
+    showWarningMessage: (title: string, options: { detail: string }, label: string) => {
+      shown.modals.push({ title, detail: options.detail, label })
       return Promise.resolve(shown.answer)
     },
-    showInputBox: (options: { validateInput: (value: string) => string | undefined }) => {
+    showInputBox: (options: {
+      prompt: string
+      validateInput: (value: string) => string | undefined
+    }) => {
+      shown.prompts.push(options.prompt)
       shown.hints.push(options.validateInput("localhost"), options.validateInput("localhost:18090"))
       return Promise.resolve(shown.typed)
     },
   },
 }))
 
-const NO_LOGIN = "No login: the engine records neither who nor why."
-const ENGINE = { name: "shop-dev", environment: "local", host: "localhost:18090" }
+const { WriteDialog } = await import("../../src/host/panels/write-dialog.js")
 
-function request(action: WriteRequest["action"]): WriteRequest {
-  return { action, title: "Move?", facts: ["Reason: hotfix"], confirmLabel: "Move" }
+const OPEN_PANEL: AskingPanel = { end: undefined, onEnd: () => () => undefined }
+
+const ASK: WriteAsk = {
+  title: "Move?",
+  facts: ["Reason: hotfix", "Engine shop-dev · localhost:18090"],
+  confirmLabel: "Move",
+  engine: { name: "shop-dev", environment: "unclassified", host: "localhost:18090" },
 }
 
 describe("the write dialog", () => {
   beforeEach(() => {
-    shown.details = []
+    shown.modals = []
     shown.answer = undefined
     shown.typed = undefined
+    shown.prompts = []
     shown.hints = []
   })
 
-  test("goes ahead without asking where the policy asks for no confirmation", async () => {
-    expect(await new WriteDialog(request("retryIncident"), ENGINE).confirm("none")).toBe(true)
-    expect(shown.details).toEqual([])
-  })
-
-  test("asks for the host of an engine off this machine after the dialog, and goes ahead only when it is typed", async () => {
-    const dialog = new WriteDialog(request("moveToken"), ENGINE)
+  test("shows the title, every fact on its own line and the confirm label in the modal", async () => {
     shown.answer = "Move"
 
-    shown.typed = "localhost:18090"
-    expect(await dialog.confirm("typeHost")).toBe(true)
+    expect(await new WriteDialog().confirm(ASK, OPEN_PANEL)).toEqual({ confirmed: true })
+    expect(shown.modals).toEqual([
+      {
+        title: "Move?",
+        detail: "Reason: hotfix\nEngine shop-dev · localhost:18090",
+        label: "Move",
+      },
+    ])
+    expect(shown.prompts).toEqual([])
+  })
+
+  test("asks for the host after the modal and hands back what was typed", async () => {
+    shown.answer = "Move"
     shown.typed = "localhost"
-    expect(await dialog.confirm("typeHost")).toBe(false)
-    expect(shown.hints.slice(0, 2)).toEqual(["Type localhost:18090", undefined])
-  })
 
-  test("asks for no host once the dialog is dismissed", async () => {
-    expect(await new WriteDialog(request("moveToken"), ENGINE).confirm("typeHost")).toBe(false)
-    expect(shown.hints).toEqual([])
-  })
-
-  test("says that the engine does not record who migrated when it has no login", async () => {
-    await new WriteDialog(
-      { action: "migrateInstances", title: "Migrate?", facts: [], confirmLabel: "Migrate" },
-      ENGINE,
-    ).confirm("modal")
-    await new WriteDialog(
-      { action: "migrateInstances", title: "Migrate?", facts: [], confirmLabel: "Migrate" },
-      { ...ENGINE, identity: "demo" },
-    ).confirm("modal")
-
-    expect(shown.details.map((detail) => detail.includes("doesn't record who migrated"))).toEqual([
-      true,
-      false,
+    expect(
+      await new WriteDialog().confirm({ ...ASK, typeHost: "localhost:18090" }, OPEN_PANEL),
+    ).toEqual({
+      confirmed: true,
+      typedHost: "localhost",
+    })
+    expect(shown.hints).toEqual(["Type localhost:18090", undefined])
+    expect(shown.prompts).toEqual([
+      "shop-dev (unclassified) is not on this machine. Type its host to go ahead.",
     ])
   })
 
-  test.each([
-    ["a move on an engine without login", "moveToken", undefined, true],
-    ["a move as a signed-in user", "moveToken", "demo", false],
-    ["a retry on an engine without login", "retryIncident", undefined, false],
-  ] as const)(
-    "%s says whether the engine keeps the reason",
-    async (_case, action, identity, says) => {
-      const engine = identity === undefined ? ENGINE : { ...ENGINE, identity }
-
-      await new WriteDialog(request(action), engine).confirm("modal")
-
-      expect(shown.details[0]?.includes(NO_LOGIN)).toBe(says)
-    },
-  )
+  test("asks for no host once the modal is dismissed", async () => {
+    expect(
+      await new WriteDialog().confirm({ ...ASK, typeHost: "localhost:18090" }, OPEN_PANEL),
+    ).toEqual({
+      confirmed: false,
+    })
+    expect(shown.hints).toEqual([])
+  })
 })

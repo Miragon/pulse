@@ -325,13 +325,17 @@ describe("OAuth on dry-run, ping and api", () => {
     expect(preview.stderr).not.toContain("plain http")
     for (const url of [
       "http://localhost:8080/engine-rest",
-      "http://127.0.0.2:8080/engine-rest",
+      "http://127.0.0.1:8080/engine-rest",
       "http://[::1]:8080/engine-rest",
       "https://camunda.example.com/engine-rest",
     ]) {
       const quiet = setup({ env: { PULSE_CLI_URL: url } })
       expect((await quiet.cli(count)).stderr).toBe("")
     }
+    const rest = setup({ env: { PULSE_CLI_URL: "http://127.0.0.2:8080/engine-rest" } })
+    expect((await rest.cli(count)).stderr).toBe(
+      warning.replace("192.168.1.125:9198", "127.0.0.2:8080"),
+    )
     const basic = setup({
       env: { PULSE_CLI_URL: "http://10.0.0.1/engine-rest", PULSE_CLI_AUTH: "none" },
     })

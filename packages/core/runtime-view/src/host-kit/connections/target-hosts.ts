@@ -1,11 +1,9 @@
 import { isLoopbackHost } from "@miragon/pulse-profile"
 import type { EngineTarget } from "./engine-target.js"
 
-const THIS_MACHINE: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"])
-
 export class TargetHosts {
   static isLoopback(target: EngineTarget): boolean {
-    return THIS_MACHINE.has(new URL(target.endpoint).hostname)
+    return isLoopbackHost(new URL(target.endpoint).hostname)
   }
 
   static inClearText(url: string): boolean {

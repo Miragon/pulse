@@ -9,6 +9,7 @@ import { describe, expect, test, vi } from "vitest"
 import { InstancePanel } from "../../src/core/panels/instance-panel.js"
 import type { InstanceView, PanelState } from "../../src/core/protocol/index.js"
 import { panelFixture, type FixtureOptions } from "./support/panel-fixture.js"
+import { OPEN_PANEL } from "./support/open-panel.js"
 
 const CHARGE = "Charge payment"
 
@@ -95,17 +96,20 @@ describe("retrying an incident", () => {
 
     await panel.handle({ type: "retryIncident", incidentId: incident.id })
 
-    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith({
-      action: "retryIncident",
-      title: `Retry the incident at ${CHARGE}?`,
-      facts: [
-        "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
-        "Failed task: MissingBean: Cannot resolve identifier",
-        "Retries 0 → 1",
-        "Data read just now",
-      ],
-      confirmLabel: "Retry",
-    })
+    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith(
+      {
+        action: "retryIncident",
+        title: `Retry the incident at ${CHARGE}?`,
+        facts: [
+          "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
+          "Failed task: MissingBean: Cannot resolve identifier",
+          "Retries 0 → 1",
+          "Data read just now",
+        ],
+        confirmLabel: "Retry",
+      },
+      OPEN_PANEL,
+    )
     expect(commands?.retryIncident).toHaveBeenCalledWith(incident.id)
     expect(fixture.effects.reportWritten).toHaveBeenCalledWith(
       `Retried the incident at ${CHARGE} on local (localhost).`,
@@ -315,16 +319,19 @@ describe("changing a variable", () => {
 
     await panel.handle({ type: "setVariable", name: "amount", valueJson: " 43 " })
 
-    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith({
-      action: "setVariable",
-      title: "Change amount?",
-      facts: [
-        "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
-        "Integer: 42 → 43",
-        "Data read just now",
-      ],
-      confirmLabel: "Change",
-    })
+    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith(
+      {
+        action: "setVariable",
+        title: "Change amount?",
+        facts: [
+          "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
+          "Integer: 42 → 43",
+          "Data read just now",
+        ],
+        confirmLabel: "Change",
+      },
+      OPEN_PANEL,
+    )
     expect(commands?.setVariable).toHaveBeenCalledWith(fixture.world.instanceIds["ORD-1002"], {
       name: "amount",
       valueJson: "43",
