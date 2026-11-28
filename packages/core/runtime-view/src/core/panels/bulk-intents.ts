@@ -213,9 +213,12 @@ export class BulkIntents {
 
   private async selectMatching(loaded: DefinitionLoaded): Promise<void> {
     const [selecting] = OFFERED
-    const matching = selecting.matching(loaded.filter, loaded.scopeCounts)
-    if (matching > BULK_CAP) {
+    const matching = BulkDecoration.matching(selecting, loaded.view)
+    if (matching.count > BULK_CAP) {
       this.selection.refuse(matching)
+      return
+    }
+    if (matching.atLeast === true) {
       return
     }
     try {
@@ -226,7 +229,7 @@ export class BulkIntents {
         BULK_CAP,
       )
       if (ids.length > BULK_CAP) {
-        this.selection.refuse(ids.length)
+        this.selection.refuse({ count: ids.length })
       } else {
         this.selection.selectAll(ids)
       }

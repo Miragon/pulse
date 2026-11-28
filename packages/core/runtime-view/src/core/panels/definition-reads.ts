@@ -39,6 +39,7 @@ export interface DefinitionLoaded extends Snapshot<DefinitionView> {
   readonly filter: InstanceListFilter
   readonly instances: readonly InstanceSummary[]
   readonly next: PageCursor | undefined
+  readonly part: boolean
   readonly pages: number
   readonly scopeCounts: ScopeCounts
   readonly diagramXml: string
@@ -113,6 +114,7 @@ export class DefinitionReads {
       filter: request.filter,
       instances: page.items,
       next: page.next,
+      part: page.part === true,
       pages: 1,
       scopeCounts,
       diagramXml,
@@ -146,6 +148,7 @@ export class DefinitionReads {
       statistics,
       instances: page.items,
       next: page.next,
+      part: page.part === true,
       scopeCounts,
       deployed: this.deployedNotice(loaded, versions) ?? loaded.deployed,
     })
@@ -157,6 +160,7 @@ export class DefinitionReads {
       ...loaded,
       instances: InstanceRows.appended(loaded.instances, page.items),
       next: page.next,
+      part: loaded.part || page.part === true,
       pages: loaded.pages + 1,
     })
   }
@@ -165,8 +169,12 @@ export class DefinitionReads {
     if (loaded.pages === 1) {
       return this.instances.page(loaded.selected, loaded.filter)
     }
-    const next = loaded.next
-    return Promise.resolve({ items: loaded.instances, ...(next === undefined ? {} : { next }) })
+    const { next, part } = loaded
+    return Promise.resolve({
+      items: loaded.instances,
+      ...(next === undefined ? {} : { next }),
+      ...(part ? { part: true as const } : {}),
+    })
   }
 
   private deployedNotice(
@@ -225,6 +233,7 @@ export class DefinitionReads {
       calledProcesses: state.calledProcesses,
       instances: state.instances,
       hasMoreInstances: state.next !== undefined,
+      instancesPart: state.part,
       filter: state.filter,
       scopeCounts: state.scopeCounts,
       refusedVariableConditions: this.context.runtime.refusedVariableConditions?.() ?? [],

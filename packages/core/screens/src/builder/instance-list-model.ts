@@ -42,6 +42,7 @@ export interface InstanceListModel {
   readonly definitionId: DefinitionId
   readonly rows: readonly InstanceSummary[]
   readonly next: PageCursor | undefined
+  readonly part: boolean
   readonly counts: ScopeCountsModel | undefined
   readonly refusedVariableConditions: readonly VariableConditionKind[]
 }

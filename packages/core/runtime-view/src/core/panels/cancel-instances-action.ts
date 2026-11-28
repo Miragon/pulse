@@ -1,5 +1,6 @@
 import type {
   BulkOperationId,
+  InstanceCount,
   InstanceFilter,
   InstanceId,
   InstanceSummary,
@@ -7,6 +8,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import type { InstanceListFilter, OfferedBulkKind, ScopeCounts } from "../protocol/index.js"
 import type { BulkWording, OfferedBulkAction } from "./bulk-action.js"
+import { ScopeCount } from "./scope-count.js"
 
 export class CancelInstancesAction implements OfferedBulkAction {
   readonly kind: OfferedBulkKind = "cancelInstances"
@@ -34,14 +36,14 @@ export class CancelInstancesAction implements OfferedBulkAction {
     return { ...filter, lifecycle: "running" }
   }
 
-  matching(filter: InstanceListFilter, counts: ScopeCounts): number {
+  matching(filter: InstanceListFilter, counts: ScopeCounts): InstanceCount {
     switch (filter.scope) {
       case "ended":
-        return 0
+        return { count: 0 }
       case "withIncident":
-        return counts.withIncident
+        return ScopeCount.of(counts, "withIncident")
       default:
-        return counts.running
+        return ScopeCount.of(counts, "running")
     }
   }
 

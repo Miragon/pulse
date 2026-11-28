@@ -141,6 +141,7 @@ export interface InstanceData {
 export interface InstanceGroupData {
   readonly engine: string
   readonly instances?: readonly InstanceData[]
+  readonly part?: true
   readonly total?: CountData
 }
 

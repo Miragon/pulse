@@ -68,6 +68,7 @@ function tileFact(tile: TileData): BoardFacts {
         groups: tile.groups.map((group) => ({
           engine: group.engine,
           total: group.instances === undefined ? null : countFact(group.total),
+          part: group.part,
         })),
       }
     case "incidentSummary":

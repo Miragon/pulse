@@ -148,6 +148,7 @@ const instanceListTile = z.strictObject({
           }),
         )
         .optional(),
+      part: z.literal(true).optional(),
       total: countData.optional(),
     }),
   ),

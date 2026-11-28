@@ -142,10 +142,13 @@ whatever process runs it would decide the instant. The rows and the counts
 are the list, so a failure of either is the list's, as thrown. The model, and its JSON form
 `InstanceListData` (`ScreenJson.instanceList`), hold each row's id, state as a code, whether it has
 an incident, its business key and when it started; the cursor of the next page, `null` on the
-last; the counts (`null` on a later page), `all` as running and ended together, and each scope
-whose count the engine stopped at as a lower bound in `atLeast` (all with running or ended); and
-the kinds of variable condition the engine's dialect refuses (`refusedVariableConditions`:
-`ordering`, `date` on Camunda 8), which a surface offers disabled with its reason.
+last; whether the engine listed a part of what matches (`part: true`, from the contract's `Page`:
+Camunda 7 past the 5,000 instances with an incident it lists of a scope, its rows the newest of
+that part; left out of a whole list); the counts (`null` on a later page), `all` as running and
+ended together, and each scope whose count the engine stopped at as a lower bound in `atLeast`
+(all with running or ended); and the kinds of variable condition the engine's dialect refuses
+(`refusedVariableConditions`: `ordering`, `date` on Camunda 8), which a surface offers disabled
+with its reason.
 `InstanceCounts.read` counts the scopes on their own, an ended count handed in kept, for a refresh
 that reads no history. A surface that shows a later page after the rows it shows takes
 `InstanceRows.appended(shown, more)` of the main entry, which leaves out a row shown already: an

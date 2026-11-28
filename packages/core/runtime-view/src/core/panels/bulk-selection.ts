@@ -1,11 +1,11 @@
-import type { InstanceId } from "@miragon/pulse-engine-core"
+import type { InstanceCount, InstanceId } from "@miragon/pulse-engine-core"
 import type { BulkOffer, SelectionView } from "../protocol/index.js"
 
 export const BULK_CAP = 1000
 
 export interface SelectionOffers {
   readonly eligible: string
-  readonly matching: number
+  readonly matching: InstanceCount
   readonly offers: readonly BulkOffer[]
   readonly migration?: string
   readonly blockedBy?: string
@@ -14,7 +14,7 @@ export interface SelectionOffers {
 export class BulkSelection {
   private ids = new Set<InstanceId>()
   private everyMatching = false
-  private refused: number | undefined
+  private refused: InstanceCount | undefined
 
   toggle(instanceIds: readonly InstanceId[], selected: boolean): void {
     this.everyMatching = false
@@ -28,7 +28,7 @@ export class BulkSelection {
       }
     }
     if (next.size > BULK_CAP) {
-      this.refused = next.size
+      this.refused = { count: next.size }
       return
     }
     this.ids = next
@@ -40,7 +40,7 @@ export class BulkSelection {
     this.refused = undefined
   }
 
-  refuse(matching: number): void {
+  refuse(matching: InstanceCount): void {
     this.refused = matching
   }
 
@@ -62,19 +62,32 @@ export class BulkSelection {
     if (this.ids.size === 0 && this.refused === undefined) {
       return undefined
     }
-    const overCap = this.refused ?? (offers.matching > BULK_CAP ? offers.matching : undefined)
+    const { matching } = offers
+    const overCap = this.refused ?? (matching.count > BULK_CAP ? matching : undefined)
+    const whole = matching.atLeast !== true
     const offersMore =
-      !this.everyMatching && offers.matching > this.ids.size && overCap === undefined
+      whole && !this.everyMatching && matching.count > this.ids.size && overCap === undefined
     return {
       count: this.ids.size,
       eligible: offers.eligible,
-      allMatching: this.everyMatching,
+      allMatching: this.everyMatching && whole,
       cap: BULK_CAP,
       offers: offers.offers,
-      ...(offersMore ? { matching: offers.matching } : {}),
-      ...(overCap === undefined ? {} : { overCap }),
+      ...(offersMore ? { matching: matching.count } : {}),
+      ...BulkSelection.overCapOf(overCap),
       ...this.optionalOffers(offers),
     }
+  }
+
+  private static overCapOf(
+    overCap: InstanceCount | undefined,
+  ): Pick<SelectionView, "overCap" | "overCapAtLeast"> {
+    if (overCap === undefined) {
+      return {}
+    }
+    return overCap.atLeast === true
+      ? { overCap: overCap.count, overCapAtLeast: true }
+      : { overCap: overCap.count }
   }
 
   private optionalOffers(offers: SelectionOffers): Pick<SelectionView, "migration" | "blockedBy"> {

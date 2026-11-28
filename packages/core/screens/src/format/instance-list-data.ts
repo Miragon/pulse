@@ -40,6 +40,7 @@ export interface InstanceListData {
   readonly definitionId: string
   readonly rows: readonly InstanceRowData[]
   readonly next: string | null
+  readonly part?: true
   readonly counts: ScopeCountsData | null
   readonly refusedVariableConditions: readonly VariableConditionKindCode[]
 }

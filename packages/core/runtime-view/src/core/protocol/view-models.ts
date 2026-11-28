@@ -102,6 +102,7 @@ export interface DefinitionView {
   readonly calls: readonly CallLink[]
   readonly instances: readonly InstanceRow[]
   readonly hasMoreInstances: boolean
+  readonly instancesPart?: true
   readonly filter: InstanceListFilter
   readonly variableLabels?: readonly string[]
   readonly variableNames?: readonly string[]

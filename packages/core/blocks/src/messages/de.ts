@@ -41,6 +41,12 @@ export const de: Readonly<Record<WordKey, Message>> = {
   "instances.label": "Instanzen",
   "instances.empty": "Keine Instanz passt auf den Engines, die geantwortet haben.",
   "instances.showing": "{engine}: {shown} von {total} angezeigt",
+  "instances.part": "{engine}: Vielleicht fehlen neuere Instanzen.",
+  "instances.partNarrow":
+    "{engine}: Vielleicht fehlen neuere Instanzen. Grenz den Filter nach {by} ein, dann siehst du alle.",
+  "instances.by.processOrKey": "Prozess oder Geschäftsschlüssel",
+  "instances.by.key": "Geschäftsschlüssel",
+  "instances.by.process": "Prozess",
   "instances.copy": "Instanz-ID",
   "instances.version": "v{version}",
   "incidents.label": "Incidents",

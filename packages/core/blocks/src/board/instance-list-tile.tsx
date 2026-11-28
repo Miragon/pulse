@@ -13,12 +13,14 @@ import {
 } from "@miragon/pulse-ui"
 import type {
   BoardColumn,
+  BoardFilter,
   InstanceData,
   InstanceGroupData,
   InstanceListData,
   InstanceStateData,
 } from "@miragon/pulse-board"
 import type { ComponentType } from "react"
+import type { WordKey } from "../messages/en.js"
 import { useWords, type Words } from "../messages/translate.js"
 import { BoardCard, EmptyNote, GROUP_NOTES, MissingNote } from "./board-card.js"
 import type { BoardIdProps, BoardInstanceTarget, BoardSlots, BoardTableColumn } from "./slots.js"
@@ -114,20 +116,53 @@ function columnsOf(
   }
 }
 
-function GroupNote({ group }: { readonly group: InstanceGroupData }) {
+/** What narrows a list the filter does not narrow yet: its process, its business key, or both. */
+function narrowingOf(filter: BoardFilter): WordKey | undefined {
+  if (filter.process === undefined) {
+    return filter.businessKey === undefined ? "instances.by.processOrKey" : "instances.by.process"
+  }
+  return filter.businessKey === undefined ? "instances.by.key" : undefined
+}
+
+/**
+ * The note of an engine that listed a part of what the filter matches (Camunda 7 past the 5,000
+ * instances with an incident it lists): its rows may miss newer ones, and what narrows the filter.
+ */
+function PartNote({ engine, filter }: { readonly engine: string; readonly filter: BoardFilter }) {
+  const t = useWords()
+  const by = narrowingOf(filter)
+  return (
+    <li data-part="group-part">
+      {by === undefined
+        ? t("instances.part", { engine })
+        : t("instances.partNarrow", { engine, by: t(by) })}
+    </li>
+  )
+}
+
+function GroupNote({
+  group,
+  filter,
+}: {
+  readonly group: InstanceGroupData
+  readonly filter: BoardFilter
+}) {
   const t = useWords()
   if (group.instances === undefined) {
     return <MissingNote engine={group.engine} />
   }
   const total = group.total === undefined ? "?" : countText(group.total)
   return (
-    <li data-part="group-note">
-      {t("instances.showing", {
-        engine: group.engine,
-        shown: formatCount(group.instances.length),
-        total,
-      })}
-    </li>
+    <>
+      <li data-part="group-note">
+        {t("instances.showing", {
+          engine: group.engine,
+          shown: formatCount(group.instances.length),
+          total,
+        })}
+      </li>
+      {group.part === true && <PartNote engine={group.engine} filter={filter} />}
+    </>
   )
 }
 
@@ -165,7 +200,7 @@ export function InstanceListTile({ tile, slots }: InstanceListTileProps) {
         footer={
           <ul className={GROUP_NOTES} aria-label={t("perEngine")}>
             {tile.groups.map((group) => (
-              <GroupNote key={group.engine} group={group} />
+              <GroupNote key={group.engine} group={group} filter={tile.widget.filter} />
             ))}
           </ul>
         }

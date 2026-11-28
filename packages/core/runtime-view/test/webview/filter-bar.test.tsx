@@ -127,6 +127,27 @@ describe("the filter bar of the definition panel", () => {
     expect(radioNamed(harness.root, "Running").textContent).toBe("Running 10k+")
     expect(radioNamed(harness.root, "Running").querySelector("span")?.title).toBe("≥ 10,000")
     expect(radioNamed(harness.root, "Ended").textContent).toBe("Ended 2")
+    expect(harness.root.textContent).not.toContain("may not show every instance")
+  })
+
+  it("asks to narrow a list the engine listed a part of, past Camunda 7's listing of 5,000", async () => {
+    harness = mountApp()
+    harness.publish({
+      status: "ready",
+      refreshing: false,
+      view: {
+        ...DEFINITION_VIEW,
+        filter: { scope: "withIncident" },
+        instancesPart: true,
+        scopeCounts: { running: 20000, withIncident: 12000, ended: 2, all: 20002 },
+      },
+    })
+    const bar = await findPart(harness.root, "filter-bar")
+
+    expect(radioNamed(harness.root, "With incident").textContent).toBe("With incident 12k")
+    const strip = bar.querySelector("[data-slot=status-strip]")?.textContent
+    expect(strip).toContain("The list may not show every instance that matches")
+    expect(strip).toContain("Narrow it by business key to see them all.")
   })
 
   it("puts the element chip and the search on a second row when it is narrow", async () => {

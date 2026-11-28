@@ -1,5 +1,6 @@
 import type {
   BulkOperationId,
+  InstanceCount,
   InstanceFilter,
   InstanceId,
   InstanceSummary,
@@ -9,6 +10,7 @@ import type {
 import type { BulkKind, ScopeCounts } from "../protocol/index.js"
 import { MigrationFacts } from "../views/migration-facts.js"
 import type { BulkAction, BulkWording } from "./bulk-action.js"
+import { ScopeCount } from "./scope-count.js"
 
 export interface MigrationVersions {
   readonly source: number
@@ -54,8 +56,8 @@ export class MigrateInstancesAction implements BulkAction {
     return { ...filter, definitionId: this.plan.targetDefinitionId }
   }
 
-  matching(_filter: unknown, counts: ScopeCounts): number {
-    return counts.running
+  matching(_filter: unknown, counts: ScopeCounts): InstanceCount {
+    return ScopeCount.of(counts, "running")
   }
 
   submit(commands: ProcessCommands, instanceIds: readonly InstanceId[]): Promise<BulkOperationId> {

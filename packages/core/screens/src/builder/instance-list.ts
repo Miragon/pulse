@@ -54,6 +54,7 @@ export class InstanceList {
       definitionId: facts.definitionId,
       rows: facts.page.items,
       next: facts.page.next,
+      part: facts.page.part === true,
       counts: facts.counts,
       refusedVariableConditions: facts.refusedVariableConditions,
     }

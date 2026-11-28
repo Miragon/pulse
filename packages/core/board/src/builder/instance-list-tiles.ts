@@ -30,11 +30,16 @@ export class InstanceListTiles {
       engine.reads.firstPage(query),
       engine.reads.count(query),
     ])
-    const instances = EngineReads.valueOf(page)
-    if (instances === undefined) {
+    const listed = EngineReads.valueOf(page)
+    if (listed === undefined) {
       return { engine: name }
     }
     const counted = EngineReads.valueOf(total)
-    return { engine: name, instances, ...(counted === undefined ? {} : { total: counted }) }
+    return {
+      engine: name,
+      instances: listed.items,
+      ...(listed.part === true ? { part: true } : {}),
+      ...(counted === undefined ? {} : { total: counted }),
+    }
   }
 }

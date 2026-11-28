@@ -90,6 +90,8 @@ export const processEn = {
   "instances.noVariableMatch.all":
     "No instances match these variable conditions. An engine that keeps no variable history finds none.",
   "instances.clearVariables": "Clear variable conditions",
+  "narrow.title": "The list may not show every instance that matches",
+  "narrow.detail": "Narrow it by business key to see them all.",
   "more.load": "Load more",
   "more.wait": "Wait until the refresh is done",
   "badge.running": ({ element, count }) =>

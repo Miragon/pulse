@@ -37,9 +37,10 @@ export interface InstanceListProps {
 /**
  * A version's instance list on the process screen, the blocks the editors' definition view renders
  * (D10, a pair since 2026-11-20): the filter bar (the scopes with their counts, a lower bound where
- * the engine stopped counting, the element's chip, the exact business key, the variable conditions
- * with their dialog, the kinds the engine refuses offered disabled with their reason, the legend of
- * the diagram's badges), the instance table in the one row convention (a row opens its instance),
+ * the engine stopped counting, the strip of a list the engine listed a part of, the element's chip,
+ * the exact business key, the variable conditions with their dialog, the kinds the engine refuses
+ * offered disabled with their reason, the legend of the diagram's badges), the instance table in
+ * the one row convention (a row opens its instance),
  * and Load more under the rows while a page follows (the focus on the page's first row once it
  * shows). Its states are its own: a first read's skeleton, a failure in the kit's words with Try
  * again unless no retry changes it, a condition the engine refuses with the way out of it, a further
@@ -62,6 +63,7 @@ export function InstanceList(props: InstanceListProps) {
         <InstanceFilterBar
           filter={filter}
           counts={data.counts}
+          part={data.part === true}
           busy={refreshing}
           elementName={props.elementName}
           variables={{

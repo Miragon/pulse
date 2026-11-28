@@ -35,6 +35,7 @@ export class ProcessJson {
       definitionId: model.definitionId,
       rows: model.rows.map((row) => ProcessJson.row(row)),
       next: model.next ?? null,
+      ...(model.part ? { part: true as const } : {}),
       counts: model.counts === undefined ? null : { ...model.counts },
       refusedVariableConditions: [...model.refusedVariableConditions],
     }

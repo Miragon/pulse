@@ -130,6 +130,7 @@ export class BoardJson {
   private static instanceGroup({
     engine,
     instances,
+    part,
     total,
   }: InstanceGroupModel): InstanceGroupData {
     return {
@@ -137,6 +138,7 @@ export class BoardJson {
       ...(instances === undefined
         ? {}
         : { instances: instances.map((instance) => BoardJson.instance(instance)) }),
+      ...(part === true ? { part } : {}),
       ...(total === undefined ? {} : { total: BoardJson.count(total) }),
     }
   }

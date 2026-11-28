@@ -140,8 +140,10 @@ its name and its reads (`BoardReads`, seven reads of `ProcessRuntime`: `describe
   nothing: a widget the parser refused, and each widget `BoardTiles` refuses on a board with
   `tenants` (`tenantsNotRead`). A counter's count per engine with a lower bound
   (`atLeast`) carried into the sum and a threshold's `above` or, for a lower bound at or below it,
-  `undecided`; an instance list's first page per engine with its total; the instances with
-  incident per engine or per process (a key in one tenant: a key deployed in two tenants is a
+  `undecided`; an instance list's first page per engine with its total, and `part` where the
+  engine listed a part of what the filter matches (the contract's `Page`: Camunda 7 past the 5,000
+  instances with an incident it lists of a scope, so its rows may miss newer ones); the instances
+  with incident per engine or per process (a key in one tenant: a key deployed in two tenants is a
   row each), most first; an incident list's first incidents per engine and whether more are open;
   a diagram's latest version (`DefinitionRef`) with its badges, the counts per element rolled up
   onto collapsed sub-processes, or `notDeployed`. A diagram names its process by its key alone: of
