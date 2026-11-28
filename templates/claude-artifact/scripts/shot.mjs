@@ -5,8 +5,9 @@
 // (index.html), and takes full-page screenshots with Playwright's Chromium in light
 // (data-theme="light"), dark (data-theme="dark") and with no data-theme and the OS in dark, each
 // at 1240 and 390 px, plus one with a failing section, into shots/. The clock and the time zone
-// are the recording's and the locale is fixed, so two runs differ only where the page does. Needs
-// Chromium once:
+// are the recording's and the locale is fixed, so two runs differ only where the page does. A
+// page that scrolls sideways (WCAG 1.4.10: a table scrolls in its own region, the page never)
+// fails the run after every screenshot is written, naming each one. Needs Chromium once:
 // `pnpm exec playwright install --with-deps chromium`. Where Playwright cannot download it, an
 // installed Chrome or Chromium takes its place: `CHROME_PATH=/path/to/chrome pnpm shot`.
 import { readFileSync } from "node:fs"
@@ -106,6 +107,8 @@ await mkdir(OUT, { recursive: true })
 /** An installed Chrome or Chromium where Playwright's own cannot be downloaded (`CHROME_PATH`). */
 const executablePath = process.env.CHROME_PATH || undefined
 const browser = await chromium.launch({ executablePath })
+/** The screenshots whose page is wider than the window, each with both widths. */
+const sideways = []
 try {
   for (const shot of SHOTS) {
     const context = await browser.newContext({
@@ -131,13 +134,23 @@ try {
     await tab.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null)
     await tab.evaluate(() => document.fonts.ready)
     await tab.waitForTimeout(300)
-    const file = join(OUT, `${language}-${shot.name}-${String(shot.width)}.png`)
-    await tab.screenshot({ path: file, fullPage: true })
-    console.log(`shots/${language}-${shot.name}-${String(shot.width)}.png`)
+    const name = `${language}-${shot.name}-${String(shot.width)}.png`
+    await tab.screenshot({ path: join(OUT, name), fullPage: true })
+    console.log(`shots/${name}`)
     for (const problem of problems) console.warn(`  the page logged: ${problem}`)
+    const { wide, room } = await tab.evaluate(() => ({
+      wide: document.documentElement.scrollWidth,
+      room: document.documentElement.clientWidth,
+    }))
+    if (wide > room) sideways.push(`shots/${name}: ${String(wide)} px wide in ${String(room)} px`)
     await context.close()
   }
 } finally {
   await browser.close()
   server.close()
+}
+if (sideways.length > 0) {
+  console.error("The page scrolls sideways; a wide table scrolls in its own region (DataTable):")
+  for (const line of sideways) console.error(`  ${line}`)
+  process.exitCode = 1
 }

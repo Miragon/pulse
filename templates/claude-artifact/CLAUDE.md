@@ -42,9 +42,9 @@ connector's name when you do not know it. The page's title is in `src/page.html`
   toolset. Never a `*_data` feed (app-only, for the server's own views) and never
   `engine_open_cockpit` (a view tool whose answer a host renders). A section that needs another
   tool adds it to `PAGE_TOOLS` first. Input is strict: a key a tool does not know fails the call.
-- **Three calls a load** (`test/app.test.tsx`). The server counts with the cockpit's builders, so
-  its numbers are the process detail's: the page never adds them up, averages, pages or derives one
-  from another.
+- **At most three calls a load** (`test/app.test.tsx`): a new tool takes an old one's place. The
+  server counts with the cockpit's builders, so its numbers are the process detail's: the page
+  never adds them up, averages, pages or derives one from another.
 - **A count is a `Count`:** exact, `{ atLeast: n }` where the engine may have removed history
   (before `history.keptFrom`), or `null`, unknown (where `history.recorded` is false). The
   `format*` helpers and the charts show each as it is; never show one as 0.
@@ -64,9 +64,13 @@ connector's name when you do not know it. The page's title is in `src/page.html`
 | `engine_get_process_definition_xml` | `processDefinitionId`, the `definitionId` of the counts          | Diagram                               |
 
 `src/data/process-dashboard.ts` runs these reads, typed with the fields the page reads, and the
-recorder runs the same reads: record again after you change one. A recording keeps those fields
-and nothing else (`src/data/recorded-reads.ts`, whose type check fails until a field a section
-starts to read joins it), and the recorder refuses a tool the server does not mark read-only.
+recorder runs the same reads: record again after you change one (in the Pulse repository also
+`templates/fixtures/claude-artifact/assessCreditworthiness.json`, recorded here with
+`pnpm record -- --process assessCreditworthiness` against `pnpm play`, then moved there). A
+recording keeps those fields and nothing else (`src/data/recorded-reads.ts`, whose type check
+fails until a field a section starts to read joins it), and the recorder refuses a tool the
+server does not mark read-only and a load whose numbers contradict each other
+(`scripts/settled-load.ts`: an engine still settling).
 
 ## The look
 
@@ -110,8 +114,9 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
    incident's message only with `--keep-text`, which it then says as `keepText`) and delete
    `fixtures/miraveloLeasing.json`.
 2. Edit the sections in `src/sections/` on `pnpm dev`.
-3. `pnpm shot` and `pnpm shot -- --locale de`, then look at every screenshot in `shots/`: overflow,
-   collisions, contrast and a failure where data belongs.
+3. `pnpm shot` and `pnpm shot -- --locale de`, which fail on a page that scrolls sideways, then
+   look at every screenshot in `shots/`: clipping, collisions, contrast and a failure where data
+   belongs.
 4. `pnpm build`, `pnpm typecheck` and `pnpm test` pass; commit `pnpm-lock.yaml` with the rest.
 5. Publish `dist/index.html` with `dist/app.js` and `dist/pulse-ui.css`, then declare `mcp` from
    `src/page.config.ts`.

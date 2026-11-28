@@ -13,9 +13,11 @@
 // call with its answer, kept as src/data/recorded-reads.ts says (the fields the page reads; free
 // text replaced unless --keep-text; the diagram without what the engine runs or evaluates). Ids
 // are per engine boot, so a recording is never joined with another; record the whole dashboard
-// again instead. `--from fixtures/<key>.json` records the same reads from an
-// earlier recording instead of a server, on its clock and zone: a recording made before
-// recorded-reads.ts changed keeps then only what the page reads now.
+// again instead. A load whose numbers contradict each other (scripts/settled-load.ts: an engine
+// still settling, read at moments apart) is refused and nothing written. `--from
+// fixtures/<key>.json` records the same reads from an earlier recording instead of a server, on
+// its clock and zone: a recording made before recorded-reads.ts changed keeps then only what the
+// page reads now.
 import { readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
@@ -32,6 +34,7 @@ import type { Fixture } from "../fixtures/fixture.ts"
 import { DASHBOARD_READS } from "../src/data/process-dashboard.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
 import { PAGE_TOOLS, PROCESS_KEY } from "../src/page.config.ts"
+import { loadContradictions } from "./settled-load.ts"
 import { clearTextTokenRefusal } from "./token-target.ts"
 
 const { values } = parseArgs({
@@ -143,6 +146,16 @@ const fixture: Fixture = {
       a.tool.localeCompare(b.tool) ||
       JSON.stringify(a.arguments).localeCompare(JSON.stringify(b.arguments)),
   ),
+}
+// A load whose numbers contradict each other was read while the engine still changed.
+const contradictions = loadContradictions(calls)
+if (contradictions.length > 0) {
+  fail([
+    values.from === undefined
+      ? "The engine is still settling: this load's numbers contradict each other, so the page would show two numbers for one thing. Nothing was written: record again in a minute."
+      : `${values.from} contradicts itself: it was recorded while its engine was still settling. Nothing was written: record it again against the server.`,
+    ...contradictions.map((line) => `  ${line}`),
+  ])
 }
 const file = new URL(`../fixtures/${key}.json`, import.meta.url)
 writeFileSync(file, `${JSON.stringify(fixture, null, 2)}\n`)
