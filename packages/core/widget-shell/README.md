@@ -187,7 +187,16 @@ also take `client`, the page's one query client, where a test hands in `createTe
 so a failing call fails at once. A view's call hands the page's caller a third argument where it
 names one (`ToolCallOptions`): `refresh` asks past every cache under the caller, `connector` names
 another connection than the caller's own. A caller that reaches one server refuses a call that
-names another, as `webToolCaller` does, so a page never reads the wrong server unseen.
+names another, as `webToolCaller` does, so a page never reads the wrong server unseen. Every read
+hands its call `signal`, after TanStack Query's, which aborts once no reader waits for the read any
+more (the view unmounted, its arguments changed, a cancel): a caller never sends a call it gets
+aborted, aborts one under way (`webToolCaller` aborts its request) or, where its transport cannot,
+drops its answer, and the read shows no failure and is not retried. A read whose last reader left
+holds its call under way one macrotask before it aborts it: a read of the same key that starts
+meanwhile takes the call over, so a drill or Back into a screen that reads the same sends no second
+call; a read still observed (a refetch that starts over, a write's invalidation) aborts its call at
+once. A write takes none. In a chat the view host hands the signal to ext-apps' `callServerTool`,
+which tells the host.
 
 ```ts
 import { mountPage } from "@miragon/pulse-widget-shell/widgets"
@@ -294,6 +303,9 @@ The rules the reads hold, in the page's one query client:
   inside it. A later read that fails keeps the data on screen with the failure beside it.
 - Refresh asks every call fresh from then on, cancels a read that runs, so none joins a call sent
   without `refresh`, opens a refused gate and reads every section on screen again.
+- A section's read no section waits for any more (they unmounted, a Try again) leaves its calls at
+  once: a call no other read waits for is cancelled, its `signal` aborted, and the next read of it
+  is sent anew rather than waiting for it.
 - `readAt` is the oldest `asOf` of the answers the mounted sections show (a section whose refresh
   failed keeps its older read; one whose answers name none counts from when it finished, by the
   page's clock), never of a read its connection refuses as a whole: none while a page's one
@@ -356,7 +368,9 @@ probe artifact verified it on 2026-11-25 (contract 0.2.99,
 `callTool(server, tool, args, { cache })` takes positional arguments and resolves the tool's
 result with `payload`, its JSON, which the caller resolves as the result's data. A call keeps its
 answer in the runtime's cache 30 seconds and asks past it (`{ cache: { refresh: true } }`) where
-the page asks fresh. Every other outcome rejects with a plain object `{ code, message, server }`:
+the page asks fresh. Its options as probed hold `cache` alone, and no member of the namespace
+cancels a call, so a read the page left is dropped: the caller rejects it at once and never
+resolves its answer, while the runtime's call runs on. Every other outcome rejects with a plain object `{ code, message, server }`:
 a tool's own error (`tool_error`) the caller resolves as the `isError` answer it is, so
 `describeError` words the server's text as in a chat, and a refusal of the runtime rejects as a
 `PageCallError` in pulse-ui's codes, its raw code and message under "Details":

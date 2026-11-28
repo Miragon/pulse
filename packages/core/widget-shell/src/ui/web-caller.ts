@@ -72,7 +72,8 @@ export async function readWebSession(
  * refuses the call, after telling `onSignedOut` when the session is gone. The web app reads one
  * server, its own: a call that names another connection is refused before anything is sent, so a
  * page never reads the wrong server unseen. A call's `refresh` changes nothing, since the API keeps
- * no answers of its own (the server's floors still hold).
+ * no answers of its own (the server's floors still hold); its `signal` aborts the request, which
+ * frees the browser's connection at once, and the server cancels the tool's call (a 499).
  */
 export function webToolCaller(
   session: Pick<WebSessionInfo, "csrf">,
@@ -93,6 +94,7 @@ export function webToolCaller(
         [WEB_CSRF_HEADER]: session.csrf,
       },
       body: JSON.stringify(call),
+      signal: callOptions?.signal,
     })
     if (response.ok) return ((await response.json()) as WebCallAnswer).result
     const error = await refusalOf(response)

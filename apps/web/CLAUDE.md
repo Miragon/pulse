@@ -159,8 +159,8 @@ server image builds the page beside the server and serves it from `/app/web`.
   second statistics; a verdict's read under way, its retries included, goes on beside the screen's
   new read (a Refresh or the reader's return during it), its answer shown at once, and counts for
   the screen's answer (two calls of one engine at once only while a verdict reads, its retries
-  included, when its screen is read again, or when the reader moves to the search while a verdict
-  reads): its mark of its own shape in the kit's verdict tone (an ok
+  included, when its screen is read again; a read the reader leaves, for the search say, is
+  aborted): its mark of its own shape in the kit's verdict tone (an ok
   engine's dot, a degraded one's triangle, a critical one's crossed circle, the mark alone under
   28rem of the table) and its word (Stable, Degraded, Critical, Empty for an ok engine with nothing
   deployed, as the chat's overview badge says it), a failed read's icon and word in the
@@ -199,9 +199,16 @@ server image builds the page beside the server and serves it from `/app/web`.
   `test/engine-lanes.test.tsx`): the next once the one before answered or failed, across the page's
   moves too, so an engine that hangs holds one of the browser's six HTTP/1.1 connections, never one
   per read, and the other engines' rows show beside it (a proxy that serves the page over HTTP/2
-  lifts the cap, `docs/web/sign-in.md`); a call that asks what a queued one asks joins it. Every
-  other call of the page goes out at once, the verdict too (the start page reads it after its
-  engine's figures), so a screen of one engine reads its feeds side by side.
+  lifts the cap, `docs/web/sign-in.md`); a call that asks what a queued one asks joins it. A read
+  no reader waits for any more (the reader left the page or searched anew: TanStack's signal, which
+  widget-shell's reads hand the caller, `test/engine-lanes.abort.test.ts`) leaves its lane unsent
+  where it was queued and is aborted where it was sent (`webToolCaller` aborts its request, the
+  server answers 499), so the call behind it goes out at once and the read shows no failure. A
+  drill from the start page into an engine's screen, or Back to it, reads the engine once: the
+  screen it goes to reads the same and takes the read under way over (widget-shell's reads hold a
+  call their last reader left one macrotask, `test/drill-reads.test.tsx`). Every other call of the
+  page goes out at once, the verdict too (the start page reads it after its engine's figures), so
+  a screen of one engine reads its feeds side by side.
 - The page's own screens (`src/screens`, owner decision D10 of 2026-11-19), its first the engine
   screen (`src/screens/engine`): at an engine's own address an engine's processes, each with its
   latest version, its running instances, its instances with incident and its open root incidents

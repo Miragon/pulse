@@ -27,6 +27,7 @@ import {
 interface Call {
   readonly tool: string
   readonly args: Record<string, unknown>
+  /** What the call asked, its signal aside (page-reader.signal.test.ts holds the signal). */
   readonly options: ToolCallOptions | undefined
 }
 
@@ -34,7 +35,8 @@ interface Call {
 function caller(answer: (tool: string, args: Record<string, unknown>) => unknown = () => ({})) {
   const calls: Call[] = []
   const callTool: ToolCaller = async (tool, args, options) => {
-    calls.push({ tool, args, options })
+    const asked = Object.entries(options ?? {}).filter(([key]) => key !== "signal")
+    calls.push({ tool, args, options: options && Object.fromEntries(asked) })
     const value = await answer(tool, args)
     if (typeof value === "object" && value !== null && "isError" in value)
       return value as ToolResult
@@ -48,7 +50,7 @@ const failure = (text: string): ToolResult => ({ isError: true, content: [{ type
 const NOW = () => new Date("2026-11-25T10:00:00.000Z")
 
 function reader(callTool: ToolCaller, client = createTestQueryClient()) {
-  return { client, reader: readerOf(callTool, client, "Europe/Berlin", NOW) }
+  return { client, reader: readerOf(callTool, client, { timeZone: "Europe/Berlin", now: NOW }) }
 }
 
 afterEach(() => {
@@ -161,12 +163,12 @@ describe("a page's call", () => {
   it("never retries a call, where the page's client retries its reads (the section retries)", async () => {
     const client = createViewQueryClient()
     const { callTool, calls } = caller(() => failure("[503 ServiceUnavailable] down"))
-    const read = readerOf(callTool, client, "UTC", NOW)
+    const read = readerOf(callTool, client, { timeZone: "UTC", now: NOW })
     await expect(read.call("engine_process_stats")).rejects.toThrow("down")
     const thrown = vi.fn<ToolCaller>(() => Promise.reject(new Error("socket closed")))
-    await expect(readerOf(thrown, client, "UTC", NOW).call("engine_bpmn_xml")).rejects.toThrow(
-      "socket closed",
-    )
+    await expect(
+      readerOf(thrown, client, { timeZone: "UTC", now: NOW }).call("engine_bpmn_xml"),
+    ).rejects.toThrow("socket closed")
     expect(calls).toHaveLength(1)
     expect(thrown).toHaveBeenCalledTimes(1)
   })
@@ -209,7 +211,11 @@ describe("a page's call", () => {
     )
     const client = createTestQueryClient()
     const seen: number[] = []
-    const read = readerOf(callTool, client, "UTC", NOW, (at) => seen.push(at))
+    const read = readerOf(callTool, client, {
+      timeZone: "UTC",
+      now: NOW,
+      onAsOf: (at) => seen.push(at),
+    })
     await read.call("dated")
     await read.call("dated")
     await read.call("bad")
@@ -220,11 +226,14 @@ describe("a page's call", () => {
       Date.parse("2026-11-25T09:59:30.000Z"),
       Date.parse("2026-11-25T09:59:30.000Z"),
     ])
-    await readerOf(callTool, client, "UTC", NOW).call("dated")
+    await readerOf(callTool, client, { timeZone: "UTC", now: NOW }).call("dated")
   })
 
   it("names its zone and clock", () => {
-    const read = readerOf(caller().callTool, createTestQueryClient(), "Asia/Tokyo", NOW)
+    const read = readerOf(caller().callTool, createTestQueryClient(), {
+      timeZone: "Asia/Tokyo",
+      now: NOW,
+    })
     expect(read.timeZone).toBe("Asia/Tokyo")
     expect(read.now()).toEqual(NOW())
   })

@@ -3,7 +3,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query"
 import { getFormatTimeZone, useLocale, type SectionStateValue } from "@miragon/pulse-ui"
 import { validTimeZone } from "../host-context.js"
 import { useShellHost } from "../shell-host.js"
-import { useQueryClient, useStableKey } from "../tool-query.js"
+import { beforeSend, useQueryClient, useStableKey } from "../tool-query.js"
 import { useErrorWords, useViewHost } from "../view-host.js"
 import { describePageFailure } from "./describe-page-failure.js"
 import { isPageRefusal, isPageWideRefusal } from "./page-call-error.js"
@@ -46,7 +46,9 @@ function retriesByDefault(client: QueryClient, count: number, error: Error): boo
  * a whole is the gate's to say where a `PageGate` above covers it, never the section's. A read
  * stays in the cache as long as the page (`gcTime: Infinity`): the gate derives its state from the
  * reads and unmounts their sections while a refusal stands, so TanStack's collection of reads no
- * section observes (5 minutes) would open it by itself, read again and fail again.
+ * section observes (5 minutes) would open it by itself, read again and fail again. A read no
+ * section waits for any more (all of them unmounted, a Try again) is cancelled: it leaves its
+ * calls, a call no other read waits for is aborted, and it shows no failure and is not retried.
  */
 export function useSectionRead<T>(
   key: readonly unknown[],
@@ -67,10 +69,12 @@ export function useSectionRead<T>(
     gcTime: Infinity,
     networkMode: "always",
     retry: (count, error) => !isPageRefusal(error) && retriesByDefault(client, count, error),
-    queryFn: async () => {
+    // The read's signal: a section that unmounts or reads anew leaves the calls it waits for.
+    queryFn: async ({ signal }) => {
+      await beforeSend(signal)
       const seen: number[] = []
-      const reader = readerOf(host.callTool, client, timeZone, now, (at) => seen.push(at))
-      const data = await read(reader)
+      const onAsOf = (at: number) => seen.push(at)
+      const data = await read(readerOf(host.callTool, client, { timeZone, now, onAsOf, signal }))
       return { data, at: seen.length > 0 ? Math.min(...seen) : now().getTime() }
     },
   })

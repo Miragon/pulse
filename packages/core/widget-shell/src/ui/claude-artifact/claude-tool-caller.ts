@@ -2,7 +2,7 @@ import type { PageErrorCode } from "@miragon/pulse-ui"
 import type { ToolResult } from "../../protocol/tool-result.js"
 import type { ToolCaller } from "../browser-view-host.js"
 import { PageCallError, type PageCallSite } from "../page-reads/page-call-error.js"
-import { PAGE_READ_TTL_MS } from "../page-reads/page-reader.js"
+import { PAGE_READ_TTL_MS, untilAborted } from "../page-reads/page-reader.js"
 
 /**
  * The only module that knows the artifact runtime: a page's `ToolCaller` over the `mcp`
@@ -26,7 +26,10 @@ import { PAGE_READ_TTL_MS } from "../page-reads/page-reader.js"
  *    under `result`. A call never resolves with `isError`.
  *
  * STILL UNKNOWN: what `staleTime` and `gcTime` mean exactly (read here as ms, as TanStack Query
- * reads them); a call without them came back from the server, not from a cache.
+ * reads them); a call without them came back from the server, not from a cache. Whether a call
+ * can be cancelled: its options as probed hold `cache` alone, and no member of the namespace
+ * cancels a call, so the caller hands the runtime no signal and drops the answer of a read the
+ * page left (`ToolCallOptions.signal`), which runs on in the runtime to its end.
  *
  * Publishing declares the capability with one entry per connector the page calls, each with the
  * tools it calls: `{ "mcp": { "servers": [{ "server": "<connector>", "tools": [<tools>] }] } }`;
@@ -185,23 +188,37 @@ async function capabilityOf(runtime: ClaudeRuntime | undefined): Promise<ClaudeM
 }
 
 /**
+ * Whether `thrown` is the cancel of a read the page left (its signal's reason): no refusal, so it
+ * fails nothing on the page and keeps the capability.
+ */
+const isCancel = (thrown: unknown, signal: AbortSignal | undefined): boolean =>
+  signal?.aborted === true && thrown === signal.reason
+
+/**
  * The page's caller over the artifact runtime (`runtime`, default `window.claude`): every call on
  * the page's `connector`, or on the one it names, kept in the runtime's cache as long as the page
  * keeps it, asked past it for `refresh`. It resolves a tool's answer, its own error included
  * (`isError`), and rejects a refusal of the runtime as a `PageCallError` in pulse-ui's code
  * (`CLAUDE_RUNTIME_CODES`), an unknown code as `tool_error`. One capability serves every
  * connector; a refusal forgets it, so the next try asks the runtime anew and a connector connected
- * meanwhile answers it.
+ * meanwhile answers it. A read the page left (its `signal` aborted) is dropped: it rejects at once
+ * with the signal's reason, its answer never resolved, since the runtime's call takes no signal and
+ * runs on; one cancelled before it went out is never sent, and neither forgets the capability.
  */
 export function claudeToolCaller({ connector, runtime }: ClaudeToolCallerOptions): ToolCaller {
   let capability: Promise<ClaudeMcp> | undefined
   return async (tool, args, options = {}) => {
     const server = options.connector ?? connector
+    const { signal } = options
     try {
       capability ??= capabilityOf(runtime)
       const mcp = await capability
-      return resultOf(await mcp.callTool(server, tool, args, { cache: cacheOf(options.refresh) }))
+      // A read cancelled while the capability was read is never sent.
+      signal?.throwIfAborted()
+      const answer = mcp.callTool(server, tool, args, { cache: cacheOf(options.refresh) })
+      return resultOf(await untilAborted(answer, signal))
     } catch (thrown) {
+      if (isCancel(thrown, signal)) throw thrown
       const outcome = outcomeOf(thrown, { tool, connector: server })
       if (!(outcome instanceof PageCallError)) return outcome
       if (outcome.code !== "tool_error") capability = undefined

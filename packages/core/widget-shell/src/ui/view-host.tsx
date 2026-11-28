@@ -68,8 +68,8 @@ export interface HostChrome {
 }
 
 /**
- * How a page asks for one call, where its caller can tell (`mountApp`'s `callTool`). A chat's host
- * takes neither and calls as it always does.
+ * How a view asks for one call, where its caller can tell (`mountApp`'s `callTool`). A chat's host
+ * takes the `signal` alone, which it hands ext-apps' `callServerTool`.
  */
 export interface ToolCallOptions {
   /**
@@ -82,6 +82,16 @@ export interface ToolCallOptions {
    * a page that reads two servers names the second. A caller that reaches one server refuses it.
    */
   readonly connector?: string
+  /**
+   * A read's cancel, after TanStack Query's signal: it aborts at once where the read was cancelled
+   * while still read (a Refresh, a Try again), and where no read waits any more for a page's
+   * section read (`useSectionRead`); a query hook's read whose last reader left (the reader moved
+   * on, to a new search say) aborts it one macrotask on, unless a read of the same key took the
+   * call over meanwhile (a drill or Back into a screen that reads the same). A call not sent yet is
+   * never sent; a caller that can abort a call under way aborts it, one that cannot drops its
+   * answer. A write never takes one.
+   */
+  readonly signal?: AbortSignal
 }
 
 /**
@@ -94,8 +104,8 @@ export interface ViewHost {
   /**
    * Calls any server tool by name. RESOLVES with the raw result, an `isError` result included
    * (`decodeToolResult` throws it); rejects only on a transport failure (no host, no
-   * `serverTools` capability, a JSON-RPC error such as an unknown tool). Only a page's caller
-   * reads `options`; a chat's host calls as it always does.
+   * `serverTools` capability, a JSON-RPC error such as an unknown tool). A page's caller reads
+   * every option, a chat's host the `signal` alone.
    */
   callTool: (name: string, args?: object, options?: ToolCallOptions) => Promise<ToolResult>
   /** Posts a USER message into the chat (hand-offs, navigation). Fail-soft: never throws. */

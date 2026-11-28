@@ -29,7 +29,10 @@ import type { ShellHost } from "./shell-host.js"
 import { createViewQueryClient } from "./tool-query.js"
 import type { FollowUp, HostChrome, ToolCallOptions, ViewHost, ViewLocation } from "./view-host.js"
 
-/** What a widget asked the host; a call's `options` only where it named some. */
+/**
+ * What a widget asked the host; a call's `options` only where it named some, never a read's
+ * `signal`.
+ */
 export type HostAction =
   | { type: "callTool"; name: string; args: Record<string, unknown>; options?: ToolCallOptions }
   | { type: "sendFollowUp"; prompt: string }
@@ -106,6 +109,14 @@ function toResult(value: unknown): ToolResult {
 
 const NO_HOST: ShellHost = { connected: true, displayMode: "inline", availableDisplayModes: [] }
 
+/** The options a view named: a read's `signal` is TanStack's, which every read hands on. */
+function namedOptions(options: ToolCallOptions | undefined): ToolCallOptions | undefined {
+  const named = Object.entries(options ?? {}).filter(([key]) => key !== "signal")
+  return options === undefined || (named.length === 0 && "signal" in options)
+    ? undefined
+    : Object.fromEntries(named)
+}
+
 type ModelContextSink = ((text: string) => void) | undefined
 
 const ModelContextSinkContext = createContext<ModelContextSink>(undefined)
@@ -141,12 +152,8 @@ function createFakeHost(
   return {
     callTool: async (name, args = {}, options) => {
       const callArgs = args as Record<string, unknown>
-      record({
-        type: "callTool",
-        name,
-        args: callArgs,
-        ...(options === undefined ? {} : { options }),
-      })
+      const named = namedOptions(options)
+      record({ type: "callTool", name, args: callArgs, ...(named && { options: named }) })
       if (!Object.hasOwn(tools, name)) throw new Error(`[TestViewHost] no fake for tool "${name}"`)
       const fake = tools[name]
       const value: unknown =

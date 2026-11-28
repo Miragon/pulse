@@ -17,7 +17,8 @@ import {
 } from "@tanstack/react-query"
 import { decodeToolResult } from "../protocol/tool-result.js"
 import { isPermanentError } from "./describe-error.js"
-import { useViewHost } from "./view-host.js"
+import { readCall, type ReadContext } from "./read-call.js"
+import { useViewHost, type ViewHost } from "./view-host.js"
 
 export { useQueryClient, type QueryClient } from "@tanstack/react-query"
 
@@ -47,6 +48,30 @@ export type ToolQueryOptions<TData> = Omit<
   "queryKey" | "queryFn"
 >
 
+/**
+ * What a read waits before it sends its call: one microtask, after which a read whose signal
+ * aborted meanwhile sends none. React's StrictMode mounts a view twice in one go in development,
+ * and TanStack cancels the first mount's read at once, so only the read it keeps is sent.
+ */
+export async function beforeSend(signal: AbortSignal): Promise<void> {
+  await Promise.resolve()
+  signal.throwIfAborted()
+}
+
+/**
+ * A read's fetcher: `tool` with `args`, its call aborted by TanStack's signal, so a read no reader
+ * waits for any more (the reader moved on, a cancel) aborts its call, which TanStack then shows as
+ * no failure and never retries; one whose last reader left holds its call one macrotask for a
+ * reader of the same key (`readCall`).
+ */
+const readOf =
+  <TData>(callTool: ViewHost["callTool"], tool: string, args: object) =>
+  async (context: ReadContext): Promise<TData> => {
+    await beforeSend(context.signal)
+    const result = await readCall((options) => callTool(tool, args, options), context)
+    return decodeToolResult<TData>(result)
+  }
+
 /** Reads `tool` with `args`; the cache key is `[...key, args]`. An `isError` answer fails the query. */
 export function useToolQuery<TData>(
   key: readonly unknown[],
@@ -58,7 +83,7 @@ export function useToolQuery<TData>(
   return useQuery<TData, Error, TData>({
     ...options,
     queryKey: [...key, args],
-    queryFn: async () => decodeToolResult<TData>(await callTool(tool, args)),
+    queryFn: readOf<TData>(callTool, tool, args),
   })
 }
 
@@ -84,7 +109,7 @@ export function useToolQueries<TData>(
     queries: reads.map(({ key, tool, args }) => ({
       ...options,
       queryKey: [...key, args],
-      queryFn: async () => decodeToolResult<TData>(await callTool(tool, args)),
+      queryFn: readOf<TData>(callTool, tool, args),
     })),
   })
 }
@@ -94,7 +119,10 @@ export interface ToolMutationOptions {
   invalidateKeys?: readonly (readonly unknown[])[]
 }
 
-/** Calls `tool` as a write; on success it invalidates `invalidateKeys` before resolving. */
+/**
+ * Calls `tool` as a write; on success it invalidates `invalidateKeys` before resolving. Its call
+ * takes no signal: a write sent is never cancelled.
+ */
 export function useToolMutation<TData = unknown, TArgs extends object = Record<string, unknown>>(
   tool: string,
   options?: ToolMutationOptions,

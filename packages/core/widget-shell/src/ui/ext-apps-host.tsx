@@ -98,7 +98,9 @@ export function ExtAppsViewHost({
   )
   const host = useMemo<ViewHost>(
     () => ({
-      callTool: (name, args = {}) => runtime.callTool(name, args as Record<string, unknown>),
+      // A read's signal goes on to ext-apps' callServerTool, which tells the host it was cancelled.
+      callTool: (name, args = {}, options) =>
+        runtime.callTool(name, args as Record<string, unknown>, options?.signal),
       sendFollowUp: (prompt) => void runtime.sendFollowUp(prompt).catch(warn("sendFollowUp")),
       followUp: "chat",
       writes: true,

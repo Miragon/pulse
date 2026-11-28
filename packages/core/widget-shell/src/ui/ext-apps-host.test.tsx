@@ -108,12 +108,16 @@ describe("ExtAppsViewHost", () => {
     expect(runtime.openLink).not.toHaveBeenCalled()
   })
 
-  it("warns when a follow-up or a display mode fails, and passes tool calls through", async () => {
+  it("warns when a follow-up or a display mode fails, and passes tool calls through with a read's signal", async () => {
     const runtime = fakeRuntime()
     await render(runtime)
     seen.host?.sendFollowUp("Explain.")
     await seen.host?.callTool("demo_data")
-    expect(runtime.callTool).toHaveBeenCalledWith("demo_data", {})
+    expect(runtime.callTool).toHaveBeenCalledWith("demo_data", {}, undefined)
+    // The signal goes on to ext-apps' callServerTool; a page's other options mean nothing here.
+    const { signal } = new AbortController()
+    await seen.host?.callTool("demo_data", { id: 1 }, { signal, refresh: true, connector: "x" })
+    expect(runtime.callTool).toHaveBeenLastCalledWith("demo_data", { id: 1 }, signal)
     await vi.waitFor(() =>
       expect(console.warn).toHaveBeenCalledWith("[pulse] sendFollowUp failed:", expect.any(Error)),
     )
