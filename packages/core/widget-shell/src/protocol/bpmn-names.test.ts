@@ -84,9 +84,12 @@ describe("parseBpmnNames", () => {
   it("yields no names for a document that is not BPMN, never an error", () => {
     expect(parseBpmnNames("not xml at all <<<", "x")).toEqual({ name: null, elements: {} })
     expect(parseBpmnNames("", "x")).toEqual({ name: null, elements: {} })
-    // A character reference past Unicode stays as written instead of throwing.
-    const odd = `<process id="p"><task id="T" name="a &#99999999; b &#x110000; &bogus;"/></process>`
-    expect(parseBpmnNames(odd, "p").elements.T).toBe("a &#99999999; b &#x110000; &bogus;")
+    // A character reference past Unicode stays as written instead of throwing, a name XML does
+    // not predefine as written too, an object's own key among them.
+    const odd = `<process id="p"><task id="T" name="a &#99999999; b &#x110000; &bogus; &constructor; &AMP;"/></process>`
+    expect(parseBpmnNames(odd, "p").elements.T).toBe(
+      "a &#99999999; b &#x110000; &bogus; &constructor; &",
+    )
   })
 })
 

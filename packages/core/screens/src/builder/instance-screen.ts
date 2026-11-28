@@ -58,7 +58,7 @@ export class InstanceScreen {
       markers: InstanceMarkers.of(detail, tree, facts.diagramXml),
       calls: CallLinks.of(facts.calledProcesses ?? [], detail).links(),
       incidents,
-      waits: WaitRows.of(detail, tree),
+      waits: WaitRows.of(detail, tree, facts.diagramXml),
       path: PathRows.of(detail),
       variables: detail.variables,
       truncated: detail.truncated,

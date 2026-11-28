@@ -6,7 +6,8 @@
  * One text in two files: pulse-ui's (`@miragon/pulse-ui/bpmn`, for the diagram and every page) and
  * widget-shell's protocol (its `/server`, whose server half imports no pulse-ui). Both packages
  * are leaves that share it through no third, so `scripts/bpmn-name-readers.test.mjs` holds the two
- * files byte for byte: a fix of one reaches the other in the same change.
+ * files byte for byte: a fix of one reaches the other in the same change. It holds the decoding of
+ * a name (`ENTITIES` and `AttributeText`) to the board builder's copy too, a third leaf.
  */
 
 export interface BpmnNames {
@@ -24,24 +25,34 @@ export interface BpmnModelNames {
 const START_TAG =
   /<(?:[A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)((?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*\/?>/g
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
+/**
+ * A name's text: its references decoded (decimal, hex and the five names XML predefines, in any
+ * case; one past Unicode or a name of none of them as written), its blanks one space. From
+ * `ENTITIES` to the end of `AttributeText` the text is the board builder's (`attribute-text.ts`),
+ * whose rules allow no comment in it.
+ */
+const ENTITIES = new Map([
+  ["amp", "&"],
+  ["lt", "<"],
+  ["gt", ">"],
+  ["quot", '"'],
+  ["apos", "'"],
+])
 
-/** One past Unicode stays as written. */
-const character = (code: number, written: string) =>
-  code <= 0x10ffff ? String.fromCodePoint(code) : written
-
-function attributeText(raw: string): string {
-  return raw
-    .replace(
-      /&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi,
-      (match: string, hex?: string, dec?: string, named?: string) => {
-        if (hex) return character(Number.parseInt(hex, 16), match)
-        if (dec) return character(Number.parseInt(dec, 10), match)
-        return ENTITIES[(named ?? "").toLowerCase()] ?? match
-      },
-    )
-    .replace(/\s+/g, " ")
-    .trim()
+class AttributeText {
+  static of(raw: string): string {
+    return raw
+      .replace(
+        /&(?:#(x[0-9a-f]+|\d+)|(\w+));/gi,
+        (match: string, code: string | undefined, named: string) => {
+          if (code === undefined) return ENTITIES.get(named.toLowerCase()) ?? match
+          const point = Number(`0${code}`)
+          return point <= 0x10ffff ? String.fromCodePoint(point) : match
+        },
+      )
+      .replace(/\s+/g, " ")
+      .trim()
+  }
 }
 
 const isSpace = (c: string | undefined) => c === " " || c === "\t" || c === "\n" || c === "\r"
@@ -111,7 +122,7 @@ export function readBpmnNames(xml: string): BpmnModelNames {
   for (const m of text.matchAll(START_TAG)) {
     const local = m[1]
     const attrs = attributesOf(m[2] ?? "")
-    const name = attrs.name === undefined ? "" : attributeText(attrs.name)
+    const name = attrs.name === undefined ? "" : AttributeText.of(attrs.name)
     if (local === "participant") {
       if (attrs.processRef && name) pools[attrs.processRef] = name
       continue

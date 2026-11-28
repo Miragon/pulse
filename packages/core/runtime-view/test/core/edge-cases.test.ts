@@ -2,7 +2,7 @@ import { BpmnProcessId, DefinitionId, InstanceId } from "@miragon/pulse-engine-c
 import { FakeEngine, FakeWorld, PatchedRuntime } from "@miragon/pulse-engine-core/testing"
 import { describe, expect, test } from "vitest"
 import { DefinitionNodes } from "../../src/core/explorer/definition-nodes.js"
-import { ElementNames } from "../../src/core/bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 import { InstancePanel } from "../../src/core/panels/instance-panel.js"
 import { DefinitionViewBuilder } from "../../src/core/views/definition-view-builder.js"
 import { panelFixture } from "./support/panel-fixture.js"

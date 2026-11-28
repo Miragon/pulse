@@ -1,3 +1,4 @@
+import { ElementNames } from "@miragon/pulse-board/builder"
 import {
   BpmnProcessId,
   DefinitionId,
@@ -323,6 +324,12 @@ async function instanceForms(): Promise<{ readonly forms: unknown[]; readonly wo
     ),
   )
   const details = await Promise.all(ids.map((id) => runtime.getInstanceDetail(InstanceId(id))))
+  const diagrams = await Promise.all(
+    details.map((detail) =>
+      runtime.getDiagramXml(detail?.instance.definition.id ?? DefinitionId("")),
+    ),
+  )
+  const named = diagrams.flatMap((xml) => [...ElementNames.of(xml ?? "").values()])
   const callers = await runtime.searchInstances({}, { limit: 50 })
   const rich = ScreenJson.instance(InstanceScreen.of(Instances.facts(RICH)))
   return {
@@ -332,7 +339,7 @@ async function instanceForms(): Promise<{ readonly forms: unknown[]; readonly wo
       WORLD_SCREENS.calledInstance,
       rich,
     ],
-    words: [...stringsOf(details), ...stringsOf(callers), ...stringsOf(RICH)],
+    words: [...stringsOf(details), ...named, ...stringsOf(callers), ...stringsOf(RICH)],
   }
 }
 

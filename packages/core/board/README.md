@@ -176,7 +176,10 @@ full.
 
 `DiagramBadges.of(xml, statistics)` is the roll-up (the incidents inside a collapsed sub-process
 counted on its shape too), `CollapsedShapes.of(xml)` the reader of the collapsed sub-processes
-around an element and `CallActivities.found(xml)` whether a diagram has a call activity, by the
+around an element, `ElementNames.of(xml)` the names of a diagram's elements by their ids (the
+first name of an id, blank ones left out, decoded as pulse-ui's `readBpmnNames` does, the names
+the editors' core and the screens show) and `CallActivities.found(xml)` whether a diagram has a
+call activity, by the
 element alone, its id quoted either way or missing, `undefined` for a text too long to read (the
 screens' builder and the editors' core read the processes a version calls unless it is `false`),
 so a surface draws its process views by the same rule as a board. It reads the
@@ -259,7 +262,7 @@ dialect's recorded board by it, so one rule decides what counts as the same numb
 | Entry                                           | Holds                                                                                                                                                                             |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@miragon/pulse-board`                          | `BoardParser`, `BoardProblems`, `BoardTiles`, `BoardVocabulary`, `StarterBoard` and the types of a board, its widgets and problems and of a built board's JSON form (`BoardData`) |
-| `@miragon/pulse-board/builder`                  | `BoardBuilder`, `BoardJson`, `DiagramBadges`, `CollapsedShapes`, `CallActivities` and the types of `BoardModel`, `BoardReads` and `BoardBuildOptions`                             |
+| `@miragon/pulse-board/builder`                  | `BoardBuilder`, `BoardJson`, `DiagramBadges`, `CollapsedShapes`, `ElementNames`, `CallActivities` and the types of `BoardModel`, `BoardReads` and `BoardBuildOptions`             |
 | `@miragon/pulse-board/schema/board.schema.json` | The JSON Schema of a board file                                                                                                                                                   |
 | `@miragon/pulse-board/testing`                  | `BOARD_FIXTURES`, the shared fixtures, and `BoardFigures`, a built board's figures                                                                                                |
 

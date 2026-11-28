@@ -667,6 +667,7 @@ describe("the instance screen's parts beside its rows", () => {
           },
         },
         path: called.path.map((row) => ({ ...row, elementName: `the ${row.elementId}` })),
+        waits: called.waits.map((row) => ({ ...row, elementName: `the ${row.elementId}` })),
       }),
       instance: called.instance.id,
       incident: own?.rootIncident.id,

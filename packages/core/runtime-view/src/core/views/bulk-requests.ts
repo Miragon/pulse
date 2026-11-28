@@ -1,5 +1,5 @@
 import type { InstanceSummary } from "@miragon/pulse-engine-core"
-import { ElementNames } from "../bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 import type { BulkRequest } from "../panels/panel-context.js"
 import type { BulkPlan } from "../panels/bulk-run.js"
 import type { DefinitionView, InstanceScope } from "../protocol/index.js"

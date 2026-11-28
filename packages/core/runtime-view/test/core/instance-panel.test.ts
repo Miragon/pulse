@@ -115,6 +115,7 @@ describe("the instance panel", () => {
     expect(view.waitStates).toEqual([
       {
         elementId: "Activity_ReviewOrder",
+        elementName: "Review order",
         kindLabel: "User task",
         detail: "Assigned to demo",
         assignee: "demo",

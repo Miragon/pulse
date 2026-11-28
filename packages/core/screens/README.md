@@ -205,7 +205,9 @@ never a 0, and a caller the surface did not read is named nowhere. The model, an
   since the contract's detail holds root incidents only;
 - a row per wait state (`WaitRows`), its kind as a code and what the engine says of it (the
   assignee, the task type, the retries left, the message, signal or element type), and where it
-  lies;
+  lies, named as the engine names it; where the engine names none, as at a multi-instance body, a
+  wait of the instance itself takes its element's name from the diagram (`ElementNames` of
+  `@miragon/pulse-board/builder`), a wait in a called instance stays unnamed;
 - the path (`PathRows`): each run of an element, active, completed or cancelled, and how long an
   ended one took in milliseconds;
 - the call links (`CallLinks`), per call activity: the instances it called, those with an incident
