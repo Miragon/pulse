@@ -269,21 +269,23 @@ describe("the dashboard on the fixtures", () => {
     expect(screen.queryAllByRole("alert")).toEqual([])
   })
 
-  it("makes three calls a load, each tool of PAGE_TOOLS once, and three again on Refresh, past the caches", async () => {
+  it("makes at most three calls a load, of every tool of PAGE_TOOLS, and as many on Refresh, past the caches", async () => {
     const { calls } = await mountPage()
     await settled()
-    expect(calls.map((call) => call.tool).sort()).toEqual([...PAGE_TOOLS].sort())
+    expect(calls.length, "a load's budget: three calls (CLAUDE.md)").toBeLessThanOrEqual(3)
+    const toolsOf = (some: PlayedCall[]) => new Set(some.map((call) => call.tool))
+    expect(toolsOf(calls)).toEqual(new Set(PAGE_TOOLS))
     expect(calls.every((call) => call.options.connector === undefined)).toBe(true)
+    const load = calls.length
     fireEvent.click(screen.getByRole("button", { name: en("page.refresh") }))
     // The Refresh cancels what runs before it reads again: wait for its calls, not for quiet.
     await waitFor(() => {
-      expect(calls).toHaveLength(6)
+      expect(calls).toHaveLength(2 * load)
     })
     await settled()
-    expect(calls).toHaveLength(6)
-    const again = calls.slice(3)
-    expect(again.map((call) => call.tool).sort()).toEqual([...PAGE_TOOLS].sort())
-    expect(again.map((call) => call.options.refresh)).toEqual([true, true, true])
+    expect(calls).toHaveLength(2 * load)
+    expect(toolsOf(calls.slice(load))).toEqual(new Set(PAGE_TOOLS))
+    expect(calls.slice(load).every((call) => call.options.refresh === true)).toBe(true)
   })
 
   it("has one banner: the bar's, never a header around it", async () => {

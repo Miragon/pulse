@@ -19,12 +19,16 @@ import { appOnlyFeeds, fullSurface } from "./tool-surface.mjs"
  * templates/: this guard holds the names.
  *
  * The template's tests replay those recordings, so this guard also holds each recorded answer to
- * its tool's output golden and its arguments to its input schema, or a published page breaks.
+ * its tool's output golden and its arguments to its input schema, or a published page breaks; so
+ * too the load of another process scripts/test-template.sh records a copy from
+ * (templates/fixtures/claude-artifact/*.json).
  */
 
 const TEMPLATE = "templates/claude-artifact"
 const TOOLS_FILE = `${TEMPLATE}/src/page.config.ts`
 const FIXTURES = `${TEMPLATE}/fixtures`
+/** The recorded loads of other processes, from which scripts/test-template.sh records a copy. */
+const OTHER_FIXTURES = "templates/fixtures/claude-artifact"
 const READ_ONLY_GOLDEN = "apps/mcp-server/test/__golden__/tools-read-only.json"
 
 /**
@@ -115,17 +119,22 @@ function pageToolFindings({ pageTools, surface, appOnly, readOnly, recordings })
   return findings
 }
 
-/** The recorded loads of the template at `root`, `{ file, calls }` per fixtures/*.json. */
+/**
+ * The recorded loads of the template at `root`, `{ file, calls }` per fixtures/*.json, and those of
+ * other processes a copy records from.
+ */
 function recordingsOf(root) {
-  const dir = path.join(root, FIXTURES)
-  if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".json"))
-    .sort()
-    .map((name) => {
-      const file = `${FIXTURES}/${name}`
-      return { file, calls: JSON.parse(readFileSync(path.join(root, file), "utf8")).calls }
-    })
+  return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
+    const dir = path.join(root, fixtures)
+    if (!existsSync(dir)) return []
+    return readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .sort()
+      .map((name) => {
+        const file = `${fixtures}/${name}`
+        return { file, calls: JSON.parse(readFileSync(path.join(root, file), "utf8")).calls }
+      })
+  })
 }
 
 // The recorded answers and arguments against the server's goldens.
@@ -140,13 +149,23 @@ const WITHOUT_OUTPUT_GOLDEN = {
 const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
 
 const LACKS = "which the output golden lacks: an extra or renamed key, or a map for DATA_KEYED_MAPS"
-/** The remedies: an answer or input changed on purpose (golden:update), so the page follows. */
-const FOLLOW =
-  `adapt ${TEMPLATE}/src/data/process-dashboard.ts, then pnpm record there ` + "against pnpm play"
-const CALL_REMEDY = `the server refuses this call of a published page: ${FOLLOW}`
-const ANSWER_REMEDY =
-  `a published page reading it breaks: ${FOLLOW}, or add the case the recording shows to the ` +
-  "golden's world (apps/mcp-server/test/engine-goldens)"
+/**
+ * The remedies: an answer or input changed on purpose (golden:update), so the page follows and
+ * `file` is recorded again, the template's own in its place, one of another process there and moved.
+ */
+function followOf(file) {
+  const adapt = `adapt ${TEMPLATE}/src/data/process-dashboard.ts, then`
+  if (!file.startsWith(`${OTHER_FIXTURES}/`)) return `${adapt} pnpm record there against pnpm play`
+  const key = path.basename(file, ".json")
+  return (
+    `${adapt} pnpm record -- --process ${key} there against pnpm play and move its ` +
+    `fixtures/${key}.json to ${OTHER_FIXTURES}/`
+  )
+}
+const callRemedyOf = (file) => `the server refuses this call of a published page: ${followOf(file)}`
+const answerRemedyOf = (file) =>
+  `a published page reading it breaks: ${followOf(file)}, or add the case the recording shows ` +
+  "to the golden's world (apps/mcp-server/test/engine-goldens)"
 
 const typeOf = (value) => (value === null ? "null" : Array.isArray(value) ? "array" : typeof value)
 
@@ -220,7 +239,7 @@ function recordedFindings(recordings, { goldens, schemas, withoutGolden, dataMap
   for (const { file, calls } of recordings.filter((each) => Array.isArray(each.calls))) {
     for (const { tool, arguments: args, result } of calls) {
       const argLines = schemas.has(tool) ? argumentFindings(args, schemas.get(tool)) : []
-      findings.push(...argLines.map((line) => `${file}: ${tool} ${line}; ${CALL_REMEDY}`))
+      findings.push(...argLines.map((line) => `${file}: ${tool} ${line}; ${callRemedyOf(file)}`))
       if (!goldens.has(tool) && !Object.hasOwn(withoutGolden, tool)) {
         findings.push(
           `${file}: ${tool} has no output golden (${OUTPUT_GOLDENS}/${tool}.json) and ` +
@@ -232,7 +251,8 @@ function recordedFindings(recordings, { goldens, schemas, withoutGolden, dataMap
       const shape = shapeOf(result.structuredContent, maps)
       maps.filter((at) => shape.get(at)?.has("object")).forEach((at) => recordedMaps.add(tool + at))
       const lines = shapeFindings(shape, shapeOf(goldens.get(tool), maps))
-      findings.push(...lines.map((line) => `${file}: ${tool}'s answer ${line}; ${ANSWER_REMEDY}`))
+      const remedy = answerRemedyOf(file)
+      findings.push(...lines.map((line) => `${file}: ${tool}'s answer ${line}; ${remedy}`))
     }
   }
   for (const tool of Object.keys(withoutGolden).filter((each) => goldens.has(each))) {
@@ -389,12 +409,15 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
   })
 })
 
-/** Plants violations in the repo's recordings, `expect`ing each finding that `plant` causes. */
-function assertBites(remedy, plant) {
+/**
+ * Plants violations in the repo's recordings, `expect`ing each finding that `plant` causes with
+ * its file's `remedyOf`.
+ */
+function assertBites(remedyOf, plant) {
   const [side, recordings, expected] = [repoSide(), recordingsOf(REPO_ROOT), []]
   for (const { file, calls } of recordings) {
     for (const call of calls) {
-      plant(call, side, (line) => expected.push(`${file}: ${call.tool}${line}; ${remedy}`))
+      plant(call, side, (line) => expected.push(`${file}: ${call.tool}${line}; ${remedyOf(file)}`))
     }
   }
   assert.ok(expected.length > 0, "no recorded call to plant a violation in")
@@ -466,7 +489,7 @@ describe("artifact-tools: the recorded answers and arguments against the server'
         `now.runningInstances, ${LACKS}`,
         `byId.b, ${LACKS}`,
         `extra, ${LACKS}`,
-      ].map((line) => `p.json: t's answer holds ${line}; ${ANSWER_REMEDY}`),
+      ].map((line) => `p.json: t's answer holds ${line}; ${answerRemedyOf("p.json")}`),
       `p.json: engine_x has no output golden (${OUTPUT_GOLDENS}/engine_x.json) and ` +
         "WITHOUT_OUTPUT_GOLDEN does not name it, so nothing holds its answer to the server's",
       "WITHOUT_OUTPUT_GOLDEN names engine_y, which has an output golden: drop it",
@@ -480,7 +503,7 @@ describe("artifact-tools: the recorded answers and arguments against the server'
   })
 
   it("bites on the repo's recordings: a renamed field and an extra key in each answer a golden holds", () => {
-    assertBites(ANSWER_REMEDY, ({ tool, result }, { goldens }, expect) => {
+    const expected = assertBites(answerRemedyOf, ({ tool, result }, { goldens }, expect) => {
       const answer = result?.structuredContent
       if (!goldens.has(tool) || answer === undefined) return
       const [first] = Object.keys(answer)
@@ -489,10 +512,25 @@ describe("artifact-tools: the recorded answers and arguments against the server'
       expect(`'s answer holds ${first}Renamed, ${LACKS}`)
       expect(`'s answer holds plantedExtra, ${LACKS}`)
     })
+    // The load of another process is recorded in the template and moved where the copy reads it.
+    const other = `${OTHER_FIXTURES}/assessCreditworthiness.json: `
+    for (const line of expected.filter((each) => each.startsWith(other))) {
+      assert.ok(
+        line.includes(
+          "pnpm record -- --process assessCreditworthiness there against pnpm play and move its " +
+            "fixtures/assessCreditworthiness.json to templates/fixtures/claude-artifact/",
+        ),
+        line,
+      )
+    }
+    assert.ok(
+      expected.some((each) => each.startsWith(other)),
+      `no finding in ${other}`,
+    )
   })
 
   it("bites on the repo's recordings: a missing required key, an unknown key, a value outside an enum", () => {
-    const expected = assertBites(CALL_REMEDY, ({ tool, arguments: args }, { schemas }, expect) => {
+    const expected = assertBites(callRemedyOf, ({ tool, arguments: args }, { schemas }, expect) => {
       const { required = [], properties = {} } = schemas.get(tool) ?? {}
       delete args[required[0]]
       args.plantedKey = 1
