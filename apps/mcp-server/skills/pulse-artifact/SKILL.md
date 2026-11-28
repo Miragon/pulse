@@ -34,6 +34,12 @@ pnpm dev        # the example dashboard on the recorded fixtures, no server need
 
 <!-- x-release-please-end -->
 
+With `MCP_URL` set, `pnpm dev` renders the copy live against that Pulse MCP server, the tools of
+`PAGE_TOOLS` alone, its token staying in the dev server:
+`MCP_URL=http://localhost:8400/mcp pnpm dev` against `pnpm play` in a clone of the Pulse
+repository. That is the way to see a copy live before you publish it (the copy's README, "Your
+own process").
+
 The example is a dashboard of the playground's `miraveloLeasing` process, read in three calls:
 `engine_process_stats`, `engine_activity_counts` and `engine_get_process_definition_xml`. A page
 of another process, or of another kind, starts from it too and keeps its sections, reads, tests

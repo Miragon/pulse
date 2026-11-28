@@ -17,7 +17,8 @@ connector's name when you do not know it. The page's title is in `src/page.html`
 - **Three files.** `pnpm build` writes `dist/index.html`, `dist/app.js` and `dist/pulse-ui.css`.
   Publish the first as the page and the other two as its files, under exactly those names. The
   page has no `<html>`, `<head>` or `<body>`: the publish wraps it in its own skeleton, which
-  `index.html` stands in for under `pnpm dev`.
+  `index.html` stands in for under `pnpm dev`, on the fixtures, or live with `MCP_URL` set
+  (`fixtures/live.tsx`, through the dev server, never the runtime).
 - **One classic script.** The artifact runs in a sandboxed frame whose origin is `null`, where a
   module script from the page's own files may fail on CORS: never add `type="module"` and never
   split the bundle (`test/bundle.test.ts`).
@@ -113,7 +114,9 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
    test engine (a recording keeps the ids, names and numbers the page reads as they came, an
    incident's message only with `--keep-text`, which it then says as `keepText`) and delete
    `fixtures/miraveloLeasing.json`.
-2. Edit the sections in `src/sections/` on `pnpm dev`.
+2. Edit the sections in `src/sections/` on `pnpm dev`, and see them live before the publish with
+   `MCP_URL` set (`MCP_URL=http://localhost:8400/mcp pnpm dev`: the dev server calls that server
+   for the tools of `PAGE_TOOLS` alone, and its token never reaches the page).
 3. `pnpm shot` and `pnpm shot -- --locale de`, which fail on a page that scrolls sideways, then
    look at every screenshot in `shots/`: clipping, collisions, contrast and a failure where data
    belongs.

@@ -20,22 +20,19 @@
 // page reads now.
 import { readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import {
   createPageReader,
-  pageToolRefusals,
   playRecording,
   recordToolCalls,
   type RecordedToolCall,
   type ToolCaller,
-  type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import type { Fixture } from "../fixtures/fixture.ts"
 import { DASHBOARD_READS } from "../src/data/process-dashboard.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
-import { PAGE_TOOLS, PROCESS_KEY } from "../src/page.config.ts"
+import { PROCESS_KEY } from "../src/page.config.ts"
+import { connectPulse, PulseRefusal } from "./pulse-client.ts"
 import { loadContradictions } from "./settled-load.ts"
-import { clearTextTokenRefusal } from "./token-target.ts"
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
@@ -78,30 +75,15 @@ function recordingSource(file: string): Source {
 
 /** The server's tools, each answer as it came (a tool's `isError` answer too), checked first. */
 async function serverSource(): Promise<Source> {
-  const url = new URL(process.env.MCP_URL ?? "http://localhost:8400/mcp")
-  const token = process.env.MCP_TOKEN
-  const refusal = clearTextTokenRefusal(url, token)
-  if (refusal !== null) fail([refusal])
-  const client = new Client({ name: "pulse-claude-artifact-recorder", version: "0.1.0" })
-  await client.connect(
-    new StreamableHTTPClientTransport(url, {
-      requestInit: token ? { headers: { authorization: `Bearer ${token}` } } : undefined,
-    }),
+  const client = await connectPulse(process.env, "pulse-claude-artifact-recorder").catch(
+    (error: unknown) => fail(error instanceof PulseRefusal ? error.lines : [String(error)]),
   )
-  // A page writes nothing: every tool it calls is one the server lists as read-only.
-  const refusals = pageToolRefusals(PAGE_TOOLS, (await client.listTools()).tools)
-  if (refusals.length > 0) {
-    await client.close()
-    fail([`${url.href} does not serve this page's tools as a page reads them:`, ...refusals])
-  }
-  const callTool: ToolCaller = async (name, args) =>
-    (await client.callTool({ name, arguments: args })) as ToolResult
   return {
-    callTool,
+    callTool: client.callTool,
     asOf: new Date(),
     timeZone: undefined,
     process: undefined,
-    close: () => client.close(),
+    close: client.close,
   }
 }
 
