@@ -35,14 +35,24 @@ import { C8Adapter } from "../src/index.js"
 import { RecordedBoard } from "./support/recorded-board.js"
 import {
   CAMUNDA_IMAGE,
+  MULTI_TENANT,
   RUNS_ON_CAMUNDA_8,
   SECURITY,
   STORAGE,
+  TENANCY,
   startCluster,
   type RunningCluster,
 } from "./support/engine-container.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
-import { ClusterCalls, deployModel, seedWorld, until } from "./support/seed-world.js"
+import {
+  ClusterCalls,
+  DEFAULT_TENANT,
+  deployModel,
+  openTenants,
+  seedTenantWorld,
+  seedWorld,
+  until,
+} from "./support/seed-world.js"
 
 const UNREACHABLE_URL = "http://127.0.0.1:9/v2"
 const WAITING_ORDER = "ORD-77"
@@ -55,7 +65,7 @@ function namedWaits(seen: readonly WaitState[]): readonly WaitState[] | undefine
 }
 
 describe.skipIf(!RUNS_ON_CAMUNDA_8)(
-  `the C8 adapter against ${CAMUNDA_IMAGE}, ${STORAGE}, security ${SECURITY}`,
+  `the C8 adapter against ${CAMUNDA_IMAGE}, ${STORAGE}, security ${SECURITY}, tenancy ${TENANCY}`,
   () => {
     const adapter = new C8Adapter()
     let starting: Promise<RunningCluster> | undefined
@@ -65,6 +75,9 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
     beforeAll(async () => {
       starting = startCluster()
       cluster = await starting
+      if (MULTI_TENANT) {
+        await openTenants(cluster)
+      }
       harness = {
         runtime: adapter.runtime({ endpoint: cluster.url, credentials: cluster.reader }),
         unreachableRuntime: adapter.runtime({
@@ -223,7 +236,11 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       const definition = await deployModel(calls, "waits")
       const { processInstanceKey } = await calls.post<{ readonly processInstanceKey: string }>(
         "/process-instances",
-        { processDefinitionKey: definition, variables: { orderId: WAITING_ORDER } },
+        {
+          processDefinitionKey: definition,
+          tenantId: DEFAULT_TENANT,
+          variables: { orderId: WAITING_ORDER },
+        },
       )
       const runtime = adapter.runtime({ endpoint: url, credentials: reader })
 
@@ -243,5 +260,13 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
     })
 
     registerSecurityChecks(() => cluster ?? expect.fail("the cluster did not start"))
+
+    if (MULTI_TENANT) {
+      new ConformanceKit(test).registerTenantLaws(async () => {
+        const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+        const { url, seed } = cluster ?? expect.fail("the cluster did not start")
+        return { runtime, world, tenantWorld: await seedTenantWorld(url, seed) }
+      })
+    }
   },
 )

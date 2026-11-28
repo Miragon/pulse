@@ -34,12 +34,12 @@ Camunda 8 cluster in Testcontainers (`test/c8-conformance.engine.test.ts`, `test
 read laws on the kit's world, seeded by c8-core's `C8WorldSeed` (`@miragon/pulse-c8-core/testing`)
 from the Zeebe diagrams of `packages/connectors/c8/c8-core/world` over this package's cluster
 calls (`test/support/seed-world.ts`), the recorded board's numbers over that world, the wait
-states an instance names and what each login reads. `test/support/cluster-settings.json` holds the stack:
+states an instance names, what each login reads and, on a cluster with multi-tenancy, the tenant
+laws on the kit's tenant world. `test/support/cluster-settings.json` holds the stack:
 `camunda/camunda` 8.9 and 8.10, H2 or Elasticsearch as secondary storage, no security, Basic or
-OIDC with Keycloak (`test/support/keycloak-realm.json`). The suite skips unless
-`PULSE_ENGINE_IMAGE` names `camunda/camunda`, and no CI job runs it: Camunda's images fall under
-its Self-Managed non-production terms, and CI starts none until the licence question of #531 has
-an answer. `pnpm test` still holds the suite in place (`test/architecture/engine-config.test.ts`):
+OIDC with Keycloak (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips
+unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, and today it runs on a local cluster only, in
+no CI job. `pnpm test` still holds the suite in place (`test/architecture/engine-config.test.ts`):
 at least one engine test, and an engines config that runs every one and switches none off.
 `c8:up` starts the same stack by hand on fixed ports, seeds a small world of its own from the same
 diagrams and prints the engine as a profile of `.pulse.json` with its login; `c8:down` removes it.
@@ -68,17 +68,26 @@ transport, by its main entry and `./oauth`); the decisions behind it are
 ```sh
 pnpm --filter @miragon/pulse-c8-adapter test   # the wire against a fake REST API and the transport's loopback engine, the goldens, coverage floors
 pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter golden:update   # rewrite the error-path goldens (refused in CI)
-pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter...   # once, before the engine suite
+pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter...   # once, before the engine suite or c8:up with tenants
 PULSE_ENGINE_IMAGE=camunda/camunda:8.9.28 PULSE_C8_STORAGE=h2 PULSE_C8_SECURITY=oidc \
   pnpm --filter @miragon/pulse-c8-adapter run test:engines   # one leg; needs podman/docker
+PULSE_ENGINE_IMAGE=camunda/camunda:8.10.9 PULSE_C8_SECURITY=basic PULSE_C8_TENANCY=multi \
+  pnpm --filter @miragon/pulse-c8-adapter run test:engines   # a leg with tenants
 pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc --storage elasticsearch
 pnpm --filter @miragon/pulse-c8-adapter run c8:down
 ```
 
 `PULSE_C8_STORAGE` is `h2` (the default) or `elasticsearch`, `PULSE_C8_SECURITY` `none` (the
-default), `basic` or `oidc`; `c8:up` takes the same as `--storage` and `--security` and starts
-the newest image of `cluster-settings.json` unless `PULSE_ENGINE_IMAGE` names another. Run one
-leg at a time: an Elasticsearch leg needs about 3 GB more memory than an H2 leg. The legs cover
-Self-Managed on H2 and Elasticsearch: no OpenSearch, no other relational database and no SaaS
-cluster. The last run of all twelve is in `docs/vscode/camunda8.md`, which tells users what is
-tested: a change to the stack or the suite runs them again and updates that table.
+default), `basic` or `oidc`, `PULSE_C8_TENANCY` `single` (the default) or `multi`: the cluster's
+multi-tenancy on, which it refuses on an unprotected API, so with `basic` or `oidc` only; the suite
+then creates the tenants `pulse-north` and `pulse-south` through the cluster's REST API, assigns its
+logins to them and to `<default>`, seeds the world into `<default>` and, after every other check,
+the kit's tenant world through c8-core's `C8TenantSeed`, for the 3 tenant laws. `c8:up` takes the
+same as `--storage`, `--security` and `--tenancy` (with `multi` it seeds the tenants and the kit's
+tenant world through `C8TenantSeed` too, from the build above) and starts the newest image of
+`cluster-settings.json` unless `PULSE_ENGINE_IMAGE` names another.
+Run one leg at a time: an Elasticsearch leg needs about 3 GB more memory than an H2 leg. The legs
+cover Self-Managed on H2 and Elasticsearch: no OpenSearch, no other relational database and no
+SaaS cluster. The last run of all twelve, and of those with tenants, is in
+`docs/vscode/camunda8.md`, which tells users what is tested: a change to the stack or the suite
+runs them again and updates that table.

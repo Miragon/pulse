@@ -1,19 +1,26 @@
 import { readFileSync } from "node:fs"
 import {
+  C8TenantSeed,
   C8WorldSeed,
   type C8SeedAnswer,
   type C8SeedEngine,
   type C8SeedRequest,
+  type C8TenantMember,
 } from "@miragon/pulse-c8-core/testing"
 import { BulkOperationId, DefinitionId, IncidentId, InstanceId } from "@miragon/pulse-engine-core"
 import {
   WORLD_DEPLOYMENTS,
   WORLD_INSTANCES,
   WORLD_LOCAL_VARIABLE,
+  WORLD_TENANT,
+  WORLD_TENANT_DEPLOYMENTS,
+  type SeededTenantWorld,
   type SeededWorld,
 } from "@miragon/pulse-engine-core/testing"
 import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
-import { authorizationOf } from "./engine-container.js"
+import { authorizationOf, type RunningCluster } from "./engine-container.js"
+
+export const DEFAULT_TENANT = "<default>"
 
 const SETTLED_WITHIN_MS = 120_000
 const POLL_INTERVAL_MS = 250
@@ -88,6 +95,7 @@ export async function deployModel(calls: ClusterCalls, process: string): Promise
   const form = new FormData()
   const diagram = new Blob([worldDiagram(process)], { type: "application/xml" })
   form.append("resources", diagram, `${process}.bpmn`)
+  form.append("tenantId", DEFAULT_TENANT)
   const answer = await calls.deploy<{
     readonly deployments: readonly {
       readonly processDefinition: { readonly processDefinitionKey: string }
@@ -128,4 +136,40 @@ export async function seedWorld(url: string, credentials: EngineCredentials): Pr
       bulkOperationId: BulkOperationId(world.unknown.bulkOperationId),
     },
   }
+}
+
+function memberOf(credentials: EngineCredentials | undefined): C8TenantMember[] {
+  if (credentials?.kind === "basic") {
+    return [{ kind: "user", id: credentials.username }]
+  }
+  return credentials?.kind === "clientCredentials"
+    ? [{ kind: "client", id: credentials.clientId }]
+    : []
+}
+
+export async function openTenants(cluster: RunningCluster): Promise<void> {
+  await C8TenantSeed.open(new ClusterCalls(cluster.url, cluster.seed), {
+    tenants: Object.values(WORLD_TENANT),
+    members: [cluster.seed, cluster.reader, cluster.shortLived].flatMap(memberOf),
+  })
+}
+
+export async function seedTenantWorld(
+  url: string,
+  credentials: EngineCredentials,
+): Promise<SeededTenantWorld> {
+  const deployments = WORLD_TENANT_DEPLOYMENTS.map(({ alias, process, tenant, version }) => ({
+    alias,
+    process,
+    tenantId: WORLD_TENANT[tenant],
+    version,
+  }))
+  const diagrams = Object.fromEntries(
+    deployments.map(({ process }) => [process, worldDiagram(process)]),
+  )
+  const world = await C8TenantSeed.seed(new ClusterCalls(url, credentials), {
+    deployments,
+    diagrams,
+  })
+  return { definitionIds: branded(world.definitionIds, DefinitionId) }
 }

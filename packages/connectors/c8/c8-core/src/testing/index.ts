@@ -1,5 +1,13 @@
 export { C8_BOARD_ENGINE, type C8BoardEngine, type C8RecordedAnswer } from "./board-engine.js"
 export { C8_SCREEN_ENGINE, type C8ExpectedScreens, type C8ScreenEngine } from "./screen-engine.js"
+export { C8TenantSeed } from "./seed-tenants.js"
+export type {
+  C8SeededTenantWorld,
+  C8Tenancy,
+  C8TenantDeployment,
+  C8TenantMember,
+  C8TenantWorldPlan,
+} from "./seed-tenants.js"
 export { C8WorldSeed } from "./seed-world.js"
 export type {
   C8SeedAnswer,

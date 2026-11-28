@@ -77,6 +77,7 @@ const PROVEN = {
   InstanceId: ["instances:", "detail:"],
   IsoTimestamp: ["instances:"],
   PageCursor: ["instances:", "incidents:"],
+  TenantId: ["tenants:"],
   IncidentFilter: ["incidents:"],
   InstanceCount: ["instances:"],
   InstanceFilter: ["instances:", "variables:"],
@@ -108,6 +109,9 @@ const PROVEN = {
   RuntimeError: ["errors:", "variables:"],
   RuntimeFailure: ["errors:", "variables:"],
   ValueKinds: ["detail:"],
+  ProcessTenants: ["tenants:"],
+  TenantReads: ["tenants:"],
+  TenantVersions: ["tenants:"],
   "ProcessRuntime.describeEngine": ["engine:"],
   "ProcessRuntime.listDefinitions": ["definitions:"],
   "ProcessRuntime.listVersions": ["versions:"],
@@ -282,9 +286,9 @@ describe("engine-core's admission rule", () => {
     Object.entries(RUNTIMES).map(([dialect, runtime]) => [dialect, classMembers(runtime)]),
   )
 
-  it("reads the kit, the suites and the table: the read laws run on both dialects", () => {
+  it("reads the kit, the suites and the table: the read and tenant laws run on both dialects", () => {
     assert.ok(exported.length > 40 && members.length > 15 && rows.length > 0)
-    assert.deepEqual([...bothRun], ["read"])
+    assert.deepEqual([...bothRun], ["read", "tenant"])
     assert.ok(laws.read.length > 50 && laws.command.length > 0 && laws.tenant.length > 0)
   })
 

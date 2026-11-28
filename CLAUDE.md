@@ -46,9 +46,9 @@ as pages of the server, a CLI and two editor hosts for the same engines.
   dialect: tools, widget tools, widgets, the web app's screen feeds
 - `packages/connectors/engine/engine-core/`: `@miragon/pulse-engine-core`, the contract of the
   dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`),
-  whose reads both answer while the writes, bulk operations and migration plans (Camunda 7's
-  alone) and the tenants (their laws on Camunda 7 alone) stand ahead of its admission rule (its
-  README's table), and its conformance kit (`/testing`)
+  whose reads and tenants both answer while the writes, bulk operations and migration plans
+  (Camunda 7's alone) stand ahead of its admission rule (its README's table), and its conformance
+  kit (`/testing`)
 - `packages/connectors/c7/`: the Camunda 7 REST family: `c7-client` (the generated SDK), `c7-core`
   (the pure rules, the one spec and its routes, the contract's reads in `./runtime`) and the
   editor hosts' private `c7-adapter`

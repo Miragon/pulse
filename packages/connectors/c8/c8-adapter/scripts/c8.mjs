@@ -27,6 +27,17 @@ const WORKER_ERROR = [
   "Caused by: java.net.ConnectException: the card gateway is unreachable",
   "\tat io.miragon.shop.Gateway.connect(Gateway.java:7)",
 ].join("\n")
+const DEFAULT_TENANT = "<default>"
+const MEMBERS = {
+  basic: [
+    { kind: "user", id: "seed" },
+    { kind: "user", id: "reader" },
+  ],
+  oidc: [
+    { kind: "client", id: "pulse-seed" },
+    { kind: "client", id: "pulse-reader" },
+  ],
+}
 const ROUTES = {
   "order@1": { from: 1001, routes: "review charge express" },
   "order@2": {
@@ -132,7 +143,7 @@ async function startElasticsearch() {
   await waitUntil(answers, "Elasticsearch to start", STARTUP_MS)
 }
 
-async function startCamunda(storage, security) {
+async function startCamunda(storage, security, tenancy) {
   const ports = ["-p", `${REST_PORT}:8080`, "-p", `${MONITORING_PORT}:9600`]
   startContainer({
     name: CAMUNDA,
@@ -140,6 +151,7 @@ async function startCamunda(storage, security) {
     environment: {
       ...SETTINGS.camunda,
       ...SETTINGS.storage[storage],
+      ...SETTINGS.tenancy[tenancy],
       ...SETTINGS.security[security],
     },
     options: ["--network-alias", "camunda", ...ports],
@@ -196,6 +208,7 @@ async function deploy(calls, process, marker = "") {
   const xml = marker === "" ? model : `${model}\n<!-- ${marker} -->\n`
   const form = new FormData()
   form.append("resources", new Blob([xml], { type: "application/xml" }), `${process}.bpmn`)
+  form.append("tenantId", DEFAULT_TENANT)
   const { deployments } = await calls.deploy(form)
   return deployments[0].processDefinition.processDefinitionKey
 }
@@ -220,6 +233,7 @@ async function startAll(calls, definitions) {
   const start = (version, businessId, variables) =>
     calls.post("/process-instances", {
       processDefinitionKey: definitions[version],
+      tenantId: DEFAULT_TENANT,
       businessId,
       variables,
     })
@@ -240,6 +254,7 @@ async function failJobs(calls, type, expected) {
       worker: "pulse-seed",
       timeout: 60_000,
       maxJobsToActivate: expected,
+      tenantIds: [DEFAULT_TENANT],
     })
     for (const job of jobs) {
       await calls.post(`/jobs/${job.jobKey}/failure`, { retries: 0, errorMessage: WORKER_ERROR })
@@ -250,13 +265,65 @@ async function failJobs(calls, type, expected) {
   await waitUntil(failNext, `${expected} jobs of ${type}`, SETTLED_MS)
 }
 
-async function seed(security) {
-  const calls = clusterCalls(await seedHeaders(security))
+function seedEngine(headers) {
+  return {
+    url: REST_URL,
+    send: (target, request) =>
+      fetch(target, { ...request, headers: { ...request.headers, ...headers } }),
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => Date.now(),
+  }
+}
+
+async function tenantKit() {
+  try {
+    const [{ C8TenantSeed }, { WORLD_TENANT, WORLD_TENANT_DEPLOYMENTS }] = await Promise.all([
+      import("@miragon/pulse-c8-core/testing"),
+      import("@miragon/pulse-engine-core/testing"),
+    ])
+    return { C8TenantSeed, WORLD_TENANT, WORLD_TENANT_DEPLOYMENTS }
+  } catch (error) {
+    throw new Error(
+      "--tenancy multi seeds through the built c8-core and engine-core: run pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter... first.",
+      { cause: error },
+    )
+  }
+}
+
+async function openTenants(kit, headers, security) {
+  await kit.C8TenantSeed.open(seedEngine(headers), {
+    tenants: Object.values(kit.WORLD_TENANT),
+    members: MEMBERS[security],
+  })
+}
+
+async function seedTenantWorld(kit, headers) {
+  const deployments = kit.WORLD_TENANT_DEPLOYMENTS.map(({ alias, process, tenant, version }) => ({
+    alias,
+    process,
+    tenantId: kit.WORLD_TENANT[tenant],
+    version,
+  }))
+  const diagrams = Object.fromEntries(
+    deployments.map(({ process }) => [
+      process,
+      readFileSync(new URL(`${process}.bpmn`, WORLD), "utf8"),
+    ]),
+  )
+  await kit.C8TenantSeed.seed(seedEngine(headers), { deployments, diagrams })
+}
+
+async function seed(security, kit) {
+  const headers = await seedHeaders(security)
+  const calls = clusterCalls(headers)
   await waitUntil(
     async () => JSON.stringify(await calls.get("/topology")).includes('"leader"'),
     "the cluster to accept the seeding credentials",
     SETTLED_MS,
   )
+  if (kit !== undefined) {
+    await openTenants(kit, headers, security)
+  }
   await startAll(calls, await deployAll(calls))
   for (const [type, expected] of Object.entries(FAILING_JOB_TYPES)) {
     await failJobs(calls, type, expected)
@@ -267,6 +334,9 @@ async function seed(security) {
     return items.length >= incidents
   }
   await waitUntil(exported, `${incidents} incidents in the secondary storage`, SETTLED_MS)
+  if (kit !== undefined) {
+    await seedTenantWorld(kit, headers)
+  }
 }
 
 function profileOf(security) {
@@ -275,16 +345,29 @@ function profileOf(security) {
   return { profiles: { "c8-local": auth === undefined ? profile : { ...profile, auth } } }
 }
 
-async function up(storage, security) {
+async function up(storage, security, tenancy) {
+  if (tenancy === "multi" && security === "none") {
+    throw new Error(
+      "--tenancy multi needs --security basic or oidc: a cluster refuses multi-tenancy on an unprotected API.",
+    )
+  }
+  const kit = tenancy === "multi" ? await tenantKit() : undefined
   down()
   container("network", "create", NETWORK)
   await Promise.all([
     security === "oidc" ? startKeycloak() : undefined,
     storage === "elasticsearch" ? startElasticsearch() : undefined,
   ])
-  await startCamunda(storage, security)
-  await seed(security)
-  console.log(`Camunda 8 ready at ${REST_URL} (${IMAGE}, ${storage}, security ${security}).`)
+  await startCamunda(storage, security, tenancy)
+  await seed(security, kit)
+  console.log(
+    `Camunda 8 ready at ${REST_URL} (${IMAGE}, ${storage}, security ${security}, tenancy ${tenancy}).`,
+  )
+  if (kit !== undefined) {
+    console.log(
+      `Its tenants: ${Object.values(kit.WORLD_TENANT).join(" and ")} beside ${DEFAULT_TENANT}; the reader reads all three.`,
+    )
+  }
   console.log("Its profile for .pulse.json:")
   console.log(JSON.stringify(profileOf(security), undefined, 2))
   console.log(READER[security].login)
@@ -303,6 +386,7 @@ const { positionals, values } = parseArgs({
   options: {
     security: { type: "string", default: "none" },
     storage: { type: "string", default: "h2" },
+    tenancy: { type: "string", default: "single" },
   },
 })
 
@@ -310,12 +394,13 @@ if (positionals[0] === "up") {
   await up(
     choice(values.storage, SETTINGS.storage, "--storage"),
     choice(values.security, READER, "--security"),
+    choice(values.tenancy, SETTINGS.tenancy, "--tenancy"),
   )
 } else if (positionals[0] === "down") {
   down()
 } else {
   console.error(
-    "Usage: node scripts/c8.mjs up [--security none|basic|oidc] [--storage h2|elasticsearch] | down",
+    "Usage: node scripts/c8.mjs up [--security none|basic|oidc] [--storage h2|elasticsearch] [--tenancy single|multi] | down",
   )
   process.exit(1)
 }

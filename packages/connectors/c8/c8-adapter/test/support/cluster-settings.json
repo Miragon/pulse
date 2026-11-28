@@ -31,6 +31,12 @@
       "CAMUNDA_DATA_SECONDARYSTORAGE_ELASTICSEARCH_URL": "http://elasticsearch:9200"
     }
   },
+  "tenancy": {
+    "single": {},
+    "multi": {
+      "CAMUNDA_SECURITY_MULTITENANCY_CHECKSENABLED": "true"
+    }
+  },
   "security": {
     "none": {
       "CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI": "true",

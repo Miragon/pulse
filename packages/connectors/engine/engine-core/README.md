@@ -10,11 +10,10 @@ and Camunda 8 hold the same runtime data, named, numbered and paged differently.
 fixes the questions Pulse asks a process engine and the words of the answers, in Pulse's own
 vocabulary: process, version, instance and element ids, read models, queries, bulk operations,
 migration plans and one error. Both dialects answer the reads with an implementation of their own,
-and the conformance kit proves that they mean the same thing; the writes, the bulk operations and
-the migration plans, answered by Camunda 7 alone, and the tenants, whose laws run on Camunda 7
-alone while c8-core maps a cluster's tenants, stand here ahead of that rule, as
-[the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version and update all
-`@miragon/pulse-*` packages together.
+and the conformance kit proves that they mean the same thing, the tenants of a process too; the
+writes, the bulk operations and the migration plans, answered by Camunda 7 alone, stand here ahead
+of that rule, as [the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version
+and update all `@miragon/pulse-*` packages together.
 
 The engine family is the neutral layer above the dialects: its module, the MCP server's engine
 module, serves every dialect, and this package is its core. A dialect (Camunda 7 REST, and
@@ -198,38 +197,41 @@ triage, verdicts and which recovery to offer.
 A port, read model or rule stands in `@miragon/pulse-engine-core` when both dialects answer it with
 the same meaning, proven by a law of the conformance kit that both run. The read laws run on
 Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wires) and on
-Camunda 8 (a local cluster over the C8 adapter's and the MCP server's wires); the command and
-tenant laws run on Camunda 7 alone. What stands here ahead of that, the table lists, each with why
-and the laws that admit it once both dialects run them; a further entry ahead of the rule is the
-owner's decision in review, as a row of the table. A rule only one dialect's surfaces apply (the
-verdict, the message signature, durations) stays in that dialect's core until the other answers it
-too. `FailingRuntime`, the contract's own runtime that refuses every call with one error, answers
-no engine and stands outside the rule, as the `./testing` entry does.
-`scripts/engine-core-admission.test.mjs` holds every export of the main entry and each member of
-`ProcessRuntime` to one of these, by the topics the kit names its laws by (`definitions:`,
-`incidents:` …): a proof by laws one dialect runs alone fails, and so does a row whose laws both
-run.
+Camunda 8 (a local cluster over the C8 adapter's and the MCP server's wires), the tenant laws on
+both too (Camunda 7's on both images over the same wires in CI, Camunda 8's on a local cluster
+with multi-tenancy over the C8 adapter's wire); the command laws run on Camunda 7 alone. What
+stands here ahead of that, the table lists, each with why and the laws that admit it once both
+dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
+of the table. A rule only one dialect's surfaces apply (the verdict, the message signature,
+durations) stays in that dialect's core until the other answers it too. `FailingRuntime`, the
+contract's own runtime that refuses every call with one error, answers no engine and stands
+outside the rule, as the `./testing` entry does. `scripts/engine-core-admission.test.mjs` holds
+every export of the main entry and each member of `ProcessRuntime` to one of these, by the topics
+the kit names its laws by (`definitions:`, `incidents:` …): a proof by laws one dialect runs alone
+fails, and so does a row whose laws both run.
 
-| Admitted ahead                                                                                                                              | Answered by                                                            | Why it stands here                                                                                                                                                                                                                                                        | Admitted once both run                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `ProcessCommands`, `VariableChange`, `TokenMove`, `CancelOptions`, `MoveReasons`                                                            | Camunda 7; Camunda 8 is read-only in Pulse                             | The writes of Pulse for VS Code and Pulse for Orca: their runtime view writes through one port for every dialect, and `MoveReasons` is its rule of a token move's reason                                                                                                  | `commands:`                                                            |
-| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure               | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                                                                                                 | `bulk:`                                                                |
-| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out                      | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break                                                                    | `migration:`, on a runtime that declares the pair                      |
-| `TenantId`, `ProcessTenants`, `TenantReads`, `TenantVersions`                                                                               | Camunda 7; c8-core maps a cluster's tenants over a fake transport only | The owner's decision of 2026-11-26 that the tenant is part of a process's identity: a version, a process and a call name their tenant (`tenantId`), Camunda 8's default tenant (`<default>`) read as none, and `ProcessTenants` picks the process a key names without one | `tenants:`, on a cluster with tenants in the C8 adapter's suite (#531) |
+| Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `ProcessCommands`, `VariableChange`, `TokenMove`, `CancelOptions`, `MoveReasons`                                                            | Camunda 7; Camunda 8 is read-only in Pulse               | The writes of Pulse for VS Code and Pulse for Orca: their runtime view writes through one port for every dialect, and `MoveReasons` is its rule of a token move's reason                               | `commands:`                                       |
+| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                              | `bulk:`                                           |
+| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out        | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break | `migration:`, on a runtime that declares the pair |
 
 Entered by the rule: the open root incidents of a process and a version (`incidents`) on
 2026-11-21, their laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8
 cluster over the wires above, and a page that holds a part (`part` of `Page`) on 2026-11-28, an
 optional field that breaks no implementation, its law passing on the fake, on Operaton and on a
-local Camunda 8 cluster. Three answers Camunda 8 needs entered ahead before the first release
-(a count that may be a lower bound, the failure `unsupported` and the declared variable
-conditions) and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and
-2026-11-21). `RootCauses` moved here from c7-core, which applies it as c8-core does; the law
-"incidents: details name their root cause in one line and point at a line of their text" holds
-both to the bounds of its reading, and its `lineOf` keeps c7-core's (no line without a
-`Caused by:` line, by the owner's decision). A breaking change for an implementation outside this
-repository came with the tenants: `DefinitionRef`, `CalledProcess` and `CalledInstance` require
-`tenantId`, `listVersions` and `getCalledProcesses` take the tenant.
+local Camunda 8 cluster; and the tenants (`TenantId`, `ProcessTenants`, `TenantReads`,
+`TenantVersions`) on 2026-11-28, their laws passing on the fake, on Operaton and CIB seven and on
+a local Camunda 8 cluster with multi-tenancy (8.9.28 and 8.10.9 on H2 with Basic and with
+OIDC). Three answers Camunda 8 needs entered ahead before the first release (a count that may be
+a lower bound, the failure `unsupported` and the declared variable conditions) and stand by the
+rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21). `RootCauses` moved
+here from c7-core, which applies it as c8-core does; the law "incidents: details name their root
+cause in one line and point at a line of their text" holds both to the bounds of its reading, and
+its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by the owner's decision). A
+breaking change for an implementation outside this repository came with the tenants:
+`DefinitionRef`, `CalledProcess` and `CalledInstance` require `tenantId`, `listVersions` and
+`getCalledProcesses` take the tenant.
 
 It is imported where a dialect is implemented (the `src` of a dialect's core, its main entry alone
 and never from the core's `./testing`: c7-core applies `RootCauses` and its `./runtime` answers

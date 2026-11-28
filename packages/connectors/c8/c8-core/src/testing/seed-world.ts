@@ -6,6 +6,7 @@ import {
   type C8WorldPlan,
   type C8WorldValue,
 } from "./c8-world.js"
+import { Tenants } from "../mapping/tenants.js"
 import { C8SeedCalls } from "./seed-calls.js"
 
 interface Items<Item> {
@@ -19,6 +20,8 @@ interface DefinitionStatistics {
 }
 
 type LocalVariable = C8WorldPlan<string, string>["localVariable"]
+
+const DEFAULT_TENANT = Tenants.clusterIdOf(null)
 
 export class C8WorldSeed<Deployment extends string, Instance extends string> {
   private readonly calls: C8SeedCalls
@@ -52,7 +55,11 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
       const deployment = this.deploymentOf(alias)
       const diagram = this.diagramOf(deployment.process)
       const marked = deployment.version > 1 ? `${diagram}\n<!-- ${alias} -->\n` : diagram
-      definitionIds[deployment.alias] = await this.calls.deploy(deployment.process, marked)
+      definitionIds[deployment.alias] = await this.calls.deploy(
+        deployment.process,
+        marked,
+        DEFAULT_TENANT,
+      )
     }
     return definitionIds as Record<Deployment, string>
   }
@@ -69,6 +76,7 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
         "/process-instances",
         {
           processDefinitionKey: definitionIds[instance.deployment],
+          tenantId: DEFAULT_TENANT,
           businessId: instance.businessKey,
           variables: Object.fromEntries(variables),
         },
@@ -82,7 +90,13 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
     const jobs = await this.calls.until(`a job of ${type}`, async () => {
       const answer = await this.calls.post<{ readonly jobs: readonly { jobKey: string }[] }>(
         "/jobs/activation",
-        { type, worker: "pulse-seed", timeout: 60_000, maxJobsToActivate: 10 },
+        {
+          type,
+          worker: "pulse-seed",
+          timeout: 60_000,
+          maxJobsToActivate: 10,
+          tenantIds: [DEFAULT_TENANT],
+        },
       )
       return answer.jobs.length > 0 ? answer.jobs : undefined
     })

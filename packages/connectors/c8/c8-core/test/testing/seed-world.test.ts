@@ -195,7 +195,7 @@ describe("C8WorldSeed.seed", () => {
     })
   })
 
-  test("sends each diagram as a multipart resource, a second version marked by its alias", async () => {
+  test("sends each diagram as a multipart resource into the default tenant, a second version marked by its alias", async () => {
     const cluster = new SeedCluster()
 
     await C8WorldSeed.seed(cluster, PLAN)
@@ -210,6 +210,10 @@ describe("C8WorldSeed.seed", () => {
         "Content-Type: application/xml",
         "",
         "<label/>",
+        "--pulse-c8-world",
+        'Content-Disposition: form-data; name="tenantId"',
+        "",
+        "<default>",
         "--pulse-c8-world--",
         "",
       ].join("\r\n"),
@@ -221,13 +225,14 @@ describe("C8WorldSeed.seed", () => {
     })
   })
 
-  test("starts an instance with its business id and plain variables, a date as its instant", async () => {
+  test("starts an instance in the default tenant with its business id and plain variables, a date as its instant", async () => {
     const cluster = new SeedCluster()
 
     await C8WorldSeed.seed(cluster, PLAN)
 
     expect(cluster.bodyOf("POST /process-instances", 1)).toStrictEqual({
       processDefinitionKey: "key-order@1",
+      tenantId: "<default>",
       businessId: "ORD-1002",
       variables: { route: "charge", amount: 42, dueAt: "2026-03-15T10:00:00.000Z", giftNote: null },
     })
@@ -237,7 +242,7 @@ describe("C8WorldSeed.seed", () => {
     })
   })
 
-  test("fails every job of a failing type without retries, with the worker's stack trace", async () => {
+  test("fails every job of a failing type in the default tenant without retries, with the worker's stack trace", async () => {
     const cluster = new SeedCluster()
 
     await C8WorldSeed.seed(cluster, PLAN)
@@ -247,6 +252,7 @@ describe("C8WorldSeed.seed", () => {
       worker: "pulse-seed",
       timeout: 60_000,
       maxJobsToActivate: 10,
+      tenantIds: ["<default>"],
     })
     expect(cluster.bodyOf("POST /jobs/job-charge-payment/failure")).toStrictEqual({
       retries: 0,

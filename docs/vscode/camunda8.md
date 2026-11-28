@@ -65,46 +65,47 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 ## What differs from Camunda 7
 
-| In the views        | On Camunda 8                                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Counts              | On Elasticsearch a count can stop at 10,000 and then reads `≥ 10,000` or `10k+`; running counts of the engine, a process or a version stay exact |
-| Variable conditions | No greater than, less than or date conditions: the API refuses them on variable values                                                           |
-| Incidents           | The worker's error or the engine's error message, with its root cause, instead of a stack trace                                                  |
-| Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh                   |
-| Long histories      | An instance shows its newest 10,000 element runs and says that a list is cut off; where it waits comes from its active elements                  |
-| Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it                                      |
-| Tenants             | Every tenant the login may read, without a picker: a process in several tenants shows once, with each tenant's versions                          |
+| In the views        | On Camunda 8                                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Counts              | On Elasticsearch a count can stop at 10,000 and then reads `≥ 10,000` or `10k+`; running counts of the engine, a process or a version stay exact                                      |
+| Variable conditions | No greater than, less than or date conditions: the API refuses them on variable values                                                                                                |
+| Incidents           | The worker's error or the engine's error message, with its root cause, instead of a stack trace                                                                                       |
+| Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh                                                        |
+| Long histories      | An instance shows its newest 10,000 element runs and says that a list is cut off; where it waits comes from its active elements                                                       |
+| Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it                                                                           |
+| Tenants             | Every tenant the login may read (with multi-tenancy those it is assigned to, `<default>` too), without a picker: a key in several tenants is a process in each, with its own versions |
 
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a local cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 56 read laws, the
-recorded board's numbers over the kit's world, the message, timer and signal an instance waits for,
-and what each login reads. On 2026-11-21 the leg 8.10.9, H2, none passed all 55 (62 of 62);
-the 51 of 2026-11-17 passed on every leg, one at a time (the time includes starting the containers):
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 56 read laws and with
+tenants its 3 tenant laws, the recorded board's numbers over the kit's world, the wait states and
+what each login reads. On 2026-11-28 the H2 legs passed all 56, with tenants all 59; the 51 of
+2026-11-17 passed on every leg, one at a time (the time includes starting the containers):
 
-| Camunda | Secondary storage | Security | Passed   | Time |
-| ------- | ----------------- | -------- | -------- | ---- |
-| 8.9.28  | H2                | none     | 54 of 54 | 16 s |
-| 8.9.28  | H2                | Basic    | 56 of 56 | 28 s |
-| 8.9.28  | H2                | OIDC     | 59 of 59 | 47 s |
-| 8.9.28  | Elasticsearch     | none     | 54 of 54 | 46 s |
-| 8.9.28  | Elasticsearch     | Basic    | 56 of 56 | 61 s |
-| 8.9.28  | Elasticsearch     | OIDC     | 59 of 59 | 58 s |
-| 8.10.9  | H2                | none     | 54 of 54 | 17 s |
-| 8.10.9  | H2                | Basic    | 56 of 56 | 28 s |
-| 8.10.9  | H2                | OIDC     | 59 of 59 | 47 s |
-| 8.10.9  | Elasticsearch     | none     | 54 of 54 | 48 s |
-| 8.10.9  | Elasticsearch     | Basic    | 56 of 56 | 60 s |
-| 8.10.9  | Elasticsearch     | OIDC     | 59 of 59 | 61 s |
+| Camunda | Secondary storage | Security | Passed   | Time | With tenants (2026-11-28) |
+| ------- | ----------------- | -------- | -------- | ---- | ------------------------- |
+| 8.9.28  | H2                | none     | 54 of 54 | 16 s | needs a login             |
+| 8.9.28  | H2                | Basic    | 56 of 56 | 28 s | 68 of 68, 43 s            |
+| 8.9.28  | H2                | OIDC     | 59 of 59 | 47 s | 71 of 71, 73 s            |
+| 8.9.28  | Elasticsearch     | none     | 54 of 54 | 46 s | needs a login             |
+| 8.9.28  | Elasticsearch     | Basic    | 56 of 56 | 61 s | not run                   |
+| 8.9.28  | Elasticsearch     | OIDC     | 59 of 59 | 58 s | not run                   |
+| 8.10.9  | H2                | none     | 54 of 54 | 17 s | needs a login             |
+| 8.10.9  | H2                | Basic    | 56 of 56 | 28 s | 68 of 68, 43 s            |
+| 8.10.9  | H2                | OIDC     | 59 of 59 | 47 s | 71 of 71, 52 s            |
+| 8.10.9  | Elasticsearch     | none     | 54 of 54 | 48 s | needs a login             |
+| 8.10.9  | Elasticsearch     | Basic    | 56 of 56 | 60 s | not run                   |
+| 8.10.9  | Elasticsearch     | OIDC     | 59 of 59 | 61 s | not run                   |
 
 A leg runs the read laws, the board and the wait states, plus one read without credentials on an
 unprotected API, three checks with Basic (no login, a wrong password, a login without permissions)
 or six with OIDC on Keycloak 26.8.2 (the same three with a client and its secret, one token across
 rebuilt connections and parallel reads, no second token request after a refused secret, a
-short-lived token renewed). Elasticsearch is 9.5.5 on a single node, H2 runs in memory. The MCP
-server runs the laws and the board over its own Camunda 8 wire on four of these legs, 53 of 53
-each (8.9.28 H2 OIDC and Basic, 8.10.9 H2 none, 8.10.9 Elasticsearch OIDC).
+short-lived token renewed). Elasticsearch is 9.5.5 on a single node, H2 runs in memory. With tenants
+(multi-tenancy, which needs a login) the suite creates two, assigns the logins to them and seeds the
+tenant world last. On 2026-11-28 the MCP server's own wire passed the laws and the board on four of
+these legs, 59 of 59 each (8.9.28 H2 OIDC and Basic, 8.10.9 H2 none, 8.10.9 Elasticsearch OIDC).
 
 That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster.
 A SaaS cluster takes the same profile with the token endpoint and audience of its API client, and
@@ -115,11 +116,10 @@ adapter on a fake REST API and the transport's loopback engine.
 
 ## Try it on a local cluster
 
-From a clone of the repository, with Docker or Podman, one command starts the stack of the tests
-on fixed ports, seeds a small world with incidents and prints its profile for `.pulse.json` and
-the login to enter:
+From a clone, with Docker or Podman, one command starts the tests' stack on fixed ports, seeds a
+small world with incidents and prints its profile for `.pulse.json` and the login:
 
 ```sh
-pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc   # none, basic or oidc; --storage elasticsearch
+pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc   # none, basic or oidc; --storage elasticsearch; --tenancy multi with basic or oidc, after pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter...
 pnpm --filter @miragon/pulse-c8-adapter run c8:down
 ```
