@@ -43,6 +43,24 @@ function ClusterCause({ cluster }: { cluster: EngineHealthCluster }) {
 }
 
 /**
+ * Where a cause lies: "N processes" over several (a process is a key in one tenant, so a key in
+ * two tenants is two), else its one process by name, named with its tenant where it has one.
+ */
+function scopeOf(
+  t: ReturnType<typeof useT>,
+  cluster: EngineHealthCluster,
+  primaryKey: string | undefined,
+): string {
+  const processes = cluster.processes ?? cluster.processDefinitionKeys
+  if (processes.length > 1) {
+    return t("engineHealth.scopeProcesses", { count: formatNumber(processes.length) })
+  }
+  const process = cluster.processDefinitionName ?? primaryKey ?? UNKNOWN
+  const tenant = cluster.processes?.[0]?.tenantId
+  return tenant === undefined ? process : t("cockpit.crumb.processInTenant", { process, tenant })
+}
+
+/**
  * One cross-process incident cluster (#322 U12) as a table row: the row opens the cluster on a
  * click or Enter and copies its activity's id (one row convention); its counts are neutral numbers
  * (the type's label alarms), and the hand-off sits at the row's end where the host shows one.
@@ -72,12 +90,7 @@ function ClusterRow({
       label: cluster.activityName ?? undefined,
     })
 
-  const scope =
-    cluster.processDefinitionKeys.length > 1
-      ? t("engineHealth.scopeProcesses", {
-          count: formatNumber(cluster.processDefinitionKeys.length),
-        })
-      : (cluster.processDefinitionName ?? primaryKey ?? UNKNOWN)
+  const scope = scopeOf(t, cluster, primaryKey)
 
   return (
     <ListRow

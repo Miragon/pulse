@@ -30,7 +30,13 @@ export interface EngineHealthCluster extends ClusterCounts {
   messageSignature: string
   /** Distinct process definition keys this cluster spans, most-affected first. */
   processDefinitionKeys: string[]
-  /** Name of the most-affected process (its latest version); null without one. */
+  /**
+   * The processes it lies in, a key in one tenant (a key in two tenants is two), most-affected
+   * first, each naming its tenant where it has one. Optional, since a view may meet a payload of a
+   * server before it, which a reader takes as its keys alone.
+   */
+  processes?: ClusterProcess[]
+  /** Name of the most-affected process (its latest version in its tenant); null without one. */
   processDefinitionName: string | null
   /** A sample message + its incident id, for the drill-in and the AI prompt. */
   representativeMessage: string | null

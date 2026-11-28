@@ -135,24 +135,39 @@ function statusLines(view: StatusView): string[] {
   ])
 }
 
-/** Findings as a list: the next command on its own line, never truncated. */
+/** Findings as a list: the next command on its own line, never truncated, its note below it. */
 function findingLines(view: StatusView): string[] {
   if (view.findings.length === 0) return []
   const width = Math.max(...view.findings.map((finding) => finding.severity.length))
+  const indent = `  ${" ".repeat(width)}  `
   const lines = view.findings.flatMap((finding) => [
     `  ${finding.severity.padEnd(width)}  ${finding.message}`,
-    ...(finding.next === undefined ? [] : [`  ${" ".repeat(width)}  next: ${finding.next}`]),
+    ...(finding.next === undefined ? [] : [`${indent}next: ${finding.next}`]),
+    ...(finding.nextNote === undefined ? [] : [`${indent}note: ${finding.nextNote}`]),
   ])
   return ["", "Findings:", ...lines]
+}
+
+/**
+ * The TENANT column beside KEY where a row names one (a process is a key in one tenant, so a key
+ * in two tenants is two rows); none on an engine without tenants.
+ */
+function withTenant(columns: readonly string[], rows: readonly { tenantId?: string }[]): string[] {
+  if (!rows.some((row) => row.tenantId !== undefined)) return [...columns]
+  return columns.flatMap((column) => (column === "KEY" ? ["KEY", "TENANT"] : [column]))
 }
 
 function statusSections(view: StatusView): SectionTable[] {
   return [
     {
       title: "Definitions:",
-      columns: ["KEY", "VERSIONS", "INSTANCES", "INCIDENTS", "FAILED JOBS"],
+      columns: withTenant(
+        ["KEY", "VERSIONS", "INSTANCES", "INCIDENTS", "FAILED JOBS"],
+        view.definitions,
+      ),
       rows: view.definitions.map((definition) => ({
         KEY: definition.key,
+        TENANT: definition.tenantId ?? "",
         VERSIONS: definition.versions,
         INSTANCES: definition.instances,
         INCIDENTS: definition.incidents,
@@ -161,10 +176,14 @@ function statusSections(view: StatusView): SectionTable[] {
     },
     {
       title: "Incidents:",
-      columns: ["COUNT", "KEY", "ACTIVITY", "TYPE", "LAST", "ROOT CAUSE"],
+      columns: withTenant(
+        ["COUNT", "KEY", "ACTIVITY", "TYPE", "LAST", "ROOT CAUSE"],
+        view.incidents,
+      ),
       rows: view.incidents.map((group) => ({
         COUNT: group.count,
         KEY: group.processDefinitionKey,
+        TENANT: group.tenantId ?? "",
         ACTIVITY: group.activityId,
         TYPE: group.type,
         LAST: group.lastAt,

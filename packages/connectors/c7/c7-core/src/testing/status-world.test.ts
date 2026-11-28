@@ -57,7 +57,8 @@ class StatusEngine implements C7SeedEngine {
 
   /**
    * The root incidents raised so far: the dispatch's chain once it started, the failing body once
-   * the third instance started, the batch's once it was asked for.
+   * the third instance started, the south label's once the fourth did, the batch's once it was
+   * asked for.
    */
   private raised(): number {
     const batch = this.lines.includes("POST /job/retries") ? 1 : 0
@@ -105,6 +106,8 @@ describe("seedC7StatusWorld", () => {
       TASKS,
       "POST /process-definition/pulse-status-approval%3A1%3Ad/start",
       "GET /incident",
+      "POST /process-definition/pulse-status-label%3A1%3Ad/start",
+      "GET /incident",
       "POST /job/retries",
       "GET /incident",
       "PUT /batch/batch-1/suspended",
@@ -117,7 +120,12 @@ describe("seedC7StatusWorld", () => {
         approval: "pulse-status-approval:1:d",
       },
       tenantLabelIds: { north: "pulse-status-label:1:d", south: "pulse-status-label:1:d" },
-      instanceIds: { dispatch: "pi-DSP-139", approving: "pi-APR-139-1", failing: "pi-APR-139-2" },
+      instanceIds: {
+        dispatch: "pi-DSP-139",
+        approving: "pi-APR-139-1",
+        failing: "pi-APR-139-2",
+        southLabel: "pi-LBL-139-S",
+      },
       batchId: "batch-1",
     })
     expect(engine.waits).toStrictEqual([])
@@ -147,11 +155,12 @@ describe("seedC7StatusWorld", () => {
       variables: { copies: { value: C7_STATUS_WORLD.items, type: "Integer" } },
     })
     expect(JSON.parse(bodies[9] ?? "")).toStrictEqual({ businessKey: "APR-139-2", variables: {} })
-    expect(JSON.parse(bodies[11] ?? "")).toStrictEqual({
+    expect(JSON.parse(bodies[11] ?? "")).toStrictEqual({ businessKey: "LBL-139-S", variables: {} })
+    expect(JSON.parse(bodies[13] ?? "")).toStrictEqual({
       jobIds: [C7_STATUS_WORLD.unknownJob],
       retries: 1,
     })
-    expect(engine.sent[13]?.request).toStrictEqual({
+    expect(engine.sent[15]?.request).toStrictEqual({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: '{"suspended":true}',
@@ -164,7 +173,7 @@ describe("seedC7StatusWorld", () => {
     await seedC7StatusWorld(engine)
 
     // The first poll of the incidents, of the items and of the executable jobs each wait twice.
-    expect(engine.lines.filter((line) => line === "GET /incident")).toHaveLength(5)
+    expect(engine.lines.filter((line) => line === "GET /incident")).toHaveLength(6)
     expect(engine.lines.filter((line) => line === TASKS)).toHaveLength(3)
     expect(engine.lines.filter((line) => line === EXECUTABLE)).toHaveLength(3)
     expect(engine.waits).toStrictEqual([1000, 1000, 1000, 1000, 1000, 1000])

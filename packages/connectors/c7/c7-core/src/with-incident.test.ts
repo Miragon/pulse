@@ -54,6 +54,18 @@ describe("countWithIncident", () => {
     expect(await countWithIncident(port, {})).toBe(0)
     expect(port.calls[0]?.input.query).toStrictEqual({ withIncident: "true" })
   })
+
+  it("counts one tenant's runs of a key where the scope names one, those of none by null", async () => {
+    const port = fakePort({ getProcessInstancesCount: () => ({ count: 1 }) })
+
+    await countWithIncident(port, { processDefinitionKey: "order", tenantId: "north" })
+    await countWithIncident(port, { processDefinitionKey: "order", tenantId: null })
+
+    expect(port.calls.map((call) => call.input.query)).toStrictEqual([
+      { withIncident: "true", tenantIdIn: "north", processDefinitionKey: "order" },
+      { withIncident: "true", withoutTenantId: "true", processDefinitionKey: "order" },
+    ])
+  })
 })
 
 describe("withIncidentAmong", () => {

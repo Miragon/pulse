@@ -10,19 +10,26 @@ import { bpmnProcessEndEventIds } from "../lib/bpmn/bpmn-parse.js"
 import { enginePortFor } from "../lib/core-adapter/engine-port.js"
 import { oneAtATime } from "../lib/engine/per-engine.js"
 import {
+  type CountScope,
+  countScopeOf,
+  countedStats,
+  countedVersions,
+  tenantsCounted,
+} from "./counted-process.js"
+import {
   type DefinitionVersion,
   fetchDefinitionVersions,
   fetchDefinitionXml,
-  fetchStatsRead,
-  unknownKeyError,
 } from "./definition-info.js"
 import { countOf, DAY_MS, rowsOf } from "./engine-reads.js"
 import { recordsHistory } from "./history-recorded.js"
 import { countFailedJobs, countRunningInstances } from "./process-incidents-data.js"
+import { readStatistics } from "./statistics-floor.js"
 import type { BucketRange, BucketSpan, StatsBucket } from "./stats-buckets.js"
 
 /**
- * A process's numbers ready to show (`engine_process_stats`), every version of its key: its counts
+ * A process's numbers ready to show (`engine_process_stats`), every version of its key, of its
+ * process in one tenant alone where `tenantId` names one (`counted-process.ts`): its counts
  * now as the cockpit's process detail reads them, and over a range, per day or hour bucket, the
  * instances started, ended and ended per end event, with the median and P90 of their durations.
  * Every number is a count of the engine (`/count`), never a page or a scan: per bucket and series
@@ -39,6 +46,8 @@ type Count = number | { readonly atLeast: number } | null
 /** What a build reads: a key's numbers over the range its floor cut (`process-stats-floor.ts`). */
 export interface StatsQuery {
   readonly processDefinitionKey: string
+  /** The process's tenant: its runs and versions alone; without it every tenant's. */
+  readonly tenantId?: string
   readonly range: BucketRange
   readonly bucket: StatsBucket
   /** IANA, as the runtime spells it. */
@@ -77,9 +86,16 @@ interface EndEventStats {
 export interface ProcessStatsData {
   engine: string
   processDefinitionKey: string
+  /** The tenant counted alone, where the call named one. */
+  tenantId?: string
+  /**
+   * Without `tenantId`, the tenants the numbers fold where a version names one: each tenant id,
+   * null for the versions of none.
+   */
+  tenants?: readonly (string | null)[]
   processDefinitionName: string | null
   asOf: string
-  /** The versions the numbers span: every deployed one. */
+  /** The versions the numbers span: every deployed one (of the tenant's process where named). */
   versions: { count: number; latestVersion: number; latestDefinitionId: string }
   /** What holds now, as the cockpit's process detail counts it. */
   now: {
@@ -138,7 +154,7 @@ const endedIn = (span: BucketSpan) => ({
   finishedBefore: toEngineDate(new Date(span.end - 1)),
 })
 
-type HistoryFilter = Record<string, string>
+type HistoryFilter = Readonly<Record<string, string | boolean>>
 
 function shortestTimeToLive(versions: readonly DefinitionVersion[]): number | null {
   const ttls = versions.flatMap((v) => (v.historyTimeToLive === null ? [] : [v.historyTimeToLive]))
@@ -328,7 +344,7 @@ function countReader({ keptFrom, recorded }: KeptHistory) {
  */
 async function readDurations(
   client: Client,
-  key: string,
+  runs: HistoryFilter,
   range: BucketRange,
   { keptFrom, recorded }: KeptHistory,
   series: Series,
@@ -339,7 +355,7 @@ async function readDurations(
   if (keptStart === undefined) return { durations: null, perEvent: events.map(() => null) }
   const span = { start: keptStart, end: range.to }
   const inSpan = (per: readonly number[]) => sum(per.slice(kept))
-  const filter = { processDefinitionKey: key, ...endedIn(span) }
+  const filter = { ...runs, ...endedIn(span) }
   const ranked = [
     { filter, ended: inSpan(series.endedPer) },
     ...events.map((event, e) => ({
@@ -358,6 +374,56 @@ async function readDurations(
  * (`buildProcessStatsData`) keeps them and runs one build at a time per engine. A key the engine
  * has no version of is a not-found error.
  */
+/**
+ * What holds now and the four history totals (the range's and the last day's started and ended), of
+ * the runs the scope counts, each read at once beside the key's versions and the statistics.
+ */
+async function readCounts(
+  client: Client,
+  scope: CountScope,
+  count: CountOf,
+  spans: { readonly whole: BucketSpan; readonly day: BucketSpan },
+) {
+  const { key, runs, tenantId } = scope
+  const [versions, running, withIncident, failedJobs, openTasks, statistics, ...history] =
+    await Promise.all([
+      // Primary: an unknown key is a not-found error, never a view of zeros.
+      fetchDefinitionVersions(client, key),
+      countRunningInstances(client, key, runs),
+      countWithIncident(enginePortFor(client), {
+        processDefinitionKey: key,
+        ...(tenantId === undefined ? {} : { tenantId }),
+      }),
+      countFailedJobs(client, key, runs),
+      getTasksCount({ client, query: { processDefinitionKey: key, ...runs } }).then(countOf),
+      readStatistics(client),
+      count(startedIn(spans.whole)),
+      count(endedIn(spans.whole)),
+      count(startedIn(spans.day)),
+      count(endedIn(spans.day)),
+    ])
+  const incidents = countedStats(statistics.rows, scope)?.incidentCount ?? 0
+  const now = { running, incidents, withIncident, failedJobs, openTasks }
+  return { versions, now, readAt: statistics.readAt, history }
+}
+
+/**
+ * The history the engine keeps of `versions`: the shortest time to live and from when it keeps the
+ * history whole, and whether it writes any: a history that holds something is written; where it
+ * holds nothing, the engine may write none.
+ */
+async function keptHistoryOf(
+  client: Client,
+  versions: readonly DefinitionVersion[],
+  history: readonly number[],
+  nowMs: number,
+): Promise<{ ttl: number | null; kept: KeptHistory }> {
+  const ttl = shortestTimeToLive(versions)
+  const keptFrom = ttl === null ? null : nowMs - ttl * DAY_MS
+  const recorded = history.some((n) => n > 0) ? true : await recordsHistory(client)
+  return { ttl, kept: { keptFrom, recorded } }
+}
+
 export async function readProcessStats(
   client: Client,
   engineId: string,
@@ -365,36 +431,19 @@ export async function readProcessStats(
   nowMs: number,
 ): Promise<ProcessStatsData> {
   const { processDefinitionKey: key, range, bucket, timeZone } = query
+  const scope = countScopeOf(key, query.tenantId)
   const whole = { start: range.from, end: range.to }
   const day = { start: nowMs - DAY_MS, end: nowMs }
+  const runs: HistoryFilter = { processDefinitionKey: key, ...scope.runs }
   const count = (filter: HistoryFilter) =>
-    getHistoricProcessInstancesCount({
-      client,
-      query: { processDefinitionKey: key, ...filter },
-    }).then(countOf)
-  const [versions, running, withIncident, failedJobs, openTasks, statistics, ...history] =
-    await Promise.all([
-      // Primary: an unknown key is a not-found error, never a view of zeros.
-      fetchDefinitionVersions(client, key),
-      countRunningInstances(client, key),
-      countWithIncident(enginePortFor(client), { processDefinitionKey: key }),
-      countFailedJobs(client, key),
-      getTasksCount({ client, query: { processDefinitionKey: key } }).then(countOf),
-      fetchStatsRead(client),
-      count(startedIn(whole)),
-      count(endedIn(whole)),
-      count(startedIn(day)),
-      count(endedIn(day)),
-    ])
-  const [startedTotal = 0, endedTotal = 0, startedDay = 0, endedDay = 0] = history
-  const latest = versions[0]
-  if (latest === undefined) throw unknownKeyError(key)
+    getHistoricProcessInstancesCount({ client, query: { ...runs, ...filter } }).then(countOf)
+  const read = await readCounts(client, scope, count, { whole, day })
+  const versions = countedVersions(scope, read.versions)
+  const [latest] = versions
+  const [startedTotal = 0, endedTotal = 0, startedDay = 0, endedDay = 0] = read.history
 
-  const ttl = shortestTimeToLive(versions)
-  const keptFrom = ttl === null ? null : nowMs - ttl * DAY_MS
-  // A history that holds something is written; where it holds nothing, the engine may write none.
-  const recorded = history.some((n) => n > 0) ? true : await recordsHistory(client)
-  const kept: KeptHistory = { keptFrom, recorded }
+  const { ttl, kept } = await keptHistoryOf(client, versions, read.history, nowMs)
+  const { keptFrom, recorded } = kept
   const counted = countReader(kept)
 
   const ended = await endedVersions(client, versions, whole, endedTotal)
@@ -410,25 +459,22 @@ export async function readProcessStats(
     { started: startedTotal, ended: endedTotal },
     events,
   )
-  const { durations, perEvent } = await readDurations(client, key, range, kept, series, events)
+  const { durations, perEvent } = await readDurations(client, runs, range, kept, series, events)
   const { startedPer, endedPer, endTotals, endedAt } = series
 
   return {
     engine: engineId,
     processDefinitionKey: key,
+    ...tenantsCounted(scope, read.versions),
     processDefinitionName: latest.name ?? bpmnProcessNameOf(readBpmnNames(latestXml ?? ""), key),
-    asOf: iso(Math.min(nowMs, statistics.readAt)),
+    asOf: iso(Math.min(nowMs, read.readAt)),
     versions: {
       count: versions.length,
       latestVersion: latest.version,
       latestDefinitionId: latest.id,
     },
     now: {
-      running,
-      incidents: statistics.statsByKey.get(key)?.incidentCount ?? 0,
-      withIncident,
-      failedJobs,
-      openTasks,
+      ...read.now,
       startedLast24h: counted(startedDay, day.start),
       endedLast24h: counted(endedDay, day.start),
     },

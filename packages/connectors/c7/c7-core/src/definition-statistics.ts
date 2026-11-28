@@ -9,8 +9,8 @@
  * named. Per process (`statisticsByProcess`): the same fold over a key's versions in one tenant,
  * the tenant a version names (`tenantId`, null for none, never ""), as the engine contract names a
  * process by its key and its tenant: the contract's processes and versions read it, and so do the
- * MCP server's overview, incidents dashboard and process view. The status triage takes a key's
- * numbers from the fold per key, which spans the versions of every tenant, as it takes a key alone. The answer is read through `JsonView`, so an unusable one fails as
+ * MCP server's overview, incidents dashboard and process view, and the status triage's definitions
+ * (owner decision 2026-11-28). The answer is read through `JsonView`, so an unusable one fails as
  * `RuntimeError("unexpectedResponse")`, never as a row left out or counted under another key.
  */
 

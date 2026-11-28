@@ -3,7 +3,8 @@
  * build reads up to a few hundred counts, so a caller's call of the same range gets the answer
  * built before while that stands: 30 s (SCREEN_FLOOR_MS) from its oldest read (`asOf`, `readAt`)
  * once it answered, and however long it waits its turn before (`ageFromAnswer`). It keys on the
- * range the build reads, never the raw arguments: the zone as the runtime spells it, an explicit
+ * process and range the build reads (the key and the tenant the call names, none for every
+ * tenant), never the raw arguments: the zone as the runtime spells it, an explicit
  * `from` cut down and `to` cut up to a whole minute (`wholeMinutes`), a `to` the cut brings to now
  * or later as one left out, read up to now as of the build. So arguments a few milliseconds apart
  * share one build; the answer's `range` is the one served and `range.cut` says where it differs
@@ -40,6 +41,8 @@ import {
 
 export interface ProcessStatsArgs {
   processDefinitionKey: string
+  /** A process's tenant: that process alone; without it the key in every tenant. */
+  tenantId?: string
   /** ISO 8601, as the schema takes it. */
   from?: string
   to?: string
@@ -152,10 +155,23 @@ export async function buildProcessStatsData(
   const asked = askedOf(args)
   const request = wholeMinutes(asked, nowMs)
   const range = bucketsOf(request, nowMs)
-  const { processDefinitionKey } = args
+  const { processDefinitionKey, tenantId } = args
   const { bucket, timeZone } = request
-  const id = JSON.stringify([processDefinitionKey, request.from, request.to, bucket, timeZone])
-  const query = { processDefinitionKey, range, bucket, timeZone }
+  const id = JSON.stringify([
+    processDefinitionKey,
+    tenantId ?? null,
+    request.from,
+    request.to,
+    bucket,
+    timeZone,
+  ])
+  const query = {
+    processDefinitionKey,
+    ...(tenantId === undefined ? {} : { tenantId }),
+    range,
+    bucket,
+    timeZone,
+  }
   const floored = () =>
     statsFloor(engineClientKey(client), id, () =>
       buildTurn(client, () =>

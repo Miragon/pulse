@@ -2,6 +2,7 @@ import type { Client } from "@miragon/pulse-c7-client"
 import {
   earliestEngineDate,
   engineDateMillis,
+  engineTime,
   incidentRecovery,
   latestEngineDate,
   mapLimit,
@@ -46,7 +47,13 @@ export interface IncidentScan {
 
 export async function scanIncidents(
   client: Client,
-  filter: { processDefinitionKeyIn?: string; processDefinitionId?: string; incidentType?: string },
+  filter: {
+    processDefinitionKeyIn?: string
+    processDefinitionId?: string
+    incidentType?: string
+    /** The runs of one tenant, by the run's tenant (a version's, or one a provider gave). */
+    tenantIdIn?: string
+  },
 ): Promise<IncidentScan> {
   const rows = rowsOf<IncidentRow>(
     await getIncidents({
@@ -60,6 +67,25 @@ export async function scanIncidents(
     }),
   )
   return { rows, complete: rows.length < INCIDENT_SCAN_LIMIT }
+}
+
+/** The newer of two incidents first, by instant (the engine's offsets may differ), then by id. */
+function newestFirst(left: IncidentRow, right: IncidentRow): number {
+  const time = (row: IncidentRow) => engineTime(row.incidentTimestamp) ?? 0
+  return time(right) - time(left) || left.id.localeCompare(right.id)
+}
+
+/**
+ * The scans of the parts of one whole (its versions, or a version number's in each tenant) as one,
+ * merged newest first, `INCIDENT_SCAN_LIMIT` at most; complete where each part's read holds every
+ * one of its incidents and they fit the limit.
+ */
+export function mergedScans(scans: readonly IncidentScan[]): IncidentScan {
+  const rows = scans.flatMap((scan) => scan.rows).sort(newestFirst)
+  return {
+    rows: rows.slice(0, INCIDENT_SCAN_LIMIT),
+    complete: scans.every((scan) => scan.complete) && rows.length <= INCIDENT_SCAN_LIMIT,
+  }
 }
 
 export function groupBy<T>(rows: T[], by: (r: T) => string): Map<string, T[]> {

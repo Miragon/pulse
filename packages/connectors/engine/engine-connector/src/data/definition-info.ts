@@ -361,33 +361,20 @@ export function definitionKeyResolver(
   return (definitionId) => keyById.get(definitionId) ?? definitionKeyInId(definitionId)
 }
 
-/** The statistics per key of one floored read, and when it was sent. */
-export interface KeyStatsRead {
-  statsByKey: Map<string, KeyStats>
-  /** When the statistics read was sent (epoch milliseconds): the time a view's bar names. */
-  readAt: number
-}
-
 /**
- * ONE engine-wide read (no key filter), so read it only when a view spans keys or needs a key's
- * root incidents: this engine's and caller's floored one (`readStatistics`, 30 s, the failed jobs
- * counted), folded per call. The engine counts each version's open root incidents per type
- * (`rootIncidents=true`, which takes no type of its own), so a type narrows the counts here.
+ * The statistics per key of ONE engine-wide read (no key filter), so read it only when a view spans
+ * keys or needs a key's root incidents: this engine's and caller's floored one (`readStatistics`,
+ * 30 s, the failed jobs counted), folded per call; a view that names the read's time takes the
+ * rows and `readAt` of `readStatistics` itself. The engine counts each version's open root
+ * incidents per type (`rootIncidents=true`, which takes no type of its own), so a type narrows the
+ * counts here.
  */
-export async function fetchStatsRead(
-  client: Client,
-  options: { incidentType?: string } = {},
-): Promise<KeyStatsRead> {
-  const { rows, readAt } = await readStatistics(client)
-  return { statsByKey: foldStatsByKey(rows, options.incidentType), readAt }
-}
-
-/** The statistics per key of the floored read (`fetchStatsRead`), where no time is named. */
 export async function fetchStatsByKey(
   client: Client,
   options: { incidentType?: string } = {},
 ): Promise<Map<string, KeyStats>> {
-  return (await fetchStatsRead(client, options)).statsByKey
+  const { rows } = await readStatistics(client)
+  return foldStatsByKey(rows, options.incidentType)
 }
 
 /** The bare generated ids among `definitionIds`, each once: the ones no id names a key of. */

@@ -23,6 +23,7 @@ import {
   type NamedReadContext,
   type ReadContext,
 } from "./feeds.js"
+import { tenantedProcesses } from "./health-processes.js"
 import { landingDataOf, landingFacts } from "./landing-data.js"
 
 /**
@@ -156,6 +157,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
               incidentCount: top.incidentCount,
               scannedIncidentCount: top.scannedIncidentCount,
               processDefinitionKeys: top.processDefinitionKeys,
+              ...tenantedProcesses(top.processes),
             }
           : null,
       }
