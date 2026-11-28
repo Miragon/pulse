@@ -262,6 +262,11 @@
                   "type": "string",
                   "minLength": 1,
                   "description": "BPMN process id."
+                },
+                "tenant": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The tenant whose process of that id to draw; without it the process without a tenant, else the first tenant's by id."
                 }
               }
             }

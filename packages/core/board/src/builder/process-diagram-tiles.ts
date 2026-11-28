@@ -1,4 +1,9 @@
-import { BpmnProcessId, ProcessTenants, type DefinitionRef } from "@miragon/pulse-engine-core"
+import {
+  BpmnProcessId,
+  ProcessTenants,
+  type DefinitionRef,
+  type DefinitionSummary,
+} from "@miragon/pulse-engine-core"
 import type { ProcessDiagramWidget } from "../format/board-definition.js"
 import type { ProcessDiagramModel } from "./board-model.js"
 import { DiagramBadges } from "./diagram-badges.js"
@@ -21,12 +26,25 @@ export class ProcessDiagramTiles {
     if (reads === undefined || summaries === undefined) {
       return tile
     }
-    const summary = ProcessTenants.summaryOf(summaries, BpmnProcessId(widget.process))
+    const summary = ProcessDiagramTiles.drawn(summaries, widget)
     if (summary === undefined) {
       return { ...tile, notDeployed: true }
     }
     const drawn = { ...tile, latest: summary.latest }
     return { ...drawn, ...(await ProcessDiagramTiles.badges(reads, drawn)) }
+  }
+
+  private static drawn(
+    summaries: readonly DefinitionSummary[],
+    { process, tenant }: ProcessDiagramWidget,
+  ): DefinitionSummary | undefined {
+    const bpmnProcessId = BpmnProcessId(process)
+    if (tenant === undefined) {
+      return ProcessTenants.summaryOf(summaries, bpmnProcessId)
+    }
+    return summaries.find(
+      ({ latest }) => latest.bpmnProcessId === bpmnProcessId && latest.tenantId === tenant,
+    )
   }
 
   private static async badges(

@@ -51,10 +51,10 @@ export class BoardTargets {
         target.tenantId === tenantId &&
         BoardTargets.sameFilter(target.filter, filter),
     )
-    const drawn = tenantId === undefined && bpmnProcessId !== undefined
     return (
       listed ||
-      (drawn && this.diagrams(engine, bpmnProcessId).some((tile) => this.draws(tile, filter)))
+      (bpmnProcessId !== undefined &&
+        this.diagrams(engine, bpmnProcessId, tenantId).some((tile) => this.draws(tile, filter)))
     )
   }
 
@@ -78,12 +78,17 @@ export class BoardTargets {
     )
   }
 
-  private diagrams(engine: string, bpmnProcessId: string): readonly ProcessDiagramTile[] {
+  private diagrams(
+    engine: string,
+    bpmnProcessId: string,
+    tenantId: string | undefined,
+  ): readonly ProcessDiagramTile[] {
     return this.tiles.filter(
       (tile): tile is ProcessDiagramTile =>
         tile.kind === "processDiagram" &&
         tile.engine === engine &&
         tile.widget.process === bpmnProcessId &&
+        tile.latest?.tenantId === tenantId &&
         tile.diagramXml !== undefined,
     )
   }

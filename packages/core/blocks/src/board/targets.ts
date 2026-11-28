@@ -60,18 +60,21 @@ export function summaryTarget(row: IncidentSummaryRowData): BoardInstancesTarget
 }
 
 /**
- * What a diagram opens: the process it draws (its key alone, which names the process the diagram
- * draws by the same rule), at an element when a count of it was chosen.
+ * What a diagram opens: the process it draws, its key in the tenant of the version it draws (the
+ * widget's `tenant`, else the one engine-core's `ProcessTenants` names), at an element when a count
+ * of it was chosen.
  */
 export function diagramTarget(
   tile: ProcessDiagramData,
   scope: "running" | "withIncident",
   elementId: string | undefined,
 ): BoardInstancesTarget {
+  const tenantId = tile.latest?.tenantId
   return {
     kind: "instances",
     engine: tile.engine,
     bpmnProcessId: tile.widget.process,
+    ...(tenantId === undefined ? {} : { tenantId }),
     filter: { scope, ...(elementId === undefined ? {} : { elementId }) },
   }
 }

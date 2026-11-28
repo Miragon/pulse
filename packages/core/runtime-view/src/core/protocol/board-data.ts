@@ -34,6 +34,7 @@ export interface IncidentSummaryWidget extends WidgetBase {
 export interface ProcessDiagramWidget extends WidgetBase {
   readonly widget: "processDiagram"
   readonly process: string
+  readonly tenant?: string
 }
 
 export interface IncidentListWidget extends WidgetBase {

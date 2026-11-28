@@ -91,7 +91,7 @@ the sentence after the path, so a reader may word the codes in its own language.
 ```
 
 - `engines` names the board's engines by their profile names; a widget may narrow them, and a
-  `processDiagram` names exactly one.
+  `processDiagram` names exactly one, its `process` and, optionally, its `tenant`.
 - The widgets: `counter`, `instanceList`, `incidentSummary`, `processDiagram` and
   `incidentList`, at most 12 on a board.
 - One filter vocabulary: `process`, `activeElement` (needs `process`, never with `ended`),
@@ -146,10 +146,10 @@ its name and its reads (`BoardReads`, seven reads of `ProcessRuntime`: `describe
   with incident per engine or per process (a key in one tenant: a key deployed in two tenants is a
   row each), most first; an incident list's first incidents per engine and whether more are open;
   a diagram's latest version (`DefinitionRef`) with its badges, the counts per element rolled up
-  onto collapsed sub-processes, or `notDeployed`. A diagram names its process by its key alone: of
-  a key deployed in several tenants it draws the one engine-core's `ProcessTenants` names, the
-  process without a tenant, else the first tenant's by id. In the JSON form a version names its
-  tenant (`tenantId`) only where it has one.
+  onto collapsed sub-processes, or `notDeployed`. A diagram draws the key's process in the tenant
+  its `tenant` names, `notDeployed` where that tenant holds none; without it the one engine-core's
+  `ProcessTenants` names, the process without a tenant, else the first tenant's by id. In the
+  JSON form a version names its tenant (`tenantId`) only where it has one.
 - its notes (`notes`, none when it has none): a diagram longer than the builder reads (over 4 Mi
   characters) keeps the badges of its elements, rolls nothing up, and gets the note
   `diagramTooLong` at its tile's path (`rows[1].row[0]`), whose values name the tile as its card

@@ -32,7 +32,7 @@ export class BoardVocabulary {
     counter: ["title", "engines", "filter", "warnAbove"],
     instanceList: ["title", "engines", "filter", "columns"],
     incidentSummary: ["title", "engines", "groupBy"],
-    processDiagram: ["title", "engines", "process"],
+    processDiagram: ["title", "engines", "process", "tenant"],
     incidentList: ["title", "engines", "process"],
   }
   static readonly REQUIRED_PROPS: Readonly<Record<BoardWidgetType, readonly string[]>> = {

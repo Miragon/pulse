@@ -87,7 +87,7 @@ other root key is a note, and `tenants` refuses every widget, since Pulse has no
 | `instanceList`    | The first 50 matching instances of each engine with each total      | `filter`, `columns`                            |
 | `incidentSummary` | Instances with an open incident                                     | `groupBy`: `engine` or `process` (the default) |
 | `incidentList`    | The first 50 open incidents of each engine with element and message | `process` (optional)                           |
-| `processDiagram`  | The latest deployed diagram of one engine with counts per element   | `process` (required)                           |
+| `processDiagram`  | The latest deployed diagram of one engine with counts per element   | `process` (required), `tenant`                 |
 
 - `title` is the tile's heading. Give every tile one that says what its number means.
 - `engines` on a widget narrows the board's engines and takes only names the board has. A
