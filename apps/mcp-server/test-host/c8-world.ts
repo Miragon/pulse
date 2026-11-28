@@ -9,7 +9,8 @@ import type { EngineReply } from "../test/engine-goldens/fake-c8-cluster.js"
  * running orders that wait at "Charge payment", one of them with an incident there (a job without
  * retries), one of them with 1,001 variables, past the 1,000 a cluster's read of an instance gives;
  * and ten thousand ended orders and more, which a cluster counts no further (`hasMoreTotalItems`),
- * so an ended or an all-lifecycle count is a lower bound. Its keys are a
+ * so an ended or an all-lifecycle count is a lower bound, the oldest of them a split order: its root
+ * called an order for a back-ordered part under its own business id. Its keys are a
  * cluster's, 16 to 19 digits, beyond 2^53. Each search answers by the filter fields Pulse sends
  * (process, version, lifecycle, incident, business id, active element, instance keys, variables),
  * newest first, paged by cursor; an instance, an incident or a version it does not hold is the
@@ -25,6 +26,8 @@ export const LONG_ORDER_KEY = "4611686018427388111"
 export const QUIET_ORDER_KEY = "2251799813685400"
 /** How many variables ORD-7003 holds: one past the 1,000 c8-core reads of an instance. */
 const QUIET_ORDER_VARIABLES = 1001
+/** The business id of the split order: its root and the order it called hold it both. */
+export const SPLIT_ORDER = "ORD-5001"
 export const INCIDENT_KEY = "4611686018427388207"
 /** The incident's job, at the failed order's "Charge payment". */
 const FAILED_JOB_KEY = "9007199254741016"
@@ -106,6 +109,8 @@ interface Order {
   readonly hasIncident: boolean
   readonly startDate: string
   readonly endDate: string | null
+  /** The order that called it, none for a root. */
+  readonly parent?: string
 }
 
 function instanceOf(order: Order) {
@@ -122,9 +127,9 @@ function instanceOf(order: Order) {
     tenantId: "<default>",
     processInstanceKey: order.key,
     processDefinitionKey: ORDER_DEFINITION_KEY,
-    parentProcessInstanceKey: null,
-    parentElementInstanceKey: null,
-    rootProcessInstanceKey: order.key,
+    parentProcessInstanceKey: order.parent ?? null,
+    parentElementInstanceKey: order.parent === undefined ? null : String(BigInt(order.parent) + 6n),
+    rootProcessInstanceKey: order.parent ?? order.key,
     tags: [],
     businessId: order.businessId,
   }
@@ -157,7 +162,32 @@ function ended(index: number): Order {
   }
 }
 
-const ENDED: readonly Order[] = Array.from({ length: LISTED_ENDED }, (_, index) => ended(index))
+/**
+ * The split order, older than every other ended one: the order its root called for a back-ordered
+ * part under its own business id, which started after the root and so comes first, newest first.
+ */
+const SPLIT: readonly Order[] = [
+  {
+    key: "2251799813699901",
+    businessId: SPLIT_ORDER,
+    hasIncident: false,
+    startDate: at(6, 20, "05.345"),
+    endDate: at(6, 20, "30.345"),
+    parent: "2251799813699900",
+  },
+  {
+    key: "2251799813699900",
+    businessId: SPLIT_ORDER,
+    hasIncident: false,
+    startDate: at(6, 20),
+    endDate: at(6, 20, "40.345"),
+  },
+]
+
+const ENDED: readonly Order[] = [
+  ...Array.from({ length: LISTED_ENDED }, (_, index) => ended(index)),
+  ...SPLIT,
+]
 
 /** ORD-7003's lines beside its order id and amount, a variable each. */
 const LINES = Object.fromEntries(
@@ -279,10 +309,16 @@ export function pageOf(
   return { body: { items: listed, page } }
 }
 
-/** The orders a search names, newest first: no instance a running order called. */
+/** The orders a search names, newest first: those an order called by the order that called them. */
 export function instancesFor(search: Search): EngineReply {
   const filter = search.filter ?? {}
-  if (filter.parentProcessInstanceKey !== undefined) return pageOf([], search)
+  const { parentProcessInstanceKey: parent } = filter
+  if (parent !== undefined) {
+    const called = ENDED.filter(
+      (order) => order.parent !== undefined && meets(order.parent, parent),
+    )
+    return pageOf(called.map(instanceOf), search)
+  }
   const runningOnes = RUNNING.filter((order) => orderMeets(order, filter))
   const endedOnes = ENDED.filter((order) => orderMeets(order, filter))
   // Where every ended order it lists meets the filter, so do the ones it counts beyond them; a

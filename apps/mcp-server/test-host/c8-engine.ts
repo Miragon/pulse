@@ -33,6 +33,7 @@ export {
   INCIDENT_KEY,
   LONG_ORDER_KEY,
   QUIET_ORDER_KEY,
+  SPLIT_ORDER,
 } from "./c8-world.js"
 
 /**

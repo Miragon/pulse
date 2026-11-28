@@ -240,19 +240,28 @@ instances: the running instances of `listDefinitions` summed, then `countInstanc
 order, the gap where the count is the smaller and no lower bound (`HistoryGaps.between`). A text
 that names nothing (empty, only spaces) is a `RangeError`, before anything is read. Both searches
 are the screen, so a failure of either is the screen's; the gap only adds to it, so a read of it
-that failed leaves it out, never a guess. Its parts read apart for a surface that keeps them
+that failed leaves it out, never a guess. Where there is a gap and the reads offer one beyond the
+contract (`findRunning`, c7-core's C7Runtime), it reads the runtime's running instances with the
+text as their id or exact business key too, which add to the hits, so its failure is the screen's;
+the search's alone, no instance list reads it. Its parts read apart for a surface that keeps them
 apart: `Finder.search(text, reads, now)` the two searches, `Finder.historyGap(reads)` the gap (`null`
 without one; it fails as its reads fail), which reads the whole engine whatever was searched, so the
-MCP server keeps it per engine for every text. `Finder.of` builds from what a surface read. The model,
+MCP server keeps it per engine for every text, `Finder.running(text, reads)` the runtime's (none
+without `findRunning`). `Finder.of` builds from what a surface read. The model,
 and its JSON form `FindScreenData` (`ScreenJson.find`), hold the hits (the instance with the id
-first, then those with the business key as the engine lists them, newest first, each once: its id,
+first, then those with the business key as the engine lists them, newest first, the runtime's it
+lacks after the history's in the engine's order, each once, `Finder.MOST` of both together at most,
+those no instance called before those another one called, which a hit by the key marks, `called`: its id,
 its version, its state, whether it has an open incident, its business key and when it started and
-ended), whether more instances have the business key than it lists (`cut`) and the history's gap
-(`historyGap`: how many instances run and how many the history holds, `null` without one). A
+ended), whether more instances have the business key than it lists (`cut`, either side's or both's),
+the history's gap (`historyGap`: how many instances run and how many the history holds, `null`
+without one), whether it read the runtime's running instances for it (`searchedRuntime`) and
+whether those joined the hits or hold more (`runtimeHits`, so the hits are not the newest), each
+left out where not; `FindModel`'s `called`, `searchedRuntime` and `runtimeHits` are optional. A
 business key matches whole on every dialect (the conformance law
 `instances: a business key matches whole, never as a part of a longer one`); Camunda 8 hands a
 called instance its caller's business id, so a caller's key finds the instances it called there
-too.
+too, listed below it and marked.
 
 ## The forms' version
 
@@ -291,7 +300,8 @@ The main entry holds what a surface does with a screen's JSON form without readi
   the runtime counts, against the instance list's count over every lifecycle, which the history
   answers, both read in that order (`runtime-contract.md`), where the list counts the version whole
   (no element, business key or variable condition) and the history did not stop counting. The
-  web app's process screen shows its hint; nothing falls back to the runtime's instances.
+  web app's process screen shows its hint; no instance list falls back to the runtime's
+  instances (the search alone does, `Finder`).
 - `ScreenTarget` names what a screen opens: an engine, a process of an engine, one version of a
   process (by its number and its definition id) or an instance, with one of its root incidents in
   focus where a link leads to it (an incident card's "Located in").

@@ -34,24 +34,41 @@ const targetOf = ({ engine, hit }: FoundRow): ScreenTarget => ({
   instanceId: hit.id,
 })
 
+/** The quiet mark of a hit another instance called, which handed it its business key. */
+function CalledMark() {
+  const t = useFindWords()
+  return (
+    <span className="text-muted-foreground" data-part="find-called" title={t("find.calledTitle")}>
+      {t("find.called")}
+    </span>
+  )
+}
+
 /**
  * What the search found on every engine that answered, one row per instance over the surface's
- * table: its id, its business key, its process in its version, its engine, its state with an open
- * incident beside it, when it started (a region narrower than 40rem keeps the id, the engine and
- * the state). A row opens its instance and copies its id; under the rows the engines that hold more
- * instances with the business key than they list. An empty table says what was searched and that
+ * table: its id, quietly marked where another instance called it (`called`, the hits a business
+ * key found below those no instance called), its business key, its process in its version, its
+ * engine, its state with an open incident beside it, when it started (a region narrower than 40rem
+ * keeps the id, the engine and the state). A row opens its instance and copies its id; under the rows the engines that hold more
+ * instances with the business key than they list, the newest of them where the history alone gave
+ * them, else in the engine's order (`runtimeHits`). An empty table says what was searched and that
  * the search is exact, of the engines that could be searched alone where some could not (`partial`).
  */
 export function FindResults({ found, text, most, partial = false, slots }: FindResultsProps) {
   const t = useFindWords()
   const { Table, Id, onOpen, linkOf } = slots
   const rows = found.flatMap(({ engine, hits }) => hits.map((hit) => ({ engine, hit })))
-  const cut = found.filter((screen) => screen.cut).map(({ engine }) => engine)
+  const cut = found.filter((screen) => screen.cut)
   const columns: ScreenTableColumn<FoundRow>[] = [
     {
       key: "instance",
       label: t("find.column.instance"),
-      cell: ({ hit }) => <Id id={hit.id} label={t("find.instanceId")} />,
+      cell: ({ hit }) => (
+        <span className="inline-flex min-w-0 items-baseline gap-1.5">
+          <Id id={hit.id} label={t("find.instanceId")} />
+          {hit.called === true && <CalledMark />}
+        </span>
+      ),
     },
     {
       key: "businessKey",
@@ -85,8 +102,10 @@ export function FindResults({ found, text, most, partial = false, slots }: FindR
   const footer =
     cut.length === 0 ? undefined : (
       <span className="flex flex-col gap-1" data-part="find-cut">
-        {cut.map((engine) => (
-          <span key={engine}>{t("find.cut", { engine, most })}</span>
+        {cut.map(({ engine, runtimeHits }) => (
+          <span key={engine}>
+            {t(runtimeHits === true ? "find.cutRuntime" : "find.cut", { engine, most })}
+          </span>
         ))}
       </span>
     )
@@ -102,7 +121,10 @@ export function FindResults({ found, text, most, partial = false, slots }: FindR
       }}
       {...(linkOf === undefined ? {} : { linkOf: (row: FoundRow) => linkOf(targetOf(row)) })}
       rowLabel={(row) =>
-        t("find.row", { name: row.hit.businessKey ?? shortId(row.hit.id), engine: row.engine })
+        t(row.hit.called === true ? "find.calledRow" : "find.row", {
+          name: row.hit.businessKey ?? shortId(row.hit.id),
+          engine: row.engine,
+        })
       }
       copyOf={(row) => ({ text: row.hit.id, label: t("find.instanceId") })}
       empty={t(partial ? "find.noneSearched" : "find.none", { text })}

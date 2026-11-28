@@ -56,6 +56,7 @@ import { IncidentSearch } from "./incident-search.js"
 import { InstanceDetailReader, type InstanceDetailWithCauses } from "./instance-detail-reader.js"
 import { InstanceSearch } from "./instance-search.js"
 import { MigrationReader } from "./migration-reader.js"
+import { RunningFinder, type RunningFinds } from "./running-finder.js"
 import { VariableNameReader } from "./variable-name-reader.js"
 import type { WithIncidentCounting } from "./with-incident-per-version.js"
 
@@ -104,6 +105,7 @@ interface C7Readers {
   readonly incidentDetails: IncidentDetailsReader
   readonly bulkOperations: BulkOperationReader
   readonly migrations: MigrationReader
+  readonly running: RunningFinder
 }
 
 /** The reads of the engine contract over the port of an engine of the Camunda 7 REST family. */
@@ -131,6 +133,7 @@ export class C7Runtime implements ProcessRuntime {
         incidentDetails: new IncidentDetailsReader(port),
         bulkOperations: new BulkOperationReader(port),
         migrations: new MigrationReader(port),
+        running: new RunningFinder(port),
       },
       options,
     )
@@ -198,6 +201,15 @@ export class C7Runtime implements ProcessRuntime {
     instanceId: InstanceId,
   ): Promise<InstanceDetailWithCauses | undefined> {
     return this.answered(() => this.readers.instanceDetails.readWithCauses(instanceId))
+  }
+
+  /**
+   * Beyond the contract: the running instances with `text` as their id or exact business key (up
+   * to `most` by the key), read from the runtime, for the web app's search on an engine whose
+   * history misses running instances; the instance lists never read it.
+   */
+  findRunning(text: string, most: number): Promise<RunningFinds> {
+    return this.answered(() => this.readers.running.find(text, most))
   }
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {

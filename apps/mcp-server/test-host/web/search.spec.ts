@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
-import { C8_ENGINE, HEALTHY_ENGINE, REFUSED_C8_ENGINE } from "../engines.js"
+import { SPLIT_ORDER } from "../c8-engine.js"
+import { C8_ENGINE, HEALTHY_ENGINE, NO_HISTORY_ENGINE, REFUSED_C8_ENGINE } from "../engines.js"
 import { collectErrors, expectNoAxeFinding, recordCalls, signIn } from "./web-sim.js"
 
 /**
@@ -10,7 +11,10 @@ import { collectErrors, expectNoAxeFinding, recordCalls, signIn } from "./web-si
  * asked apart: a running and an ended instance show on two engines while the refused profile, read
  * nothing of, is a row of the strip as the server refuses it; exactly one hit takes the search's entry, so Back leads to
  * where the search started; none says what was searched, of the engines that could be searched. Nothing writes, axe finds nothing, and the
- * search widens no page at 320 px (WCAG 1.4.10).
+ * search widens no page at 320 px (WCAG 1.4.10). On the `noHistory` deployment, the stub's engine
+ * at history level NONE alone, the search finds a running invoice in the runtime by its business
+ * key and its id and says that an ended instance cannot be found (step 24 of #670). The cluster's
+ * split order lists its root first and the order it called below, marked (step 24 too).
  */
 
 const START = `/app/engines/${HEALTHY_ENGINE}`
@@ -128,6 +132,64 @@ test.describe("the search across engines", () => {
     await expect(
       page.getByRole("banner").getByRole("searchbox", { name: "Find an instance" }),
     ).toHaveValue("ORD-70")
+  })
+
+  test("at history level NONE: finds a running instance in the runtime and says an ended one stays unfound", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    const notice =
+      "The search still finds a running instance by its ID or business key, an ended one not without the history."
+    await signIn(page, "/app/search?q=INV-2026-0042", { deployment: "noHistory" })
+    await expect(heading(page)).toHaveText("INV-2026-0042", { timeout: 15_000 })
+    await expect(
+      found(page).getByRole("row", { name: `Instance INV-2026-0042 on ${NO_HISTORY_ENGINE}` }),
+    ).toContainText("Invoice Receipt v3")
+    await expect(page.getByText(notice)).toBeVisible()
+    // The notice keeps the one hit's search, so it stays to be read.
+    expect(here(page)).toBe("/app/search?q=INV-2026-0042")
+
+    await search(page, "pi-invoice-43")
+    await expect(
+      found(page).getByRole("row", { name: `Instance INV-2026-0043 on ${NO_HISTORY_ENGINE}` }),
+    ).toBeVisible({ timeout: 15_000 })
+
+    await search(page, "ORD-7003")
+    await expect(
+      page.getByText(
+        'No instance has the ID or the business key "ORD-7003". Pulse finds the whole ID or the exact business key, never a part of one.',
+      ),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(notice)).toBeVisible()
+    await expectNoAxeFinding(page)
+    expect(errors).toEqual([])
+  })
+
+  test("lists a business key's root first and the instance it called below it, marked", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    await signIn(page, `/app/search?q=${SPLIT_ORDER}`, { deployment: "search" })
+    await expect(heading(page)).toHaveText(SPLIT_ORDER, { timeout: 15_000 })
+    const rows = found(page).locator("tbody > tr")
+    await expect(rows).toHaveCount(2, { timeout: 15_000 })
+    // The cluster lists the called order first, newest first: the search puts its root above it.
+    await expect(rows.nth(0)).toHaveAttribute(
+      "aria-label",
+      `Instance ${SPLIT_ORDER} on ${C8_ENGINE}`,
+    )
+    await expect(rows.nth(1)).toHaveAttribute(
+      "aria-label",
+      `Called instance ${SPLIT_ORDER} on ${C8_ENGINE}`,
+    )
+    await expect(rows.nth(0).locator("[data-part=find-called]")).toHaveCount(0)
+    await expect(rows.nth(1).locator("[data-part=find-called]")).toHaveText("called")
+    await expect(rows.nth(1)).toHaveAttribute(
+      "data-href",
+      `/app/engines/${C8_ENGINE}/instances/2251799813699901`,
+    )
+    await expectNoAxeFinding(page)
+    expect(errors).toEqual([])
   })
 
   test("widens no page at 320 px, and speaks German", async ({ browser }) => {

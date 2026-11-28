@@ -232,6 +232,23 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       expect(byId).toEqual(ScreenFigures.find(C8_SCREEN_ENGINE.expected.findById as FindScreenData))
     })
 
+    test("screens: the finder lists DSP-3001 by its business id first, the instance it called below, marked", async () => {
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+
+      const found = ScreenJson.find(
+        await Finder.read(C8_SCREEN_ENGINE.engine, "DSP-3001", runtime, () => new Date()),
+      )
+
+      expect(
+        found.hits.map(({ definition, called }) => [definition.bpmnProcessId, called]),
+      ).toEqual([
+        ["pulse-dispatch", undefined],
+        ["pulse-label", true],
+      ])
+      expect(found.hits[0]?.id).toBe(world.instanceIds["DSP-3001"])
+      expect(found).not.toHaveProperty("searchedRuntime")
+    })
+
     test("names the event and the message an instance waits for", async () => {
       const { url, seed, reader } = cluster ?? expect.fail("the cluster did not start")
       const calls = new ClusterCalls(url, seed)

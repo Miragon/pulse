@@ -19,6 +19,7 @@ import {
   C8_UNBOARDED_ENGINE,
   ENGINE_CONTROL_ENV,
   HEALTHY_ENGINE,
+  NO_HISTORY_ENGINE,
   REFUSED_C8_ENGINE,
 } from "../engines.js"
 import { startStubEngine } from "../stub-engine.js"
@@ -172,7 +173,8 @@ async function startControl(idps: Record<Deployment, FakeOidc>) {
  * `WEB_SIM_REFUSED_C8_URL`, refuses a Camunda 8 profile beside the stub. The `chain` deployment, in
  * `WEB_SIM_CHAIN_URL`, reads the stub's chain engine alone (the instance screen's journey). The
  * `search` deployment, in `WEB_SIM_SEARCH_URL`, reads the stub and the Camunda 8 cluster beside a
- * refused Camunda 8 profile (the search across engines).
+ * refused Camunda 8 profile (the search across engines); the `noHistory` one, in
+ * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const engine = await startStubEngine()
@@ -239,6 +241,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     },
     { env: { ENGINE_SECRET_WEB_SIM_C8: "web-sim-client-secret" } },
   )
+  // The search on a Camunda 7 engine at history level NONE: the stub's engine without a history.
+  const noHistory = await deploy({ [NO_HISTORY_ENGINE]: { url: engine.noHistoryBaseUrl } })
   const control = await startControl({
     main: main.idp,
     short: short.idp,
@@ -248,6 +252,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     refusedC8: refusedC8.idp,
     chain: chain.idp,
     search: search.idp,
+    noHistory: noHistory.idp,
   })
   process.env[DEPLOYMENTS.main] = main.origin
   process.env[DEPLOYMENTS.short] = short.origin
@@ -257,6 +262,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[DEPLOYMENTS.refusedC8] = refusedC8.origin
   process.env[DEPLOYMENTS.chain] = chain.origin
   process.env[DEPLOYMENTS.search] = search.origin
+  process.env[DEPLOYMENTS.noHistory] = noHistory.origin
   process.env[CONTROL_ENV] = control.url
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
   process.env[C8_CONTROL_ENV] = c8.origin
@@ -271,6 +277,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await refusedC8.close()
     await chain.close()
     await search.close()
+    await noHistory.close()
     await engine.close()
     await c8.close()
   }

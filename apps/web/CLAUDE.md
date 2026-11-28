@@ -391,9 +391,14 @@ server image builds the page beside the server and serves it from `/app/web`.
   in the kit's words with its hint (`src/screens/engine-failure.tsx`, a Camunda 8 cluster's problem with its
   fix, an ended session left to the frame's notice), and the blocks' `FindHistoryNotice` of an
   engine whose history misses running instances (Camunda 7 at history level NONE, where the search
-  finds none), beside the hits of the others: the blocks' `FindResults` with the page's slots, a
+  asks the runtime for the running instances with the text as their id or exact business key and
+  says an ended one cannot be found, `searchedRuntime`, the search's fallback alone: the process
+  screen's lists keep none), beside the hits of the others: the blocks' `FindResults` with the
+  page's slots, those no instance called before those another one called by a business key (a
+  Camunda 8 cluster hands its caller's business id on), each of these quietly marked, a
   row opening its instance screen by the one row convention, shown as they arrive, under the rows
-  the engines that hold more instances with the business key than they list. While no hit is on
+  the engines that hold more instances with the business key than they list (the newest of the
+  history, else in the engine's order where the runtime added some, `runtimeHits`). While no hit is on
   screen it says it searches until every engine settled, so it never calls missing what a slower
   engine may hold; an empty table says what was searched and that the search is exact, of the
   engines that could be searched alone where one was refused or failed (`FindResults`' `partial`);

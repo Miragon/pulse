@@ -12,6 +12,10 @@ export const findDe: Readonly<Record<FindWordKey, Message>> = {
   "find.column.started": "Gestartet",
   "find.version": "{process} v{version}",
   "find.row": "Instanz {name} auf {engine}",
+  "find.calledRow": "Aufgerufene Instanz {name} auf {engine}",
+  "find.called": "aufgerufen",
+  "find.calledTitle":
+    "Eine andere Instanz hat sie aufgerufen und ihr diesen Geschäftsschlüssel mitgegeben",
   "find.instanceId": "Instanz-ID",
   "find.none": ({ text }) =>
     `Keine Instanz hat die ID oder den Geschäftsschlüssel „${String(text)}“. Pulse findet die ganze ID oder den genauen Geschäftsschlüssel, nie einen Teil davon.`,
@@ -19,7 +23,11 @@ export const findDe: Readonly<Record<FindWordKey, Message>> = {
     `Keine Engine, die sich durchsuchen ließ, hat eine Instanz mit der ID oder dem Geschäftsschlüssel „${String(text)}“. Pulse findet die ganze ID oder den genauen Geschäftsschlüssel, nie einen Teil davon.`,
   "find.cut": ({ engine, most }) =>
     `${String(engine)} hat mehr Instanzen mit diesem Geschäftsschlüssel. Die Liste zeigt die neuesten ${String(most)}.`,
+  "find.cutRuntime": ({ engine, most }) =>
+    `${String(engine)} hat mehr Instanzen mit diesem Geschäftsschlüssel. Die Liste zeigt ${String(most)}. Laufende Instanzen stehen in der Reihenfolge der Engine.`,
   "find.history.title": "Laufende Instanzen fehlen in der Historie von {engine}",
   "find.history.detail": ({ counted, running }) =>
     `Die Historie der Engine kennt ${String(counted)} von ${countOf(running, "laufenden Instanz", "laufenden Instanzen")}. Die Suche findet nur die Instanzen aus der Historie.`,
+  "find.history.running": ({ counted, running }) =>
+    `Die Historie der Engine kennt ${String(counted)} von ${countOf(running, "laufenden Instanz", "laufenden Instanzen")}. Eine laufende Instanz findet die Suche trotzdem über ihre ID oder ihren Geschäftsschlüssel, eine beendete ohne die Historie nicht.`,
 }
