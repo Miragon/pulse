@@ -4,7 +4,8 @@
  * what a browser reports of the request's source and a secret only a page of this origin can read:
  * a `Sec-Fetch-Site` other than same-origin (where the browser sends one) is refused, the `Origin`
  * must be `MCP_URL`'s origin, and the CSRF header must hold the session's secret, compared in
- * constant time.
+ * constant time. A request without a session (a sign-out after the session ended) has no secret to
+ * hold, so the source's checks are all of it.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
 import { WEB_CSRF_HEADER } from "../protocol/web.js"
@@ -23,14 +24,23 @@ const digest = (value: string): Buffer => createHash("sha256").update(value).dig
 const sameSecret = (sent: string, secret: string): boolean =>
   timingSafeEqual(digest(sent), digest(secret))
 
+/**
+ * `undefined` when a request comes from a page of `origin` as far as the browser reports its source
+ * (`Sec-Fetch-Site`, `Origin`), else why not.
+ */
+export function sourceRefusal(headers: Headers, origin: string): CsrfRefusal | undefined {
+  const site = headers.get("sec-fetch-site")
+  if (site !== null && site !== "same-origin") return "cross-site"
+  return headers.get("origin") === origin ? undefined : "origin"
+}
+
 /** `undefined` when a request may change something for the session holding `secret`, else why not. */
 export function csrfRefusal(
   headers: Headers,
   { secret, origin }: { secret: string; origin: string },
 ): CsrfRefusal | undefined {
-  const site = headers.get("sec-fetch-site")
-  if (site !== null && site !== "same-origin") return "cross-site"
-  if (headers.get("origin") !== origin) return "origin"
+  const source = sourceRefusal(headers, origin)
+  if (source !== undefined) return source
   const sent = headers.get(WEB_CSRF_HEADER)
   if (sent === null || sent === "") return "no-token"
   return sameSecret(sent, secret) ? undefined : "wrong-token"

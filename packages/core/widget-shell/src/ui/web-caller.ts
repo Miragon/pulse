@@ -26,11 +26,23 @@ export interface WebClientOptions {
 export interface WebToolCallerOptions extends WebClientOptions {
   /** Told when a call finds the session gone, so the page can offer to sign in again. */
   onSignedOut?: () => void
+  /**
+   * Told when a sign-in in another tab replaced the session with one the page cannot go on with
+   * (another name than the page shows, or one that could not be read), or replaced it once more
+   * before the call went again: a reload shows it.
+   */
+  onSessionChanged?: () => void
+  /**
+   * Told when a call went through on the token of the session read again after a sign-in in
+   * another tab, so the page withdraws what it said of an ended or a changed session.
+   */
+  onSessionRenewed?: () => void
 }
 
 /**
  * A refusal of the web app's API, its status and, where a page acts on it, its code
- * (`signed_out`, `WEB_NOT_FOR_PAGES`, `WEB_READ_ONLY`); its message is the server's.
+ * (`signed_out`, `session_changed`, `WEB_NOT_FOR_PAGES`, `WEB_READ_ONLY`); its message is the
+ * server's.
  */
 export class WebApiError extends Error {
   readonly status: number
@@ -53,6 +65,10 @@ async function refusalOf(response: Response): Promise<WebApiError> {
   return new WebApiError(response.status, refusal)
 }
 
+/** Whether the API refused a call for a CSRF token of another session (`session_changed`). */
+const isChanged = async (response: Response): Promise<boolean> =>
+  response.status === 403 && (await refusalOf(response.clone())).code === WEB_CODES.sessionChanged
+
 /** Who is signed in, the CSRF token and when the session ends; `undefined` without a session. */
 export async function readWebSession(
   options: WebClientOptions = {},
@@ -74,28 +90,66 @@ export async function readWebSession(
  * page never reads the wrong server unseen. A call's `refresh` changes nothing, since the API keeps
  * no answers of its own (the server's floors still hold); its `signal` aborts the request, which
  * frees the browser's connection at once, and the server cancels the tool's call (a 499).
+ *
+ * A sign-in in another tab replaces the browser's session, and the server refuses the earlier
+ * token (`session_changed`): the caller reads the session again, once for every call that meets
+ * the change, and goes on with its token where it names the person the page shows, each call sent
+ * once more, and tells `onSessionRenewed` where it went through; else, or where that call is
+ * refused so again, it tells `onSessionChanged` (or `onSignedOut` without a session) and rejects.
  */
 export function webToolCaller(
-  session: Pick<WebSessionInfo, "csrf">,
+  session: Pick<WebSessionInfo, "csrf" | "name">,
   options: WebToolCallerOptions = {},
 ): ToolCaller {
   const send = sender(options)
-  return async (name, args, callOptions): Promise<ToolResult> => {
-    if (callOptions?.connector !== undefined) {
-      throw new Error(`The web app calls its own server only, not ${callOptions.connector}.`)
-    }
-    const call: WebCall = { name, arguments: args }
-    const response = await send(WEB_PATHS.call, {
+  let csrf = session.csrf
+  let reading: Promise<WebSessionInfo | undefined | null> | undefined
+  const post = (body: string, token: string, signal: AbortSignal | undefined) =>
+    send(WEB_PATHS.call, {
       method: "POST",
       credentials: "same-origin",
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        [WEB_CSRF_HEADER]: session.csrf,
+        [WEB_CSRF_HEADER]: token,
       },
-      body: JSON.stringify(call),
-      signal: callOptions?.signal,
+      body,
+      signal,
     })
+  /** Whether a call sent with `sent` may go again with the token of the session held now. */
+  const renewed = async (sent: string): Promise<boolean> => {
+    if (sent !== csrf) return true
+    reading ??= readWebSession(options)
+      .catch(() => null)
+      .finally(() => {
+        reading = undefined
+      })
+    const now = await reading
+    if (now?.name === session.name) csrf = now.csrf
+    else if (now === undefined) options.onSignedOut?.()
+    else options.onSessionChanged?.()
+    return now?.name === session.name
+  }
+  /** The call's `body` sent once more with the renewed token, the page told how it went. */
+  const resent = async (body: string, signal: AbortSignal | undefined): Promise<Response> => {
+    const response = await post(body, csrf, signal)
+    if (response.ok) options.onSessionRenewed?.()
+    else if (await isChanged(response)) options.onSessionChanged?.()
+    return response
+  }
+  /** The answer to a call's `body`, sent once more where the session changed and may go on. */
+  const answerTo = async (body: string, signal: AbortSignal | undefined): Promise<Response> => {
+    const sent = csrf
+    const response = await post(body, sent, signal)
+    if (!(await isChanged(response))) return response
+    return (await renewed(sent)) ? resent(body, signal) : response
+  }
+  return async (name, args, callOptions): Promise<ToolResult> => {
+    if (callOptions?.connector !== undefined) {
+      throw new Error(`The web app calls its own server only, not ${callOptions.connector}.`)
+    }
+    const call: WebCall = { name, arguments: args }
+    const response = await answerTo(JSON.stringify(call), callOptions?.signal)
     if (response.ok) return ((await response.json()) as WebCallAnswer).result
     const error = await refusalOf(response)
     if (error.code === WEB_CODES.signedOut) options.onSignedOut?.()

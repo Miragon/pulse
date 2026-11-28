@@ -13,6 +13,7 @@ import { ALICE, BOB, chooseUser, engineControl, issuedTokens, originOf, signIn }
  */
 
 const SESSION_COOKIE = "__Host-pulse-session"
+/** What every login cookie's name starts with: one per sign-in under way. */
 const LOGIN_COOKIE = "__Host-pulse-login"
 const ENDED_COOKIE = "__Host-pulse-ended"
 const CSRF_HEADER = "x-pulse-csrf"
@@ -100,7 +101,7 @@ test.describe("the session's cookies", () => {
     // A session of at most 8 h, and the sign-in's own cookie gone with the sign-in.
     expect(session?.expires).toBeGreaterThan(Date.now() / 1000)
     expect(session?.expires).toBeLessThanOrEqual(Date.now() / 1000 + 8 * 3600)
-    expect(cookies.map((cookie) => cookie.name)).not.toContain(LOGIN_COOKIE)
+    expect(cookies.filter((cookie) => cookie.name.startsWith(LOGIN_COOKIE))).toEqual([])
     expect(await page.evaluate(() => document.cookie)).toBe("")
   })
 

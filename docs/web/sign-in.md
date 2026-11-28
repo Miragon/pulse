@@ -61,7 +61,7 @@ refuses the renewal. A replica's first refusal of a token may be a race with ano
 renewal, so the token it holds still goes out; its second refusal, 30 s later, ends the session. Where the provider rotates refresh tokens, a renewal whose answer
 never reaches the browser (a closed tab, a lost connection) or comes after the 10 s deadline leaves the browser the spent token: the server keeps the new one 30 s, then the
 second refusal of the spent one ends the session, on one replica too, and reuse detection (Auth0, Okta) revokes the whole sign-in, so turn rotation off for the web client. Otherwise a provider that doesn't answer
-within 10 s ends no session: the token goes out until it expires, then a page's call gets 503.
+within 10 s ends no session: the token goes out until it expires, then a page's call gets 503. Sign-ins in several tabs at once each keep a login cookie of their own (four at most within 14 KiB of cookies beside the session's; the oldest goes, and that tab's callback then fails), so each one kept comes back to its page; the bound holds from the next sign-in or callback on, since sign-ins started at the same moment each see only the cookies the browser held before. A tab whose session another tab's sign-in replaced goes on with the new session where it names the same person, and its notice that the session ended goes, else it says so and offers a reload.
 
 ### The check
 
@@ -78,8 +78,8 @@ silent provider holds a session one more interval at most. Each renewal starts n
 per-caller caches, so the process flow's throughput is read again up to every interval per session.
 
 **Sign out** revokes the refresh token where the provider offers revocation, ends the session at the
-provider (the server keeps no ID token, so a provider may ask to confirm; Keycloak does not, since
-the revocation ended its session) and marks the session ended at the replica that takes the sign-out
+provider with the session's ID token as its hint (the session keeps one of up to 2,560 bytes where its chunks hold it, and `/app/auth/end-session` hands it on from a cookie of two minutes, so no page reads it)
+and marks the session ended at the replica that takes the sign-out
 and in the browser (`__Host-pulse-ended`). A replica that did not take it, or one restarted since,
 knows nothing of it: there a copy of the cookie holds until its access token runs out, or until
 [the check](#the-check) where the provider ended the session, which is why the web client's access
@@ -88,13 +88,13 @@ and set the cookie again; the browser's next request, on any replica, is refused
 refresh token too (once per token and replica, behind its answer). Until then, or if that browser
 never comes back, a copy of that cookie renews on the replicas that did not take the sign-out,
 unless the provider ended its session; where the provider rotates refresh tokens, a copy that
-renewed before then keeps its newer token, unrevoked, for the session's hours.
+renewed before then keeps its newer token, unrevoked, for the session's hours. A sign-out without the hint (the session already ran out or another tab signed out, or it had no room) goes to the provider only where the provider's kind ends a session so, Keycloak (which asks to confirm) and Entra ID ([Identity providers](../mcp/identity-providers.md)). Elsewhere (Okta needs the hint), and where the provider names no `end_session_endpoint` or does not answer, the provider's session may go on: the signed-out page says so (`?reason=signed_out_local`) and names the provider where the server knows it (`&idp=<provider>`; behind the generic provider it says "your identity provider"), and the next sign-in may not ask for a password.
 
 ## Behind a proxy
 
 - Route `/app` and everything under it to the server like `/mcp`, with the `Host` of `MCP_URL`.
-- The session cookie takes up to three chunks of 3,800 bytes, one or two with Keycloak's tokens,
-  in one `Cookie` header. Node accepts 16 KiB of headers; nginx reads a header line up to 8 KB by
+- The session cookie takes up to three chunks of 3,800 bytes (about 11.5 KB), one or two with Keycloak's tokens,
+  in one `Cookie` header, beside one login cookie per sign-in under way (four at most, about 0.5 KB each, 1.8 KB for a long address), which the server keeps within 14 KiB of cookies beside the session's from the next sign-in or callback on, leaving about 2 KiB of the 16 KiB Node accepts for the request line and the other headers (a page at an address near 1 KB can still pass it). nginx reads a header line up to 8 KB by
   default, so raise `large_client_header_buffers` (`4 16k`) for large tokens (Entra ID).
 - The server sends `/app/assets` in brotli or gzip by `Accept-Encoding` (with `Vary` and an ETag
   per encoding), cached for a year, and the page itself `no-store`: a proxy need not compress or

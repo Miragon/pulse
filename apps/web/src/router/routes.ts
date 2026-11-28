@@ -1,8 +1,10 @@
 import {
   isSignedOutReason,
+  isWebProvider,
   WEB_PATHS,
   WEB_QUERY,
   type SignedOutReason,
+  type WebProvider,
 } from "@miragon/pulse-widget-shell/widgets"
 import { PAGES } from "../pages.js"
 import { isSegment, paramsOn, withQuery } from "./paths.js"
@@ -87,7 +89,12 @@ export type PageRoute =
       readonly screen?: PageScreen
       readonly title: PageTitle
     }
-  | { readonly kind: "signed-out"; readonly reason: SignedOutReason }
+  | {
+      readonly kind: "signed-out"
+      readonly reason: SignedOutReason
+      /** The identity provider the page names, where the query names one it knows. */
+      readonly provider?: WebProvider
+    }
 
 export type ViewRoute = Extract<PageRoute, { kind: "view" }>
 
@@ -562,13 +569,19 @@ export function viewRouteOf(location: PageLocation): ViewRoute {
 
 /**
  * The route a location opens: the signed-out page with its reason, the one of a sign-out where the
- * query names none (the identity provider's way back after a sign-out names none), else a view
- * (`viewRouteOf`).
+ * query names none (the identity provider's way back after a sign-out names none), and the
+ * identity provider where the query names one the page knows; else a view (`viewRouteOf`).
  */
 export function routeOf(location: PageLocation): PageRoute {
   if (location.pathname !== WEB_PATHS.signedOut) return viewRouteOf(location)
-  const reason = new URLSearchParams(location.search).get(WEB_QUERY.reason)
-  return { kind: "signed-out", reason: isSignedOutReason(reason) ? reason : "signed_out" }
+  const query = new URLSearchParams(location.search)
+  const reason = query.get(WEB_QUERY.reason)
+  const provider = query.get(WEB_QUERY.provider)
+  return {
+    kind: "signed-out",
+    reason: isSignedOutReason(reason) ? reason : "signed_out",
+    ...(isWebProvider(provider) ? { provider } : {}),
+  }
 }
 
 /** The sign-in that comes back to `returnTo` (a page and its query), else to `/app`. */

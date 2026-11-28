@@ -13,6 +13,7 @@ import {
   WEB_PATHS,
   WEB_QUERY,
   type SignedOutReason,
+  type WebProvider,
   type WebRefusal,
 } from "../protocol/web.js"
 import type { EndedSessions } from "./ended.js"
@@ -94,9 +95,13 @@ export function json(status: number, body: unknown, setCookies: readonly string[
   return new Response(JSON.stringify(body), { status, headers })
 }
 
-/** The signed-out page, with the reason the browser is sent there. */
-export const signedOutPage = (reason: SignedOutReason): string =>
-  `${WEB_PATHS.signedOut}?${WEB_QUERY.reason}=${reason}`
+/**
+ * The signed-out page, with the reason the browser is sent there and, where given, the identity
+ * provider the page names.
+ */
+export const signedOutPage = (reason: SignedOutReason, provider?: WebProvider): string =>
+  `${WEB_PATHS.signedOut}?${WEB_QUERY.reason}=${reason}` +
+  (provider === undefined ? "" : `&${WEB_QUERY.provider}=${provider}`)
 
 /** The login route, which returns to `returnTo` (a target the return path's rule let through). */
 export const loginPage = (returnTo: string): string =>

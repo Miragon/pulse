@@ -9,10 +9,17 @@ import {
 } from "../testing/oidc/index.js"
 import type { WebContext } from "./context.js"
 import { callbackRoute } from "./callback.js"
-import { loginCookie, LOGIN_COOKIE, SESSION_COOKIE } from "./cookies.js"
+import { loginCookies, SESSION_COOKIE } from "./cookies.js"
 import { createSealer } from "./seal.js"
 import type { WebSession } from "./session.js"
-import { FLAGS, KEY, ORIGIN, RESOURCE, requestTo, webContext } from "./sign-in.test-support.js"
+import {
+  CLEARED_LOGIN,
+  KEY,
+  ORIGIN,
+  RESOURCE,
+  requestTo,
+  webContext,
+} from "./sign-in.test-support.js"
 
 /**
  * The callback route on a context built by hand: the gate's answer and the provider's metadata
@@ -37,7 +44,7 @@ const sealer = createSealer([KEY])
 function expectFailed(response: Response, reason: string) {
   expect(response.status).toBe(303)
   expect(response.headers.get("location")).toBe(`/app/signed-out?reason=${reason}`)
-  expect(response.headers.getSetCookie()).toEqual([`${LOGIN_COOKIE}=; Max-Age=0; ${FLAGS}`])
+  expect(response.headers.getSetCookie()).toEqual([expect.stringMatching(CLEARED_LOGIN)])
 }
 
 /** A login at the fake as `ctx` would start it, and the callback's answer on `ctx`. */
@@ -51,11 +58,8 @@ async function callbackOn(ctx: WebContext, scopes?: string[]) {
     challenge: pkce.challenge,
     state: pkce.state,
   })
-  const login = await loginCookie(sealer, {
-    state: pkce.state,
-    verifier: pkce.verifier,
-    returnTo: "/app",
-  })
+  const pending = { state: pkce.state, verifier: pkce.verifier, returnTo: "/app" }
+  const [login] = await loginCookies(sealer, pending, new Map())
   const back = await fake.signIn(authorization)
   return callbackRoute(ctx)(requestTo(back, { cookie: login.split(";")[0] }))
 }

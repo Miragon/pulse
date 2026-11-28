@@ -10,8 +10,8 @@ import type { FollowUp } from "./view-host.js"
  * `readOnly` a write to an engine whose profile is read-only (ENGINE_READ_ONLY), `notServed` a
  * call that does not read its engine's dialect (ENGINE_DIALECT_NOT_SERVED: a chat shows such an
  * engine on boards only, a page its processes and instances), `signedOut` a page's call that found
- * its session gone (the web app's
- * `signed_out`), `unknownBoard` and
+ * its session gone (the web app's `signed_out`) or replaced by a sign-in in another tab that the
+ * page cannot go on with (`session_changed`), `unknownBoard` and
  * `boardRefused` a board the server does not show (UNKNOWN_BOARD) or whose file gives none
  * (BOARD_REFUSED), `engineNotSelected` a call that names no engine on a server of several without
  * a default (ENGINE_NOT_SELECTED), `unknownEngine` one that names an engine the server does not
@@ -216,13 +216,19 @@ function kindOf(text: string, status: number | undefined): ErrorKind {
   return "unknown"
 }
 
+/**
+ * The web app's codes of a page whose session is gone: none, or one a sign-in in another tab
+ * replaced that the page cannot go on with.
+ */
+const SESSION_GONE: ReadonlySet<unknown> = new Set([WEB_CODES.signedOut, WEB_CODES.sessionChanged])
+
 /** The wire carries text only, so the facts are read from it. Pure: no words, no locale. */
 export function classifyError(error: unknown): ErrorFacts {
   const raw = rawText(error)
   const text = raw ?? ""
   const status = statusOf(error, text)
   return {
-    kind: codeOf(error) === WEB_CODES.signedOut ? "signedOut" : kindOf(text, status),
+    kind: SESSION_GONE.has(codeOf(error)) ? "signedOut" : kindOf(text, status),
     ...(status !== undefined ? { status } : {}),
     source: sourceOf(text),
     raw,
@@ -260,9 +266,10 @@ export function isPermanentError(error: unknown): boolean {
 }
 
 /**
- * A page's call that found its session gone (the web app's `signed_out`). The page's frame says
- * so, once, with its sign-in: a view's own states step back from it (no error box, no strip, no
- * footer alert), and it says nothing about an engine, which no call reached.
+ * A page's call that found its session gone (the web app's `signed_out`, or `session_changed` for
+ * one a sign-in in another tab replaced). The page's frame says so, once, with its way out: a
+ * view's own states step back from it (no error box, no strip, no footer alert), and it says
+ * nothing about an engine, which no call reached.
  */
 export function isSessionEnded(error: unknown): boolean {
   return classifyError(error).kind === "signedOut"

@@ -40,10 +40,25 @@ describe("POST /app/api/call: what a page may send", () => {
 
   it("refuses a request that did not come from the app's page, and says why in the log", async () => {
     const { call, requests, logged } = await setup()
-    const response = await call(ROWS, { "x-pulse-csrf": `${CSRF}-forged` })
+    const response = await call(ROWS, { "sec-fetch-site": "same-site" })
     expect(await jsonOf(response)).toEqual({
       status: 403,
       body: { message: "Refused: the request did not come from the app's page." },
+    })
+    expect(logged).toEqual(["Web call refused: cross-site."])
+    expect(requests).toEqual([])
+  })
+
+  it("refuses a token of an earlier session as session_changed, so the page reads its session again", async () => {
+    const { call, requests, logged } = await setup()
+    const response = await call(ROWS, { "x-pulse-csrf": `${CSRF}-earlier` })
+    expect(await jsonOf(response)).toEqual({
+      status: 403,
+      body: {
+        code: "session_changed",
+        message:
+          "Refused: the page's CSRF token is an earlier session's, since a sign-in in another tab replaced it. Read the session again.",
+      },
     })
     expect(logged).toEqual(["Web call refused: wrong-token."])
     expect(requests).toEqual([])

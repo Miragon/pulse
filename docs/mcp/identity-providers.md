@@ -59,8 +59,8 @@ whose users may all operate the engines, or in a realm of its own for Pulse.
 **`/app`.** A confidential client (client authentication on, standard flow) with the redirect URI
 `<MCP_URL>/app/auth/callback`, the post-logout URI `<MCP_URL>/app/signed-out` and the audience
 mapper; leave Revoke Refresh Token off. The sign-in asks `openid profile` and never
-`offline_access`, since an offline token outlives a logout. Sign out revokes the refresh token,
-which ends the Keycloak session without a confirmation.
+`offline_access`, since an offline token outlives a logout. Sign out revokes the refresh token and hands Keycloak the session's ID token as its hint,
+which ends the Keycloak session without a confirmation; after the Pulse session ended there is neither, and Keycloak, which ends a session without the hint ([its documentation](https://www.keycloak.org/docs/latest/server_admin/index.html#_oidc-logout)), asks to confirm.
 
 ## Microsoft Entra ID
 
@@ -96,7 +96,7 @@ the API's scope at the authorization request, the code exchange and every refres
 `https://login.partner.microsoftonline.cn`); whether it serves the oauth21 authority is not verified.
 
 **Refresh tokens and sign-out.** Refresh tokens last 90 days and rotate, the old one staying valid,
-so replicas never race. Entra ID has no revocation endpoint: a sign-out ends the session at Entra ID,
+so replicas never race. Entra ID has no revocation endpoint: a sign-out ends the session at Entra ID, with the ID token hint or without (its sign-out request names none),
 which may show an account picker, and revokes nothing, so a copy of the session cookie renews on a
 replica that did not take the sign-out for the session's hours: keep `MCP_WEB_SESSION_HOURS` short.
 The session cookie holds about 11 KB sealed; with group claims a token outgrows it, and the sign-in
@@ -121,8 +121,8 @@ until it answers. The generic provider's sign-in asks `openid` by default, as AD
 and every refresh: without it ADFS renews a token for its userinfo endpoint. A refresh token lasts
 as long as the ADFS session (8 hours by default, 24 with Keep me signed in, up to 90 days on a
 registered device), never rotates and comes with `refresh_token_expires_in`. ADFS has no revocation
-endpoint; a sign-out goes to `/adfs/oauth2/logout`, the post-logout URI among the server
-application's redirect URIs. ADFS's metadata names no `code_challenge_methods_supported`, so a
+endpoint; a sign-out goes to `/adfs/oauth2/logout` with the ID token hint, the post-logout URI among the server
+application's redirect URIs; without the hint (the Pulse session ended first) it ends the Pulse session alone, since the generic provider cannot tell ADFS, which takes a sign-out without it, from Okta, and the signed-out page says ADFS's session may go on. ADFS's metadata names no `code_challenge_methods_supported`, so a
 strict MCP client refuses it unless the client overrides discovery (Claude Code's
 `oauth.authServerMetadataUrl`). A Web API of Pulse's own whose identifier is no URI (the wizard
 proposes the client's id) gets access tokens for `microsoft:identityserver:<identifier>`: name
@@ -135,12 +135,12 @@ every grant.
 The generic provider: `MCP_OAUTH_OIDC_ISSUER` exactly as the provider's discovery names it
 (authentik's ends in a slash).
 
-| Provider  | `/mcp`                                                                                                                                                                                                      | `/app` (`MCP_WEB_SCOPES`)                                                        |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Okta      | A custom authorization server with the Audience `<MCP_URL>/mcp` (the org authorization server's tokens are Okta's own); `MCP_OAUTH_OIDC_SUBJECT_CLAIM=uid`, since `sub` is the login                        | `openid profile offline_access`; turn rotation off                               |
-| authentik | A signing key on the provider (without one its tokens are `HS256`); `aud` is the provider's client id: name it in `MCP_OAUTH_OIDC_AUDIENCE` and a scope only Pulse's clients get in `MCP_OAUTH_OIDC_SCOPES` | `openid profile offline_access`; it rotates refresh tokens by default            |
-| Zitadel   | The app's access token type JWT (its default is opaque); `aud` is the project id: name it with a scope only Pulse's clients get                                                                             | `openid profile offline_access`; it rotates refresh tokens at every renewal      |
-| PingOne   | A resource with the audience `<MCP_URL>/mcp`                                                                                                                                                                | What PingOne, and Okta, do with the `resource` the sign-in sends is not verified |
+| Provider  | `/mcp`                                                                                                                                                                                                      | `/app` (`MCP_WEB_SCOPES`)                                                                                                                                                                                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Okta      | A custom authorization server with the Audience `<MCP_URL>/mcp` (the org authorization server's tokens are Okta's own); `MCP_OAUTH_OIDC_SUBJECT_CLAIM=uid`, since `sub` is the login                        | `openid profile offline_access`; turn rotation off. Okta's `/logout` requires the ID token hint, which a sign-out hands it from the session; without one (the Pulse session ended first, or an ID token over 2,560 bytes) the sign-out ends the Pulse session alone and the signed-out page says Okta's may go on |
+| authentik | A signing key on the provider (without one its tokens are `HS256`); `aud` is the provider's client id: name it in `MCP_OAUTH_OIDC_AUDIENCE` and a scope only Pulse's clients get in `MCP_OAUTH_OIDC_SCOPES` | `openid profile offline_access`; it rotates refresh tokens by default                                                                                                                                                                                                                                             |
+| Zitadel   | The app's access token type JWT (its default is opaque); `aud` is the project id: name it with a scope only Pulse's clients get                                                                             | `openid profile offline_access`; it rotates refresh tokens at every renewal                                                                                                                                                                                                                                       |
+| PingOne   | A resource with the audience `<MCP_URL>/mcp`                                                                                                                                                                | What PingOne, and Okta, do with the `resource` the sign-in sends is not verified                                                                                                                                                                                                                                  |
 
 Where the audience is an id or one every app shares (`api://default` of Okta's default authorization
 server), the boot asks for a scope only Pulse's clients are granted (`MCP_OAUTH_OIDC_SCOPES`), and
@@ -148,7 +148,7 @@ another app granted it still passes: name Pulse's clients in `MCP_OAUTH_OIDC_CLI
 admits only them, and on Okta grant the scope to them alone with an access policy rule, since the
 default policy grants a custom scope to any client that asks. Auth0 (`MCP_OAUTH_AUTH0_DOMAIN`) needs
 an API with the identifier `<MCP_URL>/mcp`, which the sign-in names as `audience`, and Allow Offline
-Access.
+Access; its sign-out takes the ID token hint (end session discovery on, the post-logout URI among the Allowed Logout URLs). Without the hint Auth0 asks to confirm and documents no way back, so that sign-out ends the Pulse session alone, as do WorkOS's, Better Auth's and Convex's, and the signed-out page names the provider.
 
 ## What a renewal catches
 
@@ -271,4 +271,4 @@ tenant is at hand:
 | A3   | With a fresh sign-in each: disable the AD account; change its password; sign out of ADFS in another tab                                         | Record whether the next check ends the session (the sign-out is expected to leave it)                                                            | Not yet verified |
 | A4   | Sign out; connect Claude Code with the native application's id, a fixed `--callback-port` and `oauth.authServerMetadataUrl` at ADFS's discovery | Back on `/app/signed-out`; Claude Code lists the tools                                                                                           | Not yet verified |
 | K1   | `pnpm play --web`, sign in as demo / demo, sign out in Keycloak's account console                                                               | The Pulse session ends within 5 minutes                                                                                                          | Not yet verified |
-| O1   | An Okta custom authorization server as [above](#okta-authentik-zitadel-and-pingone), sign in to `/app`; the same with a PingOne resource        | The sign-in works and the token's `aud` is `<MCP_URL>/mcp`; record what each does with `resource`                                                | Not yet verified |
+| O1   | An Okta custom authorization server as [above](#okta-authentik-zitadel-and-pingone), sign in to `/app`; the same with a PingOne resource        | The sign-in works and the token's `aud` is `<MCP_URL>/mcp`; record what each does with `resource`, and where a sign-out ends                     | Not yet verified |

@@ -35,7 +35,7 @@ import { WEB_CODES, type WebCallAnswer, type WebRefusal } from "../protocol/web.
 import type { ToolResult } from "../protocol/tool-result.js"
 import { markForwarded } from "../request-log.js"
 import { json, SIGNED_OUT, type WebContext } from "./context.js"
-import { parseCookies, SESSION_COOKIE, sessionCookies } from "./cookies.js"
+import { parseCookies, SESSION_COOKIE } from "./cookies.js"
 import {
   checkMsOf,
   holdsWhileSilent,
@@ -45,7 +45,14 @@ import {
   type Renewal,
   type RenewalSource,
 } from "./refresh.js"
-import { pageSession, sessionEnded, type OpenedSession, type SessionTokens } from "./session.js"
+import {
+  fittedSession,
+  pageSession,
+  sessionEnded,
+  type OpenedSession,
+  type SessionTokens,
+  type WebSession,
+} from "./session.js"
 
 /** The largest body of a page's call. */
 export const WEB_CALL_MAX_BYTES = 64 * 1024
@@ -334,16 +341,21 @@ async function called(
   return { kind: "answered", answer, tokens }
 }
 
-/** The session's cookies with `tokens` sealed in, its expiry kept; `undefined` when they do not fit. */
+/**
+ * The session's cookies with `tokens` sealed in, its expiry kept, its hint where they still hold
+ * it; `undefined` when they do not fit even without.
+ */
 async function resealed(
   ctx: WebContext,
   opened: OpenedSession,
   tokens: SessionTokens,
   request: Request,
 ): Promise<readonly string[] | undefined> {
-  const sealed = await ctx.sealer.reseal(SESSION_COOKIE, opened, { ...opened.session, tokens })
+  const seal = (value: WebSession) => ctx.sealer.reseal(SESSION_COOKIE, opened, value)
   const jar = parseCookies(request.headers.get("cookie"))
-  const cookies = sessionCookies(sealed, opened.expiresAt, jar, ctx.platform.now())
+  const { expiresAt } = opened
+  const now = ctx.platform.now()
+  const cookies = await fittedSession({ ...opened.session, tokens }, { seal, expiresAt, jar, now })
   return cookies.fits ? cookies.setCookies : undefined
 }
 

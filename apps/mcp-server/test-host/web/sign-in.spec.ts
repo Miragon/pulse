@@ -117,6 +117,7 @@ test.describe("signing in", () => {
       expect.objectContaining({
         clientId: WEB_CLIENT_ID,
         postLogoutRedirectUri: `${originOf()}/app/signed-out`,
+        idTokenHint: expect.any(String),
       }),
     ])
     expect(revoked(after)).toHaveLength(1)

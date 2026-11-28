@@ -164,15 +164,18 @@ export { FIT_CONTINUES_ROW } from "./inline-fit-registry.js"
 // and that client: the session and the caller a page hands `mountApp` or `mountPage`.
 export {
   isSignedOutReason,
+  isWebProvider,
   SIGNED_OUT_REASONS,
   WEB_CODES,
   WEB_CSRF_HEADER,
   WEB_PATHS,
+  WEB_PROVIDERS,
   WEB_QUERY,
   type SignedOutReason,
   type WebCall,
   type WebCallAnswer,
   type WebCode,
+  type WebProvider,
   type WebRefusal,
   type WebSessionInfo,
   type WebSignOut,

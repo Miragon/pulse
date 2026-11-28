@@ -5,12 +5,13 @@ import {
   startFakeOidc,
   type FakeOidc,
 } from "../testing/oidc/index.js"
-import { loginCookie, LOGIN_COOKIE, SESSION_COOKIE } from "./cookies.js"
-import { createSealer } from "./seal.js"
+import { loginCookieName, loginCookies, SESSION_COOKIE } from "./cookies.js"
+import { createSealer, type Sealer } from "./seal.js"
 import type { WebSession } from "./session.js"
 import {
   bootWeb,
   Browser,
+  CLEARED_LOGIN,
   FLAGS,
   HOUR,
   KEY,
@@ -63,12 +64,24 @@ async function afterRestart(browser: Browser): Promise<Browser> {
   return restarted
 }
 
-/** A failed sign-in: the signed-out page with its reason, the login cookie cleared, no session. */
-function expectFailed(response: Response, reason: string) {
+/**
+ * A failed sign-in: the signed-out page with its reason, no session, and the login cookie of the
+ * callback's state cleared where the browser carries it (`cleared` false where it carries none).
+ */
+function expectFailed(response: Response, reason: string, cleared = true) {
   expect(response.status).toBe(303)
   expect(response.headers.get("location")).toBe(`/app/signed-out?reason=${reason}`)
   expect(response.headers.get("cache-control")).toBe("no-store")
-  expect(response.headers.getSetCookie()).toEqual([`${LOGIN_COOKIE}=; Max-Age=0; ${FLAGS}`])
+  expect(response.headers.getSetCookie()).toEqual(
+    cleared ? [expect.stringMatching(CLEARED_LOGIN)] : [],
+  )
+}
+
+/** A login cookie `sealer` seals for `state` (at `now`), as its name and its value. */
+async function loginFor(sealer: Sealer, state: string, now?: number): Promise<[string, string]> {
+  const pending = { state, verifier: "v", returnTo: "/app" }
+  const [cookie] = await loginCookies(sealer, pending, new Map(), now)
+  return [loginCookieName(state), cookie.split(";")[0].split("=")[1]]
 }
 
 describe("GET /app/auth/callback: a sign-in", SIGN_IN, () => {
@@ -82,7 +95,7 @@ describe("GET /app/auth/callback: a sign-in", SIGN_IN, () => {
     expect(session).toMatch(
       new RegExp(`^${SESSION_COOKIE}=[A-Za-z0-9._-]+; Max-Age=28800; ${FLAGS}$`),
     )
-    expect(cleared).toBe(`${LOGIN_COOKIE}=; Max-Age=0; ${FLAGS}`)
+    expect(cleared).toMatch(CLEARED_LOGIN)
     expect(callback.headers.getSetCookie()).toHaveLength(2)
     expect([...browser.cookies.keys()]).toEqual([SESSION_COOKIE])
     const { status, body } = await sessionOf(browser)
@@ -113,7 +126,7 @@ describe("GET /app/auth/callback: a sign-in", SIGN_IN, () => {
     ])
   })
 
-  it("seals the tokens, never the ID token, and writes no token into the log", async () => {
+  it("seals the tokens and the ID token as the sign-out's hint, and writes no token into the log", async () => {
     const browser = new Browser(await bootWeb(webEnv(fake)))
     await signIn(browser, fake)
     const opened = await sealer.open(SESSION_COOKIE, browser.cookies.get(SESSION_COOKIE) ?? "")
@@ -127,7 +140,8 @@ describe("GET /app/auth/callback: a sign-in", SIGN_IN, () => {
       refreshToken: fake.issued.refresh[0],
       refreshExpiresAt: session.tokens.receivedAt + 1_800_000,
     })
-    expect(JSON.stringify(session)).not.toContain(fake.issued.id[0])
+    expect(session.idTokenHint).toBe(fake.issued.id[0])
+    expect(Object.keys(session)).toEqual(["id", "csrf", "name", "tokens", "idTokenHint"])
     expect(session.id).toMatch(/^[A-Za-z0-9_-]{22}$/)
     expect(session.csrf).toMatch(/^[A-Za-z0-9_-]{43}$/)
     const lines = [...logged.mock.calls, ...warned.mock.calls].map(([line]) => String(line))
@@ -169,7 +183,7 @@ describe("GET /app/auth/callback: a sign-in", SIGN_IN, () => {
       expect.stringMatching(new RegExp(`^${SESSION_COOKIE}=`)),
       `${SESSION_COOKIE}.1=; Max-Age=0; ${FLAGS}`,
       `${SESSION_COOKIE}.2=; Max-Age=0; ${FLAGS}`,
-      `${LOGIN_COOKIE}=; Max-Age=0; ${FLAGS}`,
+      expect.stringMatching(CLEARED_LOGIN),
     ])
     const { body } = await sessionOf(browser)
     expect(body.name).toBe(ALICE.name)
@@ -200,17 +214,25 @@ describe("GET /app/auth/callback: what it refuses before it asks the provider", 
     const back = await fake.signIn(authorization)
     browser.cookies.clear()
     const before = fake.requests.length
-    expectFailed(await browser.fetch(back), "failed")
+    expectFailed(await browser.fetch(back), "failed", false)
     expect(asked(before)).toEqual([])
     expect(warnings()).toContain(
       "[web-test] Web sign-in failed (failed): the callback came without its login cookie.",
     )
   })
 
-  it("refuses a callback with another sign-in's state, before even the discovery", async () => {
+  // A callback whose state names no sign-in under way: callback.tabs.test.ts.
+
+  it("refuses a login cookie that holds another sign-in's state than its name's, before even the discovery", async () => {
     const browser = new Browser(await bootWeb(webEnv(fake)))
     const { authorization } = await startSignIn(browser, fake)
     const back = await backWith(authorization, (query) => query.set("state", "another"))
+    const name = loginCookieName("another")
+    const pending = { state: new URL(authorization).searchParams.get("state"), verifier: "v" }
+    browser.cookies.set(
+      name,
+      await sealer.seal(name, { ...pending, returnTo: "/app" }, Date.now() + HOUR),
+    )
     const restarted = await afterRestart(browser)
     const before = fake.requests.length
     expectFailed(await restarted.fetch(back), "failed")
@@ -244,12 +266,7 @@ describe("GET /app/auth/callback: what it refuses before it asks the provider", 
     const { authorization } = await startSignIn(browser, fake)
     const back = await fake.signIn(authorization)
     const other = createSealer([new Uint8Array(32).fill(9)])
-    const login = {
-      state: new URL(back).searchParams.get("state") ?? "",
-      verifier: "v",
-      returnTo: "/app",
-    }
-    browser.cookies.set(LOGIN_COOKIE, (await loginCookie(other, login)).split(";")[0].split("=")[1])
+    browser.cookies.set(...(await loginFor(other, new URL(back).searchParams.get("state") ?? "")))
     const before = fake.requests.length
     expectFailed(await browser.fetch(back), "failed")
     expect(asked(before)).toEqual([])
@@ -261,12 +278,7 @@ describe("GET /app/auth/callback: what it refuses before it asks the provider", 
     const { authorization } = await startSignIn(browser, fake)
     const back = await fake.signIn(authorization)
     const state = new URL(back).searchParams.get("state") ?? ""
-    const stale = await loginCookie(
-      sealer,
-      { state, verifier: "v", returnTo: "/app" },
-      Date.now() - 601_000,
-    )
-    browser.cookies.set(LOGIN_COOKIE, stale.split(";")[0].split("=")[1])
+    browser.cookies.set(...(await loginFor(sealer, state, Date.now() - 601_000)))
     expectFailed(await browser.fetch(back), "expired")
     expect(warnings().at(-1)).toContain("the login cookie is expired")
   })

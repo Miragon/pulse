@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { readEntraSettings } from "./oauth-entra.js"
+import { oauthEntraProvider, readEntraSettings } from "./oauth-entra.js"
 
-/** Microsoft Entra ID's tenant: the one tenant's id it takes, and every id it refuses. */
+/**
+ * Microsoft Entra ID's tenant: the one tenant's id it takes, and every id it refuses; and the web
+ * client the tenant's sign-in and sign-out go by.
+ */
 
 const TENANT = "4f1b6d0e-2c3a-4e5f-8a9b-0c1d2e3f4a5b"
 const API = "7d2e9c41-6b3f-4a8e-9f10-2b3c4d5e6f70"
@@ -57,4 +60,18 @@ describe("readEntraSettings: the tenant", () => {
       )
     },
   )
+})
+
+describe("oauthEntraProvider: the web client", () => {
+  it("signs in through the v2.0 authority, and its sign-out names Entra ID and needs no hint", () => {
+    // Entra ID's sign-out request names no ID token hint: its end of the session takes none.
+    expect(oauthEntraProvider(read()).web).toEqual({
+      scopes: ["openid", "profile", "offline_access"],
+      discoveryIssuer: `https://login.microsoftonline.com/${TENANT}/v2.0`,
+      resource: false,
+      grantScopes: true,
+      provider: "entra",
+      endsWithoutHint: true,
+    })
+  })
 })

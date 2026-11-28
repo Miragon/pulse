@@ -56,15 +56,20 @@ const hereOf = ({ pathname, search }: PageLocation): string => `${pathname}${sea
  * Starts the page at its location: the signed-out page needs no session; any other page names its
  * view canonically first (an old address gives way to the view's own, in the same entry of the
  * browser's history), reads the session and shows its view in the frame, its calls posted with the
- * session's CSRF token, the reads across engines one at a time per engine (`engineLanes`), the page
- * navigating itself (`createPageRouter`). A page that finds no session says so and offers the
+ * session's CSRF token (renewed by the caller after a sign-in in another tab under the same name,
+ * which withdraws a notice of an ended or changed session, else the notice offers a reload), the
+ * reads across engines one at a time per engine
+ * (`engineLanes`), the page navigating itself (`createPageRouter`). A page that finds no session
+ * says so and offers the
  * sign-in back to its address, one that cannot read it offers to try again; neither shows a view,
  * so neither hands a caller. Returns the unmount.
  */
 export async function startPage(env: PageEnv): Promise<() => void> {
   const route = routeOf(env.location)
   const base = pageBase(env)
-  if (route.kind === "signed-out") return mountApp(signedOutFrame(route.reason), base)
+  if (route.kind === "signed-out") {
+    return mountApp(signedOutFrame(route.reason, route.provider), base)
+  }
   if (route.url !== hereOf(env.location)) {
     env.history.replaceState(env.history.state, "", route.url)
   }
@@ -73,7 +78,12 @@ export async function startPage(env: PageEnv): Promise<() => void> {
   if (session === undefined) return mountApp(endedFrame(route.url), base)
   const notices = new PageNotices()
   const callTool = engineLanes(
-    webToolCaller(session, { fetch: env.fetch, onSignedOut: () => notices.show("ended") }),
+    webToolCaller(session, {
+      fetch: env.fetch,
+      onSignedOut: () => notices.show("ended"),
+      onSessionChanged: () => notices.show("changed"),
+      onSessionRenewed: () => notices.withdraw("ended", "changed"),
+    }),
   )
   const router = createPageRouter(env, route)
   const page = {
@@ -81,6 +91,7 @@ export async function startPage(env: PageEnv): Promise<() => void> {
     notices,
     returnTo: () => hereOf(env.location),
     assign: env.assign,
+    reload: env.reload,
     signOut: () => signOut(session.csrf, { ...env, origin: env.location.origin }),
   }
   const unmount = mountApp(pageApp({ router, views: env.views, page }), { ...base, callTool })

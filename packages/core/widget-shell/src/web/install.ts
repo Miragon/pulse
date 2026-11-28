@@ -1,6 +1,7 @@
 /**
- * The web app on the boot's HTTP app: its sign-in (login, callback, logout, the session route), the
- * page's calls and the web build's pages and assets (static.ts) under `/app`, behind the HTTP edge
+ * The web app on the boot's HTTP app: its sign-in (login, callback, logout and the way on to the
+ * provider's end of its session, the session route), the page's calls and the web build's pages
+ * and assets (static.ts) under `/app`, behind the HTTP edge
  * guard, through the server's own OAuth provider as a confidential client (`MCP_WEB_*`). The boot
  * installs it only beside a provider, so the identity of a web session comes from where every
  * caller's does: a token the gate in front of `/mcp` verifies, which a page's call reaches `/mcp`
@@ -19,7 +20,7 @@ import type { WebContext } from "./context.js"
 import { endedSessions } from "./ended.js"
 import { callRoute, type McpTarget } from "./forward.js"
 import { loginRoute } from "./login.js"
-import { logoutRoute } from "./logout.js"
+import { endSessionRoute, logoutRoute } from "./logout.js"
 import { renewalSource } from "./refresh.js"
 import { isUnder } from "./return-path.js"
 import { createSealer } from "./seal.js"
@@ -97,19 +98,26 @@ export function installWebSignIn(app: McpHttpApp, options: WebSignInOptions): vo
     // A 404 too: only an asset, whose name carries its hash, may be kept.
     if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store")
   })
+  installRoutes(app, ctx)
+  installWebBuild(app, build, ctx)
+}
+
+/** The sign-in's routes and the page's API, each on the request as it came. */
+function installRoutes(app: McpHttpApp, ctx: WebContext): void {
   const login = loginRoute(ctx)
   const callback = callbackRoute(ctx)
   const logout = logoutRoute(ctx)
+  const endSession = endSessionRoute(ctx)
   // One renewal per pair of tokens on this replica, whether a call or the session's read renews it.
   const renew = renewalSource(ctx)
   const session = sessionRoute(ctx, renew)
-  const call = callRoute(ctx, mcpTarget(app, settings), renew)
+  const call = callRoute(ctx, mcpTarget(app, ctx.settings), renew)
   app.get(WEB_PATHS.login, (c) => login(c.req.raw))
   app.get(WEB_PATHS.callback, (c) => callback(c.req.raw))
   app.post(WEB_PATHS.logout, (c) => logout(c.req.raw))
+  app.get(WEB_PATHS.endSession, (c) => endSession(c.req.raw))
   app.get(WEB_PATHS.session, (c) => session(c.req.raw))
   app.post(WEB_PATHS.call, (c) => call(c.req.raw))
-  installWebBuild(app, build, ctx)
 }
 
 /** `/mcp` of this app as a page's call reaches it: in-process, at `MCP_URL`'s host. */

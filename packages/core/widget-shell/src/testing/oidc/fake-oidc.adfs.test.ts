@@ -173,8 +173,9 @@ describe("a refresh at the fake ADFS", () => {
       const headers = by === "session cookie" ? { cookie: `KEYCLOAK_SESSION=${sid}` } : undefined
       const ended = await fetch(logout, { headers, redirect: "manual" })
       expect(ended.status).toBe(302)
+      const hinted = by === "id_token_hint" ? { idTokenHint: first.idToken } : {}
       expect(idp.endedSessions).toEqual([
-        { clientId: FAKE_OIDC_CLIENT.id, postLogoutRedirectUri: REDIRECT_URI, sid },
+        { clientId: FAKE_OIDC_CLIENT.id, postLogoutRedirectUri: REDIRECT_URI, sid, ...hinted },
       ])
       await expect(refresh(idp, first.refreshToken, [RESOURCE])).resolves.toBeDefined()
       idp.endGrant(sid)

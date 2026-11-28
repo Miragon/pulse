@@ -95,6 +95,7 @@ describe("the separation of the session cookie and the bearer token", SIGN_IN, (
     ["/app/auth/login", "GET"],
     ["/app/auth/callback", "GET"],
     ["/app/auth/logout", "POST"],
+    ["/app/auth/end-session", "GET"],
     ["/app/api/session", "GET"],
     ["/app", "GET"],
     ["/app/boards/ops", "GET"],

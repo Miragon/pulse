@@ -11,4 +11,6 @@ export interface SessionPage {
   readonly signOut: () => Promise<boolean>
   /** Leaves the page for `url`. */
   readonly assign: (url: string) => void
+  /** Loads the page again, with the session the browser holds now. */
+  readonly reload: () => void
 }

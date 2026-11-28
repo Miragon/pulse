@@ -13,9 +13,10 @@ import { SearchForm } from "./search-form.js"
 import type { SessionPage } from "./session-page.js"
 
 /**
- * The notice above the view's bar: the session ended (sign in again, back here), or a sign-out
- * failed. Its sign-in, the page's one way out, has no icon, so its label shows at every width: a
- * strip's action with an icon collapses to it in a narrow strip.
+ * The notice above the view's bar: the session ended (sign in again, back here), a sign-in in
+ * another tab replaced it (reload the page), or a sign-out failed. Its way out, the page's one, has
+ * no icon, so its label shows at every width: a strip's action with an icon collapses to it in a
+ * narrow strip.
  */
 function Notice({ notice, page }: { notice: PageNotice; page: SessionPage }) {
   const t = useT()
@@ -28,14 +29,16 @@ function Notice({ notice, page }: { notice: PageNotice; page: SessionPage }) {
       />
     )
   }
+  const action =
+    notice === "changed"
+      ? { label: t("notice.reload"), onClick: page.reload }
+      : { label: t("notice.signInAgain"), onClick: () => page.assign(signInUrl(page.returnTo())) }
   return (
     <StatusStrip
       tone="warning"
-      title={t("notice.ended.title")}
-      detail={t("notice.ended.detail")}
-      actions={[
-        { label: t("notice.signInAgain"), onClick: () => page.assign(signInUrl(page.returnTo())) },
-      ]}
+      title={t(`notice.${notice}.title`)}
+      detail={t(`notice.${notice}.detail`)}
+      actions={[action]}
     />
   )
 }

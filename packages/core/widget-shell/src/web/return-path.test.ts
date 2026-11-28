@@ -46,6 +46,7 @@ describe("returnTarget", () => {
     "/app/auth",
     "/app/auth/login",
     "/app/auth/logout",
+    "/app/auth/end-session",
     "/app/auth/callback?code=x&state=y",
     "/app/api",
     "/app/api/session",

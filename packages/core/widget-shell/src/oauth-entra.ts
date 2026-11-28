@@ -25,7 +25,8 @@
  * The web sign-in discovers the v2.0 authority, names no resource (Entra ID refuses one that is no
  * App ID URI of the API, AADSTS9010010) and asks `openid profile offline_access` and the required
  * scope at the authorization request, the code exchange and every refresh. Its sign-out goes to the
- * v2.0 authority's end of the session; Entra ID has no revocation endpoint, so nothing is revoked.
+ * v2.0 authority's end of the session, which takes one without an ID token hint too (its sign-out
+ * request names none); Entra ID has no revocation endpoint, so nothing is revoked.
  *
  * The boot refuses a tenant that is no tenant id (`common`, `organizations`, `consumers` and a
  * domain name) or no customer's (the ids of the personal accounts' tenant and of Microsoft's own
@@ -338,7 +339,14 @@ export function oauthEntraProvider(
     requiredScopes: [scope],
     callerClaims: CALLER_CLAIMS,
     describeAudience: (resource) => describeTokens(settings, resource),
-    web: { scopes: WEB_SCOPES, discoveryIssuer: v2, resource: false, grantScopes: true },
+    web: {
+      scopes: WEB_SCOPES,
+      discoveryIssuer: v2,
+      resource: false,
+      grantScopes: true,
+      provider: "entra",
+      endsWithoutHint: true,
+    },
     createTokenVerifier: (resource) =>
       entraVerifier(
         createJwtVerifier({

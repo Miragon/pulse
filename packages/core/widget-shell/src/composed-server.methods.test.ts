@@ -116,6 +116,7 @@ describe("the listener: a method no Request can carry", () => {
     ["/app/auth/login", "GET, HEAD"],
     ["/app/auth/callback", "GET, HEAD"],
     ["/app/auth/logout", "POST"],
+    ["/app/auth/end-session", "GET, HEAD"],
     ["/app/api/session", "GET, HEAD"],
     ["/app/auth", ""],
     ["/app/x", ""],
@@ -143,7 +144,12 @@ describe("the listener: a method no Request can carry", () => {
     try {
       const { port } = await boot({ env: webEnv(fake) })
       const origin = { Origin: "http://localhost" }
-      const gets = ["/app/auth/login", "/app/auth/callback", "/app/api/session"]
+      const gets = [
+        "/app/auth/login",
+        "/app/auth/callback",
+        "/app/auth/end-session",
+        "/app/api/session",
+      ]
       const pages = ["/app", "/app/boards/x", "/app/signed-out", STYLESHEET]
       for (const target of [...gets, ...pages]) {
         for (const method of ["GET", "HEAD"]) {
@@ -152,9 +158,10 @@ describe("the listener: a method no Request can carry", () => {
           )
         }
       }
+      // A sign-out of the page's origin without a session names the provider's end of it.
       const logout = { method: "POST", target: "/app/auth/logout", headers: origin }
       expect((await rawRequest(port, { ...logout, body: { length: 0, sent: "" } })).status).toBe(
-        401,
+        200,
       )
       expect((await rawRequest(port, { target: "/app/auth/logout" })).status).toBe(404)
     } finally {

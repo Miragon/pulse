@@ -174,7 +174,8 @@ describe("oauthEntraProvider: what it serves and says", () => {
     expect(provider.oauthMetadata).toEqual({ issuer: `${AUTHORITY}/${TENANT}/oauth21/2026-08` })
     expect(provider.requiredScopes).toEqual([SCOPE])
     expect(provider.callerClaims).toEqual(["oid", "sub"])
-    expect(provider.web).toEqual({
+    // Whole, with what the sign-out reads of it: oauth-entra.tenant.test.ts.
+    expect(provider.web).toMatchObject({
       scopes: ["openid", "profile", "offline_access"],
       discoveryIssuer: `${AUTHORITY}/${TENANT}/v2.0`,
       resource: false,

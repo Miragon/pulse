@@ -35,9 +35,13 @@ export const de = {
 
   "notice.ended.title": "Deine Sitzung ist abgelaufen",
   "notice.ended.detail": "Melde dich erneut an, um dort weiterzumachen, wo du warst.",
+  "notice.changed.title": "Du hast dich in einem anderen Tab neu angemeldet",
+  "notice.changed.detail":
+    "Diese Seite zeigt noch deine frühere Sitzung. Lade sie neu, um weiterzumachen.",
   "notice.signOutFailed.title": "Abmelden hat nicht geklappt",
   "notice.signOutFailed.detail": "Pulse hat deine Sitzung behalten. Versuche es erneut.",
   "notice.signInAgain": "Erneut anmelden",
+  "notice.reload": "Seite neu laden",
 
   "page.ended.title": "Deine Sitzung ist abgelaufen",
   "page.ended.description": "Melde dich erneut an, um diese Seite zu öffnen.",
@@ -187,6 +191,10 @@ export const de = {
     "Dein Identitätsanbieter hat ein Token ausgestellt, das nicht für diesen Pulse-Server bestimmt ist. Bitte deine Administration, den Server als Zielgruppe des Anmelde-Clients einzutragen.",
   "signedOut.signed_out.title": "Du hast dich abgemeldet",
   "signedOut.signed_out.description": "Melde dich wieder an, um Pulse zu öffnen.",
+  "signedOut.signed_out_local.title": "Du hast dich von Pulse abgemeldet",
+  "signedOut.signed_out_local.description":
+    "Deine Anmeldung bei {provider} läuft womöglich weiter. Melde dich auch dort ab, wenn andere diesen Browser nutzen.",
+  "signedOut.yourProvider": "deinem Identitätsanbieter",
   "signedOut.unavailable.title": "Der Anmeldedienst antwortet nicht",
   "signedOut.unavailable.description":
     "Pulse erreicht deinen Identitätsanbieter nicht. Versuche es gleich noch einmal.",
