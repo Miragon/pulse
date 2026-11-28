@@ -51,6 +51,9 @@ export const de = {
 
   "screen.refresh": "Aktualisieren",
   "screen.refreshing": "Wird aktualisiert…",
+  "screen.copyLink": "Link kopieren",
+  "screen.copyLinkTitle": "Link zu dieser Ansicht kopieren, so wie sie gerade ist",
+  "screen.link": "Link",
   "screen.refreshFailed": "Die Ansicht konnte nicht aktualisiert werden",
   "screen.refreshStale": "Du siehst den zuletzt geladenen Stand.",
   "screen.productUnknown": "Die Engine hat nicht gesagt, was sie ist",

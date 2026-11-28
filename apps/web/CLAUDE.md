@@ -188,9 +188,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   engine's screen (a refused profile's one state), a board row its page, by the one row convention.
   A server of one engine (or one refused profile) and no board shows that engine in its place
   (`onlyEngineOf`, the router's `refine` with `replace`, so the focus stays where the page starts
-  and the skip link the first stop), reading nothing itself, as the cockpit's landing did. A read
-  older than 60 s runs again when the reader comes back (once for both of a return's events), and
-  nothing polls; the frame's list is read again by a screen that mounts only where it went stale,
+  and the skip link the first stop), reading nothing itself, as the cockpit's landing did. An
+  engine read over 60 s ago runs again when the reader comes back (each by its own last read, once
+  for both of a return's events, `test/start-return.test.tsx`), and nothing polls; the frame's list is read again by a screen that mounts only where it went stale,
   never where a read met a refusal no retry changes (`useEngineList`). What runs where says it reads
   while an engine still reads, its skeleton after 400 ms (widget-shell's `QueryFallback`). It writes
   nothing and hands nothing to a chat; the page scrolls (no `fill`).
@@ -227,11 +227,15 @@ server image builds the page beside the server and serves it from `/app/web`.
   process (the page's process screen, a new entry), Ctrl or Cmd with a click or Enter and a
   middle click open it in a new tab, Ctrl or Cmd with C copies its BPMN process ID. Its bar names
   the engine (its h1) and its product (an em dash where the engine did not say it), the page's menu
-  first, the Refresh and the engine's own web app where the profile or the provider knows its
-  address, and when the numbers were read; a
+  first, the Refresh, Copy link and the engine's own web app where the profile or the provider
+  knows its address (`ScreenActions` of `src/screens/screen-chrome.tsx`, which the process and
+  instance screens' bars take too: Copy link puts the address bar's address, which the router keeps
+  canonical, with the screen's state on the clipboard and says so in a toast, or that the browser
+  refused it, `test/copy-link.test.tsx`), and when the numbers were read; a
   read older than 60 s runs again when the reader comes back to the page, its window focused or its
   tab shown again (`src/screens/read-on-return.ts`, since TanStack's own refetch on focus follows
-  the tab alone), once for both, never for a refusal no retry changes, and nothing polls. Its feed
+  the tab alone; a page of several reads decides per read), once for both, never for a refusal no
+  retry changes, and nothing polls. Its feed
   stands on the server's floor of 30 s per caller (a Camunda 8 cluster's incident searches among
   its reads), so a Refresh within it shows the same read. A Camunda 7 engine's bar shows its live
   state as the header's badge (the blocks' `EngineVerdictBadge` over the verdict feed, the start
@@ -271,7 +275,7 @@ server image builds the page beside the server and serves it from `/app/web`.
   rendered with the instance's blocks of `@miragon/pulse-blocks` the webview renders. Its bar: the
   business key as the h1 (else the short id, the whole id to copy beside it), its state, its facts
   (`InstanceFacts`: the version as a link, the caller, when it started or ended) and the engine, the
-  Refresh, the instance in the engine's web app, when it was read. Under it the strips: who called
+  Refresh, Copy link, the instance in the engine's web app, when it was read. Under it the strips: who called
   it and as what (`src/screens/instance/instance-head.tsx`, an em dash where the caller's read
   failed) with Open caller, where it stands (`HeadlineStrip`), an incident in focus the instance does
   not hold (with a link to the instance), a cut list. Then its diagram (`instance-diagram.tsx`:
@@ -324,7 +328,7 @@ server image builds the page beside the server and serves it from `/app/web`.
   `@miragon/pulse-blocks` the webview's definition view renders (D10, a pair with Pulse for VS Code
   since 2026-11-20). Its bar: the process's name as the h1, the engine its fact, its actions in the
   webview's order, the version picker with each version's running instances and those with incident
-  (`VersionPicker`) first, the Refresh, the version in the engine's web app, then when it was read.
+  (`VersionPicker`) first, the Refresh, Copy link, the version in the engine's web app, then when it was read.
   Under it the strips: a version the address names that the engine lacks (the latest shown), older
   versions that still run with the way to the newest of them (`OlderVersionsNotice`), a history that
   misses running instances (`MissingHistoryNotice` over the screens' `HistoryGaps`: the version's
@@ -386,8 +390,11 @@ server image builds the page beside the server and serves it from `/app/web`.
   refused profile is read nothing of, its refusal the list's reason in the server's words
   (`search-reads.ts`, `refusalOf`). Its bar: what was searched as the h1 (none: "Find an instance" and how to
   search, nothing read), once every engine settled how many instances were found on how many
-  engines and that the search is exact, the Refresh (every engine again), when the hits were read
-  (the oldest answer). Under it a strip per engine that could not be searched, refused or failing,
+  engines and that the search is exact, the Refresh (every engine again), Copy link, when the hits
+  were read (the oldest answer); an engine searched over 60 s ago is read again when the reader
+  comes back (`useReadsOnReturn`, each engine by its own last read: one still being read is left to that
+  read, one refused for good is never read again, and neither holds back nor hurries the others), and within the server's floor of 30 s per caller
+  and text that costs the engine nothing (`test/search-return.test.tsx`). Under it a strip per engine that could not be searched, refused or failing,
   in the kit's words with its hint (`src/screens/engine-failure.tsx`, a Camunda 8 cluster's problem with its
   fix, an ended session left to the frame's notice), and the blocks' `FindHistoryNotice` of an
   engine whose history misses running instances (Camunda 7 at history level NONE, where the search

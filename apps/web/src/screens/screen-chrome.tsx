@@ -3,11 +3,13 @@ import {
   describeError,
   isPermanentError,
   isSessionEnded,
+  OpenInCockpitLink,
   useErrorWords,
 } from "@miragon/pulse-widget-shell/widgets"
-import { RefreshCw } from "lucide-react"
+import { Link2, RefreshCw } from "lucide-react"
 import { useT } from "../messages/index.js"
 import { clusterProblemOf, useClusterProblemWords } from "./cluster-problem.js"
+import { usePageCopy } from "./page-copy.js"
 
 /**
  * The bar's Refresh: reads the screen again. While it reads it keeps its focus and its place in the
@@ -34,6 +36,58 @@ export function RefreshButton({
       <Icon icon={RefreshCw} className={cn(refreshing && "motion-safe:animate-spin")} />
       {label}
     </Button>
+  )
+}
+
+/**
+ * The bar's Copy link: the screen's address with its state (its filter, version, tab or what it
+ * searched), as the address bar shows it, which the router keeps canonical, on the clipboard with
+ * a toast that says so or that the browser refused it. A link copied shows the same view again.
+ */
+export function CopyLinkButton() {
+  const t = useT()
+  const copy = usePageCopy()
+  return (
+    <Button
+      type="button"
+      variant="toolbar"
+      size="sm"
+      title={t("screen.copyLinkTitle")}
+      onClick={() => {
+        copy({ text: window.location.href, label: t("screen.link") })
+      }}
+    >
+      <Icon icon={Link2} />
+      {t("screen.copyLink")}
+    </Button>
+  )
+}
+
+/** A view in the engine's own web app: its address and its vendor's name. */
+interface WebApp {
+  readonly url: string
+  readonly vendor: string
+}
+
+/**
+ * A screen's actions in its bar, in the webview's order: the Refresh, Copy link and, where the
+ * engine's profile or provider knows its address, the view in the engine's web app.
+ */
+export function ScreenActions({
+  refreshing,
+  onRefresh,
+  webApp,
+}: {
+  refreshing: boolean
+  onRefresh: () => void
+  webApp: WebApp | null | undefined
+}) {
+  return (
+    <>
+      <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />
+      <CopyLinkButton />
+      {webApp && <OpenInCockpitLink url={webApp.url} vendor={webApp.vendor} variant="toolbar" />}
+    </>
   )
 }
 

@@ -47,6 +47,9 @@ export const en = {
 
   "screen.refresh": "Refresh",
   "screen.refreshing": "Refreshing…",
+  "screen.copyLink": "Copy link",
+  "screen.copyLinkTitle": "Copy the link to this view as it is now",
+  "screen.link": "link",
   "screen.refreshFailed": "Couldn't refresh this view",
   "screen.refreshStale": "You're seeing the last loaded state.",
   "screen.productUnknown": "The engine didn't say what it is",
