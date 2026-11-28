@@ -24,6 +24,7 @@ import { registerDeployAndAdvance } from "./workflow-scenario/deploy-and-advance
 import { registerStatusAndRetry } from "./workflow-scenario/status-and-retry.js"
 import { registerStatusIncidents } from "./workflow-scenario/status-incidents.js"
 import { registerStatusOutside } from "./workflow-scenario/status-outside.js"
+import { registerStatusTenants } from "./workflow-scenario/status-tenants.js"
 import { BY_KEY, type InstanceOutput, type WorkflowScenario } from "./workflow-scenario/suite.js"
 
 /** Another team's file with the same resource name (`workflow.bpmn`) and another process. */
@@ -82,5 +83,6 @@ export function registerWorkflowScenario(engineName: EngineName): void {
     registerStatusAndRetry(scenario)
     registerStatusIncidents(scenario)
     registerStatusOutside(scenario)
+    registerStatusTenants(scenario)
   })
 }

@@ -78,6 +78,14 @@ export function tenantQuery(tenantId: string | null): TenantQuery {
   return tenantId === null ? { withoutTenantId: true } : { tenantIdIn: tenantId }
 }
 
+/** The same filter as the core's port reads it (`Query` of `port.ts`, every value a string). */
+export type TenantPortQuery = { readonly tenantIdIn: string } | { readonly withoutTenantId: "true" }
+
+/** The query of one tenant's runs (`tenantQuery`) as a port's query spells it. */
+export function tenantPortQuery(tenantId: string | null): TenantPortQuery {
+  return tenantId === null ? { withoutTenantId: "true" } : { tenantIdIn: tenantId }
+}
+
 /** The same filter as a `POST` read's body spells it, `tenantIdIn` a list. */
 export type TenantBody = { readonly tenantIdIn: string[] } | { readonly withoutTenantId: true }
 

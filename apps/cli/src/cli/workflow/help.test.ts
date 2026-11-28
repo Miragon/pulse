@@ -218,17 +218,21 @@ describe("workflow command help", () => {
       Sets the retries of the failed jobs and external tasks behind open incidents:
       the incidents of a process instance tree, the named incidents (--incident), or
       every incident of a process definition (--process-definition-key alone, a bulk
-      operation that needs --yes). Propagated incidents are replaced by their root
-      cause; other incident types are skipped with a hint. --now executes the jobs at
-      once and reports a job that failed again as "failed" with its root cause.
+      operation that needs --yes), of its versions in one tenant with --tenant-id, of
+      those without a tenant with --without-tenant-id. Propagated incidents are
+      replaced by their root cause; other incident types are skipped with a hint.
+      --now executes the jobs at once and reports a job that failed again as "failed"
+      with its root cause.
 
       Requests: the selection, GET /process-instance/{id} (GET
       /history/process-instance/{id} for an id that is not running) and its tree, GET
       /incident per instance (or GET /incident/{id}, or GET
-      /incident?processDefinitionKeyIn=), GET /incident/{id} for root causes that were
-      not loaded, PUT /job/{id}/retries or PUT /external-task/{id}/retries, with --now
-      POST /job/{id}/execute, with --wait or --until the polls of pulse wait (GET
-      /process-instance/{id}, the tree, counts of executable jobs, tasks or
+      /incident?processDefinitionKeyIn=, with a tenant GET
+      /process-definition?key=&tenantIdIn= or &withoutTenantId=true and GET
+      /incident?processDefinitionId= per version), GET /incident/{id} for root causes
+      that were not loaded, PUT /job/{id}/retries or PUT /external-task/{id}/retries,
+      with --now POST /job/{id}/execute, with --wait or --until the polls of pulse
+      wait (GET /process-instance/{id}, the tree, counts of executable jobs, tasks or
       activities, then of incidents; before idle the instance and the tree once more);
       before the writes, activity and task ids of --until are looked up in the BPMN
       (GET /process-definition/{id}/xml).
@@ -252,6 +256,10 @@ describe("workflow command help", () => {
         --activity-id <id>              Only incidents at this activity
         --incident-type <type>          Only incidents of this type (choices:
                                         failedJob, failedExternalTask)
+        --tenant-id <id>                With --process-definition-key: only the
+                                        incidents of its versions in this tenant
+        --without-tenant-id             With --process-definition-key: only the
+                                        incidents of its versions without a tenant
         --retries <n>                   Retries to set (default 1)
         --now                           Execute the retried jobs at once and report
                                         the ones that failed again
@@ -274,6 +282,7 @@ describe("workflow command help", () => {
         $ pulse retry $INSTANCE_ID --now
         $ pulse retry --incident $INCIDENT_ID
         $ pulse retry --process-definition-key payment --activity-id call-psp --dry-run
+        $ pulse retry --process-definition-key payment --tenant-id acme --dry-run
       "
     `)
   })

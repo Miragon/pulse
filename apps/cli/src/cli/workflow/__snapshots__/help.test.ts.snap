@@ -334,6 +334,7 @@ exports[`workflow command describe > describes the options of retry 1`] = `
     "pulse retry $INSTANCE_ID --now",
     "pulse retry --incident $INCIDENT_ID",
     "pulse retry --process-definition-key payment --activity-id call-psp --dry-run",
+    "pulse retry --process-definition-key payment --tenant-id acme --dry-run",
   ],
   "options": [
     {
@@ -376,6 +377,18 @@ exports[`workflow command describe > describes the options of retry 1`] = `
       "flag": "--incident-type <type>",
       "required": false,
       "type": "string",
+    },
+    {
+      "description": "With --process-definition-key: only the incidents of its versions in this tenant",
+      "flag": "--tenant-id <id>",
+      "required": false,
+      "type": "string",
+    },
+    {
+      "description": "With --process-definition-key: only the incidents of its versions without a tenant",
+      "flag": "--without-tenant-id",
+      "required": false,
+      "type": "boolean",
     },
     {
       "description": "Retries to set (default 1)",
@@ -1169,7 +1182,8 @@ DESCRIPTION
 
   Sets the retries of the failed jobs and external tasks behind open incidents: the incidents of a
   process instance tree, the named incidents (--incident), or every incident of a process definition
-  (--process-definition-key alone, a bulk operation that needs --yes). Propagated incidents are
+  (--process-definition-key alone, a bulk operation that needs --yes), of its versions in one tenant
+  with --tenant-id, of those without a tenant with --without-tenant-id. Propagated incidents are
   replaced by their root cause; other incident types are skipped with a hint. --now executes the
   jobs at once and reports a job that failed again as "failed" with its root cause.
 
@@ -1186,6 +1200,10 @@ OPTIONS
   --activity-id <id>              Only incidents at this activity
   --incident-type <type>          Only incidents of this type. One of: failedJob,
                                   failedExternalTask.
+  --tenant-id <id>                With --process-definition-key: only the incidents of its versions
+                                  in this tenant
+  --without-tenant-id             With --process-definition-key: only the incidents of its versions
+                                  without a tenant
   --retries <n>                   Retries to set (default 1)
   --now                           Execute the retried jobs at once and report the ones that failed
                                   again
@@ -1206,6 +1224,7 @@ REQUESTS
   getProcessInstance                pulse process-instance get
   getIncidents                      pulse incident list
   getIncident                       pulse incident get
+  getProcessDefinitions             pulse process-definition list
   setJobRetries                     pulse job set-retries
   setExternalTaskResourceRetries    pulse external-task set-retries
   executeJob                        pulse job execute
@@ -1226,7 +1245,6 @@ REQUESTS
   getTasks                          pulse task list
   getExternalTasks                  pulse external-task list
   getJobs                           pulse job list
-  getProcessDefinitions             pulse process-definition list
   getJobDefinitions                 pulse job-definition list
   getProcessInstanceVariables       pulse process-instance get-variables
   getExternalTaskErrorDetails       pulse external-task get-error-details
@@ -1235,6 +1253,7 @@ EXAMPLES
   pulse retry $INSTANCE_ID --now
   pulse retry --incident $INCIDENT_ID
   pulse retry --process-definition-key payment --activity-id call-psp --dry-run
+  pulse retry --process-definition-key payment --tenant-id acme --dry-run
 "
 `;
 
@@ -1259,6 +1278,10 @@ exports[`workflow command describe text > renders the description of retry 2`] =
   {
     "command": "incident get",
     "operationId": "getIncident",
+  },
+  {
+    "command": "process-definition list",
+    "operationId": "getProcessDefinitions",
   },
   {
     "command": "job set-retries",
@@ -1331,10 +1354,6 @@ exports[`workflow command describe text > renders the description of retry 2`] =
   {
     "command": "job list",
     "operationId": "getJobs",
-  },
-  {
-    "command": "process-definition list",
-    "operationId": "getProcessDefinitions",
   },
   {
     "command": "job-definition list",

@@ -163,9 +163,9 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
     summary:
       "Retry the failed jobs and external tasks of open incidents, optionally executing the jobs at once",
     description:
-      'Sets the retries of the failed jobs and external tasks behind open incidents: the incidents of a process instance tree, the named incidents (--incident), or every incident of a process definition (--process-definition-key alone, a bulk operation that needs --yes). Propagated incidents are replaced by their root cause; other incident types are skipped with a hint. --now executes the jobs at once and reports a job that failed again as "failed" with its root cause.',
+      'Sets the retries of the failed jobs and external tasks behind open incidents: the incidents of a process instance tree, the named incidents (--incident), or every incident of a process definition (--process-definition-key alone, a bulk operation that needs --yes), of its versions in one tenant with --tenant-id, of those without a tenant with --without-tenant-id. Propagated incidents are replaced by their root cause; other incident types are skipped with a hint. --now executes the jobs at once and reports a job that failed again as "failed" with its root cause.',
     requests:
-      "the selection, GET /process-instance/{id} (GET /history/process-instance/{id} for an id that is not running) and its tree, GET /incident per instance (or GET /incident/{id}, or GET /incident?processDefinitionKeyIn=), GET /incident/{id} for root causes that were not loaded, PUT /job/{id}/retries or PUT /external-task/{id}/retries, with --now POST /job/{id}/execute, " +
+      "the selection, GET /process-instance/{id} (GET /history/process-instance/{id} for an id that is not running) and its tree, GET /incident per instance (or GET /incident/{id}, or GET /incident?processDefinitionKeyIn=, with a tenant GET /process-definition?key=&tenantIdIn= or &withoutTenantId=true and GET /incident?processDefinitionId= per version), GET /incident/{id} for root causes that were not loaded, PUT /job/{id}/retries or PUT /external-task/{id}/retries, with --now POST /job/{id}/execute, " +
       CHECKED_WAIT_REQUESTS,
     effect: "write",
     effectNote:
@@ -179,6 +179,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
         "getProcessInstances",
         "getIncidents",
         "getIncident",
+        "getProcessDefinitions",
         "setJobRetries",
         "setExternalTaskResourceRetries",
       ],
@@ -191,6 +192,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
       "pulse retry $INSTANCE_ID --now",
       "pulse retry --incident $INCIDENT_ID",
       "pulse retry --process-definition-key payment --activity-id call-psp --dry-run",
+      "pulse retry --process-definition-key payment --tenant-id acme --dry-run",
     ],
   },
   {

@@ -9,7 +9,7 @@ import { advance } from "../../workflow/advance.js"
 import { deploy } from "../../workflow/deploy.js"
 import { inspect } from "../../workflow/inspect.js"
 import { retry } from "../../workflow/retry.js"
-import { retryEffect, retryMode } from "../../workflow/retry-plan.js"
+import { retryEffect, retryMode, type RetryMode } from "../../workflow/retry-plan.js"
 import { status } from "../../workflow/status-command.js"
 import { instanceText } from "../../workflow/text.js"
 import {
@@ -129,6 +129,38 @@ export async function runAdvance(run: WorkflowRun): Promise<void> {
   await emitResult(run, await advance(run.deps, options), advanceText)
 }
 
+/**
+ * The process of a retry by key: `--tenant-id` its tenant, `--without-tenant-id` the key's versions
+ * without one (null); neither for the key in every tenant. Only a retry by key takes one: an
+ * instance and an incident lie in their tenant already.
+ */
+function retryTenant(run: WorkflowRun, mode: RetryMode): string | null | undefined {
+  const { flags } = run.values
+  const tenantId = text(flags, "tenant-id")
+  const without = flags["without-tenant-id"] === true
+  if (tenantId === "") {
+    throw usageError(
+      "--tenant-id needs a tenant id",
+      "For the key's versions without a tenant, use --without-tenant-id.",
+    )
+  }
+  if (tenantId !== undefined && without) {
+    throw usageError(
+      "--tenant-id and --without-tenant-id exclude each other",
+      "Name the tenant of the process to retry, or --without-tenant-id for its versions without one.",
+    )
+  }
+  const tenant = tenantId ?? (without ? null : undefined)
+  if (tenant !== undefined && mode !== "definition") {
+    const flag = tenantId === undefined ? "--without-tenant-id" : "--tenant-id"
+    throw usageError(
+      `${flag} needs --process-definition-key without an instance or an incident`,
+      "Example: pulse retry --process-definition-key payment --tenant-id acme --dry-run",
+    )
+  }
+  return tenant
+}
+
 export async function runRetry(run: WorkflowRun): Promise<void> {
   const { flags } = run.values
   const selection = selectionOf(run.values, run.context.state.argv)
@@ -137,11 +169,14 @@ export async function runRetry(run: WorkflowRun): Promise<void> {
   const retries = integer(flags, "retries", { min: 1, max: NO_RETRIES.max }) ?? 1
   const incidentType = choice(flags, "incident-type", ["failedJob", "failedExternalTask"])
   const filter = compact({ activityId: text(flags, "activity-id"), incidentType })
-  guard(run, retryEffect(retryMode(selection, incidentIds)))
+  const mode = retryMode(selection, incidentIds)
+  const tenantId = retryTenant(run, mode)
+  guard(run, retryEffect(mode))
   const options = {
     selection,
     incidentIds,
     filter,
+    ...(tenantId === undefined ? {} : { tenantId }),
     retries,
     executeNow: flags.now === true,
     ...compact({ wait }),

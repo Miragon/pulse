@@ -59,7 +59,7 @@ Next:
   and retry send their reads and preview the writes; deploy previews the upload.
 - **Guards**: inspect, wait, status and plan-migration work in read-only mode; advance, deploy,
   retry and `wait --execute-jobs` are writes; `retry --process-definition-key` alone is a bulk
-  operation that needs `--yes`.
+  operation that needs `--yes`, which `--tenant-id` or `--without-tenant-id` narrows to one process.
 - **`status`** groups incidents by cause with the MCP cockpit's mask (ids, numbers and quoted
   values masked) and is critical from 50 open root incidents, 25 of one cause or an overdue job.
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.

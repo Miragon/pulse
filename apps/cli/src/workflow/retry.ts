@@ -1,11 +1,11 @@
 /**
  * `pulse retry`: sets the retries of the failed jobs and external tasks behind
  * open incidents (root causes only), optionally executes the jobs at once (`--now`) and reports
- * per incident what happened.
+ * per incident what happened; a retry by key of one process with `--tenant-id` or
+ * `--without-tenant-id` (retry-incidents.ts).
  */
 
 import {
-  activeTree,
   type EndedInstance,
   isMissing,
   mapLimit,
@@ -13,15 +13,12 @@ import {
   PARALLEL,
   type PlanEntry,
   planRetry,
-  type Rec,
   records,
-  type RetryFilter,
   type RetryMode,
 } from "@miragon/pulse-c7-core"
 import type { EnginePort } from "../engine-port/engine-port.js"
 import { PulseCliError, usageError } from "../errors.js"
 import { compact, omit } from "../util.js"
-import { instanceMissing } from "./error-text.js"
 import { loadView } from "./inspect.js"
 import { executeJob } from "./jobs.js"
 import { type JobFailure, jobFailedError } from "./outcomes.js"
@@ -29,19 +26,18 @@ import {
   checkRetryCount,
   executeWrite,
   retriesWrite,
+  retryHeading,
   retryMode,
   retryPlanView,
   skipNext,
 } from "./retry-plan.js"
-import { checkSelection, type Selection, selectInstance } from "./select.js"
+import { incidentById, loadIncidents, type RetrySource } from "./retry-incidents.js"
+import { checkSelection } from "./select.js"
 import type { InstanceView, WorkflowResult } from "./types.js"
 import { checkUntil } from "./until-check.js"
 import { type WaitDeps, type WaitResult, type WaitSettings, waitAndInspect } from "./wait.js"
 
-export interface RetryOptions {
-  readonly selection: Selection
-  readonly incidentIds: readonly string[]
-  readonly filter: RetryFilter
+export interface RetryOptions extends RetrySource {
   readonly retries: number
   /** `--now`: execute the retried jobs right away. */
   readonly executeNow: boolean
@@ -77,67 +73,6 @@ export interface RetryView {
   readonly errors?: number
   readonly incidents: readonly RetryEntryView[]
   readonly instance?: InstanceView | EndedInstance
-}
-
-interface Loaded {
-  readonly incidents: readonly Rec[]
-  readonly truncated: boolean
-  /** The selected instance (instance mode). */
-  readonly instanceId?: string
-}
-
-/** Incidents of `retry --process-definition-key` beyond this are not loaded. */
-const DEFINITION_CAP = 1000
-
-async function incidentById(port: EnginePort, id: string): Promise<Rec | undefined> {
-  return records([await port.find("getIncident", { pathArgs: [id], query: {} })])[0]
-}
-
-/** The running instance; undefined once it ended, NOT_FOUND for an id nobody knows. */
-async function runningInstance(port: EnginePort, id: string, named: boolean) {
-  const input = { pathArgs: [id], query: {} }
-  const runtime = records([await port.find("getProcessInstance", input)])[0]
-  if (runtime !== undefined || !named) return runtime
-  // a typo'd id must not look like "nothing to retry"
-  const history = await port.find("getHistoricProcessInstance", input)
-  if (history === undefined) throw instanceMissing(id)
-  return undefined
-}
-
-async function instanceIncidents(port: EnginePort, selection: Selection): Promise<Loaded> {
-  const instanceId = await selectInstance(port, selection, "retry")
-  const runtime = await runningInstance(port, instanceId, selection.id !== undefined)
-  // an ended instance has no tree and no open incidents
-  const tree = await activeTree(port, runtime ?? {})
-  const pages = await mapLimit(tree.nodes, PARALLEL, (node) =>
-    port.list("getIncidents", { processInstanceId: node.id }),
-  )
-  return { incidents: pages.flatMap((page) => page.items), truncated: false, instanceId }
-}
-
-async function namedIncidents(port: EnginePort, ids: readonly string[]): Promise<Loaded> {
-  const incidents = await mapLimit(ids, PARALLEL, async (id) => {
-    const incident = await incidentById(port, id)
-    if (incident === undefined) {
-      throw new PulseCliError("NOT_FOUND", `Incident ${id} does not exist`, {
-        hint: "List the open incidents with `pulse incident list`; resolved incidents are gone.",
-      })
-    }
-    return incident
-  })
-  return { incidents, truncated: false }
-}
-
-async function load(port: EnginePort, mode: RetryMode, options: RetryOptions): Promise<Loaded> {
-  if (mode === "instance") return instanceIncidents(port, options.selection)
-  if (mode === "incidents") return namedIncidents(port, options.incidentIds)
-  const query = {
-    processDefinitionKeyIn: options.selection.processDefinitionKey,
-    activityId: options.filter.activityId,
-    incidentType: options.filter.incidentType,
-  }
-  const page = await port.list("getIncidents", query, DEFINITION_CAP)
-  return { incidents: page.items, truncated: page.truncated }
 }
 
 /**
@@ -236,7 +171,7 @@ function report(outcomes: readonly Outcome[], options: RetryOptions): RetryView 
 
 /** Plans the retries: loads the incidents and their root causes. */
 async function plan(port: EnginePort, mode: RetryMode, options: RetryOptions) {
-  const loaded = await load(port, mode, options)
+  const loaded = await loadIncidents(port, mode, options)
   const roots = await mapLimit(missingRoots(loaded.incidents), PARALLEL, (id) =>
     incidentById(port, id),
   )
@@ -248,9 +183,11 @@ async function plan(port: EnginePort, mode: RetryMode, options: RetryOptions) {
 function dryRun(mode: RetryMode, entries: readonly PlanEntry[], options: RetryOptions) {
   const writes = entries.flatMap((entry) => retriesWrite(entry, options.retries) ?? [])
   const executes = options.executeNow ? entries.flatMap((entry) => executeWrite(entry) ?? []) : []
+  const heading = retryHeading(options.selection.processDefinitionKey, options.tenantId)
   return {
     kind: "dry-run" as const,
-    plan: retryPlanView(mode, entries),
+    plan: retryPlanView(mode, entries, options.tenantId),
+    ...compact({ heading }),
     requests: [...writes, ...executes],
   }
 }

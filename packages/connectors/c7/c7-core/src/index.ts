@@ -82,6 +82,8 @@ export {
   engineLike,
   tenantBody,
   type TenantBody,
+  tenantPortQuery,
+  type TenantPortQuery,
   tenantQuery,
   type TenantQuery,
   trueOnly,

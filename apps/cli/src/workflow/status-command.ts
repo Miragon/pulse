@@ -10,16 +10,12 @@ import { maskUrl } from "../output/secrets.js"
 import { compact } from "../util.js"
 import { renderedAsync } from "./error-text.js"
 import { checkFailure } from "./findings.js"
-import { findingCommand, groupCommand, stepNote } from "./next-text.js"
+import { findingCommand, groupCommand } from "./next-text.js"
 import type { WorkflowResult } from "./types.js"
 
-/** Beside a next step's command line, what the line cannot say (`stepNote`). */
-interface NextNote {
-  readonly nextNote?: string
-}
-type IncidentGroup = core.IncidentGroup<string> & NextNote
+type IncidentGroup = core.IncidentGroup<string>
 /** A finding as `pulse status` prints it: its next step as a command line. */
-type Finding = Omit<core.Finding<string>, "next"> & { readonly next?: string } & NextNote
+type Finding = Omit<core.Finding<string>, "next"> & { readonly next?: string }
 
 export interface StatusOptions extends core.StatusOptions {
   readonly failOn?: core.Severity
@@ -53,24 +49,16 @@ export function groupOrder(left: core.GroupStep, right: core.GroupStep): number 
   return core.compareText(groupCommand(left), groupCommand(right))
 }
 
-/** An incident group with its next step as a command line and its note. */
+/** An incident group with its next step as a command line. */
 export function renderGroup<G extends core.IncidentGroup>(
   group: G,
-): Omit<G, "next"> & { readonly next: string } & NextNote {
-  return {
-    ...group,
-    next: groupCommand(group.next),
-    ...compact({ nextNote: stepNote(group.next) }),
-  }
+): Omit<G, "next"> & { readonly next: string } {
+  return { ...group, next: groupCommand(group.next) }
 }
 
-/** A finding with its next step as a command line and its note. */
-export function renderFinding(finding: core.Finding): core.Finding<string> & NextNote {
-  return {
-    ...finding,
-    next: findingCommand(finding.next),
-    ...compact({ nextNote: stepNote(finding.next) }),
-  }
+/** A finding with its next step as a command line. */
+export function renderFinding(finding: core.Finding): core.Finding<string> {
+  return { ...finding, next: findingCommand(finding.next) }
 }
 
 /** The requests of round 1, as `--dry-run` previews them (lists with their first page). */

@@ -22,6 +22,7 @@
  * of it is a lower bound.
  */
 
+import { tenantPortQuery } from "./filters.js"
 import { type EnginePort, PAGE_SIZE, pageQuery, type Query } from "./port.js"
 import { countOf, type Rec, records, str } from "./records.js"
 import { listByIds, queryInput } from "./requests.js"
@@ -54,10 +55,9 @@ export interface IncidentScope {
   readonly businessKey?: string
 }
 
-/** The runs of the scope's tenant, as `tenantQuery` names them in a port's query; none unnamed. */
+/** The runs of the scope's tenant, as `tenantPortQuery` names them; none unnamed. */
 function tenantOf(tenantId: string | null | undefined): Query {
-  if (tenantId === undefined) return {}
-  return tenantId === null ? { withoutTenantId: "true" } : { tenantIdIn: tenantId }
+  return tenantId === undefined ? {} : tenantPortQuery(tenantId)
 }
 
 /** An instance with an open incident and the version it runs on. */

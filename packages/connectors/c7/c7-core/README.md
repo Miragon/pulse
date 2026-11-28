@@ -77,10 +77,11 @@ missing.
   one tenant, its version's, which each names as `tenantId` where it has one, so a key in two
   tenants is two rows and the same failure in both two groups, as the overview's definitions table
   counts; owner decision 2026-11-28; a group's finding names its tenant and its step carries it, an
-  incidents list narrowed to it, a retry by key spanning every tenant), topics, jobs and batches (the
-  running ones and those with failed jobs counted, `/batch/statistics/count`, a count it cannot read
-  failing as the reason `unexpected-answer`; the first 100 with failed jobs listed for their
-  findings, cut only when that page is full and the engine counts more), every cut named in
+  incidents list and a retry narrowed to it, a retry of a group without one to the key's versions
+  without a tenant, `withoutTenantId`, where the key has one in a tenant), topics, jobs and batches
+  (the running ones and those with failed jobs counted, `/batch/statistics/count`, a count it
+  cannot read failing as the reason `unexpected-answer`; the first 100 with failed jobs listed for
+  their findings, cut only when that page is full and the engine counts more), every cut named in
   `truncated`. `engineVerdict` judges an engine `ok`, `warning` or `critical` by thresholds you
   pass, over its open root incidents: `rootIncidentCounts` takes the processes' from the statistics
   with `rootIncidents=true` and, of the open incidents read (`{ items, truncated }`), those outside
@@ -331,7 +332,8 @@ missing.
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:
   `OFFSET_REQUIRED` refuses a time without an offset, `UTC_WITHOUT_OFFSET` reads it as UTC;
   `engineDateMillis`, `latestEngineDate`), true-only and `…Like` filters (`trueOnly`,
-  `complementaryFlags`, `engineLike`, `engineKeyList`), paired sorting
+  `complementaryFlags`, `engineLike`, `engineKeyList`), one tenant's runs (`tenantQuery` for the
+  SDK, `tenantPortQuery` for the port, `tenantBody` for a body), paired sorting
   (`engineSorting`), the one order of an instance's history (`INSTANCE_HISTORY_ORDER`, the
   `sorting` of `POST /history/activity-instance`: by start, then by occurrence, then by id, a
   total order, so pages cut by offset neither repeat nor skip a step of parallel branches or of a

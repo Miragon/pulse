@@ -41,12 +41,14 @@ interface ActivityScope {
  * What to look at for an incident group: the incidents of a type or the failed jobs of a job
  * definition (outside any process definition), a retry of an activity's failed jobs and external
  * tasks (to preview), or the incidents at an activity. A step at an activity names the group's
- * tenant where it has one: the incidents list narrows to it, a retry by key spans its every tenant.
+ * tenant where it has one, so the incidents list and the retry narrow to it; the retry of a group
+ * without one whose key is deployed in a tenant too narrows to the versions without a tenant
+ * (`withoutTenantId`), so it retries exactly the group's process.
  */
 export type GroupStep =
   | { readonly action: "listIncidentsOfType"; readonly incidentType: string }
   | { readonly action: "listFailedJobs"; readonly jobDefinitionId?: string }
-  | ({ readonly action: "retryActivity" } & ActivityScope)
+  | ({ readonly action: "retryActivity"; readonly withoutTenantId?: true } & ActivityScope)
   | ({ readonly action: "listIncidentsAtActivity" } & ActivityScope)
 
 /**
@@ -94,6 +96,12 @@ const LISTED_INSTANCES = 3
 /** Each deployed version of the statistics, by its id: its key and its tenant. */
 function versionsById(statistics: readonly DefinitionStatisticsRow[]): Map<string, DefinitionRow> {
   return new Map(statistics.map((row) => [row.definition.id, row.definition]))
+}
+
+/** The keys of the statistics with a version deployed in a tenant. */
+function keysInTenants(statistics: readonly DefinitionStatisticsRow[]): Set<string> {
+  const inTenants = statistics.filter((row) => row.definition.tenantId !== null)
+  return new Set(inTenants.map((row) => row.definition.key))
 }
 
 /** An incident's tenant: its version's (none for none), else the incident's own where unlisted. */
@@ -156,10 +164,15 @@ export function definitionStatus(
     )
 }
 
+/**
+ * The next step of a group: `keyInTenants` whether its key has a version in a tenant, so the retry
+ * of a group without one names the versions without a tenant.
+ */
 function groupNext(
   scope: ActivityScope,
   incidentType: string,
   jobDefinitionId: string | undefined,
+  keyInTenants: boolean,
 ): GroupStep {
   if (scope.processDefinitionKey === "") {
     // a job outside any process definition (a batch or a history cleanup job)
@@ -167,9 +180,9 @@ function groupNext(
       ? { action: "listIncidentsOfType", incidentType }
       : { action: "listFailedJobs", jobDefinitionId }
   }
-  return isRetryable(incidentType)
-    ? { action: "retryActivity", ...scope }
-    : { action: "listIncidentsAtActivity", ...scope }
+  if (!isRetryable(incidentType)) return { action: "listIncidentsAtActivity", ...scope }
+  const retry = { action: "retryActivity", ...scope } as const
+  return keyInTenants && scope.tenantId === undefined ? { ...retry, withoutTenantId: true } : retry
 }
 
 /** The fields of a group step, in the order `defaultGroupOrder` compares them. */
@@ -218,7 +231,10 @@ function groupId(incident: Rec, key: string, tenantId: string | undefined): stri
   ].join("\u0000")
 }
 
-function groupOf(members: readonly Rec[]): IncidentGroup & { readonly newest: Rec } {
+function groupOf(
+  members: readonly Rec[],
+  inTenants: ReadonlySet<string>,
+): IncidentGroup & { readonly newest: Rec } {
   const newest = members[0] ?? {}
   const key = field(newest, "processDefinitionKey")
   const activityId = field(newest, "activityId")
@@ -240,7 +256,7 @@ function groupOf(members: readonly Rec[]): IncidentGroup & { readonly newest: Re
     processInstanceIds: [
       ...new Set(members.flatMap((member) => str(member, "processInstanceId") ?? [])),
     ].slice(0, LISTED_INSTANCES),
-    next: groupNext(scope, type, jobDefinitionId),
+    next: groupNext(scope, type, jobDefinitionId, inTenants.has(key)),
     newest,
   }
 }
@@ -272,9 +288,10 @@ export function groupIncidents(
     const member = { ...incident, processDefinitionKey: key, processTenantId: tenantId }
     groups.set(id, [...(groups.get(id) ?? []), member])
   }
+  const inTenants = keysInTenants(statistics)
   return {
     groups: [...groups.values()]
-      .map(groupOf)
+      .map((members) => groupOf(members, inTenants))
       .toSorted(
         (left, right) =>
           right.count - left.count ||

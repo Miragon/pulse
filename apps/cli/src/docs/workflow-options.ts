@@ -180,6 +180,17 @@ export const RETRY_OPTIONS: readonly OptionDoc[] = [
     valueName: "<type>",
     enum: ["failedJob", "failedExternalTask"],
   }),
+  option(
+    "tenant-id",
+    "value",
+    "With --process-definition-key: only the incidents of its versions in this tenant",
+    { valueName: "<id>" },
+  ),
+  option(
+    "without-tenant-id",
+    "presence",
+    "With --process-definition-key: only the incidents of its versions without a tenant",
+  ),
   option("retries", "value", "Retries to set (default 1)", { valueName: "<n>", type: "integer" }),
   option(
     "now",
