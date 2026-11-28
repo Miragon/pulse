@@ -76,10 +76,14 @@ export const processFeeds = (name: string, engine: unknown) =>
 
 export interface Server {
   session?: () => Response
-  call?: (body: {
-    name: string
-    arguments?: Record<string, unknown>
-  }) => Response | Promise<Response>
+  /** A call, and the page's signal of it, which aborts where the page left the call (a 499). */
+  call?: (
+    body: {
+      name: string
+      arguments?: Record<string, unknown>
+    },
+    signal?: AbortSignal,
+  ) => Response | Promise<Response>
   logout?: () => Response | Promise<Response>
 }
 
@@ -91,7 +95,17 @@ const pathOf = (input: RequestInfo | URL): string =>
 export const bodyOf = (init: RequestInit | undefined): string =>
   typeof init?.body === "string" ? init.body : ""
 
-/** The server's routes the page reaches, each answered as `server` says. */
+/** An answer as the browser's fetch gives it: it fails with the signal's reason once that aborts. */
+function abortable(answer: Promise<Response>, signal: AbortSignal | null | undefined) {
+  if (!signal) return answer
+  return new Promise<Response>((resolve, reject) => {
+    signal.throwIfAborted()
+    signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true })
+    void answer.then(resolve, reject)
+  })
+}
+
+/** The server's routes the page reaches, each answered as `server` says; a call aborts as fetch. */
 export function fakeFetch(server: Server) {
   return vi.fn<typeof fetch>((input, init) => {
     const path = pathOf(input)
@@ -105,7 +119,11 @@ export function fakeFetch(server: Server) {
           : body.name === ENGINE_SCREEN_FEED
             ? engineScreen(body.arguments?.engine)
             : { result: viewResult }
-      return Promise.resolve(server.call?.(body) ?? Response.json(fallback))
+      const signal = init?.signal ?? undefined
+      return abortable(
+        Promise.resolve(server.call?.(body, signal) ?? Response.json(fallback)),
+        signal,
+      )
     }
     if (path === "/app/auth/logout") {
       return Promise.resolve(server.logout?.() ?? Response.json({ location: "/app/signed-out" }))

@@ -102,7 +102,7 @@ the verdict's incident scan beside its engine's processes, whose read it shares,
 The start page and the search read every engine at once, one call per engine at a time, the
 start page a verdict after its engine's processes (`apps/web/src/engine-lanes.ts`): an engine
 that hangs holds one of the browser's six connections over HTTP/1.1 (two only while a verdict
-reads, its retries included, when its screen is read again, or when the reader moves to the search while a verdict reads), and a proxy that serves the page over HTTP/2 lifts that cap ([Behind a proxy](sign-in.md#behind-a-proxy)). Its router gives each view its address and leads Back, Forward and its links to the
+reads, its retries included, when its screen is read again; a read the reader leaves, for a new search say, is aborted and frees it at once, while the screen a drill or Back leads to takes over a read of the same and the engine is read once), and a proxy that serves the page over HTTP/2 lifts that cap ([Behind a proxy](sign-in.md#behind-a-proxy)). Its router gives each view its address and leads Back, Forward and its links to the
 view, which goes there itself or starts anew there, never loading the page; it replaces an old
 `/app/cockpit?view=…` by the view's own address, `/app/fleet` by `/app`. It reads its session with `readWebSession()` and calls tools through
 `webToolCaller(session)`, which posts each call with the CSRF token and rejects a refusal as a

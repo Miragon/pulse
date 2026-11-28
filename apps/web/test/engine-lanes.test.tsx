@@ -144,28 +144,33 @@ function answerOf(name: string, engine: string): Response {
 
 /**
  * The server, its engine `hung` answering only when the test releases it: each engine's calls
- * under way, and the most of them at once.
+ * under way, the most of them at once, and the calls the page left (aborted, which the server
+ * answers 499, so they hold nothing any more).
  */
 function hangingServer() {
   const underWay = new Map<string, number>()
   const most = new Map<string, number>()
+  const left: Array<{ name: string; arguments?: Record<string, unknown> }> = []
   const releases: Array<() => void> = []
   const count = (engine: string, by: number) => {
     underWay.set(engine, (underWay.get(engine) ?? 0) + by)
     most.set(engine, Math.max(most.get(engine) ?? 0, underWay.get(engine) ?? 0))
   }
-  const call = async ({
-    name,
-    arguments: args,
-  }: {
-    name: string
-    arguments?: Record<string, unknown>
-  }) => {
-    const engine = typeof args?.engine === "string" ? args.engine : ""
+  const call = async (
+    body: { name: string; arguments?: Record<string, unknown> },
+    signal?: AbortSignal,
+  ) => {
+    const engine = typeof body.arguments?.engine === "string" ? body.arguments.engine : ""
     count(engine, 1)
-    if (engine === "hung") await new Promise<void>((release) => releases.push(release))
+    if (engine === "hung") {
+      await new Promise<void>((release) => {
+        releases.push(release)
+        signal?.addEventListener("abort", () => release())
+      })
+    }
     count(engine, -1)
-    return answerOf(name, engine)
+    if (signal?.aborted === true) left.push(body)
+    return answerOf(body.name, engine)
   }
   /** Answers every call of `hung` held so far, once one is held. */
   const release = async () => {
@@ -175,7 +180,16 @@ function hangingServer() {
     })
     await settled()
   }
-  return { call, most, release }
+  return { call, most, left, release }
+}
+
+/** Searches `text` from the side's search field, as the reader does. */
+async function search(text: string) {
+  const side = document.querySelector<HTMLElement>("[data-slot=page-side]")!
+  const field = within(side).getByRole("searchbox", { name: "Find an instance" })
+  fireEvent.change(field, { target: { value: text } })
+  await act(async () => fireEvent.submit(within(side).getByRole("search")))
+  await settled()
 }
 
 const engineRow = (engine: string) =>
@@ -203,31 +217,43 @@ describe("the reads across engines on the page", () => {
     expect(Object.fromEntries(server.most)).toMatchObject({ hung: 1, "prod-a": 1 })
   })
 
-  it("searches an engine whose read of the start page still hangs once that read settled, the others at once", async () => {
+  it("leaves the start page's read of an engine that hangs when the reader moves to the search, which searches that engine at once", async () => {
     const server = hangingServer()
     const { fetch } = await start("/app", server)
     await waitFor(() => expect(engineRow("prod-a").textContent).toContain("Stable"))
-    const side = document.querySelector<HTMLElement>("[data-slot=page-side]")!
-    const field = within(side).getByRole("searchbox", { name: "Find an instance" })
-    fireEvent.change(field, { target: { value: "ORD-1003" } })
-    await act(async () => fireEvent.submit(within(side).getByRole("search")))
-    await settled()
+    await search("ORD-1003")
+    // The read the start page left is aborted, so the search's call of that engine goes out beside
+    // the other engine's, never behind it.
     await waitFor(() =>
-      expect(callsOf(fetch, FIND_FEED)).toContainEqual({ engine: "prod-a", text: "ORD-1003" }),
+      expect(callsOf(fetch, FIND_FEED)).toEqual(
+        expect.arrayContaining([
+          { engine: "hung", text: "ORD-1003" },
+          { engine: "prod-a", text: "ORD-1003" },
+        ]),
+      ),
     )
-    expect(callsOf(fetch, FIND_FEED)).toEqual([{ engine: "prod-a", text: "ORD-1003" }])
-    // The start page's read of the hanging engine goes first; the page it left reads no verdict.
-    await server.release()
-    await waitFor(() =>
-      expect(callsOf(fetch, FIND_FEED)).toEqual([
-        { engine: "prod-a", text: "ORD-1003" },
-        { engine: "hung", text: "ORD-1003" },
-      ]),
-    )
-    await server.release()
+    expect(server.left).toEqual([{ name: ENGINE_SCREEN_FEED, arguments: { engine: "hung" } }])
     expect(Object.fromEntries(server.most)).toMatchObject({ hung: 1, "prod-a": 1 })
+    await server.release()
+    expect(callsOf(fetch, FIND_FEED)).toHaveLength(2)
+    expect(screen.queryByRole("alert")).toBeNull()
     // Nothing of the start page it left went out behind the search: no verdict of the hanging engine.
     expect(callsOf(fetch, ENGINE_VERDICT_FEED)).toEqual([{ engine: "prod-a" }])
+  })
+
+  it("leaves a search's call of an engine that hangs for the next search, whose call goes out at once", async () => {
+    const server = hangingServer()
+    const { fetch } = await start("/app/search?q=ORD-1", server)
+    await waitFor(() =>
+      expect(callsOf(fetch, FIND_FEED)).toContainEqual({ engine: "hung", text: "ORD-1" }),
+    )
+    await search("ORD-2")
+    await waitFor(() =>
+      expect(callsOf(fetch, FIND_FEED)).toContainEqual({ engine: "hung", text: "ORD-2" }),
+    )
+    expect(server.left).toEqual([{ name: FIND_FEED, arguments: { engine: "hung", text: "ORD-1" } }])
+    expect(Object.fromEntries(server.most)).toMatchObject({ hung: 1 })
+    await server.release()
   })
 
   it("reads an engine's own screen's figures and its verdict side by side on its Refresh", async () => {

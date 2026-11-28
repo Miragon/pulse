@@ -3,7 +3,7 @@
  * sections read through it (`useSectionRead`), a recorder or a test in Node through
  * `createPageReader`, the same code either way.
  */
-import { QueryClient } from "@tanstack/react-query"
+import { QueryClient, QueryObserver, type FetchQueryOptions } from "@tanstack/react-query"
 import { getFormatTimeZone } from "@miragon/pulse-ui"
 import { decodeToolResult } from "../../protocol/tool-result.js"
 import type { ToolCaller } from "../browser-view-host.js"
@@ -72,47 +72,96 @@ function asOfOf(answer: unknown): number | undefined {
   return Number.isNaN(at) ? undefined : at
 }
 
+/** What one run of a read hands its reader: the page's zone and clock, and the run's own. */
+export interface ReadRun {
+  /** The IANA zone the page counts days in. */
+  readonly timeZone: string
+  /** The page's clock. */
+  readonly now: () => Date
+  /** Hears each answer's `asOf`, a kept one's too. */
+  readonly onAsOf?: (at: number) => void
+  /**
+   * The run's signal (TanStack's, of a section's read): once it aborts, the run sends no call more
+   * and waits for none, and a call no other read waits for is cancelled. None: it waits to the end.
+   */
+  readonly signal?: AbortSignal
+}
+
+/**
+ * Settles as `promise` does, or rejects with `signal`'s reason once it aborts: whoever waits
+ * leaves at once, and what `promise` brings later is dropped. No signal: `promise` itself.
+ */
+export function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return promise
+  return new Promise<T>((resolve, reject) => {
+    const leave = () => reject(signal.reason as Error)
+    if (signal.aborted) leave()
+    // A read's signal lives as long as its one fetch: its listener goes with it.
+    signal.addEventListener("abort", leave)
+    void promise.then(resolve, reject)
+  })
+}
+
+/**
+ * Waits for a call as one of its reads, which observes it meanwhile: TanStack cancels a call under
+ * way that no read observes any more (its queryFn takes the call's signal), so a call every read
+ * left is aborted, or its answer dropped, and the next read of it is sent anew, never waiting for
+ * it. The observer reads nothing itself (`enabled: false`) and keeps the call's options.
+ */
+async function observed<T>(
+  client: QueryClient,
+  options: FetchQueryOptions,
+  waited: Promise<T>,
+): Promise<T> {
+  const observer = new QueryObserver(client, { ...options, enabled: false })
+  const unsubscribe = observer.subscribe(() => undefined)
+  try {
+    return await waited
+  } finally {
+    unsubscribe()
+  }
+}
+
 /**
  * The reader of one run of a read: its calls go through `client`, and `onAsOf` hears each
  * answer's `asOf`, a kept one's too. A call asks past every cache under the caller (`refresh`)
  * once the page was refreshed or the call settled before (a failure's Try again, an answer older
- * than 30 s), so only a key's first read may come from the caller's own cache.
+ * than 30 s), so only a key's first read may come from the caller's own cache. Each call takes its
+ * own signal, which TanStack aborts where the call is cancelled (a Refresh, or no read waits for
+ * it any more: `observed`).
  */
-export function readerOf(
-  callTool: ToolCaller,
-  client: QueryClient,
-  timeZone: string,
-  now: () => Date,
-  onAsOf?: (at: number) => void,
-): PageReader {
+export function readerOf(callTool: ToolCaller, client: QueryClient, run: ReadRun): PageReader {
+  const { signal } = run
   async function call<T>(
     tool: string,
     args: Record<string, unknown> = {},
     { connector }: { readonly connector?: string } = {},
   ): Promise<T> {
+    signal?.throwIfAborted()
     const queryKey = [PAGE_READS, "call", connector ?? null, tool, args]
     // Read before the call: its queryFn runs only where this call starts the read.
     const last = client.getQueryState(queryKey)
     const settled = last !== undefined && last.dataUpdateCount + last.errorUpdateCount > 0
-    const data = await client.fetchQuery({
+    const options: FetchQueryOptions = {
       queryKey,
       staleTime: PAGE_READ_TTL_MS,
       // Load-bearing: fetchQuery takes the client's retries unless told, and the section above
       // retries already; nested, a failure would wait out both backoffs.
       retry: false,
       networkMode: "always",
-      queryFn: async () => {
+      queryFn: async ({ signal: sent }) => {
         const refresh = wasRefreshed(client) || settled
-        const options: ToolCallOptions =
-          connector === undefined ? { refresh } : { refresh, connector }
-        return decodeToolResult<unknown>(await callTool(tool, args, options))
+        const asked: ToolCallOptions =
+          connector === undefined ? { refresh, signal: sent } : { refresh, connector, signal: sent }
+        return decodeToolResult<unknown>(await callTool(tool, args, asked))
       },
-    })
+    }
+    const data = await observed(client, options, untilAborted(client.fetchQuery(options), signal))
     const at = asOfOf(data)
-    if (at !== undefined) onAsOf?.(at)
+    if (at !== undefined) run.onAsOf?.(at)
     return data as T
   }
-  return { call, timeZone, now }
+  return { call, timeZone: run.timeZone, now: run.now }
 }
 
 /**
@@ -124,12 +173,10 @@ export function createPageReader(
   callTool: ToolCaller,
   options: PageReaderOptions = {},
 ): PageReader {
-  return readerOf(
-    callTool,
-    options.client ?? new QueryClient(),
-    options.timeZone ?? getFormatTimeZone(),
-    options.now ?? (() => new Date()),
-  )
+  return readerOf(callTool, options.client ?? new QueryClient(), {
+    timeZone: options.timeZone ?? getFormatTimeZone(),
+    now: options.now ?? (() => new Date()),
+  })
 }
 
 /**

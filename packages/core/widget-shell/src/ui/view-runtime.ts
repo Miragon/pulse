@@ -112,8 +112,15 @@ export interface ViewRuntime {
   getTool: () => ToolSnapshot
   subscribeHost: (listener: () => void) => () => void
   getHost: () => HostSnapshot
-  /** RESOLVES with the raw result, an `isError` one included; rejects on a transport failure. */
-  callTool: (name: string, args: Record<string, unknown>) => Promise<ToolResult>
+  /**
+   * RESOLVES with the raw result, an `isError` one included; rejects on a transport failure.
+   * `signal` aborts the request (ext-apps' `RequestOptions`): the call rejects, the host is told.
+   */
+  callTool: (
+    name: string,
+    args: Record<string, unknown>,
+    signal?: AbortSignal,
+  ) => Promise<ToolResult>
   sendFollowUp: (prompt: string) => Promise<void>
   openLink: (url: string) => Promise<void>
   requestDisplayMode: (mode: "inline" | "fullscreen") => Promise<void>
@@ -273,9 +280,9 @@ export function createViewRuntime(
     getTool: () => tool,
     subscribeHost: hostChannel.subscribe,
     getHost: () => host,
-    callTool: async (name, args) => {
+    callTool: async (name, args, signal) => {
       const connected = await requireCapability("serverTools", "call server tools")
-      return await connected.callServerTool({ name, arguments: args })
+      return await connected.callServerTool({ name, arguments: args }, { signal })
     },
     sendFollowUp: async (prompt) => {
       const connected = await requireCapability("message", "send follow-up messages")

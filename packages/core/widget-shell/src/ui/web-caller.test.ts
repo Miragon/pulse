@@ -59,6 +59,15 @@ describe("webToolCaller", () => {
     })
   })
 
+  it("hands a read's signal to its request, so a read the page left frees its connection at once", async () => {
+    const fetch = server(200, { result: { content: [] } })
+    const callTool = webToolCaller(SESSION, { fetch })
+    const { signal } = new AbortController()
+    await callTool("engine_screen_find_data", { engine: "prod", text: "ORD-1" }, { signal })
+    await callTool("engine_jobs_data", { engine: "prod" })
+    expect(fetch.mock.calls.map(([, init]) => init?.signal)).toEqual([signal, undefined])
+  })
+
   it("rejects a refusal with its status and code, which describeError reads", async () => {
     const refusal = { code: "WEB_READ_ONLY", message: "Refused: the web app only reads." }
     const onSignedOut = vi.fn()

@@ -280,8 +280,8 @@ function useVerdictsAfterScreens(
  * each Camunda 7 engine's verdict (`engine_screen_verdict_data`, the engine screen's bar's read and
  * cache key), its failure its own too, read again after each new answer of the engine's screen
  * alone: never started while the screen reads, so an engine that hangs holds one of the browser's
- * connections (two only while a verdict reads, its retries included, when its screen is read again,
- * or when the reader moves to the search while a verdict reads), and never after a failed read of
+ * connections (two only while a verdict reads, its retries included, when its screen is read again;
+ * a read the reader leaves, to the search say, is aborted), and never after a failed read of
  * it, so the verdict asks the engine no second statistics (the server reads it from the screen's list of processes, which
  * stands on its floor whatever else the screen read). A refused profile is read nothing of, its
  * refusal the list's reason in the server's words (after the engines). The screens read sum in the
