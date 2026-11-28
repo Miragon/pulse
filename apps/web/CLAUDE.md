@@ -309,7 +309,13 @@ server image builds the page beside the server and serves it from `/app/web`.
   alone Camunda 7's only, which the cockpit's incident feed finds, so a Camunda 8 engine's is the
   cockpit's refusal); the page claims the cockpit's instance view,
   its history and an incident (`ViewLocation.claims`), so a drill of the embedded cockpit to one of
-  them shows the screen.
+  them shows the screen. A board's drill onto a Camunda 8 engine, whose incidents the cockpit's
+  incident view does not read, names the instance and the incident it holds (the engine module's
+  `engineTargetOf`, an instance view with `incidentId`), which the page claims and writes to that
+  incident's address under its instance, the incident in focus; its count with incident names the
+  engine's overview with the incidents in focus (`focus`), written to the engine's own address at
+  `?scope=incident`; both read back as the places those addresses always named
+  (`test/board-drills.test.ts`). A chat opens neither: no route of the cockpit reads such an engine.
 - The process screen (`src/screens/process`), at a process's own address: the process in one version
   (the address's `version`, else the latest) from the process screen's feed
   (`engine_screen_process_data`, an app-only read of the engine contract in every dialect, the

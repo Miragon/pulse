@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { FAILED_ORDER_KEY, INCIDENT_KEY } from "../c8-engine.js"
 import {
   BROKEN_BOARD,
   BROKEN_ENGINE,
@@ -346,8 +347,9 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
   })
 
   // The page shows a Camunda 8 engine whole on its screens (the chat on boards only, test:host's
-  // camunda8.spec.ts): a tile's row opens its instance, an incident the instance that holds it, the
-  // diagram its process and the chip the engine's processes, each a new entry of the page's history.
+  // camunda8.spec.ts): a tile's row opens its instance, an incident the instance that holds it with
+  // the incident in focus, the count with incident the engine's processes with one, the diagram its
+  // process and the chip the engine's processes, each a new entry of the page's history.
   test("a Camunda 8 engine's tiles and chip open the page's screens", async ({ page }) => {
     const errors = collectErrors(page)
     await signIn(page, `/app/boards/${ORDERS_BOARD}`, { deployment: "camunda8" })
@@ -363,6 +365,19 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
     await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
     await tile(page, "Open incidents").getByRole("row").nth(1).click()
     await expect(h1).toHaveText("ORD-7001", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(
+      `/app/engines/${C8_ENGINE}/instances/${FAILED_ORDER_KEY}/incidents/${INCIDENT_KEY}`,
+    )
+    await expect(page.locator("[data-focus]")).toContainText("the card gateway is unreachable")
+    await page.goBack()
+    await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
+    await tile(page, "With incident on c8-orders")
+      .getByRole("button", { name: new RegExp(`^${C8_ENGINE} `) })
+      .click()
+    await expect(h1).toHaveText(C8_ENGINE, { timeout: 15_000 })
+    const url = new URL(page.url())
+    expect(`${url.pathname}${url.search}`).toBe(`/app/engines/${C8_ENGINE}?scope=incident`)
+    await expect(page.getByRole("radio", { name: /^With incident/ })).toBeChecked()
     await page.goBack()
     await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
     await tile(page, "Order fulfillment")

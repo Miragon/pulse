@@ -102,18 +102,24 @@ function instanceView(
   return {
     section: "instance-detail",
     processInstanceId: instanceId,
+    ...(incidentId === undefined ? {} : { incidentId }),
     ...(businessKey === undefined ? {} : { label: businessKey }),
   }
+}
+
+/** An engine's count: its overview; with incident its incidents, else its processes with one. */
+function engineView(withIncident: boolean, incidentsRead: boolean): CockpitView {
+  if (!withIncident) return { section: "overview" }
+  return incidentsRead ? { section: "incidents" } : { section: "overview", focus: "incidents" }
 }
 
 function instancesView(
   target: Extract<BoardTarget, { kind: "instances" }>,
   data: BoardStartData,
+  incidentsRead: boolean,
 ): CockpitView {
   const incidents = target.filter.scope === "withIncident"
-  if (target.bpmnProcessId === undefined) {
-    return incidents ? { section: "incidents" } : { section: "overview" }
-  }
+  if (target.bpmnProcessId === undefined) return engineView(incidents, incidentsRead)
   return {
     section: "process-detail",
     processDefinitionKey: target.bpmnProcessId,
@@ -132,7 +138,10 @@ function instancesView(
  * the name the board's tiles give for its crumb, as the cockpit's own drills do: an instance's
  * business key, a process's name, an incident's element. Where the cockpit's incident view does
  * not read the engine (`incidents` false: Camunda 8, whose incidents the web app's instance screen
- * shows), an incident opens the instance that holds it, which a Camunda 8 cluster never copies.
+ * shows), an incident opens the instance that holds it with the incident in focus, which a Camunda
+ * 8 cluster never copies, and an engine's count with incident its processes with one (the web
+ * app's engine screen at `?scope=incident`). A chat opens neither, since no route of the cockpit
+ * reads the engine (`useOpens` of board-view.tsx).
  */
 export function engineTargetOf(
   target: BoardTarget,
@@ -144,6 +153,6 @@ export function engineTargetOf(
     view:
       target.kind === "instance"
         ? instanceView(target, data, incidents)
-        : instancesView(target, data),
+        : instancesView(target, data, incidents),
   }
 }

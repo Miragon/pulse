@@ -148,7 +148,15 @@ export interface CockpitEngineInfo {
  * cockpit.
  */
 export type CockpitView =
-  | { section: "overview" }
+  | {
+      section: "overview"
+      /**
+       * The processes with incident in focus, which only a board's drill onto a Camunda 8 engine
+       * opens, at a place the web app's engine screen claims (`?scope=incident`): the cockpit's own
+       * overview, Camunda 7's alone, shows every process.
+       */
+      focus?: "incidents"
+    }
   | { section: "incidents" }
   | {
       section: "cluster-detail"
@@ -166,7 +174,18 @@ export type CockpitView =
       label?: string
     }
   | { section: "process-instances"; processDefinitionKey?: string; onlyTenant?: ListTenant }
-  | { section: "instance-detail"; processInstanceId: string; label?: string }
+  | {
+      section: "instance-detail"
+      processInstanceId: string
+      /**
+       * The root incident in focus, which only a board's drill onto an incident of a Camunda 8
+       * engine opens (the cockpit's incident view reads Camunda 7 alone), at a place the web app's
+       * instance screen claims: the instance holds the incident, which a Camunda 8 cluster never
+       * copies to a caller.
+       */
+      incidentId?: string
+      label?: string
+    }
   | { section: "incident-detail"; incidentId: string; label?: string }
   | {
       section: "jobs"
