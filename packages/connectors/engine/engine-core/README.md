@@ -62,7 +62,7 @@ declares `writeVisibility`, one whose bulk work runs in the background `asyncWor
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
 into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 98 saboteurs, each the fake with one flaw, fail
+count every process. The kit proves itself: 100 saboteurs, each the fake with one flaw, fail
 exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -79,7 +79,7 @@ exactly their laws (the package's `test/`).
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
   `ElementStatistics`, `Variable` …), the queries
-  (`InstanceFilter`, `VariableCondition`, `PageRequest`, `Page`, `InstanceCount`), bulk operations and migration
+  (`InstanceFilter`, `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration
   plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
@@ -94,7 +94,7 @@ exactly their laws (the package's `test/`).
   the order of the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf`
   among the tenants a key's versions name, `versionsOf` with its versions over `listVersions` and
   `listDefinitions`, given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 55 read laws, 15 command laws and
+- **`./testing`:** the conformance kit (`ConformanceKit` with 56 read laws, 15 command laws and
   3 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
   fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
@@ -111,11 +111,22 @@ Two dialects answer the same question with the same meaning, or the contract say
 never with a flag that can disagree with what the engine does:
 
 - **A count may be a lower bound.** `countInstances` returns an `InstanceCount`: `{ count }` is
-  exact, `{ count, atLeast: true }` means the engine stopped counting there (Camunda 8's search
-  stops at 10,000). The laws require an exact count over the world and no count below 0 in any
-  scope, also where an engine's history misses instances its runtime runs, and a surface shows a
-  lower bound as one (`≥ 10,000`, `10k+`). So may the open root incidents of a process or a
-  version (`incidents`, with `incidentsAtLeast: true` where the engine stopped counting).
+  exact, `{ count, atLeast: true }` is a lower bound: the engine stopped counting there (Camunda 8's
+  search stops at 10,000), or Camunda 7 counted past the listing's stop (with an incident at an
+  element or by a variable, what its listing holds; without an incident, the history's count less
+  the runtime's count of the scope, below). The laws require an exact count over the world and no
+  count below 0 in any scope, also where an engine's history misses instances its runtime runs, and
+  a surface shows a lower bound as one (`≥ 10,000`, `10k+`). So may the open root incidents of a
+  process or a version (`incidents`, with `incidentsAtLeast: true` where the engine stopped
+  counting).
+- **A listing may hold a part.** A `Page` with `part: true` says the engine listed a part of what
+  matches, and its items are the newest of that part, so a surface says the list may miss some and
+  never offers "all" of it. Camunda 7 lists at most 5,000 instances with an open incident of a
+  scope (a version, a process, a business key) before it reads their history, so every page of a
+  search with incident past that is a part, while its count of a scope the runtime knows whole stays
+  exact; Camunda 8 pages on to the end and never sets it. The law
+  `instances: a listing the engine reads whole names no page a part` holds both dialects to no
+  part over the world.
 - **Incidents are root incidents.** A `DefinitionSummary` counts the open root incidents over
   every version of its process, a `VersionSummary` those of its version (`incidents`): an incident
   counts at the process it was raised in, never as a copy at a calling instance's call activity
@@ -208,7 +219,9 @@ run.
 
 Entered by the rule: the open root incidents of a process and a version (`incidents`) on
 2026-11-21, their laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8
-cluster over the wires above. Three answers Camunda 8 needs entered ahead before the first release
+cluster over the wires above, and a page that holds a part (`part` of `Page`) on 2026-11-28, an
+optional field that breaks no implementation, its law passing on the fake, on Operaton and on a
+local Camunda 8 cluster. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable
 conditions) and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and
 2026-11-21). `RootCauses` moved here from c7-core, which applies it as c8-core does; the law

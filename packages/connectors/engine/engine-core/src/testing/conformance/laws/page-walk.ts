@@ -8,11 +8,18 @@ export class PageWalk {
     read: (page: PageRequest) => Promise<Page<Item>>,
     limit: number,
   ): Promise<readonly Item[][]> {
-    const pages: Item[][] = []
+    return (await PageWalk.walk(read, limit)).map((page) => [...page.items])
+  }
+
+  static async walk<Item>(
+    read: (page: PageRequest) => Promise<Page<Item>>,
+    limit: number,
+  ): Promise<readonly Page<Item>[]> {
+    const pages: Page<Item>[] = []
     let after: PageCursor | undefined
     for (let count = 1; count <= MAX_PAGES; count += 1) {
       const page = await read(after === undefined ? { limit } : { limit, after })
-      pages.push([...page.items])
+      pages.push(page)
       if (page.next === undefined) {
         break
       }

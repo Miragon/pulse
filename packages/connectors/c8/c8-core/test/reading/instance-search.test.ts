@@ -139,7 +139,7 @@ describe("the instance search", () => {
     [true, "10000:x"],
     [false, undefined],
   ])(
-    "keeps going past a capped total once the rows seen reach it, and stops at an exact one (capped: %s)",
+    "keeps going past a capped total once the rows seen reach it, never a part, and stops at an exact one (capped: %s)",
     async (hasMoreTotalItems, next) => {
       const { camunda, instances } = readerWith([
         {
@@ -151,6 +151,7 @@ describe("the instance search", () => {
       const found = await instances.search({}, { limit: 1, after: PageCursor("9999:c") })
 
       expect(found.next).toBe(next)
+      expect(found).not.toHaveProperty("part")
       expect(camunda.bodiesOf("POST /process-instances/search")[0]).toMatchObject({
         page: { limit: 1, after: "c" },
       })

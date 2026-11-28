@@ -58,4 +58,5 @@ export interface PageRequest {
 export interface Page<Item> {
   readonly items: readonly Item[]
   readonly next?: PageCursor
+  readonly part?: true
 }
