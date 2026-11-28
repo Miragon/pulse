@@ -13,9 +13,16 @@
  *
  * A list of processes or of a process's versions counts "with incident" per version over these
  * reads in the runtime entry (`withIncidentPerVersion`, runtime/with-incident-per-version.ts).
+ *
+ * The listing of a scope's instances with an open incident (`instancesWithIncident`) stops at
+ * `LISTED_WITH_INCIDENT_MOST` (owner decision 2026-11-28, #691): reading on costs a request per
+ * 500 instances, and paging it would not help, since the runtime's query sorts them only by id,
+ * key, version, tenant and business key and filters no time, while a list shows the newest first.
+ * A listing that holds that many says it stopped, and whatever is read from it is a part: a count
+ * of it is a lower bound.
  */
 
-import type { EnginePort, Query } from "./port.js"
+import { type EnginePort, PAGE_SIZE, pageQuery, type Query } from "./port.js"
 import { countOf, type Rec, records, str } from "./records.js"
 import { listByIds, queryInput } from "./requests.js"
 
@@ -84,13 +91,41 @@ export function withIncidentListing(scope: IncidentScope): Query {
   return { ...scopeQuery(scope), ...BY_ID }
 }
 
-/** The instances with an open incident in `scope`, every page: the id and the version of each, once. */
+/**
+ * The most instances with an open incident one listing of a scope reads: ten pages of 500, ten
+ * requests (owner decision 2026-11-28, #691).
+ */
+export const LISTED_WITH_INCIDENT_MOST = 10 * PAGE_SIZE
+
+/** The instances with an open incident in a scope as one listing read them. */
+export interface WithIncidentListing {
+  /** The id and the version of each listed instance, once; at most `LISTED_WITH_INCIDENT_MOST`. */
+  readonly instances: readonly InstanceWithIncident[]
+  /** True when the listing stopped at its most: the scope holds at least as many, maybe more. */
+  readonly stopped: boolean
+}
+
+/**
+ * The instances with an open incident in `scope`, page by page of 500 in the runtime's order (by
+ * id) until a page holds fewer or the listing holds `LISTED_WITH_INCIDENT_MOST`, where it stops:
+ * the id and the version of each, once, and whether it stopped.
+ */
 export async function instancesWithIncident(
   port: EnginePort,
   scope: IncidentScope,
-): Promise<InstanceWithIncident[]> {
-  const { items } = await port.list("getProcessInstances", withIncidentListing(scope))
-  return instancesOf(items)
+): Promise<WithIncidentListing> {
+  const listing = withIncidentListing(scope)
+  const rows: Rec[] = []
+  for (;;) {
+    const query = pageQuery(listing, rows.length, PAGE_SIZE)
+    const page = records(await port.json("getProcessInstances", queryInput(query)))
+    rows.push(...page)
+    // a page of a different size is the last one (shorter, or the engine ignored the paging)
+    if (page.length !== PAGE_SIZE || rows.length >= LISTED_WITH_INCIDENT_MOST) {
+      const stopped = rows.length >= LISTED_WITH_INCIDENT_MOST
+      return { instances: instancesOf(rows.slice(0, LISTED_WITH_INCIDENT_MOST)), stopped }
+    }
+  }
 }
 
 /** How many instances hold an open incident in `scope`, in one count. */

@@ -19,6 +19,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "ENGINE_DATE_INPUT_FORMS",
       "EXECUTABLE",
       "INSTANCE_HISTORY_ORDER",
+      "LISTED_WITH_INCIDENT_MOST",
       "MAX_STACKTRACE_LINES",
       "MESSAGE_SIGNATURE_LENGTH",
       "OFFSET_REQUIRED",

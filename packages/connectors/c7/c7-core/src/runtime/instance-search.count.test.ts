@@ -32,7 +32,7 @@ describe("InstanceSearch.count", () => {
       queryHistoricProcessInstancesCount: () => ({ count: 4 }),
     })
 
-    expect(await search.count({ lifecycle: "running" })).toBe(4)
+    expect(await search.count({ lifecycle: "running" })).toStrictEqual({ count: 4 })
     expect(port.calls).toStrictEqual([
       {
         operationId: "queryHistoricProcessInstancesCount",
@@ -48,7 +48,7 @@ describe("InstanceSearch.count", () => {
 
     expect(
       await search.count({ businessKey: "ORD-1", activeElementId: ElementId("Activity_Pack") }),
-    ).toBe(3)
+    ).toStrictEqual({ count: 3 })
     expect(bodyOf(port.calls[0])).toBe(
       '{"processInstanceBusinessKey":"ORD-1","activityIdIn":["Activity_Pack"]}',
     )
@@ -64,7 +64,7 @@ describe("InstanceSearch.count", () => {
         withIncident: true,
         businessKey: "ORD-1",
       }),
-    ).toBe(2)
+    ).toStrictEqual({ count: 2 })
     expect(port.calls).toStrictEqual([
       {
         operationId: "getProcessInstancesCount",
@@ -84,7 +84,7 @@ describe("InstanceSearch.count", () => {
 
     expect(
       await search.count({ withIncident: true, activeElementId: ElementId("Activity_Pay") }),
-    ).toBe(1)
+    ).toStrictEqual({ count: 1 })
     expect(sent(port.calls)).toStrictEqual([
       "getProcessInstances",
       "queryHistoricProcessInstancesCount",
@@ -97,9 +97,15 @@ describe("InstanceSearch.count", () => {
   it("counts no instance by ids no engine assigns, without a request", async () => {
     const { port, search } = searchOver({})
 
-    expect(await search.count({ instanceIds: [InstanceId("Müller GmbH / 10442")] })).toBe(0)
-    expect(await search.count({ instanceIds: [InstanceId("a b")], withIncident: true })).toBe(0)
-    expect(await search.count({ instanceIds: [InstanceId("a b")], withIncident: false })).toBe(0)
+    expect(await search.count({ instanceIds: [InstanceId("Müller GmbH / 10442")] })).toStrictEqual({
+      count: 0,
+    })
+    expect(
+      await search.count({ instanceIds: [InstanceId("a b")], withIncident: true }),
+    ).toStrictEqual({ count: 0 })
+    expect(
+      await search.count({ instanceIds: [InstanceId("a b")], withIncident: false }),
+    ).toStrictEqual({ count: 0 })
     expect(port.calls).toStrictEqual([])
   })
 
@@ -108,29 +114,35 @@ describe("InstanceSearch.count", () => {
       queryHistoricProcessInstancesCount: () => ({ count: 1 }),
     })
 
-    expect(await search.count({ instanceIds: [InstanceId("p1"), InstanceId("ä")] })).toBe(1)
+    expect(await search.count({ instanceIds: [InstanceId("p1"), InstanceId("ä")] })).toStrictEqual({
+      count: 1,
+    })
     expect(bodyOf(port.calls[0])).toBe('{"processInstanceIds":["p1"]}')
   })
 
   it("counts no ended instance with an incident and no given ids, without a request", async () => {
     const { port, search } = searchOver({})
 
-    expect(await search.count({ lifecycle: "ended", withIncident: true })).toBe(0)
-    expect(await search.count({ instanceIds: [] })).toBe(0)
+    expect(await search.count({ lifecycle: "ended", withIncident: true })).toStrictEqual({
+      count: 0,
+    })
+    expect(await search.count({ instanceIds: [] })).toStrictEqual({ count: 0 })
     expect(port.calls).toStrictEqual([])
   })
 
   it("counts the instances without an incident as the history's minus its count of the runtime's ids with one", async () => {
     const { port, search } = searchOver({
       queryHistoricProcessInstancesCount: historyCounts({ all: 3, ofIds: 1 }),
+      getProcessInstancesCount: () => ({ count: 1 }),
       getProcessInstances: () => [{ id: "p1", definitionId: "order:1:a" }],
     })
 
-    expect(await search.count({ bpmnProcessId: BpmnProcessId("order"), withIncident: false })).toBe(
-      2,
-    )
+    expect(
+      await search.count({ bpmnProcessId: BpmnProcessId("order"), withIncident: false }),
+    ).toStrictEqual({ count: 2 })
     expect(sent(port.calls)).toStrictEqual([
       "queryHistoricProcessInstancesCount",
+      "getProcessInstancesCount",
       "getProcessInstances",
       "queryHistoricProcessInstancesCount",
     ])
@@ -138,12 +150,16 @@ describe("InstanceSearch.count", () => {
     expect(port.calls[1]?.input.query).toStrictEqual({
       withIncident: "true",
       processDefinitionKey: "order",
+    })
+    expect(port.calls[2]?.input.query).toStrictEqual({
+      withIncident: "true",
+      processDefinitionKey: "order",
       sortBy: "instanceId",
       sortOrder: "asc",
       firstResult: "0",
       maxResults: "500",
     })
-    expect(bodyOf(port.calls[2])).toBe(
+    expect(bodyOf(port.calls[3])).toBe(
       '{"processDefinitionKey":"order","processInstanceIds":["p1"]}',
     )
   })
@@ -151,18 +167,22 @@ describe("InstanceSearch.count", () => {
   it("counts 0, never below, where the history holds none of the instances the runtime runs", async () => {
     const { search } = searchOver({
       queryHistoricProcessInstancesCount: historyCounts({ all: 0, ofIds: 0 }),
+      getProcessInstancesCount: () => ({ count: 2 }),
       getProcessInstances: () => [
         { id: "p1", definitionId: "order:1:a" },
         { id: "p2", definitionId: "order:1:a" },
       ],
     })
 
-    expect(await search.count({ lifecycle: "running", withIncident: false })).toBe(0)
+    expect(await search.count({ lifecycle: "running", withIncident: false })).toStrictEqual({
+      count: 0,
+    })
   })
 
   it("subtracts only the instances with an incident the history holds, where it misses some", async () => {
     const { port, search } = searchOver({
       queryHistoricProcessInstancesCount: historyCounts({ all: 10, ofIds: 1 }),
+      getProcessInstancesCount: () => ({ count: 3 }),
       getProcessInstances: () => [
         { id: "p1", definitionId: "order:1:a" },
         { id: "p2", definitionId: "order:1:a" },
@@ -170,30 +190,34 @@ describe("InstanceSearch.count", () => {
       ],
     })
 
-    expect(await search.count({ withIncident: false })).toBe(9)
-    expect(bodyOf(port.calls[2])).toBe('{"processInstanceIds":["p1","p2","p3"]}')
+    expect(await search.count({ withIncident: false })).toStrictEqual({ count: 9 })
+    expect(bodyOf(port.calls[3])).toBe('{"processInstanceIds":["p1","p2","p3"]}')
   })
 
   it("counts 0, never below, when an instance with an incident starts between the two counts", async () => {
     const { search } = searchOver({
       queryHistoricProcessInstancesCount: historyCounts({ all: 0, ofIds: 1 }),
+      getProcessInstancesCount: () => ({ count: 1 }),
       getProcessInstances: () => [{ id: "p1", definitionId: "order:1:a" }],
     })
 
-    expect(await search.count({ withIncident: false })).toBe(0)
+    expect(await search.count({ withIncident: false })).toStrictEqual({ count: 0 })
   })
 
-  it("subtracts nothing and asks the history once when the runtime holds no open incident in the scope", async () => {
+  it("subtracts nothing and lists nothing when the runtime counts no open incident in the scope", async () => {
     const { port, search } = searchOver({
       queryHistoricProcessInstancesCount: historyCounts({ all: 4, ofIds: 4 }),
-      getProcessInstances: () => [],
+      getProcessInstancesCount: () => ({ count: 0 }),
     })
 
-    expect(await search.count({ businessKey: "ORD-1", withIncident: false })).toBe(4)
+    expect(await search.count({ businessKey: "ORD-1", withIncident: false })).toStrictEqual({
+      count: 4,
+    })
     expect(sent(port.calls)).toStrictEqual([
       "queryHistoricProcessInstancesCount",
-      "getProcessInstances",
+      "getProcessInstancesCount",
     ])
+    expect(port.calls[1]?.input.query).toStrictEqual({ withIncident: "true", businessKey: "ORD-1" })
   })
 
   it("subtracts of the given ids those the runtime holds an open incident for", async () => {
@@ -213,7 +237,7 @@ describe("InstanceSearch.count", () => {
         instanceIds: [InstanceId("p1"), InstanceId("p3")],
         withIncident: false,
       }),
-    ).toBe(1)
+    ).toStrictEqual({ count: 1 })
     expect(bodyOf(port.calls[0])).toBe('{"processInstanceIds":["p1","p3"]}')
     expect(bodyOf(port.calls[2])).toBe('{"processInstanceIds":["p1"]}')
   })
@@ -223,7 +247,9 @@ describe("InstanceSearch.count", () => {
       queryHistoricProcessInstancesCount: historyCounts({ all: 5, ofIds: 5 }),
     })
 
-    expect(await search.count({ lifecycle: "ended", withIncident: false })).toBe(5)
+    expect(await search.count({ lifecycle: "ended", withIncident: false })).toStrictEqual({
+      count: 5,
+    })
     expect(sent(port.calls)).toStrictEqual(["queryHistoricProcessInstancesCount"])
     expect(bodyOf(port.calls[0])).toBe('{"finished":true}')
   })

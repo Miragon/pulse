@@ -121,12 +121,17 @@ missing.
   runtime's process-instance filter, and `withIncidentBody(flag)`, its typed form for a search
   body or the SDK's typed query, which never sends a false flag the engine would ignore).
   `instancesWithIncident(port, scope)` lists the instances of a version, a process or a business
-  key with one, `countWithIncident` counts them, `withIncidentAmong(port, ids)` flags listed
-  instances and `withIncidentByVersion` (over listed rows `withIncidentOfListed`) counts per
-  version; the runtime's `InstanceSearch` pages
-  the history's rows of those instances and counts them in one runtime count where the runtime
-  knows the whole filter; however many there are, no request to the history carries more than 500
-  of their ids. The runtime's process list and a process's version list count "with incident" per
+  key with one, at most `LISTED_WITH_INCIDENT_MOST` (5,000 in ten requests of 500, owner decision
+  2026-11-28), and says when it `stopped` there; `countWithIncident` counts them,
+  `withIncidentAmong(port, ids)` flags listed instances and `withIncidentByVersion` (over listed
+  rows `withIncidentOfListed`) counts per version; the runtime's `InstanceSearch` pages the
+  history's rows of the listed instances, newest first, each page past the listing's stop a part
+  (`part` of the contract's `Page`), and counts them exactly in one runtime count where the
+  runtime knows the whole filter; a count read from the listing says where the stop bounds it
+  (`atLeast`): at an element or by a variable the history's count of those listed, without
+  incident (the scope's runtime count asked first, nothing listed where it finds none or more than
+  5,000) the history's count less that runtime count; instances a filter names it flags by their
+  ids, exact past the stop; no request to the history carries more than 500 ids. The runtime's process list and a process's version list count "with incident" per
   version of what they show, the whole engine's or the process's own (`withIncidentPerVersion` of
   the runtime entry): from one page of 500 of those instances while it holds them all; past a full
   page, one count of them picks the path that sends fewer requests, the listing read on from where
@@ -223,7 +228,9 @@ missing.
   incident it counts the history's instances minus those of them the runtime holds an open incident
   for, the history's count of the runtime's ids, so the count is what the search lists and never
   below 0; at history level NONE, whose history holds no instance, it finds none and counts 0, the
-  runtime's count with an incident where the runtime knows the filter whole; an id list longer
+  runtime's count with an incident where the runtime knows the filter whole; with an incident it
+  reads at most the 5,000 instances the runtime lists, its pages past that a part and each count
+  read from them a lower bound (the **With incident** rules above); an id list longer
   than 500 goes to the history in chunks of 500, each id once, its count the sum of theirs, its
   page the merge of each chunk's rows up to the page's end, newest first and then by id, so a page
   takes one request per chunk; `historyIdChunk` of `C7RuntimeOptions` sets a smaller chunk, with

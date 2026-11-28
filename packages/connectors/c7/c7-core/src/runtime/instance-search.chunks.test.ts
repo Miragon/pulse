@@ -55,6 +55,7 @@ const runtime: Route = (input) => {
 
 const ROUTES: Readonly<Record<string, Route>> = {
   getProcessInstances: runtime,
+  getProcessInstancesCount: () => ({ count: WITH_INCIDENT.length }),
   queryHistoricProcessInstances: (input) => {
     const first = Number(input.query.firstResult)
     return matching(input.body as HistoryBody).slice(first, first + Number(input.query.maxResults))
@@ -119,14 +120,14 @@ describe("InstanceSearch over more instances with an incident than one request c
       activeElementId: ElementId("Activity_Pack"),
     })
 
-    expect(counted).toBe(3)
+    expect(counted).toStrictEqual({ count: 3 })
     expect(historyIdsOf(port.calls)).toStrictEqual([["p1", "p3"], ["p4", "p6"], ["p8"]])
   })
 
   it("counts those without as the history's count less the chunks' counts", async () => {
     const { port, search } = searchOver(2)
 
-    expect(await search.count({ withIncident: false })).toBe(5)
+    expect(await search.count({ withIncident: false })).toStrictEqual({ count: 5 })
     expect(historyIdsOf(port.calls)).toStrictEqual([undefined, ["p1", "p3"], ["p4", "p6"], ["p8"]])
   })
 
@@ -144,14 +145,14 @@ describe("InstanceSearch over more instances with an incident than one request c
     expect(historyIdsOf(port.calls).every((ids) => (ids as string[]).length <= 2)).toBe(true)
   })
 
-  it("pages the given ids with an incident in chunks of those the runtime holds one for", async () => {
+  it("pages the given ids with an incident in chunks of those the runtime flags", async () => {
     const { port, search } = searchOver(1)
     const instanceIds = ["p0", "p3", "p8", "p6"].map((id) => InstanceId(id))
 
     const page = await search.search({ withIncident: true, instanceIds }, { limit: 5 })
 
     expect(page.items.map((item) => item.id)).toStrictEqual(["p8", "p6", "p3"])
-    expect(historyIdsOf(port.calls)).toStrictEqual([["p3"], ["p6"], ["p8"]])
+    expect(historyIdsOf(port.calls)).toStrictEqual([["p3"], ["p8"], ["p6"]])
   })
 })
 
@@ -174,6 +175,7 @@ describe("C7Runtime's chunk of instance ids", () => {
         const ids = many.slice(first, first + Number(input.query.maxResults))
         return ids.map((id) => ({ id, definitionId: "order:1:a" }))
       },
+      getProcessInstancesCount: () => ({ count: many.length }),
       queryHistoricProcessInstancesCount: () => ({ count: 0 }),
     })
 

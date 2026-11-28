@@ -578,8 +578,9 @@ describe("the C7 runtime over recorded engine answers", () => {
     })
   })
 
-  test("counts instances without an incident as the history's minus its count of the runtime's ids with one", async () => {
+  test("counts instances without an incident as the history's minus its count of the runtime's ids with one, listing after the runtime's count", async () => {
     const { runtime, engine } = fakeRuntime([
+      { route: "GET /process-instance/count", answer: { count: 1 } },
       { ...ROUTE.instancesWithIncident, answer: failingRows().slice(0, 1) },
       {
         route: "POST /history/process-instance/count",
@@ -596,10 +597,17 @@ describe("the C7 runtime over recorded engine answers", () => {
 
     expect(count).toEqual({ count: 2 })
     expect(engine.requests.filter((request) => request.body.includes("ncident"))).toEqual([])
-    expect(routesOf(engine).filter((route) => route === "GET /process-instance/count")).toEqual([])
-    expect(engine.requests[routesOf(engine).indexOf("GET /process-instance")]?.query).toMatchObject(
-      { withIncident: "true", processDefinitionKey: "pulse-order" },
-    )
+    expect(
+      engine.requests
+        .filter((request) => request.route.startsWith("GET /process-instance"))
+        .map((request) => [request.route, request.query]),
+    ).toMatchObject([
+      [
+        "GET /process-instance/count",
+        { withIncident: "true", processDefinitionKey: "pulse-order" },
+      ],
+      ["GET /process-instance", { withIncident: "true", processDefinitionKey: "pulse-order" }],
+    ])
     expect(
       engine.requests
         .map((request, index) => ({ request, index }))
@@ -613,6 +621,7 @@ describe("the C7 runtime over recorded engine answers", () => {
 
   test("counts no instance without an incident, never below 0, where the history holds none the runtime runs", async () => {
     const { runtime } = fakeRuntime([
+      { route: "GET /process-instance/count", answer: { count: 2 } },
       ROUTE.instancesWithIncident,
       { route: "POST /history/process-instance/count", answer: { count: 0 } },
     ])

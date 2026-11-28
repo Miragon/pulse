@@ -168,12 +168,9 @@ describe("InstanceSearch.search", () => {
     expect(port.calls[1]?.input.query).toStrictEqual({ firstResult: "3", maxResults: "2" })
   })
 
-  it("keeps of the given ids those the runtime holds an open incident for", async () => {
+  it("keeps of the given ids those the runtime flags, never listing the scope", async () => {
     const { port, search } = searchOver({
-      getProcessInstances: () => [
-        { id: "p1", definitionId: "order:1:a" },
-        { id: "p9", definitionId: "order:1:a" },
-      ],
+      getProcessInstances: flagsOf(["p1", "p9"]),
       queryHistoricProcessInstances: () => [FAILING],
     })
 
@@ -183,7 +180,12 @@ describe("InstanceSearch.search", () => {
     )
 
     expect(page.items.map((item) => item.id)).toStrictEqual(["p1"])
-    expect(port.calls[0]?.input.query).not.toHaveProperty("processInstanceIds")
+    expect(port.calls[0]?.input.query).toStrictEqual({
+      withIncident: "true",
+      processInstanceIds: "p1,p3",
+      firstResult: "0",
+      maxResults: "500",
+    })
     expect(bodyOf(port.calls[1])).toBe(`{"processInstanceIds":["p1"],${SORTING}}`)
     expect(port.calls[1]?.input.query.maxResults).toBe("1")
   })

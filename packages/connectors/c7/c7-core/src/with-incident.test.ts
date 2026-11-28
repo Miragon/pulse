@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { fakePort } from "./testing/fake-port.js"
 import {
   countWithIncident,
-  instancesWithIncident,
   unrecordedIncidents,
   WITH_INCIDENT,
   withIncidentAmong,
@@ -10,8 +9,6 @@ import {
   withIncidentByVersion,
   withIncidentOfListed,
 } from "./with-incident.js"
-
-const PAGE = 500
 
 function instance(id: string, definitionId = "order:1:a") {
   return { id, definitionId, suspended: false }
@@ -30,83 +27,6 @@ describe("withIncidentBody", () => {
 
   it.each([false, undefined])("sends nothing for %s, which the engine would ignore", (flag) => {
     expect(withIncidentBody(flag)).toStrictEqual({})
-  })
-})
-
-describe("instancesWithIncident", () => {
-  it("asks the runtime for the scope's instances with an open incident, ordered by id", async () => {
-    const port = fakePort({
-      getProcessInstances: () => [instance("p1"), instance("p2", "order:2:b")],
-    })
-
-    const found = await instancesWithIncident(port, {
-      processDefinitionId: "order:1:a",
-      processDefinitionKey: "order",
-      businessKey: "B-1",
-    })
-
-    expect(found).toEqual([
-      { id: "p1", definitionId: "order:1:a" },
-      { id: "p2", definitionId: "order:2:b" },
-    ])
-    expect(port.calls.map((call) => call.input.query)).toStrictEqual([
-      {
-        withIncident: "true",
-        processDefinitionId: "order:1:a",
-        processDefinitionKey: "order",
-        businessKey: "B-1",
-        sortBy: "instanceId",
-        sortOrder: "asc",
-        firstResult: "0",
-        maxResults: String(PAGE),
-      },
-    ])
-  })
-
-  it("reads the whole engine when the scope names nothing, every page of it", async () => {
-    const all = Array.from({ length: PAGE + 2 }, (_, at) => instance(`p${at}`))
-    const port = fakePort({
-      getProcessInstances: ({ query }) =>
-        all.slice(Number(query.firstResult), Number(query.firstResult) + Number(query.maxResults)),
-    })
-
-    const found = await instancesWithIncident(port, {})
-
-    expect(found).toHaveLength(PAGE + 2)
-    expect(port.calls.map((call) => call.input.query)).toStrictEqual([
-      {
-        ...WITH_INCIDENT,
-        sortBy: "instanceId",
-        sortOrder: "asc",
-        firstResult: "0",
-        maxResults: "500",
-      },
-      {
-        ...WITH_INCIDENT,
-        sortBy: "instanceId",
-        sortOrder: "asc",
-        firstResult: "500",
-        maxResults: "500",
-      },
-    ])
-  })
-
-  it("keeps each instance once and drops a row without its id or its version", async () => {
-    const port = fakePort({
-      getProcessInstances: () => [
-        instance("p1"),
-        instance("p1"),
-        { id: "p2" },
-        { definitionId: "order:1:a" },
-        { id: "", definitionId: "order:1:a" },
-        instance("p3", "order:2:b"),
-      ],
-    })
-
-    expect(await instancesWithIncident(port, {})).toEqual([
-      { id: "p1", definitionId: "order:1:a" },
-      { id: "p3", definitionId: "order:2:b" },
-    ])
   })
 })
 
