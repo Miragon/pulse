@@ -101,18 +101,197 @@ export const HTTP_BROWSER_GLOBALS = [
   "Element",
 ]
 
+// ── The strict packages and their budgets (#688) ────────────────────────────
+// Every package that runs the domain budgets, in ONE table (STRICT_PACKAGES): the blocks below
+// take their `files` from it, so a package is named once, and scripts/eslint-budgets.test.mjs pins
+// every budget of every row. A row's house says which budgets its shipped code and its tests keep
+// (STRICT_HOUSES); the editor houses keep further rules of their own (their section below).
+
+/**
+ * The domain budgets of shipped code: complexity 10, depth 3, four parameters, three nested
+ * callbacks, 300 lines a file and 60 a function, 20 statements. The line budgets skip comment
+ * lines where JSDoc is the house style; the editors' houses, which allow no comment, count them.
+ */
+const domainBudgets = ({ countComments }) => {
+  const lines = (max) => [
+    "error",
+    countComments
+      ? { max, skipBlankLines: true }
+      : { max, skipBlankLines: true, skipComments: true },
+  ]
+  return {
+    complexity: ["error", 10],
+    "max-depth": ["error", 3],
+    "max-params": ["error", 4],
+    "max-nested-callbacks": ["error", 3],
+    "max-lines": lines(300),
+    "max-lines-per-function": lines(60),
+    "max-statements": ["error", 20],
+  }
+}
+/** A test file's length: 400 lines, comments not counted. */
+const TEST_FILE_LINES = ["error", { max: 400, skipBlankLines: true, skipComments: true }]
+/** What a test sets aside: a function's budgets, since a `describe` holds its cases. */
+const TEST_FUNCTIONS = {
+  "max-lines-per-function": "off",
+  "max-statements": "off",
+  "max-nested-callbacks": "off",
+}
+const TEST_NESTING = { "max-depth": "off", "max-params": "off" }
+
+/**
+ * The budgets of each house, `shipped` for its shipped code and `tests` for its tests:
+ * - `cli`, the CLI and what it bundles, from the operate repository, where it grew up: its tests
+ *   keep complexity 10, depth 3 and four parameters;
+ * - `growth`, the packages where most code grows (owner decision 2026-11-26): their tests the
+ *   global complexity 15, and the caps they had before stay below as `pulse-backstop/*`;
+ * - `blocks`, Pulse's building blocks, whose code came from the VS Code webview: complexity 10
+ *   and 300 lines, their tests too;
+ * - `editor`, the editor hosts, the runtime view and the family adapters, and `editor-domain`, the
+ *   domain packages that keep the extension's house rules: comment lines count, and complexity 10,
+ *   depth 3 and four parameters hold their tests and configs too (the house rules' block); an
+ *   editor-domain package's test support and configs keep 300 lines;
+ * - `scripts`, the repository's scripts and dependency rules: their tests the growth packages'.
+ */
+const STRICT_HOUSES = {
+  cli: {
+    shipped: domainBudgets({ countComments: false }),
+    tests: { "max-lines": TEST_FILE_LINES, ...TEST_FUNCTIONS },
+  },
+  growth: {
+    shipped: domainBudgets({ countComments: false }),
+    tests: {
+      complexity: ["error", 15],
+      "max-lines": TEST_FILE_LINES,
+      ...TEST_NESTING,
+      ...TEST_FUNCTIONS,
+    },
+  },
+  blocks: {
+    shipped: {
+      complexity: ["error", 10],
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  editor: { shipped: domainBudgets({ countComments: true }) },
+  "editor-domain": {
+    shipped: domainBudgets({ countComments: true }),
+    tests: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
+  },
+  scripts: {
+    shipped: domainBudgets({ countComments: false }),
+    tests: {
+      complexity: ["error", 15],
+      "max-lines": TEST_FILE_LINES,
+      ...TEST_NESTING,
+      ...TEST_FUNCTIONS,
+    },
+  },
+}
+
+/**
+ * A package of a house whose shipped code is its src (`shipped`, TypeScript of every extension
+ * there) and whose tests sit beside it or in test-support (`tests`).
+ */
+const srcPackage = (dir, house) => ({
+  dir,
+  house,
+  shipped: [`${dir}/src/**/*.{ts,tsx}`],
+  tests: [
+    `${dir}/src/**/*.{test,test-support}.{ts,tsx}`,
+    `${dir}/src/**/test-support/**/*.{ts,tsx}`,
+  ],
+})
+/**
+ * A package of the CLI's house: every TypeScript file of it, its scripts and configs included,
+ * keeps the budgets of shipped code but `tests`, which it names. Its ./testing export (fixtures,
+ * the fake port, the conformance cases, the transport's loopback engine) ships on npm.
+ */
+const cliPackage = (dir, tests) => ({
+  dir,
+  house: "cli",
+  shipped: [`${dir}/**/*.ts`],
+  tests: tests.map((glob) => `${dir}/${glob}`),
+})
+/**
+ * A domain package of the editors' house: its src (every TypeScript extension, so no file there
+ * steps out of the rules by its name), its tests and its config files, which the house rules hold
+ * as the editor trees' own. The tests and configs keep 300 lines, a test file 400 (`testFiles`):
+ * the budgets their paths held before the package took them.
+ */
+const editorDomainPackage = (dir) => ({
+  dir,
+  house: "editor-domain",
+  shipped: [`${dir}/src/**/*.{ts,mts,cts,tsx}`],
+  tests: [`${dir}/test/**/*.ts`],
+  configs: [`${dir}/*.ts`],
+  testFiles: [`${dir}/test/**/*.test.ts`],
+})
+
 // The editor hosts, the runtime view they share and the family adapters of its contract keep the
 // VS Code extension's house rules. The adapters are named by their role, so a new family's adapter
-// keeps them from its first file.
+// keeps them from its first file. Their tests and dev tools are no shipped code (their section).
 const RUNTIME_VIEW = "packages/core/runtime-view"
 const FAMILY_ADAPTERS = "packages/connectors/*/*-adapter"
-const EDITOR_TREES = `{apps/vscode,apps/orca,${RUNTIME_VIEW},${FAMILY_ADAPTERS}}`
+const editorTree = (dir, shipped) => ({ dir, house: "editor", shipped })
+
+// The engine family's neutral core and the board, migration plan and screens formats, each of which
+// left the runtime view for a package of its own, and the core of the Camunda 8 family, whose reads
+// left the C8 adapter: they keep the editors' house rules (their section below names their engine
+// words and pattern gates).
+const ENGINE_CORE = editorDomainPackage("packages/connectors/engine/engine-core")
+const BOARD = editorDomainPackage("packages/core/board")
+const MIGRATION_PLAN = editorDomainPackage("packages/core/migration-plan")
+const SCREENS = editorDomainPackage("packages/core/screens")
+const C8_CORE = editorDomainPackage("packages/connectors/c8/c8-core")
 
 // The repository's own scripts: the gates, the repo guards and the local tooling under scripts/
 // (their tests beside them) and the dependency rules. `pnpm lint:scripts` lints exactly these,
 // lint-staged.config.mjs the staged ones among them.
 export const REPO_SCRIPTS = ["scripts/*.mjs", ".dependency-cruiser.cjs"]
 const REPO_SCRIPT_TESTS = "scripts/*.test.mjs"
+
+/** Every strict package (a dir may be a glob), by its house: the one place each is named. */
+export const STRICT_PACKAGES = [
+  cliPackage("apps/cli", ["**/*.test.ts", "test/**/*.ts"]),
+  cliPackage("packages/connectors/c7/c7-core", ["**/*.test.ts"]),
+  cliPackage("packages/core/profile", ["**/*.test.ts"]),
+  cliPackage("packages/core/http", ["test/**/*.ts"]),
+  srcPackage("packages/connectors/engine/engine-connector", "growth"),
+  srcPackage("packages/core/widget-shell", "growth"),
+  srcPackage("packages/core/ui", "growth"),
+  srcPackage("apps/web", "growth"),
+  srcPackage("packages/core/blocks", "blocks"),
+  editorTree("apps/vscode", [
+    "apps/vscode/{src,dev,scripts,sandbox}/**/*.{ts,tsx,js,mjs,cjs}",
+    "apps/vscode/test/smoke/*.cjs",
+  ]),
+  editorTree("apps/orca", ["apps/orca/{src,scripts}/**/*.{ts,tsx,js,mjs,cjs}"]),
+  editorTree(RUNTIME_VIEW, [
+    `${RUNTIME_VIEW}/{src,dev,scripts}/**/*.{ts,tsx,js,mjs,cjs}`,
+    `${RUNTIME_VIEW}/test/webview/harness.tsx`,
+  ]),
+  editorTree(FAMILY_ADAPTERS, [`${FAMILY_ADAPTERS}/src/**/*.{ts,tsx,js,mjs,cjs}`]),
+  ENGINE_CORE,
+  BOARD,
+  MIGRATION_PLAN,
+  SCREENS,
+  C8_CORE,
+  { dir: "scripts", house: "scripts", shipped: REPO_SCRIPTS, tests: [REPO_SCRIPT_TESTS] },
+]
+
+/** The rows of `house`. */
+const strictOf = (house) => STRICT_PACKAGES.filter((row) => row.house === house)
+/** The globs of `part` (shipped, tests, configs, testFiles) of every row of `house`. */
+const strictFiles = (house, part) => strictOf(house).flatMap((row) => row[part] ?? [])
+/** The editor trees as one glob: the editor house's dirs. */
+const EDITOR_TREES = `{${strictOf("editor")
+  .map((row) => row.dir)
+  .join(",")}}`
+/** The editor-domain packages' src, tests and configs: what their house rules hold. */
+const EDITOR_DOMAIN_FILES = ["shipped", "tests", "configs"].flatMap((part) =>
+  strictFiles("editor-domain", part),
+)
 
 // The runtime probes (<package>/test/<layer>/runtime.boundary.ts) expect the globals of their
 // layer to be missing, so the package's tsconfig.json (the union the editor and the project
@@ -347,55 +526,19 @@ const noExportTypeSideEffects = {
 // apps/vscode/test/architecture/lint-rules.test.ts lints a probe per rule. Their
 // no-restricted-syntax blocks name these trees only, so they never replace a selector of the MCP
 // gates above, but for the family packages under packages/connectors/*/*/src, whose blocks carry
-// the connector resource gate in their union. The engine family's neutral core, the contract
-// every dialect implements (packages/connectors/engine/engine-core), which left the extension's
-// contract layer for a package of its own, keeps every one of these rules: each block that held it
-// names the package's path next to the editor trees (ENGINE_CORE_SRC, ENGINE_CORE_TESTS, and its
-// config files as the editor trees' own: ENGINE_CORE_CONFIGS). As a package of a family its src
-// also sits under the connector resource gate of the MCP blocks above (packages/connectors/*/*/src),
-// so its no-restricted-syntax blocks carry that gate in their union (no-restricted-syntax is ONE
-// rule: a later block replaces an earlier one's selectors), as the family adapters' do; its engine
-// words say where they belong in its own terms (ENGINE_CORE_WORDS_MESSAGE), since the package is
-// not the editor hosts'. Its src glob names every TypeScript extension, so no file there steps out
-// of the rules by its name.
-const ENGINE_CORE_SRC = "packages/connectors/engine/engine-core/src/**/*.{ts,mts,cts,tsx}"
-const ENGINE_CORE_TESTS = "packages/connectors/engine/engine-core/test/**/*.ts"
-const ENGINE_CORE_CONFIGS = "packages/connectors/engine/engine-core/*.ts"
-const ENGINE_CORE_PROBE = "packages/connectors/engine/engine-core/test/runtime.boundary.ts"
-// The board format and its builder (packages/core/board), which left the runtime view's core for a
-// package of their own, keep every one of these rules too, as engine-core does: each block that
-// held engine-core names the package's paths beside it (BOARD_SRC, BOARD_TESTS, BOARD_CONFIGS). It
-// is no family's package, so the connector resource gate stays out of its union, and its engine
-// words say where they belong in its own terms (BOARD_WORDS_MESSAGE).
-const BOARD_SRC = "packages/core/board/src/**/*.{ts,mts,cts,tsx}"
-const BOARD_TESTS = "packages/core/board/test/**/*.ts"
-const BOARD_CONFIGS = "packages/core/board/*.ts"
-// The migration plan format (packages/core/migration-plan), which the CLI writes a plan file with
-// and the runtime view's core reads one with, keeps the board format's rules as the screens do:
-// each block that names the board package names its paths beside it (MIGRATION_PLAN_SRC,
-// MIGRATION_PLAN_TESTS, MIGRATION_PLAN_CONFIGS). No family's package, so no connector resource
-// gate in its union, and its engine words say where they belong in its own terms
-// (MIGRATION_PLAN_WORDS_MESSAGE).
-const MIGRATION_PLAN_SRC = "packages/core/migration-plan/src/**/*.{ts,mts,cts,tsx}"
-const MIGRATION_PLAN_TESTS = "packages/core/migration-plan/test/**/*.ts"
-const MIGRATION_PLAN_CONFIGS = "packages/core/migration-plan/*.ts"
-// The screens' format and builder (packages/core/screens), the numbers the web app and the editors
-// share, keep the board package's rules as it keeps engine-core's: each block that names the board
-// package names the screens' paths beside it (SCREENS_SRC, SCREENS_TESTS, SCREENS_CONFIGS). No
-// family's package either, so no connector resource gate in its union, and its engine words say
-// where they belong in its own terms (SCREENS_WORDS_MESSAGE).
-const SCREENS_SRC = "packages/core/screens/src/**/*.{ts,mts,cts,tsx}"
-const SCREENS_TESTS = "packages/core/screens/test/**/*.ts"
-const SCREENS_CONFIGS = "packages/core/screens/*.ts"
-// The core of the Camunda 8 dialect family (packages/connectors/c8/c8-core), whose reads left the
-// C8 adapter for a package of their own, keeps every one of these rules as engine-core does: each
-// block that holds engine-core names the package's paths beside it (C8_CORE_SRC, C8_CORE_TESTS,
-// C8_CORE_CONFIGS). As a dialect's implementation it speaks its engine's words, so no engine-word
-// gate holds it, and as a package of a family its src carries the connector resource gate in its
-// union, as the family adapters' does.
-const C8_CORE_SRC = "packages/connectors/c8/c8-core/src/**/*.{ts,mts,cts,tsx}"
-const C8_CORE_TESTS = "packages/connectors/c8/c8-core/test/**/*.ts"
-const C8_CORE_CONFIGS = "packages/connectors/c8/c8-core/*.ts"
+// the connector resource gate in their union. The domain packages of the editors' house
+// (`editor-domain` in STRICT_PACKAGES), which left the extension for packages of their own, keep
+// every one of these rules: each block that holds them takes their paths from the table
+// (EDITOR_DOMAIN_FILES, strictFiles). Their engine words say where they belong in each one's own
+// terms (ENGINE_CORE_WORDS_MESSAGE and its siblings), since the packages are not the editor hosts';
+// c8-core, a dialect's implementation, speaks its engine's words and has no word gate. The packages
+// of a family (engine-core, the engine family's neutral core, and c8-core, the Camunda 8 family's)
+// sit under the connector resource gate of the MCP blocks above (packages/connectors/*/*/src), so
+// their no-restricted-syntax blocks carry that gate in their union (no-restricted-syntax is ONE
+// rule: a later block replaces an earlier one's selectors), as the family adapters' do; the board,
+// migration plan and screens formats carry the date and number gates instead, which they kept from
+// the runtime view's core: they write counts and times as data, never in a locale.
+const ENGINE_CORE_PROBE = `${ENGINE_CORE.dir}/test/runtime.boundary.ts`
 const vscodeNoComments = {
   meta: {
     type: "suggestion",
@@ -714,24 +857,18 @@ export default tseslint.config(
     },
   },
   // engine-connector, widget-shell, pulse-ui and the web app, where most code grows, run the
-  // domain packages' budgets (owner decision 2026-11-26, #688): complexity 10, depth 3, four
-  // parameters, 300 lines a file and 60 a function, 20 statements, three nested callbacks;
-  // comments do not count, since JSDoc is these packages' house style (the editor trees, which
-  // count them, allow none). Their tests get 400 lines a file and no per-function budget, as the
-  // CLI's: a colocated test keeps the global complexity 15, a test folder gets the length budget
-  // it lacked. What broke a budget on that day sits in each package's eslint-suppressions.json:
-  // ESLint fails on a violation beyond it and on a suppression no longer needed until it is
-  // pruned, and lint:ratchets lets the file only shrink. A package lints from its own folder (its
-  // lint script, lint-staged.config.mjs), since ESLint reads the file's paths relative to it. A
-  // suppression counts violations, not their size, so the caps the packages had before (complexity
-  // 15, 400 lines) stay below every file as `pulse-backstop/*`, which no baseline may suppress.
+  // domain packages' budgets (owner decision 2026-11-26, #688): the `growth` house of
+  // STRICT_PACKAGES; comments do not count, since JSDoc is these packages' house style (the editor
+  // trees, which count them, allow none). Their tests get 400 lines a file and no per-function
+  // budget, as the scripts': a colocated test keeps the global complexity 15. What broke a budget on
+  // that day sits in each package's eslint-suppressions.json: ESLint fails on a violation beyond it
+  // and on a suppression no longer needed until it is pruned, and lint:ratchets lets the file only
+  // shrink. A package lints from its own folder (its lint script, lint-staged.config.mjs), since
+  // ESLint reads the file's paths relative to it. A suppression counts violations, not their size,
+  // so the caps the packages had before (complexity 15, 400 lines) stay below every file as
+  // `pulse-backstop/*`, which no baseline may suppress.
   {
-    files: [
-      "packages/connectors/engine/engine-connector/src/**/*.{ts,tsx}",
-      "packages/core/widget-shell/src/**/*.{ts,tsx}",
-      "packages/core/ui/src/**/*.{ts,tsx}",
-      "apps/web/src/**/*.{ts,tsx}",
-    ],
+    files: strictFiles("growth", "shipped"),
     plugins: { "pulse-backstop": pulseBackstop },
     rules: {
       "pulse-backstop/complexity": ["error", 15],
@@ -739,42 +876,12 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      "packages/connectors/engine/engine-connector/src/**/*.{ts,tsx}",
-      "packages/core/widget-shell/src/**/*.{ts,tsx}",
-      "packages/core/ui/src/**/*.{ts,tsx}",
-      "apps/web/src/**/*.{ts,tsx}",
-    ],
-    rules: {
-      complexity: ["error", 10],
-      "max-depth": ["error", 3],
-      "max-params": ["error", 4],
-      "max-nested-callbacks": ["error", 3],
-      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
-      "max-statements": ["error", 20],
-    },
+    files: strictFiles("growth", "shipped"),
+    rules: STRICT_HOUSES.growth.shipped,
   },
   {
-    files: [
-      "packages/connectors/engine/engine-connector/src/**/*.{test,test-support}.{ts,tsx}",
-      "packages/connectors/engine/engine-connector/src/**/test-support/**/*.{ts,tsx}",
-      "packages/core/widget-shell/src/**/*.{test,test-support}.{ts,tsx}",
-      "packages/core/widget-shell/src/**/test-support/**/*.{ts,tsx}",
-      "packages/core/ui/src/**/*.{test,test-support}.{ts,tsx}",
-      "packages/core/ui/src/**/test-support/**/*.{ts,tsx}",
-      "apps/web/src/**/*.{test,test-support}.{ts,tsx}",
-      "apps/web/src/**/test-support/**/*.{ts,tsx}",
-    ],
-    rules: {
-      complexity: ["error", 15],
-      "max-depth": "off",
-      "max-params": "off",
-      "max-nested-callbacks": "off",
-      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": "off",
-      "max-statements": "off",
-    },
+    files: strictFiles("growth", "tests"),
+    rules: STRICT_HOUSES.growth.tests,
   },
   {
     files: [
@@ -782,7 +889,7 @@ export default tseslint.config(
       "packages/core/ui/test/**/*.{ts,tsx}",
       "apps/web/test/**/*.{ts,tsx}",
     ],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
+    rules: { "max-lines": TEST_FILE_LINES },
   },
   // i18n message catalogs are data, not code: no length budget.
   {
@@ -790,15 +897,15 @@ export default tseslint.config(
     rules: { "max-lines": "off", "pulse-backstop/max-lines": "off" },
   },
   // Pulse's building blocks (packages/core/blocks) keep pulse-ui's house rules (function
-  // components, JSDoc) with the editor budgets, complexity 10 and 300 lines, since their code
-  // came from the VS Code webview, and react-hooks' recommended-latest with every rule an error,
-  // as the webview has it (pnpm lint fails on errors only).
+  // components, JSDoc) with the editor budgets, complexity 10 and 300 lines (`blocks` in
+  // STRICT_HOUSES), since their code came from the VS Code webview, and react-hooks'
+  // recommended-latest with every rule an error, as the webview has it (pnpm lint fails on errors
+  // only).
   {
-    files: [BLOCKS_SRC],
+    files: strictFiles("blocks", "shipped"),
     plugins: { "react-hooks": reactHooks },
     rules: {
-      complexity: ["error", 10],
-      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+      ...STRICT_HOUSES.blocks.shipped,
       ...Object.fromEntries(
         Object.keys(reactHooks.configs["recommended-latest"].rules).map((rule) => [rule, "error"]),
       ),
@@ -815,27 +922,17 @@ export default tseslint.config(
   // the pattern gates. The CLI's workflow domain, @miragon/pulse-c7-core
   // (packages/connectors/c7/c7-core, the core of the Camunda 7 REST dialect family), keeps these
   // budgets, and so do the profile format and the transport the CLI bundles too,
-  // @miragon/pulse-profile (packages/core/profile) and @miragon/pulse-http (packages/core/http).
+  // @miragon/pulse-profile (packages/core/profile) and @miragon/pulse-http (packages/core/http):
+  // the `cli` house of STRICT_PACKAGES.
   {
-    files: [
-      "apps/cli/**/*.ts",
-      "packages/connectors/c7/c7-core/**/*.ts",
-      "packages/core/profile/**/*.ts",
-      "packages/core/http/**/*.ts",
-    ],
+    files: strictFiles("cli", "shipped"),
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     rules: {
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
       "no-console": "error",
       eqeqeq: ["error", "always"],
       "prefer-const": "error",
-      complexity: ["error", 10],
-      "max-depth": ["error", 3],
-      "max-params": ["error", 4],
-      "max-nested-callbacks": ["error", 3],
-      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
-      "max-statements": ["error", 20],
+      ...STRICT_HOUSES.cli.shipped,
     },
   },
   // The CLI's tests (colocated *.test.ts, test/ with its fakes and the engine suites): the
@@ -847,18 +944,9 @@ export default tseslint.config(
   // conformance cases, the transport's loopback engine under src/testing/loopback) ship on npm
   // and keep the budgets of shipped code.
   {
-    files: [
-      "apps/cli/**/*.test.ts",
-      "apps/cli/test/**/*.ts",
-      "packages/connectors/c7/c7-core/**/*.test.ts",
-      "packages/core/profile/**/*.test.ts",
-      "packages/core/http/test/**/*.ts",
-    ],
+    files: strictFiles("cli", "tests"),
     rules: {
-      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": "off",
-      "max-statements": "off",
-      "max-nested-callbacks": "off",
+      ...STRICT_HOUSES.cli.tests,
       "@typescript-eslint/no-non-null-assertion": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
@@ -903,13 +991,7 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
-      complexity: ["error", 10],
-      "max-depth": ["error", 3],
-      "max-params": ["error", 4],
-      "max-nested-callbacks": ["error", 3],
-      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
-      "max-statements": ["error", 20],
+      ...STRICT_HOUSES.scripts.shipped,
     },
   },
   {
@@ -917,37 +999,12 @@ export default tseslint.config(
     languageOptions: { sourceType: "commonjs" },
   },
   {
-    files: [REPO_SCRIPT_TESTS],
-    rules: {
-      complexity: ["error", 15],
-      "max-depth": "off",
-      "max-params": "off",
-      "max-nested-callbacks": "off",
-      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": "off",
-      "max-statements": "off",
-    },
+    files: strictFiles("scripts", "tests"),
+    rules: STRICT_HOUSES.scripts.tests,
   },
   // ── The editor hosts (apps/vscode, apps/orca) and the runtime view they share ──
   {
-    files: [
-      `${EDITOR_TREES}/**/*.{ts,tsx}`,
-      ENGINE_CORE_SRC,
-      ENGINE_CORE_TESTS,
-      ENGINE_CORE_CONFIGS,
-      BOARD_SRC,
-      BOARD_TESTS,
-      BOARD_CONFIGS,
-      MIGRATION_PLAN_SRC,
-      MIGRATION_PLAN_TESTS,
-      MIGRATION_PLAN_CONFIGS,
-      SCREENS_SRC,
-      SCREENS_TESTS,
-      SCREENS_CONFIGS,
-      C8_CORE_SRC,
-      C8_CORE_TESTS,
-      C8_CORE_CONFIGS,
-    ],
+    files: [`${EDITOR_TREES}/**/*.{ts,tsx}`, ...EDITOR_DOMAIN_FILES],
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
   },
   // The JS files keep the strict and stylistic rules that need no types. Only their rule
@@ -961,24 +1018,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: [
-      `${EDITOR_TREES}/**/*.{ts,tsx,js,mjs,cjs}`,
-      ENGINE_CORE_SRC,
-      ENGINE_CORE_TESTS,
-      ENGINE_CORE_CONFIGS,
-      BOARD_SRC,
-      BOARD_TESTS,
-      BOARD_CONFIGS,
-      MIGRATION_PLAN_SRC,
-      MIGRATION_PLAN_TESTS,
-      MIGRATION_PLAN_CONFIGS,
-      SCREENS_SRC,
-      SCREENS_TESTS,
-      SCREENS_CONFIGS,
-      C8_CORE_SRC,
-      C8_CORE_TESTS,
-      C8_CORE_CONFIGS,
-    ],
+    files: [`${EDITOR_TREES}/**/*.{ts,tsx,js,mjs,cjs}`, ...EDITOR_DOMAIN_FILES],
     plugins: { "pulse-vscode": { rules: { "no-comments": vscodeNoComments } } },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
     rules: {
@@ -993,89 +1033,32 @@ export default tseslint.config(
       "@typescript-eslint/no-extraneous-class": ["error", { allowStaticOnly: true }],
     },
   },
+  // The shipped code of the editors' houses (STRICT_PACKAGES: `editor` and `editor-domain`, the
+  // runtime view's webview harness and the extension's smoke tests among it) keeps their budgets,
+  // comment lines counted; complexity, depth and parameters the house rules' block above sets for
+  // every file of theirs, tests and configs too.
   {
-    files: [
-      "apps/vscode/{src,dev,scripts,sandbox}/**/*.{ts,tsx,js,mjs,cjs}",
-      "apps/orca/{src,scripts}/**/*.{ts,tsx,js,mjs,cjs}",
-      `${RUNTIME_VIEW}/{src,dev,scripts}/**/*.{ts,tsx,js,mjs,cjs}`,
-      `${FAMILY_ADAPTERS}/src/**/*.{ts,tsx,js,mjs,cjs}`,
-      `${RUNTIME_VIEW}/test/webview/harness.tsx`,
-      "apps/vscode/test/smoke/*.cjs",
-      ENGINE_CORE_SRC,
-      BOARD_SRC,
-      MIGRATION_PLAN_SRC,
-      SCREENS_SRC,
-      C8_CORE_SRC,
-    ],
-    rules: {
-      "max-lines": ["error", { max: 300, skipBlankLines: true }],
-      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true }],
-      "max-statements": ["error", 20],
-      "max-nested-callbacks": ["error", 3],
-    },
+    files: [...strictFiles("editor", "shipped"), ...strictFiles("editor-domain", "shipped")],
+    rules: { ...STRICT_HOUSES.editor.shipped },
   },
   {
     files: [
       `${EDITOR_TREES}/test/**/*.ts`,
       `${EDITOR_TREES}/test/**/*.test.tsx`,
-      ENGINE_CORE_TESTS,
-      BOARD_TESTS,
-      MIGRATION_PLAN_TESTS,
-      SCREENS_TESTS,
-      C8_CORE_TESTS,
+      ...strictFiles("editor-domain", "tests"),
     ],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
-  // engine-core's tests and config files keep the budgets their paths held before the package
-  // took them, as the CLI's and c7-core's have them: 300 effective lines for a config file and a
-  // test support module, 400 for a test file (the extension's tests and configs have none).
+  // The editor-domain packages' tests and config files keep the budgets their paths held before the
+  // packages took them, as the CLI's and c7-core's have them: 300 effective lines for a config file
+  // and a test support module, 400 for a test file (the extension's tests and configs have none).
   {
-    files: [ENGINE_CORE_TESTS, ENGINE_CORE_CONFIGS],
-    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
+    files: [...strictFiles("editor-domain", "tests"), ...strictFiles("editor-domain", "configs")],
+    rules: STRICT_HOUSES["editor-domain"].tests,
   },
   {
-    files: ["packages/connectors/engine/engine-core/test/**/*.test.ts"],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
-  },
-  // The board format's tests and config files keep the same budgets as engine-core's: 300
-  // effective lines for a config file and a test support module, 400 for a test file.
-  {
-    files: [BOARD_TESTS, BOARD_CONFIGS],
-    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    files: ["packages/core/board/test/**/*.test.ts"],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
-  },
-  // The migration plan format's tests and config files keep the board format's budgets: 300
-  // effective lines for a config file and a test support module, 400 for a test file.
-  {
-    files: [MIGRATION_PLAN_TESTS, MIGRATION_PLAN_CONFIGS],
-    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    files: ["packages/core/migration-plan/test/**/*.test.ts"],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
-  },
-  // The screens' tests and config files keep the board format's budgets: 300 effective lines for a
-  // config file and a test support module, 400 for a test file.
-  {
-    files: [SCREENS_TESTS, SCREENS_CONFIGS],
-    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    files: ["packages/core/screens/test/**/*.test.ts"],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
-  },
-  // c8-core's tests and config files keep the same budgets as engine-core's: 300 effective lines
-  // for a config file and a test support module, 400 for a test file.
-  {
-    files: [C8_CORE_TESTS, C8_CORE_CONFIGS],
-    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    files: ["packages/connectors/c8/c8-core/test/**/*.test.ts"],
-    rules: { "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }] },
+    files: strictFiles("editor-domain", "testFiles"),
+    rules: { "max-lines": TEST_FILE_LINES },
   },
   {
     files: [...editorBoundaryProbes, ENGINE_CORE_PROBE],
@@ -1108,7 +1091,7 @@ export default tseslint.config(
   // engine-core's src: its engine words and module functions, with the connector resource gate
   // of every family's package in the union (the block that set it is replaced here).
   {
-    files: [ENGINE_CORE_SRC],
+    files: ENGINE_CORE.shipped,
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -1123,7 +1106,7 @@ export default tseslint.config(
   // counts in plain digits, never in a locale. No family's package, so no connector resource gate
   // in its union.
   {
-    files: [BOARD_SRC],
+    files: BOARD.shipped,
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -1138,7 +1121,7 @@ export default tseslint.config(
   // number gates of the board format, whose rules it keeps: it writes its counts in plain digits,
   // never in a locale. No family's package, so no connector resource gate in its union.
   {
-    files: [MIGRATION_PLAN_SRC],
+    files: MIGRATION_PLAN.shipped,
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -1153,7 +1136,7 @@ export default tseslint.config(
   // board format, whose rules it keeps: a screen holds counts and times as data, never in a locale.
   // No family's package, so no connector resource gate in its union.
   {
-    files: [SCREENS_SRC],
+    files: SCREENS.shipped,
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -1168,7 +1151,7 @@ export default tseslint.config(
   // package's selectors for the one file (flat config never merges a rule's options), the
   // resource gate kept in the union.
   {
-    files: ["packages/connectors/engine/engine-core/src/model/ids.ts"],
+    files: [`${ENGINE_CORE.dir}/src/model/ids.ts`],
     rules: {
       "no-restricted-syntax": ["error", ...engineCoreNeutralCode, ...connectorResourceGate],
     },
@@ -1176,7 +1159,7 @@ export default tseslint.config(
   // A family's adapter and the c8 family's core are packages of a family: the connector resource
   // gate stays in their union.
   {
-    files: [`${FAMILY_ADAPTERS}/src/**/*.ts`, C8_CORE_SRC],
+    files: [`${FAMILY_ADAPTERS}/src/**/*.ts`, ...C8_CORE.shipped],
     rules: {
       "no-restricted-syntax": ["error", ...vscodeModuleFunctionGate, ...connectorResourceGate],
     },
@@ -1247,14 +1230,7 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      `${EDITOR_TREES}/src/**/*.{ts,tsx}`,
-      ENGINE_CORE_SRC,
-      BOARD_SRC,
-      MIGRATION_PLAN_SRC,
-      SCREENS_SRC,
-      C8_CORE_SRC,
-    ],
+    files: [`${EDITOR_TREES}/src/**/*.{ts,tsx}`, ...strictFiles("editor-domain", "shipped")],
     rules: {
       "max-classes-per-file": ["error", 1],
       "@typescript-eslint/member-ordering": [

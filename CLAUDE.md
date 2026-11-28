@@ -783,11 +783,12 @@ check in the MCP Inspector.
 mutation thresholds rise, the mutated surface grows, the ESLint, char and bundle budgets, knip
 ignores and inline suppressions only shrink. The one escape is a `Ratchet-Exception: <reason>`
 trailer on every commit that makes the violation; never weaken the checker instead.
-engine-connector, widget-shell, pulse-ui and the web app run the domain packages' budgets (owner
-decision 2026-11-26, #688); what broke them that day sits in each package's
-`eslint-suppressions.json`, which only shrinks: ESLint fails on a suppression no longer needed
-until `eslint --prune-suppressions` (from the package's folder) drops it, and a new one fails the
-ratchet. Split the code instead of suppressing it. The repository's scripts (`scripts/*.mjs`,
+The strict packages and their budgets are one table, `STRICT_PACKAGES` of `eslint.config.mjs`,
+pinned rule by rule by `scripts/eslint-budgets.test.mjs`; engine-connector, widget-shell, pulse-ui
+and the web app joined it on 2026-11-26 (#688). What broke a budget the day it came sits in the
+package's `eslint-suppressions.json`, which only shrinks: ESLint fails on a suppression no longer
+needed until `eslint --prune-suppressions` (from the package's folder) drops it, and a new one fails
+the ratchet. Split the code instead of suppressing it. The repository's scripts (`scripts/*.mjs`,
 `.dependency-cruiser.cjs`) run the same budgets with the root `eslint-suppressions.json` as their
 baseline (F71), and `pnpm typecheck:scripts` checks each that says `// @ts-check`
 (`scripts/tsconfig.json`): every script but those `scripts/ts-check.test.mjs` lists, a list that
