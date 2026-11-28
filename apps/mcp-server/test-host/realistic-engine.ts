@@ -23,7 +23,7 @@ const DEFINITIONS: Definition[] = [
   {
     id: "assessCreditworthiness:1:a1",
     key: "assessCreditworthiness",
-    name: "Assess Customer credebility",
+    name: "Assess customer creditworthiness",
     version: 1,
   },
   {
@@ -88,7 +88,7 @@ const JOBS = Array.from({ length: 73 }, (_, i) => ({
 
 const CREDIT_BPMN = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
-  <bpmn:process id="assessCreditworthiness" name="Assess Customer credebility" isExecutable="true">
+  <bpmn:process id="assessCreditworthiness" name="Assess customer creditworthiness" isExecutable="true">
     <bpmn:startEvent id="StartEvent_1" name="Application received" />
     <bpmn:serviceTask id="Activity_CheckBlacklist" name="Check blacklist" />
     <bpmn:endEvent id="EndEvent_1" name="Assessed" />

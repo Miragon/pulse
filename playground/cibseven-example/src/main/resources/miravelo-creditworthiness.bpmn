@@ -4,7 +4,7 @@
   <bpmn:error id="Error_UndeliverablePostalCode" name="Undeliverable postal code" errorCode="UNDELIVERABLE_POSTAL_CODE" />
   <bpmn:error id="Error_BlacklistHit" name="Blacklist hit" errorCode="BLACKLIST_HIT" />
   <bpmn:collaboration id="Collaboration_0ifnzux">
-    <bpmn:participant id="Participant_0ilbgu1" name="Assess Customer credebility" processRef="assessCreditworthiness" />
+    <bpmn:participant id="Participant_0ilbgu1" name="Assess customer creditworthiness" processRef="assessCreditworthiness" />
   </bpmn:collaboration>
   <bpmn:process id="assessCreditworthiness" isExecutable="true" camunda:historyTimeToLive="P30D">
     <bpmn:startEvent id="StartEvent_CheckRequired" name="Check required">
