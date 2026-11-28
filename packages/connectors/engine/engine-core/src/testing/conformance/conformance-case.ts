@@ -34,6 +34,7 @@ export const CASE = {
   instancesPaging: "instances: pages without gaps or duplicates",
   instancesPagesFull:
     "instances: every page but the last holds its limit, with an incident and without one",
+  instancesListedWhole: "instances: a listing the engine reads whole names no page a part",
   instancesNewestFirst: "instances: the newest come first, in the same order on every read",
   instancesUtcTimestamps: "instances: timestamps are ISO-8601 in UTC",
   instancesCounted: "instances: counts agree with the search",

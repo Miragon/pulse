@@ -60,9 +60,9 @@ describe("a selection", () => {
     )
     selection.toggle([InstanceId("one-more")], true)
     expect(selection.selected()).toHaveLength(BULK_CAP)
-    expect(selection.view({ eligible: "running", matching: 0, offers: [] })?.overCap).toBe(
-      BULK_CAP + 1,
-    )
+    expect(
+      selection.view({ eligible: "running", matching: { count: 0 }, offers: [] })?.overCap,
+    ).toBe(BULK_CAP + 1)
 
     selection.toggle([InstanceId("id-0")], false)
     expect(selection.selected()).toHaveLength(BULK_CAP - 1)
@@ -71,15 +71,15 @@ describe("a selection", () => {
 
   test("says nothing while nothing is selected and nothing was refused", () => {
     expect(
-      new BulkSelection().view({ eligible: "running", matching: 3, offers: [] }),
+      new BulkSelection().view({ eligible: "running", matching: { count: 3 }, offers: [] }),
     ).toBeUndefined()
   })
 
   test("reports a refused selection even when nothing is selected yet", () => {
     const selection = new BulkSelection()
-    selection.refuse(1200)
+    selection.refuse({ count: 1200 })
 
-    expect(selection.view({ eligible: "running", matching: 1200, offers: [] })).toEqual({
+    expect(selection.view({ eligible: "running", matching: { count: 1200 }, offers: [] })).toEqual({
       count: 0,
       eligible: "running",
       allMatching: false,

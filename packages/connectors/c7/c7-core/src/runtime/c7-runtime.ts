@@ -178,7 +178,7 @@ export class C7Runtime implements ProcessRuntime {
   }
 
   countInstances(filter: InstanceFilter): Promise<InstanceCount> {
-    return this.answered(async () => ({ count: await this.readers.instances.count(filter) }))
+    return this.answered(() => this.readers.instances.count(filter))
   }
 
   listVariableNames(definitionId: DefinitionId): Promise<readonly string[]> {

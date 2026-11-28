@@ -43,6 +43,7 @@ export function InstanceList({ view, elementName, onFilter, refreshing, busy }: 
       <InstanceFilterBar
         filter={view.filter}
         counts={view.scopeCounts}
+        part={view.instancesPart === true}
         busy={refreshing}
         historyNote={view.historyNote}
         elementName={elementName}

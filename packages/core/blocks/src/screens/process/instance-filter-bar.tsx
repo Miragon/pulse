@@ -9,6 +9,7 @@ import type { ProcessWordKey } from "../../messages/process-en.js"
 import { useProcessWords } from "../../messages/process-words.js"
 import { ElementChip } from "./element-chip.js"
 import { InstanceFilters } from "./instance-filters.js"
+import { NarrowListNotice } from "./narrow-list-notice.js"
 import { ScopeSegments } from "../scope-segments.js"
 import { VariableChips, type VariableFilterProps } from "./variable-chips.js"
 
@@ -37,6 +38,8 @@ export interface InstanceFilterBarProps {
   readonly filter: InstanceListFilterData
   /** How many instances each scope holds, a count the engine stopped at as a lower bound. */
   readonly counts: ScopeCountsData
+  /** Whether the engine listed a part of what the filter matches (`part` of the list's page). */
+  readonly part?: boolean
   /** While the surface reads again: the scopes say so, and a pick shows until it lands. */
   readonly busy: boolean
   /** What the surface says of the ended and all counts, their segments' title (the editors: when they update). */
@@ -54,7 +57,8 @@ export interface InstanceFilterBarProps {
 /**
  * The bar over a process's instance list: the scopes running, with incident, ended and all with
  * their counts, the chip of the element the list is filtered to, a search for the exact business
- * key, the variable conditions and the surface's legend. It asks for a filter and reads nothing.
+ * key, the variable conditions and the surface's legend, and under it the strip that asks to narrow
+ * a list the engine listed a part of (`NarrowListNotice`). It asks for a filter and reads nothing.
  */
 export function InstanceFilterBar(props: InstanceFilterBarProps) {
   const { filter, counts, historyNote, onFilter } = props
@@ -97,6 +101,7 @@ export function InstanceFilterBar(props: InstanceFilterBarProps) {
         <div className={NARROW.legend}>{props.legend}</div>
         <span aria-hidden="true" className={NARROW.wrap} />
       </Toolbar>
+      <NarrowListNotice filter={filter} part={props.part === true} />
     </div>
   )
 }

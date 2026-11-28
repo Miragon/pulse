@@ -1,5 +1,5 @@
-import { InstanceId, type InstanceSummary } from "@miragon/pulse-engine-core"
-import type { OfferedBulkAction } from "../panels/bulk-action.js"
+import { InstanceId, type InstanceCount, type InstanceSummary } from "@miragon/pulse-engine-core"
+import type { BulkAction, OfferedBulkAction } from "../panels/bulk-action.js"
 import type { BulkRun } from "../panels/bulk-run.js"
 import type { BulkSelection } from "../panels/bulk-selection.js"
 import type { DefinitionView, InstanceRow, SelectionView } from "../protocol/index.js"
@@ -19,6 +19,14 @@ export class BulkDecoration {
 
   static selects(view: Pick<DefinitionView, "filter">, canWrite: boolean): boolean {
     return canWrite && view.filter.scope !== "ended"
+  }
+
+  static matching(
+    action: BulkAction,
+    view: Pick<DefinitionView, "filter" | "scopeCounts" | "instancesPart">,
+  ): InstanceCount {
+    const matching = action.matching(view.filter, view.scopeCounts)
+    return view.instancesPart === true ? { count: matching.count, atLeast: true } : matching
   }
 
   decorate(view: DefinitionView, state: BulkState): DefinitionView {
@@ -44,7 +52,7 @@ export class BulkDecoration {
     const [selecting] = this.actions
     return state.selection.view({
       eligible: selecting.wording.eligible,
-      matching: selecting.matching(view.filter, view.scopeCounts),
+      matching: BulkDecoration.matching(selecting, view),
       offers: this.actions.map((action) => ({ action: action.kind, label: action.wording.offer })),
       ...(state.migrates ? { migration: "Migrate to version…" } : {}),
       ...this.blocked(state.run),

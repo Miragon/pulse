@@ -42,6 +42,7 @@ export interface DefinitionSnapshot {
   readonly calledProcesses: readonly CalledProcess[]
   readonly instances: readonly InstanceSummary[]
   readonly hasMoreInstances: boolean
+  readonly instancesPart?: boolean
   readonly filter: InstanceListFilter
   readonly scopeCounts: ScopeCounts
   readonly refusedVariableConditions?: readonly RefusedVariableCondition[]
@@ -69,6 +70,7 @@ export class DefinitionViewBuilder {
       calls: CallLinks.ofDefinition(screen.calls).links(this.snapshot.engine.name),
       instances: this.rows().map((row) => this.instanceRow(row)),
       hasMoreInstances: this.snapshot.hasMoreInstances,
+      ...(this.snapshot.instancesPart === true ? { instancesPart: true as const } : {}),
       filter: this.snapshot.filter,
       ...this.variableLabels(),
       ...this.refusedConditions(),

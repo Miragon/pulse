@@ -378,6 +378,8 @@ describe("the migrate action", () => {
     expect(
       action.eligible({ id: IDS[0]!, definition: ref(1), state: "suspended", hasIncident: false }),
     ).toBe(true)
-    expect(action.matching({}, { running: 4, withIncident: 1, ended: 2, all: 6 })).toBe(4)
+    expect(action.matching({}, { running: 4, withIncident: 1, ended: 2, all: 6 })).toEqual({
+      count: 4,
+    })
   })
 })

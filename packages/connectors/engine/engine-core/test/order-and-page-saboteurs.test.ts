@@ -127,6 +127,28 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
     [CASE.instancesPagesFull],
   ],
   [
+    "a later page of instances with an incident names itself a part",
+    (runtime) => ({
+      searchInstances: async (filter, page) => {
+        const found = await runtime.searchInstances(filter, page)
+        return filter.withIncident === true && page.after !== undefined
+          ? { ...found, part: true }
+          : found
+      },
+    }),
+    [CASE.instancesListedWhole],
+  ],
+  [
+    "every first page of instances names itself a part",
+    (runtime) => ({
+      searchInstances: async (filter, page) => {
+        const found = await runtime.searchInstances(filter, page)
+        return page.after === undefined ? { ...found, part: true } : found
+      },
+    }),
+    [CASE.instancesListedWhole],
+  ],
+  [
     "propagated copies of incidents are dropped after the page",
     (runtime) => ({
       searchIncidents: (filter, page) => copiesDroppedAfterThePage(runtime, filter, page),

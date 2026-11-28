@@ -13,16 +13,16 @@ with its latest version, running, with-incident and open root incident counts, t
 ## A process definition
 
 The **Definition** panel draws the deployed diagram of one version with badges per element, a
-version picker with counts per version, and the instances (running, with incident, ended),
-filtered by element or business key. _With incident_ counts the instances with an open incident
-now, read from the engine's runtime on every history level, as the MCP cockpit does. At history
-level `none` the engine keeps no history, so the list finds no instance, not even a running one.
+version picker with counts per version, and the instances (running, with incident, ended), filtered
+by element or business key. _With incident_ counts the instances with an open incident now, read
+from the engine's runtime on every history level, as the MCP cockpit does. At history level `none`
+the engine keeps no history, so the list finds no instance, not even a running one. Past the 5,000
+with incident Camunda 7 lists of a version, it may miss some, so it asks for a business key.
 
 The funnel button in the filter bar finds instances by their process variables: a name (the
 dialog suggests the names the newest instances of the version hold, any other name works
-too), an operator
-(is, is not, matches, greater or less than) and a value, `*` as the wildcard of _matches_.
-_Compare as_ picks the type: text, number, true or false, date and time (is after, is
+too), an operator (is, is not, matches, greater or less than) and a value, `*` as the wildcard of
+_matches_. _Compare as_ picks the type: text, number, true or false, date and time (is after, is
 before) or null. JSON and object variables can't be searched.
 Each condition becomes a chip, and an instance matches when all of them hold; counts and
 selections follow. The search reads the engine's history, so CIB seven, Operaton and Camunda 7

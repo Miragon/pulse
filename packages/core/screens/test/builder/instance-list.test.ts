@@ -100,6 +100,25 @@ describe("the instance list's reads", () => {
     expect(ScreenJson.instanceList(model).next).toBe("next-50")
   })
 
+  test("say the engine listed a part where its page says so, nothing of it on a whole list", async () => {
+    const page = { items: [], next: PageCursor("50"), part: true } as const
+    const request = { definitionId: ORDER_1, filter: { scope: "withIncident" } } as const
+    const now = () => ScreenWorld.AS_OF
+
+    const part = await InstanceList.read(
+      "c7",
+      request,
+      ScreenWorld.world({ searchInstances: () => Promise.resolve(page) }),
+      now,
+    )
+    const whole = await InstanceList.read("c7", request, ScreenWorld.world(), now)
+
+    expect(part.part).toBe(true)
+    expect(ScreenJson.instanceList(part)).toMatchObject({ next: "50", part: true })
+    expect(whole.part).toBe(false)
+    expect(ScreenJson.instanceList(whole)).not.toHaveProperty("part")
+  })
+
   test("carry the condition kinds the dialect refuses, none where it names none", async () => {
     const refusing = counted(ScreenWorld.world(), () => ["ordering", "date"])
     const silent = counted(ScreenWorld.world())

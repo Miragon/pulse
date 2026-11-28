@@ -46,6 +46,12 @@ export const en = {
   "instances.label": "Instances",
   "instances.empty": "No instance matches on the engines that answered.",
   "instances.showing": "{engine}: showing {shown} of {total}",
+  "instances.part": "{engine}: the rows may miss newer instances.",
+  "instances.partNarrow":
+    "{engine}: the rows may miss newer instances. Narrow the filter by {by} to see them all.",
+  "instances.by.processOrKey": "process or business key",
+  "instances.by.key": "business key",
+  "instances.by.process": "process",
   "instances.copy": "Instance ID",
   "instances.version": "v{version}",
   "incidents.label": "Incidents",

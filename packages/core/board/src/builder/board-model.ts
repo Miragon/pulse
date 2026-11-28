@@ -48,6 +48,7 @@ export interface CounterModel {
 export interface InstanceGroupModel {
   readonly engine: string
   readonly instances?: readonly InstanceSummary[]
+  readonly part?: true
   readonly total?: InstanceCount
 }
 

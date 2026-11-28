@@ -72,12 +72,13 @@ export function SelectionBar({ selection }: { readonly selection: SelectionView 
             host.post({ type: "selectMatching" })
           }}
         >
-          Select all {selection.matching} {selection.eligible}
+          Select all {CountLabels.exact(selection.matching)} {selection.eligible}
         </Button>
       )}
       {selection.overCap !== undefined && (
         <span className={NOTE}>
-          {selection.overCap} match · narrow the filter to {selection.cap} or fewer
+          {CountLabels.exact(selection.overCap, selection.overCapAtLeast === true)} match · narrow
+          the filter to {CountLabels.exact(selection.cap)} or fewer
         </span>
       )}
       <span className="flex-1" />

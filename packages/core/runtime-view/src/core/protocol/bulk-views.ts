@@ -31,6 +31,7 @@ export interface SelectionView {
   readonly allMatching: boolean
   readonly matching?: number
   readonly overCap?: number
+  readonly overCapAtLeast?: true
   readonly cap: number
   readonly offers: readonly BulkOffer[]
   readonly migration?: string

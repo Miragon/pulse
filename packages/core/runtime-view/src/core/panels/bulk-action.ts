@@ -1,5 +1,6 @@
 import type {
   BulkOperationId,
+  InstanceCount,
   InstanceFilter,
   InstanceId,
   InstanceSummary,
@@ -34,7 +35,7 @@ export interface BulkAction {
   eligible(instance: InstanceSummary): boolean
   eligibleFilter(filter: InstanceFilter): InstanceFilter
   arrivedFilter?(filter: InstanceFilter): InstanceFilter
-  matching(filter: InstanceListFilter, counts: ScopeCounts): number
+  matching(filter: InstanceListFilter, counts: ScopeCounts): InstanceCount
   submit(
     commands: ProcessCommands,
     instanceIds: readonly InstanceId[],

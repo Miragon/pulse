@@ -83,6 +83,8 @@ export const processDe: Readonly<Record<ProcessWordKey, Message>> = {
   "instances.noVariableMatch.ended": `Keine beendete Instanz passt zu diesen Variablenbedingungen. ${NO_HISTORY}`,
   "instances.noVariableMatch.all": `Keine Instanz passt zu diesen Variablenbedingungen. ${NO_HISTORY}`,
   "instances.clearVariables": "Variablenbedingungen entfernen",
+  "narrow.title": "Die Liste zeigt vielleicht nicht jede passende Instanz",
+  "narrow.detail": "Grenz sie nach Geschäftsschlüssel ein, dann siehst du alle.",
   "more.load": "Mehr laden",
   "more.wait": "Warte, bis die Aktualisierung fertig ist",
   "badge.running": ({ element, count }) =>

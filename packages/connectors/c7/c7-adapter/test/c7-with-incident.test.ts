@@ -60,7 +60,7 @@ describe("with incident in the C7 adapter: an open incident the runtime holds no
     ])
   })
 
-  test("keeps of the given ids those the runtime holds an open incident for", async () => {
+  test("keeps of the given ids those the runtime flags, never listing the scope", async () => {
     const { runtime, engine } = fakeRuntime([
       RUNTIME,
       HISTORY,
@@ -78,7 +78,12 @@ describe("with incident in the C7 adapter: an open incident the runtime holds no
       [WORLD_IDS.charge, true],
     ])
     expect(counted).toEqual({ count: 1 })
-    expect(engine.requests[0]?.query).not.toHaveProperty("processInstanceIds")
+    expect(engine.requests[0]?.query).toEqual({
+      withIncident: "true",
+      processInstanceIds: `${WORLD_IDS.review},${WORLD_IDS.charge}`,
+      firstResult: "0",
+      maxResults: "500",
+    })
     expect(bodyOf(engine, 1)).toEqual({ processInstanceIds: [WORLD_IDS.charge], sorting: SORTING })
     expect(engine.requests[1]?.query.maxResults).toBe("1")
     expect(bodyOf(engine, 3)).toEqual({ processInstanceIds: [WORLD_IDS.charge] })

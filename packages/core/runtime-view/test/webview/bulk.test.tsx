@@ -156,6 +156,21 @@ describe("bulk operations on the definition screen", () => {
     ])
   })
 
+  it("words a refused selection over a lower bound as the bound, the numbers formatted", async () => {
+    harness = mountApp()
+    const selecting = FIXTURES["definition-selecting"]
+    const { count, eligible, cap, offers } = selecting.view.selection!
+    const selection = { count, eligible, cap, offers, allMatching: false }
+    harness.publish({
+      ...selecting,
+      view: { ...selecting.view, selection: { ...selection, overCap: 2500, overCapAtLeast: true } },
+    })
+    const bar = await findRole(harness.root, "group", { name: "Selected instances" })
+
+    expect(bar.textContent).toContain("≥\u00a02,500 match · narrow the filter to 1,000 or fewer")
+    expect(bar.textContent).not.toContain("Select all")
+  })
+
   it("clears the selection with Escape before it clears anything else", async () => {
     await open("definition-selecting")
     const heading = await findRole(harness.root, "heading", { level: 1 })

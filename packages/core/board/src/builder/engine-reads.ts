@@ -32,11 +32,10 @@ export class EngineReads {
     return this.once(`count|${JSON.stringify(filter)}`, () => this.reads.countInstances(filter))
   }
 
-  firstPage(filter: InstanceFilter): Promise<Read<readonly InstanceSummary[]>> {
-    return this.once(`page|${JSON.stringify(filter)}`, async () => {
-      const page = await this.reads.searchInstances(filter, { limit: BoardVocabulary.LIST_LIMIT })
-      return page.items
-    })
+  firstPage(filter: InstanceFilter): Promise<Read<Page<InstanceSummary>>> {
+    return this.once(`page|${JSON.stringify(filter)}`, () =>
+      this.reads.searchInstances(filter, { limit: BoardVocabulary.LIST_LIMIT }),
+    )
   }
 
   diagram(definitionId: DefinitionId): Promise<Read<string | undefined>> {

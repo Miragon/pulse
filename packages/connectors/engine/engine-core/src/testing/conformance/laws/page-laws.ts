@@ -36,6 +36,32 @@ const instancesPagesFull: ConformanceCase = {
   },
 }
 
+const instancesListedWhole: ConformanceCase = {
+  name: CASE.instancesListedWhole,
+  async run(harness) {
+    for (const filter of InstanceReads.scopedFilters(harness)) {
+      const page = await harness.runtime.searchInstances(filter, PAGE)
+      Ensure.that(
+        page.part !== true,
+        `${this.name} (${JSON.stringify(filter)})`,
+        "its first page names itself a part",
+      )
+    }
+    for (const filter of PAGED_IN_A_PROCESS_AND_WITH_AN_INCIDENT_IN_THE_WHOLE_ENGINE) {
+      const pages = await PageWalk.walk(
+        (page) => harness.runtime.searchInstances(filter, page),
+        ONE_PER_PAGE,
+      )
+      const parts = pages.flatMap((page, index) => (page.part === true ? [index + 1] : []))
+      Ensure.that(
+        parts.length === 0,
+        `${this.name} (${JSON.stringify(filter)})`,
+        `page ${parts.join(", ")} of ${pages.length} names itself a part`,
+      )
+    }
+  },
+}
+
 const incidentsPaging: ConformanceCase = {
   name: CASE.incidentsPaging,
   async run(harness) {
@@ -53,6 +79,9 @@ const incidentsPaging: ConformanceCase = {
   },
 }
 
-export const INSTANCE_PAGE_LAWS: readonly ConformanceCase[] = [instancesPagesFull]
+export const INSTANCE_PAGE_LAWS: readonly ConformanceCase[] = [
+  instancesPagesFull,
+  instancesListedWhole,
+]
 
 export const PAGE_LAWS: readonly ConformanceCase[] = [...INSTANCE_PAGE_LAWS, incidentsPaging]
