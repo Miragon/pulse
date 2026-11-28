@@ -615,8 +615,11 @@ for every workspace package.
      headless, and only a page in claude.ai imports its Claude artifact entry
      (`widget-shell-claude-artifact-alone`); a connector's widgets import only browser code, and
      its `src/data` and lib folders never import its tools, widgets or root; no cross-package deep
-     imports, no shipped code imports `./testing`. Each rule has planted violations in
-     `scripts/dependency-cruiser-gates.test.mjs`; a new app adds its npm name to `APP_PACKAGES`.
+     imports, no shipped code imports `./testing`, and the server's and the web app's tests reach
+     out of their app by a package's entry, of the repository's own files the licence lister alone
+     (`app-tests-leave-their-app-by-entries`, `pnpm lint:architecture:app-tests`). Each rule has
+     planted violations in `scripts/dependency-cruiser-gates.test.mjs`; a new app adds its npm
+     name to `APP_PACKAGES`.
    - **The module port.** Each module exports its definition in `src/module.ts` (config schema,
      `configFromEnv`, `knownEnvVars`, `toolsets`, `instructions`, plugin factory), structurally a
      `ComposableModule<TShared>`; `createPlugin(config, shared)` returns `{ name, register(server) }`,

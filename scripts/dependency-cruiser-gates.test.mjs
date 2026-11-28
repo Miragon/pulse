@@ -9,13 +9,15 @@ import { cruise, format } from "dependency-cruiser"
 import extractDepcruiseOptions from "dependency-cruiser/config-utl/extract-depcruise-options"
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config"
 import { CONNECTOR_ROLES } from "./check-package-naming.mjs"
+import { APP_TEST_LEAVES, APP_TEST_SUITES } from "./dependency-cruiser-app-tests.mjs"
 
 /**
  * Self-test of the dependency rules in .dependency-cruiser.cjs (a gate that has never been
  * red is decoration). It builds a pnpm-shaped fixture workspace under os.tmpdir() that holds
  * the apps and packages the rules are about, cruises it ONCE with the REAL
- * config over the paths of the pinned `pnpm lint:architecture` and `pnpm lint:architecture:cli`
- * commands, and asserts the EXACT set of rules each planted import trips. Exact, so an edge that only
+ * config over the paths of the pinned `pnpm lint:architecture`, `lint:architecture:cli` and
+ * `lint:architecture:app-tests` commands (the last one's suite in dependency-cruiser-app-tests.mjs),
+ * and asserts the EXACT set of rules each planted import trips. Exact, so an edge that only
  * no-cross-package-deep-imports catches never passes as "some violation".
  *
  * Every import is planted in all the shapes the header of .dependency-cruiser.cjs names:
@@ -3305,6 +3307,7 @@ const SUITES = [
       [`${CLI}/scripts/x.test.ts`, "../src/output/target.ts", []],
     ],
   },
+  ...APP_TEST_SUITES,
 ]
 
 /** Every app the real repo has: {dir, name} from apps/<dir>/package.json. */
@@ -3332,10 +3335,14 @@ const SYNC_CASES = APPS.filter(({ name }) => name).flatMap(({ dir, name }) => {
   ])
 })
 
-/** The root scripts that cruise with .dependency-cruiser.cjs, both chained into `pnpm lint`. */
-const ARCHITECTURE_SCRIPTS = ["lint:architecture", "lint:architecture:cli"]
+/** The root scripts that cruise with .dependency-cruiser.cjs, each chained into `pnpm lint`. */
+const ARCHITECTURE_SCRIPTS = [
+  "lint:architecture",
+  "lint:architecture:cli",
+  "lint:architecture:app-tests",
+]
 
-/** The path arguments of the pinned `pnpm lint:architecture` and `lint:architecture:cli` commands. */
+/** The path arguments of the pinned commands of ARCHITECTURE_SCRIPTS. */
 function lintArchitecturePaths() {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"))
   return ARCHITECTURE_SCRIPTS.flatMap((script) => {
@@ -3431,7 +3438,7 @@ function buildFixture(root) {
   plant(GENERATED_CLIENT, "@miragon/pulse-widget-shell")
   plant(ENGINE_CONNECTOR_SRC, "./generated/catalog.ts")
 
-  for (const leaf of LEAVES) {
+  for (const leaf of [...LEAVES, ...APP_TEST_LEAVES]) {
     assert.ok(!probes.has(leaf), `${leaf} is a leaf target and must not import anything`)
     write(leaf, "export {}\n")
   }
