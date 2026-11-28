@@ -7,6 +7,7 @@
  */
 import type { AuthInfo, OAuthMetadata, OAuthTokenVerifier } from "@modelcontextprotocol/server"
 import type { ProviderDiscovery } from "./oauth-discovery.js"
+import type { WebProvider } from "./protocol/web.js"
 import { createJwtVerifier } from "./oauth-jwt.js"
 import {
   callerOf,
@@ -24,7 +25,9 @@ import {
  * alone, `audience: "resource"`, which sends the gate's resource as the audience too. The token must
  * pass the gate either way. Unset, the other options keep the sign-in as every table provider has
  * it: the provider's issuer, the gate's resource at the authorization request, the code exchange
- * and every refresh, and the scopes at the authorization request alone.
+ * and every refresh, and the scopes at the authorization request alone. Its sign-out names the
+ * provider and ends its session without an ID token hint only where `provider` and
+ * `endsWithoutHint` say so.
  */
 export interface OAuthWebClient {
   readonly scopes: readonly string[]
@@ -47,6 +50,16 @@ export interface OAuthWebClient {
    * code exchange without them (Entra ID, AADSTS28003) or would renew a token for another API.
    */
   readonly grantScopes?: true
+  /** The provider as the signed-out page names it; unset, the page says "your identity provider". */
+  readonly provider?: WebProvider
+  /**
+   * `true`: the provider's end of its session (OpenID Connect RP-Initiated Logout) ends a session
+   * that a sign-out names by the client and the post-logout URI alone, without an ID token hint, as
+   * its documentation says (Keycloak asks to confirm, Entra ID may offer an account picker). Unset,
+   * a sign-out without the hint (no session, or a session whose cookies had no room for it) ends the
+   * Pulse session alone, and the signed-out page says the provider's may go on.
+   */
+  readonly endsWithoutHint?: true
 }
 
 /**
@@ -233,9 +246,15 @@ const OIDC_SCOPES = ["openid", "profile", "email", "offline_access"]
 /**
  * The web sign-in's scopes per IdP. Keycloak renews a session's token without `offline_access`,
  * which would mint a long-lived offline token; Auth0 issues a refresh token only with it, and names
- * the API by `audience`; the other three ask for what their metadata lists.
+ * the API by `audience`; the other three ask for what their metadata lists. Of them only Keycloak
+ * ends its session without an ID token hint and returns: Auth0 asks to confirm and documents no
+ * return without a hint, and WorkOS, Better Auth and Convex document none.
  */
-const KEYCLOAK_WEB: OAuthWebClient = { scopes: ["openid", "profile"] }
+const KEYCLOAK_WEB: OAuthWebClient = {
+  scopes: ["openid", "profile"],
+  provider: "keycloak",
+  endsWithoutHint: true,
+}
 
 /**
  * Keycloak puts the session id `sid` and, by the built-in `basic` scope, the time of the user's
@@ -250,8 +269,8 @@ const KEYCLOAK_USER_CLAIMS = ["sid", "auth_time"]
 const AUTH0_WEB: OAuthWebClient = {
   scopes: ["openid", "profile", "offline_access"],
   audience: "resource",
+  provider: "auth0",
 }
-const OIDC_WEB: OAuthWebClient = { scopes: OIDC_SCOPES }
 
 export function oauthKeycloakProvider({
   serverUrl,
@@ -308,7 +327,7 @@ export function oauthWorkOSProvider({
     {
       name: "WorkOS",
       jwks: "oauth2/jwks",
-      web: OIDC_WEB,
+      web: { scopes: OIDC_SCOPES, provider: "workos" },
       metadata: {
         authorization: "oauth2/authorize",
         token: "oauth2/token",
@@ -328,7 +347,7 @@ export function oauthBetterAuthProvider({
     {
       name: "Better Auth",
       jwks: "jwks",
-      web: OIDC_WEB,
+      web: { scopes: OIDC_SCOPES, provider: "better-auth" },
       metadata: {
         authorization: "oauth2/authorize",
         token: "oauth2/token",
@@ -351,7 +370,7 @@ export function oauthConvexProvider({
     {
       name: "Convex",
       jwks: ".well-known/jwks.json",
-      web: OIDC_WEB,
+      web: { scopes: OIDC_SCOPES, provider: "convex" },
       metadata: {
         authorization: "authorize",
         token: "token",

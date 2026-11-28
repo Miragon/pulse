@@ -1,14 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import {
-  clearedLogin,
   clearedSession,
   ENDED_COOKIE,
   endedCookie,
   endedId,
   LOGIN_COOKIE,
-  LOGIN_SECONDS,
-  loginCookie,
-  openLogin,
   parseCookies,
   SESSION_CHUNK_BYTES,
   SESSION_COOKIE,
@@ -17,11 +13,12 @@ import {
 } from "./cookies.js"
 import { createSealer } from "./seal.js"
 
+// The login cookies' cases: cookies.login.test.ts.
+
 const NOW = 1_800_000_000_000
 const HOUR = 3_600_000
 const FLAGS = "Path=/; HttpOnly; Secure; SameSite=Lax"
 const sealer = createSealer([new Uint8Array(32).fill(5)])
-const LOGIN = { state: "state-1", verifier: "verifier-1", returnTo: "/app/boards/ops?x=1" }
 
 /** A sealed-looking value of `length` characters. */
 const sealedOf = (length: number) => "abc.DEF-_".repeat(Math.ceil(length / 9)).slice(0, length)
@@ -44,6 +41,7 @@ const cookieHeader = (setCookies: readonly string[]) =>
 describe("the cookie names", () => {
   it("carry the __Host- prefix, so no other host can set them", () => {
     expect(SESSION_COOKIE).toBe("__Host-pulse-session")
+    // Each login cookie's name starts with it: cookies.login.test.ts.
     expect(LOGIN_COOKIE).toBe("__Host-pulse-login")
     expect(ENDED_COOKIE).toBe("__Host-pulse-ended")
   })
@@ -206,65 +204,6 @@ describe("clearedSession", () => {
       `__Host-pulse-session.1=; Max-Age=0; ${FLAGS}`,
       `__Host-pulse-session.2=; Max-Age=0; ${FLAGS}`,
     ])
-  })
-})
-
-describe("the login cookie", () => {
-  it("holds the sign-in under way, sealed for ten minutes", async () => {
-    expect(LOGIN_SECONDS).toBe(600)
-    const cookie = await loginCookie(sealer, LOGIN, NOW)
-    expect(cookie).toMatch(
-      /^__Host-pulse-login=[A-Za-z0-9._-]+; Max-Age=600; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
-    )
-    const [, sealed] = pairOf(cookie)
-    expect(sealed).not.toContain("verifier-1")
-    const jar = parseCookies(`other=1; ${cookie.split(";")[0]}`)
-    expect(await openLogin(sealer, jar, NOW + 599_999)).toEqual({ ok: true, login: LOGIN })
-    expect(await openLogin(sealer, jar, NOW + 600_000)).toEqual({ ok: false, reason: "expired" })
-  })
-
-  it("keeps only the sign-in's state, verifier and target", async () => {
-    const cookie = await loginCookie(sealer, { ...LOGIN, extra: "dropped" } as typeof LOGIN, NOW)
-    const opened = await openLogin(sealer, parseCookies(cookie.split(";")[0]), NOW)
-    expect(opened).toEqual({ ok: true, login: LOGIN })
-  })
-
-  it("reads the clock when no time is given", async () => {
-    const cookie = await loginCookie(sealer, LOGIN)
-    expect(await openLogin(sealer, parseCookies(cookie.split(";")[0]))).toEqual({
-      ok: true,
-      login: LOGIN,
-    })
-  })
-
-  it("is refused under the session's name, and a session under the login's", async () => {
-    const [, login] = pairOf(await loginCookie(sealer, LOGIN, NOW))
-    const asSession = parseCookies(`__Host-pulse-session=${login}`)
-    expect(await sealer.open(SESSION_COOKIE, String(sessionValue(asSession)), NOW)).toEqual({
-      ok: false,
-      reason: "invalid",
-    })
-    const session = await sealer.seal(SESSION_COOKIE, LOGIN, NOW + HOUR)
-    expect(await openLogin(sealer, parseCookies(`__Host-pulse-login=${session}`), NOW)).toEqual({
-      ok: false,
-      reason: "invalid",
-    })
-  })
-
-  it("opens nothing when the request sends no login cookie, or two", async () => {
-    const [, login] = pairOf(await loginCookie(sealer, LOGIN, NOW))
-    expect(await openLogin(sealer, parseCookies("other=1"), NOW)).toBeUndefined()
-    expect(
-      await openLogin(
-        sealer,
-        parseCookies(`__Host-pulse-login=${login}; __Host-pulse-login=${login}`),
-        NOW,
-      ),
-    ).toBeUndefined()
-  })
-
-  it("is cleared with the cookie's own attributes", () => {
-    expect(clearedLogin()).toBe(`__Host-pulse-login=; Max-Age=0; ${FLAGS}`)
   })
 })
 

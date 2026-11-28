@@ -24,6 +24,7 @@ import {
   ORIGIN,
   SESSION_KEYS,
   sessionOf,
+  signedOutTo,
   signIn,
   startSignIn,
   SIGN_IN,
@@ -261,11 +262,11 @@ describe("the web sign-in at Entra ID", SIGN_IN, () => {
     const browser = new Browser(await bootEntra())
     await signIn(browser, fake)
     const { body } = await sessionOf(browser)
-    const signedOut = await browser.logout(String(body.csrf))
-    const next = new URL(String(((await signedOut.json()) as { location: string }).location))
+    const next = new URL(await signedOutTo(browser, await browser.logout(String(body.csrf))))
     expect(`${next.origin}${next.pathname}`).toBe(
       `${fake.serverUrl}/${tenantOf().tenant}/oauth2/v2.0/logout`,
     )
+    expect(next.searchParams.get("id_token_hint")).toBe(fake.issued.id[0])
     expect(fake.revoked).toEqual([])
     expect(requestsTo("unknown")).toEqual([])
     // The browser follows it with the tenant's session cookie, which names the session to end.

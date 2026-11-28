@@ -1,7 +1,9 @@
 /**
  * The web app's session as its cookie carries it, sealed for the session cookie (seal.ts) in its
- * chunks (cookies.ts): the sign-in's tokens without the ID token, the name the page shows, the
- * session's own id and its CSRF secret, until the absolute expiry of the sign-in. Nothing of it is
+ * chunks (cookies.ts): the sign-in's tokens, the name the page shows, the session's own id and its
+ * CSRF secret, until the absolute expiry of the sign-in, and the ID token as the sign-out's hint
+ * where the chunks hold it (a session sealed before it kept one reads as one without). The ID token
+ * goes to no page and to no tool: only the sign-out hands it the provider. Nothing of it is
  * kept on the server, so every replica built with the same keys serves it; a replica keeps only the
  * ids of the sessions signed out there (ended.ts), and the browser that signed out the id of its
  * own (the ended cookie), so a cookie of a signed-out session opens no session again. Such a cookie
@@ -10,20 +12,22 @@
  */
 import { createHash, randomBytes } from "node:crypto"
 import { revokeToken, type ServerMetadata, type TokenRecord } from "@miragon/pulse-http/oauth"
-import type { WebRefusal } from "../protocol/web.js"
+import { WEB_CODES, type WebRefusal } from "../protocol/web.js"
 import { json, SIGNED_OUT, type WebContext } from "./context.js"
 import {
   clearedSession,
   endedId,
   parseCookies,
   SESSION_COOKIE,
+  sessionCookies,
   sessionValue,
   type CookieJar,
+  type SessionCookies,
 } from "./cookies.js"
-import { csrfRefusal } from "./csrf.js"
+import { csrfRefusal, type CsrfRefusal } from "./csrf.js"
 import type { Opened } from "./seal.js"
 
-/** The tokens a session keeps: what renewing them takes, never the ID token or the scope. */
+/** The tokens a session keeps: what renewing them takes, never the scope (the ID token: its hint). */
 export type SessionTokens = Pick<
   TokenRecord,
   "accessToken" | "receivedAt" | "expiresAt" | "refreshToken" | "refreshExpiresAt"
@@ -37,6 +41,44 @@ export interface WebSession {
   /** Who signed in, as the page shows it. */
   readonly name: string
   readonly tokens: SessionTokens
+  /**
+   * The sign-in's ID token, which the sign-out hands the provider's end of its session as its hint
+   * (`id_token_hint`); none where the provider gave none, it is longer than
+   * {@link MAX_HINT_BYTES} or the session's chunks had no room for it.
+   */
+  readonly idTokenHint?: string
+}
+
+/**
+ * The longest ID token a session keeps as the sign-out's hint, in bytes: the sign-out cookie that
+ * carries it on to the provider then fits one cookie (cookies.ts).
+ */
+export const MAX_HINT_BYTES = 2_560
+
+/** The ID token a session keeps as the sign-out's hint, where there is one no longer than the bound. */
+export const hintOf = (idToken: string | undefined): Pick<WebSession, "idTokenHint"> =>
+  idToken !== undefined && idToken.length <= MAX_HINT_BYTES ? { idTokenHint: idToken } : {}
+
+/** How a session is sealed into its cookies: its seal, its expiry, the browser's jar, the clock. */
+export interface SessionSeal {
+  readonly seal: (session: WebSession) => Promise<string>
+  readonly expiresAt: number
+  readonly jar: CookieJar
+  readonly now: number
+}
+
+/**
+ * The cookies of `session`: with its ID token hint where its three chunks hold it, else without it
+ * (its sign-out then goes on without the hint), else why it fits none.
+ */
+export async function fittedSession(
+  session: WebSession,
+  { seal, expiresAt, jar, now }: SessionSeal,
+): Promise<SessionCookies> {
+  const cookies = sessionCookies(await seal(session), expiresAt, jar, now)
+  if (cookies.fits || session.idTokenHint === undefined) return cookies
+  // A value left undefined is no member of the sealed JSON: the session keeps no hint at all.
+  return sessionCookies(await seal({ ...session, idTokenHint: undefined }), expiresAt, jar, now)
 }
 
 /** A new session's id: 16 random bytes in base64url. */
@@ -147,10 +189,27 @@ export async function requestSession(
 
 const CROSS_SITE: WebRefusal = { message: "Refused: the request did not come from the app's page." }
 
+const SESSION_CHANGED: WebRefusal = {
+  code: WEB_CODES.sessionChanged,
+  message:
+    "Refused: the page's CSRF token is an earlier session's, since a sign-in in another tab replaced it. Read the session again.",
+}
+
+/**
+ * The 403 of a request that fails the CSRF check, with a log line that names the `action` and why,
+ * never the token: `session_changed` for a token of another session from the app's own page (a
+ * sign-in in another tab replaced the session it read), so the page reads the session again; for
+ * anything else, that the request did not come from the app's page.
+ */
+export function csrfRefused(ctx: WebContext, action: string, refusal: CsrfRefusal): Response {
+  ctx.log(`${action} refused: ${refusal}.`)
+  return json(403, refusal === "wrong-token" ? SESSION_CHANGED : CROSS_SITE)
+}
+
 /**
  * The session of a request that changes something, which only the app's own page may send: the
  * session opens (else 401, as {@link requestSession}), and the request passes the CSRF check
- * (csrf.ts), else 403 and a log line that names the `action` and why, never the token.
+ * (csrf.ts), else 403 ({@link csrfRefused}).
  */
 export async function pageSession(
   ctx: WebContext,
@@ -161,7 +220,5 @@ export async function pageSession(
   if (opened instanceof Response) return opened
   const secret = opened.session.csrf
   const refusal = csrfRefusal(request.headers, { secret, origin: ctx.settings.origin })
-  if (refusal === undefined) return opened
-  ctx.log(`${action} refused: ${refusal}.`)
-  return json(403, CROSS_SITE)
+  return refusal === undefined ? opened : csrfRefused(ctx, action, refusal)
 }

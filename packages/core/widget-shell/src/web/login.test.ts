@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
 import { oauthKeycloakProvider } from "../oauth-providers.js"
 import { FAKE_OIDC_CLIENT, startFakeOidc, type FakeOidc } from "../testing/oidc/index.js"
-import { LOGIN_COOKIE, openLogin, parseCookies } from "./cookies.js"
+import { loginCookieName, openLogin, parseCookies } from "./cookies.js"
 import { createSealer } from "./seal.js"
 import {
   bootWeb,
@@ -60,16 +60,17 @@ describe("GET /app/auth/login", () => {
     expect(params.state).not.toEqual(params.code_challenge)
   })
 
-  it("keeps the state, the verifier and the page to return to in the sealed login cookie", async () => {
+  it("keeps the state, the verifier and the page to return to in the sign-in's own sealed login cookie", async () => {
     const browser = new Browser(await bootWeb(webEnv(fake)))
     const { login, authorization } = await startSignIn(browser, fake, "/app/boards/ops?x=1")
     const [setCookie] = login.headers.getSetCookie()
+    const state = String(new URL(authorization).searchParams.get("state"))
     expect(setCookie).toMatch(
-      new RegExp(`^${LOGIN_COOKIE}=[A-Za-z0-9._-]+; Max-Age=600; ${FLAGS}$`),
+      new RegExp(`^${loginCookieName(state)}=[A-Za-z0-9._-]+; Max-Age=600; ${FLAGS}$`),
     )
     expect(login.headers.getSetCookie()).toHaveLength(1)
-    const opened = await openLogin(createSealer([KEY]), parseCookies(setCookie.split(";")[0]))
-    const state = new URL(authorization).searchParams.get("state")
+    const jar = parseCookies(setCookie.split(";")[0])
+    const opened = await openLogin(createSealer([KEY]), jar, state)
     if (opened?.ok !== true) throw new Error("the login cookie does not open")
     expect(opened.login.state).toBe(state)
     expect(opened.login.returnTo).toBe("/app/boards/ops?x=1")

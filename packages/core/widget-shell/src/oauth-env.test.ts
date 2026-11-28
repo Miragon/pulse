@@ -97,11 +97,14 @@ describe("oauthFromEnv: the providers", () => {
 
   // The web app signs in through the provider the variables name, with that provider's scopes.
   it.each([
-    [KEYCLOAK, { scopes: ["openid", "profile"] }],
-    [AUTH0, { scopes: ["openid", "profile", "offline_access"], audience: "resource" }],
+    [KEYCLOAK, { scopes: ["openid", "profile"], provider: "keycloak", endsWithoutHint: true }],
+    [
+      AUTH0,
+      { scopes: ["openid", "profile", "offline_access"], audience: "resource", provider: "auth0" },
+    ],
     [
       { MCP_OAUTH_WORKOS_SUBDOMAIN: "acme.authkit.app" },
-      { scopes: ["openid", "profile", "email", "offline_access"] },
+      { scopes: ["openid", "profile", "email", "offline_access"], provider: "workos" },
     ],
   ])("builds the provider %j with the web sign-in's scopes", (env, web) => {
     expect(fromEnv(env)?.web).toEqual(web)

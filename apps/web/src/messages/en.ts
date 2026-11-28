@@ -33,9 +33,12 @@ export const en = {
 
   "notice.ended.title": "Your session has ended",
   "notice.ended.detail": "Sign in again to go on where you left off.",
+  "notice.changed.title": "You signed in again in another tab",
+  "notice.changed.detail": "This page still shows your earlier session. Reload it to go on.",
   "notice.signOutFailed.title": "Sign-out didn't go through",
   "notice.signOutFailed.detail": "Pulse kept your session. Try again.",
   "notice.signInAgain": "Sign in again",
+  "notice.reload": "Reload page",
 
   "page.ended.title": "Your session has ended",
   "page.ended.description": "Sign in again to open this page.",
@@ -180,6 +183,10 @@ export const en = {
     "Your identity provider issued a token that isn't meant for this Pulse server. Ask your administrator to add the server to the audience of the sign-in client.",
   "signedOut.signed_out.title": "You signed out",
   "signedOut.signed_out.description": "Sign in again to open Pulse.",
+  "signedOut.signed_out_local.title": "You signed out of Pulse",
+  "signedOut.signed_out_local.description":
+    "Your sign-in at {provider} may go on. Sign out there too if others use this browser.",
+  "signedOut.yourProvider": "your identity provider",
   "signedOut.unavailable.title": "The sign-in service doesn't answer",
   "signedOut.unavailable.description":
     "Pulse can't reach your identity provider. Try again in a moment.",

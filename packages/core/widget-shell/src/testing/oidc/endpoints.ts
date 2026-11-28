@@ -425,9 +425,11 @@ export function logout(realm: Realm, request: FakeOidcRequest): Answer {
   const params = request.method === "POST" ? request.form : request.query
   const clientId = params.get("client_id") ?? undefined
   const postLogoutRedirectUri = params.get("post_logout_redirect_uri") ?? undefined
-  const sid = sessionOf(request, params.get("id_token_hint"))
+  const hint = params.get("id_token_hint")
+  const sid = sessionOf(request, hint)
   if (realm.flavor === "keycloak") endGrant(realm, sid)
-  realm.endedSessions.push({ clientId, postLogoutRedirectUri, sid })
+  const hinted = hint === null ? {} : { idTokenHint: hint }
+  realm.endedSessions.push({ clientId, postLogoutRedirectUri, sid, ...hinted })
   const cleared = `${SESSION_COOKIE}=; Path=${cookiePathOf(realm)}; Max-Age=0; HttpOnly; SameSite=Lax`
   if (postLogoutRedirectUri === undefined) {
     const signedOut = page(200, "You are signed out.")

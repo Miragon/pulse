@@ -47,7 +47,9 @@ test.describe("the web app at ADFS", () => {
     for (const exchange of exchanges) expect(exchange.resources).toEqual([resource])
   })
 
-  test("signs out at ADFS's end of the session, which revokes nothing", async ({ page }) => {
+  test("signs out at ADFS's end of the session with the hint, which revokes nothing", async ({
+    page,
+  }) => {
     const session = await signIn(page, "/app", { deployment: "adfs" })
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 15_000 })
     await page.getByRole("button", { name: "Sign out" }).click()
@@ -55,13 +57,15 @@ test.describe("the web app at ADFS", () => {
     await expect(page.getByRole("heading", { name: "You signed out" })).toBeVisible()
     await expectNoAxeFinding(page)
     const record = await idpRecord("adfs")
-    expect(record.endedSessions.filter((ending) => ending.sid === session)).toEqual([
-      {
-        clientId: WEB_CLIENT_ID,
-        postLogoutRedirectUri: `${originOf("adfs")}/app/signed-out`,
-        sid: session,
-      },
-    ])
+    // With the session's ID token as the hint, one the provider issued.
+    const [ending] = record.endedSessions.filter((one) => one.sid === session)
+    expect(ending).toEqual({
+      clientId: WEB_CLIENT_ID,
+      postLogoutRedirectUri: `${originOf("adfs")}/app/signed-out`,
+      sid: session,
+      idTokenHint: expect.any(String),
+    })
+    expect(record.issued.id).toContain(ending.idTokenHint)
     expect(record.revoked).toEqual([])
   })
 

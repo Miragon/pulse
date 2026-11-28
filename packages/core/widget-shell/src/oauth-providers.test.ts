@@ -75,34 +75,35 @@ describe("the provider table", () => {
   })
 
   // What the web app's sign-in asks each IdP for: Keycloak no offline token, Auth0 a refresh token
-  // and the API by `audience`, the others what their metadata lists.
+  // and the API by `audience`, the others what their metadata lists. The sign-out names each, and
+  // only Keycloak's end of its session ends one without an ID token hint and returns.
   it.each<[string, () => OAuthProvider, OAuthProvider["web"]]>([
     [
       "Keycloak",
       () => oauthKeycloakProvider({ serverUrl: "https://kc", realm: "r" }),
-      { scopes: ["openid", "profile"] },
+      { scopes: ["openid", "profile"], provider: "keycloak", endsWithoutHint: true },
     ],
     [
       "Auth0",
       () => oauthAuth0Provider({ domain: "t.auth0.com" }),
-      { scopes: ["openid", "profile", "offline_access"], audience: "resource" },
+      { scopes: ["openid", "profile", "offline_access"], audience: "resource", provider: "auth0" },
     ],
     [
       "WorkOS",
       () => oauthWorkOSProvider({ subdomain: "a.authkit.app" }),
-      { scopes: ["openid", "profile", "email", "offline_access"] },
+      { scopes: ["openid", "profile", "email", "offline_access"], provider: "workos" },
     ],
     [
       "Better Auth",
       () => oauthBetterAuthProvider({ authURL: "https://a.example/api/auth" }),
-      { scopes: ["openid", "profile", "email", "offline_access"] },
+      { scopes: ["openid", "profile", "email", "offline_access"], provider: "better-auth" },
     ],
     [
       "Convex",
       () => oauthConvexProvider({ authURL: "https://c.example" }),
-      { scopes: ["openid", "profile", "email", "offline_access"] },
+      { scopes: ["openid", "profile", "email", "offline_access"], provider: "convex" },
     ],
-  ])("gives %s the web sign-in's scopes", (_name, build, web) => {
+  ])("gives %s the web sign-in's scopes and its sign-out's kind", (_name, build, web) => {
     expect(build().web).toEqual(web)
   })
 

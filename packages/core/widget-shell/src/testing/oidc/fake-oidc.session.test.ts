@@ -287,6 +287,7 @@ describe("the end of a session at the fake provider", FAKE_PROVIDER, () => {
       clientId: undefined,
       postLogoutRedirectUri: undefined,
       sid: decodeJwt(tokens.accessToken).sid,
+      idTokenHint: tokens.idToken,
     })
     expect(await refusalOf(refresh(idp, tokens.refreshToken))).toBe(
       "400 invalid_grant: Token is not active",
@@ -303,7 +304,12 @@ describe("the end of a session at the fake provider", FAKE_PROVIDER, () => {
     })
     expect(posted.status).toBe(200)
     expect(idp.endedSessions).toEqual([
-      { clientId: "pulse-web", postLogoutRedirectUri: undefined, sid: undefined },
+      {
+        clientId: "pulse-web",
+        postLogoutRedirectUri: undefined,
+        sid: undefined,
+        idTokenHint: "not-a-jwt",
+      },
     ])
     await expect(refresh(idp, tokens.refreshToken)).resolves.toBeDefined()
   })

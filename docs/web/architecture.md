@@ -20,30 +20,30 @@ The server serves two interfaces from one app: `/mcp` to MCP clients with a bear
 carries the session cookie with the gate's 401, every route under `/app` answers 400 to one that
 carries an `Authorization` header, and without an OAuth provider there is no `/app`.
 
-| Route                                    | What it does                                                                                                                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /app/auth/login`                    | Starts a sign-in: the code flow with PKCE S256, the provider's scopes and the gate's resource (RFC 8707) unless the provider names none (Entra ID), back to a page under `/app` |
-| `GET /app/auth/callback`                 | Checks the state and the issuer (RFC 9207), exchanges the code, checks the access token as the gate does, starts a new session (a new id and CSRF secret)                       |
-| `POST /app/auth/logout`                  | Ends the session, revokes the refresh token where the provider offers it and names where to go: the provider's end of the session, else `/app/signed-out`                       |
-| `GET /app/api/session`                   | The signed-in name, the CSRF token and the session's end; 401 `signed_out` without a session                                                                                    |
-| `POST /app/api/call`                     | A page's call of a tool, forwarded to `/mcp` ([below](#what-a-page-may-call))                                                                                                   |
-| `GET /app` and each page of `pages.json` | The page, `no-store`; without a session a 302 to the sign-in, which comes back to the page with its query                                                                       |
-| `GET /app/signed-out`                    | The page without a session                                                                                                                                                      |
-| `GET /app/assets/*`                      | The build's assets, immutable, in brotli or gzip where the browser takes it                                                                                                     |
+| Route                                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /app/auth/login`                    | Starts a sign-in: the code flow with PKCE S256, the provider's scopes and the gate's resource (RFC 8707) unless the provider names none (Entra ID), back to a page under `/app`                                                                                                                                                                                                                                                                  |
+| `GET /app/auth/callback`                 | Checks the state and the issuer (RFC 9207), exchanges the code, checks the access token as the gate does, starts a new session (a new id and CSRF secret)                                                                                                                                                                                                                                                                                        |
+| `POST /app/auth/logout`                  | Ends the session, revokes the refresh token where the provider offers it and names where to go: the provider's end of the session, with the session's ID token hint through `GET /app/auth/end-session` (which hands it on from `__Host-pulse-signout`, so no page reads it), without one only where the provider ends a session so; else `/app/signed-out?reason=signed_out_local&idp=<provider>`; without a session the same, without the hint |
+| `GET /app/api/session`                   | The signed-in name, the CSRF token and the session's end; 401 `signed_out` without a session                                                                                                                                                                                                                                                                                                                                                     |
+| `POST /app/api/call`                     | A page's call of a tool, forwarded to `/mcp` ([below](#what-a-page-may-call))                                                                                                                                                                                                                                                                                                                                                                    |
+| `GET /app` and each page of `pages.json` | The page, `no-store`; without a session a 302 to the sign-in, which comes back to the page with its query                                                                                                                                                                                                                                                                                                                                        |
+| `GET /app/signed-out`                    | The page without a session                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `GET /app/assets/*`                      | The build's assets, immutable, in brotli or gzip where the browser takes it                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## The cookie
 
 `__Host-pulse-session` (HttpOnly, Secure, SameSite=Lax, Path=/, at most three chunks) holds the
 access and refresh token with their expiries, the name the page shows, the session's id and its
-CSRF secret, never the ID token. It is a JWE (`dir`, `A256GCM`) under a key derived from
+CSRF secret, and the ID token as the sign-out's hint where the chunks hold it (at most 2,560 bytes; no page and no tool gets it). It is a JWE (`dir`, `A256GCM`) under a key derived from
 `MCP_WEB_SESSION_KEYS`: only the server reads it, and nobody alters it unseen. During a sign-in
-`__Host-pulse-login` holds the state, the PKCE verifier and the page to return to, for ten minutes;
+`__Host-pulse-login.<key>`, its key read off the sign-in's state, holds the state, the PKCE verifier and the page to return to, for ten minutes, until its own callback clears it (one per sign-in under way, four at most within 14 KiB of cookies beside the session's, the oldest dropped at the next sign-in or callback);
 after a sign-out `__Host-pulse-ended` names the ended session until it would have expired, so the
-cookie a call still under way sets opens no session, and its refresh token is revoked.
+cookie a call still under way sets opens no session, and its refresh token is revoked; `__Host-pulse-signout` holds its ID token hint for the two minutes to the provider.
 
 A page's call and the sign-out pass a CSRF check besides SameSite: a `Sec-Fetch-Site` other than
 same-origin is refused, the `Origin` must be `MCP_URL`'s, and the `x-pulse-csrf` header must hold
-the session's secret, which only a page of this origin reads from `/app/api/session`.
+the session's secret, which only a page of this origin reads from `/app/api/session`. A token of an earlier session (another tab signed in since) gets 403 `session_changed`: the page reads the session again and goes on where it names the same person (withdrawing a notice that the session ended or changed), else offers a reload. A sign-out without a session has no secret to hold and passes on its source alone.
 
 ## Where the identity comes from
 
@@ -105,7 +105,7 @@ that hangs holds one of the browser's six connections over HTTP/1.1 (two only wh
 reads, its retries included, when its screen is read again; a read the reader leaves, for a new search say, is aborted and frees it at once, while the screen a drill or Back leads to takes over a read of the same and the engine is read once), and a proxy that serves the page over HTTP/2 lifts that cap ([Behind a proxy](sign-in.md#behind-a-proxy)). Its router gives each view its address and leads Back, Forward and its links to the
 view, which goes there itself or starts anew there, never loading the page; it replaces an old
 `/app/cockpit?view=…` by the view's own address, `/app/fleet` by `/app`. It reads its session with `readWebSession()` and calls tools through
-`webToolCaller(session)`, which posts each call with the CSRF token and rejects a refusal as a
+`webToolCaller(session)`, which posts each call with the CSRF token, renewed after another tab's sign-in under the same name, and rejects a refusal as a
 `WebApiError`. The build holds `index.html`, `pages.json` (the addresses' router patterns under
 `/app`, such as `/app/engines/:engine/jobs`, never a route of the server's own) and `assets/`.
 

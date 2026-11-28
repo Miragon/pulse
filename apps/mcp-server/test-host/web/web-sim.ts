@@ -64,6 +64,8 @@ export interface IdpRecord {
     readonly clientId?: string
     readonly postLogoutRedirectUri?: string
     readonly sid?: string
+    /** The ID token hint the request named; none where it named none. */
+    readonly idTokenHint?: string
   }[]
   /**
    * Every request to its token endpoint, in order: its grant type, for a refresh the session of the

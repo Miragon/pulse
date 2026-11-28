@@ -424,12 +424,19 @@ server image builds the page beside the server and serves it from `/app/web`.
   takes the engine connector's `cockpitAfterFailedStart`, and a refusal no retry changes stays the
   frame's.
 - No silent redirect: a call that finds the session gone shows a notice whose sign-in comes back
-  to the page; a page whose session ended before it read one, or whose session could not be read,
+  to the page; a call that finds it replaced by another tab's sign-in under another name (the
+  caller goes on by itself under the same one, `session_changed`, and a call that goes through on
+  the renewed token withdraws either notice, `onSessionRenewed`) shows a notice that offers a
+  reload; a page whose session ended before it read one, or whose session could not be read,
   says so (`src/page-states.tsx`), neither handing `mountApp` a caller. The sign-out is a fetch to
-  the logout route, then the place its answer names (`src/sign-out.ts`, never a script URL). The
-  signed-out page says per reason what happened and what to do (`src/signed-out.tsx`). The notice
-  is the one place that says the session ended: a view's read that meets it is a refusal no retry
-  changes (widget-shell's `isPermanentError`), asked once, with no Try again and no "Updating…";
+  the logout route (its token read again after another tab's sign-in, and sent without a session
+  too, so the provider's session ends), then the place its answer names (`src/sign-out.ts`, never
+  a script URL). The signed-out page says per reason what happened and what to do
+  (`src/signed-out.tsx`), `signed_out_local` that the provider's session may go on, naming the
+  provider where the query names one of widget-shell's `WEB_PROVIDERS` (`idp`). The notice
+  is the one place that says the session ended or changed: a view's read that meets it is a
+  refusal no retry changes (widget-shell's `isPermanentError`), asked once, with no Try again and
+  no "Updating…";
   a view's state shows a quiet line that its content is missing, a list keeps its rows with no
   footer alert, and an engine's row on the start page says it read nothing, a quiet row without a
   tone (the blocks' `EngineTable` state `unread`), no strip beside it (`isSessionEnded`).

@@ -74,17 +74,25 @@ export const processFeeds = (name: string, engine: unknown) =>
         }
       : null
 
+/**
+ * The routes' answers, each given the CSRF token its request carried; a call's `undefined` is the
+ * fallback's answer.
+ */
 export interface Server {
   session?: () => Response
-  /** A call, and the page's signal of it, which aborts where the page left the call (a 499). */
+  /**
+   * A call, the page's signal of it, which aborts where the page left the call (a 499), and the
+   * CSRF token it carried.
+   */
   call?: (
     body: {
       name: string
       arguments?: Record<string, unknown>
     },
     signal?: AbortSignal,
-  ) => Response | Promise<Response>
-  logout?: () => Response | Promise<Response>
+    csrf?: string,
+  ) => Response | Promise<Response> | undefined
+  logout?: (csrf?: string) => Response | Promise<Response>
 }
 
 /** The path a request names. */
@@ -105,6 +113,10 @@ function abortable(answer: Promise<Response>, signal: AbortSignal | null | undef
   })
 }
 
+/** The CSRF token a request carried. */
+const csrfOf = (init: RequestInit | undefined): string | undefined =>
+  (init?.headers as Record<string, string> | undefined)?.["x-pulse-csrf"]
+
 /** The server's routes the page reaches, each answered as `server` says; a call aborts as fetch. */
 export function fakeFetch(server: Server) {
   return vi.fn<typeof fetch>((input, init) => {
@@ -121,12 +133,14 @@ export function fakeFetch(server: Server) {
             : { result: viewResult }
       const signal = init?.signal ?? undefined
       return abortable(
-        Promise.resolve(server.call?.(body, signal) ?? Response.json(fallback)),
+        Promise.resolve(server.call?.(body, signal, csrfOf(init)) ?? Response.json(fallback)),
         signal,
       )
     }
     if (path === "/app/auth/logout") {
-      return Promise.resolve(server.logout?.() ?? Response.json({ location: "/app/signed-out" }))
+      return Promise.resolve(
+        server.logout?.(csrfOf(init)) ?? Response.json({ location: "/app/signed-out" }),
+      )
     }
     return Promise.reject(new Error(`No route ${path}`))
   })

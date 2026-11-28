@@ -1,20 +1,24 @@
 /**
  * GET /app/auth/callback: the identity provider sends the browser back with a code. Nothing is
- * asked of the provider before the request proves it is this browser's sign-in: its login cookie
- * opens, the state matches in constant time, and an `iss` names the provider (RFC 9207, the mix-up
- * defense; required once the provider's metadata says it sends one). Then the code is exchanged as
- * a confidential client (for the gate's resource, or the one the web client names in its place,
+ * asked of the provider before the request proves it is this browser's sign-in: the login cookie
+ * its state names opens (a cookie per sign-in under way, so one in another tab keeps its own), the
+ * state matches in constant time, and an `iss` names the provider (RFC 9207, the mix-up defense;
+ * required once the provider's metadata says it sends one). Then the code is exchanged as a
+ * confidential client (for the gate's resource, or the one the web client names in its place,
  * unless it names none, with its scopes where it names them at every grant), and the access token
  * must pass the gate in front of `/mcp` before it is kept, so a session never holds a token `/mcp`
  * would refuse: one bound to another resource, or to none, fails the sign-in as `audience`. Each
  * sign-in starts a new session, its id and CSRF secret new over whatever the browser carried, so a
- * planted session never survives it; the login cookie is cleared and the browser returns to the
- * page it started from (303). A token answer without a refresh token signs in all the same, and
- * the log says that such a session ends with its access token, unchecked at the provider. A session larger than its cookies hold fails,
- * and the log names the access token's size and whether it carries a `groups` or `wids` claim
- * (Entra ID's ids of groups and directory roles), never their values. A failure sends the browser
- * to the signed-out page with its reason, and the log says why, never with a code, a state or a
- * token.
+ * planted session never survives it; the sign-in's own login cookie is cleared whatever came of it,
+ * others only beyond what cookies.ts bounds, and the browser returns to the page it started from
+ * (303). A token answer without a refresh token signs in all the same, and the log says that such a
+ * session ends with its access token, unchecked at the provider. The session keeps the ID token as
+ * the sign-out's hint where its cookies hold it, else goes without; a session larger than its
+ * cookies hold even so fails, and the log names the access token's size and whether it carries a
+ * `groups` or `wids` claim (Entra ID's ids of groups and directory roles), never their values. A
+ * failure sends the browser to the signed-out page with its reason, and the log says why, never
+ * with a code, a state or a token. Either way the browser keeps no login cookie beyond what
+ * cookies.ts bounds beside the session it holds then.
  */
 import {
   callbackResult,
@@ -36,15 +40,16 @@ import type { SignedOutReason } from "../protocol/web.js"
 import { callbackUri, passesBy, redirect, signedOutPage, type WebContext } from "./context.js"
 import {
   clearedLogin,
+  jarAfter,
   openLogin,
   parseCookies,
   SESSION_COOKIE,
-  sessionCookies,
+  surplusLogins,
   type CookieJar,
   type PendingLogin,
 } from "./cookies.js"
 import { newCsrfSecret } from "./csrf.js"
-import { newSessionId, sessionTokensOf, type WebSession } from "./session.js"
+import { fittedSession, hintOf, newSessionId, sessionTokensOf, type WebSession } from "./session.js"
 
 const HOUR_MS = 3_600_000
 
@@ -71,11 +76,14 @@ interface SignedIn {
 /** An error code as the log shows it: the characters of a code, at most 64. */
 const codeText = (error: string): string => error.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 64)
 
+/** The sign-in the callback's `state` names, as its login cookie holds it, or why there is none. */
 async function pendingLogin(
   ctx: WebContext,
   jar: CookieJar,
+  state: string | null,
 ): Promise<PendingLogin | SignInFailure> {
-  const opened = await openLogin(ctx.sealer, jar, ctx.platform.now())
+  const now = ctx.platform.now()
+  const opened = state === null ? undefined : await openLogin(ctx.sealer, jar, state, now)
   if (opened === undefined) {
     return new SignInFailure("failed", "the callback came without its login cookie")
   }
@@ -188,7 +196,7 @@ function tokenSize(accessToken: string, caller: AuthInfo): string {
   return `its access token holds ${accessToken.length} bytes${carried}`
 }
 
-/** A new session for the caller, sealed into the session cookie's chunks. */
+/** A new session for the caller in the session cookie's chunks, its hint where they hold it. */
 async function sessionOf(
   ctx: WebContext,
   tokens: TokenRecord,
@@ -202,9 +210,10 @@ async function sessionOf(
     csrf: newCsrfSecret(),
     name: nameOf(ctx, caller, tokens.idToken),
     tokens: sessionTokensOf(tokens),
+    ...hintOf(tokens.idToken),
   }
-  const sealed = await ctx.sealer.seal(SESSION_COOKIE, session, expiresAt)
-  const cookies = sessionCookies(sealed, expiresAt, jar, now)
+  const seal = (value: WebSession) => ctx.sealer.seal(SESSION_COOKIE, value, expiresAt)
+  const cookies = await fittedSession(session, { seal, expiresAt, jar, now })
   if (cookies.fits) return cookies.setCookies
   const size = tokenSize(tokens.accessToken, caller)
   return new SignInFailure(
@@ -218,7 +227,7 @@ async function signIn(
   query: URLSearchParams,
   jar: CookieJar,
 ): Promise<SignedIn | SignInFailure> {
-  const login = await pendingLogin(ctx, jar)
+  const login = await pendingLogin(ctx, jar, query.get("state"))
   if (login instanceof SignInFailure) return login
   // Before any request to the provider: the state, and an iss that names another issuer.
   const early = codeOf(query, { state: login.state, issuer: ctx.issuer })
@@ -246,14 +255,30 @@ const noRefreshToken = (ctx: WebContext): string =>
   "token expires and is never checked at the provider. Allow refresh tokens (offline_access) for " +
   `client ${ctx.settings.clientId} at the provider.`
 
+/**
+ * The cookies the callback sets (`setCookies`) and the clearings of the login cookies the browser
+ * that sent `jar` holds beyond the bound once it took them.
+ */
+async function boundedBy(
+  ctx: WebContext,
+  jar: CookieJar,
+  setCookies: readonly string[],
+): Promise<readonly string[]> {
+  const surplus = await surplusLogins(ctx.sealer, jarAfter(jar, setCookies), ctx.platform.now())
+  return [...setCookies, ...surplus]
+}
+
 export function callbackRoute(ctx: WebContext): (request: Request) => Promise<Response> {
   return async (request) => {
     const jar = parseCookies(request.headers.get("cookie"))
-    const outcome = await signIn(ctx, new URL(request.url).searchParams, jar)
+    const query = new URL(request.url).searchParams
+    const outcome = await signIn(ctx, query, jar)
+    const login = clearedLogin(jar, query.get("state"))
     if (outcome instanceof SignInFailure) {
       ctx.log(`Web sign-in failed (${outcome.reason}): ${outcome.why}.`)
-      return redirect(303, signedOutPage(outcome.reason), [clearedLogin()])
+      return redirect(303, signedOutPage(outcome.reason), await boundedBy(ctx, jar, login))
     }
-    return redirect(303, outcome.returnTo, [...outcome.setCookies, clearedLogin()])
+    const setCookies = await boundedBy(ctx, jar, [...outcome.setCookies, ...login])
+    return redirect(303, outcome.returnTo, setCookies)
   }
 }

@@ -15,6 +15,7 @@ import {
   RESOURCE,
   SESSION_KEYS,
   sessionOf,
+  signedOutTo,
   signIn,
   startSignIn,
 } from "./sign-in.test-support.js"
@@ -137,15 +138,15 @@ describe("the web sign-in at ADFS", () => {
     for (const grant of grants) expect(grant.form.getAll("resource")).toEqual([webApi])
   })
 
-  it("signs out without a revocation, at ADFS's end of the session with the client and the signed-out page", async () => {
+  it("signs out without a revocation, at ADFS's end of the session with the hint, the client and the signed-out page", async () => {
     await startAdfs()
     const browser = new Browser(await bootAdfs())
     await signIn(browser, fake)
     const { body } = await sessionOf(browser)
-    const signedOut = await browser.logout(String(body.csrf))
-    const next = new URL(String(((await signedOut.json()) as { location: string }).location))
+    const next = new URL(await signedOutTo(browser, await browser.logout(String(body.csrf))))
     expect(`${next.origin}${next.pathname}`).toBe(`${fake.issuer}/oauth2/logout`)
     expect(Object.fromEntries(next.searchParams)).toEqual({
+      id_token_hint: fake.issued.id[0],
       client_id: FAKE_OIDC_CLIENT.id,
       post_logout_redirect_uri: `${ORIGIN}/app/signed-out`,
     })

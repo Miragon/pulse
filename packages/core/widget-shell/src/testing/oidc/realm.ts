@@ -177,6 +177,8 @@ export interface EndedSession {
   readonly postLogoutRedirectUri?: string
   /** The session ended: the browser's session cookie's, else the ID token hint's. */
   readonly sid?: string
+  /** The ID token hint the request named, as it named it; none where it named none. */
+  readonly idTokenHint?: string
 }
 
 /** Every token the realm minted, so a test can look for one where none may appear. */

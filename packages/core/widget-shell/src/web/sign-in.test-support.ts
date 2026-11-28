@@ -29,6 +29,13 @@ export const KEY = new Uint8Array(32).fill(3)
 export const SESSION_KEYS = Buffer.from(KEY).toString("base64url")
 export const FLAGS = "Path=/; HttpOnly; Secure; SameSite=Lax"
 export const HOUR = 3_600_000
+/** The `Set-Cookie` value that clears a sign-in's login cookie, whichever state names it. */
+export const CLEARED_LOGIN = new RegExp(
+  `^__Host-pulse-login\\.[A-Za-z0-9_-]{22}=; Max-Age=0; ${FLAGS}$`,
+)
+/** The login cookies a browser holds, by name. */
+export const loginCookiesOf = (browser: Browser): string[] =>
+  [...browser.cookies.keys()].filter((name) => name.startsWith("__Host-pulse-login."))
 
 const PLATFORM: Platform = {
   fetch: (input, init) => fetch(input, init),
@@ -126,6 +133,16 @@ export async function signIn(
   return browser.fetch(await fake.signIn(authorization, username))
 }
 
+/**
+ * Where the answer of a sign-out with the session's ID token hint sends the browser: on through the
+ * end-session route it names, which the browser follows with its cookies, to where that route
+ * sends it.
+ */
+export async function signedOutTo(browser: Browser, signedOut: Response): Promise<string> {
+  const { location } = (await signedOut.json()) as { location: string }
+  return String((await browser.fetch(location)).headers.get("location"))
+}
+
 /** The session route's answer as JSON. */
 export async function sessionOf(browser: Browser) {
   const response = await browser.fetch("/app/api/session")
@@ -150,7 +167,7 @@ export function webContext(fake: FakeOidc, overrides: Partial<WebContext> = {}) 
     },
     sealer: createSealer([KEY]),
     ended: endedSessions(),
-    client: { scopes: ["openid", "profile"] },
+    client: { scopes: ["openid", "profile"], provider: "keycloak", endsWithoutHint: true },
     resource: RESOURCE,
     issuer: fake.issuer,
     callerClaims: ["sub"],
