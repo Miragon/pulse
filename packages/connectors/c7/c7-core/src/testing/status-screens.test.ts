@@ -8,7 +8,9 @@ import { C7_STATUS_WORLD } from "./status-world.js"
  * multi-instance body's root incident left the element it repeats, or which another run than the
  * status engine's recorded, fails here before any wire builds it: the process screen, the instance
  * screen of the failing approval and the board's diagram each put the body's root incident on
- * `Activity_ApproveEach`, beside the items waiting there, and name no body as an element.
+ * `Activity_ApproveEach`, beside the items waiting there, and name no body as an element; the
+ * instance screen names the element its wait at the body stands on by the diagram (W2-4), since the
+ * engine's transition instance of a body names none.
  */
 
 interface Badge {
@@ -24,6 +26,7 @@ interface Screens {
     readonly instance: { readonly id: string; readonly businessKey: string | null }
     readonly markers: readonly { readonly elementId: string; readonly kind: string }[]
     readonly incidents: readonly { readonly elementId: string }[]
+    readonly waits: readonly { readonly elementId: string; readonly elementName?: string }[]
   }
   readonly board: {
     readonly engines: readonly { readonly name: string }[]
@@ -84,6 +87,16 @@ describe("C7_STATUS_SCREENS", () => {
     expect(diagram?.kind).toBe("processDiagram")
     expect(diagram?.badges).toEqual([
       expect.objectContaining({ elementId: multiInstanceElement, incidents: 1, active: items }),
+    ])
+  })
+
+  it("names the element the failing approval waits at by the diagram, its body's wait named none", () => {
+    const answered = JSON.stringify(C7_STATUS_SCREENS.answers)
+    expect(answered).toContain(
+      '"activityId":"Activity_ApproveEach#multiInstanceBody","activityName":null',
+    )
+    expect(instance.waits).toEqual([
+      expect.objectContaining({ elementId: multiInstanceElement, elementName: "Approve each" }),
     ])
   })
 

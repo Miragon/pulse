@@ -91,7 +91,7 @@ the sentence after the path, so a reader may word the codes in its own language.
 ```
 
 - `engines` names the board's engines by their profile names; a widget may narrow them, and a
-  `processDiagram` names exactly one.
+  `processDiagram` names exactly one, its `process` and, optionally, its `tenant`.
 - The widgets: `counter`, `instanceList`, `incidentSummary`, `processDiagram` and
   `incidentList`, at most 12 on a board.
 - One filter vocabulary: `process`, `activeElement` (needs `process`, never with `ended`),
@@ -146,10 +146,10 @@ its name and its reads (`BoardReads`, seven reads of `ProcessRuntime`: `describe
   with incident per engine or per process (a key in one tenant: a key deployed in two tenants is a
   row each), most first; an incident list's first incidents per engine and whether more are open;
   a diagram's latest version (`DefinitionRef`) with its badges, the counts per element rolled up
-  onto collapsed sub-processes, or `notDeployed`. A diagram names its process by its key alone: of
-  a key deployed in several tenants it draws the one engine-core's `ProcessTenants` names, the
-  process without a tenant, else the first tenant's by id. In the JSON form a version names its
-  tenant (`tenantId`) only where it has one.
+  onto collapsed sub-processes, or `notDeployed`. A diagram draws the key's process in the tenant
+  its `tenant` names, `notDeployed` where that tenant holds none; without it the one engine-core's
+  `ProcessTenants` names, the process without a tenant, else the first tenant's by id. In the
+  JSON form a version names its tenant (`tenantId`) only where it has one.
 - its notes (`notes`, none when it has none): a diagram longer than the builder reads (over 4 Mi
   characters) keeps the badges of its elements, rolls nothing up, and gets the note
   `diagramTooLong` at its tile's path (`rows[1].row[0]`), whose values name the tile as its card
@@ -176,7 +176,10 @@ full.
 
 `DiagramBadges.of(xml, statistics)` is the roll-up (the incidents inside a collapsed sub-process
 counted on its shape too), `CollapsedShapes.of(xml)` the reader of the collapsed sub-processes
-around an element and `CallActivities.found(xml)` whether a diagram has a call activity, by the
+around an element, `ElementNames.of(xml)` the names of a diagram's elements by their ids (the
+first name of an id, blank ones left out, decoded as pulse-ui's `readBpmnNames` does, the names
+the editors' core and the screens show) and `CallActivities.found(xml)` whether a diagram has a
+call activity, by the
 element alone, its id quoted either way or missing, `undefined` for a text too long to read (the
 screens' builder and the editors' core read the processes a version calls unless it is `false`),
 so a surface draws its process views by the same rule as a board. It reads the
@@ -259,7 +262,7 @@ dialect's recorded board by it, so one rule decides what counts as the same numb
 | Entry                                           | Holds                                                                                                                                                                             |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@miragon/pulse-board`                          | `BoardParser`, `BoardProblems`, `BoardTiles`, `BoardVocabulary`, `StarterBoard` and the types of a board, its widgets and problems and of a built board's JSON form (`BoardData`) |
-| `@miragon/pulse-board/builder`                  | `BoardBuilder`, `BoardJson`, `DiagramBadges`, `CollapsedShapes`, `CallActivities` and the types of `BoardModel`, `BoardReads` and `BoardBuildOptions`                             |
+| `@miragon/pulse-board/builder`                  | `BoardBuilder`, `BoardJson`, `DiagramBadges`, `CollapsedShapes`, `ElementNames`, `CallActivities` and the types of `BoardModel`, `BoardReads` and `BoardBuildOptions`             |
 | `@miragon/pulse-board/schema/board.schema.json` | The JSON Schema of a board file                                                                                                                                                   |
 | `@miragon/pulse-board/testing`                  | `BOARD_FIXTURES`, the shared fixtures, and `BoardFigures`, a built board's figures                                                                                                |
 

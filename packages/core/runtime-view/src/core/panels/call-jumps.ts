@@ -1,7 +1,6 @@
-import { CallActivities } from "@miragon/pulse-board/builder"
+import { CallActivities, ElementNames } from "@miragon/pulse-board/builder"
 import type { CalledProcess, CallingVersion } from "@miragon/pulse-engine-core"
 import type { CalledInstanceChoice, CallTarget } from "@miragon/pulse-screens/builder"
-import { ElementNames } from "../bpmn/element-names.js"
 import type { Notice } from "../protocol/index.js"
 import { CallLinks } from "../views/call-links.js"
 import { Labels } from "../views/labels.js"

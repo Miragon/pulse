@@ -68,3 +68,29 @@ describe("a board over an engine with tenants", () => {
     })
   })
 })
+
+describe("a diagram that names its tenant", () => {
+  test("draws the key's process in that tenant, its own latest version and badges", async () => {
+    const data = await built({
+      widget: "processDiagram",
+      props: { engines: [SHOP], process: "pulse-label", tenant: "pulse-south" },
+    })
+    const [tile] = data.rows.flat()
+
+    expect(tile).toMatchObject({
+      kind: "processDiagram",
+      widget: { process: "pulse-label", tenant: "pulse-south" },
+      latest: { bpmnProcessId: "pulse-label", tenantId: "pulse-south", version: 2 },
+    })
+    expect(tile?.kind === "processDiagram" && tile.badges).toEqual(expect.any(Array))
+  })
+
+  test("is not deployed in a tenant that holds no version of the key", async () => {
+    const data = await built({
+      widget: "processDiagram",
+      props: { engines: [SHOP], process: "pulse-label", tenant: "pulse-east" },
+    })
+
+    expect(data.rows.flat()[0]).toMatchObject({ kind: "processDiagram", notDeployed: true })
+  })
+})

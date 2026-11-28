@@ -12,7 +12,8 @@ import { C7_STATUS_ENGINE, type C7RecordedStatusEngine } from "./status-engine.j
  * judge as they do, by default and at the two thresholds on the world's edge, the health sums the
  * processes' root incidents the definitions count, forms its last hour, its affected activities
  * and its causes from the processes' root incidents alone and names the ones outside any process
- * apart, and each of the world's cases reads as seeded.
+ * apart, every surface takes a key in two tenants as two processes (owner decision 2026-11-28),
+ * and each of the world's cases reads as seeded.
  */
 
 const HOUR_MS = 3_600_000
@@ -24,8 +25,15 @@ interface Outside {
 
 interface Definition {
   readonly key: string
+  readonly tenantId?: string
   readonly instances: number
   readonly incidents: number
+}
+
+/** A process as the surfaces name it: its key, and its tenant where it has one. */
+interface Process {
+  readonly processDefinitionKey: string
+  readonly tenantId?: string
 }
 
 interface Status {
@@ -34,6 +42,8 @@ interface Status {
   readonly findings: readonly Record<string, unknown>[]
   readonly definitions: readonly Definition[]
   readonly incidents: readonly (Record<string, unknown> & {
+    readonly processDefinitionKey: string
+    readonly tenantId?: string
     readonly activityId: string
     readonly count: number
     readonly firstAt: string
@@ -54,6 +64,7 @@ interface Health {
   readonly clusters: readonly {
     readonly incidentCount: number | null
     readonly processDefinitionKeys: readonly string[]
+    readonly processes: readonly Process[]
   }[]
   readonly summary: {
     readonly totalIncidents: number
@@ -81,9 +92,11 @@ function expectedOf(recorded: C7RecordedStatusEngine) {
   }
 }
 
-/** A list without each entry's next step, which only the CLI words (as a command line). */
+/** A list without each entry's next step, which only the CLI words (a command line and its note). */
 const withoutNext = (rows: readonly Record<string, unknown>[]) =>
-  rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== "next")))
+  rows.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([key]) => key !== "next" && key !== "nextNote")),
+  )
 
 /** What `pulse status` and `engine_status` both state, each wording its next steps its own way. */
 function statedByBoth(status: Status) {
@@ -108,6 +121,28 @@ function statedByBoth(status: Status) {
 
 const sum = (definitions: readonly Definition[], count: (row: Definition) => number) =>
   definitions.reduce((total, row) => total + count(row), 0)
+
+/** A process's identity among others: its key and its tenant. */
+const processId = ({ processDefinitionKey, tenantId }: Process) =>
+  JSON.stringify([processDefinitionKey, tenantId ?? null])
+
+/** The processes the statistics answer of `recorded` lists: a key in each of its tenants. */
+function deployedProcesses(recorded: C7RecordedStatusEngine): Set<string> {
+  const answer = recorded.answers.find(
+    ({ method, path }) => method === "GET" && path.endsWith("/process-definition/statistics"),
+  )
+  const rows = (answer !== undefined && "answer" in answer ? answer.answer : []) as readonly {
+    readonly definition: { readonly key: string; readonly tenantId?: string | null }
+  }[]
+  return new Set(
+    rows.map(({ definition }) =>
+      processId({
+        processDefinitionKey: definition.key,
+        ...(definition.tenantId ? { tenantId: definition.tenantId } : {}),
+      }),
+    ),
+  )
+}
 
 describe("C7_STATUS_ENGINE", () => {
   it("holds the status world at history level full, then at none, read at one instant", () => {
@@ -149,7 +184,10 @@ describe("C7_STATUS_ENGINE", () => {
           summary.totalIncidents + status.outsideAnyProcess.count,
         )
         expect(summary.runningInstances).toBe(sum(status.definitions, (row) => row.instances))
-        expect(summary.totalDefinitions).toBe(status.definitions.length)
+        // Every process deployed, a key in each of its tenants; the triage lists those that hold
+        // anything among them.
+        expect(summary.totalDefinitions).toBe(deployedProcesses(recorded).size)
+        expect(summary.totalDefinitions).toBeGreaterThanOrEqual(status.definitions.length)
         expect(summary.affectedDefinitions).toBe(
           status.definitions.filter((row) => row.incidents > 0).length,
         )
@@ -170,13 +208,17 @@ describe("C7_STATUS_ENGINE", () => {
         expect(clusters.reduce((total, row) => total + (row.incidentCount ?? 0), 0)).toBe(
           summary.totalIncidents,
         )
-        expect(
-          clusters.flatMap(({ processDefinitionKeys }) => processDefinitionKeys).sort(),
-        ).toEqual(
-          status.definitions
-            .filter((row) => row.incidents > 0)
-            .map(({ key }) => key)
-            .sort(),
+        expect(new Set(clusters.flatMap(({ processes }) => processes.map(processId)))).toEqual(
+          new Set(
+            status.definitions
+              .filter((row) => row.incidents > 0)
+              .map(({ key, tenantId }) =>
+                processId({ processDefinitionKey: key, ...(tenantId ? { tenantId } : {}) }),
+              ),
+          ),
+        )
+        expect(new Set(status.incidents.map(processId))).toEqual(
+          new Set(clusters.flatMap(({ processes }) => processes.map(processId))),
         )
       })
 
@@ -198,14 +240,33 @@ describe("C7_STATUS_ENGINE", () => {
       })
 
       it("reads each of the world's cases as seeded", () => {
-        const { processes, multiInstanceElement, items } = C7_STATUS_WORLD
-        const incidentsOf = (key: string) =>
-          status.definitions.find((row) => row.key === key)?.incidents
+        const { processes, multiInstanceElement, items, tenants } = C7_STATUS_WORLD
+        const incidentsOf = (key: string, tenantId?: string) =>
+          status.definitions.find((row) => row.key === key && row.tenantId === tenantId)?.incidents
         // The batch's incident, which no definition counts, read whole.
         expect(status.outsideAnyProcess).toEqual({ count: 1, atLeast: false })
-        // The chain's root incident counts in the label alone; its copy at the call activity in none.
-        expect(incidentsOf(processes.label)).toBe(1)
+        // The chain's root incident counts in the label of pulse-north alone, the version its call
+        // started; its copy at the call activity in none.
+        expect(incidentsOf(processes.label, tenants.north)).toBe(1)
         expect(incidentsOf(processes.dispatch)).toBe(0)
+        // The same failure of the label in pulse-south is a process, a group and a cause's
+        // process of its own, never summed into pulse-north's.
+        expect(incidentsOf(processes.label, tenants.south)).toBe(1)
+        const labelGroups = status.incidents.filter(
+          (group) => group.processDefinitionKey === processes.label,
+        )
+        expect(labelGroups.map(({ tenantId, count }) => [tenantId, count]).sort()).toEqual([
+          [tenants.north, 1],
+          [tenants.south, 1],
+        ])
+        const labelCause = health.clusters.find(({ processes: lies }) =>
+          lies.some((process) => process.processDefinitionKey === processes.label),
+        )
+        expect(labelCause?.processDefinitionKeys).toEqual([processes.label])
+        expect(labelCause?.processes.map(({ tenantId }) => tenantId).sort()).toEqual([
+          tenants.north,
+          tenants.south,
+        ])
         expect(status.propagated).toBe(1)
         expect(status.incidentsTotal).toBe(status.rootIncidentsTotal + status.propagated)
         // The multi-instance body's root incident, grouped by the body's own id, beside the items.

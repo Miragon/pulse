@@ -3,13 +3,14 @@ import {
   causeKeyOf,
   criticalIncidentsRule,
   DEFAULT_VERDICT_THRESHOLDS,
+  type DefinitionStatisticsRow,
   elementOfActivity,
   engineDateMillis,
   isRootIncident,
   latestEngineDate,
   type VerdictThresholds,
 } from "@miragon/pulse-c7-core"
-import type { EngineHealthCluster, EngineHealthData } from "../view-models.js"
+import type { ClusterProcess, EngineHealthCluster, EngineHealthData } from "../view-models.js"
 import {
   HOUR_MS,
   inAnyProcess,
@@ -21,17 +22,22 @@ import {
   type ScanCoverage,
 } from "./cluster-scan.js"
 import {
-  definitionKeyResolver,
   elementNameIn,
   fetchNamesByDefinition,
-  fetchStatsRead,
   processNameIn,
-  type KeyStats,
   type NamesByDefinition,
 } from "./definition-info.js"
 import { DAY_MS } from "./engine-reads.js"
+import {
+  latestNames,
+  processCounts,
+  processIdOf,
+  processResolver,
+  ProcessTally,
+} from "./health-processes.js"
 import { scanVerdict } from "./scan-verdict.js"
 import { readStartedAndCompleted } from "./started-completed.js"
+import { readStatistics } from "./statistics-floor.js"
 
 const MAX_CLUSTERS = 6
 
@@ -42,7 +48,8 @@ interface ClusterAcc {
   incidentType: string
   signature: string
   count: number
-  keys: Map<string, number>
+  /** Its root incidents per process, a key in one tenant. */
+  processes: ProcessTally
   sampleMessage: string | null
   sampleIncidentId: string
   /** Whose diagram names the activity. */
@@ -70,22 +77,21 @@ interface IncidentFacts {
   signature: string
   /** c7-core's cause key: same activity and type but another exception is another cause. */
   clusterKey: string
-  defKey: string
+  process: ClusterProcess
   ts: string
 }
 
 function deriveIncidentFacts(
   inc: IncidentLike,
-  keyOf: (definitionId: string) => string | null,
+  processOf: (incident: IncidentLike) => ClusterProcess,
 ): IncidentFacts {
   const { activityId, incidentType, signature, key } = causeKeyOf(inc)
-  const defKey = (inc.processDefinitionId ? keyOf(inc.processDefinitionId) : null) ?? UNKNOWN
   return {
     activityId,
     incidentType,
     signature,
     clusterKey: key,
-    defKey,
+    process: processOf(inc),
     ts: inc.incidentTimestamp ?? "",
   }
 }
@@ -96,17 +102,18 @@ function deriveIncidentFacts(
  * failure, not a cause or an activity of its own without a message, and an incident outside any
  * process (a batch's failed job) has no activity and is the summary's line of its own. A multi-instance body's failure (`<id>#multiInstanceBody`, its own
  * job) is a cause of its own, by the id its cluster reads, at the activity it repeats
- * (`elementOfActivity`), which counts once with its items.
+ * (`elementOfActivity`), which counts once with its items. A cause names the processes it lies in,
+ * a key in two tenants as two.
  */
 function clusterIncidents(
   roots: IncidentLike[],
-  keyOf: (definitionId: string) => string | null,
+  processOf: (incident: IncidentLike) => ClusterProcess,
 ): IncidentScanAgg {
   const byCluster = new Map<string, ClusterAcc>()
   const activitySet = new Set<string>()
 
   for (const inc of roots) {
-    const facts = deriveIncidentFacts(inc, keyOf)
+    const facts = deriveIncidentFacts(inc, processOf)
     activitySet.add(elementOfActivity(facts.activityId))
 
     const acc =
@@ -117,7 +124,7 @@ function clusterIncidents(
         incidentType: facts.incidentType,
         signature: facts.signature,
         count: 0,
-        keys: new Map<string, number>(),
+        processes: new ProcessTally(),
         sampleMessage: truncateMessage(inc.incidentMessage ?? null),
         sampleIncidentId: inc.id ?? "",
         sampleDefinitionId: inc.processDefinitionId ?? null,
@@ -125,7 +132,7 @@ function clusterIncidents(
       } satisfies ClusterAcc)
 
     acc.count += 1
-    acc.keys.set(facts.defKey, (acc.keys.get(facts.defKey) ?? 0) + 1)
+    acc.processes.add(facts.process)
     acc.latest = latestEngineDate([acc.latest, facts.ts])
     byCluster.set(facts.clusterKey, acc)
   }
@@ -140,11 +147,12 @@ function clusterIncidents(
 function toClusterList(
   ranked: ClusterAcc[],
   coverage: ScanCoverage,
-  display: { names: NamesByDefinition; statsByKey: Map<string, KeyStats> },
+  display: { names: NamesByDefinition; latest: Map<string, string | null> },
 ): EngineHealthCluster[] {
   return ranked.map((c) => {
-    const keys = [...c.keys.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)
-    const primaryKey = keys.find((k) => k !== UNKNOWN)
+    const processes = c.processes.processes()
+    const primary = processes.find((p) => p.processDefinitionKey !== UNKNOWN)
+    const primaryKey = primary?.processDefinitionKey
     return {
       id: c.key,
       activityId: c.activityId,
@@ -153,9 +161,10 @@ function toClusterList(
       messageSignature: c.signature,
       incidentCount: coverage.complete ? c.count : null,
       scannedIncidentCount: c.count,
-      processDefinitionKeys: keys,
+      processDefinitionKeys: c.processes.keys(),
+      processes,
       processDefinitionName:
-        (primaryKey ? display.statsByKey.get(primaryKey)?.latest.name : null) ??
+        (primary ? display.latest.get(processIdOf(primary)) : null) ??
         processNameIn(display.names, c.sampleDefinitionId, primaryKey),
       representativeMessage: c.sampleMessage,
       representativeIncidentId: c.sampleIncidentId,
@@ -182,17 +191,6 @@ function rootsSince(roots: IncidentLike[], coverage: ScanCoverage, sinceMs: numb
   }).length
 }
 
-/** The processes' numbers, exact: the definition statistics' (`rootIncidents=true`), never the scan's. */
-function processCounts(statsByKey: Map<string, KeyStats>) {
-  const keyStats = [...statsByKey.values()]
-  return {
-    totalIncidents: keyStats.reduce((sum, k) => sum + k.incidentCount, 0),
-    affectedDefinitions: keyStats.filter((k) => k.incidentCount > 0).length,
-    runningInstances: keyStats.reduce((sum, k) => sum + k.instances, 0),
-    totalDefinitions: statsByKey.size,
-  }
-}
-
 /**
  * The top causes, named, and the activities of every cause, from the scan's root incidents a
  * process holds: the activities are exact only when the scan read every incident, else null.
@@ -201,17 +199,17 @@ async function readCauses(
   client: Client,
   roots: IncidentLike[],
   coverage: ScanCoverage,
-  statsByKey: Map<string, KeyStats>,
+  rows: readonly DefinitionStatisticsRow[],
 ): Promise<{ clusters: EngineHealthCluster[]; affectedActivities: number | null }> {
   // A bare generated definition id (long keys) carries no parseable key.
-  const { byCluster, activitySet } = clusterIncidents(roots, definitionKeyResolver(statsByKey))
+  const { byCluster, activitySet } = clusterIncidents(roots, processResolver(rows))
   const ranked = topClusters(byCluster)
   const names = await fetchNamesByDefinition(
     client,
     ranked.map((c) => c.sampleDefinitionId),
   )
   return {
-    clusters: toClusterList(ranked, coverage, { names, statsByKey }),
+    clusters: toClusterList(ranked, coverage, { names, latest: latestNames(rows) }),
     affectedActivities: coverage.complete ? activitySet.size : null,
   }
 }
@@ -236,17 +234,17 @@ export async function buildEngineHealthData(
   // be a tool error, never a confident "ok" verdict. The day's started and completed instances
   // are enrichment, since history level "none" is a healthy engine. Totals come from
   // statistics; the capped scan feeds the clusters and the verdict's lower bounds.
-  // The statistics are this caller's floored read (`fetchStatsRead`), whose time `fetchedAt` names.
-  const [incidents, { statsByKey, readAt }, day] = await Promise.all([
+  // The statistics are this caller's floored read (`readStatistics`), whose time `fetchedAt` names.
+  const [incidents, { rows, readAt }, day] = await Promise.all([
     scanOpenIncidents(client),
-    fetchStatsRead(client),
+    readStatistics(client),
     readStartedAndCompleted(client, Date.now() - DAY_MS),
   ])
   const nowMs = Date.now()
   const coverage = scanCoverage(incidents)
   const roots = incidents.filter((incident) => isRootIncident(incident) && inAnyProcess(incident))
-  const processes = processCounts(statsByKey)
-  const { clusters, affectedActivities } = await readCauses(client, roots, coverage, statsByKey)
+  const processes = processCounts(rows)
+  const { clusters, affectedActivities } = await readCauses(client, roots, coverage, rows)
 
   // c7-core's verdict over the open root incidents, as engine_status judges: the processes' of
   // the statistics and, of the scan, those outside any process (apart, a lower bound where it

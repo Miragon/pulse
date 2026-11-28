@@ -1,4 +1,4 @@
-import { ElementNames } from "../bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 import { FlowNodes } from "../bpmn/flow-nodes.js"
 import type { MappingCandidate } from "../protocol/index.js"
 

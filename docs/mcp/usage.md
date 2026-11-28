@@ -54,17 +54,15 @@ assistant. Try asking _"show me the open incidents"_. Claude calls
 | **Diagnosis**  | "Where does order B-1 wait, and why?" · "How is the engine doing right now?"    |
 | **Migrations** | "Plan a migration from v1 to v2 of `loan-approval`."                            |
 
-Most data-heavy answers come back as an interactive view: the engine
-operations cockpit (opened on its overview, the incidents, a process, an
-instance, an incident, the jobs or an instance's history, then navigated by
-clicking) renders inline. Its head switches between the overview, the
-incidents and the jobs, or leads back along the way you came; under it each
-view has one bar with what it shows, its facts and its actions, and a notice
-docks under that bar when a refresh fails, the engine's own words under its
-**Details**. A row of a table opens what it names on a click or Enter (Ctrl or Cmd+C copies its
-ID, a board's incident row its message), as in Pulse for VS Code; its other actions sit at its end. Inline a view stays a compact card:
-a list shows its first rows and how many there are, and **Show all** opens it fullscreen where your
-chat app offers that.
+Most data-heavy answers come back as an interactive view: the engine operations cockpit (opened on
+its overview, the incidents, a process, an instance, an incident, the jobs or an instance's history,
+then navigated by clicking) renders inline. Its head switches between the overview, the incidents
+and the jobs, or leads back along the way you came; under it each view has one bar with what it
+shows, its facts and its actions, and a notice docks under that bar when a refresh fails, the
+engine's own words under its **Details**. A row of a table opens what it names on a click or Enter
+(Ctrl or Cmd+C copies its ID, a board's incident row its message), as in Pulse for VS Code; its
+other actions sit at its end. Inline a view stays a compact card: a list shows its first rows and
+how many there are, and **Show all** opens it fullscreen where your chat app offers that.
 
 What the assistant may _change_ depends on the deployment's toolset. A read-only deployment (the
 playground, or any server without login unless its operator widened it) answers every question but
@@ -81,10 +79,9 @@ made in the chat; a reload in between shows that read again, as of its bar's tim
 
 ## Language and theme
 
-The widgets speak German when your chat app's language is German, and
-English otherwise. Light or dark follows the chat app's theme, and your
-system's without one, the process diagrams included. The tool results the
-assistant reads are English; it still answers you in your language.
+The widgets speak German when your chat app's language is German, and English otherwise. Light or
+dark follows the chat app's theme, and your system's without one, the process diagrams included. The
+tool results the assistant reads are English; it still answers you in your language.
 
 ## Tips
 
@@ -97,15 +94,17 @@ assistant reads are English; it still answers you in your language.
   (batch retries, migrations) only queue work: ask for the batch status afterwards. Completing a
   task that was delegated in Tasklist hands it back to its owner, and the task stays open.
 - An engine has one live verdict: the engine overview and `engine_status` rate it ok, warning or
-  critical (by default critical at 50 open root incidents, never a call activity's copy, or 25 of
-  one cause) and count one cause alike (activity, type, masked message); `engine_status` also judges
-  overdue jobs, workers and batches. A root incident outside any process (a batch's or the history
-  cleanup's failed job) counts toward the verdict, never toward a process: the overview (its tiles,
-  the last hour and the top failures then counting the processes' alone), the landing, the
-  cross-engine view, `engine_status` (`outsideAnyProcess`) and the overview's result name it apart,
-  a lower bound where the newest 2,000 incidents read stop. Incident history, resolved ones included, answers "has this activity
-  failed before?". The overview's "Started and completed (24h)" reads the history: while an
-  instance runs, an engine that writes none (history level NONE) says so instead of 0 · 0.
+  critical (by default at 50 open root incidents, never a call activity's copy, or 25 of one cause,
+  its activity, type and masked message over every process, as the top failures count it and name
+  its processes; the incident groups of `engine_status` and `pulse status` split it per process, a
+  key in two tenants two); `engine_status` also judges overdue jobs, workers and batches. A root
+  incident outside any process (a batch's or the history cleanup's failed job) counts toward the
+  verdict, never toward a process: the overview (its tiles, the last hour and the top failures then
+  counting the processes' alone), the landing, the cross-engine view, `engine_status`
+  (`outsideAnyProcess`) and the overview's result name it apart, a lower bound where the newest
+  2,000 incidents read stop. Incident history, resolved ones included, answers "has this activity
+  failed before?". The overview's "Started and completed (24h)" reads the history: while an instance
+  runs, an engine that writes none (history level NONE) says so instead of 0 · 0.
 - Camunda 7 copies an incident of a called instance to each call activity above it, without a
   message. "Incidents" are open root incidents on every view, as in the web app and Pulse for VS
   Code: a copy counts in the called process, never twice, and is no row of a process, an activity

@@ -7,7 +7,7 @@ import {
 } from "@miragon/pulse-engine-core/testing"
 import { describe, expect, test } from "vitest"
 import { BpmnProcessIds } from "../../src/core/bpmn/bpmn-process-ids.js"
-import { ElementNames } from "../../src/core/bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 import { DefinitionPanel } from "../../src/core/panels/definition-panel.js"
 import type { DefinitionView, PanelState } from "../../src/core/protocol/index.js"
 import { panelFixture } from "./support/panel-fixture.js"

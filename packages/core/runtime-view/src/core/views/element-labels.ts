@@ -1,4 +1,4 @@
-import { ElementNames } from "../bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 
 export class ElementLabels {
   private readonly names: ReadonlyMap<string, string>

@@ -76,6 +76,7 @@ export const WORLD_LABEL_SCREEN: InstanceScreenData = {
     {
       elementId: "Activity_RenderLabel",
       kind: "asyncContinuation",
+      elementName: "Render label",
       incidentId: "incident-of-fake-label-of-DSP-3001",
       retriesLeft: 0,
       liesIn: null,

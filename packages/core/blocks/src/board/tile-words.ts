@@ -86,17 +86,20 @@ export function processName(definition: DefinitionData): string {
   return definition.name ?? definition.bpmnProcessId
 }
 
+/** A process by its name, with its tenant where it has one (a key in two tenants is two processes). */
+export function processInTenant(t: Words, definition: DefinitionData): string {
+  const name = processName(definition)
+  return definition.tenantId === undefined
+    ? name
+    : t("summary.inTenant", { process: name, tenant: definition.tenantId })
+}
+
 /**
  * A summary row by its process, named with its tenant where it has one (a key in two tenants is a
  * row each), or by its engine when the summary groups by engine.
  */
 export function summaryLabel(t: Words, row: IncidentSummaryRowData): string {
-  const { process } = row
-  if (process === undefined) return row.engine
-  const name = processName(process)
-  return process.tenantId === undefined
-    ? name
-    : t("summary.inTenant", { process: name, tenant: process.tenantId })
+  return row.process === undefined ? row.engine : processInTenant(t, row.process)
 }
 
 /** The key of a summary row among the tile's rows: its engine, its process's key and tenant. */
@@ -165,8 +168,10 @@ export function warning(t: Words, tile: CounterData): string | undefined {
 
 /** Why a diagram tile draws nothing. */
 export function diagramMissing(t: Words, tile: ProcessDiagramData): string {
+  const { process, tenant } = tile.widget
+  const named = tenant === undefined ? process : t("summary.inTenant", { process, tenant })
   return tile.notDeployed === true
-    ? t("diagram.notDeployed", { process: tile.widget.process, engine: tile.engine })
+    ? t("diagram.notDeployed", { process: named, engine: tile.engine })
     : t("diagram.notRead", { engine: tile.engine })
 }
 

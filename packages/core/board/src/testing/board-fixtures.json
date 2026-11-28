@@ -244,7 +244,8 @@
               "props": {
                 "title": "Order",
                 "engines": ["shop-dev"],
-                "process": "order"
+                "process": "order",
+                "tenant": "acme"
               }
             },
             {
@@ -310,7 +311,8 @@
               "widget": "processDiagram",
               "engines": ["shop-dev"],
               "title": "Order",
-              "process": "order"
+              "process": "order",
+              "tenant": "acme"
             },
             {
               "widget": "incidentList",

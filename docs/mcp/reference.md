@@ -15,18 +15,18 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 `jobs`, `history`, `migrations`, `batches`, `process-numbers`, `screens`. Highlights:
 
 - **Engines:** `list_engines` (each with its `dialect`), `engine_status` (one engine's triage:
-  findings, counts, the live verdict from its open root incidents by `ENGINE_HEALTH_*` and findings)
+  findings, counts, definitions and incident groups per process, its verdict by `ENGINE_HEALTH_*`)
 - **Process definitions:** `list_process_definitions`, `get_process_definition_xml`
-- **Process numbers**, every version of a key in every tenant: `engine_process_stats` (now:
-  running, open root incidents, with incident, jobs without retries, open tasks, started and ended
-  in 24 h; per day or hour of a `timeZone` (a bare date: that zone's day), at most 48 buckets:
-  started, ended and ended per end event, the median and P90 duration (nearest rank) overall and per
-  end event, unknown past 50,000 instances; an explicit `from` cut down, `to` up to a whole minute
-  or now (`range.cut`), one build per engine at a time) and `engine_activity_counts` (per activity
-  the diagram counts, open user tasks and the oldest, each kind's latest incident, decorations;
-  `version` counts one on its own diagram). Each figure is the engine's count, `{ atLeast }` where
+- **Process numbers**, every version of a key in every tenant (`tenants`) or one (`tenantId`):
+  `engine_process_stats` (now: running, open root incidents, with incident, jobs without retries,
+  open tasks, started and ended in 24 h; per day or hour of a `timeZone` (a bare date: its day), at
+  most 48 buckets: started, ended and ended per end event, the median and P90 duration overall and
+  per end event, unknown past 50,000 instances; an explicit `from` cut down, `to` up to a whole
+  minute or now (`range.cut`), one build per engine at a time) and `engine_activity_counts` (per
+  activity the diagram counts, open user tasks and the oldest, each kind's latest incident,
+  decorations; `version` counts one number on one diagram). A figure is a count, `{ atLeast }` where
   history may be removed (`history.keptFrom`), `null` where none is written (`history.recorded`). No
-  XML (`definitionId` names the diagram): a page loads in 3 calls, each kept up to 30 s per caller
+  XML (`definitionId` names it): a page loads in 3 calls, each kept 30 s per caller
 - **Process instances:** `start`, `list`, `inspect_process_instance` (where one instance waits and
   why, running or ended, by id, business key or definition key), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables

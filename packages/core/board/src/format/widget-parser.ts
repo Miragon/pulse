@@ -99,7 +99,15 @@ export class WidgetParser {
       this.problems.plain(ParseProblems.key(path, "engines"), "diagramOnOneEngine")
     }
     const process = this.problems.text(props, "process", path)
-    return process === undefined ? undefined : { widget: "processDiagram", ...common, process }
+    const tenant = this.problems.text(props, "tenant", path)
+    return process === undefined
+      ? undefined
+      : {
+          widget: "processDiagram",
+          ...common,
+          process,
+          ...(tenant === undefined ? {} : { tenant }),
+        }
   }
 
   private commonOf(props: Json, path: string): Common {

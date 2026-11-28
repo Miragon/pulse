@@ -73,7 +73,11 @@ missing.
   called instances, optionally variables, the history timeline (read whole, by POST in
   `INSTANCE_HISTORY_ORDER`) and stacktraces (cut after `MAX_STACKTRACE_LINES` lines).
 - **Status:** `readStatus({ port, now }, options)` triages one engine: findings with severity, the
-  overall status, definitions, incident groups with their root cause, topics, jobs and batches (the
+  overall status, definitions and incident groups with their root cause, both per process (a key in
+  one tenant, its version's, which each names as `tenantId` where it has one, so a key in two
+  tenants is two rows and the same failure in both two groups, as the overview's definitions table
+  counts; owner decision 2026-11-28; a group's finding names its tenant and its step carries it, an
+  incidents list narrowed to it, a retry by key spanning every tenant), topics, jobs and batches (the
   running ones and those with failed jobs counted, `/batch/statistics/count`, a count it cannot read
   failing as the reason `unexpected-answer`; the first 100 with failed jobs listed for their
   findings, cut only when that page is full and the engine counts more), every cut named in
@@ -107,15 +111,15 @@ missing.
   request), `definitionStatisticsOf(answer)` its one parse and `statisticsByKey(rows, type?)` its
   one fold per process key: the latest version by its version number (the first listed of equal
   ones), the sums over every version, the open root incidents per type (of one type where one is
-  named) and the versions that hold one. The status triage's definitions, the runtime's
-  `DefinitionReader` and the MCP server's overview, incidents dashboard and process incidents take
-  a key's numbers from it, so a key counts the same on every surface. An answer it cannot read
+  named) and the versions that hold one. The runtime's `DefinitionReader` and the MCP server's
+  overview, incidents dashboard and process incidents take a key's numbers from it, so a key counts
+  the same on every surface. An answer it cannot read
   fails (`RuntimeError("unexpectedResponse")`, in the status triage the reason
   `unexpected-answer`), never as a row left out or put under a guessed key. A key sums over the
   versions of every tenant; `statisticsByProcess(rows, type?)` is the same fold per process, a key
   in one tenant (each row's `tenantId`, null for none, never `""`), its latest version its own
-  tenant's, which the runtime's `DefinitionReader` reads, so another tenant's newer version is
-  never a process's latest (F17).
+  tenant's, which the runtime's `DefinitionReader` and the status triage's definitions read, so
+  another tenant's newer version is never a process's latest (F17).
 - **With incident:** one reading of "an instance with an incident" for every caller: an open
   incident the runtime holds now, which every history level answers alike (`WITH_INCIDENT`, the
   runtime's process-instance filter, and `withIncidentBody(flag)`, its typed form for a search
@@ -498,8 +502,9 @@ its monitor job is no executable job and the jobs the status counts hold still. 
 three processes: `pulse-status-label` deployed once more in each of the tenants `pulse-north` and
 `pulse-south` (`C7_STATUS_WORLD.tenants`); the dispatch, which has no tenant, calls the label in
 `pulse-north` (its `calledElementTenantId`), so the chain's root incident stands on a tenant's
-version, and the status triage, whose rows are keys, counts that key's three versions and its
-incident. Each case is seeded once the one before settled, so the incidents come in one order.
+version, and a label started in `pulse-south` fails alike, so the same failure of one key stands
+in two tenants, which the status triage's groups and the overview's causes keep apart, a process
+each. Each case is seeded once the one before settled, so the incidents come in one order.
 
 `C7_STATUS_ENGINE` is that world recorded on operaton/operaton:2.1.5 twice, at history level FULL
 and at NONE (`engines`, named `full` and `none`): each engine's answers to the reads of
@@ -519,7 +524,8 @@ outside any process otherwise fails its own test, and a verdict that counts a ro
 too often or not at all turns at one of the edges. `src/testing/status-engine.test.ts` holds the
 four to each other where they relate (the verdicts alike, the health's processes' count, last
 hour, affected activities and causes over the processes' root incidents alone, the incident
-outside any process apart) and each case to what it means, and the engine connector's engine suite
+outside any process apart, a key's two tenants two processes on every one) and each case to what
+it means, and the engine connector's engine suite
 holds the world seeded on CIB seven or Operaton to the recorded figures
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/status-world.engine.test.ts`).
 Capped reads (more than 2,000 open incidents, more than 100 batches with failed jobs) stay cases

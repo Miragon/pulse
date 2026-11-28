@@ -7,9 +7,11 @@
  * same element, a batch's incident outside any process, and the label's key deployed once more in
  * each of two tenants beside its version without one, the same key in three processes (F17): the
  * dispatch, which has no tenant, calls the label in the tenant pulse-north, as its call activity
- * names it, so the chain's root incident is raised on a tenant's version, and the status triage
- * counts a key over every tenant. Seeded the same into an engine at history level FULL and one at
- * NONE, it is the world `C7_STATUS_ENGINE` is recorded from.
+ * names it, so the chain's root incident is raised on a tenant's version, and a label started in
+ * pulse-south fails alike, so the same failure of one key stands in two tenants, which the status
+ * triage and the overview's causes keep apart, a process each (W2-5). Seeded the same into an
+ * engine at history level FULL and one at NONE, it is the world `C7_STATUS_ENGINE` is recorded
+ * from.
  */
 
 import type { C7SeedEngine } from "./c7-world.js"
@@ -43,12 +45,15 @@ export const C7_STATUS_WORLD = {
     approving: "APR-139-1",
     /** Its multi-instance body failed: it names no `copies`. */
     failing: "APR-139-2",
+    /** The label started in pulse-south, whose service task fails as the chain's does. */
+    southLabel: "LBL-139-S",
   },
   /** A job id no engine assigns, which the batch sets the retries of. */
   unknownJob: "00000000-0000-4000-8000-000000000139",
   /**
    * The tenants the label's key is deployed in once more each: the dispatch's call starts the
-   * label in pulse-north, whose version holds the chain's root incident; pulse-south runs nothing.
+   * label in pulse-north, whose version holds the chain's root incident; pulse-south's version
+   * holds the same failure of the label started there (`southLabel`).
    */
   tenants: { north: STATUS_CALLED_TENANT, south: "pulse-south" },
 } as const
@@ -110,6 +115,7 @@ function startOne(
 async function startAll(
   engine: C7SeedEngine,
   definitionIds: Readonly<Record<StatusProcess, string>>,
+  tenantLabelIds: Readonly<Record<StatusTenant, string>>,
 ): Promise<Record<StatusInstance, string>> {
   const dispatch = await startOne(engine, "dispatch", definitionIds.dispatch)
   await waitForIncidents(engine, 1)
@@ -120,23 +126,26 @@ async function startAll(
   await pollUntil(engine, tasks, counts(C7_STATUS_WORLD.items), "items waiting")
   const failing = await startOne(engine, "failing", definitionIds.approval)
   await waitForIncidents(engine, 2)
-  return { dispatch, approving, failing }
+  const southLabel = await startOne(engine, "southLabel", tenantLabelIds.south)
+  await waitForIncidents(engine, 3)
+  return { dispatch, approving, failing, southLabel }
 }
 
 /**
  * Seeds the status world: deploys its three processes and the label once more in each of the
  * world's tenants, starts the dispatch and waits for its chain's root incident (raised in the label
  * instance it called in pulse-north, a copy at its call activity), the
- * approving instance and its three items, the failing one and its body's root incident, then a
- * batch that fails by itself and its incident, and suspends that batch, so no job is executable
- * once the world stands. Answers the engine's ids, as plain strings.
+ * approving instance and its three items, the failing one and its body's root incident, the label
+ * in pulse-south and its root incident, then a batch that fails by itself and its incident, and
+ * suspends that batch, so no job is executable once the world stands. Answers the engine's ids, as
+ * plain strings.
  */
 export async function seedC7StatusWorld(engine: C7SeedEngine): Promise<C7StatusWorldIds> {
   const definitionIds = await deployAll(engine)
   const tenantLabelIds = await deployInTenants(engine)
-  const instanceIds = await startAll(engine, definitionIds)
+  const instanceIds = await startAll(engine, definitionIds, tenantLabelIds)
   const batchId = await startFailingBatch(engine, C7_STATUS_WORLD.unknownJob)
-  await waitForIncidents(engine, 3)
+  await waitForIncidents(engine, 4)
   await suspendBatch(engine, batchId)
   await pollUntil(engine, "/job/count?executable=true&active=true", counts(0), "rest")
   return { definitionIds, tenantLabelIds, instanceIds, batchId }

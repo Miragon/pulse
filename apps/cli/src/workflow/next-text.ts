@@ -58,7 +58,25 @@ export function nextCommand(step: NextStep): string {
   }
 }
 
-/** The next step of an incident group as its command line. */
+/** The incidents list of a tenant's group narrows to its tenant. */
+function tenantFilter(tenantId: string | undefined): string {
+  return tenantId === undefined ? "" : ` --tenant-id-in ${shellWord(tenantId)}`
+}
+
+/**
+ * What a step's command line cannot say, beside it: `pulse retry` takes no tenant, so the retry of
+ * a tenant's group spans every tenant of the key. Never part of the line, which runs in any shell.
+ */
+export function stepNote(step: FindingStep): string | undefined {
+  return step.action === "retryActivity" && step.tenantId !== undefined
+    ? "spans every tenant of the key"
+    : undefined
+}
+
+/**
+ * The next step of an incident group as its command line; a group in a tenant lists its own
+ * incidents, while its retry by key spans every tenant of the key (`stepNote`).
+ */
 export function groupCommand(step: GroupStep): string {
   switch (step.action) {
     case "listIncidentsOfType":
@@ -68,7 +86,7 @@ export function groupCommand(step: GroupStep): string {
     case "retryActivity":
       return `pulse retry --process-definition-key ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)} --dry-run`
     case "listIncidentsAtActivity":
-      return `pulse incident list --process-definition-key-in ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)}`
+      return `pulse incident list --process-definition-key-in ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)}${tenantFilter(step.tenantId)}`
   }
 }
 

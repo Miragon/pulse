@@ -77,7 +77,7 @@ function statusFigures(status: StatusLike) {
     findings: findings.map((row) => only(row, ["severity", "code"])),
     definitions,
     incidents: incidents.map((row) => ({
-      ...only(row, ["processDefinitionKey", "activityId", "type", "count"]),
+      ...only(row, ["processDefinitionKey", "tenantId", "activityId", "type", "count"]),
       instances: (row.processInstanceIds as readonly string[]).length,
     })),
   }
@@ -85,7 +85,7 @@ function statusFigures(status: StatusLike) {
 
 /** What the health states of the engine, its causes by their activity, type, counts and names. */
 function healthFigures({ status, summary, clusters }: HealthLike) {
-  const named = ["activityName", "processDefinitionKeys", "processDefinitionName"]
+  const named = ["activityName", "processDefinitionKeys", "processes", "processDefinitionName"]
   const counted = ["incidentCount", "scannedIncidentCount"]
   return {
     status,

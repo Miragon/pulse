@@ -42,14 +42,22 @@ export function withIncidentBody(flag: boolean | undefined): { readonly withInci
 const BY_ID = { sortBy: "instanceId", sortOrder: "asc" } as const
 
 /**
- * Where to look for instances with an open incident: a version, a process (its key), a business
+ * Where to look for instances with an open incident: a version, a process (its key, of one tenant's
+ * runs where `tenantId` names one, null for those of none, as `tenantQuery` reads them), a business
  * key, each matched exactly as the historic process instances match it; none of them is the whole
  * engine.
  */
 export interface IncidentScope {
   readonly processDefinitionId?: string
   readonly processDefinitionKey?: string
+  readonly tenantId?: string | null
   readonly businessKey?: string
+}
+
+/** The runs of the scope's tenant, as `tenantQuery` names them in a port's query; none unnamed. */
+function tenantOf(tenantId: string | null | undefined): Query {
+  if (tenantId === undefined) return {}
+  return tenantId === null ? { withoutTenantId: "true" } : { tenantIdIn: tenantId }
 }
 
 /** An instance with an open incident and the version it runs on. */
@@ -61,6 +69,7 @@ export interface InstanceWithIncident {
 function scopeQuery(scope: IncidentScope): Query {
   return {
     ...WITH_INCIDENT,
+    ...tenantOf(scope.tenantId),
     ...(scope.processDefinitionId === undefined
       ? {}
       : { processDefinitionId: scope.processDefinitionId }),

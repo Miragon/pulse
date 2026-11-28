@@ -78,10 +78,13 @@ function overdueJobs(input: FindingInput): Finding[] {
   ]
 }
 
+/** Where a group lies: its job definition, else its activity in its process, a key in its tenant. */
 function where(group: IncidentGroup): string {
-  return group.processDefinitionKey === ""
-    ? `job definition ${group.jobDefinitionId ?? "(unknown)"}`
-    : `${group.processDefinitionKey}/${group.activityId}`
+  if (group.processDefinitionKey === "") {
+    return `job definition ${group.jobDefinitionId ?? "(unknown)"}`
+  }
+  const tenant = group.tenantId === undefined ? "" : ` in tenant ${group.tenantId}`
+  return `${group.processDefinitionKey}/${group.activityId}${tenant}`
 }
 
 function thresholdFindings(input: FindingInput): Finding[] {

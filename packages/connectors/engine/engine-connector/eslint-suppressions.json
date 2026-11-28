@@ -1,15 +1,4 @@
 {
-  "src/data/activity-counts-data.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    }
-  },
   "src/data/board-facts.ts": {
     "complexity": {
       "count": 1
@@ -32,9 +21,6 @@
     }
   },
   "src/data/process-stats-data.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
@@ -176,11 +162,6 @@
     }
   },
   "src/widgets/detail-page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/widgets/engine-health-clusters.tsx": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -1,5 +1,5 @@
 import type { InstanceView } from "../protocol/index.js"
-import { ElementNames } from "../bpmn/element-names.js"
+import { ElementNames } from "@miragon/pulse-board/builder"
 
 export class InstanceViewElements {
   static nameOf(view: InstanceView, elementId: string): string {

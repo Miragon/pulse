@@ -5,7 +5,7 @@ import { useWords } from "../messages/translate.js"
 import { BoardCard, EmptyNote } from "./board-card.js"
 import type { BoardSlots } from "./slots.js"
 import { diagramTarget, openable } from "./targets.js"
-import { diagramMissing, processName, tileTitle, toSideTitle } from "./tile-words.js"
+import { diagramMissing, processInTenant, tileTitle, toSideTitle } from "./tile-words.js"
 
 export interface ProcessDiagramTileProps {
   readonly tile: ProcessDiagramData
@@ -19,7 +19,7 @@ interface DrawnProps extends ProcessDiagramTileProps {
 
 function DiagramFacts({ tile, slots, latest }: DrawnProps) {
   const t = useWords()
-  const process = processName(latest)
+  const process = processInTenant(t, latest)
   const title = t("diagram.openTitle", { process, engine: tile.engine })
   const target = openable(slots, diagramTarget(tile, "running", undefined))
   return (
@@ -57,7 +57,7 @@ function Drawn(props: DrawnProps) {
           engine={tile.engine}
           definition={latest}
           badges={badges}
-          label={t("diagram.label", { process: processName(latest), engine: tile.engine })}
+          label={t("diagram.label", { process: processInTenant(t, latest), engine: tile.engine })}
           onSelect={(elementId, scope) => {
             const counted = badges.some((badge) => badge.elementId === elementId)
             const target = openable(slots, diagramTarget(tile, scope ?? "running", elementId))

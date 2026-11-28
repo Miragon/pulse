@@ -4,16 +4,23 @@
  * clocks are assumed to agree, as for local containers).
  */
 
-import { type DefinitionStatisticsRow, statisticsByKey } from "./definition-statistics.js"
+import {
+  type DefinitionRow,
+  type DefinitionStatisticsRow,
+  statisticsByProcess,
+} from "./definition-statistics.js"
 import { isRetryable } from "./next.js"
 import { compareText, compareTime, definitionKeyOf, field, num, type Rec, str } from "./records.js"
 import { engineTime } from "./dates.js"
 import { messageSignature } from "./message-signature.js"
 import { isRootIncident } from "./root-incident.js"
-import { compact } from "./util.js"
+import { compact, nonEmpty } from "./util.js"
 
+/** A process's status: a key in one tenant, named only where it has one. */
 export interface DefinitionStatus {
   readonly key: string
+  /** The tenant its versions are deployed in; none for none. */
+  readonly tenantId?: string
   readonly name?: string
   readonly latestVersion: number
   readonly versions: number
@@ -22,28 +29,34 @@ export interface DefinitionStatus {
   readonly incidents: number
 }
 
+/** Where a group's step looks: an activity of its process, a key in one tenant. */
+interface ActivityScope {
+  readonly processDefinitionKey: string
+  /** The group's tenant; none for none. */
+  readonly tenantId?: string
+  readonly activityId: string
+}
+
 /**
  * What to look at for an incident group: the incidents of a type or the failed jobs of a job
  * definition (outside any process definition), a retry of an activity's failed jobs and external
- * tasks (to preview), or the incidents at an activity.
+ * tasks (to preview), or the incidents at an activity. A step at an activity names the group's
+ * tenant where it has one: the incidents list narrows to it, a retry by key spans its every tenant.
  */
 export type GroupStep =
   | { readonly action: "listIncidentsOfType"; readonly incidentType: string }
   | { readonly action: "listFailedJobs"; readonly jobDefinitionId?: string }
-  | {
-      readonly action: "retryActivity"
-      readonly processDefinitionKey: string
-      readonly activityId: string
-    }
-  | {
-      readonly action: "listIncidentsAtActivity"
-      readonly processDefinitionKey: string
-      readonly activityId: string
-    }
+  | ({ readonly action: "retryActivity" } & ActivityScope)
+  | ({ readonly action: "listIncidentsAtActivity" } & ActivityScope)
 
-/** `N`: the next step, structured (`GroupStep`) or the text a caller renders from it. */
+/**
+ * `N`: the next step, structured (`GroupStep`) or the text a caller renders from it. A group lies in
+ * one process, a key in one tenant (its versions'), which it names only where it has one.
+ */
 export interface IncidentGroup<N = GroupStep> {
   readonly processDefinitionKey: string
+  /** The tenant of the version its incidents were raised on; none for none. */
+  readonly tenantId?: string
   readonly activityId: string
   /** Only for incidents without a process definition (standalone jobs). */
   readonly jobDefinitionId?: string
@@ -78,9 +91,24 @@ export interface JobStatus {
 /** Incident groups list at most this many instance ids. */
 const LISTED_INSTANCES = 3
 
-/** The key of each deployed version of the statistics, by the version's id. */
-function keysById(statistics: readonly DefinitionStatisticsRow[]): Map<string, string> {
-  return new Map(statistics.map((row) => [row.definition.id, row.definition.key]))
+/** Each deployed version of the statistics, by its id: its key and its tenant. */
+function versionsById(statistics: readonly DefinitionStatisticsRow[]): Map<string, DefinitionRow> {
+  return new Map(statistics.map((row) => [row.definition.id, row.definition]))
+}
+
+/** An incident's tenant: its version's (none for none), else the incident's own where unlisted. */
+function tenantOf(version: DefinitionRow | undefined, incident: Rec): string | undefined {
+  return version === undefined
+    ? nonEmpty(str(incident, "tenantId"))
+    : (version.tenantId ?? undefined)
+}
+
+/** Tenants in the order of their ids by code unit, none first. */
+function compareTenants(left: string | undefined, right: string | undefined): number {
+  if (left === right) return 0
+  if (left === undefined) return -1
+  if (right === undefined) return 1
+  return left < right ? -1 : 1
 }
 
 /** Named keys without any deployed definition (a typo, or another engine). */
@@ -93,19 +121,21 @@ export function unknownKeys(
 }
 
 /**
- * The statistics per key, as the one fold gives them (`statisticsByKey`: the latest version by its
- * version number, the sums over every version); keys without instances, failed jobs and incidents
- * only when named.
+ * The statistics per process, a key in one tenant, as the one fold gives them
+ * (`statisticsByProcess`: the latest version by its version number in its tenant, the sums over its
+ * versions there), so a key in two tenants is two rows, as on the overview's definitions table;
+ * processes without instances, failed jobs and incidents only when their key is named. A named key
+ * spans every tenant.
  */
 export function definitionStatus(
   statistics: readonly DefinitionStatisticsRow[],
   keys: readonly string[],
 ): DefinitionStatus[] {
-  return [...statisticsByKey(statistics).values()]
+  return statisticsByProcess(statistics)
     .filter((process) => keys.length === 0 || keys.includes(process.key))
     .map((process) => ({
       key: process.key,
-      ...compact({ name: process.latest.name }),
+      ...compact({ tenantId: process.tenantId ?? undefined, name: process.latest.name }),
       latestVersion: process.latest.version,
       versions: process.versions.length,
       instances: process.instances,
@@ -121,25 +151,25 @@ export function definitionStatus(
         right.incidents - left.incidents ||
         right.failedJobs - left.failedJobs ||
         right.instances - left.instances ||
-        compareText(left.key, right.key),
+        compareText(left.key, right.key) ||
+        compareTenants(left.tenantId, right.tenantId),
     )
 }
 
 function groupNext(
-  processDefinitionKey: string,
-  activityId: string,
+  scope: ActivityScope,
   incidentType: string,
-  jobDefinitionId?: string,
+  jobDefinitionId: string | undefined,
 ): GroupStep {
-  if (processDefinitionKey === "") {
+  if (scope.processDefinitionKey === "") {
     // a job outside any process definition (a batch or a history cleanup job)
     return jobDefinitionId === undefined
       ? { action: "listIncidentsOfType", incidentType }
       : { action: "listFailedJobs", jobDefinitionId }
   }
   return isRetryable(incidentType)
-    ? { action: "retryActivity", processDefinitionKey, activityId }
-    : { action: "listIncidentsAtActivity", processDefinitionKey, activityId }
+    ? { action: "retryActivity", ...scope }
+    : { action: "listIncidentsAtActivity", ...scope }
 }
 
 /** The fields of a group step, in the order `defaultGroupOrder` compares them. */
@@ -174,10 +204,14 @@ export interface GroupedIncidents {
   readonly propagated: number
 }
 
-/** The group of an incident: key (else its job definition), activity, type, message signature. */
-function groupId(incident: Rec, key: string): string {
+/**
+ * The group of an incident: its process, key and tenant (else its job definition), activity, type,
+ * message signature.
+ */
+function groupId(incident: Rec, key: string, tenantId: string | undefined): string {
   return [
     key === "" ? `job-definition:${field(incident, "jobDefinitionId")}` : key,
+    tenantId ?? "",
     field(incident, "activityId"),
     field(incident, "incidentType"),
     messageSignature(field(incident, "incidentMessage")),
@@ -190,9 +224,13 @@ function groupOf(members: readonly Rec[]): IncidentGroup & { readonly newest: Re
   const activityId = field(newest, "activityId")
   const type = field(newest, "incidentType")
   const jobDefinitionId = key === "" ? str(newest, "jobDefinitionId") : undefined
-  return {
+  const scope = {
     processDefinitionKey: key,
+    ...compact({ tenantId: str(newest, "processTenantId") }),
     activityId,
+  }
+  return {
+    ...scope,
     ...compact({ jobDefinitionId }),
     type,
     message: field(newest, "incidentMessage"),
@@ -202,15 +240,17 @@ function groupOf(members: readonly Rec[]): IncidentGroup & { readonly newest: Re
     processInstanceIds: [
       ...new Set(members.flatMap((member) => str(member, "processInstanceId") ?? [])),
     ].slice(0, LISTED_INSTANCES),
-    next: groupNext(key, activityId, type, jobDefinitionId),
+    next: groupNext(scope, type, jobDefinitionId),
     newest,
   }
 }
 
 /**
- * Root cause incidents grouped by key, activity, type and message signature; largest groups first,
- * then the most recent, then `compareSteps` over the next steps. Incidents of the failed jobs of a
- * batch (`batchJobDefinitions`) are left out: BATCH_FAILURES reports them.
+ * Root cause incidents grouped by process (a key in one tenant, its version's in the statistics,
+ * else the incident's own), activity, type and message signature, so the same failure in a key's
+ * two tenants is two groups; largest groups first, then the most recent, then `compareSteps` over
+ * the next steps, then the tenant. Incidents of the failed jobs of a batch (`batchJobDefinitions`)
+ * are left out: BATCH_FAILURES reports them.
  */
 export function groupIncidents(
   incidents: readonly Rec[],
@@ -218,16 +258,19 @@ export function groupIncidents(
   batchJobDefinitions: ReadonlySet<string> = new Set(),
   compareSteps: (left: GroupStep, right: GroupStep) => number = defaultGroupOrder,
 ): GroupedIncidents {
-  const keyById = keysById(statistics)
+  const versionById = versionsById(statistics)
   const roots = incidents
     .filter(isRootIncident)
     .filter((incident) => !batchJobDefinitions.has(field(incident, "jobDefinitionId")))
   const groups = new Map<string, Rec[]>()
   for (const incident of roots.toSorted(newestFirst)) {
     const definitionId = str(incident, "processDefinitionId")
-    const key = keyById.get(definitionId ?? "") ?? definitionKeyOf(definitionId) ?? ""
-    const id = groupId(incident, key)
-    groups.set(id, [...(groups.get(id) ?? []), { ...incident, processDefinitionKey: key }])
+    const version = versionById.get(definitionId ?? "")
+    const key = version?.key ?? definitionKeyOf(definitionId) ?? ""
+    const tenantId = key === "" ? undefined : tenantOf(version, incident)
+    const id = groupId(incident, key, tenantId)
+    const member = { ...incident, processDefinitionKey: key, processTenantId: tenantId }
+    groups.set(id, [...(groups.get(id) ?? []), member])
   }
   return {
     groups: [...groups.values()]
@@ -236,7 +279,8 @@ export function groupIncidents(
         (left, right) =>
           right.count - left.count ||
           compareTime(right.lastAt, left.lastAt) ||
-          compareSteps(left.next, right.next),
+          compareSteps(left.next, right.next) ||
+          compareTenants(left.tenantId, right.tenantId),
       ),
     propagated: incidents.filter((incident) => !isRootIncident(incident)).length,
   }

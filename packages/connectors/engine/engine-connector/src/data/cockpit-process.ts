@@ -14,12 +14,7 @@
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
-import {
-  type DefinitionStatisticsRow,
-  engineTime,
-  mapLimit,
-  PARALLEL,
-} from "@miragon/pulse-c7-core"
+import { type DefinitionStatisticsRow, mapLimit, PARALLEL } from "@miragon/pulse-c7-core"
 import { ProcessTenants, TenantId } from "@miragon/pulse-engine-core"
 import {
   type DefinitionVersion,
@@ -30,8 +25,7 @@ import {
   type KeyStats,
   unknownKeyError,
 } from "./definition-info.js"
-import { INCIDENT_SCAN_LIMIT } from "./engine-reads.js"
-import { type IncidentRow, type IncidentScan, scanIncidents } from "./incident-scan.js"
+import { type IncidentScan, mergedScans, scanIncidents } from "./incident-scan.js"
 
 /** A key in one tenant, its latest version read. */
 export interface CockpitProcess {
@@ -50,7 +44,7 @@ export interface ProcessVersions extends CockpitProcess {
 }
 
 /** A key the engine deploys, but in other tenants than the one asked for. */
-function unknownProcessError(key: string, tenantId: string | null): Error {
+export function unknownProcessError(key: string, tenantId: string | null): Error {
   return tenantId === null
     ? new Error(
         `No process definition with key "${key}" is deployed without a tenant on this engine.`,
@@ -121,12 +115,6 @@ export function statsOfProcess(
   return foldStatsByProcess(rows).find((stats) => holds(process, stats))
 }
 
-/** The newer of two incidents first, by instant (the engine's offsets may differ), then by id. */
-function newestFirst(left: IncidentRow, right: IncidentRow): number {
-  const time = (row: IncidentRow) => engineTime(row.incidentTimestamp) ?? 0
-  return time(right) - time(left) || left.id.localeCompare(right.id)
-}
-
 /**
  * The newest open incidents of the process, `INCIDENT_SCAN_LIMIT` at most: its key's where it is
  * alone, else those of its versions that hold a root incident (`stats`, the same floored read its
@@ -143,11 +131,7 @@ export async function scanOfProcess(
   const scans = await mapLimit(stats?.incidentVersionIds ?? [], PARALLEL, (id) =>
     scanIncidents(client, { processDefinitionId: id }),
   )
-  const rows = scans.flatMap((scan) => scan.rows).sort(newestFirst)
-  return {
-    rows: rows.slice(0, INCIDENT_SCAN_LIMIT),
-    complete: scans.every((scan) => scan.complete) && rows.length <= INCIDENT_SCAN_LIMIT,
-  }
+  return mergedScans(scans)
 }
 
 /** The ids of the process's versions an incident search reads; none where it reads its key. */
