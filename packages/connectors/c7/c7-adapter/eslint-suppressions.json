@@ -1,0 +1,17 @@
+{
+  "test/c7-commands.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/c7-history-none.engine.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/c7-runtime.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  }
+}

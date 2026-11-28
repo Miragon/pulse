@@ -1,0 +1,7 @@
+{
+  "test/host/boards.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  }
+}

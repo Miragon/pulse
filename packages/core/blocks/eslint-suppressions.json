@@ -1,0 +1,27 @@
+{
+  "src/screens/engines/engine-table.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/screens/engines/processes-by-engine.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/screens/find/find-results.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/screens/instance/called-instance-menu.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/screens/instance/incident-text.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}

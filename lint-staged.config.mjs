@@ -5,13 +5,19 @@ import path from "node:path"
  * violations (its eslint-suppressions.json, #688) by paths relative to the folder it runs in, and
  * `pnpm lint` runs it in the package's folder: a staged file of such a package is linted from
  * there too, so the baseline applies to the hook as to the gate; every other file from the root,
- * whose own eslint-suppressions.json is the repository scripts' baseline.
+ * whose own eslint-suppressions.json is the repository scripts' baseline. Every package that holds
+ * a baseline (scripts/lint-staged-config.test.mjs holds the list to the tree).
  */
-const BASELINED = [
-  "packages/connectors/engine/engine-connector",
-  "packages/core/widget-shell",
-  "packages/core/ui",
+export const BASELINED = [
+  "apps/mcp-server",
+  "apps/vscode",
   "apps/web",
+  "packages/connectors/c7/c7-adapter",
+  "packages/connectors/engine/engine-connector",
+  "packages/core/blocks",
+  "packages/core/runtime-view",
+  "packages/core/ui",
+  "packages/core/widget-shell",
 ]
 
 const quoted = (files) => files.map((file) => JSON.stringify(file)).join(" ")

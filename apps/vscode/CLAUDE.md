@@ -341,8 +341,9 @@ at history level AUDIT too
 - Classes, not module functions: one class per file, public methods before private ones,
   ports implemented with `implements`, static utility classes per topic, ports and I/O seams
   through the constructor. See `apps/vscode/docs/adr/code-structure.md`.
-- Budgets: complexity 10, 300 lines per file, 60 per function, 4 parameters, 20 statements.
-  Split instead of raising.
+- Budgets: complexity 10, 300 lines per file, 60 per function, 4 parameters, 20 statements; a
+  test file 400 lines (the longer ones of 2026-11-28 in the package's `eslint-suppressions.json`,
+  which only shrinks). Split instead of raising.
 - The webview and its tests (`packages/core/runtime-view/src/webview`,
   `packages/core/runtime-view/test/webview`) follow `eslint-plugin-react-hooks`'
   `recommended-latest`, the React Compiler rules included, as the version the workspace pins

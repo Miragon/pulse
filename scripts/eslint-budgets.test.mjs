@@ -1,11 +1,13 @@
 // @ts-check
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { ESLint } from "eslint"
 import picomatch from "picomatch"
 import { STRICT_PACKAGES } from "../eslint.config.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
 
 /**
  * The budgets of every strict package (F95, #688), pinned against the REAL config: for each row of
@@ -61,12 +63,12 @@ const GROWTH_SHIPPED = only({ ...domain(), ...BACKSTOP })
 const EDITOR_SHIPPED = only(domain(true))
 const CLI_TESTS = only({ ...EDITOR_HOUSE, "max-lines": lines(400) })
 const GROWTH_TESTS = only({ complexity: 15, "max-lines": lines(400), ...BACKSTOP })
+const TEST_TREE = only({ "max-lines": lines(400) })
 const EDITOR_TESTS = only({ ...EDITOR_HOUSE, "max-lines": lines(400) })
 const EDITOR_SUPPORT = only({ ...EDITOR_HOUSE, "max-lines": lines(300) })
-const EDITOR_HOST_TESTS = only(EDITOR_HOUSE)
-const BLOCKS = only({ complexity: 10, "max-lines": lines(300) })
+const BLOCKS_TESTS = only({ complexity: 10, "max-lines": lines(300) })
 
-/** A growth package: its src's shipped code, its colocated tests and test support. */
+/** A growth package: its src's shipped code, its colocated tests and test support, its test/. */
 const growth = (dir) => ({
   house: "growth",
   probes: [
@@ -75,6 +77,7 @@ const growth = (dir) => ({
     [`${dir}/src/__probe__.test.tsx`, GROWTH_TESTS],
     [`${dir}/src/__probe__.test-support.ts`, GROWTH_TESTS],
     [`${dir}/src/test-support/__probe__.ts`, GROWTH_TESTS],
+    [`${dir}/test/__probe__.test.ts`, TEST_TREE],
   ],
 })
 /** An editor-domain package: its src, its test files, its test support and its configs. */
@@ -134,10 +137,11 @@ const EXPECTED = {
   "packages/core/blocks": {
     house: "blocks",
     probes: [
-      ["packages/core/blocks/src/__probe__.ts", BLOCKS],
-      ["packages/core/blocks/src/board/__probe__.tsx", BLOCKS],
-      ["packages/core/blocks/src/__probe__.test.tsx", BLOCKS],
-      ["packages/core/blocks/src/test-support/__probe__.ts", BLOCKS],
+      ["packages/core/blocks/src/__probe__.ts", SHIPPED],
+      ["packages/core/blocks/src/board/__probe__.tsx", SHIPPED],
+      // Its tests keep what they had: complexity 10 and 300 lines.
+      ["packages/core/blocks/src/__probe__.test.tsx", BLOCKS_TESTS],
+      ["packages/core/blocks/src/test-support/__probe__.ts", BLOCKS_TESTS],
     ],
   },
   "apps/vscode": {
@@ -146,7 +150,7 @@ const EXPECTED = {
       ["apps/vscode/src/host/__probe__.ts", EDITOR_SHIPPED],
       ["apps/vscode/sandbox/__probe__.mjs", EDITOR_SHIPPED],
       ["apps/vscode/test/smoke/__probe__.cjs", EDITOR_SHIPPED],
-      ["apps/vscode/test/host/__probe__.test.ts", EDITOR_HOST_TESTS],
+      ["apps/vscode/test/host/__probe__.test.ts", EDITOR_TESTS],
     ],
   },
   "apps/orca": {
@@ -154,7 +158,7 @@ const EXPECTED = {
     probes: [
       ["apps/orca/src/worker/__probe__.ts", EDITOR_SHIPPED],
       ["apps/orca/scripts/__probe__.mjs", EDITOR_SHIPPED],
-      ["apps/orca/test/__probe__.test.ts", EDITOR_HOST_TESTS],
+      ["apps/orca/test/__probe__.test.ts", EDITOR_TESTS],
     ],
   },
   "packages/core/runtime-view": {
@@ -164,8 +168,8 @@ const EXPECTED = {
       ["packages/core/runtime-view/src/webview/__probe__.tsx", EDITOR_SHIPPED],
       ["packages/core/runtime-view/dev/__probe__.ts", EDITOR_SHIPPED],
       ["packages/core/runtime-view/test/webview/harness.tsx", EDITOR_SHIPPED],
-      ["packages/core/runtime-view/test/core/__probe__.test.ts", EDITOR_HOST_TESTS],
-      ["packages/core/runtime-view/test/webview/__probe__.test.tsx", EDITOR_HOST_TESTS],
+      ["packages/core/runtime-view/test/core/__probe__.test.ts", EDITOR_TESTS],
+      ["packages/core/runtime-view/test/webview/__probe__.test.tsx", EDITOR_TESTS],
     ],
   },
   "packages/connectors/*/*-adapter": {
@@ -173,7 +177,7 @@ const EXPECTED = {
     probes: [
       ["packages/connectors/c7/c7-adapter/src/__probe__.ts", EDITOR_SHIPPED],
       ["packages/connectors/billing/billing-adapter/src/__probe__.ts", EDITOR_SHIPPED],
-      ["packages/connectors/c8/c8-adapter/test/__probe__.test.ts", EDITOR_HOST_TESTS],
+      ["packages/connectors/c8/c8-adapter/test/__probe__.test.ts", EDITOR_TESTS],
     ],
   },
   "packages/connectors/engine/engine-core": editorDomain("packages/connectors/engine/engine-core"),
@@ -235,4 +239,24 @@ describe("every strict package keeps its budgets (STRICT_PACKAGES of eslint.conf
     })
     assert.deepEqual(unprobed, [])
   })
+})
+
+describe("every test tree outside a src holds a test file to 400 lines (F96, F102)", () => {
+  const trees = readWorkspace(repoRoot)
+    .flatMap(({ dir }) => ["test", "test-host"].map((tree) => `${dir}/${tree}`))
+    .filter((tree) => fs.existsSync(path.join(repoRoot, tree)))
+
+  it("finds the server's host simulation and the editors' trees among them", () => {
+    for (const tree of ["apps/mcp-server/test-host", "apps/vscode/test", "apps/web/test"])
+      assert.ok(trees.includes(tree), tree)
+  })
+
+  for (const tree of trees) {
+    it(`${tree}: at most 400 lines a file`, async () => {
+      for (const rel of [`${tree}/__probe__.test.ts`, `${tree}/deep/__probe__.tsx`]) {
+        const budget = (await budgetsAt(rel))["max-lines"]
+        assert.ok(budget !== null && budget.max <= 400, `${rel}: ${JSON.stringify(budget)}`)
+      }
+    })
+  }
 })

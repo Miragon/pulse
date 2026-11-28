@@ -1,8 +1,13 @@
 // @ts-check
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
-import config, { eslintRuns } from "../lint-staged.config.mjs"
+import { fileURLToPath } from "node:url"
+import config, { BASELINED, eslintRuns } from "../lint-staged.config.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 /**
  * The pre-commit hook lints a staged file of a package with a baseline of budget violations
@@ -35,6 +40,13 @@ describe("lint-staged.config.mjs", () => {
   it("finds the package on Windows, whose cwd has backslashes and whose paths have slashes", () => {
     const runs = eslintRuns(["C:/repo/packages/core/ui/src/a.tsx"], "C:\\repo", path.win32)
     assert.deepEqual(runs, ['pnpm --dir packages/core/ui exec eslint --fix "src/a.tsx"'])
+  })
+
+  it("lints from its folder exactly every package that holds a baseline", () => {
+    const holders = readWorkspace(repoRoot)
+      .map(({ dir }) => dir)
+      .filter((dir) => fs.existsSync(path.join(repoRoot, dir, "eslint-suppressions.json")))
+    assert.deepEqual([...BASELINED].sort(), holders.sort())
   })
 
   it("runs no eslint for no file, and prettier over every staged script and data file", () => {

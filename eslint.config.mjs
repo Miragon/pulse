@@ -129,7 +129,7 @@ const domainBudgets = ({ countComments }) => {
     "max-statements": ["error", 20],
   }
 }
-/** A test file's length: 400 lines, comments not counted. */
+/** A test file's length: 400 lines, comments not counted (#688: every test tree, F96, F102). */
 const TEST_FILE_LINES = ["error", { max: 400, skipBlankLines: true, skipComments: true }]
 /** What a test sets aside: a function's budgets, since a `describe` holds its cases. */
 const TEST_FUNCTIONS = {
@@ -145,8 +145,8 @@ const TEST_NESTING = { "max-depth": "off", "max-params": "off" }
  *   keep complexity 10, depth 3 and four parameters;
  * - `growth`, the packages where most code grows (owner decision 2026-11-26): their tests the
  *   global complexity 15, and the caps they had before stay below as `pulse-backstop/*`;
- * - `blocks`, Pulse's building blocks, whose code came from the VS Code webview: complexity 10
- *   and 300 lines, their tests too;
+ * - `blocks`, Pulse's building blocks, whose code came from the VS Code webview: their tests keep
+ *   complexity 10 and 300 lines, as they had before the per-function budgets came (F101);
  * - `editor`, the editor hosts, the runtime view and the family adapters, and `editor-domain`, the
  *   domain packages that keep the extension's house rules: comment lines count, and complexity 10,
  *   depth 3 and four parameters hold their tests and configs too (the house rules' block); an
@@ -168,9 +168,12 @@ const STRICT_HOUSES = {
     },
   },
   blocks: {
-    shipped: {
+    shipped: domainBudgets({ countComments: false }),
+    tests: {
       complexity: ["error", 10],
       "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+      ...TEST_NESTING,
+      ...TEST_FUNCTIONS,
     },
   },
   editor: { shipped: domainBudgets({ countComments: true }) },
@@ -856,6 +859,17 @@ export default tseslint.config(
       "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
     },
   },
+  // Every test tree outside a src (a package's test/, the MCP server's Playwright host simulation
+  // test-host/) gets a test file's 400 lines (owner decision 2026-11-28, #688: F96, F102); a tree
+  // with a stricter budget of its own sets it in a later block (the editor-domain packages' test
+  // support, the editors' harness and smoke tests). What broke it on that day sits in the package's
+  // eslint-suppressions.json, as the growth packages' violations do.
+  {
+    files: [
+      "{apps/*,packages/core/*,packages/connectors/*/*}/{test,test-host}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+    ],
+    rules: { "max-lines": TEST_FILE_LINES },
+  },
   // engine-connector, widget-shell, pulse-ui and the web app, where most code grows, run the
   // domain packages' budgets (owner decision 2026-11-26, #688): the `growth` house of
   // STRICT_PACKAGES; comments do not count, since JSDoc is these packages' house style (the editor
@@ -883,22 +897,15 @@ export default tseslint.config(
     files: strictFiles("growth", "tests"),
     rules: STRICT_HOUSES.growth.tests,
   },
-  {
-    files: [
-      "packages/core/widget-shell/test/**/*.{ts,tsx}",
-      "packages/core/ui/test/**/*.{ts,tsx}",
-      "apps/web/test/**/*.{ts,tsx}",
-    ],
-    rules: { "max-lines": TEST_FILE_LINES },
-  },
   // i18n message catalogs are data, not code: no length budget.
   {
     files: ["packages/connectors/*/*/src/messages/*.sweep.ts"],
     rules: { "max-lines": "off", "pulse-backstop/max-lines": "off" },
   },
   // Pulse's building blocks (packages/core/blocks) keep pulse-ui's house rules (function
-  // components, JSDoc) with the editor budgets, complexity 10 and 300 lines (`blocks` in
-  // STRICT_HOUSES), since their code came from the VS Code webview, and react-hooks'
+  // components, JSDoc) with the budgets of the code they came from, the VS Code webview's: the
+  // domain budgets (`blocks` in STRICT_HOUSES; F101: they had complexity 10 and 300 lines alone, the
+  // day's violations of the rest sit in their eslint-suppressions.json), and react-hooks'
   // recommended-latest with every rule an error, as the webview has it (pnpm lint fails on errors
   // only).
   {
@@ -910,6 +917,10 @@ export default tseslint.config(
         Object.keys(reactHooks.configs["recommended-latest"].rules).map((rule) => [rule, "error"]),
       ),
     },
+  },
+  {
+    files: strictFiles("blocks", "tests"),
+    rules: STRICT_HOUSES.blocks.tests,
   },
   // ── The CLI (apps/cli) ───────────────────────────────────────────────────
   // Brought along from the operate repository, where the CLI grew up: typescript-eslint's
@@ -1051,7 +1062,7 @@ export default tseslint.config(
   },
   // The editor-domain packages' tests and config files keep the budgets their paths held before the
   // packages took them, as the CLI's and c7-core's have them: 300 effective lines for a config file
-  // and a test support module, 400 for a test file (the extension's tests and configs have none).
+  // and a test support module, 400 for a test file.
   {
     files: [...strictFiles("editor-domain", "tests"), ...strictFiles("editor-domain", "configs")],
     rules: STRICT_HOUSES["editor-domain"].tests,

@@ -1,0 +1,47 @@
+{
+  "test-host/board.spec.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test-host/compact-frame.spec.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test-host/host-sim.spec.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test-host/stub-engine.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test-host/web/page.spec.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/engine-goldens/error-paths-c8.golden.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/engine-goldens/medium-routes.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/engine-goldens/medium-world.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/web.e2e.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  }
+}

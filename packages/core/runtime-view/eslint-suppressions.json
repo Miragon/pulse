@@ -1,0 +1,67 @@
+{
+  "test/core/board-panel.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/bulk-cancel.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/definition-panel.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/instance-writes.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/live-updates.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/migration-panel.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/migration-plan-panel.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/migration-plan-rules.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/core/move-rules.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/host-kit/targets-parser.test.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/webview/board-screen.test.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/webview/definition-wording.expected.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "test/webview/instance-wording.expected.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  }
+}
