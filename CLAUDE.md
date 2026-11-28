@@ -750,7 +750,7 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 - **`pnpm lint`**: the build-free gates (`lint:naming`, `lint:package-scripts`, `lint:github`,
   `lint:ratchets`, which needs `git fetch origin`, and the repository's scripts: `lint:scripts`,
   `typecheck:scripts`), ESLint with the pattern gates, dependency-cruiser, knip and
-  `lint:configs`.
+  `lint:configs` (the config files no package's `lint` names).
 - **`test:host`** (`pnpm --filter @miragon/pulse-mcp-server test:host`): the **built** widget bundle
   behind a host shim against a stub engine and a loopback Camunda 8 cluster; run it for changes to
   widget-shell, pulse-ui, `src/ui/` or the ext-apps pin.

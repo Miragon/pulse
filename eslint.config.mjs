@@ -37,7 +37,8 @@ const serverTestFiles = ["apps/mcp-server/test/**/*.ts", "apps/mcp-server/test-h
 
 // Standalone config files that are not part of any tsconfig, so they are typed by
 // typescript-eslint's default project. No package's lint script reaches them: `pnpm lint:configs`
-// lints exactly this list, the pre-commit hook whichever of them a commit stages.
+// lints this list and every other file at a package's root its lint script does not name
+// (scripts/lint-configs.mjs), the pre-commit hook whichever of them a commit stages.
 export const DEFAULT_PROJECT_FILES = [
   "vitest.shared.ts",
   "apps/mcp-server/vite.config.ts",

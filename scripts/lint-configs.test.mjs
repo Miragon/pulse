@@ -7,7 +7,13 @@ import { after, before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { ESLint } from "eslint"
 import { DEFAULT_PROJECT_FILES } from "../eslint.config.mjs"
-import { lintConfigs, unbuiltTypes, workspaceTypeImports } from "./lint-configs.mjs"
+import {
+  configFiles,
+  lintConfigs,
+  unbuiltTypes,
+  unlintedRootFiles,
+  workspaceTypeImports,
+} from "./lint-configs.mjs"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -49,7 +55,7 @@ describe("lintConfigs", () => {
   it("fails an empty list: a gate over nothing stays green", async () => {
     const { clean, report } = await lintConfigs([], eslint)
     assert.equal(clean, false)
-    assert.match(report, /no files to lint/)
+    assert.match(report, /no config files to lint/)
   })
 
   it("throws on a listed file that is gone", async () => {
@@ -132,5 +138,62 @@ describe("unbuiltTypes", () => {
       ),
       "the build check no longer sees vite.config.ts's widget-shell import",
     )
+  })
+})
+
+/** The root files a package's lint script leaves out (F106, #688): lint:configs lints them. */
+describe("unlintedRootFiles", () => {
+  let root
+
+  before(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lint-configs-roots-")))
+    const write = (file, text = "export default {}\n") => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
+      fs.writeFileSync(path.join(root, file), text)
+    }
+    write("pnpm-workspace.yaml", 'packages:\n  - "apps/*"\n')
+    const lint = {
+      scripts: { lint: "eslint --max-warnings 0 src test *.config.ts .dependency-cruiser.cjs" },
+    }
+    write("apps/named/package.json", JSON.stringify({ name: "named", ...lint }))
+    for (const file of ["vitest.config.ts", "tsdown.config.ts", ".dependency-cruiser.cjs"])
+      write(`apps/named/${file}`)
+    write("apps/named/vitest.kit.config.mts")
+    write("apps/named/.vscode-test.mjs")
+    write("apps/named/vite.config.ts.timestamp-1700000000000-abc.mjs")
+    write("apps/named/README.md", "# named\n")
+    write("apps/named/src/index.ts")
+    write("apps/bare/package.json", JSON.stringify({ name: "bare" }))
+    write("apps/bare/vitest.config.ts")
+  })
+
+  after(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+
+  it("names every code file at a package's root its lint script names by neither path nor glob", () => {
+    assert.deepEqual(unlintedRootFiles(root), [
+      "apps/bare/vitest.config.ts",
+      "apps/named/.vscode-test.mjs",
+      "apps/named/vitest.kit.config.mts",
+    ])
+  })
+
+  it("reaches the editor trees' and the adapters' vitest configs of the real tree", () => {
+    const files = configFiles(repoRoot)
+    for (const file of [
+      "apps/orca/vitest.config.ts",
+      "apps/orca/vitest.kit.config.ts",
+      "apps/vscode/vitest.config.ts",
+      "packages/core/runtime-view/vitest.config.ts",
+      "packages/connectors/c7/c7-adapter/vitest.config.ts",
+      "packages/connectors/c7/c7-adapter/vitest.engines.config.ts",
+      "packages/connectors/c8/c8-adapter/vitest.config.ts",
+      "packages/connectors/c8/c8-adapter/vitest.engines.config.ts",
+    ])
+      assert.ok(files.includes(file), file)
+    for (const file of DEFAULT_PROJECT_FILES) assert.ok(files.includes(file), file)
+    assert.equal(new Set(files).size, files.length)
+    assert.ok(!files.includes("apps/cli/vitest.config.ts"), "the CLI's lint names *.config.ts")
   })
 })
