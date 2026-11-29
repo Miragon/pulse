@@ -69,10 +69,23 @@ describe("writeFeedback: every write names its object (U9)", () => {
     expect(success({ outcome: "resolved", assignee: "anna" })).toBe(
       "Aufgabe Rechnung prüfen an anna zurückgegeben",
     )
-    // A resolved task without a known owner reads as completed words.
+    // Without a known owner it goes back to no one, and stays open: never completed words, since
+    // the toast is all a screen reader hears of it (the form's note only shows it).
     expect(success({ outcome: "resolved", assignee: null })).toBe(
-      "Aufgabe Rechnung prüfen abgeschlossen",
+      "Aufgabe Rechnung prüfen zurückgegeben, jetzt nicht zugewiesen",
     )
     expect(feedback.failure).toBe("Aufgabe Rechnung prüfen konnte nicht abgeschlossen werden")
+  })
+
+  it("a task handed back without a known owner, in English", () => {
+    const success = writeFeedback.completeTask(tFor("en"), "Review invoice").success as (
+      result: object,
+    ) => string
+    expect(success({ outcome: "resolved", assignee: "anna" })).toBe(
+      "Task Review invoice handed back to anna",
+    )
+    expect(success({ outcome: "resolved", assignee: null })).toBe(
+      "Task Review invoice handed back, now unassigned",
+    )
   })
 })

@@ -48,6 +48,7 @@ function remedyProps(recovery: IncidentRecoveryState, incident: RecoverableIncid
     onRetry: remedy === "retry" ? act : undefined,
     retrying: remedy === "retry" && pending,
     retryError: remedy === "retry" ? recovery.errorOf(incident) : null,
+    retryErrorSaid: recovery.errorSaid(incident),
   }
 }
 

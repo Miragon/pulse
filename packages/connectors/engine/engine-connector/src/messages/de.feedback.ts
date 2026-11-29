@@ -20,5 +20,6 @@ export const deFeedback: MessageCatalog = {
   "feedback.variableSaveFailed": "Variable {name} konnte nicht gespeichert werden",
   "feedback.taskCompleted": "Aufgabe {name} abgeschlossen",
   "feedback.taskReturned": "Aufgabe {name} an {owner} zurückgegeben",
+  "feedback.taskReturnedUnassigned": "Aufgabe {name} zurückgegeben, jetzt nicht zugewiesen",
   "feedback.taskCompleteFailed": "Aufgabe {name} konnte nicht abgeschlossen werden",
 }

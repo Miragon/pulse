@@ -125,7 +125,7 @@ function useTaskForm({ taskId, taskName, engine, schema, action, onCompleted }: 
       ...prev,
       { id: crypto.randomUUID(), name: "", value: "", type: "String" },
     ])
-  const outcome = { resolvedTo, submitError, writeError }
+  const outcome = { resolvedTo, submitError, writeError, writeErrorSaid: action.errorSaid(taskId) }
   return { fieldValues, setField, manualEntries, setManualEntries, addEntry, outcome, handleSubmit }
 }
 

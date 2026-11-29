@@ -333,7 +333,7 @@ export function IncidentTable({
             {error && (
               <tr {...FIT_CONTINUES_ROW}>
                 <td colSpan={columns.length} className="border-border px-cell py-cell border-b">
-                  <WriteError error={error} />
+                  <WriteError error={error} said={recovery.errorSaid(incident)} />
                 </td>
               </tr>
             )}

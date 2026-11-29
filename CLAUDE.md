@@ -434,14 +434,17 @@ for every workspace package.
      alike say it once. A refused engine, and a Camunda 8 engine in the chat, is its view's one
      state and reads nothing (`RefusedEngineGate`, `BoardsOnlyEngineGate`). A write reports
      through `useActionFeedback()` toasts that name the object and confirms through
-     `ConfirmDialog`; nothing to show is `TableEmptyState`. A skeleton shows only after 400 ms
-     (`SKELETON_DELAY_MS`), a refresh keeps the content with its region `aria-busy`, and a view's
-     guard keeps its bar and title, so the page keeps its one `h1`. A page outside a host (an
-     artifact) holds the same rules through widget-shell's page reads: each section reads with
-     `useSectionRead` and renders through pulse-ui's `SectionState` under one
+     `ConfirmDialog`; nothing to show is `TableEmptyState`. After a write, focus moves to the
+     nearest place that remains and its outcome is said aloud once, by its toast, else its dialog,
+     else its control's error line, one rule for every write
+     (`packages/connectors/engine/engine-connector/src/widgets/lib/write-focus.ts`). A skeleton
+     shows only after 400 ms (`SKELETON_DELAY_MS`), a refresh keeps the content with its region
+     `aria-busy`, and a view's guard keeps its bar and title, so the page keeps its one `h1`. A page
+     outside a host (an artifact) holds the same rules through widget-shell's page reads: each
+     section reads with `useSectionRead` and renders through pulse-ui's `SectionState` under one
      `SectionStateGroup`, a refusal of the page's connection is `PageGate`'s one state, and
-     `describePageFailure` words every failure, the transport's refusals by `describePageError`
-     and the server's texts by `describeError` (#664); a Claude artifact mounts with
+     `describePageFailure` words every failure, the transport's refusals by `describePageError` and
+     the server's texts by `describeError` (#664); a Claude artifact mounts with
      `mountClaudeArtifact` (`@miragon/pulse-widget-shell/claude-artifact`), whose caller alone
      speaks to the artifact runtime.
    - **Inline is a card, not a page** (#396): a list under a host shows the rows that fit the

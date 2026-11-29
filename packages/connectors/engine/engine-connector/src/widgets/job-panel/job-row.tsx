@@ -216,13 +216,24 @@ export function JobRow({
   )
 }
 
-/** Its job's failure across every column, not in the pinned one: one item in the fit. */
-export function JobRetryError({ error, columns }: { error: string | null; columns: number }) {
+/**
+ * Its job's failure across every column, not in the pinned one: one item in the fit. `said`: the
+ * toast said it aloud already (`errorSaid`).
+ */
+export function JobRetryError({
+  error,
+  said,
+  columns,
+}: {
+  error: string | null
+  said: boolean
+  columns: number
+}) {
   if (!error) return null
   return (
     <tr {...FIT_CONTINUES_ROW}>
       <td colSpan={columns} className="border-border px-cell py-cell border-b">
-        <WriteError error={error} />
+        <WriteError error={error} said={said} />
       </td>
     </tr>
   )

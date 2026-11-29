@@ -148,6 +148,11 @@ export function useIncidentRecovery(
       const remedy = remedyOf(incident)
       return remedy ? remedy.action.error(remedy.target) : null
     },
+    /** Its toast or its dialog said the failure aloud: the row's line shows it on screen only. */
+    errorSaid(incident: RecoverableIncident): boolean {
+      const remedy = remedyOf(incident)
+      return remedy ? remedy.action.errorSaid(remedy.target) : false
+    },
     /** Resolve asks first, Retry runs at once. */
     act(incident: RecoverableIncident) {
       remedyOf(incident)?.start()

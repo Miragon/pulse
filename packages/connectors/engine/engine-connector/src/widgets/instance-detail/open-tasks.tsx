@@ -58,7 +58,8 @@ function OpenTaskCard({
 }) {
   const t = useT()
   return (
-    <Card className="gap-0 py-0 shadow-none">
+    // An item of the open tasks: after a completion, focus goes to the next one's (`write-focus.ts`).
+    <Card data-write-item="" className="gap-0 py-0 shadow-none">
       <CardContent className="p-gutter">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col">

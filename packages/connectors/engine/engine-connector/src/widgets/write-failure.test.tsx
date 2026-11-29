@@ -19,7 +19,8 @@ import {
 } from "./write-path.test-support.js"
 
 // D2: a failed write names its object in the toast; the inline hint words the failure through
-// `describeError`, and the engine's own text shows only under "Details" (invariant 6, #322).
+// `describeError`, and the engine's own text shows only under "Details" (invariant 6, #322). The
+// toast says it aloud, the hint shows it (F110, write-focus.outcome.test.tsx).
 
 installWritePathHarness()
 
@@ -46,7 +47,7 @@ function toastText(): string {
 async function expectWordedFailure(title: string, hint: string, toast: string) {
   const heading = await screen.findByText(title)
   const state = heading.closest('[data-slot="error-state"]')!
-  expect(state.getAttribute("role")).toBe("alert")
+  expect(state.hasAttribute("role")).toBe(false)
   expect(state.textContent).toContain(hint)
   expect(state.querySelector("details")?.textContent).toContain(ENGINE_TEXT)
   await waitFor(() => expect(toastText()).toContain(toast))

@@ -213,9 +213,6 @@
   "src/widgets/instance-sections.tsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/widgets/job-panel.tsx": {

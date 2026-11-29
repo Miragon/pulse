@@ -64,6 +64,8 @@ export interface RemedyProps {
   retrying: boolean
   retried: boolean
   retryError?: string | null
+  /** The retry's toast said its failure aloud already (`errorSaid`). */
+  retryErrorSaid?: boolean
 }
 
 /**
@@ -124,6 +126,7 @@ export function FailureSummary({
   retrying,
   retried,
   retryError,
+  retryErrorSaid = false,
 }: { data: IncidentDetailData } & RemedyProps) {
   const t = useT()
   const { ask } = useHandOff()
@@ -165,7 +168,7 @@ export function FailureSummary({
         <HandOffButton action="explainError" prompt={ask(explainErrorHandOff(data))} />
         <HandOffButton action="draftTicket" prompt={ask(draftTicketHandOff(data))} />
       </div>
-      <WriteError error={retryError} />
+      <WriteError error={retryError} said={retryErrorSaid} />
     </section>
   )
 }

@@ -18,5 +18,6 @@ export const enFeedback: MessageCatalog = {
   "feedback.variableSaveFailed": "Couldn't save variable {name}",
   "feedback.taskCompleted": "Task {name} completed",
   "feedback.taskReturned": "Task {name} handed back to {owner}",
+  "feedback.taskReturnedUnassigned": "Task {name} handed back, now unassigned",
   "feedback.taskCompleteFailed": "Couldn't complete task {name}",
 }
