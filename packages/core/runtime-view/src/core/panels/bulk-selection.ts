@@ -44,6 +44,12 @@ export class BulkSelection {
     this.refused = matching
   }
 
+  adopt(previous: BulkSelection): void {
+    this.ids = new Set(previous.ids)
+    this.everyMatching = previous.everyMatching
+    this.refused = previous.refused
+  }
+
   clear(): void {
     this.ids = new Set()
     this.everyMatching = false

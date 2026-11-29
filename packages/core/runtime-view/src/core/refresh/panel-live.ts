@@ -70,6 +70,12 @@ export class PanelLive {
     this.loop?.holdForEditor(false)
   }
 
+  adopt(previous: PanelLive): void {
+    if (previous.loop !== undefined) {
+      this.loop?.adopt(previous.loop)
+    }
+  }
+
   nudge(): void {
     this.loop?.nudge()
   }

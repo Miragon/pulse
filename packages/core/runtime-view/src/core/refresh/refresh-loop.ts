@@ -102,6 +102,12 @@ export class RefreshLoop {
     this.target.showLive()
   }
 
+  adopt(previous: RefreshLoop): void {
+    this.pausedByUser = previous.pausedByUser
+    this.editing = previous.editing
+    this.plan()
+  }
+
   nudge(): void {
     this.nudged = true
     this.plan(RefreshCadence.catchUpMs(this.live.random))

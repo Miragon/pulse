@@ -2,7 +2,7 @@ import { BpmnProcessId, DefinitionId, type MigrationPlan } from "@miragon/pulse-
 import type { MigrationPlanDefinition } from "@miragon/pulse-migration-plan"
 import { MigrationChecks, type CheckOutcome } from "../panels/migration-checks.js"
 import type { PanelContext } from "../panels/panel-context.js"
-import type { Panel } from "../panels/panel.js"
+import type { BoundPanel } from "../panels/panel.js"
 import { ViewSession } from "../panels/view-session.js"
 import type { MigrationPlanView, WebviewIntent } from "../protocol/index.js"
 import type { PlanContext, PlanSource } from "./plan-context.js"
@@ -14,7 +14,7 @@ type PlanChange = (loaded: PlanLoaded) => MigrationPlanDefinition | undefined
 
 const SETTLE_MS = 300
 
-export class MigrationPlanPanel implements Panel {
+export class MigrationPlanPanel implements BoundPanel {
   private readonly session: ViewSession<MigrationPlanView, PlanLoaded>
   private readonly checks: MigrationChecks
   private focusing: string | undefined
@@ -65,8 +65,7 @@ export class MigrationPlanPanel implements Panel {
   async handle(intent: WebviewIntent): Promise<void> {
     switch (intent.type) {
       case "ready":
-        await this.serially(() => this.session.resume(() => PlanReads.load(this.context)))
-        return
+        return this.resumeKept()
       case "refresh":
         await this.serially(() => this.reload())
         return
@@ -82,6 +81,10 @@ export class MigrationPlanPanel implements Panel {
       default:
         this.forward(intent)
     }
+  }
+
+  resumeKept(): Promise<void> {
+    return this.serially(() => this.session.resume(() => PlanReads.load(this.context)))
   }
 
   changed(): Promise<void> {
@@ -101,6 +104,12 @@ export class MigrationPlanPanel implements Panel {
   dispose(): void {
     this.checks.cancel()
     this.session.close()
+  }
+
+  rebound(context: PanelContext): MigrationPlanPanel {
+    const next = MigrationPlanPanel.over(context, this.context.source)
+    next.session.carry(this.session.current())
+    return next
   }
 
   private static changeOf(

@@ -16,13 +16,13 @@ import {
   type MigrationRequest,
   type MigrationState,
 } from "./migration-reads.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import type { MigrationTarget, PanelContext } from "./panel-context.js"
 import { ShellIntents } from "./shell-intents.js"
 import type { PanelEnd } from "./write-guard.js"
 import { type Unavailable, ViewSession } from "./view-session.js"
 
-export class MigrationPanel implements Panel {
+export class MigrationPanel implements BoundPanel {
   private request: MigrationRequest
   private readonly session: ViewSession<MigrationView, MigrationLoaded>
   private readonly reads: MigrationReads
@@ -130,6 +130,13 @@ export class MigrationPanel implements Panel {
     this.write.close(end)
     this.follow.dispose()
     this.session.close()
+  }
+
+  rebound(context: PanelContext): MigrationPanel {
+    const next = new MigrationPanel(context, this.target)
+    next.request = this.keptRequest()
+    next.session.carry(this.session.current())
+    return next
   }
 
   async retarget(target: MigrationTarget): Promise<void> {

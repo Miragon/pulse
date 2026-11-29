@@ -21,6 +21,10 @@ export class DriftCheck {
     this.local = local
   }
 
+  adopt(previous: DriftCheck): void {
+    this.local = previous.local
+  }
+
   async resolve(versions: readonly VersionSummary[]): Promise<DriftOutcome> {
     const local = this.local
     if (local === undefined || versions.length === 0) {

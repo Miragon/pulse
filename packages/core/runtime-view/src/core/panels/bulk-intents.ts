@@ -144,6 +144,10 @@ export class BulkIntents {
     this.selection.clear()
   }
 
+  adopt(previous: BulkIntents): void {
+    this.selection.adopt(previous.selection)
+  }
+
   isBusy(): boolean {
     return this.write.isBusy()
   }

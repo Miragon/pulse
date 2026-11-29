@@ -282,10 +282,10 @@ export class CockpitViews {
     for (const [key, view] of this.views) {
       const connection = this.deps.registry.byName(view.engineName)
       if (connection === undefined) {
-        view.dispose()
-        this.views.delete(key)
+        view.lose()
       } else {
         view.rebind(connection)
+        this.attendView(key)
       }
     }
   }

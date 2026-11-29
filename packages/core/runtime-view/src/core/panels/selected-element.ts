@@ -24,6 +24,11 @@ export class SelectedElement {
     }
   }
 
+  adopt(previous: SelectedElement): void {
+    this.elementId = previous.elementId
+    this.link = previous.link
+  }
+
   decorate(view: InstanceView): InstanceView {
     const code = this.link === undefined ? undefined : ModelFactsView.codeOf(this.link)
     return view.model === undefined || code === undefined

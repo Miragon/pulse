@@ -112,14 +112,14 @@ describe("the lifecycle of cockpit views", () => {
     expect(fixture.views.focusOf("stranger")).toBeUndefined()
   })
 
-  test("a view whose engine left the project file closes", async () => {
+  test("a view whose engine left the project file stays open for its frame", async () => {
     const fixture = await attached()
     fixture.engines.clear()
 
     fixture.changeEngines()
 
     expect(await fixture.views.intent("frame", { type: "ready" })).toEqual({
-      known: false,
+      known: true,
       actions: [],
     })
   })

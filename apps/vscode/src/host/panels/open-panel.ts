@@ -5,14 +5,16 @@ import {
   type Panel,
   type PanelContext,
   type PanelEffects,
+  type Rebinding,
+  type Resumable,
 } from "@miragon/pulse-runtime-view/core"
 import { MessageGuards, type BackLink, type PanelState } from "@miragon/pulse-runtime-view/protocol"
 import { connectThemeBridge } from "@miragon/modeler-shell/vscode/extension"
 import * as vscode from "vscode"
-import { type Connection, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
+import { type Connection, PanelBinding, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
 import type { LiveWiring } from "../live/live-wiring.js"
 
-export type SessionFactory<Session extends Panel> = (context: PanelContext) => Session
+export type SessionFactory<Session> = (context: PanelContext) => Session
 
 type EffectsFactory = (connection: Connection) => PanelEffects
 
@@ -26,15 +28,17 @@ export interface PanelNavigation {
 
 export const THEMES = { themes: ["light", "dark"] } as const
 
-export class OpenPanel<Session extends Panel> implements vscode.Disposable {
-  private current: Session
+export class OpenPanel<Session extends Panel & Resumable & Rebinding<Session>>
+  implements vscode.Disposable
+{
+  private readonly binding: PanelBinding<Session>
   private readonly publish: (state: PanelState) => void
   private readonly subscriptions: vscode.Disposable[]
 
   constructor(
     readonly panel: vscode.WebviewPanel,
     private connection: Connection,
-    private readonly createSession: SessionFactory<Session>,
+    createSession: SessionFactory<Session>,
     private readonly navigation: PanelNavigation,
   ) {
     const fallbackTitle = panel.title
@@ -46,7 +50,7 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
     this.publish = (state) => {
       publisher.publish(state)
     }
-    this.current = createSession(this.contextFor(connection))
+    this.binding = new PanelBinding(createSession(this.contextFor(connection)), this.publish)
     this.subscriptions = [
       panel.webview.onDidReceiveMessage((message: unknown) => {
         this.receive(message)
@@ -63,7 +67,7 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
   }
 
   get session(): Session {
-    return this.current
+    return this.binding.session
   }
 
   get engineName(): string {
@@ -71,26 +75,29 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
   }
 
   rebind(connection: Connection): void {
-    if (connection === this.connection) {
+    if (connection === this.connection && !this.binding.isGone) {
       return
     }
     this.connection = connection
-    this.current.dispose("rebound")
-    this.current = this.createSession(this.contextFor(connection))
+    this.binding.rebind(this.contextFor(connection))
     if (this.panel.visible && !connection.lane.isBlocked) {
-      void this.current.handle({ type: "ready" })
+      void this.binding.resume()
     }
     this.attend()
   }
 
+  lose(): void {
+    this.binding.lose(this.connection.badge)
+  }
+
   nudgeLocal(): void {
     if (this.connection.badge.environment === "local") {
-      this.current.nudge()
+      this.binding.nudge()
     }
   }
 
   dispose(): void {
-    this.current.dispose("closed")
+    this.binding.dispose()
     for (const subscription of this.subscriptions) {
       subscription.dispose()
     }
@@ -104,11 +111,11 @@ export class OpenPanel<Session extends Panel> implements vscode.Disposable {
       this.navigation.live.attention.noteActivity()
       return
     }
-    void this.current.handle(message)
+    void this.binding.handle(message)
   }
 
   private attend(): void {
-    this.current.attend(this.navigation.live.attention.of(this.panel.visible))
+    this.binding.attend(this.navigation.live.attention.of(this.panel.visible))
   }
 
   private contextFor(connection: Connection): PanelContext {

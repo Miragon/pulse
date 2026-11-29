@@ -4,7 +4,7 @@ import type { Attention } from "../refresh/live-context.js"
 import { PanelLive } from "../refresh/panel-live.js"
 import { EngineViewBuilder } from "../views/engine-view-builder.js"
 import { CommonIntents } from "./common-intents.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import type { PanelContext } from "./panel-context.js"
 import { ViewSession, type Snapshot } from "./view-session.js"
 
@@ -21,7 +21,7 @@ interface EngineLoaded extends EngineFacts, Snapshot<EngineView> {
 
 const ALL_PROCESSES: ProcessListFilter = { scope: "all" }
 
-export class EnginePanel implements Panel {
+export class EnginePanel implements BoundPanel {
   private filter = ALL_PROCESSES
   private readonly session: ViewSession<EngineView, EngineLoaded>
   private readonly common: CommonIntents
@@ -88,6 +88,14 @@ export class EnginePanel implements Panel {
   dispose(): void {
     this.live.dispose()
     this.session.close()
+  }
+
+  rebound(context: PanelContext): EnginePanel {
+    const next = new EnginePanel(context)
+    next.filter = this.filter
+    next.live.adopt(this.live)
+    next.session.carry(this.session.current())
+    return next
   }
 
   private async load(): Promise<EngineLoaded> {

@@ -11,7 +11,7 @@ import {
   BulkRuns,
   DiagramCache,
   EngineLane,
-  type Panel,
+  type BoundPanel,
   type PanelContext,
   type PanelEffects,
 } from "@miragon/pulse-runtime-view/core"
@@ -114,7 +114,7 @@ const NAVIGATION: PanelNavigation = {
 
 function contextOf(given: Connection): PanelContext {
   const contexts: PanelContext[] = []
-  const session = { attend: () => undefined, dispose: () => undefined } as unknown as Panel
+  const session = { attend: () => undefined, dispose: () => undefined } as unknown as BoundPanel
   new OpenPanel(
     webviewPanel(),
     given,
@@ -134,12 +134,13 @@ function contextOf(given: Connection): PanelContext {
 describe("a panel the extension opens", () => {
   test("ends its session as rebound when it changes engine and as closed when it closes", () => {
     const ends: unknown[] = []
-    const session = () =>
+    const session = (): BoundPanel =>
       ({
         attend: () => undefined,
         handle: () => Promise.resolve(),
         dispose: (end: unknown) => ends.push(end),
-      }) as unknown as Panel
+        rebound: session,
+      }) as unknown as BoundPanel
     const panel = new OpenPanel(webviewPanel(), connection(), session, NAVIGATION)
 
     panel.rebind(connection())

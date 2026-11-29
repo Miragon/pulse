@@ -14,7 +14,7 @@ import {
   type DefinitionRequest,
 } from "./definition-reads.js"
 import { ModelLinks } from "./model-links.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import type { PanelContext } from "./panel-context.js"
 import type { PanelEnd } from "./write-guard.js"
 import { VariableNameHints } from "./variable-name-hints.js"
@@ -30,7 +30,7 @@ export interface DefinitionTarget {
 
 const RUNNING: InstanceListFilter = { scope: "running" }
 
-export class DefinitionPanel implements Panel {
+export class DefinitionPanel implements BoundPanel {
   private request: DefinitionRequest
   private readonly session: ViewSession<DefinitionView, DefinitionLoaded>
   private readonly drift: DriftCheck
@@ -145,6 +145,16 @@ export class DefinitionPanel implements Panel {
     this.live.dispose()
     this.bulk.dispose(end)
     this.session.close()
+  }
+
+  rebound(context: PanelContext): DefinitionPanel {
+    const next = new DefinitionPanel(context, this.target)
+    next.request = this.request
+    next.live.adopt(this.live)
+    next.drift.adopt(this.drift)
+    next.bulk.adopt(this.bulk)
+    next.session.carry(this.session.current())
+    return next
   }
 
   async compareWith(local: LocalModel): Promise<void> {

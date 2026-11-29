@@ -400,7 +400,7 @@ describe("the migration plan editor", () => {
     close()
   })
 
-  test("closes with its engine", () => {
+  test("stays open when its engine is gone, for its panel to say so, and closes with the editors", () => {
     const local = fakeConnection("local")
     const shop = fakeConnection("shop-test")
     const { manager, registry, document, close } = editorsOf([local, shop])
@@ -411,8 +411,8 @@ describe("the migration plan editor", () => {
 
     registry.reload([shop])
 
-    expect([onLocal.disposed, onShop.disposed]).toEqual([true, false])
+    expect([onLocal.disposed, onShop.disposed]).toEqual([false, false])
     close()
-    expect(onShop.disposed).toBe(true)
+    expect([onLocal.disposed, onShop.disposed]).toEqual([true, true])
   })
 })
