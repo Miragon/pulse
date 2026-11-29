@@ -57,4 +57,4 @@ More in the repository:
 - `apps/vscode/docs/architecture-overview.md`: who talks to whom, in pictures
 - `apps/vscode/docs/adr/`: the decisions and their reasons (writes, migrations, live updates …),
   what the UIs share in `apps/vscode/docs/adr/ui-foundation.md`
-- `apps/vscode/CLAUDE.md`: commands and rules for contributors and coding agents
+- `apps/vscode/CONTRIBUTING.md` and `apps/vscode/CLAUDE.md`: commands, and rules for contributors and coding agents

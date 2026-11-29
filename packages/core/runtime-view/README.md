@@ -51,7 +51,8 @@ word them, and brings their slots: its table, its short id or named id, its diag
 links and copy (`src/webview/screens/instance-slots.tsx`), and the instance's writes (the retry,
 the variable editor, a move from a wait) and its stacktrace document in the slots of the block
 that shows them; the protocol's instance rows carry what the blocks word beside the core's
-words, which `test/core/instance-screen-format.test.ts` holds to the instance screen's form.
+words (the webview hands them to the blocks in their form through `InstanceForms`), which
+`test/core/instance-screen-format.test.ts` holds to the instance screen's form.
 That edge of `packages/core` into the engine family is the one the owner accepted
 (`runtime-view-builds-on-the-engine-contract` in the repository's `.dependency-cruiser.cjs`).
 The hosts read the types from the build (`dist`, declarations only) and bundle the sources.
@@ -164,7 +165,8 @@ commands too, and else says that Pulse only reads such an engine
 (`test/host-kit/connection-builder.test.ts`). The client
 credentials of a Camunda 8 profile have theirs too: a client secret bound to the origins of the
 cluster and the token endpoint, never sent over plain HTTP beyond this machine, and the login a
-target asks for, or why it asks for none (`test/host-kit/client-credentials.test.ts`). This
+target asks for (`TargetLogin`: the client ID and secret, or the secret alone), or why it asks
+for none (`test/host-kit/client-credentials.test.ts`). This
 machine is the profile format's three loopback hosts for writes, the LOCAL badge and the clear-text
 check alike (`test/host-kit/this-machine.test.ts`). The confirmation and audit rules of a write are
 `WriteConfirmations`, each host bringing only its dialogs (`test/host-kit/write-confirmations.test.ts`,
