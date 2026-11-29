@@ -632,8 +632,9 @@ const DOCS_BUDGETS = {
   "mcp/developer.md": 800,
   "mcp/operations.md": 3210,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
-  // registration, what the server cannot serve, what was checked and the real-tenant checklist.
-  "mcp/identity-providers.md": 4070,
+  // registration, what the server cannot serve, what was checked and the real-tenant checklist
+  // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
+  "mcp/identity-providers.md": 4110,
   "mcp/usage.md": 1690,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors.
   "mcp/boards.md": 750,
