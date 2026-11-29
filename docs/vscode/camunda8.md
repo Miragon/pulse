@@ -1,13 +1,11 @@
 # Camunda 8
 
-Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9 on, through the
-cluster's Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and
-where an instance waits, with badges on the deployed diagram. They read and never write: on a
-Camunda 8 cluster Pulse offers no retry, variable change, token move, cancellation or migration, and
-its views say that the engine is read-only. A cluster below 8.9 shows a problem that names its
-version. The MCP server's chat reads a cluster [on boards and as JSON](../mcp/camunda8.md), its
-web app whole; the CLI reads the Camunda 7 REST API only and refuses a `camunda8` profile on its
-own, up to 0.27 the whole file that holds one ([Configuration](./configuration.md#engines)).
+Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9 on through its
+Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and where an
+instance waits, with badges on the deployed diagram. They never write (no retry, variable change,
+token move, cancellation or migration), and a cluster below 8.9 shows a problem naming its version.
+The MCP server's chat reads a cluster [on boards and as JSON](../mcp/camunda8.md), its web app
+whole; the CLI refuses a `camunda8` profile ([Configuration](./configuration.md#engines)).
 
 ## A profile
 
@@ -29,9 +27,11 @@ own, up to 0.27 the whole file that holds one ([Configuration](./configuration.m
 }
 ```
 
-`url` is the cluster's REST root and ends in `/v2`; another root, such as Operate's address, gets
-a problem that says so. `cockpitUrl` adds _Open in Operate_ when it ends in `/operate` or names a
-SaaS cluster's Operate (`https://<region>.operate.camunda.io/<cluster id>`).
+`url` is the cluster's REST root and ends in `/v2`; another root, such as Operate's address, gets a
+problem that says so. `cockpitUrl` adds _Open in Operate_ when it ends in `/operate` or names a SaaS
+cluster's Operate (`https://<region>.operate.camunda.io/<cluster id>`). In VS Code, _Pulse: Add
+Engine…_ asks for each value (for SaaS those Camunda Hub shows for an API client), checks it, lists
+all for review and appends the profile to `.pulse.json`, never as the default.
 
 | The cluster's API                  | `auth.type` in the profile                                                              | _Set Credentials_ asks for                                                      |
 | ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -39,13 +39,13 @@ SaaS cluster's Operate (`https://<region>.operate.camunda.io/<cluster id>`).
 | Basic authentication               | `basic`                                                                                 | a username and a password                                                       |
 | OIDC (Keycloak, Entra ID, Okta, …) | `clientCredentials` with `tokenEndpoint`; `clientId`, `audience` and `scopes` as needed | the client ID and secret, or the secret alone when the profile names `clientId` |
 
-`audience` and `scopes` (a list, each scope once) go to the token endpoint as you write them;
-Entra ID, for example, needs a `.default` scope. A secret never sits in `.pulse.json`, and Pulse
-reads none from your CLI config: _Set Credentials_ (in Orca the panel's login form) keeps it in
-the editor's secret storage, bound to the origins of `url` and `tokenEndpoint`, and asks again when
-either moves. Pulse sends it over `https` only, or to this machine (`localhost`, `127.0.0.1`,
-`[::1]`), and refuses a token endpoint that is no `http` or `https` URL or carries credentials or
-a fragment.
+`audience` and `scopes` (a list, each scope once) go to the token endpoint as you write them; Entra
+ID, for example, needs a `.default` scope. A secret never sits in `.pulse.json`, and Pulse reads
+none from your CLI config: _Add Engine_ or _Set Credentials_ (in Orca the panel's login form) keeps
+it in the editor's secret storage, bound to the origins of `url` and `tokenEndpoint`, and asks again
+when either moves. Pulse sends it over `https` only, or to this machine (`localhost`, `127.0.0.1`,
+`[::1]`), and refuses a token endpoint that is no `http` or `https` URL or carries credentials or a
+fragment.
 
 ## What the login may read
 

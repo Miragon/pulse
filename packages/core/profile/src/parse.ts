@@ -11,11 +11,13 @@ import {
   type Member,
   type Members,
   objectMembers,
+  type PathStep,
+  repeatedKeyPath,
   rootStart,
 } from "./json-text.js"
 import { keyed } from "./keys.js"
 import { profileProblems, usableProfile } from "./profile.js"
-import { isRecord, PROFILE_NAME } from "./syntax.js"
+import { isKeyLike, isRecord, PROFILE_NAME } from "./syntax.js"
 import {
   type CredentialPolicy,
   type Problem,
@@ -174,4 +176,29 @@ export function defaultProfileOf(file: ProfileFile): string | undefined {
   if (file.notes.some((note) => note.key === "defaultProfile")) return undefined
   const [only, ...more] = file.profiles
   return more.length === 0 ? only?.name : undefined
+}
+
+/**
+ * A key that an object of the file lists twice, at any depth, where `parseProfileFile` looks only
+ * at the root, the profiles, their auth and their headers: a `duplicate-key` problem that names the
+ * way to it (`x.a`, an array item by its index, `x[0].a`), or no key when a key on that way does
+ * not look like one. JSON keeps only the last value, so a writer that rewrites the whole file
+ * refuses it. Undefined when every object lists each key once, and for text that is no JSON.
+ */
+export function repeatedKey(text: string): Problem | undefined {
+  const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text
+  const path = "problem" in parsedJson(source) ? undefined : repeatedKeyPath(source)
+  if (path === undefined) return undefined
+  const named = path.every((step) => typeof step === "number" || isKeyLike(step))
+  return named ? { code: "duplicate-key", key: keyOf(path) } : { code: "duplicate-key" }
+}
+
+/** The way to a key as a message names it: `x.a`, an array item by its index, `x[0].a`. */
+function keyOf(path: readonly PathStep[]): string {
+  return path
+    .map((step, index) => {
+      if (typeof step === "number") return `[${String(step)}]`
+      return index === 0 ? step : `.${step}`
+    })
+    .join("")
 }

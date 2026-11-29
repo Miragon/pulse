@@ -6,7 +6,7 @@ import * as testing from "./testing/index.js"
 describe("the @miragon/pulse-profile entries", () => {
   // The single-value rules (isUsername, isTimeout, ...) are exported because a reader applies them
   // to what replaces a profile's value too: the CLI to its flags and its environment.
-  it("export exactly the parser, the rules the readers share and the vocabulary", () => {
+  it("export exactly the parser, the rules the readers share, the writer and the vocabulary", () => {
     expect(Object.keys(profile).sort()).toEqual(
       [
         "AUTH_KEYS",
@@ -51,8 +51,10 @@ describe("the @miragon/pulse-profile entries", () => {
         "normalizeCockpitUrl",
         "normalizeUrl",
         "parseProfileFile",
+        "profileFileText",
         "reachesThisMachine",
         "refusalsOn",
+        "repeatedKey",
         "tokenEndpointUrlProblem",
         "urlProblem",
       ].sort(),

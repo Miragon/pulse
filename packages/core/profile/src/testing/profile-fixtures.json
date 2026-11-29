@@ -2371,6 +2371,73 @@
     }
   },
   {
+    "name": "camunda8-added-profiles",
+    "about": "The profiles Pulse for VS Code's Add Engine appends after a file's own profile, default and schema: a SaaS cluster and three Self-Managed ones, none naming a client ID, a username or a secret; the extension's test holds what it writes to this text byte for byte.",
+    "file": {
+      "$schema": "https://unpkg.com/@miragon/pulse-profile/schema/pulse.schema.json",
+      "defaultProfile": "local",
+      "profiles": {
+        "local": {
+          "url": "http://localhost:8080/engine-rest"
+        },
+        "saas-bru-2": {
+          "url": "https://bru-2.api.camunda.io/12345678-90ab-cdef-1234-567890abcdef/v2",
+          "cockpitUrl": "https://bru-2.api.camunda.io/12345678-90ab-cdef-1234-567890abcdef/operate",
+          "flavor": "camunda8",
+          "auth": {
+            "type": "clientCredentials",
+            "tokenEndpoint": "https://login.cloud.camunda.io/oauth/token",
+            "audience": "zeebe.camunda.io"
+          }
+        },
+        "c8-open": {
+          "url": "http://localhost:18088/v2",
+          "cockpitUrl": "http://localhost:18088/operate",
+          "flavor": "camunda8"
+        },
+        "c8-basic": {
+          "url": "https://camunda.example.com/v2",
+          "flavor": "camunda8",
+          "auth": {
+            "type": "basic"
+          }
+        },
+        "c8-oidc": {
+          "url": "https://camunda.example.com/v2",
+          "cockpitUrl": "https://camunda.example.com/operate",
+          "flavor": "camunda8",
+          "auth": {
+            "type": "clientCredentials",
+            "tokenEndpoint": "https://keycloak.example.com/realms/camunda/protocol/openid-connect/token",
+            "scopes": ["api://camunda/.default"],
+            "audience": "camunda"
+          }
+        }
+      }
+    },
+    "schema": true,
+    "outcome": {
+      "defaultProfile": "local",
+      "profiles": [
+        {
+          "name": "local"
+        },
+        {
+          "name": "saas-bru-2"
+        },
+        {
+          "name": "c8-open"
+        },
+        {
+          "name": "c8-basic"
+        },
+        {
+          "name": "c8-oidc"
+        }
+      ]
+    }
+  },
+  {
     "name": "auth-type-not-in-dialect",
     "about": "An auth type the flavor's API does not take: client credentials only on camunda8, an OAuth login and passthrough only on the Camunda 7 flavors; a flavor the format does not know says only that.",
     "file": {

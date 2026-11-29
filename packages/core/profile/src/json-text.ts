@@ -200,3 +200,66 @@ export function objectMembers(text: string, open: number): Members {
   }
   return { first: [...seen.values()], repeated }
 }
+
+/** A key of an object or an index of an array: one step on the way from the root to a value. */
+export type PathStep = string | number
+
+/** An object or array the scan is inside. */
+interface Container {
+  /** The keys an object listed so far (none in an array). */
+  readonly keys: Set<string>
+  /**
+   * The index of an array's item, or the key of an object's member, the scan is in: a number in
+   * an array, a key in an object from its first key on, before which no comma comes.
+   */
+  step: PathStep
+  /** Whether the next string is a key: after an object's `{` or a comma between its members. */
+  keyNext: boolean
+}
+
+/** Moves on to the next item or member at a comma. */
+function next(top: Container | undefined): void {
+  if (top === undefined) return
+  if (typeof top.step === "number") top.step += 1
+  else top.keyNext = true
+}
+
+/** Opens, closes or moves on in a container for one character of structure outside strings. */
+function move(open: Container[], char: string): void {
+  if (char === "{" || char === "[") open.push({ keys: new Set(), step: 0, keyNext: char === "{" })
+  else if (char === "}" || char === "]") open.pop()
+  else next(open.at(-1))
+}
+
+/** The key a string literal names when it opens a member of an object that listed it before. */
+function repeatedAt(top: Container | undefined, literal: string): string | undefined {
+  if (!top?.keyNext) return undefined
+  const key = JSON.parse(literal) as string
+  top.keyNext = false
+  top.step = key
+  if (top.keys.has(key)) return key
+  top.keys.add(key)
+  return undefined
+}
+
+/**
+ * The first key that an object of `text` lists twice, at any depth, by where the text repeats it:
+ * the steps from the root to it, `["x", 0, "a"]` for `{"x": [{"a": 1, "a": 2}]}`. Undefined when
+ * every object lists each key once. Reads text JSON.parse accepted in one pass, without recursion,
+ * so its time grows with the text alone and no nesting is too deep for it.
+ */
+export function repeatedKeyPath(text: string): readonly PathStep[] | undefined {
+  const open: Container[] = []
+  const structure = /["{}[\],]/g
+  for (let found = structure.exec(text); found !== null; found = structure.exec(text)) {
+    if (found[0] !== '"') {
+      move(open, found[0])
+      continue
+    }
+    const end = stringEnd(text, found.index)
+    const twice = repeatedAt(open.at(-1), text.slice(found.index, end))
+    if (twice !== undefined) return [...open.slice(0, -1).map(({ step }) => step), twice]
+    structure.lastIndex = end
+  }
+  return undefined
+}

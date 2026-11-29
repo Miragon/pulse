@@ -524,7 +524,8 @@ const noExportTypeSideEffects = {
 // switched off inline: noInlineConfig), behaviour in classes, one class per file,
 // budgets (complexity 10, 300 lines, 60 per function, 4 parameters, 20 statements),
 // no engine words in the contract, the core, the model reader and the webview, nor in the hosts
-// and the host kit outside the composition roots and the project file's parser, no --vscode-*
+// and the host kit outside the composition roots, the project file's parser and the engine setups
+// that add a profile to it (host-kit/connections/setup), no --vscode-*
 // colour in the webview, dates and numbers in the runtime view's core and webview through pulse-ui's
 // formatters (the date and number gates of the widget trees).
 // apps/vscode/test/architecture/lint-rules.test.ts lints a probe per rule. Their
@@ -1231,6 +1232,7 @@ export default tseslint.config(
     files: [
       "apps/vscode/src/host/composition-root.ts",
       `${RUNTIME_VIEW}/src/host-kit/connections/targets-parser.ts`,
+      `${RUNTIME_VIEW}/src/host-kit/connections/setup/**/*.ts`,
       "apps/orca/src/worker/composition-root.ts",
     ],
     rules: { "no-restricted-syntax": ["error", ...vscodeModuleFunctionGate] },

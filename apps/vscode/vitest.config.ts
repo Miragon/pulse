@@ -30,10 +30,10 @@ export default mergeConfig(
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/**/*.d.ts", "src/host/extension.ts", "src/host/pulse-extension.ts"],
         thresholds: {
-          lines: 74,
-          statements: 74,
+          lines: 77,
+          statements: 77,
           functions: 71,
-          branches: 66,
+          branches: 69,
         },
       },
       projects: [

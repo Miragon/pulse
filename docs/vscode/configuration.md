@@ -46,15 +46,15 @@ CLI, even one Pulse can't use. With `PULSE_CLI_CONFIG` set, Pulse reads only the
 its full path, like the CLI, and the Engines view says so. Without any profile it lists one engine
 on `localhost:8080`. A file Pulse can't read, a missing file `PULSE_CLI_CONFIG` names, or a folder
 that holds the project file only under its former name, `.pulse-cli.json`, shows as a problem and
-lists no engine, not even that one. A file with a `camunda8` profile needs a CLI of your
-extension's version or newer: the CLI up to 0.27 refuses the whole file, a newer one only that
-profile, when you pick it.
+lists no engine, not even that one. The CLI up to 0.27 refuses a whole file with a `camunda8`
+profile, a newer one only that profile, when you pick it.
 
-_Pulse: Configure Engines_ (the gear of the Engines view) opens the file for your engines: with a
-folder open the one you pick, this project's or your CLI config; without one your CLI config,
-created readable by you only (mode `0600`) with a profile to fill in. _Pulse: Set Credentials…_
-asks for a login (a username and password, or a client's ID and secret) and keeps it in VS Code's
-secret storage, per profile and file; Pulse reads none of the credentials your CLI config holds.
+_Pulse: Add Engine…_ (the `+` of the Engines view) adds a [Camunda 8](./camunda8.md#a-profile)
+cluster to `.pulse.json` step by step, and for the Camunda 7 family opens _Pulse: Configure Engines_
+(the gear): with a folder open the file you pick, this project's or your CLI config; without one
+your CLI config, created readable by you only (mode `0600`) with a profile to fill in. _Pulse: Set
+Credentials…_ asks for a login (a username and password, or a client's ID and secret) and keeps it
+in VS Code's secret storage, per profile and file; Pulse reads no credential of your CLI config.
 
 ## Settings
 

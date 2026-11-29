@@ -42,12 +42,12 @@ flowchart LR
 - `apps/vscode/src/host/pulse-extension.ts`: wiring on activation; `apps/vscode/src/host/composition-root.ts`: the adapters
 - `apps/vscode/src/host/connections`: finding the project files and the CLI's user config and wiring the connections (`TargetDiscovery`, `UserConfigFile`, `ConnectionRegistry`); the rules they apply (targets, logins, write policy, audit) are the runtime view's host kit (`packages/core/runtime-view/src/host-kit`)
 - `apps/vscode/src/host/panels`: webview panels and their host actions (`PanelManager`, `VsCodePanelEffects`)
-- `apps/vscode/src/host/commands`, `apps/vscode/src/host/explorer`: one class per command, the Engines tree
+- `apps/vscode/src/host/commands`, `apps/vscode/src/host/explorer`: one class per command, the Engines tree; _Add Engine_ asks the host kit's engine setups step by step (`SetupSteps` over the `Prompts` port)
 
 ## Rules
 
 - In `apps/vscode/src/host/`, only `composition-root.ts` imports an adapter (dependency-cruiser, `pnpm lint:architecture:vscode`)
-- Engine words only in `composition-root.ts` and `connections/` (ESLint `no-restricted-syntax`)
+- Engine words only in `composition-root.ts`, and in the host kit only in its project file's parser and its engine setups (ESLint `no-restricted-syntax`)
 - One class per file; `activate` and `deactivate` are the only module functions (ESLint)
 
 ## Build and test

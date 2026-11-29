@@ -11,6 +11,13 @@ export { EndpointPath } from "./connections/endpoint-path.js"
 export { EngineBadges } from "./connections/engine-badges.js"
 export { EngineLanes, type LaneRequest } from "./connections/engine-lanes.js"
 export { EngineRoot } from "./connections/engine-root.js"
+export type {
+  EngineSetup,
+  SetupChoice,
+  SetupField,
+  SetupValues,
+} from "./connections/engine-setup.js"
+export { EngineSetups } from "./connections/setup/engine-setups.js"
 export type { LoginFields, Refused } from "./connections/editor-auth.js"
 export type { TargetAuth, EngineTarget } from "./connections/engine-target.js"
 export { EnvironmentClassifier } from "./connections/environment-classifier.js"
@@ -25,6 +32,9 @@ export { TargetLogin, type LoginAsk } from "./connections/target-login.js"
 export { TargetPolicy } from "./connections/target-policy.js"
 export { TargetsParser, type ParsedTargets } from "./connections/targets-parser.js"
 export { TargetsProblem } from "./connections/targets-problem.js"
+export { SetupDraft, type DraftFile, type PreparedEngine } from "./connections/setup-draft.js"
+export { SetupFields } from "./connections/setup-fields.js"
+export { SetupForm, type ReviewRow } from "./connections/setup-form.js"
 export { UserConfigLocation } from "./connections/user-config-location.js"
 export { UserConfigRead } from "./connections/user-config-read.js"
 export {

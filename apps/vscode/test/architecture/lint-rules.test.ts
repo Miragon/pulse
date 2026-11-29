@@ -132,6 +132,8 @@ describe("the lint gates", { timeout: 120_000 }, () => {
   test.each([
     "packages/core/runtime-view/src/host-kit/connections/engine-root.ts",
     "packages/core/runtime-view/src/host-kit/connections/engine-target.ts",
+    "packages/core/runtime-view/src/host-kit/connections/setup-draft.ts",
+    "apps/vscode/src/host/commands/add-engine-command.ts",
     EXTENSION_PROGRAM_PROBE,
     PLUGIN_PROGRAM_PROBE,
   ])("keep engine words out of the hosts outside their composition roots: %s", async (filePath) => {
@@ -144,8 +146,10 @@ describe("the lint gates", { timeout: 120_000 }, () => {
     "apps/vscode/src/host/composition-root.ts",
     "apps/orca/src/worker/composition-root.ts",
     "packages/core/runtime-view/src/host-kit/connections/targets-parser.ts",
+    "packages/core/runtime-view/src/host-kit/connections/setup/saas-setup.ts",
+    "packages/core/runtime-view/src/host-kit/connections/setup/self-managed-login.ts",
   ])(
-    "let the composition roots and the project file's parser name a dialect: %s",
+    "let the composition roots, the project file's parser and the setups that add to it name a dialect: %s",
     async (filePath) => {
       const probe = `${readRepoFile(filePath)}\nexport type Flavor = 'camunda8';\n`
       expect(await rulesFiredOn(probe, filePath)).toEqual([])
