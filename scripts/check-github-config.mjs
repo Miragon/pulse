@@ -44,7 +44,15 @@
  *   the images of the C8 adapter's cluster settings; Pulse for VS Code's e2e among them runs its
  *   pull request leg with OIDC and starts each leg's cluster from it; ci.yml calls them in the
  *   scope of each suite (camunda8, vscode-camunda8) and never for a pull request from a fork, and
- *   its "Engines" check reads them (checkCamunda8Legs).
+ *   its "Engines" check reads them (checkCamunda8Legs);
+ * - every job that runs Pulse for VS Code's e2e lifts AppArmor's user-namespace restriction before
+ *   it, keeps VS Code's sandbox on, runs it unmasked and uploads its screenshots, and the one on
+ *   Camunda 7 runs in ci.yml in the vscode-camunda7 scope, forks included, on the images of the
+ *   Engines legs with engine.mjs's default among them, read by "Engines"
+ *   (check-github-config-vscode-e2e.mjs);
+ * - the requirable check "Engines" runs under exactly `if: ${{ !cancelled() }}`, needs every engine
+ *   matrix and e2e job of ci.yml and runs one step that fails on any need whose result is neither
+ *   success nor skipped (check-github-config-engines.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -56,6 +64,8 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { parse } from "yaml"
+import { checkEnginesResult } from "./check-github-config-engines.mjs"
+import { checkVscodeE2e, ENGINE_SCRIPT } from "./check-github-config-vscode-e2e.mjs"
 import { SCOPES } from "./ci-scopes.mjs"
 import { STANZAS, templateManifests } from "./template-pins.mjs"
 import { isNpmPublished, isVscodeExtension, readWorkspace } from "./workspace-packages.mjs"
@@ -1866,6 +1876,8 @@ export function checkRepo(root) {
       .map((name) => [`.github/workflows/${name}`, readYaml(root, `.github/workflows/${name}`)]),
   )
   const exists = (rel) => existsSync(path.join(root, rel))
+  const textOf = (rel) => (exists(rel) ? readFileSync(path.join(root, rel), "utf8") : undefined)
+  const config = JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8"))
   const others = new Map([...workflows].filter(([file]) => file !== PUBLISH_WORKFLOW))
   const texts = new Map(
     [...workflows.keys()].map((file) => [file, readFileSync(path.join(root, file), "utf8")]),
@@ -1873,26 +1885,13 @@ export function checkRepo(root) {
   return [
     ...checkPublishWorkflow(workflows.get(PUBLISH_WORKFLOW), { pinnedRefs: actionRefs(others) }),
     ...checkPublishMatrix(workflows.get(RELEASE_WORKFLOW), packages),
-    ...checkReleaseExtraFiles(
-      JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8")),
-      packages,
-      { fileExists: exists },
-    ),
-    ...checkPluginVersions(
-      JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8")),
-      pluginManifests(root, packages),
-    ),
-    ...checkTemplatePinBumps(
-      JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8")),
-      templatePackageFiles(root),
-    ),
-    ...checkJsonExtraFileForm(
-      JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8")),
-      (rel) => (exists(rel) ? readFileSync(path.join(root, rel), "utf8") : undefined),
-    ),
+    ...checkReleaseExtraFiles(config, packages, { fileExists: exists }),
+    ...checkPluginVersions(config, pluginManifests(root, packages)),
+    ...checkTemplatePinBumps(config, templatePackageFiles(root)),
+    ...checkJsonExtraFileForm(config, textOf),
     ...checkGenericExtraFiles(
-      JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8")),
-      (rel) => (exists(rel) ? readFileSync(path.join(root, rel), "utf8") : undefined),
+      config,
+      textOf,
       JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
     ),
     ...checkReleaseGate(workflows.get(RELEASE_WORKFLOW)),
@@ -1913,6 +1912,8 @@ export function checkRepo(root) {
         ? JSON.parse(readFileSync(path.join(root, CAMUNDA8_SETTINGS), "utf8"))
         : undefined,
     ),
+    ...checkVscodeE2e(workflows, textOf(ENGINE_SCRIPT)),
+    ...checkEnginesResult(workflows.get(CI_WORKFLOW)),
   ]
 }
 
@@ -1934,7 +1935,7 @@ if (isMain) {
       "plugin versions and template pins in release-please's form, the versions the generic " +
       "extra-files mark, the release gate, the channels' publish workflows (the CLI, Orca, the " +
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
-      "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes " +
-      "and the Camunda 8 legs hold.",
+      "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
+      "the Camunda 8 legs, Pulse for VS Code's e2e jobs and the Engines check hold.",
   )
 }

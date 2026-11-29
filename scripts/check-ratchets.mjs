@@ -2254,12 +2254,14 @@ const PLAIN_PNPM_SEGMENT = /^pnpm (?:run )?([\w:-]+)$/
 const PACKAGE_GATES = ["lint", "typecheck", "test"]
 /**
  * Per-package scripts a CI or release job runs by name (.github/workflows/ci.yml,
- * publish-vscode-extension.yml): the job checks what the command does, so the command is pinned
- * like a gate once it exists on the merge base.
+ * engines-camunda8.yml, publish-vscode-extension.yml): the job checks what the command does, so
+ * the command is pinned like a gate once it exists on the merge base.
  */
 const CI_PACKAGE_SCRIPTS = [
   "test:engines",
   "test:smoke",
+  "test:e2e",
+  "test:e2e:c8",
   "package",
   "marketplace:publish",
   "open-vsx:publish",

@@ -50,7 +50,7 @@ pnpm test && pnpm lint`) covers the extension too.
 | `pnpm lint:deadcode:exports`                               | knip over every workspace: no unused export or exported type                                                                 |
 | `pnpm --filter @miragon/pulse-c7-adapter run test:engines` | conformance kit against a real engine (`PULSE_ENGINE_IMAGE`, testcontainers)                                                 |
 | `pnpm --filter pulse-cockpit run test:smoke`               | activation test in VS Code (`@vscode/test-cli`)                                                                              |
-| `pnpm --filter pulse-cockpit run test:e2e`                 | Playwright drives VS Code against `engine:up`                                                                                |
+| `pnpm --filter pulse-cockpit run test:e2e`                 | Playwright drives VS Code against `engine:up` (Operaton or CIB seven), in CI as `VS Code e2e (<flavor>)`                     |
 | `pnpm --filter pulse-cockpit run test:smoke:docker`        | the smoke test in Docker under Xvfb (`apps/vscode/test/docker`): no VS Code window opens                                     |
 | `pnpm --filter pulse-cockpit run test:e2e:docker`          | the e2e in Docker under Xvfb, against `engine:up`; screenshots land in test-results/e2e                                      |
 | `pnpm --filter pulse-cockpit run test:e2e:c8:docker`       | the Camunda 8 e2e in Docker, against the C8 adapter's `c8:up` (Add Engine too on `oidc`)                                     |

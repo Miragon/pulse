@@ -1,18 +1,51 @@
-import { resolve } from "node:path"
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
 import { answer, driveVscode, panelFrame, runCommand, shot } from "./support/e2e-driver.mjs"
 import { part } from "./support/webview-parts.mjs"
 
-const WORKSPACE = resolve("dev/host/workspace")
+const DEV_WORKSPACE = resolve("dev/host/workspace")
 const ENGINE = "http://localhost:18080/engine-rest"
+const ENGINES = [
+  { brand: "Operaton", profile: "local-operaton", flavor: "operaton" },
+  { brand: "CIB seven", profile: "local-cibseven", flavor: "cibseven" },
+]
 
-async function engineIsUp() {
-  const response = await fetch(`${ENGINE}/version`).catch(() => undefined)
+async function engineOfTheRun() {
+  const response = await fetch(`${ENGINE}/telemetry/data`).catch(() => undefined)
   if (response?.ok !== true) {
     throw new Error(
       `No engine at ${ENGINE}. Run "pnpm --filter pulse-cockpit run engine:up" first.`,
     )
   }
+  const product = String((await response.json()).product?.name)
+  const engine = ENGINES.find(({ brand }) => product.startsWith(`${brand} `) || product === brand)
+  if (engine === undefined) {
+    const known = ENGINES.map(({ brand }) => brand).join(", ")
+    throw new Error(`${ENGINE} runs ${product}, which the e2e does not know: ${known}.`)
+  }
+  return { ...engine, product }
 }
+
+function profilesFor(profiles, { profile, flavor }) {
+  return Object.fromEntries(
+    Object.entries(profiles).map(([name, settings]) =>
+      settings.url === ENGINE ? [profile, { ...settings, flavor }] : [name, settings],
+    ),
+  )
+}
+
+async function workspaceFor(engine) {
+  const folder = await mkdtemp(join(tmpdir(), "pulse-e2e-workspace-"))
+  await cp(DEV_WORKSPACE, folder, { recursive: true })
+  const project = JSON.parse(await readFile(join(DEV_WORKSPACE, ".pulse.json"), "utf8"))
+  const profiles = profilesFor(project.profiles, engine)
+  await writeFile(join(folder, ".pulse.json"), JSON.stringify({ ...project, profiles }, null, 2))
+  return folder
+}
+
+const RUN = await engineOfTheRun()
+const LOCAL = RUN.profile
 
 async function openModel(window, fileName) {
   await runCommand(window, "View: Show Explorer")
@@ -26,7 +59,7 @@ const STEPS = [
     "the Pulse view lists the engines",
     async (window) => {
       await window.locator('.activitybar [aria-label^="Pulse"]').first().click()
-      await window.getByRole("treeitem", { name: /local-operaton/ }).waitFor({ timeout: 30_000 })
+      await window.getByRole("treeitem", { name: new RegExp(LOCAL) }).waitFor({ timeout: 30_000 })
       await window
         .getByRole("treeitem", { name: /^Order fulfillment, / })
         .waitFor({ timeout: 30_000 })
@@ -38,7 +71,7 @@ const STEPS = [
     "an engine keeps its product name and says whether it is writable after a refresh",
     async (window) => {
       const named = window.getByRole("treeitem", {
-        name: /^local-operaton, LOCAL · Operaton .+, writable engine$/,
+        name: new RegExp(`^${LOCAL}, LOCAL · ${RUN.product} .+, writable engine$`),
       })
       await named.waitFor({ timeout: 30_000 })
       await window.getByRole("treeitem", { name: /^prod-eu, .+, read-only engine$/ }).waitFor()
@@ -168,9 +201,9 @@ const STEPS = [
       await window
         .getByRole("treeitem", { name: /^Order fulfillment, / })
         .waitFor({ timeout: 30_000 })
-      await window.getByRole("treeitem", { name: /^local-operaton, / }).click()
+      await window.getByRole("treeitem", { name: new RegExp(`^${LOCAL}, `) }).click()
       await window
-        .locator(".tab.active", { hasText: "local-operaton · Processes" })
+        .locator(".tab.active", { hasText: `${LOCAL} · Processes` })
         .waitFor({ timeout: 30_000 })
       const overview = await panelFrame(window)
       const order = overview.getByRole("row", { name: /Order fulfillment/ })
@@ -179,7 +212,7 @@ const STEPS = [
       await shot(window, "10-engine-overview")
       await order.click()
       await window
-        .locator(".tab.active", { hasText: "Order fulfillment · local-operaton" })
+        .locator(".tab.active", { hasText: `Order fulfillment · ${LOCAL}` })
         .waitFor({ timeout: 30_000 })
       await window
         .getByRole("treeitem", { name: /^Order fulfillment, /, selected: true })
@@ -193,7 +226,7 @@ const STEPS = [
       await runCommand(window, "View: Close All Editors")
       await window.getByRole("treeitem", { name: /^Order fulfillment, / }).click()
       await window
-        .locator(".tab.active", { hasText: "Order fulfillment · local-operaton" })
+        .locator(".tab.active", { hasText: `Order fulfillment · ${LOCAL}` })
         .waitFor({ timeout: 30_000 })
       const definition = await panelFrame(window)
       const picker = definition.getByRole("combobox", { name: "Version" })
@@ -203,7 +236,7 @@ const STEPS = [
       await definition.getByRole("checkbox", { name: "Select all shown instances" }).check()
       await definition.getByRole("button", { name: "Migrate to version…" }).click()
       await window
-        .locator(".tab.active", { hasText: "Order fulfillment v1 → v2 · local-operaton" })
+        .locator(".tab.active", { hasText: `Order fulfillment v1 → v2 · ${LOCAL}` })
         .waitFor({ timeout: 30_000 })
       await (
         await panelFrame(window)
@@ -215,5 +248,9 @@ const STEPS = [
   ],
 ]
 
-await engineIsUp()
-await driveVscode(WORKSPACE, STEPS)
+const workspace = await workspaceFor(RUN)
+try {
+  await driveVscode(workspace, STEPS)
+} finally {
+  await rm(workspace, { recursive: true, force: true })
+}

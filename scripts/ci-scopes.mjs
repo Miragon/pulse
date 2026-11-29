@@ -22,6 +22,7 @@ export const SCOPES = [
   "cli",
   "vscode",
   "vscode-package",
+  "vscode-camunda7",
   "vscode-camunda8",
   "orca",
   "cibseven-example",
@@ -238,20 +239,27 @@ export function packageScopes(dir) {
 /** Only the .vsix reads the extension's listing. */
 const packageProseScopes = (dir) => (dir === "apps/vscode" ? ["vscode-package"] : [])
 
-/** The Camunda 7 family's packages: the extension bundles them, a Camunda 8 cluster reads none. */
-const CAMUNDA7_FAMILY = /^packages\/connectors\/c7\//
-
 /**
- * Pulse for VS Code's e2e on Camunda 8 (engines-camunda8.yml) runs for what it reads: it bundles
- * the extension (the packages apps/vscode depends on, transitively), starts the cluster with the C8
- * adapter's c8.mjs (its stack and c8-core's world) and drives VS Code with the app's scripts. So a
- * code change of the extension or of a package it bundles turns it on, the Camunda 7 family's
- * aside: the extension loads them, which the VS Code smoke checks, and the e2e reads no engine
- * through them (scripts/ci-scopes.vscode-camunda8.test.mjs walks what the e2e reads).
+ * Pulse for VS Code's e2e suites run for what they read: each bundles the extension (the packages
+ * apps/vscode depends on, transitively) and drives VS Code with the app's scripts, the one on
+ * Camunda 7 (ci.yml's job vscode-e2e) on engine:up's engine with c7-core's world, the one on
+ * Camunda 8 (engines-camunda8.yml) on the cluster the C8 adapter's c8.mjs starts with its stack and
+ * c8-core's world. So a code change of the extension or of a package it bundles turns each on, the
+ * other dialect's family aside: the extension loads it, which the VS Code smoke checks, and the
+ * suite reads no engine through it (scripts/ci-scopes.vscode-camunda7.test.mjs and
+ * ci-scopes.vscode-camunda8.test.mjs walk what each job reads).
  */
-function readByTheCamunda8E2e(changedPackages, packages) {
-  const beyondCamunda7 = [...changedPackages].filter((dir) => !CAMUNDA7_FAMILY.test(dir))
-  return withDependents(beyondCamunda7, packages).has("apps/vscode")
+const E2E_SCOPES = [
+  { scope: "vscode-camunda7", otherFamily: /^packages\/connectors\/c8\// },
+  { scope: "vscode-camunda8", otherFamily: /^packages\/connectors\/c7\// },
+]
+
+/** The e2e scopes a change of `changedPackages` turns on. */
+function e2eScopes(changedPackages, packages) {
+  return E2E_SCOPES.filter(({ otherFamily }) => {
+    const read = [...changedPackages].filter((dir) => !otherFamily.test(dir))
+    return withDependents(read, packages).has("apps/vscode")
+  }).map(({ scope }) => scope)
 }
 
 /** The CLI's tests read its README and skills. */
@@ -320,7 +328,7 @@ export function scopesFor(files, packages) {
   for (const dir of withDependents(changedPackages, packages)) {
     for (const scope of packageScopes(dir)) scopes.add(scope)
   }
-  if (readByTheCamunda8E2e(changedPackages, packages)) scopes.add("vscode-camunda8")
+  for (const scope of e2eScopes(changedPackages, packages)) scopes.add(scope)
   return scopes
 }
 
