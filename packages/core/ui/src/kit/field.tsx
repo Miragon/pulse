@@ -20,9 +20,9 @@ export interface FieldProps {
   /** The control's id, which the label names. Default: one of its own. */
   id?: string
   /**
-   * One kit control (`Input`, `Textarea`, `NativeSelect`, `SearchField`, `Checkbox`), which takes
-   * the id, the hint and the error by itself; or a function that spreads them onto another
-   * control.
+   * One kit control (`Input`, `Textarea`, `NativeSelect`, `SearchField`, `Checkbox`,
+   * `SegmentedControl`), which takes the id, the hint and the error by itself; or a function that
+   * spreads them onto another control.
    */
   children: ReactNode | ((control: FieldControlProps) => ReactNode)
   className?: string

@@ -4,6 +4,7 @@ import type { TaskFormField, TaskFormSchema } from "../../view-models.js"
 import { collectVariables, initialFieldValues, type ManualEntry } from "./values.js"
 
 const t: T = (key, params) => translator("en", key, params)
+const de: T = (key, params) => translator("de", key, params)
 
 const field = (name: string, rest: Partial<TaskFormField> = {}): TaskFormField => ({
   name,
@@ -21,7 +22,7 @@ const entry = (name: string, value: string, type = "String"): ManualEntry => ({
 })
 
 describe("collectVariables", () => {
-  it("sends the fields, then the variables added by hand, which win a name both give", () => {
+  it("sends the fields and the variables added by hand, each under a name of its own", () => {
     const schema = schemaOf(
       field("amount", { type: "Long" }),
       field("approved", { type: "Boolean" }),
@@ -30,31 +31,84 @@ describe("collectVariables", () => {
       field("optional", { type: "Long" }),
     )
     const values = { amount: "42", approved: "true", note: "ok", shown: "kept", optional: "" }
-    const entries = [entry(" note ", "by hand"), entry("", "no name"), entry("empty", "")]
-    expect(collectVariables(t, schema, values, entries)).toEqual({
+    expect(collectVariables(t, schema, values, [entry(" extra ", "by hand")])).toEqual({
       variables: {
         amount: { value: 42, type: "Long" },
         approved: { value: true, type: "Boolean" },
-        note: { value: "by hand", type: "String" },
+        note: { value: "ok", type: "String" },
+        extra: { value: "by hand", type: "String" },
       },
-      error: null,
+      errors: null,
     })
   })
 
-  it("stops at a required field left empty, before any variable added by hand", () => {
-    const schema = schemaOf(field("reason", { required: true }))
-    expect(collectVariables(t, schema, {}, [entry("count", "x", "Long")])).toEqual({
-      error: "Pick a value for reason before you complete the task.",
+  // F111 (#696): a variable added by hand under a field's name replaced the field's entry unsaid.
+  it("refuses a variable added by hand under a field's name at its name, and replaces no field", () => {
+    const schema = schemaOf(field("note"), field("shown", { readonly: true }))
+    const entries = [entry(" note ", "by hand"), entry("shown", "by hand too")]
+    expect(collectVariables(t, schema, { note: "typed in the field" }, entries)).toEqual({
+      errors: {
+        fields: {},
+        entries: {
+          "entry- note ": {
+            name: "The form has a field note already. Rename this variable, or remove it.",
+          },
+          "entry-shown": {
+            name: "The form has a field shown already. Rename this variable, or remove it.",
+          },
+        },
+      },
+    })
+    expect(collectVariables(de, schema, { note: "" }, entries.slice(0, 1))).toEqual({
+      errors: {
+        fields: {},
+        entries: {
+          "entry- note ": {
+            name: "Das Formular hat schon ein Feld note. Benenn diese Variable um oder entfern sie.",
+          },
+        },
+      },
     })
   })
 
-  it("stops at a value its type refuses, a field's or one added by hand", () => {
-    const schema = schemaOf(field("amount", { type: "Long" }))
-    expect(collectVariables(t, schema, { amount: "4.2" }, [])).toEqual({
-      error: "Invalid value for amount: expected Long. Fix the input, then complete the task.",
+  // F111 (#696): an entry without a name or a value was left out without a word.
+  it("refuses a variable added by hand without a name, without a value or added twice, never leaves it out", () => {
+    const entries = [
+      entry("", "no name"),
+      entry("empty", ""),
+      entry("twice", "a"),
+      entry("twice", "b"),
+    ]
+    entries[3] = { ...entries[3], id: "entry-twice-again" }
+    expect(collectVariables(t, schemaOf(), {}, entries)).toEqual({
+      errors: {
+        fields: {},
+        entries: {
+          "entry-": { name: "Name this variable, or remove it." },
+          "entry-empty": { value: "Enter a value for empty, or remove the variable." },
+          "entry-twice-again": {
+            name: "You added twice above already. Rename this one, or remove it.",
+          },
+        },
+      },
     })
-    expect(collectVariables(t, schemaOf(), {}, [entry("when", "tomorrow", "Date")])).toEqual({
-      error: "Invalid value for when: expected Date. Fix the input, then complete the task.",
+  })
+
+  it("refuses every entry it cannot take at once, each at its own field", () => {
+    const schema = schemaOf(field("reason", { required: true }), field("amount", { type: "Long" }))
+    const values = { reason: "", amount: "4.2" }
+    expect(collectVariables(t, schema, values, [entry("when", "tomorrow", "Date")])).toEqual({
+      errors: {
+        fields: {
+          reason: "Pick a value for reason before you complete the task.",
+          amount: "Invalid value for amount: expected Long. Fix the input, then complete the task.",
+        },
+        entries: {
+          "entry-when": {
+            value: "Invalid value for when: expected Date. Fix the input, then complete the task.",
+          },
+        },
+      },
     })
   })
 })

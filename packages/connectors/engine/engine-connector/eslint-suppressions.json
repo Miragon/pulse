@@ -310,10 +310,5 @@
     "max-lines-per-function": {
       "count": 1
     }
-  },
-  "src/widgets/task-complete-form.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
   }
 }

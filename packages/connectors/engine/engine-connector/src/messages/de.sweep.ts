@@ -390,16 +390,22 @@ export const deSweep: MessageCatalog = {
   "taskForm.errorInvalid":
     "Ungültiger Wert für {name}: erwartet wird {type}. Korrigier die Eingabe und schließ die Aufgabe dann ab.",
   "taskForm.errorRequired": "Wähl einen Wert für {name}, bevor du die Aufgabe abschließt.",
+  // Eine von Hand hinzugefügte Variable, die das Formular nicht nimmt: gesagt an Name oder Wert.
+  "taskForm.errorEntryName": "Gib der Variable einen Namen oder entfern sie.",
+  "taskForm.errorEntryField":
+    "Das Formular hat schon ein Feld {name}. Benenn diese Variable um oder entfern sie.",
+  "taskForm.errorEntryTwice":
+    "{name} hast du oben schon hinzugefügt. Benenn diese Variable um oder entfern sie.",
+  "taskForm.errorEntryValue": "Gib einen Wert für {name} ein oder entfern die Variable.",
+  "taskForm.entry": "Hinzugefügte Variable {number}",
+  "taskForm.removeEntry": "Hinzugefügte Variable {number} entfernen",
   "taskForm.externalForm":
     "Diese Aufgabe nutzt ein eigenes Formular ({formKey}), das hier nicht erscheint. Öffne es in der Tasklist, oder füg die Variablen von Hand hinzu.",
   "taskForm.loadError": "Das Formular konnte nicht geladen werden",
   "taskForm.loading": "Formular wird geladen…",
-  "taskForm.namePlaceholder": "Name",
-  "taskForm.removeVariable": "Variable entfernen",
   "taskForm.resolved":
     "Die Aufgabe war delegiert und geht deshalb an {owner} zurück, statt abgeschlossen zu werden. Sie bleibt offen.",
   "taskForm.required": "erforderlich",
-  "taskForm.valuePlaceholder": "Wert",
   "taskForm.variableName": "Variablenname",
   "taskForm.variableType": "Variablentyp",
   "taskForm.variableValue": "Variablenwert",

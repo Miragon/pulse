@@ -385,16 +385,21 @@ export const enSweep: MessageCatalog = {
   "taskForm.errorInvalid":
     "Invalid value for {name}: expected {type}. Fix the input, then complete the task.",
   "taskForm.errorRequired": "Pick a value for {name} before you complete the task.",
+  // A variable added by hand that the form cannot take: said at its name or its value.
+  "taskForm.errorEntryName": "Name this variable, or remove it.",
+  "taskForm.errorEntryField":
+    "The form has a field {name} already. Rename this variable, or remove it.",
+  "taskForm.errorEntryTwice": "You added {name} above already. Rename this one, or remove it.",
+  "taskForm.errorEntryValue": "Enter a value for {name}, or remove the variable.",
+  "taskForm.entry": "Added variable {number}",
+  "taskForm.removeEntry": "Remove added variable {number}",
   "taskForm.externalForm":
     "This task uses its own form ({formKey}), which does not render here. Open it in the Tasklist, or add the variables by hand.",
   "taskForm.loadError": "Could not load the task form",
   "taskForm.loading": "Loading task form…",
-  "taskForm.namePlaceholder": "name",
-  "taskForm.removeVariable": "Remove variable",
   "taskForm.resolved":
     "The task was delegated, so it goes back to {owner} instead of being completed. It stays open.",
   "taskForm.required": "required",
-  "taskForm.valuePlaceholder": "value",
   "taskForm.variableName": "Variable name",
   "taskForm.variableType": "Variable type",
   "taskForm.variableValue": "Variable value",
