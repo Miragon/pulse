@@ -1,0 +1,271 @@
+{
+  "asOf": "2026-11-29T00:04:13.009Z",
+  "timeZone": "UTC",
+  "process": "assessCreditworthiness",
+  "engine": "prod-a",
+  "keepText": false,
+  "calls": [
+    {
+      "tool": "engine_activity_counts",
+      "arguments": {
+        "processDefinitionKey": "assessCreditworthiness"
+      },
+      "result": {
+        "structuredContent": {
+          "engine": "prod-a",
+          "processDefinitionKey": "assessCreditworthiness",
+          "processDefinitionName": "Assess customer creditworthiness",
+          "asOf": "2026-11-29T00:04:13.118Z",
+          "definitionId": "assessCreditworthiness:1:46809f60-eb88-11f1-b56e-9e6a722ce628",
+          "version": 1,
+          "versionsCounted": 1,
+          "decorations": [
+            {
+              "elementId": "Activity_CheckBlacklist",
+              "counts": [
+                {
+                  "kind": "incidents",
+                  "count": 56
+                }
+              ],
+              "incident": true
+            }
+          ],
+          "activities": [
+            {
+              "activityId": "Activity_CheckBlacklist",
+              "name": "Check blacklist",
+              "running": 0,
+              "openTasks": 0,
+              "oldestOpenTask": null,
+              "incidents": 56,
+              "incidentsInCalledInstances": 0,
+              "failedJobs": 56,
+              "latestIncident": {
+                "message": "Text left out of the recording (1)",
+                "at": "2026-11-29T00:03:45.919+0000"
+              },
+              "latestIncidentInCalledInstances": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "engine_get_process_definition_xml",
+      "arguments": {
+        "processDefinitionId": "assessCreditworthiness:1:46809f60-eb88-11f1-b56e-9e6a722ce628"
+      },
+      "result": {
+        "structuredContent": {
+          "bpmn20Xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_0xrl2qj\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.41.0\">\n  <bpmn:error id=\"Error_BadCreditScore\" name=\"Bad credit score\" errorCode=\"BAD_CREDIT_SCORE\" />\n  <bpmn:error id=\"Error_UndeliverablePostalCode\" name=\"Undeliverable postal code\" errorCode=\"UNDELIVERABLE_POSTAL_CODE\" />\n  <bpmn:error id=\"Error_BlacklistHit\" name=\"Blacklist hit\" errorCode=\"BLACKLIST_HIT\" />\n  <bpmn:collaboration id=\"Collaboration_0ifnzux\">\n    <bpmn:participant id=\"Participant_0ilbgu1\" name=\"Assess customer creditworthiness\" processRef=\"assessCreditworthiness\" />\n  </bpmn:collaboration>\n  <bpmn:process id=\"assessCreditworthiness\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"StartEvent_CheckRequired\" name=\"Check required\">\n      <bpmn:outgoing>Flow_1uz5ar2</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:sequenceFlow id=\"Flow_1uz5ar2\" sourceRef=\"StartEvent_CheckRequired\" targetRef=\"Activity_CheckCreditScore\" />\n    <bpmn:sequenceFlow id=\"Flow_1p6to0y\" sourceRef=\"Activity_CheckCreditScore\" targetRef=\"Activity_CheckPostalCode\" />\n    <bpmn:sequenceFlow id=\"Flow_0vo0xvf\" sourceRef=\"Activity_CheckPostalCode\" targetRef=\"Activity_CheckBlacklist\" />\n    <bpmn:sequenceFlow id=\"Flow_05l0gz3\" sourceRef=\"Activity_CheckBlacklist\" targetRef=\"Event_CustomerCreditworthy\" />\n    <bpmn:serviceTask id=\"Activity_CheckCreditScore\" name=\"Check Credit Score\">\n      <bpmn:incoming>Flow_1uz5ar2</bpmn:incoming>\n      <bpmn:outgoing>Flow_1p6to0y</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id=\"Activity_CheckPostalCode\" name=\"Check postal code area\">\n      <bpmn:incoming>Flow_1p6to0y</bpmn:incoming>\n      <bpmn:outgoing>Flow_0vo0xvf</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id=\"Activity_CheckBlacklist\" name=\"Check blacklist\">\n      <bpmn:incoming>Flow_0vo0xvf</bpmn:incoming>\n      <bpmn:outgoing>Flow_05l0gz3</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:boundaryEvent id=\"Event_BadCreditScoreCaught\" name=\"bad credit score\" attachedToRef=\"Activity_CheckCreditScore\">\n      <bpmn:outgoing>Flow_09ltnyj</bpmn:outgoing>\n      <bpmn:errorEventDefinition id=\"ErrorEventDefinition_0xzkofp\" errorRef=\"Error_BadCreditScore\" />\n    </bpmn:boundaryEvent>\n    <bpmn:boundaryEvent id=\"Event_UndeliverableCaught\" name=\"lives in an area we do not deliver to\" attachedToRef=\"Activity_CheckPostalCode\">\n      <bpmn:outgoing>Flow_1qse5po</bpmn:outgoing>\n      <bpmn:errorEventDefinition id=\"ErrorEventDefinition_04dffz0\" errorRef=\"Error_UndeliverablePostalCode\" />\n    </bpmn:boundaryEvent>\n    <bpmn:boundaryEvent id=\"Event_BlacklistHitCaught\" name=\"We do not want to do business with said client\" attachedToRef=\"Activity_CheckBlacklist\">\n      <bpmn:outgoing>Flow_1lfgbeh</bpmn:outgoing>\n      <bpmn:errorEventDefinition id=\"ErrorEventDefinition_0qsblv5\" errorRef=\"Error_BlacklistHit\" />\n    </bpmn:boundaryEvent>\n    <bpmn:sequenceFlow id=\"Flow_1lfgbeh\" sourceRef=\"Event_BlacklistHitCaught\" targetRef=\"Event_RiskIdentified\" />\n    <bpmn:sequenceFlow id=\"Flow_1qse5po\" sourceRef=\"Event_UndeliverableCaught\" targetRef=\"Event_RiskIdentified\" />\n    <bpmn:sequenceFlow id=\"Flow_09ltnyj\" sourceRef=\"Event_BadCreditScoreCaught\" targetRef=\"Event_RiskIdentified\" />\n    <bpmn:endEvent id=\"Event_CustomerCreditworthy\" name=\"Customer creditworthy\">\n      <bpmn:incoming>Flow_05l0gz3</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:endEvent id=\"Event_RiskIdentified\" name=\"Risk identified\">\n      <bpmn:incoming>Flow_1lfgbeh</bpmn:incoming>\n      <bpmn:incoming>Flow_1qse5po</bpmn:incoming>\n      <bpmn:incoming>Flow_09ltnyj</bpmn:incoming>\n    </bpmn:endEvent>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Collaboration_0ifnzux\">\n      <bpmndi:BPMNShape id=\"Participant_0ilbgu1_di\" bpmnElement=\"Participant_0ilbgu1\" isHorizontal=\"true\">\n        <dc:Bounds x=\"132\" y=\"55\" width=\"736\" height=\"355\" />\n        <bpmndi:BPMNLabel />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"StartEvent_CheckRequired_di\" bpmnElement=\"StartEvent_CheckRequired\">\n        <dc:Bounds x=\"202\" y=\"162\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"183\" y=\"205\" width=\"75\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_14k5rlg_di\" bpmnElement=\"Activity_CheckCreditScore\">\n        <dc:Bounds x=\"280\" y=\"140\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_0kfqhgp_di\" bpmnElement=\"Activity_CheckPostalCode\">\n        <dc:Bounds x=\"430\" y=\"140\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_1tffnsz_di\" bpmnElement=\"Activity_CheckBlacklist\">\n        <dc:Bounds x=\"580\" y=\"140\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_CustomerCreditworthy_di\" bpmnElement=\"Event_CustomerCreditworthy\">\n        <dc:Bounds x=\"802\" y=\"162\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"790\" y=\"205\" width=\"60\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_RiskIdentified_di\" bpmnElement=\"Event_RiskIdentified\">\n        <dc:Bounds x=\"802\" y=\"312\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"786\" y=\"355\" width=\"69\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"BPMNShape_0xrikko\" bpmnElement=\"Event_BlacklistHitCaught\">\n        <dc:Bounds x=\"662\" y=\"202\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"694.5\" y=\"240\" width=\"89\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"BPMNShape_1f2d0aq\" bpmnElement=\"Event_UndeliverableCaught\">\n        <dc:Bounds x=\"512\" y=\"202\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"538\" y=\"240\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_0pn40uh_di\" bpmnElement=\"Event_BadCreditScoreCaught\">\n        <dc:Bounds x=\"342\" y=\"202\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"370\" y=\"241\" width=\"79\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1uz5ar2_di\" bpmnElement=\"Flow_1uz5ar2\">\n        <di:waypoint x=\"238\" y=\"180\" />\n        <di:waypoint x=\"280\" y=\"180\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1p6to0y_di\" bpmnElement=\"Flow_1p6to0y\">\n        <di:waypoint x=\"380\" y=\"180\" />\n        <di:waypoint x=\"430\" y=\"180\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_0vo0xvf_di\" bpmnElement=\"Flow_0vo0xvf\">\n        <di:waypoint x=\"530\" y=\"180\" />\n        <di:waypoint x=\"580\" y=\"180\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_05l0gz3_di\" bpmnElement=\"Flow_05l0gz3\">\n        <di:waypoint x=\"680\" y=\"180\" />\n        <di:waypoint x=\"802\" y=\"180\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1lfgbeh_di\" bpmnElement=\"Flow_1lfgbeh\">\n        <di:waypoint x=\"680\" y=\"238\" />\n        <di:waypoint x=\"680\" y=\"330\" />\n        <di:waypoint x=\"802\" y=\"330\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1qse5po_di\" bpmnElement=\"Flow_1qse5po\">\n        <di:waypoint x=\"530\" y=\"238\" />\n        <di:waypoint x=\"530\" y=\"330\" />\n        <di:waypoint x=\"802\" y=\"330\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_09ltnyj_di\" bpmnElement=\"Flow_09ltnyj\">\n        <di:waypoint x=\"360\" y=\"238\" />\n        <di:waypoint x=\"360\" y=\"330\" />\n        <di:waypoint x=\"802\" y=\"330\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+        }
+      }
+    },
+    {
+      "tool": "engine_process_stats",
+      "arguments": {
+        "processDefinitionKey": "assessCreditworthiness",
+        "bucket": "day",
+        "timeZone": "UTC"
+      },
+      "result": {
+        "structuredContent": {
+          "engine": "prod-a",
+          "processDefinitionKey": "assessCreditworthiness",
+          "processDefinitionName": "Assess customer creditworthiness",
+          "asOf": "2026-11-29T00:04:13.087Z",
+          "versions": {
+            "count": 1,
+            "latestVersion": 1,
+            "latestDefinitionId": "assessCreditworthiness:1:46809f60-eb88-11f1-b56e-9e6a722ce628"
+          },
+          "now": {
+            "running": 56,
+            "incidents": 56,
+            "withIncident": 56,
+            "failedJobs": 56,
+            "openTasks": 0,
+            "startedLast24h": 27,
+            "endedLast24h": 23
+          },
+          "range": {
+            "from": "2026-11-16T00:00:00.000Z",
+            "to": "2026-11-29T00:04:13.087Z",
+            "bucket": "day",
+            "timeZone": "UTC"
+          },
+          "history": {
+            "timeToLiveDays": 30,
+            "keptFrom": "2026-10-30T00:04:13.087Z",
+            "recorded": true
+          },
+          "totals": {
+            "started": 280,
+            "ended": 268
+          },
+          "buckets": [
+            {
+              "start": "2026-11-16T00:00:00.000Z",
+              "end": "2026-11-17T00:00:00.000Z",
+              "started": 23,
+              "ended": 23,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 20,
+                "Event_RiskIdentified": 3
+              }
+            },
+            {
+              "start": "2026-11-17T00:00:00.000Z",
+              "end": "2026-11-18T00:00:00.000Z",
+              "started": 21,
+              "ended": 21,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 18,
+                "Event_RiskIdentified": 3
+              }
+            },
+            {
+              "start": "2026-11-18T00:00:00.000Z",
+              "end": "2026-11-19T00:00:00.000Z",
+              "started": 15,
+              "ended": 15,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 10,
+                "Event_RiskIdentified": 5
+              }
+            },
+            {
+              "start": "2026-11-19T00:00:00.000Z",
+              "end": "2026-11-20T00:00:00.000Z",
+              "started": 28,
+              "ended": 28,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 22,
+                "Event_RiskIdentified": 6
+              }
+            },
+            {
+              "start": "2026-11-20T00:00:00.000Z",
+              "end": "2026-11-21T00:00:00.000Z",
+              "started": 14,
+              "ended": 14,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 12,
+                "Event_RiskIdentified": 2
+              }
+            },
+            {
+              "start": "2026-11-21T00:00:00.000Z",
+              "end": "2026-11-22T00:00:00.000Z",
+              "started": 26,
+              "ended": 26,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 17,
+                "Event_RiskIdentified": 9
+              }
+            },
+            {
+              "start": "2026-11-22T00:00:00.000Z",
+              "end": "2026-11-23T00:00:00.000Z",
+              "started": 24,
+              "ended": 22,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 18,
+                "Event_RiskIdentified": 4
+              }
+            },
+            {
+              "start": "2026-11-23T00:00:00.000Z",
+              "end": "2026-11-24T00:00:00.000Z",
+              "started": 17,
+              "ended": 16,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 13,
+                "Event_RiskIdentified": 3
+              }
+            },
+            {
+              "start": "2026-11-24T00:00:00.000Z",
+              "end": "2026-11-25T00:00:00.000Z",
+              "started": 26,
+              "ended": 26,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 24,
+                "Event_RiskIdentified": 2
+              }
+            },
+            {
+              "start": "2026-11-25T00:00:00.000Z",
+              "end": "2026-11-26T00:00:00.000Z",
+              "started": 20,
+              "ended": 17,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 14,
+                "Event_RiskIdentified": 3
+              }
+            },
+            {
+              "start": "2026-11-26T00:00:00.000Z",
+              "end": "2026-11-27T00:00:00.000Z",
+              "started": 21,
+              "ended": 21,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 18,
+                "Event_RiskIdentified": 3
+              }
+            },
+            {
+              "start": "2026-11-27T00:00:00.000Z",
+              "end": "2026-11-28T00:00:00.000Z",
+              "started": 18,
+              "ended": 16,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 12,
+                "Event_RiskIdentified": 4
+              }
+            },
+            {
+              "start": "2026-11-28T00:00:00.000Z",
+              "end": "2026-11-29T00:00:00.000Z",
+              "started": 25,
+              "ended": 22,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 18,
+                "Event_RiskIdentified": 4
+              }
+            },
+            {
+              "start": "2026-11-29T00:00:00.000Z",
+              "end": "2026-11-29T00:04:13.087Z",
+              "started": 2,
+              "ended": 1,
+              "endedAt": {
+                "Event_CustomerCreditworthy": 1,
+                "Event_RiskIdentified": 0
+              }
+            }
+          ],
+          "endEvents": [
+            {
+              "activityId": "Event_CustomerCreditworthy",
+              "name": "Customer creditworthy",
+              "ended": 217
+            },
+            {
+              "activityId": "Event_RiskIdentified",
+              "name": "Risk identified",
+              "ended": 51
+            }
+          ],
+          "durations": {
+            "from": "2026-11-16T00:00:00.000Z",
+            "ended": 268,
+            "medianMs": 6549,
+            "p90Ms": 26218
+          }
+        }
+      }
+    }
+  ]
+}

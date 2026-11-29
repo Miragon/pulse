@@ -4,7 +4,8 @@ import { defineConfig } from "vitest/config"
 /**
  * `pnpm test`: the data layer in Node, the page in happy-dom (`// @vitest-environment happy-dom`
  * in its file), the bundle over dist/ (`pnpm test` builds first), the brand gates over src. No
- * network, no browser, no live server.
+ * network beyond loopback (the live `pnpm dev` meets a fake server there), no browser, no live
+ * server.
  */
 export default defineConfig({
   plugins: [react()],

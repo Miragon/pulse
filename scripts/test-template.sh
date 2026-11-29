@@ -10,8 +10,8 @@ set -euo pipefail
 # train publishes to npm, and a file the bar writes that the template's own
 # .gitignore misses. Runs a prebuilt module with its own HTML view through the
 # starter's copy, then the Claude artifact's bar, whose tests hold its dist/ to
-# the three files a page publishes. Run from anywhere; leaves the working tree
-# untouched.
+# the three files a page publishes, once on its example and once as a copy for
+# another process. Run from anywhere; leaves the working tree untouched.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="$ROOT/templates/composed-server"
@@ -198,5 +198,33 @@ if [[ -n "$LEFT" ]]; then
   echo "$LEFT" >&2
   exit 1
 fi
+
+# A dashboard of another process, made as the README's "Your own process" makes one: its key and
+# title set, its load recorded, the example's recording deleted, and the bar again, with no
+# section edited. The recorder reads a load of the playground's assessCreditworthiness recorded
+# against `pnpm play` (templates/fixtures/claude-artifact) in place of a server
+# (`pnpm record -- --from`), so nothing of the template may hold the example's process. When a
+# read of the page or an answer of the server changes (scripts/artifact-tools.test.mjs says so),
+# record it again as the template's own: `pnpm record -- --process assessCreditworthiness` in
+# templates/claude-artifact against `pnpm play`, then move its fixtures/assessCreditworthiness.json
+# to templates/fixtures/claude-artifact/.
+OTHER="$ROOT/templates/fixtures/claude-artifact/assessCreditworthiness.json"
+(
+  cd "$ARTIFACT_WORK"
+  node -e '
+    const fs = require("node:fs")
+    const set = (file, from, to) => {
+      const text = fs.readFileSync(file, "utf8")
+      if (!from.test(text)) throw new Error(`test-template: ${file} no longer matches ${from}`)
+      fs.writeFileSync(file, text.replace(from, to))
+    }
+    set("src/page.config.ts", /PROCESS_KEY = "[^"]*"/, "PROCESS_KEY = \"assessCreditworthiness\"")
+    set("src/page.html", /<title>[^<]*<\/title>/, "<title>Creditworthiness</title>")
+  '
+  pnpm record -- --from "$OTHER"
+  rm fixtures/miraveloLeasing.json
+  pnpm typecheck
+  pnpm test
+)
 
 echo "test-template: OK"

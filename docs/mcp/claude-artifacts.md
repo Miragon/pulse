@@ -28,7 +28,7 @@ pnpm dev
 
 <!-- x-release-please-end -->
 
-`pnpm dev` serves the page on the recorded answers in `fixtures/`, with no engine and no server.
+`pnpm dev` serves the page on the recorded `fixtures/` with no server, or live with `MCP_URL` set.
 The template's [README](https://github.com/Miragon/pulse/tree/main/templates/claude-artifact#readme)
 takes it from there: your own process, recorded with `pnpm record` (only the fields the page
 reads), the screenshots, the publish of the three files `pnpm build` writes and the `mcp`

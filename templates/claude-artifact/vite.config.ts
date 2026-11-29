@@ -15,10 +15,12 @@ import { defineConfig, type Plugin } from "vite"
  * OS, every class the kit renders and its documented layout utilities, which are the only classes
  * the page's own elements use (test/brand.test.ts holds them to it). `vite build --mode fixtures`
  * builds the same page on the fixtures into shots/dist for `pnpm shot`; `pnpm dev` serves it on
- * the fixtures as a module, as Vite's dev server does. `resolve.dedupe` is widget-shell's
- * `VIEW_BUNDLE_DEDUPE`, whole: the page's React, React Query, pulse-ui and widget-shell must be ONE
- * copy each, or the sections read contexts widget-shell's mount never provided (no query client,
- * the kit's English words).
+ * the fixtures as a module, as Vite's dev server does, and with MCP_URL set live: the page's calls
+ * go to the dev server, which calls that Pulse MCP server through the recorder's client for the
+ * tools of PAGE_TOOLS alone, MCP_TOKEN staying here (scripts/live-calls.ts, fixtures/live.tsx).
+ * `resolve.dedupe` is widget-shell's `VIEW_BUNDLE_DEDUPE`, whole: the page's React, React Query,
+ * pulse-ui and widget-shell must be ONE copy each, or the sections read contexts widget-shell's
+ * mount never provided (no query client, the kit's English words).
  */
 
 const PAGE = new URL("./src/page.html", import.meta.url)
@@ -37,24 +39,40 @@ export function pageContent(): string {
   return readFileSync(PAGE, "utf8")
 }
 
-/** The dev page: the page's content in index.html's skeleton, on the fixtures. */
-function devPage(html: string): string {
+/** The dev page: the page's content in index.html's skeleton, on the fixtures or `live`. */
+function devPage(html: string, live: boolean): string {
+  const entry = live ? "/fixtures/live.tsx" : "/fixtures/dev.tsx"
   const page = pageContent().replace(
     '<script src="app.js">',
-    '<script type="module" src="/fixtures/dev.tsx">',
+    `<script type="module" src="${entry}">`,
   )
   return html.replace("<!-- artifact-page -->", page)
 }
 
 function artifactPage(): Plugin {
+  // The server `pnpm dev` reads live and its token, as the dev server started; none without it.
+  const { MCP_URL: address = "", MCP_TOKEN: token } = process.env
+  const live = address !== ""
   return {
     name: "artifact-page",
-    transformIndexHtml: { order: "pre", handler: devPage },
-    configureServer(server) {
+    transformIndexHtml: { order: "pre", handler: (html) => devPage(html, live) },
+    async configureServer(server) {
       server.middlewares.use(`/${STYLESHEET_NAME}`, (_request, response) => {
         response.setHeader("content-type", "text/css; charset=utf-8")
         response.end(readFileSync(STYLESHEET))
       })
+      if (!live) return
+      const { LIVE_CALL_PATH, liveCalls } = await import("./scripts/live-calls.ts")
+      const { logger } = server.config
+      const env = { MCP_URL: address, MCP_TOKEN: token }
+      const calls = liveCalls(env, (line) => logger.error(`live: ${line}`))
+      server.middlewares.use(
+        LIVE_CALL_PATH,
+        (request, response) => void calls.handle(request, response),
+      )
+      server.httpServer?.once("close", () => void calls.close())
+      const url = new URL(address)
+      logger.info(`  live: the page reads ${url.origin}${url.pathname} (PAGE_TOOLS only)`)
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "index.html", source: pageContent() })

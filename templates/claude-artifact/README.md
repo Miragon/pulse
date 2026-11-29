@@ -39,9 +39,16 @@ it in German, `?fail=engine_process_stats` fails that tool with a server's error
 refuses one tool, and `?delay=800` shows the loading states. The codes are the page's, onto which
 widget-shell's README maps the runtime's (see [Publish](#publish)).
 
+With `MCP_URL` set, `pnpm dev` renders the page live, the way to see a copy live before you
+publish it: `MCP_URL=http://localhost:8400/mcp pnpm dev` against the Pulse MCP server that
+`pnpm play` serves in a clone of the Pulse repository, or any other (`MCP_TOKEN` when it asks for
+a bearer token). The dev server answers the page's calls through the recorder's client of that
+server, the tools of `PAGE_TOOLS` only (`fixtures/live.tsx`, `scripts/live-calls.ts`), and the
+token stays in the dev server; the page counts on this machine's clock and time zone.
+
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
-| `pnpm dev`                    | The page on the fixtures, reloading on every change                                   |
+| `pnpm dev`                    | The page on the fixtures, reloading on every change; live with `MCP_URL` set          |
 | `pnpm record`                 | One load's three calls against a Pulse MCP server, kept to what the page reads        |
 | `pnpm shot`                   | Screenshots in light, dark and the OS's dark, at 1240 and 390 px, into `shots/`       |
 | `pnpm build`                  | `dist/index.html`, `dist/app.js` and `dist/pulse-ui.css`, the three files you publish |
@@ -49,8 +56,9 @@ widget-shell's README maps the runtime's (see [Publish](#publish)).
 
 ## Your own process
 
-1. Set `PROCESS_KEY` in `src/page.config.ts` to your process's key, and the page's title in
-   `src/page.html`.
+1. Set `PROCESS_KEY` in `src/page.config.ts` to your process's key, its BPMN process id as
+   `engine_list_process_definitions` lists it (the playground's other process is
+   `assessCreditworthiness`), and the page's title in `src/page.html`.
 2. Record your engine's answers. In a clone of the Pulse repository, `pnpm play` starts the
    playground's engine and serves the Pulse MCP server at `http://localhost:8400/mcp`; for another
    server set `MCP_URL`, and `MCP_TOKEN` when it asks for a bearer token:
@@ -63,8 +71,12 @@ widget-shell's README maps the runtime's (see [Publish](#publish)).
    The recorder (`scripts/record.ts`) refuses a page that calls a tool the server does not mark
    read-only, then runs every read once, the clock fixed at its start and the days in this
    machine's time zone (`--time-zone Europe/Berlin` names another), and writes
-   `fixtures/<key>.json`. Ids change with every start of an engine: record the whole dashboard
-   again rather than join two recordings, then delete `fixtures/miraveloLeasing.json`. A
+   `fixtures/<key>.json`; delete the example's, `fixtures/miraveloLeasing.json`. Record a settled
+   engine: the playground seeds its engine for a minute or two after it first answers, until
+   `docker logs pulse-cibseven-1` says `Seed orchestrator done.`, and the recorder refuses a load
+   whose numbers contradict each other (the open incidents, or the instances that ended, counted
+   twice apart), saying to record again in a minute. Ids change with
+   every start of an engine: record the whole dashboard again rather than join two recordings. A
    recording keeps only the fields the page reads (`src/data/recorded-reads.ts`): an incident's
    message, the diagram's documentation and an annotation's text replaced or dropped unless
    `pnpm record -- --keep-text`, which the recording then says (`keepText`); the diagram always
@@ -74,12 +86,18 @@ widget-shell's README maps the runtime's (see [Publish](#publish)).
    `pnpm record -- --from fixtures/<key>.json` records the reads again from an earlier recording,
    kept to what the page reads now.
 
-3. Edit the sections in `src/sections/`. Their reads live in `src/data/process-dashboard.ts`,
-   which the recorder runs too: record again after you change a read. A field a section starts to
-   read joins `src/data/recorded-reads.ts`, and `pnpm typecheck` names one that does not.
+3. Edit the sections in `src/sections/` where your process asks for it: a section with nothing to
+   show says so on its own; `MCP_URL=http://localhost:8400/mcp pnpm dev` shows them live. Their
+   reads live in `src/data/process-dashboard.ts`, which the recorder runs too: record again after
+   you change a read (in the Pulse repository also
+   `templates/fixtures/claude-artifact/assessCreditworthiness.json`, recorded here with
+   `pnpm record -- --process assessCreditworthiness` against `pnpm play`, then moved there). A
+   field a section starts to read joins `src/data/recorded-reads.ts`, and `pnpm typecheck` names
+   one that does not.
 4. Look at the page: `pnpm exec playwright install --with-deps chromium` once, then `pnpm shot`
-   (and `pnpm shot -- --locale de`), and check every screenshot in `shots/`. Where Playwright
-   cannot download its Chromium, `CHROME_PATH=/usr/bin/google-chrome pnpm shot` takes yours.
+   (and `pnpm shot -- --locale de`), and check every screenshot in `shots/`; a page that scrolls
+   sideways fails the run. Where Playwright cannot download its Chromium,
+   `CHROME_PATH=/usr/bin/google-chrome pnpm shot` takes yours.
 5. `pnpm build`, `pnpm typecheck` and `pnpm test`.
 
 ## How the page reads
@@ -142,11 +160,13 @@ ESLint does not reach a template, so `test/brand.test.ts` runs pulse-ui's brand 
 `src/`: colours by role only, Lucide icons at 16 or 24 px, the type scale, the voice rules and the
 product's words in both catalogs, and no class beyond `pulse-ui.css`. The theme's contrast in
 light and dark is pulse-ui's to hold, since a page cannot change it.
-`test/app.test.tsx` mounts the page as the artifact does on the fixtures and holds a load to three
-calls, `test/bundle.test.ts` `dist/app.js` to one classic script without the MCP client or the
-fixtures and `dist/index.html` to no host but Google Fonts', and `test/fixtures.test.ts` each
+`test/app.test.tsx` mounts the page as the artifact does on the fixtures and holds a load to at
+most three calls, `test/bundle.test.ts` `dist/app.js` to one classic script without the MCP client
+or the fixtures and `dist/index.html` to no host but Google Fonts', and `test/fixtures.test.ts` each
 recording to what recording it again (`--from`) keeps: the fields the page reads, nothing the
 diagram's engine runs, and an incident's message or the diagram's documentation as it came only
-where the recording says `keepText`. How a section reads, the gate, the Refresh, the recorder
-and the runtime's caller are widget-shell's, held by its own tests. `CLAUDE.md` names the rules a
-test cannot hold.
+where the recording says `keepText`. `test/settled-load.test.ts` holds each recording to numbers
+that agree, and `test/live-dev.test.ts` the live `pnpm dev` to the tools of `PAGE_TOOLS` and its
+token to the dev server, against a fake server. How a section reads, the gate, the Refresh, the
+recorder and the runtime's caller are widget-shell's, held by its own tests. `CLAUDE.md` names the
+rules a test cannot hold.
