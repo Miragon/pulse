@@ -13,10 +13,10 @@ works belongs in the gate, and when a decision came in its commit or ADR.
 
 Docs are held to the code: `scripts/docs-refs.test.mjs` checks the tracked Markdown (every
 backticked tool name is registered, every repo path exists, the identifiers of the skills and
-nested agent files exist, each docs page keeps its line budget), `scripts/old-names.test.mjs`
-fails on a retired name, and `pnpm lint:package-scripts` fails on a `--filter` naming no
-workspace package or lacking `--fail-if-no-match` on a gate path (pnpm 10 exits 0 when a filter
-matches nothing).
+nested agent files exist, each docs page keeps its budget of words, which counts no padding,
+`scripts/docs-words.mjs`), `scripts/old-names.test.mjs` fails on a retired name, and
+`pnpm lint:package-scripts` fails on a `--filter` naming no workspace package or lacking
+`--fail-if-no-match` on a gate path (pnpm 10 exits 0 when a filter matches nothing).
 
 `docs/` is the docs site (VitePress on `@miragon/docs-starter`, skill `miragon-brand:docs-site`),
 a folder per interface. `.github/workflows/docs.yml` builds it on a pull request and publishes it
@@ -156,7 +156,7 @@ pnpm install --frozen-lockfile       # all deps are public; no registry credenti
 pnpm build                           # turbo build across the monorepo (runs `generate` first)
 pnpm typecheck                       # tsc --noEmit everywhere, incl. widget/UI tsconfigs
 pnpm test                            # vitest across the workspace
-pnpm test:one <file...> [--watch]    # inner loop: test files in their packages, deps built, coverage off
+pnpm test:one <file...> [--watch]    # inner loop: test files in their packages, deps built, coverage off (alone, a file fails the floors)
 pnpm lint                            # eslint per package (`pnpm lint:fix` to autofix)
 pnpm format:check                    # prettier check (`pnpm format` to write)
 pnpm generate                        # regenerate the c7 SDK and route tables from the one spec
@@ -304,8 +304,8 @@ for every workspace package.
      write states `destructiveHint`, since MCP reads an absent hint as `true`
      (`src/lib/mcp/toolsets.test.ts`, `src/plugin.test.ts`). Fix the annotations, not the test.
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
-     and its standard toolset (`operations`) under OAuth; `admin` is never implied, an unknown
-     suffix falls back to the floor, nothing resolves to "everything".
+     and its standard toolset (`operations`) under OAuth; `admin` is never implied, an empty or
+     unknown suffix falls back to the floor, nothing resolves to "everything".
    - Admin-only by decision: `engine_throw_signal`, the worker protocol (`engine_fetch_and_lock`,
      `engine_complete_external_task`, `engine_handle_external_task_failure`) and the reads that
      only feed an admin write (`engine_create_migration_plan`, `engine_get_batch`,
@@ -741,10 +741,10 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   the mirror's releases. `templates/claude-artifact` has no mirror: a copy starts from a clone of
   this repository, and the `pulse-artifact` plugin installs from its marketplace.
 - **The VS Code extension** ships as a .vsix to the Marketplace and Open VSX by trusted
-  publishing, **the Orca plugin** into `Miragon/orca-plugins` (off until that repository lists
-  `pulse-cockpit` in its `sources.json`), **the server image** to `ghcr.io/miragon/pulse-server`
-  with the web app's page in it, and **the CLI** as single executables, an image and a Homebrew
-  formula; none through npm. The jobs that hold a token install nothing.
+  publishing, **the Orca plugin** into `Miragon/orca-plugins` (its state in
+  `apps/orca/CONTRIBUTING.md`), **the server image** to `ghcr.io/miragon/pulse-server` with the
+  web app's page in it, and **the CLI** as single executables, an image and a Homebrew formula;
+  none through npm. The jobs that hold a token install nothing.
 
 ## Verification: what each check actually covers
 
@@ -753,7 +753,12 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 - **`pnpm typecheck`**: **the only check that type-checks widget code** (`tsconfig.widgets.json`,
   `tsconfig.ui.json` and the per-layer configs).
 - **`pnpm test`**: Vitest, the wire contracts and goldens, the editors' architecture tests, the
-  coverage floors, then the repo guards in `scripts/*.test.mjs`; **no widget rendering**.
+  coverage floors, then the repo guards in `scripts/*.test.mjs`. It **renders** in happy-dom (a
+  test file's `@vitest-environment`: the chat's cockpit, pulse-ui, the blocks, widget-shell, the
+  web app) and in Chromium (the runtime view's webview; pulse-ui's and widget-shell's pages without
+  a build, over their browser bundles), never the built widget bundle in a host (`test:host`) or the
+  built web app on the server (`test:web`); `scripts/verification-claims.test.mjs` holds this line
+  to the suites.
 - **`pnpm lint`**: the build-free gates (`lint:naming`, `lint:package-scripts`, `lint:github`,
   `lint:ratchets`, which needs `git fetch origin`, and the repository's scripts: `lint:scripts`,
   `typecheck:scripts`), ESLint with the pattern gates, dependency-cruiser, knip and

@@ -8,7 +8,7 @@ particular to it. The rules for agents that change it are in `apps/cli/CLAUDE.md
 
 Run them from the repository root. `pnpm build && pnpm typecheck && pnpm test && pnpm lint` is
 the bar for every change; the CLI's own scripts run one part of it, and `pnpm test:one` runs
-single test files while you iterate (coverage off: run alone, a file fails the floors):
+single test files while you iterate:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -57,14 +57,14 @@ The command surface is data, not hand-written code:
 1. `packages/connectors/c7/c7-core/spec/api.json` is the one OpenAPI spec of the Camunda 7 REST
    API; c7-core's `generate` applies its `patches.json` (RFC 6902, a `test` guard and a `reason`
    each) for every reader: the catalog, c7-client's SDK and c7-core's route table.
-2. `catalog` (`apps/cli/scripts/generate-catalog.ts`, `apps/cli/scripts/catalog`) turns it into one
-   catalog per engine in `apps/cli/src/generated/`: operations with group, command name, aliases,
-   effect, parameters, body and response descriptions, plus the referenced schemas. Naming
-   overrides live in `apps/cli/scripts/catalog/overrides.ts`, summaries in
+2. `catalog` (`apps/cli/scripts/generate-catalog.ts`, `apps/cli/scripts/catalog`) turns it into the
+   one catalog of every engine, `apps/cli/src/generated/catalog.json`: operations with group,
+   command name, aliases, effect, parameters, body and response descriptions, plus the referenced
+   schemas. Naming overrides live in `apps/cli/scripts/catalog/overrides.ts`, summaries in
    `apps/cli/scripts/catalog/summaries.ts` and `apps/cli/scripts/catalog/summary-overrides.ts`,
    effects in c7-core's route table (`packages/connectors/c7/c7-core/scripts/effects.ts`). It fails
    on unresolvable `$ref`s, unknown HTTP methods or routes and non-unique names or summaries.
-3. The catalogs are committed; `apps/cli/scripts/catalog/render.test.ts` fails on a stale one. At
+3. The catalog is committed; `apps/cli/scripts/catalog/render.test.ts` fails on a stale one. At
    runtime the same catalog drives registration, help, `describe`, input building and body
    validation, so help, docs and behavior cannot drift apart.
 
@@ -92,11 +92,13 @@ The overview with diagrams is in [Architecture](architecture.md), the decisions 
 [Architecture decisions](adr/). The `cli-*` rules of `.dependency-cruiser.cjs` hold the layering
 (`pnpm lint:architecture` cruises `apps/cli/src`, `pnpm lint:architecture:cli` its `scripts/` and
 `test/`): no cycle (a type-only one included), only `src/bin` imports `src/cli`, only `src/cli`
-imports commander, the pure layers import no Node built-in, `workflow` knows engines only through
-`src/engine-port`, only they, `src/operation/{dates,variables}.ts` and `src/http/errors.ts` import
-c7-core, only `src/{http,auth,operation}` the transport, only `src/config` the profile format, only
-the adapters `src/api`, only `auth login` reaches the interactive login, and only
-`src/catalog/catalog.ts` and the adapters (each its own) read the catalogs.
+imports commander, the pure layers import no Node built-in (WebCrypto and the timers are
+globals), `workflow` knows engines only through `src/engine-port`, only they,
+`src/operation/{dates,variables}.ts` and `src/http/errors.ts` import c7-core, only
+`src/{http,auth,operation}` the transport, only `src/config` the profile format, only
+`src/workflow` the plan file format, only the adapters `src/api`, only `auth login` reaches the
+interactive login (so no other command can wait for a person), and only `src/catalog/catalog.ts`
+and the adapters read the catalog.
 
 ## Quality gates
 
@@ -105,13 +107,17 @@ the adapters `src/api`, only `auth login` reaches the interactive login, and onl
   (400 for tests), 60 lines per function, 20 statements, depth 3, 4 parameters. **Prettier**,
   **knip** on every issue type (`pnpm lint:deadcode`, `pnpm lint:deadcode:exports`).
 - **vitest** with v8 coverage floors of 98 % for lines, statements and functions and 95 % for
-  branches (`apps/cli/vitest.config.ts`); they only rise, at most 3 points under the measurement. Goldens pin what `status` and
-  `inspect` print and the engine failures their README lists (`apps/cli/test/__golden__/`); only `golden:update` writes them.
+  branches (`apps/cli/vitest.config.ts`); they only rise, at most 3 points under the measurement.
+  Goldens pin, byte for byte, what `pulse status` and `pulse inspect` print and what the CLI writes
+  for the engine failures their README lists (`apps/cli/src/cli/goldens/`, the files and cases in
+  `apps/cli/test/__golden__/`); they run `fakeRuntime` with the real `fetch` against loopback
+  engines on real sockets, and `dns-failure` asks the system resolver.
 - **fast-check** property tests for naming, patches, variable parsing, dates, query building,
   projection, table width, config and auth precedence, PKCE, token expiry, the token cache, body
   validation and secret masking.
 - **StrykerJS** mutates what the CLI bundles (c7-core's workflow rules, engine-core's root-cause
-  rule, the profile format, the transport) nightly in CI, not the CLI's own code (owner decision).
+  rule, the profile format, the transport) nightly in CI, not the CLI's own code (owner decision
+  2026-11-04).
 - **Testcontainers** suites against CIB seven and Operaton, with and without Basic auth, behind
   Keycloak and an Envoy JWT gateway for OAuth, through the workflow commands, plus a test of the
   packed tarball. CI runs them, the packaging smoke tests and `claude plugin validate --strict` on
@@ -120,11 +126,5 @@ the adapters `src/api`, only `auth login` reaches the interactive login, and onl
 
 ## Ground rules
 
-- Docs move with the code: a change to a command, an option or an output also changes the
-  guide in `apps/cli/src/docs/`, the page in `docs/cli/` and, where it applies, the skill.
-- Documented commands are tested: the unit tests run every CLI line of a ` ```sh ` block in
-  `apps/cli/README.md` and in `docs/cli/` against a fake engine. Write such blocks without a `$`
-  prompt, and put transcripts with output into ` ```text ` blocks.
-- Generated files are never edited by hand: run `catalog` after a change to the spec patches or the
-  generator, `third-party-licenses` after a bump of commander or tsdown.
-- Commits are conventional, with the scope `cli`: release-please writes the notes from their titles.
+The rules for a change (docs move with the code, documented commands are tested, generated files,
+commits) are in `apps/cli/CLAUDE.md`.

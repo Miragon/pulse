@@ -9,12 +9,9 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
 
 - One command per REST operation of a Camunda 7 engine (Operaton, CIB seven, Camunda 7), plus
   the workflow commands (inspect, wait, advance, retry, deploy, status, plan-migration). The
-  commands are data:
-  `apps/cli/src/generated/catalog.json`, generated from the one Camunda 7 REST spec of the c7
-  family, `packages/connectors/c7/c7-core/spec/api.json` with its patches applied (as c7-client's
-  SDK reads it), and from c7-core's route table, each operation's effect, serves every engine.
-  Command registration, help, `describe`, input building and body validation all read the same
-  catalog.
+  commands are data: one generated catalog, `apps/cli/src/generated/catalog.json`, serves every
+  engine (what it is made of and what reads it: the development guide's
+  [Catalog generation](../../docs/cli/development.md#catalog-generation)).
 - AI first: it never asks a question, previews every write (`--dry-run`), needs `--yes` to
   delete, has a read-only mode, and writes its answers as JSON and its errors as one JSON line on
   stderr with a documented exit code. A change to any of that is a change to the docs.
@@ -27,10 +24,9 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
   bundles, with the root-cause rule c7-core takes from the engine family's core
   (`@miragon/pulse-engine-core`, c7-core's one dependency); everything else that ships is the code
   in `apps/cli/src/`. The built bundle imports only
-  commander and Node built-ins, and stays within its size budget
-  (`scripts/published-imports.test.mjs` reads `apps/cli/dist` and the ceiling in
-  `apps/cli/test/__golden__/bundle-budget.json`, which `pnpm lint:ratchets` holds shrink-only:
-  growth needs a `Ratchet-Exception:` trailer that says why). The npm bundle leaves out every
+  commander and Node built-ins (`scripts/published-imports.test.mjs` reads `apps/cli/dist`), and
+  stays within its shrink-only ceiling (`apps/cli/test/__golden__/bundle-budget.json`, the root's
+  Contracts). The npm bundle leaves out every
   comment of the sources but legal ones and is not minified (owner decision 2026-11-12), so a
   comment that is not a legal one costs the budget nothing; the line rolldown writes where each
   module starts (`// src/errors.ts`) stays, so a new source file costs one. The standalone
@@ -38,41 +34,10 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
 
 ## Layers
 
-The `cli-*` rules of the root `.dependency-cruiser.cjs` enforce them; `pnpm lint:architecture`
-cruises `apps/cli/src`, `pnpm lint:architecture:cli` its `scripts/` and `test/`.
-
-| Path                        | Holds                                                                    |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `apps/cli/src/bin/`         | The entry point and the Node runtime (`createNodeRuntime`)               |
-| `apps/cli/src/cli/`         | commander wiring and the utility commands; the only layer with commander |
-| `apps/cli/src/operation/`   | Input building, guards, requests, execution, paging                      |
-| `apps/cli/src/workflow/`    | The workflow commands, pure: c7-core's bindings, its CLI text, waiting   |
-| `apps/cli/src/engine-port/` | c7-core's port plus `call`, `preview`, `route`: types only               |
-| `apps/cli/src/engines/`     | One adapter per engine, all on the one generated catalog                 |
-| `apps/cli/src/api/`         | One folder per engine API; only the adapters use one                     |
-| `apps/cli/src/docs/`        | The guide, `describe`, examples: the texts agents read                   |
-| `apps/cli/src/catalog/`     | Catalog access (`loadCatalog`), schemas, body validation                 |
-| `apps/cli/src/config/`      | Config resolution, profiles, project files; the profile format's wording |
-| `apps/cli/src/auth/`        | Auth providers around the transport's credential: Basic, bearer, OAuth   |
-| `apps/cli/src/http/`        | The client over `@miragon/pulse-http` and the wording of what fails      |
-| `apps/cli/src/output/`      | JSON, tables, field projection, errors, secret masking                   |
-| `apps/cli/scripts/`         | The catalog generator (`renderCatalog`), the licence list, the packaging |
-| `apps/cli/test/`            | Fakes (`apps/cli/test/support/`), engine suites                          |
-
-No cycle, a type-only one included. The pure layers import no Node built-in (WebCrypto and the
-timers are globals). Only the `auth login` command reaches the interactive login (loopback
-server, browser), so no other command can ever wait for a person. The CLI imports no workspace
-package but `@miragon/pulse-c7-core`, and that only from `apps/cli/src/workflow/`,
-`apps/cli/src/engine-port/`, the two operation modules that apply its engine REST rules,
-`apps/cli/src/operation/dates.ts` (the `UTC_WITHOUT_OFFSET` date reading) and
-`apps/cli/src/operation/variables.ts` (`autoTypedValue`), and the mapping of HTTP errors,
-`apps/cli/src/http/errors.ts` (the wrong-root rule `isUnknownEndpoint`) (tests anywhere), the
-profile format, `@miragon/pulse-profile`, only from `apps/cli/src/config/` (`CLI_BUNDLES` and
-`profile-consumers` in the root `.dependency-cruiser.cjs`), the transport,
-`@miragon/pulse-http`, only from `apps/cli/src/http/`, `apps/cli/src/auth/` and
-`apps/cli/src/operation/` (`CLI_BUNDLES` and `http-consumers`), and the migration plan format,
-`@miragon/pulse-migration-plan`, only from `apps/cli/src/workflow/` (`CLI_BUNDLES` and
-`migration-plan-consumers`), and nothing of the MCP or UI stack.
+The layers of `apps/cli/src` and what each may import are the development guide's
+([Architecture](../../docs/cli/development.md#architecture)), held by the `cli-*` rules and
+`CLI_BUNDLES` of the root `.dependency-cruiser.cjs`, whose messages say where code belongs.
+Nothing of the MCP or UI stack enters the CLI.
 The packages return data (next steps, error reasons, a profile's problems, a failure's reason);
 `next-text.ts` and `error-text.ts` in `apps/cli/src/workflow/`,
 `apps/cli/src/config/profile-problems.ts` and `apps/cli/src/http/client.ts` and `errors.ts` word
@@ -82,10 +47,10 @@ file only through the format's `MigrationPlanText`, never with the engine's ids 
 
 Every engine request goes out through the transport (`createClient` and `send` in
 `apps/cli/src/http/client.ts`, over the connection `clientOf` in `apps/cli/src/cli/session.ts`
-maps the resolved configuration onto): the deadline to the last byte, no redirect, no cap on an
-answer, exactly one retry after a 401 when the credential renewed, and the request's secrets
-(the password, the Basic value, the token, the secret extra headers) masked in what the engine
-sends back; the CLI cuts an engine's message after 500 characters. An auth provider wraps the
+maps the resolved configuration onto), which holds the wire's rules (the root `CLAUDE.md`'s
+invariant 7, "One transport"); the CLI's connection sets no cap on an answer and names the secret
+extra headers the transport masks beside the password, the Basic value and the token, and the CLI
+cuts an engine's message after 500 characters. An auth provider wraps the
 transport's credential (`AuthProvider.credential`: Basic from the package, a bearer token whose
 source is the CLI's) and keeps the CLI's preview and hints. The workflow commands send through
 c7-core's `routedTransport`, whose route table is the catalog. A `--verbose` trace shows the
@@ -99,24 +64,19 @@ command's token (`commandTokens`), both by the shared policy `EXPIRY`; whether a
 bearer JWT has expired and whether a refresh token can renew it are the package's rules too
 (`isExpired`, `canRefresh`), the CLI's own only the 30 s of clock skew before `TOKEN_EXPIRED`
 (`apps/cli/src/auth/jwt.ts`). The CLI keeps the token cache files (their format unchanged) and
-their lock, the loopback login and every message. The engine family's core,
-`@miragon/pulse-engine-core`, the contract every dialect implements, is not the CLI's to import
-until it serves a second dialect: it reaches the engine through c7-core, a job's root cause
-included (`causeOf`, over engine-core's `RootCauses`), and a direct import is an admission
-decision in review (`engine-core-consumers`).
+their lock, the loopback login and every message. The CLI reaches the engine through c7-core, a
+job's root cause included (`causeOf`, over engine-core's `RootCauses`); when it may import the
+engine family's core, `@miragon/pulse-engine-core`, itself is the root `CLAUDE.md`'s rule ("Where
+code goes", held by `engine-core-consumers`).
 
 ## Budgets
 
-The CLI's blocks in the root `eslint.config.mjs` (which also hold
-`packages/connectors/c7/c7-core`, `packages/core/profile` and `packages/core/http`, the
-packages it may bundle)
-are stricter than the global ones and only tighten: the strict type-checked rules of
-typescript-eslint, complexity 10, 300 effective lines per file for shipped code and scripts, 60
-lines per function, 20 statements, depth 3, 4 parameters. Every test file stays within 400
-lines, also under `apps/cli/test/`: a test that grows splits along its describes into a sibling
-file, its shared helpers go to `apps/cli/test/support/`, and split files never import each other.
-An engine suite keeps one container topology per file and registers its tests from modules
-beside it.
+The CLI's blocks in the root `eslint.config.mjs`, which also hold the packages it may bundle, are
+stricter than the global ones and only tighten (their numbers in the development guide's
+[Quality gates](../../docs/cli/development.md#quality-gates)). A test that outgrows its 400 lines
+splits along its describes into a sibling file, its shared helpers go to `apps/cli/test/support/`,
+and split files never import each other. An engine suite keeps one container topology per file and
+registers its tests from modules beside it.
 
 ## The project file schema
 
@@ -136,15 +96,14 @@ format takes. A change to what a profile may hold changes the package, its schem
 in the same commit; the CLI and the runtime view's host kit, which Pulse for VS Code and Pulse for
 Orca read their project files through (and Pulse for VS Code the user's config file), follow in
 theirs. Where the user's config file lives (`configFilePath` in `apps/cli/src/config/file.ts`) is
-one case table, `CLI_CONFIG_LOCATIONS` of `@miragon/pulse-profile/testing`
-(`packages/core/profile/src/testing/cli-config-locations.json`), which
-`apps/cli/src/config/file.test.ts` and the host kit's `UserConfigLocation` test both run: a change
-to the rule changes the table, and both readers follow in the same commit. The lookup fails (CONFIG)
+the profile format's case table `CLI_CONFIG_LOCATIONS` (its README), which
+`apps/cli/src/config/file.test.ts` runs as the host kit does: both readers follow a change to it in
+the same commit. The lookup fails (CONFIG)
 at a directory that holds the project file only under its former name (`FORMER_PROJECT_FILE` in
 `apps/cli/src/config/project.ts`, the one place of its code that names it) with a hint to rename it,
 so a command never runs with the user's own default where the repository meant its profiles.
 
-## Catalogs
+## The catalog
 
 Regenerate with `pnpm --fail-if-no-match --filter @miragon/pulse-cli catalog`; the package has
 no `generate` script, so turbo's cached `generate` task never replays a stale catalog. Never edit
@@ -153,7 +112,6 @@ no `generate` script, so turbo's cached `generate` task never replays a stale ca
 patched spec and the route table c7-core's `generate` writes as files, never as an import: a
 patch or an effect (the rule of `packages/connectors/c7/c7-core/scripts/effects.ts`) changes
 there, then c7-core's `generate` (`pnpm build` runs it) and `catalog` run in that order.
-`apps/cli/scripts/catalog/render.test.ts` fails on a stale catalog.
 
 ## Licences
 
@@ -161,7 +119,7 @@ The npm package, the image (in `/usr/share/doc/pulse-cli`), the Homebrew formula
 archives of the macOS and Linux executables ship `apps/cli/LICENSE` and
 `apps/cli/THIRD_PARTY_LICENSES.txt` (owner decision 2026-11-12): the works of others the two
 bundles hold, each with its licence and notice files as it ships them. Like the catalog,
-the file is generated and checked in:
+the file is generated, checked in and never edited by hand:
 `pnpm --fail-if-no-match --filter @miragon/pulse-cli third-party-licenses` writes it from the module
 graphs tsdown builds of both bundles' configs without writing a file (`apps/cli/scripts/licenses/`),
 listed by the repository's licence list (`scripts/third-party-licenses.mjs`, the root
@@ -200,40 +158,22 @@ upload glob, each link with a planted break.
 
 ## Tests
 
-- While you iterate, run the files you touch with `pnpm test:one apps/cli/src/<name>.test.ts`
-  (coverage off, c7-core built first): run alone, a file fails the floors, since
-  `coverage.include` counts every file it does not load. Then
-  `pnpm exec turbo run typecheck test lint --filter=@miragon/pulse-cli`; `pnpm check` is the bar.
-- Unit and fast-check property tests drive the CLI through `fakeRuntime`, an in-memory runtime;
-  only the tests of `apps/cli/src/bin/` and the goldens touch the real system. Every CLI line of a `sh` block in `apps/cli/README.md` and `docs/cli/` runs
-  against a fake engine (`DOC_PAGES`): a documented command line that fails is a failing test.
-- Goldens pin what `pulse status` and `pulse inspect` print and what the CLI writes for the
-  engine failures their README lists, byte for byte (`apps/cli/src/cli/goldens/`, the files in
-  `apps/cli/test/__golden__/`, the cases in `apps/cli/test/__golden__/error-paths/README.md`).
-  They run `fakeRuntime` with the real `fetch` against loopback engines on real sockets, and
-  `dns-failure` asks the system resolver. An intended change runs
-  `pnpm --fail-if-no-match --filter @miragon/pulse-cli golden:update` (refused in CI) and
-  commits the diff; never edit a golden by hand.
+- While you iterate, `pnpm test:one apps/cli/src/<name>.test.ts`, then
+  `pnpm exec turbo run typecheck test lint --filter=@miragon/pulse-cli`. Unit and fast-check
+  property tests drive the CLI through `fakeRuntime`, an in-memory runtime; only the tests of
+  `apps/cli/src/bin/` and the goldens touch the real system.
+- Every CLI line of a `sh` block in `apps/cli/README.md` and `docs/cli/` runs against a fake engine
+  (`DOC_PAGES`): a documented command line that fails is a failing test. Write such blocks without a
+  `$` prompt, and put transcripts with output into `text` blocks.
+- The goldens change only through the CLI's `golden:update`, never by hand (the root's
+  Contracts); what they pin and how they run: the development guide's
+  [Quality gates](../../docs/cli/development.md#quality-gates).
 - `apps/cli/src/http/transport-cases.test.ts` runs every case of the transport's
   `TRANSPORT_CASES` the CLI can express through its wiring (the variables, the provider, the
   client, the generated command) against the package's loopback engine, and names the cases it
   leaves out and why.
-- The Testcontainers suites (`test:engines`, Docker, build first) run the built CLI against
-  Operaton and CIB seven (Camunda 7's image left Docker Hub in November 2026), with Basic auth,
-  behind Keycloak and an Envoy gateway, and pack the tarball.
-- No mutation testing of the CLI itself (owner decision, 2026-11-04): the repository mutates
-  only `@miragon/pulse-c7-core`, which holds the workflow rules the CLI bundles,
-  `@miragon/pulse-http`, the transport it bundles (owner decision 2026-11-08), the
-  root-cause, value-kind and move-reason rules of `@miragon/pulse-engine-core`, whose root-cause
-  rule the CLI bundles through c7-core (owner decision 2026-11-09), `@miragon/pulse-profile`,
-  the profile format it bundles (owner decision 2026-11-07), and three packages it does not
-  bundle: `@miragon/pulse-board` (owner decision 2026-11-15), the web app's server rules, the
-  gate's token rules, the provider's discovery, the generic OpenID Connect provider and the Entra
-  ID provider of `@miragon/pulse-widget-shell` (owner decisions 2026-11-16 to 2026-11-18) and the
-  rules of `@miragon/pulse-c8-core` (owner decision 2026-11-17). The migration plan format the
-  CLI bundles, `@miragon/pulse-migration-plan`, is not mutated: a package joins only by an
-  owner decision, and there is none for it.
-- Coverage floors in `apps/cli/vitest.config.ts` only rise.
+- The engine suites (`test:engines`), the coverage floors and the mutation testing of what the CLI
+  bundles: the development guide's [Quality gates](../../docs/cli/development.md#quality-gates).
 
 ## The command and its second name
 
@@ -255,6 +195,6 @@ skip.
 
 A change to a command, an option, an output or an error changes, in the same commit, the guide
 and help texts in `apps/cli/src/docs/`, the page in `docs/cli/` and, where it applies, the skill
-in `apps/cli/skills/pulse-cli/SKILL.md`. Each page in `docs/cli/` has a line budget in
-`scripts/docs-refs.test.mjs`. The topics of `pulse guide <topic>` are pages
+in `apps/cli/skills/pulse-cli/SKILL.md`. The topics of `pulse guide <topic>` are pages
 of `docs/cli/`, bundled as text (`GUIDE_TOPICS`): such a page is read by agents offline too.
+Commits are conventional, with the scope `cli`: release-please writes the notes from their titles.

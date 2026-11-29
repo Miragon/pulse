@@ -59,7 +59,7 @@ and restart (Cloudflare's quick tunnels carry no Server-Sent Events, which the s
 calls hang, use a named tunnel). Anyone with that URL reaches the server, so keep the read-only default.
 To debug, press F5 in VS Code (`.vscode/launch.json`) or run any command in a JavaScript Debug Terminal.
 
-Mutation testing covers `@miragon/pulse-c7-core`, `@miragon/pulse-http`, the root-cause, value-kind and move-reason rules of `@miragon/pulse-engine-core`, the profile format `@miragon/pulse-profile`, the board format with its builder `@miragon/pulse-board`, the screens with their builder `@miragon/pulse-screens`, the web app's server rules and the gate's token rules of `@miragon/pulse-widget-shell` (its sign-in and sign-out, the session's refusal and route, the forward of a page's calls, the token's renewal, the served build, the security headers, the JWT verifier in front of `/mcp`, the identity provider's discovery, the generic OpenID Connect provider and the Entra ID provider) and the rules of `@miragon/pulse-c8-core` (its mappings, instance filters, version floor and failure kinds; `MUTATED_PACKAGES`), nightly, never on a pull request: `pnpm --fail-if-no-match --filter @miragon/pulse-c7-core exec stryker run`, the same with `@miragon/pulse-http`, `@miragon/pulse-engine-core`, `@miragon/pulse-profile`, `@miragon/pulse-board`, `@miragon/pulse-screens`, `@miragon/pulse-widget-shell` and `@miragon/pulse-c8-core`.
+Mutation testing runs nightly, never on a pull request, over the packages `MUTATED_PACKAGES` names (the list and why: the repository's [`CLAUDE.md`](https://github.com/Miragon/pulse/blob/main/CLAUDE.md#verification-what-each-check-actually-covers)); locally `pnpm --fail-if-no-match --filter <package> exec stryker run`.
 
 Editors read only `tsconfig.json`: each widget, host-bundle and test tree has a nested one extending the `tsconfig.<x>.json` that checks it (`pnpm lint:package-scripts`); `.vscode/` pins TypeScript.
 
@@ -75,6 +75,6 @@ builds `templates/claude-artifact` the same way (`scripts/test-template.sh`); ea
 
 ## Documentation
 
-- These pages are Markdown in `docs/`, next to the code they describe, and build into this VitePress site (`pnpm docs:dev`, `pnpm docs:build`), published to [miragon.github.io/pulse](https://miragon.github.io/pulse/) with each release, so the site shows what a release shipped (a pull request only builds them). A change to env vars, tools, ports or the getting-started steps updates them in the same PR. `scripts/docs-refs.test.mjs` checks every tool name and repo path they cite, and each page's line budget.
+- These pages are Markdown in `docs/`, next to the code they describe, and build into this VitePress site (`pnpm docs:dev`, `pnpm docs:build`), published to [miragon.github.io/pulse](https://miragon.github.io/pulse/) with each release, so the site shows what a release shipped (a pull request only builds them). A user-visible change updates them in the same PR, and `scripts/docs-refs.test.mjs` holds them to the code and to each page's budget of words ([the repository's rules](https://github.com/Miragon/pulse/blob/main/CLAUDE.md#docs)).
 - The product page [miragon.ai/tools/pulse](https://miragon.ai/tools/pulse/) is built from [Miragon/miragon-ai-docs](https://github.com/Miragon/miragon-ai-docs).
 - [Reference](reference.md) lists every tool, toolset and the common env vars.

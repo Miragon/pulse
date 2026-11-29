@@ -56,12 +56,27 @@ Camunda 8, so its laws gate that pull request through the check `Engines`, and o
 and OIDC nightly. Its `engine-config.test.ts` holds it in place in `pnpm test`: the adapter keeps
 at least one engine test, its engines config runs every one and switches none off, and each of
 CI's two steps that run it sets every variable the cluster's start reads from the field of its leg.
-The same workflow runs the extension's e2e on Camunda 8 (`test:e2e:c8`, its job `vscode-e2e`) on a
-cluster of the adapter's `c8:up`: with OIDC for a pull request in the vscode-camunda8 scope, so
-Set Credentials and Add Engine gate it through the check `Engines` too, the other logins nightly.
-`ci.yml` runs the e2e on Camunda 7 (`test:e2e`, its job `vscode-e2e`) on each image of the Engines
-legs, so the walk through the panels, the migration plan included, gates a pull request in the
-vscode-camunda7 scope through the check `Engines` as well, one from a fork included.
+
+The extension's two e2e suites run in CI, each as a job `vscode-e2e`, and the check `Engines` reads
+the legs a pull request runs; no check requires the nightly ones. On Camunda 7, `ci.yml`'s job
+(`VS Code e2e (<flavor>)`) runs `test:e2e` on the image of each Engines leg, CIB seven 3.0.0 and
+Operaton 2.1.5, started by `engine:up`, for a pull request in the vscode-camunda7 scope of
+`scripts/ci-scopes.mjs` (the extension and what it bundles, the Camunda 8 family aside), one from a
+fork included, since the images are open and the job reads no secret: the walk through the panels,
+the migration plan included, gates it. On Camunda 8, the job of `engines-camunda8.yml` runs
+`test:e2e:c8` on a cluster of the adapter's `c8:up`: with OIDC on 8.10 for a pull request in the
+vscode-camunda8 scope (the extension and what it bundles, the Camunda 7 family aside), never one
+from a fork, so Set Credentials and Add Engine gate it; without security and with Basic on 8.10 and
+with OIDC on 8.9 nightly. Each leg starts its engine on Docker (`PULSE_CONTAINER_TOOL=docker`, since
+the runner has Podman too), lifts AppArmor's restriction of user namespaces in a step before VS Code
+starts, runs the e2e under `xvfb-run` with VS Code's sandbox on and uploads its screenshots when it
+fails. `pnpm lint:github` pins those steps in both jobs and the Camunda 7 job's scope, legs, Docker
+and `engine:up`'s default image (`scripts/check-github-config-vscode-e2e.mjs`), and the Camunda 8
+job's scope, the fork guard, the OIDC of its pull request leg, every security the cluster knows
+across its legs and the cluster it starts from each (`scripts/check-github-config.mjs`);
+`pnpm lint:ratchets` pins `test:e2e` and `test:e2e:c8`, which CI runs by name.
+`scripts/ci-scopes.vscode-camunda7.test.mjs` and `scripts/ci-scopes.vscode-camunda8.test.mjs` read
+each scope from what its job runs.
 
 Error messages are written as instructions to the next agent (what to move where).
 Bundling the webview for `platform: 'browser'` already refuses Node built-ins, and

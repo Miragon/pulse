@@ -137,8 +137,10 @@ The webview draws a tone through the kit's pieces (`StateLabel`, `CountFigure`, 
 its diagram badges ([user-interface.md](user-interface.md)),
 `TimeLabels` and `CountLabels` (webview) and `Labels` (core) delegate to the formatters and set
 their locale (English, a 24-hour clock: `en-u-hc-h23`, once per layer: `Labels` in the core,
-`LabelLocale` in the webview), and the repository's date and number gates keep `Intl` and
-`toFixed` out of core and webview. The ports, the core, the model reader and the host kit stay
+`LabelLocale` in the webview), a count in a text goes in through them too (`Labels.count`,
+`CountLabels.exact`), and the repository's date and number gates keep `Intl`, `toFixed` and a
+locale-less `toLocaleString()` out of core, webview and the board format, which writes its counts in
+plain digits. The ports, the core, the model reader and the host kit stay
 framework-free: `pulse-ui-only-its-foundation` keeps pulse-ui's React kit, its stylesheets and
 `./testing` out of them. The webview renders with React on pulse-ui since its switch (D9 of the
 owner decisions of 2026-11-12, [ui-foundation.md](ui-foundation.md)), and imports pulse-ui's React
@@ -180,7 +182,11 @@ within the project files the first name wins, and the local default engine, whic
 in, shows only when no file gives a target, every file there could be read and no folder holds
 the file only under its former name. Such a file and such a folder are one problem each, and so
 is a file a setting names that is missing (Pulse for Orca's), which keeps the local default
-engine. A file whose profiles are all refused keeps it too.
+engine. A file whose profiles are all refused keeps it too
+(`packages/core/runtime-view/test/host-kit/target-merge.test.ts`). The former name is the host
+kit's `ProjectFile.FORMER_NAME`, which `TargetsFile` and Pulse for Orca read: such a folder lists
+none of its engines, _Configure Engines_ opens that file and writes no second one, and since a
+stored sign-in is keyed by the file's path, the rename asks for it once more.
 
 The CLI's user config (`~/.config/pulse-cli/config.json`, found as the CLI finds it, or the file
 `PULSE_CLI_CONFIG` names) is the second home of profiles, which both hosts read. The rule
@@ -205,7 +211,7 @@ coalesce until they rest for 300 ms, a refresh or a new login loads at once, loa
 time and a load a newer request overtook never applies, so a stale read never replaces newer
 engines; a triggered load that fails goes to the host's log (VS Code's Pulse output channel,
 Orca's log). Pulse for Orca watches the file's folder, or the folder above it while that is missing,
-and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
+and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only and its panel has no clipboard, so the panel shows the file's path
 and Pulse for Orca opens it only where a workspace holds it and never creates it. Pulse for VS Code
 writes two files only, both through _Configure Engines_: a missing project file from its template, and a missing user
 config with no profiles, created exclusively with mode `0600`.

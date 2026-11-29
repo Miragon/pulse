@@ -111,7 +111,7 @@ no `MCP_WEB_SCOPES`. An application group with three parts:
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server application | The web client: a secret and the redirect URIs `<MCP_URL>/app/auth/callback` and `<MCP_URL>/app/signed-out`, matched exactly                                                                                                                                                                                                      |
 | Web API            | The identifier `<MCP_URL>/mcp`, an access control policy, the `openid` permission for the server application and an issuance transform rule that emits `sub` from `objectGUID`, since ADFS's access tokens carry none (or `MCP_OAUTH_OIDC_SUBJECT_CLAIM` names the immutable claim your rule emits, never `upn` or `unique_name`) |
-| Native application | One per MCP client, with its redirect URIs: ADFS registers no client by itself                                                                                                                                                                                                                                                    |
+| Native application | One per MCP client, with its redirect URIs ([MCP clients](#mcp-clients)) and the Web API's `openid` permission: ADFS registers no client by itself                                                                                                                                                                                |
 
 The server reads the key set and the issuer its access tokens carry, `access_token_issuer` (often
 `http://<fs>/adfs/services/trust`), from ADFS's discovery at the first token; `/mcp` answers 503
@@ -128,7 +128,7 @@ strict MCP client refuses it unless the client overrides discovery (Claude Code'
 proposes the client's id) gets access tokens for `microsoft:identityserver:<identifier>`: name
 that in `MCP_OAUTH_OIDC_AUDIENCE`, with no scope, since no other app's token and no ID token
 (whose `aud` is the client's id bare) carries it. The web sign-in then asks for the identifier at
-every grant.
+every grant. MCP clients still ask for `<MCP_URL>/mcp`, the `resource` the protected resource metadata names, as the MCP specification requires: add it to the Web API's identifiers too, and their tokens carry it as `aud`, which the gate always takes; without it ADFS refuses their sign-in and only the web app gets in.
 
 ## Okta, authentik, Zitadel and PingOne
 
@@ -270,5 +270,6 @@ tenant is at hand:
 | A2   | Press Refresh each minute for 12 minutes                                                                                                        | Every refresh names `resource=<MCP_URL>/mcp`, each new token's `aud` is the Web API, the session stays; record `refresh_token_expires_in`        | Not yet verified |
 | A3   | With a fresh sign-in each: disable the AD account; change its password; sign out of ADFS in another tab                                         | Record whether the next check ends the session (the sign-out is expected to leave it)                                                            | Not yet verified |
 | A4   | Sign out; connect Claude Code with the native application's id, a fixed `--callback-port` and `oauth.authServerMetadataUrl` at ADFS's discovery | Back on `/app/signed-out`; Claude Code lists the tools                                                                                           | Not yet verified |
+| A5   | A Web API whose identifier is no URL, `<MCP_URL>/mcp` its second identifier: sign in to `/app`, then connect Claude Code as in A4               | The web token's `aud` is `microsoft:identityserver:<identifier>`, Claude Code's `<MCP_URL>/mcp`; both reach the tools                            | Not yet verified |
 | K1   | `pnpm play --web`, sign in as demo / demo, sign out in Keycloak's account console                                                               | The Pulse session ends within 5 minutes                                                                                                          | Not yet verified |
 | O1   | An Okta custom authorization server as [above](#okta-authentik-zitadel-and-pingone), sign in to `/app`; the same with a PingOne resource        | The sign-in works and the token's `aud` is `<MCP_URL>/mcp`; record what each does with `resource`, and where a sign-out ends                     | Not yet verified |

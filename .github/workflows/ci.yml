@@ -67,7 +67,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Webview suites need Playwright's Chromium shell; cache shared with host-sim.
+      # The webview's and the pages' Chromium suites need Playwright's Chromium shell; cache shared
+      # with host-sim.
       - id: playwright
         run: echo "version=$(node -p "require('./packages/core/runtime-view/package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
 
@@ -553,12 +554,13 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
 
-      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, pnpm filters)
+      # Always on: they read the Markdown at the root (CLAUDE.md) too, whose change runs no scope.
+      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, pnpm filters)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
         run: |
-          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs
+          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs
           pnpm lint:package-scripts
 
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}

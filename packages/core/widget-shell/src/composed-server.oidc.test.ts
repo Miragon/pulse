@@ -117,6 +117,19 @@ describe("the generic provider at ADFS", () => {
       401,
     )
   })
+
+  it("keeps naming <MCP_URL>/mcp to MCP clients where the audience is ADFS's for a Web API, and takes their token for it", async () => {
+    const webApi = "microsoft:identityserver:5e3c1a7b-2f4d-4c8e-9a6b-1d0f2e3c4b5a"
+    const composed = await boot({ ...adfs.env(PULSE), MCP_OAUTH_OIDC_AUDIENCE: webApi })
+    const resource = await fetchAt(composed, PULSE, "/.well-known/oauth-protected-resource/mcp")
+    expect(await resource.json()).toMatchObject({ resource: `${PULSE}/mcp` })
+    expect(infos()).toContain(
+      `[oidc-test] OAuth: tokens must carry aud ${PULSE}/mcp (RFC 8707) or ${webApi} and the sub claim.`,
+    )
+    // An MCP client asks ADFS for the resource the metadata names, a second identifier of the Web API.
+    const tokens = await signIn(adfs)
+    expect((await initialize(composed, PULSE, tokens.accessToken)).status).toBe(200)
+  })
 })
 
 describe("the generic provider at a Keycloak whose clients register themselves", () => {

@@ -11,18 +11,7 @@ The repository's package rules hold here (the root `CLAUDE.md`), and so do the r
 
 ## Commands
 
-Run them from the repository root.
-
-```sh
-pnpm --filter @miragon/pulse-orca run build      # the plugin folder apps/orca/dist, as Orca loads it
-pnpm --filter @miragon/pulse-orca run typecheck  # tsc over the app, then the worker and the frames with their globals
-pnpm --filter @miragon/pulse-orca run lint       # ESLint with the house rules of the editor hosts
-pnpm --filter @miragon/pulse-orca test           # the worker against a fake Orca, coverage floors
-pnpm --filter @miragon/pulse-orca run test:orca  # the typings against this Orca, then orca plugin validate + check over dist (needs Orca, or ORCA_RESOURCES)
-pnpm --filter @miragon/pulse-orca run test:kit   # the panel and the worker on Orca's own test kit (orca/testing)
-pnpm --filter @miragon/pulse-orca run test:smoke # build, load into the running Orca, read the sandbox engines, open a view
-pnpm lint:architecture:orca                      # the closed-world dependency rules
-```
+The commands and what `test:orca` and `test:kit` need: [CONTRIBUTING.md](CONTRIBUTING.md#development).
 
 `apps/orca/scripts/orca.mjs` runs the Orca CLI of the installed app (`/Applications/Orca.app`), or of the
 release whose resources folder `ORCA_RESOURCES` names: CI extracts the pinned Orca .deb and runs
@@ -87,63 +76,38 @@ root-owned core files in the repository root and `apps/orca/dist/.orca`: remove 
 | A contribution (command, setting, editor, capability)        | `apps/orca/orca-plugin.json`                                                   | a capability the plugin does not use           |
 | The engines and the model reader                             | `apps/orca/src/worker/composition-root.ts`, the one place that knows them      | an adapter import anywhere else                |
 
-The dependency rules are closed-world (`apps/orca/.dependency-cruiser.cjs`): the worker uses the
-runtime view's ports, core, protocol and host kit, the main entry of the engine contract
-`@miragon/pulse-engine-core` (its ids and read models), the main entry of the board format
-`@miragon/pulse-board` (the starter board of a new board), `orca/worker` and Node built-ins; the
-panel `orca` and the protocol's types; the frames the protocol's types; only the composition root
-the adapters and the model reader. No part imports a dialect's core (`plugin-is-dialect-neutral`) or
-the transport `@miragon/pulse-http`, which the adapters' wires alone send through (the
-repository's `http-consumers`), over the worker's global `fetch`. The repository's licence list
-(`scripts/third-party-licenses.mjs`), which the licence test reads, may use Node built-ins and
-nothing else. `pnpm lint:architecture:orca` says where an import belongs.
+The dependency rules are closed-world (`apps/orca/.dependency-cruiser.cjs`):
+`pnpm lint:architecture:orca` says where an import belongs, and each named rule why it forbids its
+edge (no dialect's core, `plugin-is-dialect-neutral`; the transport only through the adapters'
+wires, the repository's `http-consumers`).
 
-The frames show the runtime view's webview. By the owner's decision D9 of 2026-11-12
-(`apps/vscode/docs/adr/ui-foundation.md`) it moved from Preact to React 19 on `@miragon/pulse-ui` in
-one switch, a commit of the pull request that recorded D9, in the one compact look of every surface.
-Orca's build is readable (`apps/orca/scripts/build.mjs`): it takes the
-webview's esbuild options of a build that ships (`production: true`, which defines
-`process.env.NODE_ENV` as production, so React's development build never ships) and turns off
-their minifying and source maps. The frames' bridge
-(`apps/orca/src/editor/bridge.ts`) sets `data-cd-theme`. Orca's theme event reports only light or
-dark (`apps/orca/types/orca/index.d.ts`), so in Orca high contrast reaches the webview through
-`forced-colors` alone: the bridge sets no `data-cd-kontrast`.
+The frames show the runtime view's webview (D9, `apps/vscode/docs/adr/ui-foundation.md`) in
+Orca's readable build (`apps/orca/scripts/build.mjs` over the webview's build options of a build
+that ships, the runtime view's README). The frames' bridge (`apps/orca/src/editor/bridge.ts`) sets
+`data-cd-theme` and never `data-cd-kontrast` (why: D9's point 3 in
+`apps/vscode/docs/adr/ui-foundation.md`).
 
-The project file is `.pulse.json`, read through the host kit (`TargetsParser` over
-`@miragon/pulse-profile`, the rules in `apps/vscode/CLAUDE.md`); `ProjectFile` of the host kit
-names it and its former name, `.pulse-cli.json`, which the worker turns into one problem and no
-engine. A project file that is there but can't be read is one problem too, and no local default
-engine takes its place; only a missing file falls back to it (the one the setting names is a problem
-beside it). The host kit's `TargetMerge` decides the engines from what the worker read, the rule
-Pulse for VS Code runs too. Logins are keyed by the path of the file a profile comes from (the host
-kit's `CredentialStore`).
-
-The worker reads the CLI's user config too, by the rules of Pulse for VS Code
-(`apps/vscode/CLAUDE.md`): the host kit's `UserConfigLocation` finds it, `UserConfigRead.of` reads
-it and `TargetMerge` joins it after the project file. Only the composition root finds it, from the
-worker's environment, home folder and platform (`CompositionRoot.userConfig`); the worker's unit
-tests point it at a folder of each test's own, and the unit tests, the kit tests and
-`orca plugin check` (through `apps/orca/scripts/orca.mjs`) read a temporary config home with
-`PULSE_CLI_CONFIG` blank (`apps/orca/test/architecture/user-config-isolation.test.ts`).
-`UserConfigWatch` watches the file's folder, or the folder above it while that is missing. Orca's
-`editor.open` reaches files of a workspace only, and the panel has no clipboard: the panel shows the
-file's path and opens it only where a workspace holds it, and the plugin never creates it. With
-`PULSE_CLI_CONFIG` set, the registry lists no project file (the settings beside it still classify
-the engines), the panel names the variable's file as the source and the gear opens that file.
-`test:smoke` runs in your own Orca, whose environment it cannot set, so it stops when your CLI
-config at the default location names a profile of the sandbox.
+The project file `.pulse.json` and the CLI's user config are read by the host kit's rules, which
+Pulse for VS Code runs too (`apps/vscode/docs/adr/architecture.md`: `TargetsParser`, `TargetMerge`,
+the former name, logins keyed by the file a profile comes from). Only the composition root finds
+the user config, from the worker's environment, home folder and platform
+(`CompositionRoot.userConfig`), and `UserConfigWatch` follows it; the worker's unit tests point it
+at a folder of each test's own, and the unit tests, the kit tests and `orca plugin check` (through
+`apps/orca/scripts/orca.mjs`) read a temporary config home with `PULSE_CLI_CONFIG` blank
+(`apps/orca/test/architecture/user-config-isolation.test.ts`). With `PULSE_CLI_CONFIG` set, the
+registry lists no project file (the settings beside it still classify the engines), the panel names
+the variable's file as the source and the gear opens that file. `test:smoke` runs in your own Orca,
+whose environment it cannot set, so it stops when your CLI config at the default location names a
+profile of the sandbox.
 
 ## Rules
 
 - The house rules of the editor hosts hold here (`apps/vscode/CLAUDE.md`, Rules): no comments,
   classes, the budgets, strict TypeScript, English UI text in sentence case, ratchets one way.
-- The plugin's own texts (worker, panel, editor frames) use the product's words and draw no glyph
-  and no raw colour: pulse-ui's gates read them in `apps/orca/test/architecture/brand-gates.test.ts`,
-  as the extension's read the runtime view's. They promise no later feature either, nor does
-  the manifest: its promise scan runs the rules of Pulse for VS Code
-  (`apps/orca/test/architecture/support/promise-words.ts`, a copy it holds word for word to the
-  extension's, whose file `apps/orca/turbo.json` names as an input of the tests), and a state
-  text such as "No boards yet." keeps its word only as an allowance with its reason.
+- The plugin's own texts (worker, panel, editor frames) and its manifest run the extension's
+  brand gates and promise scan (`apps/orca/test/architecture/brand-gates.test.ts`;
+  `apps/orca/test/architecture/support/promise-words.ts`, a copy it holds word for word to the
+  extension's, whose file `apps/orca/turbo.json` names as an input of the tests).
 - Writes follow the extension's policy (`WritePolicy`, `ConfirmationPolicy` and the confirmation
   and audit rules of `WriteConfirmations`, all of the host kit; `worker/write-dialogs.ts` only
   shows them as prompt cards). A confirmation waits in the Pulse panel and only a request from the panel
@@ -160,18 +124,15 @@ config at the default location names a profile of the sandbox.
   take the changelog lines of the scopes `orca`, `runtime-view`, `c7-adapter`, `c7-core`,
   `c8-adapter` and `c8-core` (`apps/orca/scripts/release-notes.mjs`).
 - A release publishes `dist` into `Miragon/orca-plugins` as `plugins/pulse-cockpit`, listed as
-  `miragon.pulse-cockpit` (`.github/workflows/publish-orca-plugin.yml`). The id is that
-  repository's `sources.json` entry and every installation's key: a new id is a new plugin.
-  The publish is off for now (`publish: false` in `.github/workflows/release-please.yml`): a
-  release builds and checks the plugin only, until `orca-plugins` admits it.
+  `miragon.pulse-cockpit` (`.github/workflows/publish-orca-plugin.yml`; while it is off,
+  [CONTRIBUTING.md](CONTRIBUTING.md#release)). The id is that repository's `sources.json` entry
+  and every installation's key: a new id is a new plugin.
 - `engines.orca` in the manifest names the Orca release CI pins, the oldest one tested.
-- The plugin folder ships `LICENSE` and `THIRD_PARTY_LICENSES.txt` (`PLUGIN_FILES` of
-  `apps/orca/scripts/build.mjs`; the release's folder check in
-  `.github/workflows/publish-orca-plugin.yml` names both): the works of others esbuild bundles
-  into the worker, the panel, the frames' bridge and the webview (packages, fonts, the components
-  pulse-ui's primitives build on, shadcn/ui) with their licence files, read from the metafiles of the four
-  builds (`pluginBuilds`), and from what the webview's Tailwind step inlines, which no metafile
-  names (`inlinedStylesheets`), by the repository's licence list (`scripts/third-party-licenses.mjs`).
+- The plugin folder ships `LICENSE` and `THIRD_PARTY_LICENSES.txt` (the root's Contracts;
+  `PLUGIN_FILES` of `apps/orca/scripts/build.mjs`, and the release's folder check in
+  `.github/workflows/publish-orca-plugin.yml` names both), read from the metafiles of the four
+  builds (`pluginBuilds`: the worker, the panel, the frames' bridge and the webview) and from what
+  the webview's Tailwind step inlines (`inlinedStylesheets`).
   `apps/orca/test/third-party-licenses.test.ts` fails while it misses a work or lists one the
-  bundles hold no more, so a bump of a bundled package writes it again in its pull request:
-  `pnpm --fail-if-no-match --filter @miragon/pulse-orca third-party-licenses`.
+  bundles hold no more: a bump of a bundled package runs
+  `pnpm --fail-if-no-match --filter @miragon/pulse-orca third-party-licenses` in its pull request.
