@@ -55,9 +55,9 @@ arrow, red where it doesn't fit; both diagrams pan and zoom together unless you 
 zoom together_.
 
 Every change is an edit of the open file, so undo, save and the Git diff work as for text, and
-_Open file_ shows the text beside it, which follows. The engine checks each changed plan; an edit in
-the text shows in the diagrams too. An edit writes the plan through the format's writer, without a
-root key Pulse ignores. The editor writes only the file and starts nothing on the engine: a
+_Open file_ shows the text beside it, which follows. Once the text rests, the engine checks the
+changed plan and an edit in the text shows in the diagrams too. An edit writes the plan through the
+format's writer, without a root key Pulse ignores. The editor writes only the file and starts nothing on the engine: a
 migration in the definition panel doesn't use the file and moves only the instances you select, at
 most 1,000 at a time.
 

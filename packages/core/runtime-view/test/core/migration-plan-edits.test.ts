@@ -330,18 +330,19 @@ describe("a change of the open document", () => {
         }),
     )
     opened.source.text = planText(same(REVIEW))
-    const changing = opened.panel.changed()
+    await opened.panel.changed()
     failing = true
     await opened.panel.handle({ type: "refresh" })
-    await changing
     await WaitGate.settle()
 
     const last = opened.fixture.lastState()
     expect(last.status).toBe("failed")
-    expect(last.status === "failed" ? last.staleView : undefined).toMatchObject({
+    const stale = last.status === "failed" ? last.staleView : undefined
+    expect(stale).toMatchObject({
       verdict: { fits: false },
       summary: "1 mapped · 1 without a mapping",
     })
+    expect(stale?.kind === "migrationPlan" ? stale.verdict.checking : true).toBeUndefined()
   })
 
   test("says when the engine can't check the changed plan", async () => {
