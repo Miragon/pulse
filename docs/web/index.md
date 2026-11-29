@@ -33,7 +33,7 @@ incidents, jobs; an engine's entry opens its processes), and the boards; at its 
 in and **Sign out**. A [Camunda 8](../mcp/camunda8.md) engine has its processes alone (its incidents
 show at their instances); a refused profile says so and opens its one state.
 Every entry is a link, so Ctrl or Cmd+click and a middle click open a new tab. Under 64rem it is a
-drawer behind the menu button, the first of each view's bar. It shows no numbers: the views do.
+drawer behind the menu button, the first of each view's bar, closed by Back, Forward and a wider window. It shows no numbers: the views do.
 **Start** lists each engine with its state and the figures of its processes page and what runs
 where, counts only, never rates; an engine it could not read says why, a refused profile in the
 server's words. A Camunda 7 engine's state, there and in its processes' bar, is the chat overview's

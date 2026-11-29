@@ -130,9 +130,13 @@ server image builds the page beside the server and serves it from `/app/web`.
   `chrome`, which makes the cockpit leave its head to the frame: the sections and the engine switch
   are the navigation's, the way across engines the start page's, the Refresh the view bar's) and of
   the page's
-  own row where a view shows no bar (its frame's states, a refused start); an entry closes it and
-  the focus goes to the new view's heading, never back to the menu, and a sign-out from it that
-  did not go through closes it with the focus back on the menu, so its notice shows. The view takes the width
+  own row where a view shows no bar (its frame's states, a refused start); an entry, Back and
+  Forward close it and the focus goes to the new view's heading, never back to the menu; a window
+  grown to 64rem closes it too, and that or any other close (Escape, a sign-out from it that did
+  not go through, so its notice shows) gives the focus to the first of these that shows: the menu
+  that opened it, the page's menu that shows now, the navigation's entry of the current place,
+  else the navigation's search field, never the body
+  (`src/frame/drawer-focus.ts`). The view takes the width
   beside the navigation on a sheet 16 px off its edges (edge to edge under 40rem), as high as the
   window; the session's notice stands once above the view's bar.
 - The page's start page (`src/screens/start`, D10 of 2026-11-19, since 2026-11-21) at `/app`, in

@@ -99,7 +99,8 @@ function PageSide({
  * start page, the engines with the open one's sections, the boards, who is signed in and the
  * sign-out), a
  * drawer under 64rem behind the menu every view bar shows first (closed where a sign-out from it
- * did not go through, so its notice shows), the session's notice once above the view's bar, and
+ * did not go through, so its notice shows, as the page moves and as the window grows to 64rem),
+ * the session's notice once above the view's bar, and
  * the view, whose heading titles the document (`title` until it shows one) and
  * takes focus at each of the page's moves (`moves`). A call that finds the session gone shows the
  * notice, and no silent redirect takes the page away: the sign-in it offers comes back to the page.
@@ -128,6 +129,7 @@ export function SessionFrame({
   const notice = useSyncExternalStore(page.notices.subscribe, page.notices.current)
   return (
     <Drawer
+      moves={moves}
       navigation={({ moveOn, close }) => (
         <PageSide
           page={page}
