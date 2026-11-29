@@ -178,8 +178,9 @@ repository's CI (`.github/workflows/ci.yml`) next to the server's.
   activation wiring that builds the whole host from the `ExtensionContext`: no unit test runs
   them, the smoke test (CI "VS Code smoke") activates them in a real VS Code. The host's unit
   tests run the parts they test under a `vscode` stand-in of their own (`vi.mock`); the panels
-  and the commands without such a test count as uncovered. The local e2e test (`test:e2e`, against
-  `engine:up`, no CI job) drives the panels and some commands in a real VS Code.
+  and the commands without such a test count as uncovered. The local e2e tests (`test:e2e`, against
+  `engine:up`, and `test:e2e:c8`, against the C8 adapter's `c8:up`, no CI job) drive the panels and
+  some commands in a real VS Code, Set Credentials and Add Engine among them.
 - The runtime view's host kit (`packages/core/runtime-view/src/host-kit`) was left out of its
   coverage, an exclusion #585 carried over from the host. Since 2026-11-10 it is measured whole
   (none of its files needs an editor process) with a floor of its own at what the runtime view's

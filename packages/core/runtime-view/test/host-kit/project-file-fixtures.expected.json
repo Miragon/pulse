@@ -185,6 +185,10 @@
       "profile \"local\": auth.passwordEnv is set, but a file others share names no credential, neither a secret nor the variable that holds one."
     ]
   },
+  "camunda8-added-profiles": {
+    "targets": ["local", "saas-bru-2", "c8-open", "c8-basic", "c8-oidc"],
+    "problems": []
+  },
   "camunda8-profiles": {
     "targets": ["c8-local", "c8-basic", "c8-oidc", "c7"],
     "problems": [

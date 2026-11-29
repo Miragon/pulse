@@ -212,15 +212,15 @@ adapter once per process.
   none, since no bulk operation starts.
 - **The plug (`C8Adapter`).** `runtime(connection)` builds c8-core's `C8Runtime` over the
   connection's transport, which its `CamundaTransports` builds, and the adapter's words, so every
-  runtime of the adapter shares its token sources. `commands` and
-  `cli` answer `undefined`: the adapter writes nothing, and the `pulse` CLI reads no Camunda 8
-  cluster. `webUi(webUiUrl)` gives `OperateWebUi`, the links into Operate, for a URL whose path
-  ends in `/operate` (Self-Managed) or that names a SaaS cluster's Operate
-  (`<region>.operate.camunda.io/<cluster>`): the overview its root, an instance `processes/<key>`,
-  a version the process list filtered to that process and version (`processDefinitionId`,
-  `processDefinitionVersion`), with the running instances and those with an incident, the routes
-  and parameters of Operate 8.9 and 8.10 (read from their bundles). Any other URL gets no web UI,
-  the cluster's root included.
+  runtime of the adapter shares its token sources. `commands` and `cli` answer `undefined`: the
+  adapter writes nothing, and the `pulse` CLI reads no Camunda 8 cluster. `webUi(webUiUrl)` gives
+  `OperateWebUi`, the links into Operate, for a URL whose path ends in `/operate` (on SaaS
+  `<region>.api.camunda.io/<cluster>/operate`; the legacy host `<region>.operate.camunda.io`,
+  deprecated with 8.9, is due to go with 8.10): the overview its root, an instance
+  `processes/<key>`, a version the process list filtered to that process and version
+  (`processDefinitionId`, `processDefinitionVersion`), with the running instances and those with an
+  incident, the routes and parameters of Operate 8.9 and 8.10 (read from their bundles). Any other
+  URL gets no web UI, the cluster's root included.
 - **Closed world.** `packages/connectors/c8/c8-adapter/.dependency-cruiser.cjs`
   (`pnpm lint:architecture:c8-adapter`): its own modules, the main entries of engine-core and
   c8-core, the runtime view's ports, and in `src/wire` alone the transport's main entry and

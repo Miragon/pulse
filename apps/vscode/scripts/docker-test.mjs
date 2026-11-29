@@ -4,9 +4,15 @@ import { resolve } from "node:path"
 import { CONTAINER_CONFIG_HOME } from "./support/config-home.mjs"
 import { containerTool } from "./support/containers.mjs"
 
-const SUITES = ["smoke", "e2e"]
+const ENGINES = {
+  smoke: undefined,
+  e2e: { container: "pulse-dev-engine", start: "pnpm --filter pulse-cockpit run engine:up" },
+  "e2e:c8": {
+    container: "pulse-c8-engine",
+    start: "pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security none|basic|oidc",
+  },
+}
 const IMAGE = "pulse-vscode-tests"
-const ENGINE = "pulse-dev-engine"
 const ROOT = resolve("../..")
 const RESULTS = resolve("test-results")
 
@@ -23,9 +29,9 @@ function run(tool, args) {
   return result.status ?? 1
 }
 
-function engineRuns(tool) {
+function engineRuns(tool, container) {
   try {
-    const state = execFileSync(tool, ["inspect", "-f", "{{.State.Running}}", ENGINE], {
+    const state = execFileSync(tool, ["inspect", "-f", "{{.State.Running}}", container], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     })
@@ -41,12 +47,13 @@ function pnpmVersion() {
 }
 
 const suite = process.argv[2]
-if (!SUITES.includes(suite)) {
-  fail(`Usage: node scripts/docker-test.mjs ${SUITES.join("|")}`)
+if (!Object.hasOwn(ENGINES, suite)) {
+  fail(`Usage: node scripts/docker-test.mjs ${Object.keys(ENGINES).join("|")}`)
 }
+const engine = ENGINES[suite]
 const tool = containerTool()
-if (suite === "e2e" && !engineRuns(tool)) {
-  fail(`No running ${ENGINE}. Run "pnpm --filter pulse-cockpit run engine:up" first.`)
+if (engine !== undefined && !engineRuns(tool, engine.container)) {
+  fail(`No running ${engine.container}. Run "${engine.start}" first.`)
 }
 const built = run(tool, [
   "build",
@@ -61,7 +68,7 @@ if (built !== 0) {
   process.exit(built)
 }
 mkdirSync(RESULTS, { recursive: true })
-const network = suite === "e2e" ? ["--network", `container:${ENGINE}`] : []
+const network = engine === undefined ? [] : ["--network", `container:${engine.container}`]
 process.exit(
   run(tool, [
     "run",

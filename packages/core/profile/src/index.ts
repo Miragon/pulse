@@ -39,7 +39,7 @@ export {
   SECRET_VARIABLE_PREFIX,
   VARIABLE_KEYS,
 } from "./types.js"
-export { defaultProfileOf, type ParseOptions, parseProfileFile } from "./parse.js"
+export { defaultProfileOf, type ParseOptions, parseProfileFile, repeatedKey } from "./parse.js"
 export { authTypeOf, dialectOf, flavorsOf, refusalsOn, type Surface } from "./surface.js"
 export { describeProblem } from "./describe.js"
 export {
@@ -59,3 +59,4 @@ export { isRedirectPort, isScopeList, isUsername } from "./auth.js"
 export { isEngineName, isTimeout, MAX_TIMEOUT_MS } from "./profile.js"
 export { ENV_NAME, ENVIRONMENT_ID, isConventionalVariable, PROFILE_NAME } from "./syntax.js"
 export { jsonErrorPosition } from "./json-text.js"
+export { profileFileText } from "./write.js"

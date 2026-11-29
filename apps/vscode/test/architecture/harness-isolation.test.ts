@@ -29,7 +29,7 @@ const CONTAINER = [
 ]
 const SCRIPTS = "apps/vscode/scripts/**/*.mjs"
 const LAUNCHERS = [
-  "apps/vscode/scripts/e2e.mjs",
+  "apps/vscode/scripts/support/e2e-driver.mjs",
   "apps/vscode/scripts/dev-server.mjs",
   "apps/vscode/scripts/sandbox/sandbox.mjs",
   "apps/vscode/scripts/screenshots/vscode-driver.mjs",
@@ -152,7 +152,7 @@ describe("every VS Code a harness starts reads the CLI config of a temporary fol
     removeAll(homes)
   })
 
-  test("holds for e2e, the screenshots, the dev host and the sandbox window", () => {
+  test("holds for both e2e suites, the screenshots, the dev host and the sandbox window", () => {
     for (const path of LAUNCHERS) {
       expect(SPREAD.test(sourceOf(path)), path).toBe(true)
     }

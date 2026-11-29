@@ -8,10 +8,9 @@ import {
   UserConfigRead,
   type UserConfigVerdict,
 } from "@miragon/pulse-runtime-view/host-kit"
+import { FileErrors } from "./file-errors.js"
 import { TargetsFile } from "./targets-file.js"
 import { UserConfigFile } from "./user-config-file.js"
-
-const MISSING = "FileNotFound"
 
 type Failure = Exclude<UserConfigVerdict["kind"], "read">
 
@@ -41,7 +40,7 @@ export class TargetDiscovery {
   private static userConfig(location: UserConfigLocation): Promise<UserConfigRead> {
     return UserConfigRead.of(location, (path) =>
       TargetDiscovery.read(vscode.Uri.file(path), path, (error) =>
-        TargetDiscovery.isMissing(error) ? "missing" : "unreadable",
+        FileErrors.isMissing(error) ? "missing" : "unreadable",
       ),
     )
   }
@@ -59,9 +58,5 @@ export class TargetDiscovery {
       }),
       (error: unknown): UserConfigVerdict => ({ kind: failure(error), path }),
     )
-  }
-
-  private static isMissing(error: unknown): boolean {
-    return error instanceof Error && "code" in error && error.code === MISSING
   }
 }

@@ -30,7 +30,7 @@ export default mergeConfig(
           "src/core/**": { lines: 98, statements: 98, functions: 98, branches: 93 },
           "src/model/**": { lines: 98, statements: 98, functions: 99, branches: 91 },
           "src/webview/**": { lines: 95, statements: 95, functions: 95, branches: 88 },
-          "src/host-kit/**": { lines: 89, statements: 89, functions: 85, branches: 92 },
+          "src/host-kit/**": { lines: 91, statements: 92, functions: 89, branches: 92 },
         },
       },
       projects: [

@@ -29,7 +29,8 @@ from your editor.
    ```
 
 2. Click **Pulse** in the activity bar. The **Engines** view lists your engines and their
-   processes; an engine with a login gets its credentials from **Pulse: Set Credentials…**.
+   processes; an engine with a login gets its credentials from **Pulse: Set Credentials…**, and
+   **Pulse: Add Engine…** sets up a Camunda 8 cluster step by step.
 3. Pick a process, or run **Pulse: Show Runtime Data for This Model** on an open `.bpmn` file.
 
 Every profile setting, production engines and Open in Cockpit links:

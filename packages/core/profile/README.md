@@ -111,6 +111,11 @@ for (const verdict of file.profiles) {
   value rules `isUsername`, `isEngineName`,
   `isTimeout`, `isScopeList` and `isRedirectPort` (for a value a flag or a variable sets instead),
   `isConventionalVariable` (a variable name a message may show), `jsonErrorPosition`.
+- **Writer:** `profileFileText(root)` is the text of a file as every Pulse surface writes it:
+  `$schema`, `defaultProfile` and `profiles` first, the keys the format does not know after them,
+  indented by two spaces, with a final newline. `repeatedKey(text)` is a key that an object of the
+  file lists twice at any depth, which a rewrite would drop: the parser looks only at the root, the
+  profiles, their auth and their headers.
 - **Wording:** `describeProblem(problem)` is one English sentence that names the key and never a
   value, a variable or a profile name; put your context in front and your way out behind.
 

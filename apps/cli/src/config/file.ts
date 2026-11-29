@@ -5,6 +5,7 @@
  */
 
 import { dirname, posix, win32 } from "node:path"
+import { profileFileText } from "@miragon/pulse-profile"
 import { PulseCliError } from "../errors.js"
 import type { FileSystem } from "../runtime.js"
 import { isRecord } from "../util.js"
@@ -130,19 +131,13 @@ export async function readConfigFile(
 }
 
 /**
- * The text of a config file: its $schema, default profile and profiles, then the root keys the
- * format does not know as the file held them, indented, with a final newline. What the CLI found
- * (refused profiles, notes) is never written.
+ * The text of a config file as every Pulse surface writes one (`profileFileText`): its $schema,
+ * default profile and profiles, then the root keys the format does not know as the file held them.
+ * What the CLI found (refused profiles, notes) is never written.
  */
 export function serializeConfigFile(config: ConfigFile): string {
   const { $schema, defaultProfile, profiles, unknown } = config
-  const file = {
-    ...($schema === undefined ? {} : { $schema }),
-    ...(defaultProfile === undefined ? {} : { defaultProfile }),
-    profiles,
-    ...unknown,
-  }
-  return `${JSON.stringify(file, null, 2)}\n`
+  return profileFileText({ ...unknown, $schema, defaultProfile, profiles })
 }
 
 /**

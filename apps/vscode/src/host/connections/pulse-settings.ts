@@ -28,6 +28,22 @@ export class PulseSettings {
     return vscode.workspace.getConfiguration("pulse").inspect("liveUpdates")?.globalValue
   }
 
+  static async classify(
+    name: string,
+    environment: Environment | undefined,
+    replacing?: string,
+  ): Promise<void> {
+    const user = PulseSettings.environments().user ?? {}
+    const kept = Object.entries(user).filter(([key]) => key !== replacing)
+    if (environment === undefined && kept.length === Object.keys(user).length) {
+      return
+    }
+    const entries = environment === undefined ? kept : [...kept, [name, environment]]
+    await vscode.workspace
+      .getConfiguration("pulse")
+      .update("environments", Object.fromEntries(entries), vscode.ConfigurationTarget.Global)
+  }
+
   static async turnOnLiveUpdates(environment: Environment): Promise<void> {
     const user = PulseSettings.liveUpdates()
     await vscode.workspace
