@@ -7,15 +7,21 @@ import orderXml from "./order-fulfillment.bpmn"
 import { AS_OF, LOCAL_ENGINE } from "./engines.js"
 
 const KINDS: readonly (readonly (readonly [string, string])[])[] = [
+  [["Event_OrderReceived", "Order received"]],
   [
     ["Activity_ReserveStock", "Reserve stock"],
     ["Activity_ShipOrder", "Ship order"],
   ],
   [["Activity_CheckCredit", "Check credit"]],
+  [["Gateway_CreditOk", "Credit ok?"]],
   [["Activity_ApproveOrder", "Approve order"]],
   [
     ["Event_WaitForPickup", "Wait for pickup"],
     ["Event_PaymentReceived", "Payment received"],
+  ],
+  [
+    ["Event_OrderShipped", "Order shipped"],
+    ["Event_OrderRejected", "Order rejected"],
   ],
 ]
 
@@ -33,6 +39,10 @@ function same(elementId: string, label: string, tokens?: number): PlanMappingRow
     targetLabel: label,
     ...(tokens === undefined ? {} : { tokens }),
   }
+}
+
+function unmapped(elementId: string, label: string): PlanMappingRow {
+  return { sourceElementId: elementId, sourceLabel: label, candidates: candidatesOf(elementId) }
 }
 
 const STARTS_NOTHING = {
@@ -70,12 +80,16 @@ export const MIGRATION_PLAN_VIEW: MigrationPlanView = {
   running: 12,
   withIncident: 2,
   rows: [
+    unmapped("Event_OrderReceived", "Order received"),
     same("Activity_ReserveStock", "Reserve stock", 1),
     same("Activity_CheckCredit", "Check credit", 5),
+    unmapped("Gateway_CreditOk", "Credit ok?"),
     same("Activity_ApproveOrder", "Approve order", 3),
     same("Event_WaitForPickup", "Wait for pickup"),
     same("Event_PaymentReceived", "Payment received"),
     same("Activity_ShipOrder", "Ship order", 1),
+    unmapped("Event_OrderShipped", "Order shipped"),
+    unmapped("Event_OrderRejected", "Order rejected"),
   ],
   focused: "Activity_CheckCredit",
   summary: "6 mapped · no problems",
@@ -112,9 +126,13 @@ export const BLOCKED_MIGRATION_PLAN_VIEW: MigrationPlanView = {
       tokens: 3,
       unmappedTokens: true,
     },
+    unmapped("Event_OrderReceived", "Order received"),
     same("Activity_ReserveStock", "Reserve stock", 1),
+    unmapped("Gateway_CreditOk", "Credit ok?"),
     same("Event_WaitForPickup", "Wait for pickup"),
     same("Event_PaymentReceived", "Payment received"),
+    unmapped("Event_OrderShipped", "Order shipped"),
+    unmapped("Event_OrderRejected", "Order rejected"),
   ],
   focused: "Activity_ShipOrder",
   summary: "4 mapped · 1 left out · 1 problem",

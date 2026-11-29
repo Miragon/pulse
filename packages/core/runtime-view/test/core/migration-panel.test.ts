@@ -98,11 +98,15 @@ describe("opening a migration", () => {
       offer: { status: "ready", label: "Migrate 2 instances…" },
     })
     expect(
-      opened.view().rows.map((row) => [row.sourceElementId, row.targetElementId, row.waiting]),
+      opened
+        .view()
+        .rows.filter((row) => row.targetElementId !== undefined)
+        .map((row) => [row.sourceElementId, row.targetElementId, row.waiting]),
     ).toEqual([
       [REVIEW, REVIEW, 1],
       [CHARGE, CHARGE, 1],
     ])
+    expect(opened.view().rows).toHaveLength(7)
     expect(opened.fixture.calls.filter((call) => call === "proposeMigration")).toHaveLength(1)
     expect(opened.fixture.calls.filter((call) => call === "checkMigration")).toHaveLength(1)
   })

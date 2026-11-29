@@ -145,11 +145,9 @@ describe("a panel rebound to the connection a reload built", () => {
     const { fixture } = await reboundOnce(panel)
 
     expect(shownWhileReading(fixture)).toMatchObject({ status: "ready", refreshing: true })
-    const rows = viewOf(fixture.lastState())
-    expect(rows.kind === "migration" ? rows.rows.map((row) => row.targetElementId) : []).toEqual([
-      undefined,
-      CHARGE,
-    ])
+    const view = viewOf(fixture.lastState())
+    const mapped = view.kind === "migration" ? view.rows.filter((row) => row.targetElementId) : []
+    expect(mapped.map((row) => row.sourceElementId)).toEqual([CHARGE])
     expect(fixture.calls).not.toContain("proposeMigration")
   })
 

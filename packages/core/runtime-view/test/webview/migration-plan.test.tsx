@@ -75,14 +75,14 @@ describe("the migration plan editor", () => {
       "Tokens",
       "Check",
     ])
-    expect(table.tBodies[0]!.rows).toHaveLength(6)
+    expect(table.tBodies[0]!.rows).toHaveLength(10)
     expect([...rowOf(table, "Check credit").cells].map((cell) => shownText(cell))).toEqual([
       "Check credit",
       "Check credit",
       "5",
       "—",
     ])
-    expect(allRoles(table, "combobox")).toHaveLength(6)
+    expect(allRoles(table, "combobox")).toHaveLength(10)
     expect(
       allRoles(harness.root, "button").filter((button) => /migrate/i.test(button.textContent)),
     ).toEqual([])
@@ -170,9 +170,13 @@ describe("the migration plan editor", () => {
       "Ship order",
       "Check credit",
       "Approve orderno mapping",
+      "Order received",
       "Reserve stock",
+      "Credit ok?",
       "Wait for pickup",
       "Payment received",
+      "Order shipped",
+      "Order rejected",
     ])
     const refused = rowOf(table, "Ship order")
     expect(shownText(refused.cells[1])).toBe("Activity_ShipParcel")

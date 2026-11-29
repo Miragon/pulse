@@ -5,6 +5,7 @@ const SOURCE = /\ssourceRef="([^"]+)"/
 const TARGET = /\stargetRef="([^"]+)"/
 const ATTACHED_TO = /\sattachedToRef="([^"]+)"/
 const TRIGGERED_BY_EVENT = /\striggeredByEvent="true"/
+const SEQUENTIAL = /\sisSequential="true"/
 const SCOPE_KINDS: ReadonlySet<string> = new Set([
   "process",
   "subProcess",
@@ -57,6 +58,7 @@ export class FlowNodes {
   private readonly outgoing = new Map<string, string[]>()
   private readonly incoming = new Map<string, string[]>()
   private readonly multiInstance = new Set<string>()
+  private readonly sequential = new Set<string>()
   private readonly eventSubProcesses = new Set<string>()
   private readonly timers = new Set<string>()
   private readonly conditions = new Set<string>()
@@ -107,6 +109,10 @@ export class FlowNodes {
 
   hasOwnLoop(id: string): boolean {
     return this.multiInstance.has(id)
+  }
+
+  isSequential(id: string): boolean {
+    return this.sequential.has(id)
   }
 
   hasTimer(id: string): boolean {
@@ -189,7 +195,7 @@ export class FlowNodes {
         this.noteFlow(attributes)
         return
       case "multiInstanceLoopCharacteristics":
-        this.multiInstance.add(parent)
+        this.noteLoop(parent, attributes)
         return
       case "timerEventDefinition":
         this.timers.add(parent)
@@ -214,6 +220,13 @@ export class FlowNodes {
     })
     if (TRIGGERED_BY_EVENT.test(attributes)) {
       this.eventSubProcesses.add(id)
+    }
+  }
+
+  private noteLoop(id: string, attributes: string): void {
+    this.multiInstance.add(id)
+    if (SEQUENTIAL.test(attributes)) {
+      this.sequential.add(id)
     }
   }
 

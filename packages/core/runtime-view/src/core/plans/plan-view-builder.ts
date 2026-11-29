@@ -162,7 +162,18 @@ export class PlanViewBuilder {
         return `${mapping.sourceElementId} names a scope that ${sourceLabel} in v${this.source} doesn't have.`
       case "otherTargetScope":
         return `${mapping.sourceElementId} maps only to the same scope of an element in v${this.target}, not to ${mapping.targetElementId}.`
+      case "targetScopeMissing":
+        return `${mapping.targetElementId} names a scope that ${this.elements.targetLabel(elements.targetElementId)} in v${this.target} doesn't have.`
+      case "otherLoop":
+        return this.otherLoopOf(mapping.targetElementId)
     }
+  }
+
+  private otherLoopOf(targetElementId: string): string {
+    const [target, source] = this.elements.targetRunsInSequence(targetElementId)
+      ? ["one after another", "in parallel"]
+      : ["in parallel", "one after another"]
+    return `${this.elements.targetLabel(targetElementId)} in v${this.target} runs its instances ${target}, in v${this.source} ${source}.`
   }
 
   private summary(): string {
