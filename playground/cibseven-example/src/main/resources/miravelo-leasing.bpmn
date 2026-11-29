@@ -47,7 +47,7 @@
     <bpmn:endEvent id="Event_DecisionAccelerated" name="Decision accelerated">
       <bpmn:incoming>Flow_0r2ryqa</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:callActivity id="Activity_AssessCreditworthiness" name="Assess customer creditability" calledElement="assessCreditworthiness">
+    <bpmn:callActivity id="Activity_AssessCreditworthiness" name="Assess customer creditworthiness" calledElement="assessCreditworthiness">
       <bpmn:extensionElements>
         <camunda:in variables="all" />
         <camunda:out variables="all" />

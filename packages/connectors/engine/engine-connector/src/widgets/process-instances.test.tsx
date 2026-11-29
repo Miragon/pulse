@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { complementaryFlags } from "@miragon/pulse-c7-core"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../tool-names.js"
@@ -349,14 +349,23 @@ describe("the list's rows open their instance", () => {
 // V4, D5, X10: when an instance started, as the webview's list and a board's show it (a pair
 // feature): its time on the clock without seconds, right-aligned in tabular figures, the whole
 // instant in its title; an unread or unrecorded start is "—", never a guess. The bar says when the
-// page was read.
+// page was read. The clock stands at 12:20 UTC, so a start a minute before it falls on today in
+// every time zone (each offset a multiple of 15 minutes), at any hour of the real clock.
 describe("the instance list's start", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-10-26T12:20:00.000Z"))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   function renderStarts() {
     const page = firstPage({})
     const data: ProcessInstancesData = {
       ...page,
       instances: [
-        { ...page.instances[0], startTime: new Date(Date.now() - 60_000).toISOString() },
+        { ...page.instances[0], startTime: "2026-10-26T12:19:00.000Z" },
         page.instances[1],
       ],
     }

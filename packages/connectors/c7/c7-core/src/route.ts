@@ -70,16 +70,39 @@ function precedes(a: readonly number[], b: readonly number[]): boolean {
   return false
 }
 
-/** The best match among `routes` for the segments; `scoped` admits engine-scoped routes only. */
+/** A route with the segments of its path template. */
+interface Template {
+  readonly route: Route
+  readonly parts: readonly string[]
+}
+
+/** The templates of each table by method, in the table's order: built once per table. */
+const TEMPLATES = new WeakMap<Routes, ReadonlyMap<string, readonly Template[]>>()
+
+/** The templates of `routes` by method, split on the table's first request. */
+function templatesOf(routes: Routes): ReadonlyMap<string, readonly Template[]> {
+  const known = TEMPLATES.get(routes)
+  if (known !== undefined) return known
+  const byMethod = new Map<string, Template[]>()
+  for (const route of Object.values(routes)) {
+    const templates = byMethod.get(route.method) ?? []
+    templates.push({ route, parts: segmentsOf(route.path) })
+    byMethod.set(route.method, templates)
+  }
+  TEMPLATES.set(routes, byMethod)
+  return byMethod
+}
+
+/** The best match among `templates` for the segments; `scoped` admits engine-scoped routes only. */
 function bestMatch(
-  routes: readonly Route[],
+  templates: readonly Template[],
   segments: readonly string[],
   scoped: boolean,
 ): Route | undefined {
   let best: { readonly route: Route; readonly ranks: readonly number[] } | undefined
-  for (const route of routes) {
+  for (const { route, parts } of templates) {
     if (scoped && !route.engineScoped) continue
-    const ranks = ranksOf(segmentsOf(route.path), segments)
+    const ranks = ranksOf(parts, segments)
     if (ranks !== undefined && (best === undefined || precedes(ranks, best.ranks))) {
       best = { route, ranks }
     }
@@ -91,11 +114,12 @@ function bestMatch(
  * The route of a request: `method` and `path` below the REST root, without the query, a named
  * engine's `/engine/{name}` before it included. A literal segment wins over a placeholder, from
  * the left: `GET /process-instance/count` is `getProcessInstancesCount`, not `getProcessInstance`.
- * Undefined for a request the table does not know.
+ * Undefined for a request the table does not know. A table is read on its first request, so one
+ * changed after it routes as it was then: the tables are constants (`ROUTES`, `CORE_ROUTES`).
  */
 export function routeOf(routes: Routes, method: string, path: string): Route | undefined {
   if (!path.startsWith("/")) return undefined
-  const candidates = Object.values(routes).filter((route) => route.method === method.toUpperCase())
+  const candidates = templatesOf(routes).get(method.toUpperCase()) ?? []
   const segments = segmentsOf(path)
   const direct = bestMatch(candidates, segments, false)
   if (direct !== undefined || segments[0] !== "engine" || segments[1] === "") return direct

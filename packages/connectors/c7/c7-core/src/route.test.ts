@@ -121,6 +121,23 @@ describe("routeOf", () => {
     expect(idOf(table(byId), "DELETE", "/thing/t1")).toBeUndefined()
   })
 
+  // The server routes every request it sends through ROUTES: splitting its 399 templates anew
+  // each time cost about 0.1 ms a request.
+  it("reads a table once, on its first request, however many requests it routes", () => {
+    let reads = 0
+    const routes: Routes = Object.defineProperty({}, "byId", {
+      enumerable: true,
+      get: () => {
+        reads += 1
+        return byId
+      },
+    })
+    expect(idOf(routes, "GET", "/thing/t1")).toBe("byId")
+    expect(idOf(routes, "GET", "/engine/default/thing/t2")).toBe("byId")
+    expect(idOf(routes, "POST", "/thing/t1")).toBeUndefined()
+    expect(reads).toBe(1)
+  })
+
   it("knows a path only from the root", () => {
     expect(idOf(table(byId), "GET", "thing/t1")).toBeUndefined()
     expect(idOf(table(route("y", "GET", "/y")), "GET", "x/y")).toBeUndefined()
