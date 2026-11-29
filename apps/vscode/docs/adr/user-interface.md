@@ -211,9 +211,11 @@ which also outlines the target.
   inline: what a reader needs once hides instead of taking room every time. A diagram's legend
   opens above its button over the diagram; the engine overview's legend of the counts opens below
   its button, under the filter bar beside the search. Digit-free shapes; its first line
-  (definition: "Badges count running instances of vN") replaces the version line. Below
-  760 px the definition bar takes two rows: scopes and legend button, then element chip,
-  variable chips and search. Container queries, no JavaScript.
+  (definition: "Badges count running instances of vN") replaces the version line. The
+  definition bar's parts share one row that wraps at every width, so a part that does not fit
+  moves to a further row instead of covering another; below 760 px the scopes take a row of their
+  own, then element chip, search, variable chips and legend button, the tab order as shown (no
+  CSS `order`). Container queries, no JavaScript.
 - **Escape** clears the instance selection first and the element filter after it, only
   when no popover or dialog is open, focus is not in a field (a checkbox does not count)
   and no column drag is cancelled. In the variable dialog it closes the dialog only;

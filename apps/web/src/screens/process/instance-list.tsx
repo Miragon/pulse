@@ -12,7 +12,7 @@ import { isSessionEnded, ViewDataState } from "@miragon/pulse-widget-shell/widge
 import { RefreshCw } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { isListRefusal, type InstancePages } from "./instance-pages.js"
-import { isRefusedCondition } from "./process-feed.js"
+import { isRefusedCondition, type InstancesFeed } from "./process-feed.js"
 
 export interface InstanceListProps {
   readonly engine: string
@@ -42,14 +42,16 @@ export interface InstanceListProps {
  * offered disabled with their reason, the legend of the diagram's badges), the instance table in
  * the one row convention (a row opens its instance),
  * and Load more under the rows while a page follows (the focus on the page's first row once it
- * shows). Its states are its own: a first read's skeleton, a failure in the kit's words with Try
- * again unless no retry changes it, a condition the engine refuses with the way out of it, a further
- * page that failed beside its Load more (its Try again puts the focus back on Load more). A failed
- * read of the first page over the rows on screen the screen's strip under the bar says. It selects
+ * shows). Its states are its own, in the list's place under the bar, which stays once the version's
+ * list answered, so a filter whose read fails keeps the control that set it and its focus (the
+ * counts unknown): a first read's skeleton, a failure in the kit's words with Try again unless no
+ * retry changes it, a condition the engine refuses with the way out of it, a further page that
+ * failed beside its Load more (its Try again puts the focus back on Load more). A failed read of
+ * the first page over the rows on screen the screen's strip under the bar says. It selects
  * nothing: the table's write slot stays empty.
  */
 export function InstanceList(props: InstanceListProps) {
-  const { engine, version, filter, list, onFilter, busy, slots } = props
+  const { engine, filter, list, onFilter, busy, slots } = props
   const t = useT()
   const { data, error } = list.first
   const refreshing = busy || list.first.isFetching
@@ -59,22 +61,7 @@ export function InstanceList(props: InstanceListProps) {
       aria-label={t("screen.process.instances")}
       data-slot="instance-list"
     >
-      {data?.counts && (
-        <InstanceFilterBar
-          filter={filter}
-          counts={data.counts}
-          part={data.part === true}
-          busy={refreshing}
-          elementName={props.elementName}
-          variables={{
-            names: props.names,
-            refused: props.refused ?? data.refusedVariableConditions,
-            onSuggest: props.onSuggest,
-          }}
-          legend={<BadgeLegend version={version} Badge={CanvasBadge} />}
-          onFilter={onFilter}
-        />
-      )}
+      {list.barShown && <ListBar {...props} page={data} busy={refreshing} />}
       {data === undefined ? (
         <ListState
           error={error}
@@ -107,8 +94,34 @@ export function InstanceList(props: InstanceListProps) {
 }
 
 /**
- * The list before its first page: loading, failed, or a condition the engine refuses, which says
- * so and offers to clear the conditions (the filter bar comes with the first page that answers).
+ * The list's filter bar over the first page of its filter (`page`): the counts, the part and the
+ * kinds of condition the engine refuses that page names, none while it reads anew or where its read
+ * failed, the counts then unknown.
+ */
+function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | undefined }) {
+  const { page, filter, version, onFilter } = props
+  return (
+    <InstanceFilterBar
+      filter={filter}
+      counts={page?.counts ?? undefined}
+      part={page?.part === true}
+      busy={props.busy}
+      elementName={props.elementName}
+      variables={{
+        names: props.names,
+        refused: props.refused ?? page?.refusedVariableConditions,
+        onSuggest: props.onSuggest,
+      }}
+      legend={<BadgeLegend version={version} Badge={CanvasBadge} />}
+      onFilter={onFilter}
+    />
+  )
+}
+
+/**
+ * The list before the first page of its filter: loading, failed, or a condition the engine refuses,
+ * which says so and offers to clear the conditions (the filter bar comes with the version's first
+ * page that answers, and stays above this).
  */
 function ListState({
   error,

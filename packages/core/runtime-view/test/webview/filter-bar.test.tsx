@@ -18,12 +18,24 @@ import {
   waitForElement,
   type Harness,
 } from "./harness.js"
+import { stopsShownAboveLeftOfOrOverAnEarlierStop, tabStopsInDocumentOrder } from "./tab-stops.js"
 
 function filtersPosted(harness: Harness): WebviewIntent[] {
   return harness.posted.filter((intent) => intent.type === "filterInstances")
 }
 
 const FILTERED: PanelState = { status: "ready", refreshing: false, view: FILTERED_DEFINITION_VIEW }
+
+const FILTERED_WITH_EVERY_PART: PanelState = {
+  ...FILTERED,
+  view: {
+    ...FILTERED_DEFINITION_VIEW,
+    filter: {
+      ...FILTERED_DEFINITION_VIEW.filter,
+      variables: [{ name: "amount", operator: "greaterThan", value: "100" }],
+    },
+  },
+}
 
 describe("the filter bar of the definition panel", () => {
   let harness: Harness
@@ -150,22 +162,38 @@ describe("the filter bar of the definition panel", () => {
     expect(strip).toContain("Narrow it by business key to see them all.")
   })
 
-  it("puts the element chip and the search on a second row when it is narrow", async () => {
-    harness = mountApp({ width: 600 })
-    harness.publish(FILTERED)
-    const bar = await findPart(harness.root, "filter-bar")
-    const chip = await findPart(bar, "filter-chip", { kind: "element" })
-    const group = getRole(bar, "radiogroup", { name: "Show instances" })
-    const search = getRole(bar, "searchbox").parentElement!
-    const toggle = getRole(bar, "button", { name: "Legend" })
+  it.each([600, 320])(
+    "at %i px gives the scopes a row, the rest under them in its tab order",
+    async (width) => {
+      harness = mountApp({ width })
+      harness.publish(FILTERED_WITH_EVERY_PART)
+      const bar = await findPart(harness.root, "filter-bar")
+      const chip = await findPart(bar, "filter-chip", { kind: "element" })
+      const group = getRole(bar, "radiogroup", { name: "Show instances" })
+      const search = getRole(bar, "searchbox").parentElement!
+      const toggle = getRole(bar, "button", { name: "Legend" })
 
-    expect(chip.getBoundingClientRect().top).toBeGreaterThan(group.getBoundingClientRect().bottom)
-    expect(search.getBoundingClientRect().top).toBe(chip.getBoundingClientRect().top)
-    expect(toggle.getBoundingClientRect().top).toBeLessThan(group.getBoundingClientRect().bottom)
-    await vi.waitFor(() => {
-      expect(chip.querySelector("[title]")?.getAttribute("title")).toBe("At Check credit")
-    })
-  })
+      expect(chip.getBoundingClientRect().top).toBeGreaterThan(group.getBoundingClientRect().bottom)
+      expect(search.getBoundingClientRect().top).toBe(chip.getBoundingClientRect().top)
+      expect(toggle.getBoundingClientRect().top).toBeGreaterThan(
+        group.getBoundingClientRect().bottom,
+      )
+      const stops = tabStopsInDocumentOrder(bar)
+      expect(stops.map((stop) => stop.getAttribute("aria-label") ?? stop.textContent)).toEqual([
+        "With incident 2",
+        "Clear element filter",
+        "Search by business key",
+        "Filter by variables, 1 condition",
+        "Edit condition amount > 100",
+        "Remove condition amount > 100",
+        "Legend",
+      ])
+      expect(stopsShownAboveLeftOfOrOverAnEarlierStop(stops)).toEqual([])
+      await vi.waitFor(() => {
+        expect(chip.querySelector("[title]")?.getAttribute("title")).toBe("At Check credit")
+      })
+    },
+  )
 
   it("clears the element filter from the element's condition chip, which offers no edit", async () => {
     harness = mountApp({ width: 900 })
