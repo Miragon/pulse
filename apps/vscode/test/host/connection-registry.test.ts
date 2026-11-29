@@ -79,12 +79,15 @@ function registry(): ConnectionRegistry {
   return new ConnectionRegistry(
     new Memento() as never,
     new CredentialStore({ get: () => Promise.resolve(undefined), store: () => Promise.resolve() }),
-    new ConnectionBuilder(
-      new FakeEngines(),
-      new WriteAudit({ info: () => undefined }),
-      VSCODE_WRITES_WORDING,
-    ),
-    new TargetDiscovery(LOCAL_TARGET),
+    {
+      builder: new ConnectionBuilder(
+        new FakeEngines(),
+        new WriteAudit({ info: () => undefined }),
+        VSCODE_WRITES_WORDING,
+      ),
+      discovery: new TargetDiscovery(LOCAL_TARGET),
+    },
+    { error: () => undefined },
   )
 }
 

@@ -74,9 +74,8 @@ const OWN = new UserConfigLocation({}, "/home/dev", "linux")
 function registry() {
   const calls: string[] = []
   const fakeRegistry = {
-    reload: () => {
+    reloadSoon: () => {
       calls.push("reload")
-      return Promise.resolve()
     },
     applyLiveSettings: () => {
       calls.push("live")

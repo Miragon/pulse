@@ -199,9 +199,13 @@ relative one, so no read can name a file it did not read.
 `packages/core/runtime-view/test/host-kit/user-config-fixtures.expected.json` holds `TargetsParser`
 to every shared fixture read as the user config. Pulse for VS Code reloads when the file changes or
 is saved, and when its folder appears or goes (a watcher in the folder above it), so the CLI's first
-write, which makes the folder and the file at once, shows without a refresh. Pulse for Orca watches
-the file's folder, or the folder above it while that is missing, and moves into the folder when it
-appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
+write, which makes the folder and the file at once, shows without a refresh. Both hosts reload
+through the host kit's `EngineReloads`: the triggers of files, settings and a focused workspace
+coalesce until they rest for 300 ms, a refresh or a new login loads at once, loads run one at a
+time and a load a newer request overtook never applies, so a stale read never replaces newer
+engines; a triggered load that fails goes to the host's log (VS Code's Pulse output channel,
+Orca's log). Pulse for Orca watches the file's folder, or the folder above it while that is missing,
+and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
 and Pulse for Orca opens it only where a workspace holds it and never creates it. Pulse for VS Code
 writes two files only, both through _Configure Engines_: a missing project file from its template, and a missing user
 config with no profiles, created exclusively with mode `0600`.

@@ -10,6 +10,7 @@ export { CredentialStore, type Login, type SecretStorage } from "./connections/c
 export { EndpointPath } from "./connections/endpoint-path.js"
 export { EngineBadges } from "./connections/engine-badges.js"
 export { EngineLanes, type LaneRequest } from "./connections/engine-lanes.js"
+export { EngineReloads, type ReloadSteps } from "./connections/engine-reloads.js"
 export { EngineRoot } from "./connections/engine-root.js"
 export type {
   EngineSetup,

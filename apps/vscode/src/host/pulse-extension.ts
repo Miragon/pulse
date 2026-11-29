@@ -56,12 +56,7 @@ export class PulseExtension {
     const audit = new WriteAudit(log)
     const credentials = new CredentialStore(this.context.secrets)
     const root = CompositionRoot.create()
-    const registry = new ConnectionRegistry(
-      this.context.workspaceState,
-      credentials,
-      new ConnectionBuilder(root.engines, audit, VSCODE_WRITES_WORDING),
-      new TargetDiscovery(root.engines.localTarget()),
-    )
+    const registry = this.registry(root, credentials, audit, log)
     const picker = new ConnectionPicker(registry)
     const openTargetsFile = new OpenTargetsFileCommand(registry)
     const setCredentials = new SetCredentialsCommand(registry, credentials, picker, openTargetsFile)
@@ -109,6 +104,23 @@ export class PulseExtension {
     await registry.reload()
     this.context.subscriptions.push(
       ...this.plans(new PlanEngines(registry, picker, root.engines), panels),
+    )
+  }
+
+  private registry(
+    root: CompositionRoot,
+    credentials: CredentialStore,
+    audit: WriteAudit,
+    log: vscode.LogOutputChannel,
+  ): ConnectionRegistry {
+    return new ConnectionRegistry(
+      this.context.workspaceState,
+      credentials,
+      {
+        builder: new ConnectionBuilder(root.engines, audit, VSCODE_WRITES_WORDING),
+        discovery: new TargetDiscovery(root.engines.localTarget()),
+      },
+      log,
     )
   }
 
