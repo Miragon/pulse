@@ -42,7 +42,11 @@ describe("the camunda8 scope", () => {
   })
 
   it("runs the Camunda 8 legs and lint:github for the legs' workflow", () => {
-    assert.deepEqual(scopes(".github/workflows/engines-camunda8.yml"), ["camunda8", "typescript"])
+    assert.deepEqual(scopes(".github/workflows/engines-camunda8.yml"), [
+      "camunda8",
+      "typescript",
+      "vscode-camunda8",
+    ])
     assert.ok(scopes(".github/workflows/ci.yml").includes("camunda8"))
     assert.ok(!scopes(".github/workflows/mutation-nightly.yml").includes("camunda8"))
   })

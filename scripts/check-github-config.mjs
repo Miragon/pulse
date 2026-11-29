@@ -41,8 +41,10 @@
  *   fails a job instead of skipping all of them (checkCiScopes);
  * - the Camunda 8 legs (engines-camunda8.yml) run on ci.yml's call, a schedule and a dispatch
  *   only, read only, each job with a timeout and a checkout that keeps no token, and start exactly
- *   the images of the C8 adapter's cluster settings; ci.yml calls them in the camunda8 scope and
- *   never for a pull request from a fork, and its "Engines" check reads them (checkCamunda8Legs).
+ *   the images of the C8 adapter's cluster settings; Pulse for VS Code's e2e among them runs its
+ *   pull request leg with OIDC and starts each leg's cluster from it; ci.yml calls them in the
+ *   scope of each suite (camunda8, vscode-camunda8) and never for a pull request from a fork, and
+ *   its "Engines" check reads them (checkCamunda8Legs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -1565,12 +1567,49 @@ export const CAMUNDA8_SETTINGS =
  */
 export const CAMUNDA8_TRIGGERS = ["workflow_call", "schedule", "workflow_dispatch"]
 /**
- * The one condition of ci.yml's caller: the camunda8 scope, and never a pull request from a fork
- * (owner decision 2026-11-28); a push to main runs every scope.
+ * The suites of engines-camunda8.yml, each in the jobs whose steps run `runs`: the conformance legs
+ * in the camunda8 scope of scripts/ci-scopes.mjs, Pulse for VS Code's e2e in its vscode-camunda8
+ * scope. ci.yml passes each scope as the suite's `input`, and the suite's jobs skip on false only,
+ * so the nightly run and a dispatch, which pass none, run both.
  */
-export const CAMUNDA8_CALL_CONDITION =
-  "needs.changes.outputs.camunda8 == 'true' && (github.event_name != 'pull_request' || " +
+export const CAMUNDA8_SUITES = [
+  { input: "conformance", scope: "camunda8", runs: "run test:engines" },
+  {
+    input: "vscode-e2e",
+    scope: "vscode-camunda8",
+    runs: "xvfb-run -a pnpm --fail-if-no-match --filter pulse-cockpit run test:e2e:c8",
+  },
+]
+/** The fork guard: never a pull request from a fork (owner decision 2026-11-28). */
+const FORK_GUARD =
+  "(github.event_name != 'pull_request' || " +
   "github.event.pull_request.head.repo.full_name == github.repository)"
+/**
+ * The one condition of ci.yml's caller: a suite's scope, and never a pull request from a fork; a
+ * push to main runs every scope.
+ */
+export const CAMUNDA8_CALL_CONDITION = `(${CAMUNDA8_SUITES.map(
+  ({ scope }) => `needs.changes.outputs.${scope} == 'true'`,
+).join(" || ")}) && ${FORK_GUARD}`
+/** What ci.yml's caller passes: the pull request legs, and each suite its scope. */
+export const CAMUNDA8_CALL_WITH = {
+  legs: "pull-request",
+  ...Object.fromEntries(
+    CAMUNDA8_SUITES.map(({ input, scope }) => [input, `\${{ needs.changes.outputs.${scope} }}`]),
+  ),
+}
+/**
+ * The e2e's cluster: c8.mjs started with the image and the security of the leg. A leg's security is
+ * the e2e's path: Set Credentials with Basic and OIDC, Add Engine with OIDC.
+ */
+export const CAMUNDA8_E2E_CLUSTER = {
+  run: 'pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run c8:up -- --security "$SECURITY"',
+  env: { PULSE_ENGINE_IMAGE: "${{ matrix.leg.image }}", SECURITY: "${{ matrix.leg.security }}" },
+}
+/** The e2e's pull request leg walks every step: Set Credentials and Add Engine, so OIDC. */
+export const CAMUNDA8_E2E_PULL_REQUEST_SECURITY = "oidc"
+const LEGS_BY_INPUT =
+  /^\$\{\{\s*fromJSON\(\s*inputs\.legs == 'pull-request'\s*&&\s*'([^']*)'\s*\|\|\s*'([^']*)'\s*\)\s*\}\}$/
 const EXPRESSION = /^\$\{\{([\s\S]*)\}\}$/
 const conditionOf = (job) =>
   String(job?.if ?? "")
@@ -1611,10 +1650,34 @@ function checkCamunda8Job(id, job) {
   return errors
 }
 
-/** Each job's matrix starts exactly the images of the suites' cluster settings. */
+/**
+ * A job's legs as `{ pullRequest, nightly }` when its matrix names them per leg
+ * (`leg: ${{ fromJSON(inputs.legs == 'pull-request' && '[…]' || '[…]') }}`), else undefined.
+ */
+function legsOf(job) {
+  const [, pullRequest, nightly] =
+    LEGS_BY_INPUT.exec(String(job?.strategy?.matrix?.leg ?? "")) ?? []
+  if (pullRequest === undefined || nightly === undefined) return undefined
+  try {
+    return { pullRequest: asList(JSON.parse(pullRequest)), nightly: asList(JSON.parse(nightly)) }
+  } catch {
+    return undefined
+  }
+}
+
+/** The images a job starts: its matrix's `image`, or the images its legs name. */
+function imagesOf(job) {
+  const legs = legsOf(job)
+  if (job?.strategy?.matrix?.image !== undefined || legs === undefined) {
+    return asList(job?.strategy?.matrix?.image)
+  }
+  return [...legs.pullRequest, ...legs.nightly].map((leg) => leg?.image)
+}
+
+/** Each job starts exactly the images of the suites' cluster settings, across its legs. */
 function checkCamunda8Images(id, job, settings) {
   const expected = asList(settings?.images?.camunda).sort()
-  const images = asList(job?.strategy?.matrix?.image).sort()
+  const images = [...new Set(imagesOf(job))].sort()
   if (isDeepStrictEqual(images, expected)) return []
   return [
     `${CAMUNDA8_WORKFLOW}: job ${id} starts ${images.join(", ") || "no image"}, the suites ` +
@@ -1622,14 +1685,116 @@ function checkCamunda8Images(id, job, settings) {
   ]
 }
 
-/** One caller in ci.yml: CAMUNDA8_CALL_CONDITION alone, no secret, read by `results`. */
+const runsOf = (job) => stepsOf(job).map(runOf).join("\n")
+
+/** Each suite runs in at least one job, and every job of a suite skips on its input alone. */
+function checkCamunda8Suites(doc) {
+  const jobs = jobsOf(doc)
+  return CAMUNDA8_SUITES.flatMap(({ input, scope, runs }) => {
+    const own = jobs.filter(([, job]) => runsOf(job).includes(runs))
+    const skip = `inputs.${input} != 'false'`
+    const missing = own.length > 0 ? [] : [`${CAMUNDA8_WORKFLOW}: no job runs ${runs}`]
+    return [
+      ...missing,
+      ...own
+        .filter(([, job]) => conditionOf(job) !== skip)
+        .map(
+          ([id]) =>
+            `${CAMUNDA8_WORKFLOW}: job ${id} runs ${runs}, so it runs in the ${scope} scope: ` +
+            `if: ${skip}, which ci.yml's caller sets from that scope`,
+        ),
+      ...own.flatMap(([id, job]) =>
+        stepsOf(job)
+          .filter((step) => runOf(step).includes(runs) && !isUnmaskedSuiteStep(step, runs))
+          .map(
+            (step) =>
+              `${CAMUNDA8_WORKFLOW}: job ${id}, step ${JSON.stringify(step.name ?? runOf(step))}: ` +
+              `a suite's step runs one command ending in ${runs}, never continue-on-error, and ` +
+              `only after a build that succeeded (if absent or ${SUITE_STEP_CONDITION}…)`,
+          ),
+      ),
+    ]
+  })
+}
+
+/** What a suite's step may run after: the build, and the run not cancelled. */
+const SUITE_STEP_CONDITION = "${{ !cancelled() && steps.build.outcome == 'success'"
+
+/** A suite's step whose failure fails its job: one command, no continue-on-error, no skip. */
+const isUnmaskedSuiteStep = (step, runs) =>
+  step["continue-on-error"] === undefined &&
+  lines(runOf(step)).length === 1 &&
+  runOf(step).trim().endsWith(runs) &&
+  (step.if === undefined || String(step.if).startsWith(SUITE_STEP_CONDITION))
+
+/** The e2e's pull request leg: one, on the newest image of `settings` (c8:up's default), with OIDC. */
+function checkCamunda8E2ePullRequestLeg(at, pullRequest, settings) {
+  const leg = {
+    image: asList(settings?.images?.camunda).at(-1),
+    security: CAMUNDA8_E2E_PULL_REQUEST_SECURITY,
+  }
+  if (isDeepStrictEqual(pullRequest, [leg])) return []
+  return [
+    `${at}: the pull request runs one leg, on ${leg.image} with security ${leg.security}, which ` +
+      `walks Set Credentials and Add Engine`,
+  ]
+}
+
+/** The e2e's legs: the pull request one as above, all of them with every security of `settings`. */
+function checkCamunda8E2eLegs(at, legs, settings) {
+  if (legs === undefined) {
+    return [
+      `${at} names no legs: matrix.leg must be \${{ fromJSON(inputs.legs == 'pull-request' && ` +
+        `'[<the pull request leg>]' || '[<the nightly legs>]') }}, each leg an image and a security`,
+    ]
+  }
+  const known = Object.keys(settings?.security ?? {}).sort()
+  const all = [...legs.pullRequest, ...legs.nightly]
+  const run = [...new Set(all.map((leg) => leg?.security))].sort()
+  const securities = isDeepStrictEqual(run, known)
+    ? []
+    : [`${at}: the legs run security ${run.join(", ")}, the cluster knows ${known.join(", ")}`]
+  return [...checkCamunda8E2ePullRequestLeg(at, legs.pullRequest, settings), ...securities]
+}
+
+/** The e2e's job: its legs, and a cluster started from each leg's image and security. */
+function checkCamunda8E2e(doc, settings) {
+  const runs = CAMUNDA8_SUITES.find(({ input }) => input === "vscode-e2e")?.runs ?? ""
+  return jobsOf(doc)
+    .filter(([, job]) => runsOf(job).includes(runs))
+    .flatMap(([id, job]) => {
+      const at = `${CAMUNDA8_WORKFLOW}: job ${id}`
+      const cluster = stepsOf(job).filter((step) => runOf(step).includes("run c8:up"))
+      const started = cluster.length === 1 && cluster.every(isE2eCluster)
+      return [
+        ...checkCamunda8E2eLegs(at, legsOf(job), settings),
+        ...(started
+          ? []
+          : [`${at} starts its cluster in one step: ${JSON.stringify(CAMUNDA8_E2E_CLUSTER)}`]),
+      ]
+    })
+}
+
+const isE2eCluster = (step) =>
+  runOf(step).trim() === CAMUNDA8_E2E_CLUSTER.run &&
+  isDeepStrictEqual(step.env, CAMUNDA8_E2E_CLUSTER.env) &&
+  step["continue-on-error"] === undefined &&
+  step.if === undefined
+
+/** One caller in ci.yml: CAMUNDA8_CALL_CONDITION alone, each suite its scope, no secret, read by `results`. */
 function checkCamunda8Call(id, job, results) {
   const at = `${CI_WORKFLOW}: job ${id}`
   const errors = []
   if (conditionOf(job) !== CAMUNDA8_CALL_CONDITION) {
     errors.push(
-      `${at} must run in the camunda8 scope and never for a pull request from a fork, under ` +
-        `exactly if: ${CAMUNDA8_CALL_CONDITION}`,
+      `${at} must run in the scopes of the Camunda 8 suites and never for a pull request from a ` +
+        `fork, under exactly if: ${CAMUNDA8_CALL_CONDITION}`,
+    )
+  }
+  if (!isDeepStrictEqual(job.with, CAMUNDA8_CALL_WITH)) {
+    errors.push(
+      `${at} must pass the pull request legs and each suite its scope, exactly with: ` +
+        JSON.stringify(CAMUNDA8_CALL_WITH),
     )
   }
   if (job.secrets !== undefined) errors.push(`${at} passes secrets: the legs need none`)
@@ -1659,10 +1824,12 @@ function checkCamunda8Caller(ci) {
 /**
  * The Camunda 8 legs (pure; `workflows` holds ci.yml too, `settings` is CAMUNDA8_SETTINGS read):
  * engines-camunda8.yml runs on exactly CAMUNDA8_TRIGGERS with { contents: read }, each job with a
- * timeout and a checkout that keeps no token, its matrix starting exactly the images of
- * `settings.images.camunda`; ci.yml calls it from one job, under CAMUNDA8_CALL_CONDITION alone and
- * with no secret, and its "Engines" check needs that job, so the one requirable engine result
- * reads the legs.
+ * timeout and a checkout that keeps no token, its legs starting exactly the images of
+ * `settings.images.camunda`, each suite of CAMUNDA8_SUITES in jobs that skip on its input alone, the
+ * e2e's pull request leg with OIDC and its legs with every security of `settings`, each starting its
+ * cluster from the leg; ci.yml calls it from one job, under CAMUNDA8_CALL_CONDITION alone, with
+ * CAMUNDA8_CALL_WITH and no secret, and its "Engines" check needs that job, so the one requirable
+ * engine result reads the legs, the e2e's too.
  */
 export function checkCamunda8Legs(workflows, settings) {
   const doc = workflows.get(CAMUNDA8_WORKFLOW)
@@ -1677,6 +1844,8 @@ export function checkCamunda8Legs(workflows, settings) {
       ...checkCamunda8Job(id, job),
       ...checkCamunda8Images(id, job, settings),
     ]),
+    ...checkCamunda8Suites(doc),
+    ...checkCamunda8E2e(doc, settings),
     ...checkCamunda8Caller(jobsOf(workflows.get(CI_WORKFLOW))),
   ]
 }

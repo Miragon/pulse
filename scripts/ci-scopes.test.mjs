@@ -135,6 +135,7 @@ describe("scopesFor: prose reaches only the checks that read it", () => {
       "plugins",
       "typescript",
       "vscode",
+      "vscode-camunda8",
       "vscode-package",
     ])
   })
@@ -217,12 +218,20 @@ describe("scopesFor: a package's code reaches its dependents", () => {
   })
 
   it("runs the editor hosts' checks for the runtime view and the C7 adapter, not the MCP server's or the template", () => {
-    for (const file of [
-      "packages/core/runtime-view/src/core/index.ts",
-      "packages/connectors/c7/c7-adapter/src/index.ts",
-    ]) {
-      assert.deepEqual(scopes(file), ["orca", "typescript", "vscode", "vscode-package"], file)
-    }
+    assert.deepEqual(scopes("packages/core/runtime-view/src/core/index.ts"), [
+      "orca",
+      "typescript",
+      "vscode",
+      "vscode-camunda8",
+      "vscode-package",
+    ])
+    // The Camunda 8 e2e reads no engine through the Camunda 7 family.
+    assert.deepEqual(scopes("packages/connectors/c7/c7-adapter/src/index.ts"), [
+      "orca",
+      "typescript",
+      "vscode",
+      "vscode-package",
+    ])
   })
 
   it("runs the checks of the spec's readers for c7-core's spec and route table, dependents or not", () => {
@@ -265,6 +274,7 @@ describe("scopesFor: a package's code reaches its dependents", () => {
     assert.deepEqual(scopes("apps/vscode/src/host/extension.ts"), [
       "typescript",
       "vscode",
+      "vscode-camunda8",
       "vscode-package",
     ])
   })
@@ -590,13 +600,15 @@ describe("the real workspace", () => {
   })
 
   it("keeps the MCP server and the template apart from what only the editor hosts bundle", () => {
-    for (const file of [
-      "packages/core/runtime-view/src/core/index.ts",
-      "packages/connectors/c7/c7-adapter/src/index.ts",
-    ]) {
+    /** @type {[string, string[]][]} The Camunda 8 e2e reads no engine through the C7 adapter. */
+    const cases = [
+      ["packages/core/runtime-view/src/core/index.ts", ["vscode-camunda8"]],
+      ["packages/connectors/c7/c7-adapter/src/index.ts", []],
+    ]
+    for (const [file, e2e] of cases) {
       assert.deepEqual(
         [...scopesFor([file], packages)].sort(),
-        ["orca", "typescript", "vscode", "vscode-package"],
+        ["orca", "typescript", "vscode", ...e2e, "vscode-package"],
         file,
       )
     }

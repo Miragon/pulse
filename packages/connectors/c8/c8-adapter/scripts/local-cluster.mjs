@@ -12,7 +12,8 @@ const RETRIES = 5
 const BUSY = new Set([429, 503])
 
 export function containerTool() {
-  for (const tool of ["podman", "docker"]) {
+  const named = process.env.PULSE_CONTAINER_TOOL
+  for (const tool of named ? [named] : ["podman", "docker"]) {
     try {
       execFileSync(tool, ["--version"], { stdio: "ignore" })
       return tool
@@ -20,7 +21,11 @@ export function containerTool() {
       continue
     }
   }
-  throw new Error("Neither podman nor docker is installed.")
+  throw new Error(
+    named
+      ? `PULSE_CONTAINER_TOOL names ${named}, which is not installed.`
+      : "Neither podman nor docker is installed.",
+  )
 }
 
 export function container(...args) {

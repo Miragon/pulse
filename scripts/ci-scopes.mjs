@@ -22,6 +22,7 @@ export const SCOPES = [
   "cli",
   "vscode",
   "vscode-package",
+  "vscode-camunda8",
   "orca",
   "cibseven-example",
   "brand",
@@ -39,8 +40,12 @@ const PACKAGE_CODE = /(?:^|\/)(?:src|test|test-host|dev|scripts)\//
 /** Paths outside the packages; first match wins, no match runs everything. */
 export const PATH_RULES = [
   { pattern: /^(?:\.github\/workflows\/ci\.yml$|\.github\/actions\/|scripts\/)/, scopes: SCOPES },
-  // The Camunda 8 legs ci.yml calls (its job engines-camunda8), and lint:github checks the file.
-  { pattern: /^\.github\/workflows\/engines-camunda8\.yml$/, scopes: ["camunda8", "typescript"] },
+  // The Camunda 8 legs ci.yml calls (its job engines-camunda8), the conformance legs and Pulse for
+  // VS Code's e2e, and lint:github checks the file.
+  {
+    pattern: /^\.github\/workflows\/engines-camunda8\.yml$/,
+    scopes: ["camunda8", "vscode-camunda8", "typescript"],
+  },
   // Checked by lint:github, and licence tests read workflows: the CLI's release licence test
   // publish-cli.yml (apps/cli/scripts/release-licenses.test.ts), the server image's licence test
   // docker-build.yml (apps/mcp-server/test/third-party-licenses.test.ts), Pulse for VS Code's
@@ -233,6 +238,22 @@ export function packageScopes(dir) {
 /** Only the .vsix reads the extension's listing. */
 const packageProseScopes = (dir) => (dir === "apps/vscode" ? ["vscode-package"] : [])
 
+/** The Camunda 7 family's packages: the extension bundles them, a Camunda 8 cluster reads none. */
+const CAMUNDA7_FAMILY = /^packages\/connectors\/c7\//
+
+/**
+ * Pulse for VS Code's e2e on Camunda 8 (engines-camunda8.yml) runs for what it reads: it bundles
+ * the extension (the packages apps/vscode depends on, transitively), starts the cluster with the C8
+ * adapter's c8.mjs (its stack and c8-core's world) and drives VS Code with the app's scripts. So a
+ * code change of the extension or of a package it bundles turns it on, the Camunda 7 family's
+ * aside: the extension loads them, which the VS Code smoke checks, and the e2e reads no engine
+ * through them (scripts/ci-scopes.vscode-camunda8.test.mjs walks what the e2e reads).
+ */
+function readByTheCamunda8E2e(changedPackages, packages) {
+  const beyondCamunda7 = [...changedPackages].filter((dir) => !CAMUNDA7_FAMILY.test(dir))
+  return withDependents(beyondCamunda7, packages).has("apps/vscode")
+}
+
 /** The CLI's tests read its README and skills. */
 const proseIsCode = (dir) => dir === "apps/cli"
 
@@ -299,6 +320,7 @@ export function scopesFor(files, packages) {
   for (const dir of withDependents(changedPackages, packages)) {
     for (const scope of packageScopes(dir)) scopes.add(scope)
   }
+  if (readByTheCamunda8E2e(changedPackages, packages)) scopes.add("vscode-camunda8")
   return scopes
 }
 

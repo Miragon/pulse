@@ -106,11 +106,11 @@ short-lived token renewed). Elasticsearch is 9.5.5 on a single node, H2 runs in 
 tenant world last. On 2026-11-29 the MCP server's own wire passed its 60 on each of the six legs CI
 runs it on ([its tests](../mcp/camunda8.md#what-is-tested)).
 
-That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster.
-A SaaS cluster takes the same profile with the token endpoint and audience of its API client, and
-no test has run on one. CI runs the legs since [#531](https://github.com/Miragon/pulse/issues/531)
-(`Engines (Camunda 8)`), beside a fake REST API and the transport's loopback engine; a pull
-request from a fork runs none.
+That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster,
+which takes the same profile with its API client's token endpoint and audience, untested. CI runs
+the legs since [#531](https://github.com/Miragon/pulse/issues/531) (`Engines (Camunda 8)`), beside
+a fake REST API and the transport's loopback engine, and the e2e below: OIDC on 8.10 for a pull
+request; nightly none and Basic on 8.10, OIDC on 8.9. A pull request from a fork runs none.
 
 ## Try it on a local cluster
 

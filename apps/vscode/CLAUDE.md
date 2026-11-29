@@ -31,7 +31,7 @@ pnpm --filter @miragon/pulse-c8-adapter run test:engines # on a local Camunda 8 
 pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc # a seeded Camunda 8 stack by hand; c8:down removes it
 pnpm --filter pulse-cockpit run test:smoke       # the extension activates in a real VS Code
 pnpm --filter pulse-cockpit run test:e2e         # VS Code e2e; needs `engine:up`
-pnpm --filter pulse-cockpit run test:e2e:c8      # VS Code e2e on Camunda 8; needs the C8 adapter's `c8:up` (none, basic or oidc)
+pnpm --filter pulse-cockpit run test:e2e:c8      # VS Code e2e on Camunda 8; needs the C8 adapter's `c8:up` (none, basic or oidc); in CI too
 pnpm --filter pulse-cockpit run test:smoke:docker # these in Docker under Xvfb: no VS Code window
 pnpm --filter pulse-cockpit run test:e2e:docker   # on your desktop (e2e: needs `engine:up`)
 pnpm --filter pulse-cockpit run test:e2e:c8:docker # on your desktop (needs `c8:up`)
@@ -82,7 +82,13 @@ list a command before it runs it and for an input box or a quick pick by its tit
 answers). The Camunda 8 suite (`apps/vscode/scripts/e2e-c8.mjs`) reads the cluster the C8 adapter's
 `c8:up` started, tells its security from its answers, writes that script's profile
 (`node packages/connectors/c8/c8-adapter/scripts/c8.mjs profile --security <s>`) into a temporary
-workspace, signs in with Set Credentials and, on the OIDC stack, walks Add Engine. Manual and exploratory scenarios belong in
+workspace, signs in with Set Credentials and, on the OIDC stack, walks Add Engine. CI runs it as
+`Engines (Camunda 8)` does its conformance legs (job `vscode-e2e` of
+`.github/workflows/engines-camunda8.yml`, read by the check `Engines`): `c8:up` with
+`PULSE_CONTAINER_TOOL=docker`, then `test:e2e:c8` under `xvfb-run` on the runner, VS Code's sandbox
+on; OIDC on 8.10 for a pull request in the vscode-camunda8 scope of `scripts/ci-scopes.mjs` (the
+extension and what it bundles, the Camunda 7 family aside), never one from a fork; none and Basic on
+8.10 and OIDC on 8.9 nightly. A failed leg uploads its screenshots. Manual and exploratory scenarios belong in
 `apps/vscode/scripts/sandbox/scenarios.mjs`; keep the business keys in
 `apps/vscode/sandbox/README.md` in step with it. Those of Camunda 8 belong in
 `apps/vscode/scripts/sandbox-c8/scenarios.mjs`: `apps/vscode/test/architecture/sandbox-c8-charter.test.ts`

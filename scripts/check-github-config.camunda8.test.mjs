@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
 import {
   CAMUNDA8_CALL_CONDITION,
+  CAMUNDA8_CALL_WITH,
   CAMUNDA8_SETTINGS,
   CAMUNDA8_TRIGGERS,
   CAMUNDA8_WORKFLOW,
@@ -16,8 +17,10 @@ import {
 
 /**
  * checkCamunda8Legs over the repository's workflows and the plants that break each rule: a trigger
- * past ci.yml's guard, a caller without the fork guard, an image only one side names, the
- * "Engines" check without the legs, a wider permission, a kept token, a job without a timeout.
+ * past ci.yml's guard, a caller without the fork guard or a suite's scope, an image only one side
+ * names, the "Engines" check without the legs, a wider permission, a kept token, a job without a
+ * timeout; and for Pulse for VS Code's e2e a pull request leg without OIDC, a security no leg runs,
+ * a cluster started past its leg and a job that runs outside its scope.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -39,6 +42,17 @@ function workflows(edit = () => {}) {
 }
 
 const jobOf = (doc) => Object.values(doc.jobs)[0]
+const e2eOf = (doc) => doc.jobs["vscode-e2e"]
+/** The e2e's matrix with these legs, in the form the workflow writes them. */
+const e2eLegs = (pullRequest, nightly) =>
+  `\${{ fromJSON(inputs.legs == 'pull-request' && '${JSON.stringify(pullRequest)}' || ` +
+  `'${JSON.stringify(nightly)}') }}`
+const OIDC_810 = { image: "camunda/camunda:8.10.9", security: "oidc" }
+const NIGHTLY = [
+  { image: "camunda/camunda:8.10.9", security: "none" },
+  { image: "camunda/camunda:8.10.9", security: "basic" },
+  { image: "camunda/camunda:8.9.28", security: "oidc" },
+]
 
 describe("checkCamunda8Legs", () => {
   it("passes the repository's workflows against the suites' cluster settings", () => {
@@ -73,7 +87,10 @@ describe("checkCamunda8Legs", () => {
         camunda: [...SETTINGS.images.camunda, "camunda/camunda:8.11.0"],
       },
     }
-    assert.equal(checkCamunda8Legs(workflows(), settingsAlone).length, 1)
+    // Both jobs miss it, the conformance legs and the e2e, whose pull request leg runs the newest.
+    const missed = checkCamunda8Legs(workflows(), settingsAlone)
+    assert.equal(missed.filter((error) => /: bump them together$/.test(error)).length, 2)
+    assert.match(missed.join("\n"), /pull request runs one leg, on camunda\/camunda:8\.11\.0 with/)
   })
 
   it("calls the legs from ci.yml in the camunda8 scope, never for a pull request from a fork", () => {
@@ -105,6 +122,34 @@ describe("checkCamunda8Legs", () => {
     assert.match(checkCamunda8Legs(secrets, SETTINGS)[0] ?? "", /passes secrets/)
   })
 
+  it("calls them in each suite's scope: the condition and the inputs name both", () => {
+    const conformanceOnly = workflows((_legs, ci) => {
+      ci.jobs["engines-camunda8"].if = CAMUNDA8_CALL_CONDITION.replace(
+        " || needs.changes.outputs.vscode-camunda8 == 'true'",
+        "",
+      )
+    })
+    assert.match(checkCamunda8Legs(conformanceOnly, SETTINGS)[0] ?? "", /scopes of the Camunda 8/)
+    for (const edit of [
+      (/** @type {any} */ call) => delete call.with["vscode-e2e"],
+      (/** @type {any} */ call) => (call.with["vscode-e2e"] = "true"),
+      (/** @type {any} */ call) => (call.with.conformance = "${{ needs.changes.outputs.vscode }}"),
+      (/** @type {any} */ call) => (call.with.legs = "nightly"),
+    ]) {
+      const plant = workflows((_legs, ci) => edit(ci.jobs["engines-camunda8"]))
+      assert.match(
+        checkCamunda8Legs(plant, SETTINGS)[0] ?? "",
+        /each suite its scope, exactly with:/,
+        String(edit),
+      )
+    }
+    assert.deepEqual(CAMUNDA8_CALL_WITH, {
+      legs: "pull-request",
+      conformance: "${{ needs.changes.outputs.camunda8 }}",
+      "vscode-e2e": "${{ needs.changes.outputs.vscode-camunda8 }}",
+    })
+  })
+
   it("has the one requirable Engines check read the legs", () => {
     const alone = workflows((_legs, ci) => {
       ci.jobs["engines-result"].needs = ["engines"]
@@ -128,5 +173,120 @@ describe("checkCamunda8Legs", () => {
     const errors = checkCamunda8Legs(kept, SETTINGS).join("\n")
     assert.match(errors, /persist-credentials: false/)
     assert.match(errors, /has no timeout-minutes/)
+  })
+})
+
+describe("checkCamunda8Legs on Pulse for VS Code's e2e", () => {
+  it("passes the e2e's legs: OIDC on 8.10 for a pull request, the rest nightly", () => {
+    const legs = workflows((doc) => {
+      e2eOf(doc).strategy.matrix.leg = e2eLegs([OIDC_810], NIGHTLY)
+    })
+    assert.deepEqual(checkCamunda8Legs(legs, SETTINGS), [])
+  })
+
+  it("runs the pull request leg with OIDC on the newest image, which walks every step", () => {
+    for (const pullRequest of [
+      [{ ...OIDC_810, security: "none" }],
+      [{ ...OIDC_810, security: "basic" }],
+      [OIDC_810, { ...OIDC_810, security: "basic" }],
+      [{ ...OIDC_810, image: "camunda/camunda:8.9.28" }],
+      [],
+    ]) {
+      const plant = workflows((doc) => {
+        e2eOf(doc).strategy.matrix.leg = e2eLegs(pullRequest, NIGHTLY)
+      })
+      assert.match(
+        checkCamunda8Legs(plant, SETTINGS).join("\n"),
+        /the pull request runs one leg, on camunda\/camunda:8\.10\.9 with security oidc/,
+        JSON.stringify(pullRequest),
+      )
+    }
+  })
+
+  it("runs every security of the cluster across the legs, on exactly the suites' images", () => {
+    const noBasic = workflows((doc) => {
+      e2eOf(doc).strategy.matrix.leg = e2eLegs([OIDC_810], [NIGHTLY[0], NIGHTLY[2]])
+    })
+    assert.match(
+      checkCamunda8Legs(noBasic, SETTINGS)[0] ?? "",
+      /the legs run security none, oidc, the cluster knows basic, none, oidc/,
+    )
+    const one = workflows((doc) => {
+      e2eOf(doc).strategy.matrix.leg = e2eLegs([OIDC_810], [NIGHTLY[0], NIGHTLY[1]])
+    })
+    assert.match(
+      checkCamunda8Legs(one, SETTINGS)[0] ?? "",
+      /job vscode-e2e starts camunda\/camunda:8\.10\.9, the suites .*: bump them together/,
+    )
+    const unread = workflows((doc) => {
+      e2eOf(doc).strategy.matrix.leg = `\${{ fromJSON('${JSON.stringify([OIDC_810])}') }}`
+    })
+    assert.match(checkCamunda8Legs(unread, SETTINGS).join("\n"), /job vscode-e2e names no legs/)
+  })
+
+  it("starts each leg's cluster from the leg's image and security", () => {
+    const cluster = (doc) =>
+      e2eOf(doc).steps.find((/** @type {any} */ step) => String(step.run).includes("c8:up"))
+    for (const edit of [
+      (/** @type {any} */ step) => delete step.env.SECURITY,
+      (/** @type {any} */ step) => (step.env.PULSE_ENGINE_IMAGE = "camunda/camunda:8.10.9"),
+      (/** @type {any} */ step) => (step.run = step.run.replace(' --security "$SECURITY"', "")),
+      (/** @type {any} */ step) => (step.run = step.run.replace("$SECURITY", "oidc")),
+    ]) {
+      const plant = workflows((doc) => edit(cluster(doc)))
+      assert.match(
+        checkCamunda8Legs(plant, SETTINGS)[0] ?? "",
+        /job vscode-e2e starts its cluster in one step/,
+        String(edit),
+      )
+    }
+  })
+
+  it("runs the e2e in its scope alone, and fails without it", () => {
+    const unguarded = workflows((doc) => {
+      delete e2eOf(doc).if
+    })
+    assert.match(
+      checkCamunda8Legs(unguarded, SETTINGS)[0] ?? "",
+      /job vscode-e2e runs .*test:e2e:c8, so it runs in the vscode-camunda8 scope: if: inputs\.vscode-e2e != 'false'/,
+    )
+    const crossed = workflows((doc) => {
+      jobOf(doc).if = "inputs.vscode-e2e != 'false'"
+    })
+    assert.match(checkCamunda8Legs(crossed, SETTINGS)[0] ?? "", /job legs runs run test:engines/)
+    const gone = workflows((doc) => {
+      delete doc.jobs["vscode-e2e"]
+    })
+    assert.match(checkCamunda8Legs(gone, SETTINGS)[0] ?? "", /no job runs xvfb-run .*test:e2e:c8/)
+  })
+
+  it("fails a suite's step that cannot fail its job: continue-on-error, a skip, a masked run", () => {
+    const stepOf = (/** @type {any} */ job, /** @type {string} */ run) =>
+      job.steps.find((/** @type {any} */ step) => String(step.run).includes(run))
+    const e2e = (/** @type {any} */ doc) => stepOf(e2eOf(doc), "test:e2e:c8")
+    const adapter = (/** @type {any} */ doc) => stepOf(jobOf(doc), "run test:engines")
+    /** @type {Array<[(doc: any) => unknown, RegExp]>} */
+    const plants = [
+      [(doc) => (e2e(doc)["continue-on-error"] = true), /step "Pulse for VS Code on the cluster/],
+      [(doc) => (e2e(doc).if = "false"), /step "Pulse for VS Code on the cluster/],
+      [(doc) => (e2e(doc).run += " || true"), /no job runs xvfb-run|step "Pulse for VS Code/],
+      [(doc) => (adapter(doc).if = "false"), /step "Adapter conformance/],
+      [(doc) => (adapter(doc).run += "\ntrue"), /step "Adapter conformance/],
+      [(doc) => (stepOf(e2eOf(doc), "c8:up")["continue-on-error"] = true), /starts its cluster/],
+    ]
+    for (const [edit, message] of plants) {
+      const plant = workflows((doc) => edit(doc))
+      assert.match(checkCamunda8Legs(plant, SETTINGS).join("\n"), message, String(edit))
+    }
+  })
+
+  it("leaves the e2e to the one requirable Engines check, as the conformance legs", () => {
+    const alone = workflows((_legs, ci) => {
+      ci.jobs["engines-result"].needs = ["engines"]
+    })
+    assert.match(
+      checkCamunda8Legs(alone, SETTINGS).join("\n"),
+      /"Engines" check does not need job engines-camunda8/,
+    )
   })
 })

@@ -53,7 +53,8 @@ pnpm test && pnpm lint`) covers the extension too.
 | `pnpm --filter pulse-cockpit run test:e2e`                 | Playwright drives VS Code against `engine:up`                                                                                |
 | `pnpm --filter pulse-cockpit run test:smoke:docker`        | the smoke test in Docker under Xvfb (`apps/vscode/test/docker`): no VS Code window opens                                     |
 | `pnpm --filter pulse-cockpit run test:e2e:docker`          | the e2e in Docker under Xvfb, against `engine:up`; screenshots land in test-results/e2e                                      |
-| `pnpm --filter pulse-cockpit run test:e2e:c8:docker`       | the Camunda 8 e2e in Docker, against the C8 adapter's `c8:up` (Add Engine too on `oidc`); `test:e2e:c8` on your desktop      |
+| `pnpm --filter pulse-cockpit run test:e2e:c8:docker`       | the Camunda 8 e2e in Docker, against the C8 adapter's `c8:up` (Add Engine too on `oidc`)                                     |
+| `pnpm --filter pulse-cockpit run test:e2e:c8`              | the same on your desktop, or under `xvfb-run` as `Engines (Camunda 8)` in CI (OIDC on pull requests, the rest nightly)       |
 | `pnpm --filter pulse-cockpit run dev`                      | browser dev host for the webview (fake engine or `PULSE_DEV_ENGINE`)                                                         |
 | `pnpm --filter pulse-cockpit run sandbox:up`               | shop sandbox for manual testing (`sandbox:traffic`, `sandbox:down`)                                                          |
 | `pnpm --filter pulse-cockpit run sandbox:c8:up`            | the shop on two seeded Camunda 8 clusters (`sandbox:c8:open`, `sandbox:c8:traffic`, `sandbox:c8:seed`, `sandbox:c8:down`)    |

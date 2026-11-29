@@ -771,8 +771,9 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 - **Engines** (CI `Engines (<flavor>)`): CIB seven and Operaton in Testcontainers running
   `test:engines`; the Camunda 8 suites in `Engines (Camunda 8)`
   (`.github/workflows/engines-camunda8.yml`: H2 for a pull request in the camunda8 scope of
-  `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly). The check
-  `Engines` reads both.
+  `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly), with Pulse for
+  VS Code's e2e on a cluster (`test:e2e:c8` under Xvfb: OIDC on 8.10 for a pull request in the
+  vscode-camunda8 scope, the other logins nightly). The check `Engines` reads both.
 - **CI scopes**: `scripts/ci-scopes.mjs` runs each job only for the files that concern it. A new
   job gets `needs: changes` and a scope; a test that reads a file outside its package adds it to
   `PATH_RULES` or `ALSO_READ_BY`.
