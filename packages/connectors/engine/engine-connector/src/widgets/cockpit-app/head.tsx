@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import {
   Button,
   cn,
@@ -15,6 +15,7 @@ import type { NavIntent } from "../navigation.js"
 import { translator } from "../../messages/use-t.js"
 import type { EngineDialect } from "../../view-models.js"
 import { routeServes } from "../../view-models.dialects.js"
+import { useEngineChoice } from "./engine-choice.js"
 import { CockpitRefreshButton } from "./refresh-button.js"
 
 export type TopSection = "overview" | "incidents" | "jobs"
@@ -25,7 +26,36 @@ const SECTIONS: Array<{ id: TopSection; intent: NavIntent; icon: LucideIcon }> =
   { id: "jobs", intent: { type: "jobs" }, icon: Cog },
 ]
 
-/** #322 U4: environment chip plus engine select, optgroups by environment. */
+type EngineGroups = Array<{ id: string; engines: Array<{ id: string }> }>
+
+/** The engines as options, in optgroups by environment where there is more than one. */
+function EngineOptions({ engineGroups }: { engineGroups: EngineGroups }) {
+  if (engineGroups.length > 1) {
+    return engineGroups.map((g) => (
+      <optgroup key={g.id} label={g.id.toUpperCase()}>
+        {g.engines.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.id}
+          </option>
+        ))}
+      </optgroup>
+    ))
+  }
+  return engineGroups
+    .flatMap((g) => g.engines)
+    .map((e) => (
+      <option key={e.id} value={e.id}>
+        {e.id}
+      </option>
+    ))
+}
+
+/**
+ * #322 U4: environment chip plus engine select, optgroups by environment. A key in the closed
+ * select only shows an engine and Enter switches to it, which its description says; a pick from
+ * its list switches at once (`useEngineChoice`, F109). The switch is a navigation: focus moves to
+ * the new view's heading, which names the engine.
+ */
 export function EngineSwitch({
   engineId,
   environment,
@@ -34,37 +64,30 @@ export function EngineSwitch({
 }: {
   engineId: string
   environment: string | null
-  engineGroups: Array<{ id: string; engines: Array<{ id: string }> }>
+  engineGroups: EngineGroups
   onSwitch: (id: string) => void
 }) {
   const locale = useLocale()
+  const hint = useId()
+  const choice = useEngineChoice(engineId, onSwitch)
   const engines = engineGroups.flatMap((g) => g.engines)
   return (
     <div data-slot="engine-context" className="flex min-w-0 items-center gap-2">
       {environment && <EnvironmentChip environment={environment} />}
       {engines.length > 1 ? (
-        <NativeSelect
-          aria-label={translator(locale, "cockpit.aria.activeEngine")}
-          value={engineId}
-          onChange={(e) => onSwitch(e.target.value)}
-          className="max-w-56 font-semibold"
-        >
-          {engineGroups.length > 1
-            ? engineGroups.map((g) => (
-                <optgroup key={g.id} label={g.id.toUpperCase()}>
-                  {g.engines.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.id}
-                    </option>
-                  ))}
-                </optgroup>
-              ))
-            : engines.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.id}
-                </option>
-              ))}
-        </NativeSelect>
+        <>
+          <NativeSelect
+            aria-label={translator(locale, "cockpit.aria.activeEngine")}
+            aria-describedby={hint}
+            {...choice}
+            className="max-w-56 font-semibold"
+          >
+            <EngineOptions engineGroups={engineGroups} />
+          </NativeSelect>
+          <span id={hint} className="sr-only">
+            {translator(locale, "cockpit.aria.engineSwitchHint")}
+          </span>
+        </>
       ) : (
         <span className="text-dense text-foreground truncate font-semibold">{engineId}</span>
       )}

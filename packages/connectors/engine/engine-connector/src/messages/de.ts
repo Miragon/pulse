@@ -26,6 +26,7 @@ export const de: MessageCatalog = {
   "cockpit.aria.breadcrumb": "Navigationspfad",
   "cockpit.aria.sections": "Cockpit-Bereiche",
   "cockpit.aria.activeEngine": "Gewählte Engine",
+  "cockpit.aria.engineSwitchHint": "Wähl eine Engine und drück Enter, um zu ihr zu wechseln.",
   "cockpit.refresh": "Aktualisieren",
   "cockpit.refreshing": "Wird aktualisiert…",
   "cockpit.landing.title": "Operations Cockpit",

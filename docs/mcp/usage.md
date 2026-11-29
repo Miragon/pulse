@@ -145,7 +145,8 @@ tool results the assistant reads are English; it still answers you in your langu
 - A chevron expands, an arrow opens. An incident's stacktrace scrolls with the keyboard and its
   button copies it whole, on the web app's page too, since copying changes nothing. A diagram fits
   the whole process; each zoom is a quarter, the first centres the marked element, and the arrow
-  keys move the focused diagram.
+  keys move the focused diagram. An arrow key in the engine switcher only shows an engine; Enter
+  switches to it.
 - A deployment with board files (`ENGINE_BOARDS_DIR`) answers _"show me the leasing board"_ with
   the board's tiles, the ones Pulse for VS Code shows, and the cockpit's landing lists its boards
   ([Boards](boards.md)).
