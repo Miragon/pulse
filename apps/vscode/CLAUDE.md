@@ -37,6 +37,7 @@ pnpm --filter pulse-cockpit run test:e2e:docker   # on your desktop (e2e: needs 
 pnpm --filter pulse-cockpit run test:e2e:c8:docker # on your desktop (needs `c8:up`)
 pnpm --filter pulse-cockpit run sandbox:up       # shop sandbox for manual testing: two seeded engines
 pnpm --filter pulse-cockpit run sandbox:open     # build, start the sandbox if needed, open it in VS Code
+pnpm --filter pulse-cockpit run sandbox:c8:up    # the shop on two seeded Camunda 8 clusters; sandbox:c8:open, :traffic, :seed, :down
 pnpm --filter pulse-cockpit run docs:screenshots # one screenshot per use case (after sandbox:up)
 pnpm --filter pulse-cockpit run package          # the .vsix
 ```
@@ -83,7 +84,14 @@ answers). The Camunda 8 suite (`apps/vscode/scripts/e2e-c8.mjs`) reads the clust
 (`node packages/connectors/c8/c8-adapter/scripts/c8.mjs profile --security <s>`) into a temporary
 workspace, signs in with Set Credentials and, on the OIDC stack, walks Add Engine. Manual and exploratory scenarios belong in
 `apps/vscode/scripts/sandbox/scenarios.mjs`; keep the business keys in
-`apps/vscode/sandbox/README.md` in step with it.
+`apps/vscode/sandbox/README.md` in step with it. Those of Camunda 8 belong in
+`apps/vscode/scripts/sandbox-c8/scenarios.mjs`: `apps/vscode/test/architecture/sandbox-c8-charter.test.ts`
+holds the business keys of each row of `apps/vscode/sandbox-c8/README.md` to the scenarios it
+cites by their tag (`charter`) and each cluster's counts to the catalogue, and `apps/vscode/test/architecture/sandbox-c8.test.ts` the
+profiles, ports, workers and stack traces to it and the scripts' element ids to the latest
+deployed models. Its clusters start, take requests and report ready through the C8 adapter's
+`@miragon/pulse-c8-adapter/local-cluster`, the helpers of `c8:up`, on ports of their own beside
+the shop sandbox and `c8:up`.
 
 With podman: `DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')`
 and `TESTCONTAINERS_RYUK_DISABLED=true` for `test:engines`.

@@ -33,14 +33,14 @@ pnpm --filter pulse-cockpit run build
 
 Open `apps/vscode` in VS Code and press **F5** ("Run Pulse"). For hands-on testing there is a
 shop sandbox with two engines (Operaton and CIB seven with login), about 200 instances,
-incidents with real stack traces and a model that drifted:
+incidents with real stack traces and a model that drifted, on Camunda 8 too (`sandbox:c8:open`):
 
 ```sh
 pnpm --filter pulse-cockpit run sandbox:open     # builds Pulse, starts the engines, opens the sandbox
 pnpm --filter pulse-cockpit run sandbox:traffic  # optional: live orders until Ctrl+C
 ```
 
-Its test charter is in `apps/vscode/sandbox/README.md`.
+Its test charters are in `apps/vscode/sandbox/README.md` and `apps/vscode/sandbox-c8/README.md`.
 
 ## Next steps
 

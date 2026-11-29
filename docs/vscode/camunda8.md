@@ -114,8 +114,9 @@ request from a fork runs none.
 
 ## Try it on a local cluster
 
-From a clone, with Docker or Podman, one command starts the tests' stack on fixed ports, seeds a
-small world with incidents and prints its profile and login, which Pulse for VS Code's e2e reads:
+From a clone, with Docker or Podman: `sandbox:c8:open` opens a shop on two seeded clusters in VS
+Code (`apps/vscode/sandbox-c8/README.md`), and `c8:up` starts the tests' stack on fixed ports, seeds
+a small world with incidents and prints its profile and login, which Pulse for VS Code's e2e reads:
 
 ```sh
 pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc   # none, basic or oidc; --storage elasticsearch; --tenancy multi with basic or oidc, after pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter...

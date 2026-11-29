@@ -31,8 +31,8 @@ const SCRIPTS = "apps/vscode/scripts/**/*.mjs"
 const LAUNCHERS = [
   "apps/vscode/scripts/support/e2e-driver.mjs",
   "apps/vscode/scripts/dev-server.mjs",
-  "apps/vscode/scripts/sandbox/sandbox.mjs",
   "apps/vscode/scripts/screenshots/vscode-driver.mjs",
+  "apps/vscode/scripts/support/sandbox-window.mjs",
 ]
 const JOURNEYS = ".miragon/shots/*.mjs"
 const DRIVER = "scripts/screenshots/vscode-driver.mjs"

@@ -15,7 +15,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./src/index.ts"
-    }
+    },
+    "./local-cluster": "./scripts/local-cluster.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
