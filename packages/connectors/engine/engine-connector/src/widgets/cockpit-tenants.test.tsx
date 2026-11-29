@@ -64,10 +64,12 @@ describe("the overview's processes: a row per key and tenant", () => {
     expect(screen.getByRole("columnheader", { name: "Tenant" })).toBeTruthy()
     const north = screen.getByRole("row", { name: "Process Label of tenant north" })
     fireEvent.keyDown(north, { key: "Enter" })
-    fireEvent.click(within(north).getByRole("button", { name: /^View running instances/ }))
+    fireEvent.click(
+      within(north).getByRole("button", { name: "Instances (Process Label of tenant north)" }),
+    )
     const none = screen.getByRole("row", { name: "Process Label" })
     fireEvent.keyDown(none, { key: "Enter" })
-    fireEvent.click(within(none).getByRole("button", { name: /^View running instances/ }))
+    fireEvent.click(within(none).getByRole("button", { name: "Instances (Process Label)" }))
     expect(intents()).toEqual([
       { type: "process-detail", processDefinitionKey: "label", tenantId: "north", label: "Label" },
       { type: "process-instances", processDefinitionKey: "label", onlyTenant: "north" },
@@ -80,7 +82,7 @@ describe("the overview's processes: a row per key and tenant", () => {
     const alone = { ...OVERVIEW, definitions: [row(undefined, 1, false)] }
     const intents = rendered(<ProcessDefinitionsTable data={alone} engine="prod" />)
     const only = screen.getByRole("row", { name: "Process Label" })
-    fireEvent.click(within(only).getByRole("button", { name: /^View running instances/ }))
+    fireEvent.click(within(only).getByRole("button", { name: "Instances (Process Label)" }))
     expect(intents()).toEqual([{ type: "process-instances", processDefinitionKey: "label" }])
   })
 

@@ -188,7 +188,7 @@ describe("a job's row", () => {
     const row = screen.getByRole("row", { name: "Job at Charge card, instance pi-j1" })
     fireEvent.click(within(row).getByText("Card declined"))
     fireEvent.keyDown(row, { key: "Enter" })
-    fireEvent.click(within(row).getByRole("button", { name: /^More actions for the job/ }))
+    fireEvent.click(within(row).getByRole("button", { name: /^More actions \(Job at / }))
     expect(go.mock.calls.map(([intent]) => intent)).toEqual([
       { type: "instance-detail", processInstanceId: "pi-j1" },
       { type: "instance-detail", processInstanceId: "pi-j1" },

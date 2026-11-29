@@ -213,9 +213,6 @@
   "src/widgets/instance-sections.tsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/widgets/job-panel.tsx": {
@@ -275,7 +272,7 @@
   },
   "src/widgets/process-incidents/incident-table.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/widgets/process-incidents/kpi.tsx": {
@@ -310,11 +307,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/widgets/task-complete-form.tsx": {
     "max-lines-per-function": {
       "count": 1
     }

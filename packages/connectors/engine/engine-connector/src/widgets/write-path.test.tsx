@@ -196,7 +196,7 @@ describe("a confirmation names its target (N108)", RENDER, () => {
     renderInstance(Seeded, withIncident, {
       ...recorder(calls, "engine_resolve_incident", () => ({ success: true })),
     })
-    fireEvent.click(await screen.findByRole("button", { name: "Mark as resolved" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Mark as resolved \(/ }))
     const dialog = await screen.findByRole("alertdialog")
     expect(within(dialog).getByText("inc-9")).toBeTruthy()
     expect(within(dialog).getByText("Invoice mismatch")).toBeTruthy()
@@ -309,7 +309,7 @@ describe("the cockpit's seeded start view refreshes after a write (K46)", RENDER
         <JobPanelWidget data={JOBS as never} engine="prod" failedOnly />
       </TestViewHost>,
     )
-    fireEvent.click(await screen.findByRole("button", { name: "Retry job" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Retry job \(/ }))
 
     expect(await screen.findByText("No jobs in this selection.")).toBeTruthy()
     expect(calls.map(([name]) => name)).toEqual(["engine_set_job_retries", ENGINE_JOBS_DATA])

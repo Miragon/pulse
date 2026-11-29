@@ -28,6 +28,13 @@
   place-items: center;
 }
 
+/* The modeler shell draws the focused canvas's ring inside its edge, 2 px (3 px in high
+   contrast); diagram-js's own `svg:focus { outline-offset: -1px }`, unlayered, won over it and
+   pushed half the ring under the container's clip. The ring lies inside again, as wide as it is. */
+.cd-shell-canvas .djs-container > svg:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .cd-shell-canvas[data-focus-by-pointer] .djs-container > svg:focus-visible {
   outline: none;
 }

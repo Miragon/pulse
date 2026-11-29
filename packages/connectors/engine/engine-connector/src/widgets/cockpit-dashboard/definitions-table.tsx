@@ -20,6 +20,7 @@ import { ENGINE_COCKPIT_OVERVIEW_DATA, ENGINE_HEALTH_DATA } from "../../tool-nam
 import { useT } from "../../messages/use-t.js"
 import {
   ProcessDefinitionsTableView,
+  definitionRowLabel,
   type ProcessDefinitionsTableRow,
 } from "../process-definitions-table-view.js"
 
@@ -130,7 +131,11 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
                 ...(row.sharesKey ? { onlyTenant: row.tenantId ?? null } : {}),
               })
             }
-            aria-label={t("cockpitDefs.viewInstancesAria", { name: row.name ?? row.key })}
+            // Named by its row, its own word first (F112): a key in two tenants is two rows.
+            aria-label={t("rowAction.of", {
+              action: t("cockpitDefs.instancesAction"),
+              row: definitionRowLabel(t, row),
+            })}
           >
             {t("cockpitDefs.instancesAction")}
           </Button>

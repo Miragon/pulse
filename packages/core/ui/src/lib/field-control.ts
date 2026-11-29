@@ -3,8 +3,8 @@ import { createContext, useContext, type AriaAttributes } from "react"
 /**
  * What a `Field` hands its control: the id its label points at, the ids of its hint and error
  * (`aria-describedby`, the hint first) and `aria-invalid` while it shows an error. A kit control
- * (`Input`, `Textarea`, `NativeSelect`, `Checkbox`, `SearchField`) takes them by itself; spread
- * them onto any other control through the Field's function child.
+ * (`Input`, `Textarea`, `NativeSelect`, `Checkbox`, `SearchField`, `SegmentedControl`) takes them
+ * by itself; spread them onto any other control through the Field's function child.
  */
 export interface FieldControlProps {
   id: string

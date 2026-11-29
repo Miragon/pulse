@@ -1,21 +1,24 @@
 import type { EngineWidgetAction } from "../tool-names.js"
 
-/** Every `useEngineAction` call site; `src/widget-actions.test.ts` holds this list EQUAL to the sources. */
+/**
+ * Every `useEngineAction` call site; `src/widget-actions.test.ts` holds this list EQUAL to the
+ * sources. `control` is the control's accessible name, a row's naming its row after its own words.
+ */
 export const GATING_SITES = [
   {
     site: "job-panel.tsx#engine_set_job_retries",
     write: "engine_set_job_retries",
-    control: "Retry job",
+    control: /^Retry job \(Job at /,
   },
   {
     site: "instance-sections.tsx#engine_set_process_instance_variable",
     write: "engine_set_process_instance_variable",
-    control: "Edit",
+    control: /^Edit /,
   },
   {
     site: "instance-detail/open-tasks.tsx#engine_complete_task",
     write: "engine_complete_task",
-    control: "Complete",
+    control: /^Complete \(/,
   },
   {
     site: "instance-detail/use-instance-actions.ts#engine_set_process_instance_suspension",
@@ -30,18 +33,22 @@ export const GATING_SITES = [
   {
     site: "process-incidents/use-incident-recovery.ts#engine_resolve_incident",
     write: "engine_resolve_incident",
-    control: "Mark as resolved",
+    control: /^Mark as resolved \(/,
   },
   {
     site: "process-incidents/use-incident-recovery.ts#engine_set_job_retries",
     write: "engine_set_job_retries",
-    control: "Retry",
+    control: /^Retry \(/,
   },
   {
     site: "process-incidents/use-incident-recovery.ts#engine_set_external_task_retries",
     write: "engine_set_external_task_retries",
-    control: "Retry",
+    control: /^Retry \(/,
   },
-] as const satisfies ReadonlyArray<{ site: string; write: EngineWidgetAction; control: string }>
+] as const satisfies ReadonlyArray<{
+  site: string
+  write: EngineWidgetAction
+  control: string | RegExp
+}>
 
 export type GatingSite = (typeof GATING_SITES)[number]["site"]

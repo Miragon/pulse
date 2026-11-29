@@ -104,7 +104,8 @@ function JobActions({
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  const name = job.activityName ?? job.activityId ?? job.id
+  // Each action named by its row, its own words first (F112): two jobs at one activity differ.
+  const row = jobRowLabel(t, job)
   if (retry.done.has(job.id)) return <DoneMark>{t("jobPanel.retried")}</DoneMark>
   if (job.retries !== 0) return null
   return (
@@ -115,6 +116,7 @@ function JobActions({
           variant="outline"
           size="xs"
           disabled={retry.pending(job.id)}
+          aria-label={t("rowAction.of", { action: t("jobPanel.retry"), row })}
           onClick={() =>
             retry.run(
               { jobId: job.id, retries: 1, engine: engineId },
@@ -127,7 +129,7 @@ function JobActions({
       )}
       {/* Its entries are hand-offs only: a host that shows none gets no menu. */}
       {handOffs && (
-        <MoreActions label={t("jobPanel.moreActions", { name })}>
+        <MoreActions label={t("rowAction.of", { action: t("rowAction.more"), row })}>
           <HandOffButton
             action="explainError"
             variant="menuitem"
@@ -216,13 +218,24 @@ export function JobRow({
   )
 }
 
-/** Its job's failure across every column, not in the pinned one: one item in the fit. */
-export function JobRetryError({ error, columns }: { error: string | null; columns: number }) {
+/**
+ * Its job's failure across every column, not in the pinned one: one item in the fit. `said`: the
+ * toast said it aloud already (`errorSaid`).
+ */
+export function JobRetryError({
+  error,
+  said,
+  columns,
+}: {
+  error: string | null
+  said: boolean
+  columns: number
+}) {
   if (!error) return null
   return (
     <tr {...FIT_CONTINUES_ROW}>
       <td colSpan={columns} className="border-border px-cell py-cell border-b">
-        <WriteError error={error} />
+        <WriteError error={error} said={said} />
       </td>
     </tr>
   )

@@ -5,7 +5,9 @@ import { Check } from "lucide-react"
 /**
  * A write done in a row or beside its action ("Retry scheduled"): the success tone's check and
  * the words in the foreground, as a state label reads, never a tinted pill (those are for a
- * header's badge) and never a dimmed row that reads as disabled (#322 U11).
+ * header's badge) and never a dimmed row that reads as disabled (#322 U11). Plain text, no live
+ * region and no focus: the write's toast says the outcome once, and focus goes to the place
+ * `write-focus.ts` names (F110).
  */
 export function DoneMark({ children }: { children: ReactNode }) {
   return (

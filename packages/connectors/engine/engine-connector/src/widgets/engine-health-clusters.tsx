@@ -91,15 +91,12 @@ function ClusterRow({
     })
 
   const scope = scopeOf(t, cluster, primaryKey)
+  const label = t("engineHealth.clusterRowLabel", {
+    activity: cluster.activityName ?? cluster.activityId,
+  })
 
   return (
-    <ListRow
-      label={t("engineHealth.clusterRowLabel", {
-        activity: cluster.activityName ?? cluster.activityId,
-      })}
-      onOpen={drill}
-      copy={cluster.activityId}
-    >
+    <ListRow label={label} onOpen={drill} copy={cluster.activityId}>
       <Td>
         <NamedId name={cluster.activityName} id={cluster.activityId} />
       </Td>
@@ -121,6 +118,7 @@ function ClusterRow({
             action={canFix ? "planFix" : "explainError"}
             variant="icon"
             size="xs"
+            about={label}
             prompt={ask(remediationHandOff(cluster, engine, canFix))}
           />
         </Td>

@@ -1,4 +1,5 @@
 import type { CdTokenName, ROLE_TOKENS } from "../index.js"
+import { canvasFocusCss } from "./canvas-focus.js"
 
 /**
  * The light canvas: every colour it paints, as a `--cd-*` token named once; `bpmn-tokens.test.ts`
@@ -224,6 +225,7 @@ const { instanceBadge, incidentBadge } = BPMN_TOKENS
  */
 const outline = (marker: string) => `.djs-shape.${marker} > .djs-visual > :first-child:not(text)`
 const contrasted = (marker: string) => `${BPMN_HIGH_CONTRAST} ${outline(marker)}`
+const FOCUS = canvasFocusCss(CANVAS)
 
 /**
  * The canvas in the theme (its paper, its ink, its markers per mode), the markers and the count
@@ -234,13 +236,15 @@ const contrasted = (marker: string) => `${BPMN_HIGH_CONTRAST} ${outline(marker)}
  * instead of its ring. Forced colours: the drawing in the system's palette
  * ({@link BPMN_FORCED_CANVAS}), a badge Canvas with CanvasText, edged in CanvasText, bpmn.io's link
  * LinkText; an incident's outline 3 px and a running one 2 px, so the two differ by their width
- * where both are Highlight. A page that sets no mode on its root (none of `data-theme`,
- * `data-cd-theme` and `data-theme-mode`) follows the system's: its canvas is dark where the system is, as the kit's roles
- * are ({@link BPMN_SYSTEM_DARK_CANVAS}). The counts on an element (`BpmnDiagram`) grow from a
- * zero-sized anchor over its top right corner to the left, each count a button where it leads
- * somewhere, a stale count neutral, a legend's sample smaller; the incidents in called instances
- * keep their look outside a canvas too (a legend's sample), where each `--bpmn-*` variable falls
- * back to a role. `useBpmnViewer` injects it once per document ({@link injectBpmnOverlayCss}).
+ * where both are Highlight. The canvas's tab stop and its count buttons show the kit's focus ring,
+ * the canvas's inside its edge ({@link canvasFocusCss}). A page that sets no mode on its root (none
+ * of `data-theme`, `data-cd-theme` and `data-theme-mode`) follows the system's: its canvas is dark
+ * where the system is, as the kit's roles are ({@link BPMN_SYSTEM_DARK_CANVAS}). The counts on an
+ * element (`BpmnDiagram`) grow from a zero-sized anchor over its top right corner to the left, each
+ * count a button where it leads somewhere, a stale count neutral, a legend's sample smaller; the
+ * incidents in called instances keep their look outside a canvas too (a legend's sample), where
+ * each `--bpmn-*` variable falls back to a role. `useBpmnViewer` injects it once per document
+ * ({@link injectBpmnOverlayCss}).
  */
 export const BPMN_OVERLAY_CSS = `
 ${CANVAS} {
@@ -350,16 +354,14 @@ ${BPMN_HIGH_CONTRAST} .bpmn-overlay-badge {
 .badge-cluster__count--plain {
   cursor: default;
 }
-.badge-cluster__count:focus-visible {
-  outline: 2px solid ${v("--focus")};
-  outline-offset: 2px;
-}
+${FOCUS.rings}
 @media (forced-colors: active) {
   ${CANVAS} {
     forced-color-adjust: none;
     border-color: CanvasText;
 ${declare({ ...BPMN_FORCED_CANVAS, ...heatOf("light") }, { indent: "    ", important: true })}
   }
+${FOCUS.forced}
   ${CANVAS} .bjs-powered-by {
     color: LinkText !important;
   }

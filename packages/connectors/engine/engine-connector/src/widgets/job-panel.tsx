@@ -305,7 +305,11 @@ export function JobPanelWidget({
                       go({ type: "instance-detail", processInstanceId: row.processInstanceId })
                     }
                   />
-                  <JobRetryError error={retry.error(job.id)} columns={columns.length} />
+                  <JobRetryError
+                    error={retry.error(job.id)}
+                    said={retry.errorSaid(job.id)}
+                    columns={columns.length}
+                  />
                 </Fragment>
               ))}
             </ListTable>

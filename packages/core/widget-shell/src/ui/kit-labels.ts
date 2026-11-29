@@ -12,6 +12,11 @@ export interface KitLabels {
   openInVendor: (vendor: string | undefined) => string
   opensInNewTab: (label: string) => string
   handOff: Readonly<Record<HandOffAction, string>>
+  /**
+   * A control of a row named by its row, the control's own words first ("Find the cause (Instance
+   * ORD-1)"), so the same control in every row is told apart.
+   */
+  about: (action: string, row: string) => string
   copyId: (id: string) => string
   idCopied: string
   copyFailed: string
@@ -78,6 +83,7 @@ const LABELS: Record<Locale, KitLabels> = {
       analyzeFailures: "Analyze failures in chat",
       prioritize: "Prioritize in chat",
     },
+    about: (action, row) => `${action} (${row})`,
     copyId: (id) => `Copy ${id}`,
     idCopied: "ID copied",
     copyFailed: "Couldn't copy the ID",
@@ -130,6 +136,7 @@ const LABELS: Record<Locale, KitLabels> = {
       analyzeFailures: "Fehler im Chat analysieren",
       prioritize: "Im Chat priorisieren",
     },
+    about: (action, row) => `${action} (${row})`,
     copyId: (id) => `${id} kopieren`,
     idCopied: "ID kopiert",
     copyFailed: "Die ID ließ sich nicht kopieren",

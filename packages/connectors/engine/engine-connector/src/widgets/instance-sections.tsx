@@ -1,14 +1,17 @@
-import { useState } from "react"
-import { Button, Input, Icon, TableEmptyState, Td, useResetOnChange } from "@miragon/pulse-ui"
+import { useRef } from "react"
+import { Button, TableEmptyState, Td } from "@miragon/pulse-ui"
 import { ListTable } from "@miragon/pulse-widget-shell/widgets"
-import { X } from "lucide-react"
 
 import type { ActivityTree, VariableValue } from "../view-models.js"
 import { useT } from "../messages/use-t.js"
-import { coerceValue, isEditableVariable } from "./lib/coerce-value.js"
-import { useEngineAction, type EngineAction } from "./lib/engine-action.js"
-import { WriteError } from "./lib/write-error.js"
-import { writeFeedback } from "./lib/write-feedback.js"
+import { isEditableVariable } from "./lib/coerce-value.js"
+import { useEngineAction } from "./lib/engine-action.js"
+import {
+  type SetVariableArgs,
+  useVariableEdit,
+  VariableEditor,
+  type VariableEditProps,
+} from "./variable-editor.js"
 
 function prettyJson(serialized: string): string {
   try {
@@ -43,14 +46,6 @@ function valueText(value: unknown, type?: string): string {
   return JSON.stringify(value)
 }
 
-// A serialized Json/Object string is edited and written back as that very string.
-function editText(value: unknown, type?: string): string {
-  if (value === null || value === undefined) return ""
-  if (typeof value === "string") return value
-  if (typeof value === "object") return JSON.stringify(value)
-  return formatVariableValue(value, type)
-}
-
 export function ActivityNode({ node, depth = 0 }: { node: ActivityTree; depth?: number }) {
   return (
     <div>
@@ -65,120 +60,18 @@ export function ActivityNode({ node, depth = 0 }: { node: ActivityTree; depth?: 
   )
 }
 
-interface SetVariableArgs extends Record<string, unknown> {
-  processInstanceId: string
-  variableName: string
-  value: unknown
-  type?: string
-  valueInfo?: Record<string, unknown>
-  engine?: string
-}
-
-function VariableRow({
-  name,
-  variable,
-  instanceId,
-  engine,
-  editable,
-  action,
-}: {
-  name: string
-  variable: VariableValue
-  instanceId: string
-  engine?: string
-  editable: boolean
-  action: EngineAction<SetVariableArgs, unknown>
-}) {
-  const [editing, setEditing] = useState(false)
-  const [editValue, setEditValue] = useState("")
-  const [editError, setEditError] = useState<string | null>(null)
-  // A prior session's failed save must not reappear when the row reopens.
-  const [attempted, setAttempted] = useState(false)
-  // Closes when the instance stops being editable (cancelled, ended, unconfirmed).
-  useResetOnChange(editable, () => setEditing(false))
+function VariableRow(props: VariableEditProps) {
+  const { name, variable, editable } = props
   const t = useT()
-  const saving = action.pending(name)
-  const serverError = attempted ? action.error(name) : null
-
-  function startEdit() {
-    setEditValue(editText(variable.value, variable.type))
-    setEditError(null)
-    setAttempted(false)
-    setEditing(true)
-  }
-
-  function save() {
-    // coerceValue passes "" through for untyped/String only; an empty typed field shows the inline error
-    // instead of writing a mistyped value.
-    const typed = variable.type !== undefined && variable.type !== "String"
-    const parsed = typed && editValue === "" ? undefined : coerceValue(editValue, variable.type)
-    if (parsed === undefined) {
-      setEditError(t("instanceSections.invalidValue", { type: variable.type ?? "String" }))
-      return
-    }
-    setEditError(null)
-    setAttempted(true)
-
-    action.run(
-      {
-        processInstanceId: instanceId,
-        variableName: name,
-        value: parsed,
-        type: variable.type,
-        // An Object is written back with the type name + format it was read with.
-        valueInfo: variable.valueInfo,
-        engine,
-      },
-      { feedback: writeFeedback.variable(t, name), onSuccess: () => setEditing(false) },
-    )
-  }
-
+  const editButton = useRef<HTMLButtonElement>(null)
+  const edit = useVariableEdit(props, editButton)
   return (
     <tr>
       <Td className="text-dense font-mono">{name}</Td>
       <Td className="text-muted-foreground text-small">{variable.type ?? "—"}</Td>
       <Td className="text-small max-w-md font-mono break-words whitespace-pre-wrap">
-        {editing ? (
-          <form
-            className="flex flex-col gap-1"
-            onSubmit={(e) => {
-              e.preventDefault()
-              save()
-            }}
-          >
-            <div className="flex items-center gap-1">
-              <Input
-                className="text-small h-7 font-mono"
-                value={editValue}
-                onChange={(e) => {
-                  setEditValue(e.target.value)
-                  setEditError(null)
-                }}
-                aria-invalid={editError !== null}
-                autoFocus
-              />
-              <Button variant="outline" size="sm" type="submit" disabled={saving}>
-                {t("instanceSections.save")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                aria-label={t("instanceSections.cancelEditing")}
-                onClick={() => setEditing(false)}
-              >
-                <Icon icon={X} />
-              </Button>
-            </div>
-            {editError && (
-              <p role="alert" className="text-destructive text-small font-sans">
-                {editError}
-              </p>
-            )}
-            {/* Server-side rejection of a validly-parsed write: without this the
-                Save button just re-enables and the row stays silently in edit. */}
-            {!editError && <WriteError error={serverError} className="font-sans" />}
-          </form>
+        {edit.editing ? (
+          <VariableEditor name={name} edit={edit} />
         ) : (
           formatVariableValue(variable.value, variable.type, {
             yes: t("value.yes"),
@@ -189,8 +82,14 @@ function VariableRow({
       {editable && (
         <Td align="right" className="w-16">
           {/* A row's action is xs, so the row keeps the row height (28 px). */}
-          {!editing && isEditableVariable(variable) && (
-            <Button variant="ghost" size="xs" onClick={startEdit}>
+          {!edit.editing && isEditableVariable(variable) && (
+            <Button
+              ref={editButton}
+              variant="ghost"
+              size="xs"
+              aria-label={t("instanceSections.editOf", { name })}
+              onClick={edit.start}
+            >
               {t("instanceSections.edit")}
             </Button>
           )}

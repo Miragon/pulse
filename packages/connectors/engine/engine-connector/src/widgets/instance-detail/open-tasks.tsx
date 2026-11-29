@@ -39,6 +39,31 @@ export function useOpenTasks(
   return { complete, visibleTasks, activeTaskId, onToggleTask, onTaskCompleted }
 }
 
+/** What opens and closes a task's form, named by its task, its own words first (F112). */
+function TaskToggle({
+  task,
+  expanded,
+  onToggle,
+}: {
+  task: string
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const t = useT()
+  const words = expanded ? t("instanceDetail.close") : t("instanceDetail.complete")
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-expanded={expanded}
+      aria-label={t("rowAction.of", { action: words, row: task })}
+      onClick={onToggle}
+    >
+      {words}
+    </Button>
+  )
+}
+
 function OpenTaskCard({
   task,
   engine,
@@ -58,7 +83,8 @@ function OpenTaskCard({
 }) {
   const t = useT()
   return (
-    <Card className="gap-0 py-0 shadow-none">
+    // An item of the open tasks: after a completion, focus goes to the next one's (`write-focus.ts`).
+    <Card data-write-item="" className="gap-0 py-0 shadow-none">
       <CardContent className="p-gutter">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col">
@@ -70,9 +96,11 @@ function OpenTaskCard({
             </div>
           </div>
           {canComplete && (
-            <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={onToggle}>
-              {expanded ? t("instanceDetail.close") : t("instanceDetail.complete")}
-            </Button>
+            <TaskToggle
+              task={task.name ?? task.taskDefinitionKey}
+              expanded={expanded}
+              onToggle={onToggle}
+            />
           )}
         </div>
         {canComplete && expanded && (

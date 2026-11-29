@@ -50,12 +50,14 @@ export const writeFeedback = {
     success: t("feedback.variableSaved", { name }),
     failure: t("feedback.variableSaveFailed", { name }),
   }),
-  /** A delegated task is resolved back to its owner, not completed. */
+  /** A delegated task is resolved back to its owner, not completed; without one it is unassigned. */
   completeTask: (t: T, name: string): WriteFeedback<TaskCompletion> => ({
-    success: (result) =>
-      result?.outcome === "resolved" && result.assignee
+    success: (result) => {
+      if (result?.outcome !== "resolved") return t("feedback.taskCompleted", { name })
+      return result.assignee
         ? t("feedback.taskReturned", { name, owner: result.assignee })
-        : t("feedback.taskCompleted", { name }),
+        : t("feedback.taskReturnedUnassigned", { name })
+    },
     failure: t("feedback.taskCompleteFailed", { name }),
   }),
 }

@@ -54,7 +54,6 @@ export const enSweep: MessageCatalog = {
   "cockpitDefs.searchPlaceholder": "Filter by name or key…",
   "cockpitDefs.tableAria":
     "Deployed process definitions with running instances, jobs without retries and incidents",
-  "cockpitDefs.viewInstancesAria": "View running instances of {name}",
   "confirmDialog.businessKey": "Business key",
   "confirmDialog.definition": "Definition",
   "confirmDialog.engine": "Engine",
@@ -144,6 +143,8 @@ export const enSweep: MessageCatalog = {
   "historyTimeline.noData": "No data available",
   "historyTimeline.since": "since {time}",
   "historyTimeline.started": "Started {time}",
+  // A step named by its activity and its start, as a row action names it (F112).
+  "historyTimeline.stepLabel": "{activity}, started {time}",
   "incidentDetail.activityTreeTitle": "Activity tree",
   "incidentDetail.loading": "Loading…",
   "incidentDetail.noBpmnDiagram": "No BPMN diagram available",
@@ -244,7 +245,7 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.title": "Process instance",
   "instanceDetail.unassigned": "unassigned",
   "instanceDetail.viewProcess": "View process",
-  "instanceSections.cancelEditing": "Cancel editing",
+  "instanceSections.cancelEditing": "Cancel editing {name}",
   "instanceSections.columnActions": "Actions",
   "instanceSections.columnName": "Name",
   "instanceSections.columnType": "Type",
@@ -253,6 +254,10 @@ export const enSweep: MessageCatalog = {
   "instanceSections.invalidValue": "Invalid value: expected {type}. Fix the input and save again.",
   "instanceSections.noVariables": "No variables",
   "instanceSections.save": "Save",
+  // A variable row's controls name its variable (F112).
+  "instanceSections.editOf": "Edit {name}",
+  "instanceSections.saveOf": "Save {name}",
+  "instanceSections.valueOf": "Value of {name}",
   "instanceSections.variablesTableLabel": "Process instance variables",
   "jobPanel.badgeTotal": "{count} total",
   "jobPanel.colActions": "Actions",
@@ -385,16 +390,21 @@ export const enSweep: MessageCatalog = {
   "taskForm.errorInvalid":
     "Invalid value for {name}: expected {type}. Fix the input, then complete the task.",
   "taskForm.errorRequired": "Pick a value for {name} before you complete the task.",
+  // A variable added by hand that the form cannot take: said at its name or its value.
+  "taskForm.errorEntryName": "Name this variable, or remove it.",
+  "taskForm.errorEntryField":
+    "The form has a field {name} already. Rename this variable, or remove it.",
+  "taskForm.errorEntryTwice": "You added {name} above already. Rename this one, or remove it.",
+  "taskForm.errorEntryValue": "Enter a value for {name}, or remove the variable.",
+  "taskForm.entry": "Added variable {number}",
+  "taskForm.removeEntry": "Remove added variable {number}",
   "taskForm.externalForm":
     "This task uses its own form ({formKey}), which does not render here. Open it in the Tasklist, or add the variables by hand.",
   "taskForm.loadError": "Could not load the task form",
   "taskForm.loading": "Loading task form…",
-  "taskForm.namePlaceholder": "name",
-  "taskForm.removeVariable": "Remove variable",
   "taskForm.resolved":
     "The task was delegated, so it goes back to {owner} instead of being completed. It stays open.",
   "taskForm.required": "required",
-  "taskForm.valuePlaceholder": "value",
   "taskForm.variableName": "Variable name",
   "taskForm.variableType": "Variable type",
   "taskForm.variableValue": "Variable value",
@@ -412,7 +422,9 @@ export const enSweep: MessageCatalog = {
   "engineHealth.refreshFailedHint": "It shows the last state that could be read. Try again.",
   "incidentsKpi.titleFor": ({ engine }) => `${String(engine)} · Incidents`,
   "incidentsList.moreActions": ({ name }) => `More actions for ${String(name)}`,
-  "procIncTable.moreActions": "More actions for this incident",
+  "rowAction.more": "More actions",
+  // A row's further action named by its row, the action's own words first (F112).
+  "rowAction.of": "{action} ({row})",
   "procIncTable.rowLabelElement": "Incident at {element}, {time}",
   "procIncTable.rowLabelInstance": "Incident of instance {name}",
   "procIncTable.rowLabelCopy": "Incident at {element} in the called instance {id}, {time}",
@@ -420,7 +432,6 @@ export const enSweep: MessageCatalog = {
   "procIncTable.inCalledInstance": "in {activity} · {id}",
   "procIncTable.openCalledInstance": "Open the called instance {id}",
   "jobPanel.colInstance": "Instance",
-  "jobPanel.moreActions": ({ name }) => `More actions for the job at ${String(name)}`,
   "jobPanel.scopeLabel": "Show jobs",
   "jobPanel.scopeAll": "All",
   "jobPanel.scopeWithoutRetries": "Without retries",

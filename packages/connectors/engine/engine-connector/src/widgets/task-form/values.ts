@@ -13,8 +13,17 @@ export interface ManualEntry {
 
 type Variables = CompleteTaskArgs["variables"]
 
-/** The variables a completion sends, or the first entry the form cannot take, worded. */
-type Collected = { variables: Variables; error: null } | { error: string }
+/**
+ * What the form refuses, worded, at the control it marks (F111, #696): a field's by its name, an
+ * entry's by its id and its part, its name or its value.
+ */
+export interface FormErrors {
+  readonly fields: Readonly<Record<string, string>>
+  readonly entries: Readonly<Record<string, { readonly name?: string; readonly value?: string }>>
+}
+
+/** The variables a completion sends, or every entry the form cannot take, each worded. */
+type Collected = { variables: Variables; errors: null } | { errors: FormErrors }
 
 export function isRequired(field: TaskFormField): boolean {
   if (field.required === true) return true
@@ -43,52 +52,84 @@ export function initialFieldValues(schema: TaskFormSchema): Record<string, strin
   return values
 }
 
-/** The fields to fill in: a required one left empty, or a value its type refuses, stops the send. */
+/**
+ * The fields to fill in: one left empty is not sent, unless it is required, which the form refuses
+ * at it, as a value its type refuses.
+ */
 function fieldVariables(
   t: T,
   fields: readonly TaskFormField[],
   values: Record<string, string>,
-): Collected {
+): { variables: Variables; errors: Record<string, string> } {
   const variables: Variables = {}
+  const errors: Record<string, string> = {}
   for (const field of fields) {
     if (field.readonly) continue
     const raw = values[field.name]
     if (raw === undefined || raw === "") {
-      if (isRequired(field)) return { error: t("taskForm.errorRequired", { name: field.name }) }
+      if (isRequired(field)) errors[field.name] = t("taskForm.errorRequired", { name: field.name })
       continue
     }
     const coerced = coerceValue(raw, field.type)
     if (coerced === undefined) {
-      return {
-        error: t("taskForm.errorInvalid", { name: field.name, type: field.type ?? "value" }),
-      }
+      errors[field.name] = t("taskForm.errorInvalid", {
+        name: field.name,
+        type: field.type ?? "value",
+      })
+      continue
     }
     variables[field.name] = { value: coerced, type: field.type ?? "String" }
   }
-  return { variables, error: null }
+  return { variables, errors }
 }
 
-/**
- * The variables added by hand, one without a name or a value left out: a value its type refuses
- * stops the send.
- */
-function manualVariables(t: T, entries: readonly ManualEntry[]): Collected {
-  const variables: Variables = {}
-  for (const entry of entries) {
-    const name = entry.name.trim()
-    if (!name || entry.value === "") continue
-    const coerced = coerceValue(entry.value, entry.type)
-    if (coerced === undefined) {
-      return { error: t("taskForm.errorInvalid", { name, type: entry.type }) }
-    }
-    variables[name] = { value: coerced, type: entry.type }
+/** Why the form cannot take an entry added by hand, at its name or its value; none where it can. */
+function entryError(
+  t: T,
+  entry: ManualEntry,
+  { fields, taken }: { fields: ReadonlySet<string>; taken: ReadonlySet<string> },
+): { name?: string; value?: string } | null {
+  const name = entry.name.trim()
+  if (!name) return { name: t("taskForm.errorEntryName") }
+  if (fields.has(name)) return { name: t("taskForm.errorEntryField", { name }) }
+  if (taken.has(name)) return { name: t("taskForm.errorEntryTwice", { name }) }
+  if (entry.value === "") return { value: t("taskForm.errorEntryValue", { name }) }
+  if (coerceValue(entry.value, entry.type) === undefined) {
+    return { value: t("taskForm.errorInvalid", { name, type: entry.type }) }
   }
-  return { variables, error: null }
+  return null
 }
 
 /**
- * What a completion sends: the form's fields, then the variables added by hand, which win over a
- * field of the same name; or the first entry, in that order, the form cannot take.
+ * The variables added by hand: each is sent, or the form refuses it in words, never leaves it out
+ * (one without a name or a value, a name a field of the form or a variable above already has, a
+ * value its type refuses). A field's name is the field's: an entry by hand never replaces it.
+ */
+function manualVariables(
+  t: T,
+  entries: readonly ManualEntry[],
+  fieldNames: readonly string[],
+): { variables: Variables; errors: FormErrors["entries"] } {
+  const variables: Variables = {}
+  const errors: Record<string, { name?: string; value?: string }> = {}
+  const fields = new Set(fieldNames)
+  const taken = new Set<string>()
+  for (const entry of entries) {
+    const error = entryError(t, entry, { fields, taken })
+    const name = entry.name.trim()
+    if (name) taken.add(name)
+    if (error) {
+      errors[entry.id] = error
+      continue
+    }
+    variables[name] = { value: coerceValue(entry.value, entry.type), type: entry.type }
+  }
+  return { variables, errors }
+}
+
+/**
+ * What a completion sends: the form's fields and the variables added by hand, each under a name of
+ * its own; or every entry, a field or one added by hand, the form cannot take.
  */
 export function collectVariables(
   t: T,
@@ -97,8 +138,13 @@ export function collectVariables(
   entries: readonly ManualEntry[],
 ): Collected {
   const fields = fieldVariables(t, schema.fields, values)
-  if (fields.error !== null) return fields
-  const manual = manualVariables(t, entries)
-  if (manual.error !== null) return manual
-  return { variables: { ...fields.variables, ...manual.variables }, error: null }
+  const manual = manualVariables(
+    t,
+    entries,
+    schema.fields.map((field) => field.name),
+  )
+  if (Object.keys(fields.errors).length > 0 || Object.keys(manual.errors).length > 0) {
+    return { errors: { fields: fields.errors, entries: manual.errors } }
+  }
+  return { variables: { ...fields.variables, ...manual.variables }, errors: null }
 }

@@ -73,7 +73,8 @@ export function explainActivityHandOff(
 /**
  * Shell-less activity history: the one steps table (`HistoryTable`), its "explain duration"
  * hand-off at the end of the slowest steps' rows only, so the table is not cluttered
- * (`durationOutliers`), and only where the host shows hand-offs.
+ * (`durationOutliers`), and only where the host shows hand-offs; each names its step by its
+ * activity and its start (F112), so two slow steps of one activity differ.
  */
 function HistorySteps({
   activities,
@@ -108,6 +109,10 @@ function HistorySteps({
                   action="explainDuration"
                   variant="icon"
                   size="xs"
+                  about={t("historyTimeline.stepLabel", {
+                    activity: activity.activityName ?? activity.activityId,
+                    time: formatClock(activity.startTime),
+                  })}
                   prompt={ask(explainActivityHandOff(activity, instanceRef, engineId))}
                 />
               )

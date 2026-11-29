@@ -28,7 +28,7 @@ import { InstancesHeader } from "./process-instances/list-header.js"
 
 afterEach(cleanup)
 
-const MENU = "More actions for this incident"
+const MENU = /^More actions \(/
 
 function incident(id: string, cockpitInstanceUrl: string | null): IncidentInstance {
   return {

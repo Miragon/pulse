@@ -61,12 +61,9 @@ export function InstanceRow({
 }) {
   const t = useT()
   const { ask } = useHandOff()
+  const label = t("processInstances.rowLabel", { name: instanceName(row.id, row.businessKey) })
   return (
-    <ListRow
-      label={t("processInstances.rowLabel", { name: instanceName(row.id, row.businessKey) })}
-      onOpen={() => onOpen(row)}
-      copy={row.id}
-    >
+    <ListRow label={label} onOpen={() => onOpen(row)} copy={row.id}>
       <Td>
         {/* One instance label (#322 U13): the business key, the UUID a
             copyable chip beside it, never a three-line UUID. */}
@@ -132,6 +129,7 @@ export function InstanceRow({
               action="findCause"
               variant="icon"
               size="xs"
+              about={label}
               prompt={ask(rootCauseHandOff(row, processDefinitionKey, engine))}
             />
           )}

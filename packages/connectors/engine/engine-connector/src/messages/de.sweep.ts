@@ -54,7 +54,6 @@ export const deSweep: MessageCatalog = {
   "cockpitDefs.searchPlaceholder": "Nach Name oder Key filtern…",
   "cockpitDefs.tableAria":
     "Bereitgestellte Prozessdefinitionen mit laufenden Instanzen, Jobs ohne Versuche und Incidents",
-  "cockpitDefs.viewInstancesAria": "Laufende Instanzen von {name} anzeigen",
   "confirmDialog.businessKey": "Geschäftsschlüssel",
   "confirmDialog.definition": "Definition",
   "confirmDialog.engine": "Engine",
@@ -145,6 +144,8 @@ export const deSweep: MessageCatalog = {
   "historyTimeline.noData": "Keine Daten verfügbar",
   "historyTimeline.since": "seit {time}",
   "historyTimeline.started": "Gestartet {time}",
+  // Ein Schritt, benannt nach seiner Aktivität und seinem Start, wie eine Zeilenaktion ihn nennt.
+  "historyTimeline.stepLabel": "{activity}, gestartet {time}",
   "incidentDetail.activityTreeTitle": "Aktivitätsbaum",
   "incidentDetail.loading": "Wird geladen…",
   "incidentDetail.noBpmnDiagram": "Kein BPMN-Diagramm verfügbar",
@@ -247,7 +248,7 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.title": "Prozessinstanz",
   "instanceDetail.unassigned": "nicht zugewiesen",
   "instanceDetail.viewProcess": "Prozess anzeigen",
-  "instanceSections.cancelEditing": "Bearbeiten abbrechen",
+  "instanceSections.cancelEditing": "Bearbeiten von {name} abbrechen",
   "instanceSections.columnActions": "Aktionen",
   "instanceSections.columnName": "Name",
   "instanceSections.columnType": "Typ",
@@ -257,6 +258,10 @@ export const deSweep: MessageCatalog = {
     "Ungültiger Wert: erwartet wird {type}. Korrigier die Eingabe und speichere noch mal.",
   "instanceSections.noVariables": "Keine Variablen",
   "instanceSections.save": "Speichern",
+  // Die Bedienelemente einer Variablenzeile nennen ihre Variable (F112).
+  "instanceSections.editOf": "{name} bearbeiten",
+  "instanceSections.saveOf": "{name} speichern",
+  "instanceSections.valueOf": "Wert von {name}",
   "instanceSections.variablesTableLabel": "Variablen der Prozessinstanz",
   "jobPanel.badgeTotal": "{count} gesamt",
   "jobPanel.colActions": "Aktionen",
@@ -390,16 +395,22 @@ export const deSweep: MessageCatalog = {
   "taskForm.errorInvalid":
     "Ungültiger Wert für {name}: erwartet wird {type}. Korrigier die Eingabe und schließ die Aufgabe dann ab.",
   "taskForm.errorRequired": "Wähl einen Wert für {name}, bevor du die Aufgabe abschließt.",
+  // Eine von Hand hinzugefügte Variable, die das Formular nicht nimmt: gesagt an Name oder Wert.
+  "taskForm.errorEntryName": "Gib der Variable einen Namen oder entfern sie.",
+  "taskForm.errorEntryField":
+    "Das Formular hat schon ein Feld {name}. Benenn diese Variable um oder entfern sie.",
+  "taskForm.errorEntryTwice":
+    "{name} hast du oben schon hinzugefügt. Benenn diese Variable um oder entfern sie.",
+  "taskForm.errorEntryValue": "Gib einen Wert für {name} ein oder entfern die Variable.",
+  "taskForm.entry": "Hinzugefügte Variable {number}",
+  "taskForm.removeEntry": "Hinzugefügte Variable {number} entfernen",
   "taskForm.externalForm":
     "Diese Aufgabe nutzt ein eigenes Formular ({formKey}), das hier nicht erscheint. Öffne es in der Tasklist, oder füg die Variablen von Hand hinzu.",
   "taskForm.loadError": "Das Formular konnte nicht geladen werden",
   "taskForm.loading": "Formular wird geladen…",
-  "taskForm.namePlaceholder": "Name",
-  "taskForm.removeVariable": "Variable entfernen",
   "taskForm.resolved":
     "Die Aufgabe war delegiert und geht deshalb an {owner} zurück, statt abgeschlossen zu werden. Sie bleibt offen.",
   "taskForm.required": "erforderlich",
-  "taskForm.valuePlaceholder": "Wert",
   "taskForm.variableName": "Variablenname",
   "taskForm.variableType": "Variablentyp",
   "taskForm.variableValue": "Variablenwert",
@@ -418,7 +429,9 @@ export const deSweep: MessageCatalog = {
     "Sie zeigt den letzten Stand, der sich lesen ließ. Versuch es noch mal.",
   "incidentsKpi.titleFor": ({ engine }) => `${String(engine)} · Incidents`,
   "incidentsList.moreActions": ({ name }) => `Weitere Aktionen für ${String(name)}`,
-  "procIncTable.moreActions": "Weitere Aktionen für diesen Incident",
+  "rowAction.more": "Weitere Aktionen",
+  // Eine weitere Aktion einer Zeile, nach ihrer Zeile benannt, ihre eigenen Worte zuerst (F112).
+  "rowAction.of": "{action} ({row})",
   "procIncTable.rowLabelElement": "Incident an {element}, {time}",
   "procIncTable.rowLabelInstance": "Incident der Instanz {name}",
   "procIncTable.rowLabelCopy": "Incident an {element} in der aufgerufenen Instanz {id}, {time}",
@@ -426,7 +439,6 @@ export const deSweep: MessageCatalog = {
   "procIncTable.inCalledInstance": "in {activity} · {id}",
   "procIncTable.openCalledInstance": "Aufgerufene Instanz {id} öffnen",
   "jobPanel.colInstance": "Instanz",
-  "jobPanel.moreActions": ({ name }) => `Weitere Aktionen für den Job bei ${String(name)}`,
   "jobPanel.scopeLabel": "Jobs zeigen",
   "jobPanel.scopeAll": "Alle",
   "jobPanel.scopeWithoutRetries": "Ohne Versuche",

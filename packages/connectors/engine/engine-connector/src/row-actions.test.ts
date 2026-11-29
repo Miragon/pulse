@@ -62,6 +62,18 @@ function openings(source: string, tag: string): string[] {
 /** A file whose controls sit at a row's end: it composes rows or hands a table its rows' actions. */
 const ROW_CONTROLS = new RegExp(`${COMPOSES_ROWS.source}|\\brenderActions=`)
 
+/**
+ * The files whose controls sit in a row's cell though they compose no row themselves, each with
+ * its component and the row file that renders it there: the size scan reads them as row files too.
+ */
+const IN_A_ROW: Readonly<Record<string, { component: string; row: string }>> = {
+  "variable-editor.tsx": { component: "VariableEditor", row: "instance-sections.tsx" },
+}
+
+/** Whether the size rule holds a file's controls: it composes rows, or a row renders it. */
+const isRowFile = (file: string, source: string) =>
+  ROW_CONTROLS.test(source) || Object.hasOwn(IN_A_ROW, file)
+
 /** The controls a row's end holds: the kit's `Button`, a chat hand-off, a drill. */
 const CONTROLS = ["Button", "HandOffButton", "DrillButton"]
 
@@ -73,7 +85,7 @@ const SIZED_ELSEWHERE = /\bvariant="(?:menuitem|toolbar)"/
  * hold them, so they keep the size of what they stand beside.
  */
 const NOT_XS_IN_A_ROW: Readonly<Record<string, { count: number; reason: string }>> = {
-  "instance-sections.tsx": {
+  "variable-editor.tsx": {
     count: 2,
     reason:
       "a variable's edit form: Save and Cancel at 28 px beside its 28 px input, in a row grown to hold it",
@@ -85,6 +97,13 @@ function notXs(source: string): string[] {
   return CONTROLS.flatMap((tag) => openings(source, tag)).filter(
     (tag) => !/\bsize="xs"/.test(tag) && !SIZED_ELSEWHERE.test(tag),
   )
+}
+
+/** A row file's controls that are not xs, where they are more than its allowance; else none. */
+function sizeOffence(file: string, source: string): string | null {
+  if (!isRowFile(file, source)) return null
+  const found = notXs(source)
+  return found.length === (NOT_XS_IN_A_ROW[file]?.count ?? 0) ? null : `${file}: ${found.join(" ")}`
 }
 
 /**
@@ -121,19 +140,36 @@ describe("one row convention: a table row opens on a click or Enter", () => {
   })
 
   it("sizes a row's further actions xs (24 px), so the row keeps the row height", () => {
-    const offenders = sources(WIDGETS).flatMap((path) => {
-      const source = read(path)
-      const file = relative(WIDGETS, path)
-      if (!ROW_CONTROLS.test(source)) return []
-      const allowed = NOT_XS_IN_A_ROW[file]?.count ?? 0
-      const found = notXs(source)
-      return found.length === allowed ? [] : [`${file}: ${found.join(" ")}`]
-    })
+    const offenders = sources(WIDGETS).flatMap(
+      (path) => sizeOffence(relative(WIDGETS, path), read(path)) ?? [],
+    )
     expect(offenders).toEqual([])
     // Each allowance is still a row file's.
     for (const file of Object.keys(NOT_XS_IN_A_ROW)) {
-      expect(ROW_CONTROLS.test(read(join(WIDGETS, file))), file).toBe(true)
+      expect(isRowFile(file, read(join(WIDGETS, file))), file).toBe(true)
     }
+  })
+
+  it("reads a file a row renders as a row file: its row composes it in a cell", () => {
+    for (const [file, { component, row }] of Object.entries(IN_A_ROW)) {
+      const rowSource = read(join(WIDGETS, row))
+      expect(read(join(WIDGETS, file)), file).toMatch(new RegExp(`export function ${component}\\b`))
+      expect(ROW_CONTROLS.test(rowSource), row).toBe(true)
+      expect(rowSource, `${row} renders ${component}`).toMatch(new RegExp(`<${component}\\b`))
+    }
+  })
+
+  it("the size scan holds the variable editor: a third control that is not xs fails it", () => {
+    const file = "variable-editor.tsx"
+    const source = read(join(WIDGETS, file))
+    expect(sizeOffence(file, source)).toBeNull()
+    const planted = source.replace(
+      "</form>",
+      `<Button variant="ghost" size="sm" onClick={edit.stop}>Undo</Button></form>`,
+    )
+    const offence = sizeOffence(file, planted)
+    expect(offence?.startsWith(`${file}: `)).toBe(true)
+    expect(offence).toContain(`<Button variant="ghost" size="sm" onClick={edit.stop}>`)
   })
 
   it("the size scan sees a row's control that is not xs, and leaves menus and bars alone", () => {

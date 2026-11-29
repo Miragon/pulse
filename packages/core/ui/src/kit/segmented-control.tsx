@@ -1,7 +1,8 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react"
 import { CircleX, TriangleAlert } from "lucide-react"
 import type { Count } from "../format/index.js"
 import { compactCountText, countWords } from "../lib/count-words.js"
+import { useFieldControl } from "../lib/field-control.js"
 import { cn } from "../lib/utils.js"
 import { FOCUS_RING_INSET } from "../lib/focus-ring.js"
 import { TONE_ICON } from "../lib/tone-utils.js"
@@ -33,6 +34,9 @@ export interface SegmentedControlOption<V extends string = string> {
    */
   note?: string
 }
+
+/** What a `Field` hands the group: its label's id, its hint and error, `aria-invalid`. */
+type FieldWiring = Pick<HTMLAttributes<HTMLDivElement>, "id" | "aria-describedby" | "aria-invalid">
 
 export interface SegmentedControlProps<V extends string> {
   options: ReadonlyArray<SegmentedControlOption<V>>
@@ -120,6 +124,8 @@ function useShownValue<V extends string>(value: V, busy: boolean | undefined) {
  * where the group has no room, whole segments wrap. The focus ring sits inside. While a change runs
  * (`busy`) the group is `aria-busy` and the picked segment shows checked before `value` follows.
  * A `disabled` group (a read-only field) keeps its check and takes no change, opaque, never faded.
+ * In a `Field` the group takes the Field's hint and error (`aria-describedby`, `aria-invalid`), so
+ * a form's choice says an invalid entry at the group; its name stays `ariaLabel`.
  */
 export function SegmentedControl<V extends string>({
   options,
@@ -131,6 +137,8 @@ export function SegmentedControl<V extends string>({
   className,
 }: SegmentedControlProps<V>) {
   const { shown, pick } = useShownValue(value, busy)
+  // In a Field: the id its label names, its hint and error, `aria-invalid` while it shows one.
+  const field = useFieldControl<FieldWiring>({})
   const segments = useRef<Array<HTMLButtonElement | null>>([])
   const select = (next: V) => {
     if (next === shown) return
@@ -150,6 +158,7 @@ export function SegmentedControl<V extends string>({
   const stop = options.some((option) => option.value === shown) ? shown : options[0]?.value
   return (
     <div
+      {...field}
       role="radiogroup"
       aria-label={ariaLabel}
       aria-busy={busy === true}

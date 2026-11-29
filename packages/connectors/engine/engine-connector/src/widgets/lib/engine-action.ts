@@ -11,6 +11,7 @@ import {
 } from "@miragon/pulse-widget-shell/widgets"
 import type { EngineWidgetAction } from "../../tool-names.js"
 import { useCanRun } from "../widget-actions.js"
+import { useWriteFocus } from "./write-focus.js"
 import { WRITE_POLICY } from "./write-policy.js"
 
 export type TargetLine = ConfirmTarget
@@ -30,8 +31,8 @@ export interface ActionConfirmation {
 export interface WriteFeedback<TResult> {
   success: string | ((result: TResult) => string)
   /**
-   * Not raised for a confirmed write, whose dialog shows the failure, nor for a refusal no retry
-   * changes (a read-only engine): the control's own error words it, once.
+   * Not raised for a confirmed write, whose dialog says the failure, nor for a refusal no retry
+   * changes (a read-only engine): the control's own error says it, once (`errorSaid`).
    */
   failure: string
 }
@@ -69,6 +70,12 @@ export interface EngineAction<TArgs, TResult> {
   /** Optimistic state until fresh server data (`resetOn`) replaces it. */
   readonly done: ReadonlyMap<string, { args: TArgs; result: TResult }>
   error: (target?: string) => string | null
+  /**
+   * Whether the failure on `target` was said aloud already, by its toast or by the dialog that
+   * confirmed the write: the control's own error line then shows it on screen only, never as a
+   * second live region (`lib/write-focus.ts`, one announcer per outcome).
+   */
+  errorSaid: (target?: string) => boolean
   readonly confirmation: { target: string; spec: ActionConfirmation } | null
   confirm: () => void
   dismiss: () => void
@@ -81,10 +88,16 @@ interface Asked<TArgs, TResult> {
   confirmation: { target: string; spec: ActionConfirmation }
 }
 
+/** A failed write's words, and whether a toast or its dialog said them aloud. */
+interface Failure {
+  message: string
+  said: boolean
+}
+
 interface ActionState<TArgs, TResult> {
   pending: ReadonlySet<string>
   done: ReadonlyMap<string, { args: TArgs; result: TResult }>
-  errors: ReadonlyMap<string, string>
+  errors: ReadonlyMap<string, Failure>
   asked: Asked<TArgs, TResult> | null
 }
 
@@ -138,6 +151,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
   const mutation = useToolMutation<TResult>(tool)
   const client = useQueryClient()
   const toasts = useActionFeedback()
+  const focus = useWriteFocus()
   const [state, setState] = useState<ActionState<TArgs, TResult>>({
     pending: new Set(),
     done: new Map(),
@@ -172,17 +186,22 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
           typeof feedback.success === "function" ? feedback.success(result) : feedback.success,
         )
         runOptions.onSuccess?.(result)
+        focus.settled(key, true)
         invalidateAfter(client, tool)
       },
       (err: unknown) => {
         const error = err instanceof Error ? err : new Error(String(err))
+        // One announcer: the toast, else the dialog that confirmed it, else the control's line.
+        const toasted = !runOptions.confirm && !isPermanentError(error)
+        const said = toasted || runOptions.confirm !== undefined
         setState((s) => ({
           ...s,
           pending: withoutMember(s.pending, key),
-          errors: withEntry(s.errors, key, error.message),
+          errors: withEntry(s.errors, key, { message: error.message, said }),
         }))
-        if (!runOptions.confirm && !isPermanentError(error)) toasts.failed(feedback.failure, error)
+        if (toasted) toasts.failed(feedback.failure, error)
         runOptions.onError?.(error)
+        focus.settled(key, false)
       },
     )
   }
@@ -190,6 +209,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
   function run(args: TArgs, runOptions: RunOptions<TResult>) {
     const key = target(args)
     if (!allowed || state.pending.has(key)) return
+    focus.begin(key)
     if (WRITE_POLICY[tool].confirm) {
       const spec = runOptions.confirm
       if (!spec) {
@@ -210,7 +230,8 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     run,
     pending: (key) => (key === undefined ? state.pending.size > 0 : state.pending.has(key)),
     done: state.done,
-    error: (key = SINGLE) => state.errors.get(key) ?? null,
+    error: (key = SINGLE) => state.errors.get(key)?.message ?? null,
+    errorSaid: (key = SINGLE) => state.errors.get(key)?.said ?? false,
     confirmation: asked?.confirmation ?? null,
     confirm: () => {
       if (asked && askedIdle && allowed) execute(asked.args, asked.options)

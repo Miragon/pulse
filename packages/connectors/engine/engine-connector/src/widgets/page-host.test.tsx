@@ -229,7 +229,7 @@ describe("the cockpit on a page (mountPage)", () => {
     await openCockpit(serverFor({ view: { section: "jobs" }, data: JOBS }), "copy", "jobs")
     await screen.findByText("Card declined")
     expect(
-      screen.getByRole("button", { name: "More actions for the job at Charge card" }),
+      screen.getByRole("button", { name: /^More actions \(Job at Charge card, / }),
     ).toBeTruthy()
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy()
   })
@@ -259,7 +259,7 @@ describe("the cockpit on a page (mountPage)", () => {
     expect(screen.queryByRole("button", { name: "Retry job" })).toBeNull()
     // The row keeps its menu of hand-offs to copy, so the actions column stays.
     expect(
-      screen.getByRole("button", { name: "More actions for the job at Charge card" }),
+      screen.getByRole("button", { name: /^More actions \(Job at Charge card, / }),
     ).toBeTruthy()
   })
 
