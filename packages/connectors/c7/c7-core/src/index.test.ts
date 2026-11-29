@@ -123,6 +123,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "statusRequests",
       "str",
       "tenantBody",
+      "tenantPortQuery",
       "tenantQuery",
       "timelineOf",
       "toEngineDate",

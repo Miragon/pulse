@@ -19,10 +19,10 @@ export class C8SeedCalls {
     await this.json(path, C8SeedCalls.jsonRequest("PUT", body))
   }
 
-  async deploy(process: string, diagram: string): Promise<string> {
+  async deploy(process: string, diagram: string, tenantId: string): Promise<string> {
     const answer = await this.json<DeploymentAnswer>(
       "/deployments",
-      C8SeedCalls.deploymentRequest(process, diagram),
+      C8SeedCalls.deploymentRequest(process, diagram, tenantId),
     )
     const key = answer.deployments[0]?.processDefinition?.processDefinitionKey
     if (key === undefined) {
@@ -58,7 +58,11 @@ export class C8SeedCalls {
     return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
   }
 
-  private static deploymentRequest(process: string, diagram: string): C8SeedRequest {
+  private static deploymentRequest(
+    process: string,
+    diagram: string,
+    tenantId: string,
+  ): C8SeedRequest {
     const boundary = C8SeedCalls.BOUNDARY
     const body = [
       `--${boundary}`,
@@ -66,6 +70,10 @@ export class C8SeedCalls {
       "Content-Type: application/xml",
       "",
       diagram,
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="tenantId"',
+      "",
+      tenantId,
       `--${boundary}--`,
       "",
     ].join("\r\n")

@@ -94,7 +94,8 @@ reads and gives one failure the same kind.
   300 lines per file (`eslint.config.mjs`).
 - `test/` holds the runtime, the kind of every failure, every reader, mapping and view to a fake of
   the transport port (`test/support/fake-transport.ts`, which answers by route, as a cluster
-  would), and the world's seed to a fake of its port (`test/testing/seed-world.test.ts`); the
+  would), and the seeds of the world and of its tenants to a fake of their port
+  (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`); the
   adapter's `test/rest/camunda-http.test.ts` holds its wire to the same port and the copied
   reasons and troubles equal to the transport's.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
@@ -121,7 +122,9 @@ as a Camunda 8 cluster holds it, and a board and the shared screens recorded fro
 between two polls and the clock, `now`), so it needs no `fetch`, no file, no timer and no login of
 its own: it deploys the world's diagrams (`label@1`, `order@1`, `order@2` marked as a second
 version, `dispatch@1`), starts its instances with their business ids and variables, fails every
-job of `charge-payment` and `render-label` without retries, sets the local variable on its element
+job of `charge-payment` and `render-label` without retries (each deployment, start and job
+activation names the default tenant `<default>`, which a cluster with multi-tenancy requires and
+one without takes alike), sets the local variable on its element
 instance and waits until the secondary storage shows the world (the active instances per process
 and the open incidents of the kit's fake world, to which this package's test holds the seed, and
 the local variable), at most two minutes per step by the port's clock. It answers the cluster's
@@ -137,6 +140,17 @@ suites seed it: the C8 adapter's conformance suite
 both on a local cluster only until #531, and this package's own test over a fake port
 (`test/testing/seed-world.test.ts`), which also holds the diagrams to the job types and elements
 the seed relies on.
+
+`C8TenantSeed` brings a cluster with multi-tenancy (`camunda.security.multiTenancy.checksEnabled`,
+which a cluster refuses on an unprotected API) to the kit's tenant world over the same port:
+`open(engine, tenancy)` creates each tenant (`POST /tenants`) and assigns each member, a user or a
+client, to it and to `<default>` (`PUT /tenants/{tenant}/users/{username}` or
+`/clients/{clientId}`), before the world is seeded, since a login reads only its tenants' data;
+`seed(engine, plan)` deploys engine-core's `WORLD_TENANT_DEPLOYMENTS` into their tenants, a second
+version of a tenant marked by its alias, waits until the secondary storage shows each version by
+its key, and answers the keys by alias. The C8 adapter's suite runs both on its legs with tenants
+(`PULSE_C8_TENANCY=multi`), the tenant world after every other check, and this package's test
+holds them to a fake port (`test/testing/seed-tenants.test.ts`).
 
 `C8_BOARD_ENGINE` is a board and a model: the text of a board file over one cluster with every
 widget and a refused one (its diagram over the process that calls another, so its badge counts the

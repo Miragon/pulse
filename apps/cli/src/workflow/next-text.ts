@@ -64,18 +64,17 @@ function tenantFilter(tenantId: string | undefined): string {
 }
 
 /**
- * What a step's command line cannot say, beside it: `pulse retry` takes no tenant, so the retry of
- * a tenant's group spans every tenant of the key. Never part of the line, which runs in any shell.
+ * The retry of a group narrows to its process: its tenant, or the key's versions without a tenant
+ * where the key is deployed in a tenant too; a key in no tenant is retried by the key alone.
  */
-export function stepNote(step: FindingStep): string | undefined {
-  return step.action === "retryActivity" && step.tenantId !== undefined
-    ? "spans every tenant of the key"
-    : undefined
+function retryTenant(step: Extract<GroupStep, { action: "retryActivity" }>): string {
+  if (step.tenantId !== undefined) return ` --tenant-id ${shellWord(step.tenantId)}`
+  return step.withoutTenantId === true ? " --without-tenant-id" : ""
 }
 
 /**
- * The next step of an incident group as its command line; a group in a tenant lists its own
- * incidents, while its retry by key spans every tenant of the key (`stepNote`).
+ * The next step of an incident group as its command line; a group in a tenant lists and retries its
+ * own incidents, and so does a group without one where its key is deployed in a tenant too.
  */
 export function groupCommand(step: GroupStep): string {
   switch (step.action) {
@@ -84,7 +83,7 @@ export function groupCommand(step: GroupStep): string {
     case "listFailedJobs":
       return `pulse job list --job-definition-id ${shellWord(step.jobDefinitionId ?? "<id>")} --with-exception`
     case "retryActivity":
-      return `pulse retry --process-definition-key ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)} --dry-run`
+      return `pulse retry --process-definition-key ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)}${retryTenant(step)} --dry-run`
     case "listIncidentsAtActivity":
       return `pulse incident list --process-definition-key-in ${shellWord(step.processDefinitionKey)} --activity-id ${shellWord(step.activityId)}${tenantFilter(step.tenantId)}`
   }

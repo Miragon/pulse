@@ -20,6 +20,7 @@ interface ClusterSettings {
   readonly keycloak: Environment
   readonly elasticsearch: Environment
   readonly storage: Readonly<Record<string, Environment>>
+  readonly tenancy: Readonly<Record<string, Environment>>
   readonly security: Readonly<Record<string, Environment>>
 }
 
@@ -39,6 +40,14 @@ export const CAMUNDA_IMAGE = process.env.PULSE_ENGINE_IMAGE ?? ""
 export const RUNS_ON_CAMUNDA_8 = /^camunda\/camunda[:@]/.test(CAMUNDA_IMAGE)
 export const SECURITY = choiceOf("PULSE_C8_SECURITY", "none", SETTINGS.security)
 export const STORAGE = choiceOf("PULSE_C8_STORAGE", "h2", SETTINGS.storage)
+export const TENANCY = choiceOf("PULSE_C8_TENANCY", "single", SETTINGS.tenancy)
+export const MULTI_TENANT = TENANCY === "multi"
+
+if (MULTI_TENANT && SECURITY === "none") {
+  throw new Error(
+    "PULSE_C8_TENANCY=multi needs PULSE_C8_SECURITY basic or oidc: a cluster refuses multi-tenancy on an unprotected API",
+  )
+}
 
 const REST_PORT = 8080
 const MONITORING_PORT = 9600
@@ -99,6 +108,7 @@ function startCamunda(network: StartedNetwork): Promise<StartedTestContainer> {
     .withEnvironment({
       ...SETTINGS.camunda,
       ...SETTINGS.storage[STORAGE],
+      ...SETTINGS.tenancy[TENANCY],
       ...SETTINGS.security[SECURITY],
     })
     .withWaitStrategy(Wait.forHttp("/actuator/health/status", MONITORING_PORT))

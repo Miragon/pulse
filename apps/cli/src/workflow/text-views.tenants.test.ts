@@ -73,8 +73,9 @@ describe("statusText: a key in two tenants", () => {
     ])
   })
 
-  it("prints a tenant's retry as a plain line, its note on a line of its own below", () => {
-    const retry = "pulse retry --process-definition-key label --activity-id render --dry-run"
+  it("prints a tenant's retry as a plain line of its own, nothing below it", () => {
+    const retry =
+      "pulse retry --process-definition-key label --activity-id render --tenant-id pulse-north --dry-run"
     const text = statusText(
       {
         ...view(["pulse-north"]),
@@ -84,17 +85,13 @@ describe("statusText: a key in two tenants", () => {
             code: "INCIDENTS",
             message: "1 failedJob incident at label/render in tenant pulse-north: Printer offline",
             next: retry,
-            nextNote: "spans every tenant of the key",
           },
         ],
       },
       160,
     )
 
-    expect(sectionOf(text, "Findings:").slice(1)).toEqual([
-      `           next: ${retry}`,
-      "           note: spans every tenant of the key",
-    ])
+    expect(sectionOf(text, "Findings:").slice(1)).toEqual([`           next: ${retry}`])
   })
 
   it("prints no tenant column on an engine without tenants", () => {

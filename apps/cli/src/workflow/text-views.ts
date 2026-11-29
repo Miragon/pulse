@@ -135,7 +135,7 @@ function statusLines(view: StatusView): string[] {
   ])
 }
 
-/** Findings as a list: the next command on its own line, never truncated, its note below it. */
+/** Findings as a list: the next command on its own line, never truncated. */
 function findingLines(view: StatusView): string[] {
   if (view.findings.length === 0) return []
   const width = Math.max(...view.findings.map((finding) => finding.severity.length))
@@ -143,7 +143,6 @@ function findingLines(view: StatusView): string[] {
   const lines = view.findings.flatMap((finding) => [
     `  ${finding.severity.padEnd(width)}  ${finding.message}`,
     ...(finding.next === undefined ? [] : [`${indent}next: ${finding.next}`]),
-    ...(finding.nextNote === undefined ? [] : [`${indent}note: ${finding.nextNote}`]),
   ])
   return ["", "Findings:", ...lines]
 }

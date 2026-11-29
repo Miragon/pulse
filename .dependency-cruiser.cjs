@@ -613,6 +613,14 @@ const ENGINE_CORE_TESTS = [
 ]
 
 /**
+ * A family adapter's scripts, which start its engine's stack by hand (the C8 adapter's c8:up) and
+ * seed it with the kit's world as the adapter's suite does: they import engine-core's ./testing
+ * entry as its test tree does, never a copy of the world (the VS Code dev host's closed world
+ * admits its ./testing alike).
+ */
+const ENGINE_CORE_TOOLING = [`${FAMILY_ADAPTER_TREE}scripts/`]
+
+/**
  * engine-core's main entry as an import reaches it: resolved through the importer's
  * node_modules to the build (shape 2) or bare and unresolved before a build (shape 3). Never
  * another subpath (./testing ships the kit, dist/model/… is a second way in), never a relative
@@ -1707,7 +1715,9 @@ module.exports = {
         "src/lib/core-adapter and src/data, held to the main entry by " +
         "engine-connector-contract-by-its-main-entry; by test files and test-support anywhere " +
         "and in the test trees of the runtime view, the adapters, the dialect cores, the " +
-        "board package and the screens package (ENGINE_CORE_TESTS). Not another family's core (a family core of another " +
+        "board package and the screens package (ENGINE_CORE_TESTS), and in a family adapter's " +
+        "scripts, which seed the stack they start by hand with the kit's world " +
+        "(ENGINE_CORE_TOOLING). Not another family's core (a family core of another " +
         "source than a dialect included), not the rest of the engine connector (its view models, " +
         "widgets, src/lib/shared, tools and widget tools: they read what src/data builds), not " +
         "the CLI until it serves a second dialect (owner decision 2026-11-09: it reaches the " +
@@ -1723,6 +1733,7 @@ module.exports = {
           "[.]test[.]tsx?$",
           ...TEST_SUPPORT,
           ...ENGINE_CORE_TESTS,
+          ...ENGINE_CORE_TOOLING,
         ],
       },
       to: { path: [`^${escapeRegExp(ENGINE_CORE.tree)}/`, ...npm(escapeRegExp(ENGINE_CORE.name))] },

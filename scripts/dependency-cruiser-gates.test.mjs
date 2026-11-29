@@ -1433,7 +1433,7 @@ const SUITES = [
     rule: ENGINE_CORE_USERS,
     title:
       "engine-core is imported where a dialect is implemented, where the runtime view reads " +
-      "its answers, and in tests",
+      "its answers, in tests and in an adapter's scripts",
     cases: [
       [SERVER_SRC, ENGINE_CORE_NAME, [CORE_USERS, ENGINE_CORE_USERS]],
       [SHELL_SRC, ENGINE_CORE_NAME, [CORE, ENGINE_CORE_USERS]],
@@ -1555,6 +1555,11 @@ const SUITES = [
       [`${RUNTIME_VIEW}/test/core/support/fake.ts`, `${ENGINE_CORE_NAME}/testing`, []],
       [`${C7_ADAPTER}/test/support/world.ts`, `${ENGINE_CORE_NAME}/testing`, []],
       [`${BILLING_ADAPTER}/test/support/world.ts`, `${ENGINE_CORE_NAME}/testing`, []],
+      // A family adapter's scripts seed the stack they start by hand with the kit's world; the
+      // scripts of another package do not (anchored on the adapter's folder).
+      [`${C8_ADAPTER}/scripts/stack.mjs`, `${ENGINE_CORE_NAME}/testing`, []],
+      [`${BILLING_ADAPTER}/scripts/stack.mjs`, `${ENGINE_CORE_NAME}/testing`, []],
+      [`${ENGINE_CONNECTOR}/scripts/stack.mjs`, `${ENGINE_CORE_NAME}/testing`, [ENGINE_CORE_USERS]],
       [`${ENGINE_CONNECTOR}/src/core-adapter.test.ts`, `${ENGINE_CORE_NAME}/testing`, []],
       [`${C7}/src/cause.test.ts`, `${ENGINE_CORE_NAME}/testing`, []],
       [`${ENGINE_CONNECTOR}/src/contract.test-support.ts`, `${ENGINE_CORE_NAME}/testing`, []],

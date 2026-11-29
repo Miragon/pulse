@@ -49,11 +49,14 @@ export async function dryRunOutput(
   return { view: { ...compact({ plan: result.plan }), requests }, notes: [...notes] }
 }
 
-/** Per request a `# <summary>` line (writes only) and the curl command line. */
-export function dryRunText(view: DryRunView): string {
+/**
+ * The plan's heading as a `# <heading>` line, if it has one, then per request a `# <summary>` line
+ * (writes only) and the curl command line.
+ */
+export function dryRunText(view: DryRunView, heading?: string): string {
   const lines = view.requests.flatMap((request) => [
     ...(request.summary === undefined ? [] : [`# ${request.summary}`]),
     request.curl,
   ])
-  return `${lines.join("\n")}\n`
+  return `${[...(heading === undefined ? [] : [`# ${heading}`]), ...lines].join("\n")}\n`
 }

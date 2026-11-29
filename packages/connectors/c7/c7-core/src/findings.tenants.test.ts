@@ -7,8 +7,9 @@ import { NOW, statistics } from "./testing/status.js"
 /**
  * The findings of a key's incident groups per process (owner decision 2026-11-28, W2-5 of #689):
  * the same failure in a key's two tenants is two groups, so each finding names its group's tenant
- * as the rows do, and its step carries the tenant: the incidents list narrows to it, a retry by key
- * spans every tenant of the key.
+ * as the rows do, and its step carries the tenant: the incidents list and the retry narrow to it,
+ * and the retry of the group without a tenant to the key's versions without one (W2-6), so a retry
+ * never reaches another tenant's incidents; a key in no tenant keeps its retry by key alone.
  */
 
 /** A version of `key` in `tenantId` (none for null) with one root incident. */
@@ -62,9 +63,14 @@ describe("the findings of a key's incident groups in two tenants", () => {
     ])
   })
 
-  it("carry the group's tenant on a retry and on an incident list, none where it has none", () => {
+  it("carry the group's tenant on a retry and on an incident list, a retry without one says so", () => {
     expect(groupsOf("failedJob").map((group) => group.next)).toEqual([
-      { action: "retryActivity", processDefinitionKey: "label", activityId: "render" },
+      {
+        action: "retryActivity",
+        processDefinitionKey: "label",
+        activityId: "render",
+        withoutTenantId: true,
+      },
       {
         action: "retryActivity",
         processDefinitionKey: "label",
@@ -92,6 +98,16 @@ describe("the findings of a key's incident groups in two tenants", () => {
         tenantId: "south",
         activityId: "render",
       },
+    ])
+  })
+
+  it("keep the retry by key alone for a key in no tenant, beside a key in tenants", () => {
+    const order = statistics("order", 1, [1, 0, 1])
+    const withOrder = definitionStatisticsOf([order, inTenant("label", "north")])
+    const { groups } = groupIncidents([failure("o1", order.definition.id)], withOrder)
+
+    expect(groups.map((group) => group.next)).toEqual([
+      { action: "retryActivity", processDefinitionKey: "order", activityId: "render" },
     ])
   })
 })

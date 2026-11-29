@@ -51,7 +51,7 @@ export async function emitResult<V>(
   const runtime: Runtime = context.runtime
   if (result.kind === "dry-run") {
     const { view, notes } = await dryRunOutput(result, run.port, session.globals.showSecrets)
-    await emitView(view, () => dryRunText(view), session, runtime)
+    await emitView(view, () => dryRunText(view, result.heading), session, runtime)
     for (const note of notes) runtime.stderr.write(`Note: ${note}\n`)
     return
   }

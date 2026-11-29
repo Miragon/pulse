@@ -24,5 +24,7 @@ export type WorkflowResult<V> =
   | {
       readonly kind: "dry-run"
       readonly plan?: unknown
+      /** What the plan narrowed to, the text form's first line (`# <heading>`); JSON has the plan. */
+      readonly heading?: string
       readonly requests: readonly PlannedRequest[]
     }

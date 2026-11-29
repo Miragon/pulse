@@ -720,15 +720,13 @@
               "severity": "warning",
               "code": "INCIDENTS",
               "message": "1 failedJob incident at pulse-status-label/Activity_RenderLabel in tenant pulse-north: PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-north --dry-run"
             },
             {
               "severity": "warning",
               "code": "INCIDENTS",
               "message": "1 failedJob incident at pulse-status-label/Activity_RenderLabel in tenant pulse-south: PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-south --dry-run"
             }
           ],
           "definitions": [
@@ -784,9 +782,8 @@
               "processInstanceIds": [
                 "c2a7df2d-eb48-11f1-98ef-1a7dffadee9a"
               ],
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-south --dry-run",
+              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'"
             },
             {
               "processDefinitionKey": "pulse-status-approval",
@@ -814,9 +811,8 @@
               "processInstanceIds": [
                 "c15176ad-eb48-11f1-98ef-1a7dffadee9a"
               ],
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-north --dry-run",
+              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'"
             }
           ],
           "rootIncidentsTotal": 4,
@@ -1824,15 +1820,13 @@
               "severity": "warning",
               "code": "INCIDENTS",
               "message": "1 failedJob incident at pulse-status-label/Activity_RenderLabel in tenant pulse-north: PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-north --dry-run"
             },
             {
               "severity": "warning",
               "code": "INCIDENTS",
               "message": "1 failedJob incident at pulse-status-label/Activity_RenderLabel in tenant pulse-south: PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-south --dry-run"
             }
           ],
           "definitions": [
@@ -1888,9 +1882,8 @@
               "processInstanceIds": [
                 "c2a3bfaf-eb48-11f1-8705-f22d3487fa60"
               ],
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-south --dry-run",
+              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'"
             },
             {
               "processDefinitionKey": "pulse-status-approval",
@@ -1918,9 +1911,8 @@
               "processInstanceIds": [
                 "c15371c6-eb48-11f1-8705-f22d3487fa60"
               ],
-              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --dry-run",
-              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'",
-              "nextNote": "spans every tenant of the key"
+              "next": "pulse retry --process-definition-key pulse-status-label --activity-id Activity_RenderLabel --tenant-id pulse-north --dry-run",
+              "rootCause": "PropertyNotFoundException: Cannot resolve identifier 'labelPrinter'"
             }
           ],
           "rootIncidentsTotal": 4,

@@ -108,17 +108,17 @@ in Testcontainers
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`): its
 56 read laws, the recorded board's numbers over the kit's world, and that no tool or view of the
 Camunda 7 REST API reaches the cluster; `packages/connectors/engine/engine-connector/CONTRIBUTING.md`
-says how to run a leg. On 2026-11-21 the leg 8.10.9, H2, none passed all 55 (58 of 58); the
-51 laws of 2026-11-17 passed on four legs, one at a time (the time includes starting the containers):
+says how to run a leg. On 2026-11-28 all 56 passed on four legs, one at a time (the time includes
+starting the containers):
 
 | Camunda | Secondary storage | Security | Passed   | Time |
 | ------- | ----------------- | -------- | -------- | ---- |
-| 8.9.28  | H2                | Basic    | 53 of 53 | 32 s |
-| 8.9.28  | H2                | OIDC     | 53 of 53 | 49 s |
-| 8.10.9  | H2                | none     | 53 of 53 | 21 s |
-| 8.10.9  | Elasticsearch     | OIDC     | 53 of 53 | 82 s |
+| 8.9.28  | H2                | Basic    | 59 of 59 | 46 s |
+| 8.9.28  | H2                | OIDC     | 59 of 59 | 49 s |
+| 8.10.9  | H2                | none     | 59 of 59 | 20 s |
+| 8.10.9  | Elasticsearch     | OIDC     | 59 of 59 | 98 s |
 
-The editors' C8 adapter passed all twelve legs the same day
+The editors' C8 adapter passed all twelve legs on 2026-11-17
 ([What is tested](../vscode/camunda8.md#what-is-tested)). A SaaS cluster takes the same profile with
 its API client's token endpoint and audience; no test has run on one. No CI job starts a Camunda 8
 image until [#531](https://github.com/Miragon/pulse/issues/531) settles the licence question: CI

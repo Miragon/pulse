@@ -4,6 +4,7 @@ import {
   engineKeyList,
   engineLike,
   tenantBody,
+  tenantPortQuery,
   tenantQuery,
   trueOnly,
 } from "./filters.js"
@@ -77,14 +78,16 @@ describe("engineKeyList: single and list inputs become one comma list", () => {
   })
 })
 
-describe("tenantQuery and tenantBody: one tenant's runs, none for the runs of no tenant", () => {
+describe("tenantQuery, tenantPortQuery and tenantBody: one tenant's runs, none for the runs of no tenant", () => {
   it("names the tenant in tenantIdIn, a list in a body", () => {
     expect(tenantQuery("north")).toEqual({ tenantIdIn: "north" })
+    expect(tenantPortQuery("north")).toEqual({ tenantIdIn: "north" })
     expect(tenantBody("north")).toEqual({ tenantIdIn: ["north"] })
   })
 
-  it("asks for the runs without a tenant, never an empty tenantIdIn", () => {
+  it("asks for the runs without a tenant, never an empty tenantIdIn, a port's query in a string", () => {
     expect(tenantQuery(null)).toEqual({ withoutTenantId: true })
+    expect(tenantPortQuery(null)).toEqual({ withoutTenantId: "true" })
     expect(tenantBody(null)).toEqual({ withoutTenantId: true })
   })
 })
