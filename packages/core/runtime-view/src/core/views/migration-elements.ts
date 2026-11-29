@@ -2,23 +2,8 @@ import { ElementNames } from "@miragon/pulse-board/builder"
 import { FlowNodes } from "../bpmn/flow-nodes.js"
 import type { MappingCandidate } from "../protocol/index.js"
 
-const MAPPABLE_KINDS: ReadonlySet<string> = new Set([
-  "task",
-  "userTask",
-  "serviceTask",
-  "scriptTask",
-  "sendTask",
-  "receiveTask",
-  "manualTask",
-  "businessRuleTask",
-  "callActivity",
-  "subProcess",
-  "transaction",
-  "intermediateCatchEvent",
-  "boundaryEvent",
-  "eventBasedGateway",
-])
 const SCOPE_MARK = "#"
+const BODY_SCOPE = "multiInstanceBody"
 
 export interface ElementPair {
   readonly sourceElementId: string
@@ -26,7 +11,13 @@ export interface ElementPair {
 }
 
 export type MappingRefusal =
-  "sourceMissing" | "targetMissing" | "otherKind" | "otherScope" | "otherTargetScope"
+  | "sourceMissing"
+  | "targetMissing"
+  | "otherKind"
+  | "otherScope"
+  | "otherTargetScope"
+  | "targetScopeMissing"
+  | "otherLoop"
 
 interface ScopedId {
   readonly elementId: string
@@ -49,18 +40,26 @@ export class MigrationElements {
   mappableSources(): string[] {
     return this.sourceNodes
       .ids()
-      .filter((id) => MAPPABLE_KINDS.has(this.sourceNodes.kindOf(id) ?? ""))
+      .flatMap((id) =>
+        this.sourceNodes.hasOwnLoop(id) ? [MigrationElements.bodyOf(id), id] : [id],
+      )
+      .filter((id) => this.candidatesFor(id).length > 0)
   }
 
   candidatesFor(sourceElementId: string): MappingCandidate[] {
-    const kind = this.sourceNodes.kindOf(sourceElementId)
+    const source = MigrationElements.scopedOf(sourceElementId)
+    const kind = this.sourceNodes.kindOf(source.elementId)
     const target = this.targetNodes
-    if (kind === undefined || target === undefined) {
+    if (kind === undefined || target === undefined || !this.isScopeOf(source)) {
       return []
     }
     return target
       .ids()
       .filter((id) => target.kindOf(id) === kind)
+      .filter(
+        (id) => source.scope === undefined || this.loopRefusal(source.elementId, id) === undefined,
+      )
+      .map((id) => (source.scope === undefined ? id : MigrationElements.bodyOf(id)))
       .map((elementId) => ({ elementId, label: this.targetLabel(elementId) }))
   }
 
@@ -74,6 +73,12 @@ export class MigrationElements {
     return mapping.sourceElementId.includes(SCOPE_MARK)
       ? this.scopeRefusal(mapping)
       : this.pairRefusal(mapping)
+  }
+
+  targetRunsInSequence(targetElementId: string): boolean {
+    return (
+      this.targetNodes?.isSequential(MigrationElements.scopedOf(targetElementId).elementId) === true
+    )
   }
 
   holdsTokens(elementId: string): boolean {
@@ -101,11 +106,13 @@ export class MigrationElements {
   }
 
   sourceLabel(elementId: string): string {
-    return this.sourceNames.get(elementId) ?? elementId
+    return MigrationElements.labelOf(elementId, this.sourceNodes, this.sourceNames)
   }
 
   targetLabel(elementId: string): string {
-    return this.targetNames.get(elementId) ?? elementId
+    return this.targetNodes === undefined
+      ? elementId
+      : MigrationElements.labelOf(elementId, this.targetNodes, this.targetNames)
   }
 
   static elementPairOf(mapping: ElementPair): ElementPair {
@@ -118,11 +125,30 @@ export class MigrationElements {
     }
   }
 
+  private static bodyOf(elementId: string): string {
+    return `${elementId}${SCOPE_MARK}${BODY_SCOPE}`
+  }
+
+  private static labelOf(id: string, nodes: FlowNodes, names: ReadonlyMap<string, string>): string {
+    const { elementId, scope } = MigrationElements.scopedOf(id)
+    const name = names.get(elementId) ?? elementId
+    if (scope === undefined) {
+      return name
+    }
+    return scope === BODY_SCOPE && nodes.hasOwnLoop(elementId)
+      ? `${name} (multi-instance body)`
+      : id
+  }
+
   private static scopedOf(id: string): ScopedId {
     const mark = id.indexOf(SCOPE_MARK)
     return mark < 0
       ? { elementId: id, scope: undefined }
       : { elementId: id.slice(0, mark), scope: id.slice(mark + 1) }
+  }
+
+  private isScopeOf({ elementId, scope }: ScopedId): boolean {
+    return scope === undefined || (scope === BODY_SCOPE && this.sourceNodes.hasOwnLoop(elementId))
   }
 
   private scopeRefusal(mapping: ElementPair): MappingRefusal | undefined {
@@ -137,7 +163,23 @@ export class MigrationElements {
     if (target.scope !== source.scope) {
       return "otherTargetScope"
     }
-    return this.pairRefusal(MigrationElements.elementPairOf(mapping))
+    return (
+      this.pairRefusal(MigrationElements.elementPairOf(mapping)) ??
+      this.loopRefusal(source.elementId, target.elementId)
+    )
+  }
+
+  private loopRefusal(
+    sourceElementId: string,
+    targetElementId: string,
+  ): MappingRefusal | undefined {
+    const target = this.targetNodes
+    if (target?.hasOwnLoop(targetElementId) !== true) {
+      return "targetScopeMissing"
+    }
+    return target.isSequential(targetElementId) === this.sourceNodes.isSequential(sourceElementId)
+      ? undefined
+      : "otherLoop"
   }
 
   private pairRefusal(mapping: ElementPair): MappingRefusal | undefined {

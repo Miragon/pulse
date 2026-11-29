@@ -9,8 +9,9 @@ import {
   MigrationPlanPanel,
   type DefinitionTarget,
   type LocalModel,
+  type BoundPanel,
   type MigrationTarget,
-  type Panel,
+  type Rebinding,
 } from "@miragon/pulse-runtime-view/core"
 import * as vscode from "vscode"
 import { type Connection, PanelOrigins, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
@@ -33,10 +34,10 @@ interface Placement {
   readonly origin?: string | undefined
 }
 
-type OpenPanels<Session extends Panel> = Map<string, OpenPanel<Session>>
+type OpenPanels<Session extends BoundPanel & Rebinding<Session>> = Map<string, OpenPanel<Session>>
 
 export class PanelManager implements vscode.Disposable {
-  private readonly panels: OpenPanels<Panel> = new Map()
+  private readonly panels: OpenPanels<BoundPanel> = new Map()
   private readonly models: OpenPanels<DefinitionPanel> = new Map()
   private readonly migrations: OpenPanels<MigrationPanel> = new Map()
   private readonly plans: OpenPanels<MigrationPlanPanel> = new Map()
@@ -229,7 +230,7 @@ export class PanelManager implements vscode.Disposable {
     return origin === undefined ? undefined : { label: origin.panel.title }
   }
 
-  private openPanel(key: string | undefined): OpenPanel<Panel> | undefined {
+  private openPanel(key: string | undefined): OpenPanel<BoundPanel> | undefined {
     return key === undefined
       ? undefined
       : (this.panels.get(key) ??
@@ -238,7 +239,7 @@ export class PanelManager implements vscode.Disposable {
           this.plans.get(key))
   }
 
-  private all(): OpenPanel<Panel>[] {
+  private all(): OpenPanel<BoundPanel>[] {
     return [
       ...this.panels.values(),
       ...this.models.values(),
@@ -251,14 +252,14 @@ export class PanelManager implements vscode.Disposable {
     for (const open of this.all()) {
       const connection = this.host.registry.byName(open.engineName)
       if (connection === undefined) {
-        open.panel.dispose()
+        open.lose()
       } else {
         open.rebind(connection)
       }
     }
   }
 
-  private open<Session extends Panel>(
+  private open<Session extends BoundPanel & Rebinding<Session>>(
     panels: OpenPanels<Session>,
     placement: Placement,
     createSession: SessionFactory<Session>,

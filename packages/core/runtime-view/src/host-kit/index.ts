@@ -10,6 +10,7 @@ export { CredentialStore, type Login, type SecretStorage } from "./connections/c
 export { EndpointPath } from "./connections/endpoint-path.js"
 export { EngineBadges } from "./connections/engine-badges.js"
 export { EngineLanes, type LaneRequest } from "./connections/engine-lanes.js"
+export { EngineReloads, type ReloadSteps } from "./connections/engine-reloads.js"
 export { EngineRoot } from "./connections/engine-root.js"
 export type {
   EngineSetup,
@@ -59,5 +60,6 @@ export { WritePolicy, type WritesSetting } from "./connections/write-policy.js"
 export type { WritesWording } from "./connections/writes-wording.js"
 export { TimerScheduler } from "./live/timer-scheduler.js"
 export { NotificationText } from "./notification-text.js"
+export { PanelBinding } from "./panels/panel-binding.js"
 export { PanelOrigins } from "./panels/panel-origins.js"
 export { PanelTitle } from "./panels/panel-title.js"

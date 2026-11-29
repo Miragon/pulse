@@ -6,7 +6,6 @@ import type { OrcaWorkspaces } from "./orca-workspaces.js"
 import { UserConfigWatch } from "./user-config-watch.js"
 import type { WorkerServices } from "./worker-services.js"
 
-const RELOAD_DELAY_MS = 300
 const QUIET_AFTER_NUDGE_MS = 5000
 
 export interface TriggerParts {
@@ -23,7 +22,6 @@ export class WorkerTriggers {
   private readonly userConfig = new UserConfigWatch(() => {
     this.reloadSoon()
   })
-  private reloadTimer: ReturnType<typeof setTimeout> | undefined
   private lastNudge = Number.NEGATIVE_INFINITY
 
   constructor(
@@ -57,7 +55,6 @@ export class WorkerTriggers {
   }
 
   dispose(): void {
-    clearTimeout(this.reloadTimer)
     for (const watcher of this.watchers) {
       watcher.close()
     }
@@ -120,12 +117,7 @@ export class WorkerTriggers {
   }
 
   private reloadSoon(): void {
-    clearTimeout(this.reloadTimer)
-    this.reloadTimer = setTimeout(() => {
-      void this.parts.registry.reload().catch((error: unknown) => {
-        this.orca.log(`reload failed: ${String(error)}`)
-      })
-    }, RELOAD_DELAY_MS)
+    this.parts.registry.reloadSoon()
   }
 
   private watchProjectFiles(): void {

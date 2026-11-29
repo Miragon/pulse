@@ -192,8 +192,13 @@ describe("opening a migration plan", () => {
       },
     })
     expect(opened.view().rows.map((row) => [row.sourceElementId, row.tokens])).toEqual([
+      ["Event_OrderReceived", undefined],
+      ["Gateway_Route", undefined],
       [REVIEW, 1],
+      ["Event_OrderReviewed", undefined],
       [CHARGE, 1],
+      ["Event_PaymentCharged", undefined],
+      ["Event_ShippedExpress", undefined],
     ])
     expect(opened.source.reads).toBe(1)
   })

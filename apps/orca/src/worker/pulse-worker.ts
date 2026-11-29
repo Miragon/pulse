@@ -150,6 +150,7 @@ export class PulseWorker {
     this.enginesLive.dispose()
     this.prompts.dispose()
     this.live.dispose()
+    this.registry.dispose()
   }
 
   private ready(): Promise<void> {

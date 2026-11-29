@@ -14,7 +14,7 @@ import {
   type DefinitionRequest,
 } from "./definition-reads.js"
 import { ModelLinks } from "./model-links.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import type { PanelContext } from "./panel-context.js"
 import type { PanelEnd } from "./write-guard.js"
 import { VariableNameHints } from "./variable-name-hints.js"
@@ -30,7 +30,7 @@ export interface DefinitionTarget {
 
 const RUNNING: InstanceListFilter = { scope: "running" }
 
-export class DefinitionPanel implements Panel {
+export class DefinitionPanel implements BoundPanel {
   private request: DefinitionRequest
   private readonly session: ViewSession<DefinitionView, DefinitionLoaded>
   private readonly drift: DriftCheck
@@ -103,9 +103,8 @@ export class DefinitionPanel implements Panel {
     }
     switch (intent.type) {
       case "ready":
-        await this.session.resume(() => this.reads.load(this.request))
-        this.bulk.resume()
-        return
+        this.live.startedAnew()
+        return this.resumeKept()
       case "refresh":
         return this.reload()
       case "selectVersion":
@@ -128,6 +127,11 @@ export class DefinitionPanel implements Panel {
     }
   }
 
+  async resumeKept(): Promise<void> {
+    await this.session.resume(() => this.reads.load(this.request))
+    this.bulk.resume()
+  }
+
   attend(attention: Attention): void {
     this.live.attend(attention)
     this.bulk.attend(attention)
@@ -141,6 +145,16 @@ export class DefinitionPanel implements Panel {
     this.live.dispose()
     this.bulk.dispose(end)
     this.session.close()
+  }
+
+  rebound(context: PanelContext): DefinitionPanel {
+    const next = new DefinitionPanel(context, this.target)
+    next.request = this.request
+    next.live.adopt(this.live)
+    next.drift.adopt(this.drift)
+    next.bulk.adopt(this.bulk)
+    next.session.carry(this.session.current())
+    return next
   }
 
   async compareWith(local: LocalModel): Promise<void> {

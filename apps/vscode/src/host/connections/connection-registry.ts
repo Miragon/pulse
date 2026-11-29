@@ -3,15 +3,31 @@ import {
   type Connection,
   type ConnectionBuilder,
   type CredentialStore,
+  type DiscoveredTargets,
   EngineLanes,
+  EngineReloads,
   LivePolicy,
   EnvironmentClassifier,
+  type LaneRequest,
+  TimerScheduler,
   type TargetsProblem,
 } from "@miragon/pulse-runtime-view/host-kit"
 import { PulseSettings } from "./pulse-settings.js"
 import type { TargetDiscovery } from "./target-discovery.js"
 
 const ACTIVE_KEY = "pulse.activeEngine"
+
+interface ReadEngines {
+  readonly discovered: DiscoveredTargets
+  readonly requests: readonly LaneRequest[]
+}
+
+export interface EngineSources {
+  readonly builder: ConnectionBuilder
+  readonly discovery: TargetDiscovery
+}
+
+export type ReloadLog = Pick<vscode.LogOutputChannel, "error">
 
 export class ConnectionRegistry implements vscode.Disposable {
   private connections: readonly Connection[] = []
@@ -21,37 +37,34 @@ export class ConnectionRegistry implements vscode.Disposable {
   private readonly written = new vscode.EventEmitter<void>()
   readonly onDidWrite = this.written.event
   private readonly lanes = new EngineLanes()
+  private readonly reloads: EngineReloads<ReadEngines>
 
   constructor(
     private readonly state: vscode.Memento,
     private readonly credentials: CredentialStore,
-    private readonly builder: ConnectionBuilder,
-    private readonly discovery: TargetDiscovery,
-  ) {}
-
-  async reload(): Promise<void> {
-    const discovered = await this.discovery.discover()
-    const environments = PulseSettings.environments()
-    const writes = PulseSettings.writes()
-    const requests = await Promise.all(
-      discovered.targets.map(async (target) => ({
-        target,
-        credentials: await this.credentials.read(target),
-      })),
+    private readonly sources: EngineSources,
+    log: ReloadLog,
+  ) {
+    this.reloads = new EngineReloads(
+      {
+        read: () => this.read(),
+        apply: (engines) => {
+          this.apply(engines)
+        },
+        failed: (error) => {
+          log.error(`reload failed: ${String(error)}`)
+        },
+      },
+      new TimerScheduler(),
     )
-    const live = PulseSettings.liveUpdates()
-    this.connections = this.lanes
-      .assign(requests)
-      .map(({ target, credentials, lane }) =>
-        this.builder.build(
-          target,
-          credentials,
-          EnvironmentClassifier.classify(target, environments),
-          { writes, live, lane },
-        ),
-      )
-    this.problems = discovered.problems
-    this.changed.fire()
+  }
+
+  reload(): Promise<void> {
+    return this.reloads.now()
+  }
+
+  reloadSoon(): void {
+    this.reloads.soon()
   }
 
   applyLiveSettings(): void {
@@ -91,7 +104,37 @@ export class ConnectionRegistry implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.reloads.dispose()
     this.changed.dispose()
     this.written.dispose()
+  }
+
+  private async read(): Promise<ReadEngines> {
+    const discovered = await this.sources.discovery.discover()
+    const requests = await Promise.all(
+      discovered.targets.map(async (target) => ({
+        target,
+        credentials: await this.credentials.read(target),
+      })),
+    )
+    return { discovered, requests }
+  }
+
+  private apply({ discovered, requests }: ReadEngines): void {
+    const environments = PulseSettings.environments()
+    const writes = PulseSettings.writes()
+    const live = PulseSettings.liveUpdates()
+    this.connections = this.lanes
+      .assign(requests)
+      .map(({ target, credentials, lane }) =>
+        this.sources.builder.build(
+          target,
+          credentials,
+          EnvironmentClassifier.classify(target, environments),
+          { writes, live, lane },
+        ),
+      )
+    this.problems = discovered.problems
+    this.changed.fire()
   }
 }

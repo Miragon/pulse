@@ -4,16 +4,20 @@ import { CompositionRoot } from "./composition-root.js"
 import {
   type Connection,
   ConnectionBuilder,
+  type ConnectionSettings,
   CredentialStore,
   type DiscoveredTargets,
   EngineLanes,
+  EngineReloads,
   type EngineRoot,
   EnvironmentClassifier,
   type FileVerdict,
+  type LaneRequest,
   LivePolicy,
   type Login,
   ProjectFile,
   TargetMerge,
+  TimerScheduler,
   type TargetsProblem,
   type UserConfigLocation,
   UserConfigRead,
@@ -40,6 +44,14 @@ interface Discovered extends DiscoveredTargets {
   readonly user: UserConfigRead
 }
 
+interface ReadEngines {
+  readonly discovered: Discovered
+  readonly environments: EnvironmentSettings
+  readonly settings: Omit<ConnectionSettings, "lane">
+  readonly requests: readonly LaneRequest[]
+  readonly stored: unknown
+}
+
 export class EngineRegistry {
   private connections: readonly Connection[] = []
   private problems: readonly TargetsProblem[] = []
@@ -54,7 +66,7 @@ export class EngineRegistry {
   private readonly location: UserConfigLocation
   private readonly changed = new Set<Listener>()
   private readonly written = new Set<Listener>()
-  private reloads: Promise<void> = Promise.resolve()
+  private readonly reloads: EngineReloads<ReadEngines>
 
   constructor(
     private readonly orca: OrcaWorkerApi,
@@ -66,12 +78,30 @@ export class EngineRegistry {
     this.builder = new ConnectionBuilder(engines, audit, OrcaSettings.WRITES_WORDING)
     this.merge = new TargetMerge(engines.localTarget())
     this.location = CompositionRoot.userConfig()
+    this.reloads = new EngineReloads(
+      {
+        read: () => this.read(),
+        apply: (engines) => {
+          this.apply(engines)
+        },
+        failed: (error) => {
+          orca.log(`reload failed: ${String(error)}`)
+        },
+      },
+      new TimerScheduler(),
+    )
   }
 
   reload(): Promise<void> {
-    const reload = this.reloads.then(() => this.load())
-    this.reloads = reload.catch(() => undefined)
-    return reload
+    return this.reloads.now()
+  }
+
+  reloadSoon(): void {
+    this.reloads.soon()
+  }
+
+  dispose(): void {
+    this.reloads.dispose()
   }
 
   async applyLiveSettings(): Promise<void> {
@@ -153,32 +183,34 @@ export class EngineRegistry {
     return true
   }
 
-  private async load(): Promise<void> {
+  private async read(): Promise<ReadEngines> {
     const discovered = await this.discover()
     const environments = await this.settings.environments(discovered.files)
-    this.environments = environments
     const writes = await this.settings.writes()
     const live = await this.settings.liveUpdates()
     const stored = await this.orca.storage.get(ACTIVE_KEY)
-    this.activeName = typeof stored === "string" ? stored : undefined
     const requests = await Promise.all(
       discovered.targets.map(async (target) => ({
         target,
         credentials: await this.credentials.read(target),
       })),
     )
-    this.connections = this.lanes.assign(requests).map(({ target, credentials, lane }) =>
-      this.builder.build(
-        target,
-        credentials,
-        EnvironmentClassifier.classify(target, environments),
-        {
-          writes,
-          live,
-          lane,
-        },
-      ),
-    )
+    return { discovered, environments, settings: { writes, live }, requests, stored }
+  }
+
+  private apply({ discovered, environments, settings, requests, stored }: ReadEngines): void {
+    this.environments = environments
+    this.activeName = typeof stored === "string" ? stored : undefined
+    this.connections = this.lanes
+      .assign(requests)
+      .map(({ target, credentials, lane }) =>
+        this.builder.build(
+          target,
+          credentials,
+          EnvironmentClassifier.classify(target, environments),
+          { ...settings, lane },
+        ),
+      )
     this.files = discovered.files
     this.userVerdict = discovered.user.verdict()
     this.problems = discovered.problems

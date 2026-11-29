@@ -78,6 +78,6 @@ export class ConnectionWatcher implements vscode.Disposable {
   }
 
   private reload(): void {
-    void this.registry.reload()
+    this.registry.reloadSoon()
   }
 }

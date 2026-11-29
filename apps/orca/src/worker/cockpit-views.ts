@@ -128,7 +128,7 @@ export class CockpitViews {
       this.deps.live.noteActivity()
       return { known: true, actions: [] }
     }
-    return { known: true, actions: await view.intent(intent) }
+    return { known: true, actions: await view.intent(frame, intent) }
   }
 
   focusOf(frame: string): string | undefined {
@@ -282,10 +282,10 @@ export class CockpitViews {
     for (const [key, view] of this.views) {
       const connection = this.deps.registry.byName(view.engineName)
       if (connection === undefined) {
-        view.dispose()
-        this.views.delete(key)
+        view.lose()
       } else {
         view.rebind(connection)
+        this.attendView(key)
       }
     }
   }

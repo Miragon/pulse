@@ -24,6 +24,7 @@ interface Failed extends Unavailable {
 
 export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> {
   private loaded: Loaded | undefined
+  private carried = false
   private problem: Problem | undefined
   private latest = 0
   private reloading = false
@@ -38,6 +39,13 @@ export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> 
 
   current(): Loaded | undefined {
     return this.loaded
+  }
+
+  carry(shown: Loaded | undefined): void {
+    if (shown !== undefined) {
+      this.loaded = shown
+      this.carried = true
+    }
   }
 
   close(): void {
@@ -67,7 +75,7 @@ export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> 
   }
 
   async resume(build: () => Promise<Loaded | Unavailable>): Promise<void> {
-    if (this.loaded === undefined) {
+    if (this.loaded === undefined || this.carried) {
       await this.reload(build)
       return
     }
@@ -94,7 +102,7 @@ export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> 
 
   async extend(build: (loaded: Loaded) => Promise<Loaded>): Promise<void> {
     const base = this.loaded
-    if (base === undefined || this.busy()) {
+    if (base === undefined || this.carried || this.busy()) {
       return
     }
     const ticket = this.begin()
@@ -113,7 +121,7 @@ export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> 
     if (this.busy()) {
       return "skipped"
     }
-    const base = this.loaded
+    const base = this.carried ? undefined : this.loaded
     const ticket = this.begin()
     const outcome = await this.attempt(() => (base === undefined ? load() : build(base)))
     if (ticket !== this.latest) {
@@ -170,6 +178,7 @@ export class ViewSession<View extends PanelView, Loaded extends Snapshot<View>> 
     }
     this.problem = undefined
     this.loaded = outcome
+    this.carried = false
     this.publishReady(outcome, false)
   }
 

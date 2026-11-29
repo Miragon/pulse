@@ -16,12 +16,13 @@ import {
   type MigrationRequest,
   type MigrationState,
 } from "./migration-reads.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import type { MigrationTarget, PanelContext } from "./panel-context.js"
+import { ShellIntents } from "./shell-intents.js"
 import type { PanelEnd } from "./write-guard.js"
 import { type Unavailable, ViewSession } from "./view-session.js"
 
-export class MigrationPanel implements Panel {
+export class MigrationPanel implements BoundPanel {
   private request: MigrationRequest
   private readonly session: ViewSession<MigrationView, MigrationLoaded>
   private readonly reads: MigrationReads
@@ -95,9 +96,7 @@ export class MigrationPanel implements Panel {
   async handle(intent: WebviewIntent): Promise<void> {
     switch (intent.type) {
       case "ready":
-        await this.session.resume(() => this.load())
-        this.resume()
-        return
+        return this.resumeKept()
       case "refresh":
         return this.reload()
       case "pickMigrationTarget":
@@ -107,6 +106,11 @@ export class MigrationPanel implements Panel {
       default:
         await this.handleOther(intent)
     }
+  }
+
+  async resumeKept(): Promise<void> {
+    await this.session.resume(() => this.load())
+    this.resume()
   }
 
   attend(attention: Attention): void {
@@ -126,6 +130,13 @@ export class MigrationPanel implements Panel {
     this.write.close(end)
     this.follow.dispose()
     this.session.close()
+  }
+
+  rebound(context: PanelContext): MigrationPanel {
+    const next = new MigrationPanel(context, this.target)
+    next.request = this.keptRequest()
+    next.session.carry(this.session.current())
+    return next
   }
 
   async retarget(target: MigrationTarget): Promise<void> {
@@ -177,29 +188,10 @@ export class MigrationPanel implements Panel {
         await this.control.showFailures()
         break
       default:
-        this.handleShell(intent)
+        ShellIntents.forward(this.context.effects, intent)
         return
     }
     this.session.republish()
-  }
-
-  private handleShell(intent: WebviewIntent): void {
-    switch (intent.type) {
-      case "goBack":
-        this.context.effects.goBack()
-        return
-      case "copy":
-        this.context.effects.copyToClipboard(intent.text, intent.label)
-        return
-      case "editConnection":
-        this.context.effects.editConnection()
-        return
-      case "setCredentials":
-        this.context.effects.setCredentials()
-        return
-      default:
-        return
-    }
   }
 
   private async start(): Promise<void> {

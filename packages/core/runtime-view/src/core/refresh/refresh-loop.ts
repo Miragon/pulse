@@ -74,9 +74,6 @@ export class RefreshLoop {
       return
     }
     this.attention = attention
-    if (attention === "hidden") {
-      this.editing = false
-    }
     this.log(`${this.ticking() ? "running" : "paused"} (${attention})`)
     this.plan()
     this.target.showLive()
@@ -97,9 +94,18 @@ export class RefreshLoop {
   }
 
   holdForEditor(held: boolean): void {
+    if (held === this.editing) {
+      return
+    }
     this.editing = held
     this.plan()
     this.target.showLive()
+  }
+
+  adopt(previous: RefreshLoop): void {
+    this.pausedByUser = previous.pausedByUser
+    this.editing = previous.editing
+    this.plan()
   }
 
   nudge(): void {

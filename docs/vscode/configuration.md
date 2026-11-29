@@ -71,9 +71,9 @@ id but `local` (`prod-eu`) unclassified, never local. `pulse.writes` and `pulse.
 only in your user settings: a workspace or a dev container cannot turn them on. With `enabled`,
 production and unclassified engines ask you to type their host before a write.
 
-Open views read the engine again while they are visible and VS Code has focus: local engines
-every 5–30 s, test engines every 15–60 s, production and unclassified every 30–120 s once you
-turn them on. They pause after 15 minutes without activity.
+Open views read the engine again while they are visible and VS Code has focus: local engines every
+5–30 s, test engines every 15–60 s, production and unclassified every 30–120 s once you turn them
+on. They pause after 15 minutes without activity and keep what you set when the engines reload.
 
 ## Open in Cockpit
 

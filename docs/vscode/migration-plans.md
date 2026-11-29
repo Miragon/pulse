@@ -36,8 +36,9 @@ completion and checks from its schema:
 }
 ```
 
-A multi-instance element maps its scope too, as `<id>#multiInstanceBody`. The format's rules are in
-[the README of `@miragon/pulse-migration-plan`](https://github.com/Miragon/pulse/blob/main/packages/core/migration-plan/README.md).
+A multi-instance element maps its scope too, as `<id>#multiInstanceBody`, a row of its own in the
+editor, onto a body that runs its instances the same way, in parallel or one after another. The
+format's rules are in [the README of `@miragon/pulse-migration-plan`](https://github.com/Miragon/pulse/blob/main/packages/core/migration-plan/README.md).
 
 ## Edit it
 
@@ -46,8 +47,8 @@ explorer's context menu or the text editor's title bar, or reopen the file with 
 Plan_. Pulse offers the engines that check plans, not a Camunda 8 cluster or one whose connection
 it refuses: one opens at once, several give a pick. Run the command again to check on another.
 
-The editor draws both versions and lists each element with its target, its tokens and the check,
-then says whether the plan fits. Pick a target in the list, or map in the diagrams as in the
+The editor draws both versions and lists each element that has a target of its kind with its
+target, its tokens and the check, then says whether the plan fits; the engine judges each pair. Pick a target in the list, or map in the diagrams as in the
 Camunda 7 Cockpit: drag the arrow handle at an element's corner onto a marked element of the other
 version, or click the handle and then the element; Esc cancels, and the second handle removes the
 mapping. Hovering an element marks its counterpart; _Show all mappings_ draws every pair as an
@@ -55,9 +56,9 @@ arrow, red where it doesn't fit; both diagrams pan and zoom together unless you 
 zoom together_.
 
 Every change is an edit of the open file, so undo, save and the Git diff work as for text, and
-_Open file_ shows the text beside it, which follows. The engine checks each changed plan; an edit in
-the text shows in the diagrams too. An edit writes the plan through the format's writer, without a
-root key Pulse ignores. The editor writes only the file and starts nothing on the engine: a
+_Open file_ shows the text beside it, which follows. Once the text rests, the engine checks the
+changed plan and an edit in the text shows in the diagrams too. An edit writes the plan through the
+format's writer, without a root key Pulse ignores. The editor writes only the file and starts nothing on the engine: a
 migration in the definition panel doesn't use the file and moves only the instances you select, at
 most 1,000 at a time.
 

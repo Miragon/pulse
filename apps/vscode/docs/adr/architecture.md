@@ -199,9 +199,13 @@ relative one, so no read can name a file it did not read.
 `packages/core/runtime-view/test/host-kit/user-config-fixtures.expected.json` holds `TargetsParser`
 to every shared fixture read as the user config. Pulse for VS Code reloads when the file changes or
 is saved, and when its folder appears or goes (a watcher in the folder above it), so the CLI's first
-write, which makes the folder and the file at once, shows without a refresh. Pulse for Orca watches
-the file's folder, or the folder above it while that is missing, and moves into the folder when it
-appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
+write, which makes the folder and the file at once, shows without a refresh. Both hosts reload
+through the host kit's `EngineReloads`: the triggers of files, settings and a focused workspace
+coalesce until they rest for 300 ms, a refresh or a new login loads at once, loads run one at a
+time and a load a newer request overtook never applies, so a stale read never replaces newer
+engines; a triggered load that fails goes to the host's log (VS Code's Pulse output channel,
+Orca's log). Pulse for Orca watches the file's folder, or the folder above it while that is missing,
+and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
 and Pulse for Orca opens it only where a workspace holds it and never creates it. Pulse for VS Code
 writes two files only, both through _Configure Engines_: a missing project file from its template, and a missing user
 config with no profiles, created exclusively with mode `0600`.
@@ -354,7 +358,17 @@ ready state. The extension keeps
 one webview, one revision counter and one theme bridge per panel and rebinds the panel
 to a fresh session whenever the connections reload (credentials, endpoint, refresh,
 settings), disposing the old session's loop; it tells the session whether its panel is
-watched, hidden, in a background window or idle.
+watched, hidden, in a background window or idle. Both hosts rebind through the host kit's
+`PanelBinding`: the session's `rebound` builds the next one on the new connection with what the
+person set (a definition's version, filter, selection and local model, the overview's filter, an
+instance's selected element, a migration's target and mappings, a plan's file) and the view it
+shows, which `ViewSession.carry` keeps on screen as refreshing until the new connection's read
+answers, so the webview keeps its open editors. The next session keeps the live state the person
+set too, an open editor's hold and a pause (`PanelLive.adopt`), and the host resumes it with
+`PanelBinding.resume`, which reads the view again without the page start that ends a hold
+(`resumeKept`), then tells it whether its panel is watched. A panel whose engine a reload removed
+says so in the panel and binds again once a reload brings the engine back; an editor that closes
+or a page that starts anew in the meantime ends its hold in the kept session.
 Panels opened from a `.bpmn` file are keyed by the file URI and compare again with the
 file's current content when _Show Runtime Data for This Model_ runs again.
 

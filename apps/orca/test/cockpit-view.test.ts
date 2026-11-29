@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
-import type { Attention, Panel, PanelContext, PanelEnd } from "@miragon/pulse-runtime-view/core"
+import type {
+  Attention,
+  BoundPanel,
+  PanelContext,
+  PanelEnd,
+} from "@miragon/pulse-runtime-view/core"
 import type { PanelState, WebviewIntent } from "@miragon/pulse-runtime-view/protocol"
 import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./local-target.js"
@@ -10,16 +15,24 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-class StubPanel implements Panel {
+class StubPanel implements BoundPanel {
   readonly handled: WebviewIntent["type"][] = []
   readonly attended: Attention[] = []
   nudged = 0
+  resumed = 0
   disposed = false
   ended: PanelEnd | undefined
   answer: () => Promise<void> = () => Promise.resolve()
 
+  constructor(private readonly next: () => StubPanel = () => new StubPanel()) {}
+
   handle(intent: WebviewIntent): Promise<void> {
     this.handled.push(intent.type)
+    return this.answer()
+  }
+
+  resumeKept(): Promise<void> {
+    this.resumed += 1
     return this.answer()
   }
 
@@ -35,6 +48,10 @@ class StubPanel implements Panel {
     this.disposed = true
     this.ended = end
   }
+
+  rebound(): StubPanel {
+    return this.next()
+  }
 }
 
 class Harness {
@@ -49,11 +66,7 @@ class Harness {
       this.orca.api(),
       Harness.connection("shop", environment),
       {
-        panel: () => {
-          const panel = new StubPanel()
-          this.panels.push(panel)
-          return panel
-        },
+        panel: () => this.stub(),
         context: (_connection, publish) => {
           this.publish = publish
           return {} as PanelContext
@@ -65,6 +78,12 @@ class Harness {
 
   get panel(): StubPanel {
     return this.panels.at(-1) ?? new StubPanel()
+  }
+
+  stub(): StubPanel {
+    const panel = new StubPanel(() => this.stub())
+    this.panels.push(panel)
+    return panel
   }
 
   static connection(name: string, environment = "local", blocked = false): Connection {
@@ -95,7 +114,7 @@ describe("a cockpit view", () => {
     const harness = new Harness()
     harness.panel.answer = () => Promise.reject(new Error("engine down"))
 
-    expect(await harness.view.intent({ type: "refresh" })).toEqual([])
+    expect(await harness.view.intent("frame", { type: "refresh" })).toEqual([])
     expect(harness.orca.logs).toEqual(["intent refresh failed: Error: engine down"])
   })
 
@@ -104,7 +123,7 @@ describe("a cockpit view", () => {
     const harness = new Harness()
     harness.panel.answer = () => new Promise(() => undefined)
 
-    const answering = harness.view.intent({ type: "openWebUi" })
+    const answering = harness.view.intent("frame", { type: "openWebUi" })
     harness.view.frameAction({ kind: "openExternal", url: "https://cockpit/" })
     await vi.advanceTimersByTimeAsync(3000)
     harness.view.frameAction({ kind: "copy", text: "id", label: "Id" })
@@ -122,7 +141,8 @@ describe("a cockpit view", () => {
 
     expect(first.disposed).toBe(true)
     expect(first.ended).toBe("rebound")
-    expect(harness.panel.handled).toEqual(["ready"])
+    expect(harness.panel.resumed).toBe(1)
+    expect(harness.panel.handled).toEqual([])
   })
 
   test("keeps its panel for the same connection and waits for a blocked lane", () => {
@@ -136,6 +156,7 @@ describe("a cockpit view", () => {
 
     expect(harness.panel).toBe(panel)
     expect(panel.handled).toEqual([])
+    expect(panel.resumed).toBe(0)
   })
 
   test("refreshes after a saved model only on a local engine", () => {

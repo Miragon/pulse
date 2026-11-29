@@ -2,7 +2,7 @@ import { BpmnProcessId, DefinitionId, type MigrationPlan } from "@miragon/pulse-
 import type { MigrationPlanDefinition } from "@miragon/pulse-migration-plan"
 import { MigrationChecks, type CheckOutcome } from "../panels/migration-checks.js"
 import type { PanelContext } from "../panels/panel-context.js"
-import type { Panel } from "../panels/panel.js"
+import type { BoundPanel } from "../panels/panel.js"
 import { ViewSession } from "../panels/view-session.js"
 import type { MigrationPlanView, WebviewIntent } from "../protocol/index.js"
 import type { PlanContext, PlanSource } from "./plan-context.js"
@@ -12,11 +12,15 @@ import { PlanReads, type PlanLoaded } from "./plan-reads.js"
 
 type PlanChange = (loaded: PlanLoaded) => MigrationPlanDefinition | undefined
 
-export class MigrationPlanPanel implements Panel {
+const SETTLE_MS = 300
+
+export class MigrationPlanPanel implements BoundPanel {
   private readonly session: ViewSession<MigrationPlanView, PlanLoaded>
   private readonly checks: MigrationChecks
   private focusing: string | undefined
   private queue: Promise<void> = Promise.resolve()
+  private changes = 0
+  private settling: Promise<void> | undefined
 
   constructor(private readonly context: PlanContext) {
     this.session = new ViewSession(context, context.source.fileName)
@@ -61,8 +65,7 @@ export class MigrationPlanPanel implements Panel {
   async handle(intent: WebviewIntent): Promise<void> {
     switch (intent.type) {
       case "ready":
-        await this.serially(() => this.session.resume(() => PlanReads.load(this.context)))
-        return
+        return this.resumeKept()
       case "refresh":
         await this.serially(() => this.reload())
         return
@@ -80,8 +83,14 @@ export class MigrationPlanPanel implements Panel {
     }
   }
 
+  resumeKept(): Promise<void> {
+    return this.serially(() => this.session.resume(() => PlanReads.load(this.context)))
+  }
+
   changed(): Promise<void> {
-    return this.serially(() => this.revise())
+    this.changes += 1
+    this.settling ??= this.settled()
+    return this.settling
   }
 
   attend(): void {
@@ -97,12 +106,27 @@ export class MigrationPlanPanel implements Panel {
     this.session.close()
   }
 
+  rebound(context: PanelContext): MigrationPlanPanel {
+    const next = MigrationPlanPanel.over(context, this.context.source)
+    next.session.carry(this.session.current())
+    return next
+  }
+
   private static changeOf(
     intent: Extract<WebviewIntent, { type: "mapElement" | "unmapElement" }>,
   ): PlanChange {
     return intent.type === "mapElement"
       ? (state) => PlanEdits.mapped(state, intent.sourceElementId, intent.targetElementId)
       : (state) => PlanEdits.unmapped(state, intent.sourceElementId)
+  }
+
+  private async settled(): Promise<void> {
+    for (let seen = -1; seen !== this.changes;) {
+      seen = this.changes
+      await this.context.wait(SETTLE_MS)
+    }
+    this.settling = undefined
+    await this.serially(() => this.revise())
   }
 
   private serially(task: () => Promise<void>): Promise<void> {

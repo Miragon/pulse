@@ -61,7 +61,14 @@ export class MigrationRows {
     return (
       this.state.mappings.length > 0 &&
       this.state.mappings.every((m) => m.sourceElementId === m.targetElementId) &&
-      this.elements.mappableSources().every((elementId) => this.targets.has(elementId))
+      this.blocked().labels.length === 0 &&
+      this.elements
+        .mappableSources()
+        .every(
+          (elementId) =>
+            this.targets.has(elementId) ||
+            this.elements.maps({ sourceElementId: elementId, targetElementId: elementId }),
+        )
     )
   }
 

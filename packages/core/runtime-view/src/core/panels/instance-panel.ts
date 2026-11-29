@@ -10,7 +10,7 @@ import { CommonIntents } from "./common-intents.js"
 import { InstanceReads } from "./instance-reads.js"
 import { InstanceWrites, type LoadedInstance } from "./instance-writes.js"
 import { ModelLinks, type ElementLink } from "./model-links.js"
-import type { Panel } from "./panel.js"
+import type { BoundPanel } from "./panel.js"
 import { SelectedElement } from "./selected-element.js"
 import type { PanelContext } from "./panel-context.js"
 import type { PanelEnd } from "./write-guard.js"
@@ -32,7 +32,7 @@ const LOCAL_SOURCE_INTENTS: ReadonlySet<WebviewIntent["type"]> = new Set([
   "openCode",
 ])
 
-export class InstancePanel implements Panel {
+export class InstancePanel implements BoundPanel {
   private readonly session: ViewSession<InstanceView, LoadedInstance>
   private readonly writes: InstanceWrites
   private readonly common: CommonIntents
@@ -44,7 +44,7 @@ export class InstancePanel implements Panel {
 
   constructor(
     private readonly context: PanelContext,
-    instanceId: InstanceId,
+    private readonly instanceId: InstanceId,
   ) {
     this.writes = new InstanceWrites(context, instanceId, {
       current: () => this.session.current(),
@@ -90,7 +90,8 @@ export class InstancePanel implements Panel {
     }
     switch (intent.type) {
       case "ready":
-        return this.session.resume(() => this.reads.load())
+        this.live.startedAnew()
+        return this.resumeKept()
       case "refresh":
         this.writes.forgetOutcome()
         this.jumps.forgetNotice()
@@ -114,6 +115,10 @@ export class InstancePanel implements Panel {
     }
   }
 
+  resumeKept(): Promise<void> {
+    return this.session.resume(() => this.reads.load())
+  }
+
   attend(attention: Attention): void {
     this.live.attend(attention)
   }
@@ -126,6 +131,14 @@ export class InstancePanel implements Panel {
     this.writes.close(end)
     this.live.dispose()
     this.session.close()
+  }
+
+  rebound(context: PanelContext): InstancePanel {
+    const next = new InstancePanel(context, this.instanceId)
+    next.live.adopt(this.live)
+    next.selection.adopt(this.selection)
+    next.session.carry(this.session.current())
+    return next
   }
 
   private reloadInLane(): Promise<void> {

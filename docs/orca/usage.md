@@ -20,8 +20,9 @@ holds:
 
 A tab shows the engine overview, a definition, an instance or a migration exactly as Pulse for
 VS Code does: badges on the diagram, the incident's root cause, variables, the history. Tabs
-refresh on their own while you see them and pause after 15 minutes without activity. A link
-leads back to the tab that opened one. A tab is a handle file in `.pulse/views/` next to the
+refresh on their own while you see them and pause after 15 minutes without activity. When Pulse
+reads its engines again, a tab keeps what you set; one whose engine is gone says so until it is
+back. A link leads back to the tab that opened one. A tab is a handle file in `.pulse/views/` next to the
 project file, which Git ignores. Incident details open as a `.log` file. _Open in Cockpit_ (on
 Camunda 8 _Open in Operate_) opens the engine's web app.
 
