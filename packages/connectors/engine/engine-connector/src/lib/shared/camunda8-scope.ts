@@ -1,4 +1,9 @@
-import { ENGINE_GET_BOARD, ENGINE_GET_SCREEN, ENGINE_OPEN_COCKPIT } from "../../tool-names.js"
+import {
+  ENGINE_GET_BOARD,
+  ENGINE_GET_PROCESS_DEFINITION_XML,
+  ENGINE_GET_SCREEN,
+  ENGINE_OPEN_COCKPIT,
+} from "../../tool-names.js"
 import type { CockpitSection } from "../../view-models.js"
 import { ROUTE_DIALECTS, routeServes } from "../../view-models.dialects.js"
 
@@ -11,7 +16,11 @@ import { ROUTE_DIALECTS, routeServes } from "../../view-models.dialects.js"
  * that comes to serve the dialect fails there until the texts name it; the cockpit's views come
  * from their marks (`ROUTE_DIALECTS`) as they are.
  */
-export const CAMUNDA_8_TOOLS: readonly string[] = [ENGINE_GET_SCREEN, ENGINE_GET_BOARD]
+export const CAMUNDA_8_TOOLS: readonly string[] = [
+  ENGINE_GET_SCREEN,
+  ENGINE_GET_BOARD,
+  ENGINE_GET_PROCESS_DEFINITION_XML,
+]
 
 /** The cockpit's views whose mark serves a Camunda 8 engine, in the order of `ROUTE_DIALECTS`. */
 export function camunda8Views(): readonly CockpitSection[] {
@@ -28,8 +37,9 @@ function listed(words: readonly string[]): string {
 }
 
 /**
- * The tools that read `engine` and the tool that shows it: "engine_get_screen and engine_get_board
- * read them, engine_open_cockpit shows them (view board or landing)".
+ * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board and
+ * engine_get_process_definition_xml read them, engine_open_cockpit shows them (view board or
+ * landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (

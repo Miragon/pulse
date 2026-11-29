@@ -1,290 +1,32 @@
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
-import ts from "typescript"
+import { argumentFindings, LACKS } from "./artifact-shapes.mjs"
+import {
+  answerRemedyOf,
+  callRemedyOf,
+  FIXTURES,
+  OTHER_FIXTURES,
+  OUTPUT_GOLDENS,
+  pageConfigOf,
+  pageToolFindings,
+  recordedFindings,
+  recordingsOf,
+  repoSide,
+  TOOLS_FILE,
+  variantFloors,
+} from "./artifact-tools.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 import { appOnlyFeeds, fullSurface } from "./tool-surface.mjs"
 
 /**
- * The tools a Claude artifact on Pulse calls (templates/claude-artifact). A published artifact
- * declares its `mcp` capability with exactly the names of PAGE_TOOLS
- * (templates/claude-artifact/src/page.config.ts), and a call to a tool it did not declare fails;
- * the live `pnpm dev` calls these alone too (templates/claude-artifact/scripts/live-calls.ts).
- * So each name is a tool the server registers (the admin golden, scripts/tool-surface.mjs), a
- * model tool (an app-only `*_data` feed serves the server's own views, never a page), on the
- * read-only floor (what the server runs without OAuth and every toolset holds) and no view tool
- * (`engine_open_cockpit`'s result is a view a host renders, not data). Each recorded load
- * (templates/claude-artifact/fixtures/*.json) calls only those tools and, together, every one of
- * them, so the declaration is what a load calls, no more. ESLint and tool-name-refs skip
- * templates/: this guard holds the names.
- *
- * The template's tests replay those recordings, so this guard also holds each recorded answer to
- * its tool's output golden and its arguments to its input schema, or a published page breaks; so
- * too the load of another process scripts/test-template.sh records a copy from
- * (templates/fixtures/claude-artifact/*.json).
+ * The tools a Claude artifact on Pulse declares and calls (templates/claude-artifact), each
+ * variant's (scripts/artifact-tools.mjs says what is held and why): model tools of the read-only
+ * floor, every one of them called by a recorded load of its variant and none beyond them, each
+ * recorded answer held to its tool's output golden by shape and each call's arguments to its input
+ * schema, the loads of other processes a copy records from included.
  */
-
-const TEMPLATE = "templates/claude-artifact"
-const TOOLS_FILE = `${TEMPLATE}/src/page.config.ts`
-const FIXTURES = `${TEMPLATE}/fixtures`
-/** The recorded loads of other processes, from which scripts/test-template.sh records a copy. */
-const OTHER_FIXTURES = "templates/fixtures/claude-artifact"
-const READ_ONLY_GOLDEN = "apps/mcp-server/test/__golden__/tools-read-only.json"
-
-/**
- * The string entries of the array literal PAGE_TOOLS is declared with in `source` (`as const` and
- * `satisfies` allowed); undefined without one, so the caller names the file.
- */
-function pageToolsOf(source, file = TOOLS_FILE) {
-  let entries
-  const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === "PAGE_TOOLS") {
-      let init = node.initializer
-      while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init))) {
-        init = init.expression
-      }
-      if (init && ts.isArrayLiteralExpression(init)) {
-        entries = init.elements.map((element) =>
-          ts.isStringLiteralLike(element)
-            ? element.text
-            : `<not a string literal: ${element.getText()}>`,
-        )
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true))
-  return entries
-}
-
-/** A tool whose result a host renders as a view (`showToolBinding` stamps its resource). */
-const isViewTool = (tool) => typeof tool?._meta?.ui?.resourceUri === "string"
-
-/**
- * What is wrong with `pageTools` (PAGE_TOOLS' entries) against the server's `surface` (the admin
- * golden's tools), its `appOnly` feeds and its `readOnly` floor (names), and with `recordings`
- * (`{ file, calls }[]`, `calls` the recorded `{ tool }`s or not an array), one line each.
- */
-function pageToolFindings({ pageTools, surface, appOnly, readOnly, recordings }) {
-  const tools = new Map(surface.map((tool) => [tool.name, tool]))
-  const findings = []
-  const seen = new Set()
-  for (const name of pageTools) {
-    if (seen.has(name)) findings.push(`${TOOLS_FILE}: PAGE_TOOLS names ${name} twice`)
-    seen.add(name)
-    if (!tools.has(name)) {
-      findings.push(`${TOOLS_FILE}: ${name} is no tool of the server (the admin golden)`)
-    } else if (appOnly.has(name)) {
-      findings.push(
-        `${TOOLS_FILE}: ${name} is an app-only feed of the server's own views; a page calls model tools`,
-      )
-    } else if (isViewTool(tools.get(name))) {
-      findings.push(
-        `${TOOLS_FILE}: ${name} is a view tool, whose result a host renders; a page reads data`,
-      )
-    } else if (!readOnly.has(name)) {
-      findings.push(
-        `${TOOLS_FILE}: ${name} is not on the read-only floor, so a server without OAuth, or a ` +
-          "toolset without it, refuses the page's call",
-      )
-    }
-  }
-  if (recordings.length === 0) {
-    findings.push(`${FIXTURES}: no recorded load (pnpm record) shows what a load calls`)
-  }
-  const called = new Set()
-  for (const { file, calls } of recordings) {
-    if (!Array.isArray(calls)) {
-      findings.push(`${file}: no calls array of the recorded { tool, arguments, result }`)
-      continue
-    }
-    for (const tool of new Set(calls.map((call) => call?.tool))) {
-      called.add(tool)
-      if (!seen.has(tool)) {
-        findings.push(
-          `${file}: the recorded load calls ${tool}, which PAGE_TOOLS leaves out, so the ` +
-            "published page's call fails",
-        )
-      }
-    }
-  }
-  if (recordings.length > 0) {
-    for (const name of pageTools.filter((tool) => !called.has(tool))) {
-      findings.push(
-        `${TOOLS_FILE}: PAGE_TOOLS declares ${name}, which no recorded load calls: drop it, or ` +
-          "record a load that calls it",
-      )
-    }
-  }
-  return findings
-}
-
-/**
- * The recorded loads of the template at `root`, `{ file, calls }` per fixtures/*.json, and those of
- * other processes a copy records from.
- */
-function recordingsOf(root) {
-  return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
-    const dir = path.join(root, fixtures)
-    if (!existsSync(dir)) return []
-    return readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .sort()
-      .map((name) => {
-        const file = `${fixtures}/${name}`
-        return { file, calls: JSON.parse(readFileSync(path.join(root, file), "utf8")).calls }
-      })
-  })
-}
-
-// The recorded answers and arguments against the server's goldens.
-/** The server's output goldens, recorded in another world, so an answer is held to their shape. */
-const OUTPUT_GOLDENS = "apps/mcp-server/test/__golden__/outputs"
-/** The page tools no output golden pins, each with why; an entry whose tool has one fails. */
-const WITHOUT_OUTPUT_GOLDEN = {
-  engine_get_process_definition_xml:
-    "answers { id, bpmn20Xml }, which no output golden pins: readDiagram fails loud without bpmn20Xml",
-}
-/** Objects keyed by data (end event ids), held under `*`; an entry needs a map on both sides. */
-const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
-
-const LACKS = "which the output golden lacks: an extra or renamed key, or a map for DATA_KEYED_MAPS"
-/**
- * The remedies: an answer or input changed on purpose (golden:update), so the page follows and
- * `file` is recorded again, the template's own in its place, one of another process there and moved.
- */
-function followOf(file) {
-  const adapt = `adapt ${TEMPLATE}/src/data/process-dashboard.ts, then`
-  if (!file.startsWith(`${OTHER_FIXTURES}/`)) return `${adapt} pnpm record there against pnpm play`
-  const key = path.basename(file, ".json")
-  return (
-    `${adapt} pnpm record -- --process ${key} there against pnpm play and move its ` +
-    `fixtures/${key}.json to ${OTHER_FIXTURES}/`
-  )
-}
-const callRemedyOf = (file) => `the server refuses this call of a published page: ${followOf(file)}`
-const answerRemedyOf = (file) =>
-  `a published page reading it breaks: ${followOf(file)}, or add the case the recording shows ` +
-  "to the golden's world (apps/mcp-server/test/engine-goldens)"
-
-const typeOf = (value) => (value === null ? "null" : Array.isArray(value) ? "array" : typeof value)
-
-/** Each key path's JSON types, elements under `[]`, a listed map's values under `*`. */
-function shapeOf(value, maps = [], at = "", shape = new Map()) {
-  // A lower-bound count `{ atLeast: n }` is a number: history may cut any count.
-  const lowerBound = typeof value?.atLeast === "number" && Object.keys(value).length === 1
-  const type = lowerBound ? "number" : typeOf(value)
-  shape.set(at, (shape.get(at) ?? new Set()).add(type))
-  if (type === "array") value.forEach((each) => shapeOf(each, maps, `${at}[]`, shape))
-  const below = (key) => (at ? `${at}.` : "") + (maps.includes(at) ? "*" : key)
-  if (type === "object") {
-    for (const [key, child] of Object.entries(value)) shapeOf(child, maps, below(key), shape)
-  }
-  return shape
-}
-
-/**
- * What of the `recorded` shape the `golden` lacks, a path or a type. Null matches either side, and
- * below a path the golden lacks, saw only null or only empty, it tells nothing.
- */
-function shapeFindings(recorded, golden) {
-  const known = (at) => [...(golden.get(at) ?? [])].filter((type) => type !== "null")
-  const findings = []
-  for (const [at, types] of recorded) {
-    if (!golden.has(at)) {
-      const parent = at.slice(0, Math.max(at.lastIndexOf("."), 0))
-      const open = /(\[\]|\.\*)$/.test(at) || known(parent).length === 0
-      if (!open) findings.push(`holds ${at}, ${LACKS}`)
-      continue
-    }
-    const wrong = [...types].filter((type) => type !== "null" && !known(at).includes(type))
-    if (known(at).length > 0 && wrong.length > 0) {
-      findings.push(
-        `holds ${at || "the answer itself"} as ${wrong.join(" or ")}, where the output golden ` +
-          `holds ${known(at).join(" or ")}`,
-      )
-    }
-  }
-  return findings
-}
-
-/**
- * What `args` breaks of its tool's input `schema`: a required key, strict input, a JSON type or an
- * enum, but `engine`'s, which lists the golden's profiles. The root has no JSON Schema validator.
- */
-function argumentFindings(args, { properties = {}, required = [] }) {
-  if (typeOf(args) !== "object") return [`arguments are ${typeOf(args)}, not an object`]
-  const findings = required
-    .filter((key) => !Object.hasOwn(args, key))
-    .map((key) => `lacks the required ${key}`)
-  for (const [key, value] of Object.entries(args)) {
-    const { type = [], enum: enums } = properties[key] ?? {}
-    const types = [type].flat()
-    const own = [typeOf(value), Number.isInteger(value) && "integer"]
-    if (!Object.hasOwn(properties, key)) {
-      findings.push(`passes ${key}, which the input schema does not take (strict input)`)
-    } else if (types.length > 0 && !types.some((each) => own.includes(each))) {
-      findings.push(`passes ${key} as ${own[0]}, where the schema takes ${types.join(" or ")}`)
-    } else if (enums && key !== "engine" && !enums.includes(value)) {
-      findings.push(`passes ${key} ${JSON.stringify(value)}, not one of ${JSON.stringify(enums)}`)
-    }
-  }
-  return findings
-}
-
-/** The recorded calls against the server's side; a tool off the floor is pageToolFindings'. */
-function recordedFindings(recordings, { goldens, schemas, withoutGolden, dataMaps } = repoSide()) {
-  const findings = []
-  const recordedMaps = new Set()
-  for (const { file, calls } of recordings.filter((each) => Array.isArray(each.calls))) {
-    for (const { tool, arguments: args, result } of calls) {
-      const argLines = schemas.has(tool) ? argumentFindings(args, schemas.get(tool)) : []
-      findings.push(...argLines.map((line) => `${file}: ${tool} ${line}; ${callRemedyOf(file)}`))
-      if (!goldens.has(tool) && !Object.hasOwn(withoutGolden, tool)) {
-        findings.push(
-          `${file}: ${tool} has no output golden (${OUTPUT_GOLDENS}/${tool}.json) and ` +
-            "WITHOUT_OUTPUT_GOLDEN does not name it, so nothing holds its answer to the server's",
-        )
-      }
-      if (!goldens.has(tool) || result?.structuredContent === undefined) continue
-      const maps = dataMaps[tool] ?? []
-      const shape = shapeOf(result.structuredContent, maps)
-      maps.filter((at) => shape.get(at)?.has("object")).forEach((at) => recordedMaps.add(tool + at))
-      const lines = shapeFindings(shape, shapeOf(goldens.get(tool), maps))
-      const remedy = answerRemedyOf(file)
-      findings.push(...lines.map((line) => `${file}: ${tool}'s answer ${line}; ${remedy}`))
-    }
-  }
-  for (const tool of Object.keys(withoutGolden).filter((each) => goldens.has(each))) {
-    findings.push(`WITHOUT_OUTPUT_GOLDEN names ${tool}, which has an output golden: drop it`)
-  }
-  for (const [tool, maps] of Object.entries(dataMaps)) {
-    const golden = shapeOf(goldens.get(tool), maps)
-    for (const at of maps) {
-      const listed = `DATA_KEYED_MAPS lists ${tool} ${at}, where`
-      if (!golden.get(at)?.has("object")) findings.push(`${listed} its output golden holds no map`)
-      if (!recordedMaps.has(tool + at)) findings.push(`${listed} no recorded answer holds a map`)
-    }
-  }
-  return findings
-}
-
-/** The server's side: its output goldens' answers and read-only input schemas, by tool. */
-function repoSide() {
-  const read = (file) => JSON.parse(readFileSync(path.join(REPO_ROOT, file), "utf8"))
-  const tools = readdirSync(path.join(REPO_ROOT, OUTPUT_GOLDENS))
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => name.slice(0, -".json".length))
-  return {
-    goldens: new Map(
-      tools.map((tool) => [tool, read(`${OUTPUT_GOLDENS}/${tool}.json`).result?.structuredContent]),
-    ),
-    schemas: new Map(read(READ_ONLY_GOLDEN).map(({ name, inputSchema }) => [name, inputSchema])),
-    withoutGolden: WITHOUT_OUTPUT_GOLDEN,
-    dataMaps: DATA_KEYED_MAPS,
-  }
-}
 
 const tool = (name, _meta) => ({ name, inputSchema: {}, _meta })
 const SURFACE = [
@@ -298,39 +40,55 @@ const CONTEXT = {
   surface: SURFACE,
   appOnly: new Set(["engine_bpmn_xml_data"]),
   readOnly: new Set(["engine_status", "engine_list_incidents", "engine_open_cockpit"]),
+  variant: "camunda7",
 }
-const recorded = (...tools) => [
-  { file: `${FIXTURES}/p.json`, calls: tools.map((name) => ({ tool: name, arguments: {} })) },
-]
+/** One recorded load of `variant` (none: the dashboard, recorded before the variants). */
+const load = (variant, ...tools) => ({
+  file: `${FIXTURES}/${variant ?? "p"}.json`,
+  ...(variant === undefined ? {} : { variant }),
+  calls: tools.map((name) => ({ tool: name, arguments: {} })),
+})
+const recorded = (...tools) => [load(undefined, ...tools)]
+/** The findings of one variant's `pageTools`, the dashboard's, against `recordings`. */
+const findingsOf = (pageTools, recordings) =>
+  pageToolFindings({ ...CONTEXT, variants: { camunda7: pageTools }, recordings })
+const at = `${TOOLS_FILE}: VARIANT_TOOLS.camunda7`
+
+/** VARIANT and VARIANT_TOOLS as the template declares them. */
+const repoConfig = () => pageConfigOf(readFileSync(path.join(REPO_ROOT, TOOLS_FILE), "utf8"))
+
+/** The server's side as the repo's goldens give it, each variant's further floor included. */
+const repoContext = () => ({
+  surface: fullSurface(),
+  appOnly: appOnlyFeeds(),
+  readOnly: new Set(repoSide().schemas.keys()),
+  floors: variantFloors(),
+})
 
 describe("artifact-tools: the tools a Claude artifact declares and calls", () => {
-  it("reads PAGE_TOOLS as declared, `as const` and `satisfies` included", () => {
-    assert.deepEqual(pageToolsOf(`export const PAGE_TOOLS = ["engine_status", "a"] as const`), [
-      "engine_status",
-      "a",
-    ])
+  it("reads VARIANT and VARIANT_TOOLS as declared, a type, `as const` and `satisfies` included", () => {
+    const source = [
+      'export const VARIANT: Variant = "camunda8"',
+      "export const VARIANT_TOOLS = {",
+      '  camunda7: ["engine_status", "a"],',
+      '  "camunda8": ["engine_status"] as const,',
+      "} as const satisfies Record<string, readonly string[]>",
+    ].join("\n")
+    assert.deepEqual(pageConfigOf(source), {
+      variant: "camunda8",
+      variants: { camunda7: ["engine_status", "a"], camunda8: ["engine_status"] },
+    })
+    assert.deepEqual(pageConfigOf("const OTHER = 1"), { variant: undefined, variants: undefined })
     assert.deepEqual(
-      pageToolsOf(
-        `export const PAGE_TOOLS = ["engine_status"] as const satisfies readonly string[]`,
-      ),
-      ["engine_status"],
+      pageConfigOf("const extra = 'x'\nexport const VARIANT_TOOLS = { camunda7: [extra] }")
+        .variants,
+      { camunda7: ["<not a string literal: extra>"] },
     )
-    assert.deepEqual(pageToolsOf(`const OTHER = ["engine_status"]`), undefined)
-    assert.deepEqual(pageToolsOf("const extra = 'x'\nexport const PAGE_TOOLS = [extra]"), [
-      "<not a string literal: extra>",
-    ])
   })
 
   it("passes model tools of the read-only floor that the recorded loads call, every one", () => {
     const pageTools = ["engine_status", "engine_list_incidents"]
-    assert.deepEqual(
-      pageToolFindings({
-        ...CONTEXT,
-        pageTools,
-        recordings: recorded(...pageTools, "engine_status"),
-      }),
-      [],
-    )
+    assert.deepEqual(findingsOf(pageTools, recorded(...pageTools, "engine_status")), [])
   })
 
   it("fails an unknown tool, an app-only feed, a view tool, a write and a name twice", () => {
@@ -342,83 +100,123 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
       "engine_delete_process_instance",
       "engine_status",
     ]
-    assert.deepEqual(
-      pageToolFindings({ ...CONTEXT, pageTools, recordings: recorded(...pageTools) }).map((line) =>
-        line.replace(`${TOOLS_FILE}: `, ""),
-      ),
-      [
-        "engine_made_up is no tool of the server (the admin golden)",
-        "engine_bpmn_xml_data is an app-only feed of the server's own views; a page calls model tools",
-        "engine_open_cockpit is a view tool, whose result a host renders; a page reads data",
-        "engine_delete_process_instance is not on the read-only floor, so a server without " +
-          "OAuth, or a toolset without it, refuses the page's call",
-        "PAGE_TOOLS names engine_status twice",
-      ],
-    )
+    assert.deepEqual(findingsOf(pageTools, recorded(...pageTools)), [
+      `${at}: engine_made_up is no tool of the server (the admin golden)`,
+      `${at}: engine_bpmn_xml_data is an app-only feed of the server's own views; a page calls ` +
+        "model tools",
+      `${at}: engine_open_cockpit is a view tool, whose result a host renders; a page reads data`,
+      `${at}: engine_delete_process_instance is not on the read-only floor, so a server without ` +
+        "OAuth, or a toolset without it, refuses the page's call",
+      `${at} names engine_status twice`,
+    ])
   })
 
-  it("fails a recorded call PAGE_TOOLS leaves out, and a declared tool no load calls", () => {
+  it("fails a recorded call its variant leaves out, and a declared tool no load of it calls", () => {
     assert.deepEqual(
-      pageToolFindings({
-        ...CONTEXT,
-        pageTools: ["engine_status", "engine_list_incidents"],
-        recordings: recorded("engine_status", "engine_list_jobs"),
-      }),
+      findingsOf(["engine_status", "engine_list_incidents"], recorded("engine_status", "engine_x")),
       [
-        `${FIXTURES}/p.json: the recorded load calls engine_list_jobs, which PAGE_TOOLS leaves ` +
-          "out, so the published page's call fails",
-        `${TOOLS_FILE}: PAGE_TOOLS declares engine_list_incidents, which no recorded load ` +
+        `${FIXTURES}/p.json: the recorded load calls engine_x, which VARIANT_TOOLS.camunda7 ` +
+          "leaves out, so the published page's call fails",
+        `${at} declares engine_list_incidents, which no recorded load of the camunda7 page ` +
           "calls: drop it, or record a load that calls it",
       ],
     )
   })
 
-  it("fails without a recorded load, and a recording without its calls", () => {
-    assert.deepEqual(
-      pageToolFindings({ ...CONTEXT, pageTools: ["engine_status"], recordings: [] }),
-      [`${FIXTURES}: no recorded load (pnpm record) shows what a load calls`],
-    )
+  it("holds each variant to its own loads: another variant's tool fails, as an unknown variant does", () => {
+    const variants = { camunda7: ["engine_status"], camunda8: ["engine_list_incidents"] }
+    const loads = [load("camunda7", "engine_status"), load("camunda8", "engine_list_incidents")]
+    assert.deepEqual(pageToolFindings({ ...CONTEXT, variants, recordings: loads }), [])
     assert.deepEqual(
       pageToolFindings({
         ...CONTEXT,
-        pageTools: ["engine_status"],
-        recordings: [{ file: `${FIXTURES}/p.json`, calls: undefined }],
+        variant: "camunda9",
+        variants,
+        recordings: [
+          ...loads,
+          load("camunda8", "engine_status"),
+          load("camunda5", "engine_status"),
+        ],
       }),
       [
-        `${FIXTURES}/p.json: no calls array of the recorded { tool, arguments, result }`,
-        `${TOOLS_FILE}: PAGE_TOOLS declares engine_status, which no recorded load calls: drop ` +
-          "it, or record a load that calls it",
+        `${TOOLS_FILE}: VARIANT is camunda9, which VARIANT_TOOLS does not name`,
+        `${FIXTURES}/camunda8.json: the recorded load calls engine_status, which ` +
+          "VARIANT_TOOLS.camunda8 leaves out, so the published page's call fails",
+        `${FIXTURES}/camunda5.json: records the camunda5 page, which VARIANT_TOOLS does not name`,
       ],
     )
   })
 
-  it("holds in the repo: the template declares and its recordings call model tools of the floor", () => {
-    const source = readFileSync(path.join(REPO_ROOT, TOOLS_FILE), "utf8")
-    const pageTools = pageToolsOf(source)
-    assert.ok(pageTools !== undefined, `${TOOLS_FILE} declares no PAGE_TOOLS array literal`)
-    assert.ok(pageTools.length > 0, `${TOOLS_FILE}: PAGE_TOOLS is empty`)
+  it("fails a variant without a recorded load, and a recording without its calls", () => {
     assert.deepEqual(
       pageToolFindings({
-        pageTools,
-        surface: fullSurface(),
-        appOnly: appOnlyFeeds(),
-        readOnly: new Set(repoSide().schemas.keys()),
-        recordings: recordingsOf(REPO_ROOT),
+        ...CONTEXT,
+        variants: { camunda7: ["engine_status"], camunda8: ["engine_status"] },
+        recordings: [{ file: `${FIXTURES}/p.json`, calls: undefined }],
       }),
-      [],
+      [
+        `${FIXTURES}/p.json: no calls array of the recorded { tool, arguments, result }`,
+        `${at} declares engine_status, which no recorded load of the camunda7 page calls: drop ` +
+          "it, or record a load that calls it",
+        `${FIXTURES}: no recorded load of the camunda8 page shows what a load calls`,
+      ],
+    )
+  })
+
+  it("holds in the repo: each variant declares, and its recordings call, model tools of the floor", () => {
+    const { variant, variants } = repoConfig()
+    assert.ok(variants !== undefined, `${TOOLS_FILE} declares no VARIANT_TOOLS object literal`)
+    assert.deepEqual(Object.keys(variants).sort(), ["camunda7", "camunda8"])
+    assert.equal(variant, "camunda7", `${TOOLS_FILE}: the template ships its dashboard`)
+    for (const [name, tools] of Object.entries(variants)) {
+      assert.ok(tools.length > 0, `${TOOLS_FILE}: VARIANT_TOOLS.${name} is empty`)
+    }
+    const recordings = recordingsOf(REPO_ROOT)
+    assert.deepEqual([...new Set(recordings.map((each) => each.variant))].sort(), [
+      "camunda7",
+      "camunda8",
+    ])
+    assert.deepEqual(pageToolFindings({ ...repoContext(), variant, variants, recordings }), [])
+  })
+
+  it("bites in the repo: a Camunda 7 tool among the camunda8 variant's fails on a cluster's floor", () => {
+    const { variant, variants } = repoConfig()
+    const planted = "engine_process_stats"
+    // A copy that adds it and records its load on a Camunda 7 engine: the floor of a Camunda 7
+    // server holds it, so only the floor of a server of clusters catches it.
+    const recordings = recordingsOf(REPO_ROOT).map((each) =>
+      each.variant === "camunda8"
+        ? { ...each, calls: [...each.calls, { tool: planted, arguments: {} }] }
+        : each,
+    )
+    const camunda8 = [...variants.camunda8, planted]
+    assert.deepEqual(
+      pageToolFindings({
+        ...repoContext(),
+        variant,
+        variants: { ...variants, camunda8 },
+        recordings,
+      }),
+      [
+        `${TOOLS_FILE}: VARIANT_TOOLS.camunda8: ${planted} is not on the read-only floor of a ` +
+          "server of Camunda 8 clusters (apps/mcp-server/test/__golden__/tools-c8-read-only.json), " +
+          "so the page's call fails on a cluster",
+      ],
     )
   })
 })
 
 /**
  * Plants violations in the repo's recordings, `expect`ing each finding that `plant` causes with
- * its file's `remedyOf`.
+ * its recording's `remedyOf`.
  */
 function assertBites(remedyOf, plant) {
   const [side, recordings, expected] = [repoSide(), recordingsOf(REPO_ROOT), []]
-  for (const { file, calls } of recordings) {
-    for (const call of calls) {
-      plant(call, side, (line) => expected.push(`${file}: ${call.tool}${line}; ${remedyOf(file)}`))
+  for (const recording of recordings) {
+    for (const call of recording.calls) {
+      plant(call, side, (line) =>
+        expected.push(`${recording.file}: ${call.tool}${line}; ${remedyOf(recording)}`),
+      )
     }
   }
   assert.ok(expected.length > 0, "no recorded call to plant a violation in")
@@ -490,7 +288,7 @@ describe("artifact-tools: the recorded answers and arguments against the server'
         `now.runningInstances, ${LACKS}`,
         `byId.b, ${LACKS}`,
         `extra, ${LACKS}`,
-      ].map((line) => `p.json: t's answer holds ${line}; ${answerRemedyOf("p.json")}`),
+      ].map((line) => `p.json: t's answer holds ${line}; ${answerRemedyOf({ file: "p.json" })}`),
       `p.json: engine_x has no output golden (${OUTPUT_GOLDENS}/engine_x.json) and ` +
         "WITHOUT_OUTPUT_GOLDEN does not name it, so nothing holds its answer to the server's",
       "WITHOUT_OUTPUT_GOLDEN names engine_y, which has an output golden: drop it",
@@ -513,21 +311,28 @@ describe("artifact-tools: the recorded answers and arguments against the server'
       expect(`'s answer holds ${first}Renamed, ${LACKS}`)
       expect(`'s answer holds plantedExtra, ${LACKS}`)
     })
-    // The load of another process is recorded in the template and moved where the copy reads it.
-    const other = `${OTHER_FIXTURES}/assessCreditworthiness.json: `
-    for (const line of expected.filter((each) => each.startsWith(other))) {
+    // The loads of other processes are recorded in the template and moved where a copy reads
+    // them, each against the server of its variant.
+    const others = {
+      assessCreditworthiness: "pnpm play",
+      "pulse-dispatch": "a Pulse MCP server over c8:up (VARIANT camunda8)",
+    }
+    for (const [key, server] of Object.entries(others)) {
+      const other = `${OTHER_FIXTURES}/${key}.json: `
+      for (const line of expected.filter((each) => each.startsWith(other))) {
+        assert.ok(
+          line.includes(
+            `pnpm record -- --process ${key} there against ${server} and move its ` +
+              `fixtures/${key}.json to templates/fixtures/claude-artifact/`,
+          ),
+          line,
+        )
+      }
       assert.ok(
-        line.includes(
-          "pnpm record -- --process assessCreditworthiness there against pnpm play and move its " +
-            "fixtures/assessCreditworthiness.json to templates/fixtures/claude-artifact/",
-        ),
-        line,
+        expected.some((each) => each.startsWith(other)),
+        `no finding in ${other}`,
       )
     }
-    assert.ok(
-      expected.some((each) => each.startsWith(other)),
-      `no finding in ${other}`,
-    )
   })
 
   it("bites on the repo's recordings: a missing required key, an unknown key, a value outside an enum", () => {

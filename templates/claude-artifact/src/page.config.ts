@@ -1,13 +1,28 @@
 /**
- * The values a copy of the template sets: the process, the connector and the tools the page calls.
- * Plain TypeScript without imports, so the page, the tests and the scripts (`pnpm record`,
- * `pnpm shot`, which Node runs with its type stripping) read the same values, and publishing
- * declares the page's `mcp` capability from this one file.
+ * The values a copy of the template sets: the page's variant, the process, the connector and the
+ * tools the page calls. Plain TypeScript without imports, so the page, the tests and the scripts
+ * (`pnpm record`, `pnpm shot`, which Node runs with its type stripping) read the same values, and
+ * publishing declares the page's `mcp` capability from this one file.
  */
 
 /**
- * The process the dashboard shows. A dashboard of another process changes this key, records its
- * fixtures (`pnpm record`) and edits the sections.
+ * The page the template builds, after the engine it reads:
+ *
+ * - `"camunda7"`: the process dashboard (src/app.tsx) over the Camunda 7 tools, a process's
+ *   numbers now and per day, its counts per activity and its diagram, on CIB seven, Operaton and
+ *   Camunda 7.
+ * - `"camunda8"`: the process screen (src/screen-app.tsx), the JSON form of the web app's process
+ *   screen with its version's diagram, which the server serves for an engine of every dialect: a
+ *   Camunda 8 cluster's, and a Camunda 7 engine's too.
+ *
+ * A copy that switches sets `PROCESS_KEY` to a process of that engine and records its fixtures
+ * (`pnpm record`); `PAGE_TOOLS` follows the variant.
+ */
+export const VARIANT: Variant = "camunda7"
+
+/**
+ * The process the page shows, its BPMN process id. A page of another process changes this key,
+ * records its fixtures (`pnpm record`) and edits the sections.
  */
 export const PROCESS_KEY = "miraveloLeasing"
 
@@ -19,21 +34,31 @@ export const PROCESS_KEY = "miraveloLeasing"
 export const CONNECTOR_NAME = "Pulse"
 
 /**
- * Every tool the page calls, by its exact name on the Pulse MCP server: model tools of the
+ * The tools each variant calls, by their exact names on the Pulse MCP server: model tools of the
  * read-only floor only, never a `*_data` feed (app-only, for the server's own views) and never a
- * view tool. Publishing the artifact declares exactly these in its `mcp` capability,
- * `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`, so a call to a
- * tool missing here fails as `not_allowed`. Add a tool here before a section calls it.
+ * view tool. One load calls each once:
  *
- * One load calls each once: a process's numbers now and per day (`engine_process_stats`), its
- * counts per activity with the diagram's decorations (`engine_activity_counts`) and the XML of the
- * diagram those counts name (`engine_get_process_definition_xml`).
+ * - `camunda7`: a process's numbers now and per day (`engine_process_stats`), its counts per
+ *   activity with the diagram's decorations (`engine_activity_counts`) and the XML of the diagram
+ *   those counts name (`engine_get_process_definition_xml`).
+ * - `camunda8`: the process screen's JSON (`engine_get_screen`, screen `process`) and the XML of
+ *   the version it shows (`engine_get_process_definition_xml`).
  */
-export const PAGE_TOOLS = [
-  "engine_process_stats",
-  "engine_activity_counts",
-  "engine_get_process_definition_xml",
-] as const
+export const VARIANT_TOOLS = {
+  camunda7: ["engine_process_stats", "engine_activity_counts", "engine_get_process_definition_xml"],
+  camunda8: ["engine_get_screen", "engine_get_process_definition_xml"],
+} as const
 
-/** A tool the page calls: its reads name only these (`PageReader<ToolName>`). */
-export type ToolName = (typeof PAGE_TOOLS)[number]
+/** A variant of the page: which engine it reads, and so which tools it calls. */
+export type Variant = keyof typeof VARIANT_TOOLS
+
+/**
+ * Every tool the page calls, the variant's. Publishing the artifact declares exactly these in its
+ * `mcp` capability, `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`,
+ * so a call to a tool missing here fails as `not_allowed`. Add a tool to the variant's list before
+ * a section calls it.
+ */
+export const PAGE_TOOLS: readonly ToolName[] = VARIANT_TOOLS[VARIANT]
+
+/** A tool a page of either variant calls: its reads name only these (`PageReader<ToolName>`). */
+export type ToolName = (typeof VARIANT_TOOLS)[Variant][number]

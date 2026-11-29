@@ -1,12 +1,12 @@
 {
-  "instructions-camunda8": 223,
-  "tools-admin": 37859,
-  "tools-c8-admin": 2984,
-  "tools-c8-operations": 2984,
-  "tools-c8-read-only": 2984,
-  "tools-mixed-admin": 38219,
-  "tools-mixed-operations": 28680,
-  "tools-mixed-read-only": 22611,
-  "tools-operations": 28320,
-  "tools-read-only": 22251
+  "instructions-camunda8": 258,
+  "tools-admin": 37913,
+  "tools-c8-admin": 3367,
+  "tools-c8-operations": 3367,
+  "tools-c8-read-only": 3367,
+  "tools-mixed-admin": 38313,
+  "tools-mixed-operations": 28774,
+  "tools-mixed-read-only": 22705,
+  "tools-operations": 28374,
+  "tools-read-only": 22305
 }

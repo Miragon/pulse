@@ -16,7 +16,7 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 
 - **Engines:** `list_engines` (each with its `dialect`), `engine_status` (one engine's triage:
   findings, counts, definitions and incident groups per process, its verdict by `ENGINE_HEALTH_*`)
-- **Process definitions:** `list_process_definitions`, `get_process_definition_xml`
+- **Process definitions:** `list_process_definitions`, `get_process_definition_xml` (every dialect)
 - **Process numbers**, every version of a key in every tenant (`tenants`) or one (`tenantId`):
   `engine_process_stats` (now: running, open root incidents, with incident, jobs without retries,
   open tasks, started and ended in 24 h; per day or hour of a `timeZone` (a bare date: its day), at

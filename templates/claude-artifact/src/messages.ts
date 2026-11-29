@@ -88,6 +88,27 @@ export const EN = {
   "tasks.count": "Open",
   "tasks.oldest": "Oldest",
   "tasks.empty": "No open tasks",
+  "screen.version": ({ version }) => `v${String(version)}`,
+  "screen.kpi.older": "Older versions",
+  "screen.diagram.scope": ({ version }) => `Counts of v${String(version)}`,
+  "screen.legend.scope": ({ version }) => `Badges count v${String(version)}.`,
+  "screen.diagram.noVersion": "The process has no version to draw.",
+  "screen.statisticsUnread":
+    "The counts per element couldn't be read, so the diagram and the tables by element show none. Refresh to try again.",
+  "screen.callsUnread": "The processes this one calls couldn't be read. Refresh to try again.",
+  "screen.elements.unread": "The counts per element couldn't be read.",
+  "screen.incidents.title": "Open incidents by element",
+  "screen.incidents.label": "Elements with open incidents",
+  "screen.incidents.element": "Element",
+  "screen.incidents.empty": "No open incidents",
+  "screen.running.title": "Running instances by element",
+  "screen.running.label": "Elements where instances run",
+  "screen.running.count": "Running",
+  "screen.running.empty": "No running instances",
+  "screen.versions.title": "Versions",
+  "screen.versions.label": "Versions with their running instances",
+  "screen.versions.version": "Version",
+  "screen.versions.empty": "No versions",
 } satisfies Readonly<Record<string, Message>>
 
 export type MessageKey = keyof typeof EN
@@ -162,6 +183,28 @@ export const DE: Readonly<Record<MessageKey, Message>> = {
   "tasks.count": "Offen",
   "tasks.oldest": "Älteste",
   "tasks.empty": "Keine offenen Aufgaben",
+  "screen.version": ({ version }) => `v${String(version)}`,
+  "screen.kpi.older": "Ältere Versionen",
+  "screen.diagram.scope": ({ version }) => `Zahlen von v${String(version)}`,
+  "screen.legend.scope": ({ version }) => `Die Badges zählen v${String(version)}.`,
+  "screen.diagram.noVersion": "Der Prozess hat keine Version, die sich zeichnen lässt.",
+  "screen.statisticsUnread":
+    "Die Zahlen pro Element ließen sich nicht lesen, deshalb zeigen das Diagramm und die Tabellen nach Element keine. Aktualisiere, um es noch einmal zu versuchen.",
+  "screen.callsUnread":
+    "Die Prozesse, die dieser aufruft, ließen sich nicht lesen. Aktualisiere, um es noch einmal zu versuchen.",
+  "screen.elements.unread": "Die Zahlen pro Element ließen sich nicht lesen.",
+  "screen.incidents.title": "Offene Incidents nach Element",
+  "screen.incidents.label": "Elemente mit offenen Incidents",
+  "screen.incidents.element": "Element",
+  "screen.incidents.empty": "Keine offenen Incidents",
+  "screen.running.title": "Laufende Instanzen nach Element",
+  "screen.running.label": "Elemente, an denen Instanzen laufen",
+  "screen.running.count": "Laufend",
+  "screen.running.empty": "Keine laufenden Instanzen",
+  "screen.versions.title": "Versionen",
+  "screen.versions.label": "Versionen mit ihren laufenden Instanzen",
+  "screen.versions.version": "Version",
+  "screen.versions.empty": "Keine Versionen",
 }
 
 /** German for a German locale tag (`de`, `de-AT`), English for every other. */

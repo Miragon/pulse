@@ -10,8 +10,9 @@ set -euo pipefail
 # train publishes to npm, and a file the bar writes that the template's own
 # .gitignore misses. Runs a prebuilt module with its own HTML view through the
 # starter's copy, then the Claude artifact's bar, whose tests hold its dist/ to
-# the three files a page publishes, once on its example and once as a copy for
-# another process. Run from anywhere; leaves the working tree untouched.
+# the three files a page publishes, on its example, as a copy for another
+# process and as a copy of its Camunda 8 variant. Run from anywhere; leaves the
+# working tree untouched.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="$ROOT/templates/composed-server"
@@ -223,6 +224,34 @@ OTHER="$ROOT/templates/fixtures/claude-artifact/assessCreditworthiness.json"
   '
   pnpm record -- --from "$OTHER"
   rm fixtures/miraveloLeasing.json
+  pnpm typecheck
+  pnpm test
+)
+
+# The template's other variant, a process screen on a Camunda 8 cluster, made as the README's "On
+# a Camunda 8 cluster" makes one: its variant, key and title set, its load recorded, every other
+# recording deleted (the example process screen's too), and the bar again, with no section
+# edited. The recorder reads a load of c8-core's world's pulse-dispatch recorded against a local
+# cluster (templates/fixtures/claude-artifact) in place of a server; a page that calls the
+# Camunda 7 tools fails here, and so does a section that holds the example's process. Recorded as
+# the template's own, against `c8:up` and the MCP server with its camunda8 profile, with
+# `VARIANT = "camunda8"`: `pnpm record -- --process pulse-dispatch`, then moved.
+C8_OTHER="$ROOT/templates/fixtures/claude-artifact/pulse-dispatch.json"
+(
+  cd "$ARTIFACT_WORK"
+  node -e '
+    const fs = require("node:fs")
+    const set = (file, from, to) => {
+      const text = fs.readFileSync(file, "utf8")
+      if (!from.test(text)) throw new Error(`test-template: ${file} no longer matches ${from}`)
+      fs.writeFileSync(file, text.replace(from, to))
+    }
+    set("src/page.config.ts", /VARIANT: Variant = "[^"]*"/, "VARIANT: Variant = \"camunda8\"")
+    set("src/page.config.ts", /PROCESS_KEY = "[^"]*"/, "PROCESS_KEY = \"pulse-dispatch\"")
+    set("src/page.html", /<title>[^<]*<\/title>/, "<title>Dispatch</title>")
+  '
+  pnpm record -- --from "$C8_OTHER"
+  rm fixtures/assessCreditworthiness.json fixtures/pulse-order.json
   pnpm typecheck
   pnpm test
 )

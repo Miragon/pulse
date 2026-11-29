@@ -10,9 +10,9 @@ gets a process dashboard running on recorded answers in minutes, and the Claude 
 ## Start from the template
 
 [`templates/claude-artifact`](https://github.com/Miragon/pulse/tree/main/templates/claude-artifact)
-holds one example page, a dashboard of the playground's `miraveloLeasing` process: its key
-figures, the diagram with its badges, started and ended per day, the end events reached, open
-incidents by activity and open tasks, the numbers of the cockpit's process detail in three calls.
+holds a dashboard of the playground's `miraveloLeasing` process (key figures, diagram, per day,
+end events, open incidents and tasks: the cockpit's process detail in three calls) and, as its
+`camunda8` variant, the web app's process screen of a local Camunda 8 cluster's `pulse-order`.
 Copy the folder out of a clone of the release its pins name on npm; you need Node.js 22.22.2 or
 later and pnpm 10.32.1:
 
@@ -37,9 +37,9 @@ Fonts is an opt-in there. The template's `CLAUDE.md` holds the rules an AI agent
 
 The page reads through widget-shell's page reads (`useSectionRead`, `PageGate`) and mounts with
 its Claude artifact entry (`mountClaudeArtifact`), whose caller alone speaks to the artifact
-runtime, so a copy keeps only its sections, its reads, its tests and its scripts. Its three tools
-read the Camunda 7 REST API (CIB seven, Operaton, Camunda 7); of a Camunda 8 cluster a page reads
-the JSON forms of the screens and boards, `engine_get_screen` and `engine_get_board`.
+runtime, so a copy keeps only its sections, its reads, its tests and its scripts. The dashboard's
+tools read Camunda 7's REST API; `VARIANT = "camunda8"` reads a Camunda 8 cluster (or any engine)
+as the web app's process screen, `engine_get_screen` and `engine_get_process_definition_xml`.
 
 ## The Claude Code plugin
 

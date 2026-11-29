@@ -43,17 +43,26 @@ own process").
 The example is a dashboard of the playground's `miraveloLeasing` process, read in three calls:
 `engine_process_stats`, `engine_activity_counts` and `engine_get_process_definition_xml`. A page
 of another process, or of another kind, starts from it too and keeps its sections, reads, tests
-and scripts, on widget-shell's page reads; a tool it calls beyond these joins `PAGE_TOOLS` first.
+and scripts, on widget-shell's page reads; a tool it calls beyond these joins its variant's list
+in `VARIANT_TOOLS` (`src/page.config.ts`) first.
 
 ## On a Camunda 8 cluster
 
-The template's three tools read the Camunda 7 REST API (Operaton, CIB seven, Camunda 7), and the
-server serves them for such engines alone, so on a Camunda 8 cluster their calls fail. What a page
-reads of a cluster are the JSON forms of the web app's screens and of the boards, which the server
-serves for every engine: `engine_get_screen` (`screen` `engine`, `process` or `instance`) and
-`engine_get_board`, each answer with its `formatVersion`. Such a page starts from the template
-too: these tools take the place of the three in `PAGE_TOOLS` and `src/data/recorded-reads.ts`,
-and its sections read them.
+The dashboard's first two tools read the Camunda 7 REST API (Operaton, CIB seven, Camunda 7), and
+the server serves them for such engines alone, so on a Camunda 8 cluster their calls fail. The
+template's other variant reads a cluster: set `VARIANT = "camunda8"` in `src/page.config.ts` and
+`PROCESS_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
+of the web app's process screen (`engine_get_screen`, `screen` `process`, its `formatVersion`
+checked) with the diagram of the version it shows (`engine_get_process_definition_xml` of
+`data.selected.id`, a cluster's process definition key), two calls a load. Its numbers are the web
+app's process screen's: each version's running instances and those with incident, the shown
+version's counts per element on its diagram and in its tables. Its example is `pulse-order`,
+recorded from a local cluster (`fixtures/pulse-order.json`); record your own with `pnpm record`
+against a Pulse MCP server with a `camunda8` profile. The server serves both tools for every
+engine, so this variant reads a Camunda 7 engine too. A page of an engine's processes, an
+instance or a board reads `engine_get_screen` (`screen` `engine` or `instance`) or
+`engine_get_board` the same way: the tool joins its variant's list in `VARIANT_TOOLS` and
+`src/data/recorded-reads.ts` first.
 
 ## Then read the copy
 

@@ -120,9 +120,10 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_FIND_DATA,
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
-    // The screens and boards as JSON (#666), as the feeds they build alike.
+    // The screens and boards as JSON (#666), as the feeds they build alike, and a version's XML.
     "engine_get_screen",
     "engine_get_board",
+    "engine_get_process_definition_xml",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -147,6 +148,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_SCREEN_INCIDENT_TEXT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_FIND_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
+    expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     // A board names its engines itself.
     expect(offered(recording, "engine_get_board")).toBeUndefined()
     // The cockpit's `engine` names every engine it shows: a route of one engine refuses this one.
@@ -375,6 +377,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_SCREEN_FIND_DATA,
         "engine_get_screen",
         "engine_get_board",
+        "engine_get_process_definition_xml",
       ].sort(),
     )
     // The prompt drafts through a Camunda 7 tool, which is not there.
@@ -401,7 +404,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await status("c8")).toContain(
-      "On this server engine_get_screen and engine_get_board read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board and engine_get_process_definition_xml read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await status("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',

@@ -4,7 +4,15 @@ import { engineLike, engineSorting, trueOnly } from "@miragon/pulse-c7-core"
 import { getProcessDefinitions, getProcessDefinitionsCount } from "@miragon/pulse-c7-client/sdk"
 import { paginatedListOutput, toPaginatedList } from "../lib/mcp/pagination.js"
 import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
-import { fetchDefinitionXml } from "../lib/bpmn/definition-xml.js"
+import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
+import {
+  type EngineCallContext,
+  type EngineRegistry,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
+import { contractToolError } from "../lib/engine/runtime-errors.js"
+import { ENGINE_GET_PROCESS_DEFINITION_XML } from "../tool-names.js"
+import { EVERY_DIALECT } from "../view-models.dialects.js"
 
 export function registerProcessDefinitionTools(register: EngineToolRegistrar) {
   register({
@@ -38,16 +46,24 @@ export function registerProcessDefinitionTools(register: EngineToolRegistrar) {
   })
 
   register({
-    name: "engine_get_process_definition_xml",
+    name: ENGINE_GET_PROCESS_DEFINITION_XML,
     category: "process-definitions",
     description:
-      "Get the BPMN 2.0 XML of a process definition by ID. Returns the raw BPMN XML string.",
+      "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as " +
+      "engine_get_screen names it. Returns the raw BPMN XML string.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-    dialects: ["c7"],
+    // As the XML feed every diagram of the views draws: through the one XML cache, a Camunda 7
+    // engine's over its client, another dialect's through the engine contract's diagram read.
+    dialects: EVERY_DIALECT,
     inputSchema: { ...getProcessDefinitionXmlInput.shape, ...engineParamShape },
-    handler: withEngine(async (client, args) => ({
-      id: args.processDefinitionId,
-      bpmn20Xml: await fetchDefinitionXml(client, args.processDefinitionId),
-    })),
+    handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
+      const engine = resolveRuntimeEngine(args.engine, registry, call)
+      const bpmn20Xml = await diagramXmlOf(engine, args.processDefinitionId).catch(
+        (error: unknown) => {
+          throw contractToolError(error)
+        },
+      )
+      return { id: args.processDefinitionId, bpmn20Xml }
+    },
   })
 }

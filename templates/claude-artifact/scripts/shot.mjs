@@ -17,7 +17,7 @@ import { extname, join } from "node:path"
 import { parseArgs } from "node:util"
 import { chromium } from "playwright"
 import { build } from "vite"
-import { PROCESS_KEY } from "../src/page.config.ts"
+import { PAGE_TOOLS, PROCESS_KEY } from "../src/page.config.ts"
 
 const ROOT = new URL("..", import.meta.url).pathname
 const SITE = join(ROOT, "shots/dist")
@@ -41,7 +41,8 @@ SHOTS.push({
   theme: "light",
   os: "light",
   width: 1240,
-  fail: "engine_process_stats",
+  // The first tool of the variant's, the one its key figures read.
+  fail: PAGE_TOOLS[0],
 })
 
 await build({ root: ROOT, mode: "fixtures", logLevel: "warn" })
@@ -130,7 +131,14 @@ try {
     if (shot.theme !== null) query.set("theme", shot.theme)
     if (shot.fail) query.set("fail", shot.fail)
     await tab.goto(`${base}/?${query.toString()}`)
-    await tab.waitForSelector(".djs-container svg", { timeout: 15_000 })
+    // A load that fails nothing draws its diagram; one that fails a tool says so, and draws the
+    // diagram only where its reads still answer (the dashboard's, not the process screen's).
+    await tab.waitForSelector(shot.fail ? '[role="alert"]' : ".djs-container svg", {
+      timeout: 15_000,
+    })
+    if (shot.fail) {
+      await tab.waitForSelector(".djs-container svg", { timeout: 5_000 }).catch(() => undefined)
+    }
     await tab.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null)
     await tab.evaluate(() => document.fonts.ready)
     await tab.waitForTimeout(300)

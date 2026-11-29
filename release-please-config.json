@@ -153,6 +153,11 @@
         {
           "type": "json",
           "path": "templates/claude-artifact/package.json",
+          "jsonpath": "$.dependencies['@miragon/pulse-screens']"
+        },
+        {
+          "type": "json",
+          "path": "templates/claude-artifact/package.json",
           "jsonpath": "$.dependencies['@miragon/pulse-ui']"
         },
         {

@@ -126,13 +126,14 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * configured engine's dialect (each tool's, feed's and route's mark), so the engine list, the
  * cockpit (its board and landing), the board and XML feeds, the web app's screen feeds (an
  * engine's processes, a process in one version, its instance list and its variable names, an
- * instance, an incident's text) and the screens and boards as JSON for the model (#666); no
- * write, since none serves Camunda 8.
+ * instance, an incident's text), the screens and boards as JSON for the model (#666) and a
+ * version's diagram XML; no write, since none serves Camunda 8.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_board_data",
   "engine_bpmn_xml_data",
   "engine_get_board",
+  "engine_get_process_definition_xml",
   "engine_get_screen",
   "engine_list_engines",
   "engine_open_cockpit",

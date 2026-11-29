@@ -1,0 +1,362 @@
+// @ts-check
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import path from "node:path"
+import ts from "typescript"
+import { argumentFindings, shapeFindings, shapeOf } from "./artifact-shapes.mjs"
+import { REPO_ROOT } from "./source-scan.mjs"
+
+/**
+ * The tools a Claude artifact on Pulse calls (templates/claude-artifact), read for
+ * scripts/artifact-tools.test.mjs. The template builds a page of one of two variants (VARIANT of
+ * templates/claude-artifact/src/page.config.ts): the process dashboard over the Camunda 7 tools
+ * (`camunda7`) or the process screen of an engine of every dialect (`camunda8`). Each variant's
+ * tools are an array literal of VARIANT_TOOLS in that file, and a published artifact declares its
+ * `mcp` capability with exactly the tools of its variant (PAGE_TOOLS), so a call to a tool it did
+ * not declare fails; the live `pnpm dev` calls these alone too
+ * (templates/claude-artifact/scripts/live-calls.ts). So each name is a tool the server registers
+ * (the admin golden, scripts/tool-surface.mjs), a model tool (an app-only `*_data` feed serves the
+ * server's own views, never a page), on the read-only floor (what the server runs without OAuth
+ * and every toolset holds; a `camunda8` page's tool also on that of a server of clusters alone)
+ * and no view tool (`engine_open_cockpit`'s result is a view a host renders, not data). Each
+ * recorded load (templates/claude-artifact/fixtures/*.json) names its variant (none: `camunda7`,
+ * recorded before the variants), calls only that variant's tools and, with the other loads of it,
+ * every one of them, so a declaration is what a load calls, no more. ESLint and tool-name-refs
+ * skip templates/: this guard holds the names.
+ *
+ * The template's tests replay those recordings, so this guard also holds each recorded answer to
+ * its tool's output golden and its arguments to its input schema (scripts/artifact-shapes.mjs), or
+ * a published page breaks; so too the loads of other processes scripts/test-template.sh records a
+ * copy from (templates/fixtures/claude-artifact/*.json).
+ */
+
+const TEMPLATE = "templates/claude-artifact"
+export const TOOLS_FILE = `${TEMPLATE}/src/page.config.ts`
+export const FIXTURES = `${TEMPLATE}/fixtures`
+/** The recorded loads of other processes, from which scripts/test-template.sh records a copy. */
+export const OTHER_FIXTURES = "templates/fixtures/claude-artifact"
+const READ_ONLY_GOLDEN = "apps/mcp-server/test/__golden__/tools-read-only.json"
+/**
+ * The floors a variant's tools are held to beside the read-only floor above (a server of Camunda 7
+ * engines): the process screen is the page of a Camunda 8 cluster, so each of its tools is also
+ * one a server of clusters alone runs without OAuth, or the page's call fails on a cluster though
+ * a load recorded on a Camunda 7 engine passes.
+ */
+const VARIANT_FLOORS = {
+  camunda8: {
+    golden: "apps/mcp-server/test/__golden__/tools-c8-read-only.json",
+    server: "a server of Camunda 8 clusters",
+  },
+}
+/** A recording made before the template had variants is one of the dashboard's. */
+const DEFAULT_VARIANT = "camunda7"
+
+/** An initializer without its `as const` and `satisfies`. */
+function bare(init) {
+  let node = init
+  while (node && (ts.isAsExpression(node) || ts.isSatisfiesExpression(node))) node = node.expression
+  return node
+}
+
+/** The string entries of an array literal, a non-string one named as it is written. */
+const entriesOf = (array) =>
+  array.elements.map((element) =>
+    ts.isStringLiteralLike(element) ? element.text : `<not a string literal: ${element.getText()}>`,
+  )
+
+/**
+ * What `source` (page.config.ts) declares: `variant`, VARIANT's string literal, and `variants`,
+ * each key of the object literal VARIANT_TOOLS with the string entries of its array literal; each
+ * undefined without its declaration, so the caller names the file.
+ */
+export function pageConfigOf(source, file = TOOLS_FILE) {
+  let variant
+  let variants
+  const visit = (node) => {
+    if (ts.isVariableDeclaration(node)) {
+      const init = bare(node.initializer)
+      if (node.name.getText() === "VARIANT" && init && ts.isStringLiteralLike(init)) {
+        variant = init.text
+      }
+      if (node.name.getText() === "VARIANT_TOOLS" && init && ts.isObjectLiteralExpression(init)) {
+        variants = Object.fromEntries(
+          init.properties.flatMap((property) => {
+            if (!ts.isPropertyAssignment(property)) return []
+            const array = bare(property.initializer)
+            return array && ts.isArrayLiteralExpression(array)
+              ? [[property.name.getText().replace(/^["']|["']$/g, ""), entriesOf(array)]]
+              : []
+          }),
+        )
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true))
+  return { variant, variants }
+}
+
+/** A tool whose result a host renders as a view (`showToolBinding` stamps its resource). */
+const isViewTool = (tool) => typeof tool?._meta?.ui?.resourceUri === "string"
+
+/**
+ * Each variant's further floor (VARIANT_FLOORS) with the names its golden lists, for
+ * pageToolFindings' `floors`.
+ */
+export function variantFloors() {
+  return Object.fromEntries(
+    Object.entries(VARIANT_FLOORS).map(([name, { golden, server }]) => {
+      const tools = JSON.parse(readFileSync(path.join(REPO_ROOT, golden), "utf8"))
+      return [name, { golden, server, names: new Set(tools.map((tool) => tool.name)) }]
+    }),
+  )
+}
+
+/** A tool of the server that `floor` (a variant's VARIANT_FLOORS entry) lacks, as a finding. */
+function floorFindings(at, tools, known, floor) {
+  if (floor === undefined) return []
+  return tools
+    .filter((tool) => known.has(tool) && !floor.names.has(tool))
+    .map(
+      (tool) =>
+        `${at}: ${tool} is not on the read-only floor of ${floor.server} (${floor.golden}), so ` +
+        "the page's call fails on a cluster",
+    )
+}
+
+/** What is wrong with one variant's `tools` against the server's side, one line each. */
+function variantToolFindings(name, tools, { known, appOnly, readOnly, floors }) {
+  const findings = []
+  const seen = new Set()
+  const at = `${TOOLS_FILE}: VARIANT_TOOLS.${name}`
+  for (const tool of tools) {
+    if (seen.has(tool)) findings.push(`${at} names ${tool} twice`)
+    seen.add(tool)
+    if (!known.has(tool)) {
+      findings.push(`${at}: ${tool} is no tool of the server (the admin golden)`)
+    } else if (appOnly.has(tool)) {
+      findings.push(
+        `${at}: ${tool} is an app-only feed of the server's own views; a page calls model tools`,
+      )
+    } else if (isViewTool(known.get(tool))) {
+      findings.push(`${at}: ${tool} is a view tool, whose result a host renders; a page reads data`)
+    } else if (!readOnly.has(tool)) {
+      findings.push(
+        `${at}: ${tool} is not on the read-only floor, so a server without OAuth, or a ` +
+          "toolset without it, refuses the page's call",
+      )
+    }
+  }
+  return [...findings, ...floorFindings(at, [...seen], known, floors[name])]
+}
+
+/**
+ * What is wrong with `variants` (VARIANT_TOOLS' entries) and `variant` (VARIANT) against the
+ * server's `surface` (the admin golden's tools), its `appOnly` feeds, its `readOnly` floor (names)
+ * and a variant's further floor (`floors`, variantFloors()), and with `recordings`
+ * (`{ file, variant, calls }[]`, `calls` the recorded `{ tool }`s or not an array), one line each.
+ */
+export function pageToolFindings({
+  variants,
+  variant,
+  surface,
+  appOnly,
+  readOnly,
+  floors = {},
+  recordings,
+}) {
+  const known = new Map(surface.map((tool) => [tool.name, tool]))
+  const side = { known, appOnly, readOnly, floors }
+  const findings = Object.entries(variants).flatMap(([name, tools]) =>
+    variantToolFindings(name, tools, side),
+  )
+  if (!Object.hasOwn(variants, variant)) {
+    findings.push(`${TOOLS_FILE}: VARIANT is ${variant}, which VARIANT_TOOLS does not name`)
+  }
+  const called = new Map(Object.keys(variants).map((name) => [name, new Set()]))
+  for (const recording of recordings) {
+    findings.push(...recordingFindings(recording, variants, called))
+  }
+  for (const [name, tools] of Object.entries(variants)) {
+    findings.push(...coverageFindings(name, tools, recordings, called.get(name)))
+  }
+  return findings
+}
+
+/** What is wrong with one recording against its variant's tools; its calls join `called`. */
+function recordingFindings({ file, variant = DEFAULT_VARIANT, calls }, variants, called) {
+  if (!Array.isArray(calls)) {
+    return [`${file}: no calls array of the recorded { tool, arguments, result }`]
+  }
+  const tools = called.get(variant)
+  if (tools === undefined) {
+    return [`${file}: records the ${variant} page, which VARIANT_TOOLS does not name`]
+  }
+  const findings = []
+  for (const tool of new Set(calls.map((call) => call?.tool))) {
+    tools.add(tool)
+    if (!variants[variant].includes(tool)) {
+      findings.push(
+        `${file}: the recorded load calls ${tool}, which VARIANT_TOOLS.${variant} leaves ` +
+          "out, so the published page's call fails",
+      )
+    }
+  }
+  return findings
+}
+
+/** A variant without a recorded load, and each tool of it no load of it calls. */
+function coverageFindings(name, tools, recordings, called = new Set()) {
+  if (!recordings.some((each) => (each.variant ?? DEFAULT_VARIANT) === name)) {
+    return [`${FIXTURES}: no recorded load of the ${name} page shows what a load calls`]
+  }
+  return tools
+    .filter((tool) => !called.has(tool))
+    .map(
+      (tool) =>
+        `${TOOLS_FILE}: VARIANT_TOOLS.${name} declares ${tool}, which no recorded load of the ` +
+        `${name} page calls: drop it, or record a load that calls it`,
+    )
+}
+
+/**
+ * The recorded loads of the template at `root`, `{ file, variant, calls }` per fixtures/*.json, and
+ * those of other processes a copy records from.
+ */
+export function recordingsOf(root) {
+  return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
+    const dir = path.join(root, fixtures)
+    if (!existsSync(dir)) return []
+    return readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .sort()
+      .map((name) => {
+        const file = `${fixtures}/${name}`
+        const { variant, calls } = JSON.parse(readFileSync(path.join(root, file), "utf8"))
+        return { file, variant: variant ?? DEFAULT_VARIANT, calls }
+      })
+  })
+}
+
+// The recorded answers and arguments against the server's goldens.
+/** The server's output goldens, recorded in another world, so an answer is held to their shape. */
+export const OUTPUT_GOLDENS = "apps/mcp-server/test/__golden__/outputs"
+/** The page tools no output golden pins, each with why; an entry whose tool has one fails. */
+const WITHOUT_OUTPUT_GOLDEN = {}
+/** Objects keyed by data (end event ids), held under `*`; an entry needs a map on both sides. */
+const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
+
+/** Where each variant's reads live and the server its recordings are made against. */
+const RECORDED_AGAINST = {
+  camunda7: { reads: "process-dashboard.ts", server: "pnpm play" },
+  camunda8: {
+    reads: "process-screen.ts",
+    server: "a Pulse MCP server over c8:up (VARIANT camunda8)",
+  },
+}
+
+/**
+ * The remedies: an answer or input changed on purpose (golden:update), so the page follows and the
+ * recording is recorded again, the template's own in its place, one of another process there and
+ * moved.
+ */
+function followOf({ file, variant = DEFAULT_VARIANT }) {
+  const { reads, server } = RECORDED_AGAINST[variant] ?? RECORDED_AGAINST[DEFAULT_VARIANT]
+  const adapt = `adapt ${TEMPLATE}/src/data/${reads}, then`
+  if (!file.startsWith(`${OTHER_FIXTURES}/`)) return `${adapt} pnpm record there against ${server}`
+  const key = path.basename(file, ".json")
+  return (
+    `${adapt} pnpm record -- --process ${key} there against ${server} and move its ` +
+    `fixtures/${key}.json to ${OTHER_FIXTURES}/`
+  )
+}
+export const callRemedyOf = (recording) =>
+  `the server refuses this call of a published page: ${followOf(recording)}`
+export const answerRemedyOf = (recording) =>
+  `a published page reading it breaks: ${followOf(recording)}, or add the case the recording ` +
+  "shows to the golden's world (apps/mcp-server/test/engine-goldens)"
+
+/** The recorded calls against the server's side; a tool off the floor is pageToolFindings'. */
+export function recordedFindings(recordings, side = repoSide()) {
+  const recordedMaps = new Set()
+  const findings = recordings
+    .filter((each) => Array.isArray(each.calls))
+    .flatMap((recording) =>
+      recording.calls.flatMap((call) => callFindings(recording, call, side, recordedMaps)),
+    )
+  return [...findings, ...sideFindings(side, recordedMaps)]
+}
+
+/**
+ * What one recorded call breaks: its arguments of its input schema, its answer of its output
+ * golden's shape, or an answer nothing holds; the data-keyed maps its answer holds join
+ * `recordedMaps`.
+ */
+function callFindings(
+  recording,
+  call,
+  { goldens, schemas, withoutGolden, dataMaps },
+  recordedMaps,
+) {
+  const { file } = recording
+  const { tool, arguments: args, result } = call
+  const argLines = schemas.has(tool) ? argumentFindings(args, schemas.get(tool)) : []
+  const findings = argLines.map((line) => `${file}: ${tool} ${line}; ${callRemedyOf(recording)}`)
+  if (!goldens.has(tool)) {
+    if (!Object.hasOwn(withoutGolden, tool)) {
+      findings.push(
+        `${file}: ${tool} has no output golden (${OUTPUT_GOLDENS}/${tool}.json) and ` +
+          "WITHOUT_OUTPUT_GOLDEN does not name it, so nothing holds its answer to the server's",
+      )
+    }
+    return findings
+  }
+  if (result?.structuredContent === undefined) return findings
+  const maps = dataMaps[tool] ?? []
+  const shape = shapeOf(result.structuredContent, maps)
+  maps.filter((at) => shape.get(at)?.has("object")).forEach((at) => recordedMaps.add(tool + at))
+  const remedy = answerRemedyOf(recording)
+  const lines = shapeFindings(shape, shapeOf(goldens.get(tool), maps))
+  return [...findings, ...lines.map((line) => `${file}: ${tool}'s answer ${line}; ${remedy}`)]
+}
+
+/** What the server's side lists for nothing: a golden's tool excused, a map no answer holds. */
+function sideFindings({ goldens, withoutGolden, dataMaps }, recordedMaps) {
+  const findings = Object.keys(withoutGolden)
+    .filter((tool) => goldens.has(tool))
+    .map((tool) => `WITHOUT_OUTPUT_GOLDEN names ${tool}, which has an output golden: drop it`)
+  for (const [tool, maps] of Object.entries(dataMaps)) {
+    const golden = shapeOf(goldens.get(tool), maps)
+    for (const at of maps) {
+      const listed = `DATA_KEYED_MAPS lists ${tool} ${at}, where`
+      if (!golden.get(at)?.has("object")) findings.push(`${listed} its output golden holds no map`)
+      if (!recordedMaps.has(tool + at)) findings.push(`${listed} no recorded answer holds a map`)
+    }
+  }
+  return findings
+}
+
+/**
+ * A golden's answer as a page reads it: its `structuredContent`, else the JSON its text holds (a
+ * tool without an output schema answers in its text alone).
+ */
+function answerOf(result) {
+  if (result?.structuredContent !== undefined) return result.structuredContent
+  const lines = result?.content?.[0]?.textLines
+  return Array.isArray(lines) ? JSON.parse(lines.join("\n")) : undefined
+}
+
+/** The server's side: its output goldens' answers and read-only input schemas, by tool. */
+export function repoSide() {
+  const read = (file) => JSON.parse(readFileSync(path.join(REPO_ROOT, file), "utf8"))
+  const tools = readdirSync(path.join(REPO_ROOT, OUTPUT_GOLDENS))
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => name.slice(0, -".json".length))
+  return {
+    goldens: new Map(
+      tools.map((tool) => [tool, answerOf(read(`${OUTPUT_GOLDENS}/${tool}.json`).result)]),
+    ),
+    schemas: new Map(read(READ_ONLY_GOLDEN).map(({ name, inputSchema }) => [name, inputSchema])),
+    withoutGolden: WITHOUT_OUTPUT_GOLDEN,
+    dataMaps: DATA_KEYED_MAPS,
+  }
+}

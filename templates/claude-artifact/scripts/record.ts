@@ -1,23 +1,24 @@
-// Records the fixtures of one dashboard:
+// Records the fixtures of one page:
 // `pnpm record [-- --process <key>] [--time-zone <zone>] [--keep-text] [--from <recording>]`
 // (default: PROCESS_KEY of src/page.config.ts, this machine's time zone).
 //
 // Connects to a Pulse MCP server (MCP_URL, default http://localhost:8400/mcp, which `pnpm play`
 // serves in the Pulse repo; MCP_TOKEN, when set, as its bearer token, sent over https or to a
 // loopback host only: scripts/token-target.ts), refuses to record a page that calls a tool the
-// server does not mark read-only (PAGE_TOOLS of src/page.config.ts), runs every read the dashboard
-// makes (src/data/process-dashboard.ts, three calls) in ONE run through widget-shell's page reader,
-// the one the page reads through, with the clock fixed at the start and the days counted in the
-// time zone, and writes fixtures/<key>.json in widget-shell's recording format (`recordToolCalls`):
-// the time zone, whether it kept free text (`keepText`, which test/fixtures.test.ts holds) and each
-// call with its answer, kept as src/data/recorded-reads.ts says (the fields the page reads; free
-// text replaced unless --keep-text; the diagram without what the engine runs or evaluates). Ids
-// are per engine boot, so a recording is never joined with another; record the whole dashboard
-// again instead. A load whose numbers contradict each other (scripts/settled-load.ts: an engine
-// still settling, read at moments apart) is refused and nothing written. `--from
-// fixtures/<key>.json` records the same reads from an earlier recording instead of a server, on
-// its clock and zone: a recording made before recorded-reads.ts changed keeps then only what the
-// page reads now.
+// server does not mark read-only (PAGE_TOOLS of src/page.config.ts), runs every read the page of
+// its variant makes (src/data/page-reads.ts: the dashboard's three calls, or the process screen's
+// two) in ONE run through widget-shell's page reader, the one the page reads through, with the
+// clock fixed at the start and the days counted in the time zone, and writes fixtures/<key>.json
+// in widget-shell's recording format (`recordToolCalls`): the variant, the time zone, whether it
+// kept free text (`keepText`, which test/fixtures.test.ts holds) and each call with its answer,
+// kept as src/data/recorded-reads.ts says (the fields the page reads; free text replaced unless
+// --keep-text; the diagram without what the engine runs or evaluates). Ids are per engine boot, so
+// a recording is never joined with another; record the whole page again instead. A load whose
+// numbers contradict each other (scripts/settled-load.ts: an engine still settling, read at
+// moments apart) is refused and nothing written. `--from fixtures/<key>.json` records the same
+// reads from an earlier recording of the page's variant instead of a server, on its clock and
+// zone: a recording made before recorded-reads.ts changed keeps then only what the page reads
+// now.
 import { readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import {
@@ -27,10 +28,10 @@ import {
   type RecordedToolCall,
   type ToolCaller,
 } from "@miragon/pulse-widget-shell/widgets"
-import type { Fixture } from "../fixtures/fixture.ts"
-import { DASHBOARD_READS } from "../src/data/process-dashboard.ts"
+import { variantOf, type Fixture } from "../fixtures/fixture.ts"
+import { PAGE_READS } from "../src/data/page-reads.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
-import { PROCESS_KEY } from "../src/page.config.ts"
+import { PROCESS_KEY, VARIANT } from "../src/page.config.ts"
 import { connectPulse, PulseRefusal } from "./pulse-client.ts"
 import { loadContradictions } from "./settled-load.ts"
 
@@ -58,9 +59,14 @@ function fail(lines: readonly string[]): never {
   process.exit(1)
 }
 
-/** An earlier recording, replayed on its clock and in its zone. */
+/** An earlier recording of the page's variant, replayed on its clock and in its zone. */
 function recordingSource(file: string): Source {
   const earlier = JSON.parse(readFileSync(file, "utf8")) as Fixture
+  if (variantOf(earlier) !== VARIANT) {
+    fail([
+      `${file} answers the ${variantOf(earlier)} page, and this page is the ${VARIANT} one (VARIANT of src/page.config.ts): record it against the server.`,
+    ])
+  }
   const played = playRecording(earlier)
   const asOf = new Date(earlier.asOf)
   const close = async () => undefined
@@ -101,7 +107,7 @@ const reader = createPageReader(callTool, {
   timeZone: values["time-zone"] ?? source.timeZone,
 })
 const outcomes = await Promise.allSettled(
-  Object.entries(DASHBOARD_READS).map(async ([section, read]) => {
+  Object.entries(PAGE_READS).map(async ([section, read]) => {
     await read(reader, key)
     return section
   }),
@@ -109,15 +115,17 @@ const outcomes = await Promise.allSettled(
 await source.close()
 
 const failed = outcomes.flatMap((outcome, i) =>
-  outcome.status === "rejected"
-    ? [`${Object.keys(DASHBOARD_READS)[i]}: ${String(outcome.reason)}`]
-    : [],
+  outcome.status === "rejected" ? [`${Object.keys(PAGE_READS)[i]}: ${String(outcome.reason)}`] : [],
 )
-/** The engine the server read: every answer of the page's tools names it. */
-const engineOf = (call: RecordedToolCall) =>
-  (call.result.structuredContent as { engine?: unknown } | undefined)?.engine
+/** The engine the server read, as the dashboard's answers name it, or a screen's form does. */
+const engineOf = (call: RecordedToolCall) => {
+  const answer = call.result.structuredContent as
+    { engine?: unknown; data?: { engine?: unknown } } | undefined
+  return answer?.engine ?? answer?.data?.engine
+}
 const engineId = calls.map(engineOf).find((id) => typeof id === "string") ?? "unknown"
 const fixture: Fixture = {
+  variant: VARIANT,
   asOf: source.asOf.toISOString(),
   timeZone: reader.timeZone,
   process: key,

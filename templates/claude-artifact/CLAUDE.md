@@ -6,11 +6,16 @@ reads a process engine through the viewer's connector to the Pulse MCP server an
 
 ## What a copy sets
 
-`src/page.config.ts` holds what a copy sets: `PROCESS_KEY`, the process the dashboard shows,
-which `pnpm record` records; `CONNECTOR_NAME`, the name the artifact runtime knows the viewer's
-Pulse connector by (as in claude.ai's Settings, Connectors, for example `Miragon-ai-cloud`),
-which the `mcp` declaration names too; and `PAGE_TOOLS`, every tool the page calls. Ask for the
-connector's name when you do not know it. The page's title is in `src/page.html`.
+`src/page.config.ts` holds what a copy sets: `VARIANT`, the page after the engine it reads
+(`camunda7`, the process dashboard of `src/app.tsx` over the Camunda 7 tools; `camunda8`, the
+process screen of `src/screen-app.tsx`, which reads a Camunda 8 cluster and any other engine);
+`PROCESS_KEY`, the process the page shows, which `pnpm record` records; `CONNECTOR_NAME`, the name
+the artifact runtime knows the viewer's Pulse connector by (as in claude.ai's Settings,
+Connectors, for example `Miragon-ai-cloud`), which the `mcp` declaration names too; and
+`VARIANT_TOOLS`, every tool each variant calls, whose list of `VARIANT` is `PAGE_TOOLS`. Ask for
+the connector's name when you do not know it, and for the engine when the page's process could be
+either: a Camunda 8 cluster takes `camunda8`. The page's title is in `src/page.html`. The other
+variant's files stay in a copy, out of its build: `src/page.tsx` mounts the variant's page alone.
 
 ## The artifact runtime
 
@@ -42,36 +47,51 @@ connector's name when you do not know it. The page's title is in `src/page.html`
 - **Only model tools of the read-only floor**, which the server serves without OAuth and on every
   toolset. Never a `*_data` feed (app-only, for the server's own views) and never
   `engine_open_cockpit` (a view tool whose answer a host renders). A section that needs another
-  tool adds it to `PAGE_TOOLS` first. Input is strict: a key a tool does not know fails the call.
-- **At most three calls a load** (`test/app.test.tsx`): a new tool takes an old one's place. The
-  server counts with the cockpit's builders, so its numbers are the process detail's: the page
-  never adds them up, averages, pages or derives one from another.
+  tool adds it to its variant's list of `VARIANT_TOOLS` first. Input is strict: a key a tool does
+  not know fails the call.
+- **At most three calls a load** (`test/app.test.tsx`, `test/screen-app.test.tsx`): a new tool
+  takes an old one's place. The server counts with the cockpit's builders, and the process screen
+  with the web app's, so the numbers are the process detail's or the web app's process screen's:
+  the page never adds them up, averages, pages or derives one from another.
 - **A count is a `Count`:** exact, `{ atLeast: n }` where the engine may have removed history
   (before `history.keptFrom`), or `null`, unknown (where `history.recorded` is false). The
-  `format*` helpers and the charts show each as it is; never show one as 0.
+  `format*` helpers and the charts show each as it is; never show one as 0. Where the process
+  screen's `unread` names `statistics`, its counts per element were not read
+  (`countsPerElementRead`): the diagram and the tables by element say so, never an empty table.
 - **Incidents are open root incidents.** A call activity's copy counts in the called process
   (`incidentsInCalledInstances`), never in the process's own count; "With incident" reads the
   runtime.
-- **Scope.** Every number spans every version of the key, and its label says so (`COUNT_TERMS`);
-  the diagram is the latest version, its badges every version's counts. An instance can reach two
-  end events and counts at both, so an end event's share is of `totals.ended`, never of the sum.
+- **Scope.** On the dashboard every number spans every version of the key, and its label says so
+  (`COUNT_TERMS`); the diagram is the latest version, its badges every version's counts. An
+  instance can reach two end events and counts at both, so an end event's share is of
+  `totals.ended`, never of the sum. On the process screen a number is one version's ("v2"), each
+  version's in its row, the older versions' together in the screen's notice; the diagram and the
+  tables by element are the shown version's, the newest.
+- **The screen's form has a version.** The process screen checks `formatVersion` before it reads
+  (`FormatVersionError`): a server of another release fails the page loud, never half-read.
 - **Never aggregate a rate or a duration across engines:** engines host different processes, so a
   sum or mean measures their mix. Show absolute counts per engine; compare with the process fixed.
 
-| Call                                | Arguments                                                        | Sections                              |
-| ----------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| `engine_process_stats`              | `processDefinitionKey`, `bucket: "day"`, the viewer's `timeZone` | Key figures, per day, end events      |
-| `engine_activity_counts`            | `processDefinitionKey`                                           | Bar, diagram badges, incidents, tasks |
-| `engine_get_process_definition_xml` | `processDefinitionId`, the `definitionId` of the counts          | Diagram                               |
+| Call (variant)                                 | Arguments                                                        | Sections                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------- |
+| `engine_process_stats` (camunda7)              | `processDefinitionKey`, `bucket: "day"`, the viewer's `timeZone` | Key figures, per day, end events                |
+| `engine_activity_counts` (camunda7)            | `processDefinitionKey`                                           | Bar, diagram badges, incidents, tasks           |
+| `engine_get_process_definition_xml` (camunda7) | `processDefinitionId`, the `definitionId` of the counts          | Diagram                                         |
+| `engine_get_screen` (camunda8)                 | `screen: "process"`, `processDefinitionKey`                      | Bar, key figures, diagram, by element, versions |
+| `engine_get_process_definition_xml` (camunda8) | `processDefinitionId`, the screen's `data.selected.id`           | Bar, diagram, the elements' names               |
 
-`src/data/process-dashboard.ts` runs these reads, typed with the fields the page reads, and the
-recorder runs the same reads: record again after you change one (in the Pulse repository also
+`src/data/process-dashboard.ts` and `src/data/process-screen.ts` run these reads, typed with the
+fields the page reads, and the recorder runs the same reads of the page's variant
+(`src/data/page-reads.ts`): record again after you change one (in the Pulse repository also
 `templates/fixtures/claude-artifact/assessCreditworthiness.json`, recorded here with
-`pnpm record -- --process assessCreditworthiness` against `pnpm play`, then moved there). A
-recording keeps those fields and nothing else (`src/data/recorded-reads.ts`, whose type check
-fails until a field a section starts to read joins it), and the recorder refuses a tool the
-server does not mark read-only and a load whose numbers contradict each other
-(`scripts/settled-load.ts`: an engine still settling).
+`pnpm record -- --process assessCreditworthiness` against `pnpm play`, and
+`templates/fixtures/claude-artifact/pulse-dispatch.json`, recorded with `VARIANT = "camunda8"`
+against a Pulse MCP server over `c8:up` (README.md, "On a Camunda 8 cluster"), each then moved
+there). A recording names its variant and keeps those fields and nothing else
+(`src/data/recorded-reads.ts`, whose type check fails until a field a section starts to read joins
+it), and the recorder refuses a tool the server does not mark read-only, a recording of the other
+variant (`--from`) and a load whose numbers contradict each other (`scripts/settled-load.ts`: an
+engine still settling).
 
 ## The look
 
@@ -82,7 +102,8 @@ server does not mark read-only and a load whose numbers contradict each other
   follow the viewer's `data-theme`, else the OS, through that stylesheet alone.
 - **Sections.** Each reads through widget-shell's `useSectionRead` and renders through
   `SectionState` in a `Panel`, behind the page's one `PageGate`, so one failing section never
-  blanks the page: copy one of `src/sections/` for a new one. Its key names everything its read
+  blanks the page: copy one of `src/sections/` (the process screen's `src/screen-sections/`) for
+  a new one. Its key names everything its read
   depends on besides the reader (`["stats", processKey]`): sections with one key share one read,
   so two different reads never share a key.
 - **Dates, durations, numbers and ids** only through the `format*` helpers and `shortId`, never
@@ -112,9 +133,10 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
 
 1. Set the values of `src/page.config.ts`, then `pnpm record` against a Pulse MCP server with a
    test engine (a recording keeps the ids, names and numbers the page reads as they came, an
-   incident's message only with `--keep-text`, which it then says as `keepText`) and delete
-   `fixtures/miraveloLeasing.json`.
-2. Edit the sections in `src/sections/` on `pnpm dev`, and see them live before the publish with
+   incident's message only with `--keep-text`, which it then says as `keepText`) and delete the
+   examples' recordings, `fixtures/miraveloLeasing.json` and `fixtures/pulse-order.json`.
+2. Edit the sections of the variant (`src/sections/`, `src/screen-sections/`) on `pnpm dev`, and
+   see them live before the publish with
    `MCP_URL` set (`MCP_URL=http://localhost:8400/mcp pnpm dev`: the dev server calls that server
    for the tools of `PAGE_TOOLS` alone, and its token never reaches the page).
 3. `pnpm shot` and `pnpm shot -- --locale de`, which fail on a page that scrolls sideways, then
@@ -124,4 +146,5 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
 5. Publish `dist/index.html` with `dist/app.js` and `dist/pulse-ui.css`, then declare `mcp` from
    `src/page.config.ts`.
 6. Open it in claude.ai, allow the access when claude.ai asks, and hold its numbers to the
-   cockpit's process detail (`engine_open_cockpit` in the chat).
+   cockpit's process detail (`engine_open_cockpit` in the chat), the process screen's to the web
+   app's process screen (or `engine_get_screen` in the chat).
