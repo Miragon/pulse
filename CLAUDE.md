@@ -156,7 +156,7 @@ pnpm install --frozen-lockfile       # all deps are public; no registry credenti
 pnpm build                           # turbo build across the monorepo (runs `generate` first)
 pnpm typecheck                       # tsc --noEmit everywhere, incl. widget/UI tsconfigs
 pnpm test                            # vitest across the workspace
-pnpm test:one <file...> [--watch]    # inner loop: test files in their packages, deps built, coverage off
+pnpm test:one <file...> [--watch]    # inner loop: test files in their packages, deps built, coverage off (alone, a file fails the floors)
 pnpm lint                            # eslint per package (`pnpm lint:fix` to autofix)
 pnpm format:check                    # prettier check (`pnpm format` to write)
 pnpm generate                        # regenerate the c7 SDK and route tables from the one spec
@@ -304,8 +304,8 @@ for every workspace package.
      write states `destructiveHint`, since MCP reads an absent hint as `true`
      (`src/lib/mcp/toolsets.test.ts`, `src/plugin.test.ts`). Fix the annotations, not the test.
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
-     and its standard toolset (`operations`) under OAuth; `admin` is never implied, an unknown
-     suffix falls back to the floor, nothing resolves to "everything".
+     and its standard toolset (`operations`) under OAuth; `admin` is never implied, an empty or
+     unknown suffix falls back to the floor, nothing resolves to "everything".
    - Admin-only by decision: `engine_throw_signal`, the worker protocol (`engine_fetch_and_lock`,
      `engine_complete_external_task`, `engine_handle_external_task_failure`) and the reads that
      only feed an admin write (`engine_create_migration_plan`, `engine_get_batch`,
@@ -741,10 +741,10 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   the mirror's releases. `templates/claude-artifact` has no mirror: a copy starts from a clone of
   this repository, and the `pulse-artifact` plugin installs from its marketplace.
 - **The VS Code extension** ships as a .vsix to the Marketplace and Open VSX by trusted
-  publishing, **the Orca plugin** into `Miragon/orca-plugins` (off until that repository lists
-  `pulse-cockpit` in its `sources.json`), **the server image** to `ghcr.io/miragon/pulse-server`
-  with the web app's page in it, and **the CLI** as single executables, an image and a Homebrew
-  formula; none through npm. The jobs that hold a token install nothing.
+  publishing, **the Orca plugin** into `Miragon/orca-plugins` (its state in
+  `apps/orca/CONTRIBUTING.md`), **the server image** to `ghcr.io/miragon/pulse-server` with the
+  web app's page in it, and **the CLI** as single executables, an image and a Homebrew formula;
+  none through npm. The jobs that hold a token install nothing.
 
 ## Verification: what each check actually covers
 

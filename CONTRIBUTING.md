@@ -51,19 +51,13 @@ page: [CLI development](docs/cli/development.md), the [VS Code extension](apps/v
 The rules for code changes, the architecture invariants and what each check covers are in
 [`CLAUDE.md`](CLAUDE.md).
 
-## Pull requests
+## Pull requests and releases
 
-Use [semantic commit messages](https://www.conventionalcommits.org/): they drive the release. Keep
-`pnpm build && pnpm typecheck && pnpm test && pnpm lint` green (`pnpm check` runs them in that
-order). A user-visible change (environment variables, tools, ports, getting-started steps) updates
-the docs in `docs/` in the same pull request.
-
-## Releases
-
-[release-please](https://github.com/googleapis/release-please) releases everything together:
-semantic commits on `main` open a release PR, and merging it publishes the server image, the npm
-packages, the CLI (npm, binaries, image, Homebrew `miragon/tap/pulse-cli`) and the VS Code
-extension (Marketplace and Open VSX).
+Use [semantic commit messages](https://www.conventionalcommits.org/): they drive the release, which
+[release-please](https://github.com/googleapis/release-please) cuts for everything together.
+[`CLAUDE.md`](CLAUDE.md) holds the bar a change keeps green
+([Verification](CLAUDE.md#verification-what-each-check-actually-covers)), the docs it updates
+([Docs](CLAUDE.md#docs)) and the release train ([Releases](CLAUDE.md#releases)).
 
 ## Product images
 
