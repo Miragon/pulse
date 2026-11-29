@@ -78,9 +78,10 @@ server image builds the page beside the server and serves it from `/app/web`.
   the address the reader is on; Back, Forward and a link of the page (`src/router/page-link.tsx`:
   a real `<a href>`, which Ctrl or Cmd, Shift, Alt and the middle button leave to the browser) hand
   the view the entry's place, and an entry it does not go to itself starts the view anew there
-  (`PageView` under a new key), never a reload. A screen keeps state of its own the address
-  leaves out in its entry (the router's `kept` and `keep`). Each of the page's own moves (a link of
-  its
+  (`PageView` under a new key), never a reload, with the memo that entry kept (`location.start`),
+  so Back from a screen of the page's or a reload keeps the way back to the board and the crumbs'
+  names. A screen keeps state of its own the address leaves out in its entry (the router's `kept`
+  and `keep`). Each of the page's own moves (a link of its
   navigation, Back, Forward) hands focus to the new view's `h1` (the router's `moves`, pulse-ui's
   `NavigationFocus`), as does a drill the view reports to a place the page claims (its engine
   screen), which the page shows anew; never another move the view reports. A move inside a view or

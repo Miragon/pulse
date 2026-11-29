@@ -35,9 +35,9 @@ type Entry = "push" | "replace"
 /**
  * One start of the page's view: where it starts, the page's own screen where it shows one there
  * (`screen`, the start then the cockpit's for an engine the screen does not serve), the address it
- * keeps (`ViewHost.location`, its `start` the start's place, its `claims` the places the page shows
- * itself) and its count, which every start raises, so the page mounts the view anew even where it
- * starts at the same place again.
+ * keeps (`ViewHost.location`, its `start` the start's place with the memo its entry kept of the
+ * view's trail, its `claims` the places the page shows itself) and its count, which every start
+ * raises, so the page mounts the view anew even where it starts at the same place again.
  */
 interface ShownView {
   readonly start: PageStart
@@ -186,17 +186,24 @@ export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
     }
   }
 
-  const shownAt = ({ start, screen }: ViewRoute, generation: number): ShownView => ({
-    start,
-    ...(screen === undefined ? {} : { screen }),
-    generation,
-    location: {
-      ...(start.place === undefined ? {} : { start: { args: start.place } }),
-      report,
-      subscribe,
-      claims,
-    },
-  })
+  /**
+   * A start of the view at `route`, where the address puts it beyond its arguments and with the
+   * memo the entry kept of the view's trail (the cockpit's: the board it leads back to, its crumbs'
+   * names), so the view starts at an entry it left (Back or Forward from a screen of the page's, a
+   * reload) as it was there. The view the page's own screen falls back to starts without one.
+   */
+  const shownAt = ({ start, screen }: ViewRoute, generation: number): ShownView => {
+    const memo: unknown = screen === undefined ? (env.history.state ?? null) : null
+    const place = start.place ?? (memo === null ? undefined : start.args)
+    const at =
+      place === undefined ? {} : { start: memo === null ? { args: place } : { args: place, memo } }
+    return {
+      start,
+      ...(screen === undefined ? {} : { screen }),
+      generation,
+      location: { ...at, report, subscribe, claims },
+    }
+  }
 
   let state: RouterState = { route: first, shown: shownAt(first, 0), moves: 0 }
 

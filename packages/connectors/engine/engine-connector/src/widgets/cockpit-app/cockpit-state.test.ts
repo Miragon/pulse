@@ -261,6 +261,23 @@ describe("how a move goes into a page's history", () => {
     expect(fleet.moved).toBe("replace")
   })
 
+  it("a trail the entry kept keeps the boot's seed where it ends at the seeded view, alone there", () => {
+    const jobs: CockpitView = { section: "jobs" }
+    const start = booted("prod-a", jobs)
+    const board = { section: "board", board: "ops", label: "Ops" } as const
+    const restore = (memo: Pick<CockpitState, "scope" | "stack" | "fromBoard">) =>
+      cockpitReducer(start, { type: "arrive", action: { type: "restore", memo } })
+    const scope = { kind: "engine", engineId: "prod-a" } as const
+
+    expect(start.seededKey).not.toBeNull()
+    expect(restore({ scope, stack: [jobs], fromBoard: board }).seededKey).toBe(start.seededKey)
+    expect(restore({ scope, stack: [{ section: "incidents" }], fromBoard: board }).seededKey).toBe(
+      null,
+    )
+    const other = { kind: "engine", engineId: "prod-b" } as const
+    expect(restore({ scope: other, stack: [jobs], fromBoard: null }).seededKey).toBeNull()
+  })
+
   it("an address of one engine's view opens it unseeded", () => {
     const view: CockpitView = { section: "jobs" }
     const state = cockpitReducer(booted(null), { type: "go", engineId: "prod-b", view })

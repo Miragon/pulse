@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "title": "Shipping desk",
+  "engines": ["shop"],
+  "rows": [
+    {
+      "row": [
+        {
+          "widget": "counter",
+          "props": { "title": "With incident", "filter": { "withIncident": true } }
+        }
+      ]
+    }
+  ]
+}

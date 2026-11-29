@@ -20,6 +20,7 @@ import {
   viewKey,
 } from "../nav-core.js"
 import type { TopSection } from "./head.js"
+import { seedOfRestore } from "./seed.js"
 
 /** A head section's own view; the jobs of one process are a drill, not the head section. */
 function isTopSection(
@@ -336,8 +337,10 @@ function addressMove(state: CockpitState, action: AddressAction): CockpitState {
       return initialState(action)
     case "go":
       return { ...initialState(action), seededKey: null }
-    case "restore":
-      return { ...initialState({ engineId: null }), ...action.memo }
+    case "restore": {
+      const restored = { ...initialState({ engineId: null }), ...action.memo }
+      return { ...restored, seededKey: seedOfRestore(state, restored) }
+    }
     case "arrive":
       return { ...cockpitReducer(state, action.action), moved: "replace" }
   }

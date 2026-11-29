@@ -17,10 +17,11 @@ import path from "node:path"
  * conformance world's, its id made up here) and sixty ended instances of "Dispatch order" before
  * DSP-2999 (DSP-2900 to DSP-2959, so its ended instances fill more than a page), by version,
  * lifecycle, business key and element, newest first and paged by offset, counted alike, and the
- * runtime's instances with an open incident among them. Synthesized beside the recording, and so
- * not the kit world's numbers: ORD-2001's id and history row, DSP-2999 and DSP-2900 to DSP-2959
- * (the dispatch's 61 ended instances); a recording anew that changes the recorded ids needs them
- * checked.
+ * runtime's instances with an open incident among them, and the statistics of every version with
+ * their failed jobs, which the cockpit's views read. Synthesized beside the recording, and so not
+ * the kit world's numbers: ORD-2001's id and history row, DSP-2999 and DSP-2900 to DSP-2959 (the
+ * dispatch's 61 ended instances) and a version's failed jobs, one per root incident of a failed
+ * job; a recording anew that changes the recorded ids needs them checked.
  */
 
 export const CHAIN_PREFIX = "/chain"
@@ -395,6 +396,27 @@ function processListRoute(method: string, route: string, url: URL, body: unknown
   return route === `${ROOT}/process-instance` ? { status: 200, body: rows } : null
 }
 
+/** The recording's statistics of every version, as the page's screens read them. */
+const STATISTICS = REPLIES.get(
+  keyOf("GET", `${ROOT}/process-definition/statistics`, [["rootIncidents", "true"]], undefined),
+)?.body as Array<{ incidents: Array<{ incidentType: string; incidentCount: number }> }>
+
+/**
+ * The statistics of every version with their failed jobs, as the cockpit's views read them: the
+ * recorded ones, each version's failed jobs those its root incidents of a failed job hold.
+ */
+function statisticsRoute(route: string, url: URL): Reply | null {
+  const asked = [...url.searchParams.keys()].sort().join()
+  if (route !== `${ROOT}/process-definition/statistics` || asked !== "failedJobs,rootIncidents") {
+    return null
+  }
+  const failed = (row: (typeof STATISTICS)[number]) =>
+    row.incidents
+      .filter(({ incidentType }) => incidentType === "failedJob")
+      .reduce((sum, { incidentCount }) => sum + incidentCount, 0)
+  return { status: 200, body: STATISTICS.map((row) => ({ ...row, failedJobs: failed(row) })) }
+}
+
 /** A count no row of this world fills, and a list of a query the recording did not make. */
 function emptyRoute(method: string, route: string): Reply | null {
   if (route.endsWith("/count")) return { status: 200, body: { count: 0 } }
@@ -425,6 +447,7 @@ export function chainRoute(method: string, url: URL, body: unknown): Reply | nul
   return (
     endedRoute(route, url, body) ??
     incidentRoute(route) ??
+    statisticsRoute(route, url) ??
     definitionRoute(route, url) ??
     processListRoute(method, route, url, body) ??
     instanceListRoute(method, route, body) ??

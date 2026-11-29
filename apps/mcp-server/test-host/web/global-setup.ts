@@ -44,6 +44,9 @@ const BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "boards")
 /** test:host's Camunda 8 board files: a board over the stub engine and a Camunda 8 one. */
 const CAMUNDA8_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "camunda8-boards")
 
+/** The board file over the chain engine: its count with incident opens the cockpit's incidents. */
+const CHAIN_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "chain-boards")
+
 interface WebDeployment {
   readonly origin: string
   readonly idp: FakeOidc
@@ -171,9 +174,10 @@ async function startControl(idps: Record<Deployment, FakeOidc>) {
  * (c8-engine.ts) beside the stub engine: one profile a board names, one no board names, each shown
  * whole on the page's screens. The `refusedC8` deployment, in
  * `WEB_SIM_REFUSED_C8_URL`, refuses a Camunda 8 profile beside the stub. The `chain` deployment, in
- * `WEB_SIM_CHAIN_URL`, reads the stub's chain engine alone (the instance screen's journey). The
- * `search` deployment, in `WEB_SIM_SEARCH_URL`, reads the stub and the Camunda 8 cluster beside a
- * refused Camunda 8 profile (the search across engines); the `noHistory` one, in
+ * `WEB_SIM_CHAIN_URL`, reads the stub's chain engine alone (the instance screen's journey), the
+ * `trail` one, in `WEB_SIM_TRAIL_URL`, the same engine with a board over it (the cockpit's trail).
+ * The `search` deployment, in `WEB_SIM_SEARCH_URL`, reads the stub and the Camunda 8 cluster beside
+ * a refused Camunda 8 profile (the search across engines); the `noHistory` one, in
  * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
@@ -231,6 +235,12 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   })
   // The instance screen's journey: the stub's chain engine alone, one engine and no board.
   const chain = await deploy({ [CHAIN_ENGINE]: { url: engine.chainBaseUrl } })
+  // The cockpit's trail ahead of a page screen: a board over the chain engine, whose count with
+  // incident opens the cockpit's incidents, and a process there the page's process screen.
+  const trail = await deploy(
+    { [CHAIN_ENGINE]: { url: engine.chainBaseUrl } },
+    { env: { ENGINE_BOARDS_DIR: CHAIN_BOARDS_DIR } },
+  )
   // The search across engines: the stub engine and the Camunda 8 cluster, each holding an instance
   // of order ORD-7003 (an ended invoice, a running order), beside a refused Camunda 8 profile.
   const search = await deploy(
@@ -251,6 +261,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     camunda8: camunda8.idp,
     refusedC8: refusedC8.idp,
     chain: chain.idp,
+    trail: trail.idp,
     search: search.idp,
     noHistory: noHistory.idp,
   })
@@ -261,6 +272,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[DEPLOYMENTS.camunda8] = camunda8.origin
   process.env[DEPLOYMENTS.refusedC8] = refusedC8.origin
   process.env[DEPLOYMENTS.chain] = chain.origin
+  process.env[DEPLOYMENTS.trail] = trail.origin
   process.env[DEPLOYMENTS.search] = search.origin
   process.env[DEPLOYMENTS.noHistory] = noHistory.origin
   process.env[CONTROL_ENV] = control.url
@@ -276,6 +288,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await camunda8.close()
     await refusedC8.close()
     await chain.close()
+    await trail.close()
     await search.close()
     await noHistory.close()
     await engine.close()
