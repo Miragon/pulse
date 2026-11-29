@@ -111,7 +111,7 @@ no `MCP_WEB_SCOPES`. An application group with three parts:
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server application | The web client: a secret and the redirect URIs `<MCP_URL>/app/auth/callback` and `<MCP_URL>/app/signed-out`, matched exactly                                                                                                                                                                                                      |
 | Web API            | The identifier `<MCP_URL>/mcp`, an access control policy, the `openid` permission for the server application and an issuance transform rule that emits `sub` from `objectGUID`, since ADFS's access tokens carry none (or `MCP_OAUTH_OIDC_SUBJECT_CLAIM` names the immutable claim your rule emits, never `upn` or `unique_name`) |
-| Native application | One per MCP client, with its redirect URIs: ADFS registers no client by itself                                                                                                                                                                                                                                                    |
+| Native application | One per MCP client, with its redirect URIs ([MCP clients](#mcp-clients)) and the Web API's `openid` permission: ADFS registers no client by itself                                                                                                                                                                                |
 
 The server reads the key set and the issuer its access tokens carry, `access_token_issuer` (often
 `http://<fs>/adfs/services/trust`), from ADFS's discovery at the first token; `/mcp` answers 503
@@ -128,7 +128,7 @@ strict MCP client refuses it unless the client overrides discovery (Claude Code'
 proposes the client's id) gets access tokens for `microsoft:identityserver:<identifier>`: name
 that in `MCP_OAUTH_OIDC_AUDIENCE`, with no scope, since no other app's token and no ID token
 (whose `aud` is the client's id bare) carries it. The web sign-in then asks for the identifier at
-every grant.
+every grant. MCP clients still ask for `<MCP_URL>/mcp`, the `resource` the protected resource metadata names, as the MCP specification requires: add it to the Web API's identifiers too, and their tokens carry it as `aud`, which the gate always takes; without it ADFS refuses their sign-in and only the web app gets in.
 
 ## Okta, authentik, Zitadel and PingOne
 
