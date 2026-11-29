@@ -48,7 +48,9 @@ export function chainSteps(script, chain) {
 export function checkSteps({ all = false, force = false, scripts = rootScripts() } = {}) {
   const steps = [
     pnpm("install", "install", "--frozen-lockfile"),
-    // The runtime view's webview tests in `test` render in Chromium.
+    // `test` renders in Chromium: the runtime view's webview and the pages without a build of
+    // pulse-ui and widget-shell, all on the runtime view's Playwright pin, so one browser serves
+    // them.
     pnpm(
       "browsers",
       "--fail-if-no-match",
