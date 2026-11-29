@@ -103,25 +103,25 @@ once; one that fails fails the read of its processes, as a failed statistics rea
 
 ## What is tested
 
-The conformance kit of the engine contract proves the server's own Camunda 8 wire on a local cluster
-in Testcontainers
-(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`): its
-57 read laws, the recorded board's numbers over the kit's world, and that no tool or view of the
-Camunda 7 REST API reaches the cluster; `packages/connectors/engine/engine-connector/CONTRIBUTING.md`
-says how to run a leg. On 2026-11-28 the 56 of that day passed on four legs, one at a time (the
-time includes starting the containers):
+The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
+Testcontainers: its 57 read laws, the recorded board's numbers over the kit's world, the web app's
+screen feeds, and that no tool or view of the Camunda 7 REST API reaches the cluster
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
+`packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
+since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request
+that concerns Camunda 8, the other legs nightly. On 2026-11-29 all 60 passed on each leg, one at a
+time (the time includes starting the containers):
 
-| Camunda | Secondary storage | Security | Passed   | Time |
-| ------- | ----------------- | -------- | -------- | ---- |
-| 8.9.28  | H2                | Basic    | 59 of 59 | 46 s |
-| 8.9.28  | H2                | OIDC     | 59 of 59 | 49 s |
-| 8.10.9  | H2                | none     | 59 of 59 | 20 s |
-| 8.10.9  | Elasticsearch     | OIDC     | 59 of 59 | 98 s |
+| Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
+| ----------------- | -------- | ------------- | ------ | ------ |
+| H2                | none     | no            | 22 s   | 22 s   |
+| H2                | Basic    | pull requests | 45 s   | 40 s   |
+| Elasticsearch     | none     | nightly       | 51 s   | 58 s   |
+| H2                | OIDC     | nightly       | 44 s   | 63 s   |
 
-The editors' C8 adapter passed all twelve legs on 2026-11-17
+The editors' C8 adapter passed all twelve legs on 2026-11-29
 ([What is tested](../vscode/camunda8.md#what-is-tested)). A SaaS cluster takes the same profile with
-its API client's token endpoint and audience; no test has run on one. No CI job starts a Camunda 8
-image until [#531](https://github.com/Miragon/pulse/issues/531) settles the licence question: CI
-holds the server to a recorded board and recorded screens, a loopback cluster in `test:host` and
-`test:web` (the board and the screens, a count at its lower bound), and the error-path goldens of
+its API client's token endpoint and audience; no test has run on one. Beside the legs CI holds the
+server to a recorded board and recorded screens, a loopback cluster in `test:host` and `test:web`
+(the board and the screens, a count at its lower bound), and the error-path goldens of
 `apps/mcp-server/test/__golden__/error-paths-c8`.

@@ -189,7 +189,7 @@ point 10: the screens' JSON forms as data for any page.
   English and German, and the board cases of both engine suites read on a live engine. Camunda 8
   holds it since 2026-11-17 the same way: c8-core's recorded answers (`C8_BOARD_ENGINE`) give one
   board, which the C8 adapter and the server's board feed over its Camunda 8 wire build exactly,
-  and the board cases of both Camunda 8 engine suites read on a live cluster, locally only until
+  and the board cases of both Camunda 8 engine suites read on a live cluster, in CI too since
   #531.
 
   Amended on 2026-11-19, with E2's words. "Incidents" are the open root incidents of the thing
@@ -368,7 +368,7 @@ point 10: the screens' JSON forms as data for any page.
   2. **D2 per screen**, as for boards: c7-core's and c8-core's recorded answers give one engine, one
      process, one instance list and one instance screen, which the server's feeds and both adapters
      build exactly, the blocks render in English and German, and both engine suites read live,
-     Camunda 8 locally only until #531; a test over every form keeps text out of the model.
+     Camunda 8 in CI too since #531; a test over every form keeps text out of the model.
      Executed for the instance screen's builder on 2026-11-20: `InstanceScreen` reads an instance's
      detail (primary), its version's diagram, the processes it calls and its caller (each an
      enrichment its screen names when its read fails or finds nothing; a surface that does not read

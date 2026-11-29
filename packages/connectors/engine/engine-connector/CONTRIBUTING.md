@@ -104,8 +104,10 @@ is in an `ENGINE_SECRET_*` variable) and runs the kit's read laws on the runtime
 over its own Camunda 8 wire, the board feed over c8-core's recorded board with the numbers of the
 kit's fake world, and a Camunda 7 tool and cockpit view that refuse the cluster with nothing sent.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7
-and C8 adapters' suites compare by too. CI starts no Camunda 8 image until #531, so it runs
-locally, one leg at a time:
+and C8 adapters' suites compare by too. CI runs it in `Engines (Camunda 8)`
+(`.github/workflows/engines-camunda8.yml`): H2 with Basic for a pull request that concerns Camunda 8
+(the camunda8 scope of `scripts/ci-scopes.mjs`), Elasticsearch without security and OIDC nightly;
+locally one leg runs at a time:
 
 ```bash
 pnpm exec turbo run build --filter=@miragon/pulse-engine-connector...   # once

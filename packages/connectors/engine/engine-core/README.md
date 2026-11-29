@@ -211,9 +211,9 @@ triage, verdicts and which recovery to offer.
 A port, read model or rule stands in `@miragon/pulse-engine-core` when both dialects answer it with
 the same meaning, proven by a law of the conformance kit that both run. The read laws run on
 Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wires) and on
-Camunda 8 (a local cluster over the C8 adapter's and the MCP server's wires), the tenant laws on
-both too (Camunda 7's on both images over the same wires in CI, Camunda 8's on a local cluster
-with multi-tenancy over the C8 adapter's wire); the command laws run on Camunda 7 alone. What
+Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
+too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
+over the C8 adapter's wire), all of them in CI; the command laws run on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (the verdict, the message signature,

@@ -38,7 +38,11 @@
  *   the label on a hand-made commit, and enables the merge with a token narrowed to this
  *   repository's contents and pull requests (checkDependabotAutomerge);
  * - every job of ci.yml runs in a scope of scripts/ci-scopes.mjs, and a failed changes job
- *   fails a job instead of skipping all of them (checkCiScopes).
+ *   fails a job instead of skipping all of them (checkCiScopes);
+ * - the Camunda 8 legs (engines-camunda8.yml) run on ci.yml's call, a schedule and a dispatch
+ *   only, read only, each job with a timeout and a checkout that keeps no token, and start exactly
+ *   the images of the C8 adapter's cluster settings; ci.yml calls them in the camunda8 scope and
+ *   never for a pull request from a fork, and its "Engines" check reads them (checkCamunda8Legs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -1548,6 +1552,135 @@ export function checkCiScopes(doc, { scopes = SCOPES } = {}) {
   return errors
 }
 
+// ── engines-camunda8.yml: the Camunda 8 legs ────────────────────────────────
+
+export const CAMUNDA8_WORKFLOW = ".github/workflows/engines-camunda8.yml"
+/** The suites' stack, whose `images.camunda` the legs start. */
+export const CAMUNDA8_SETTINGS =
+  "packages/connectors/c8/c8-adapter/test/support/cluster-settings.json"
+/**
+ * The events engines-camunda8.yml runs on, each of them: ci.yml calls the pull request legs, the
+ * nightly run and a dispatch run the rest. No pull request or push of its own, which would start
+ * a leg past ci.yml's scope and fork guard.
+ */
+export const CAMUNDA8_TRIGGERS = ["workflow_call", "schedule", "workflow_dispatch"]
+/**
+ * The one condition of ci.yml's caller: the camunda8 scope, and never a pull request from a fork
+ * (owner decision 2026-11-28); a push to main runs every scope.
+ */
+export const CAMUNDA8_CALL_CONDITION =
+  "needs.changes.outputs.camunda8 == 'true' && (github.event_name != 'pull_request' || " +
+  "github.event.pull_request.head.repo.full_name == github.repository)"
+const EXPRESSION = /^\$\{\{([\s\S]*)\}\}$/
+const conditionOf = (job) =>
+  String(job?.if ?? "")
+    .trim()
+    .replace(EXPRESSION, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+
+/** The events engines-camunda8.yml runs on: exactly CAMUNDA8_TRIGGERS. */
+function checkCamunda8Triggers(doc) {
+  const triggers = Object.keys(triggersOf(doc))
+  const extra = triggers.filter((event) => !CAMUNDA8_TRIGGERS.includes(event))
+  const missing = CAMUNDA8_TRIGGERS.filter((event) => !triggers.includes(event))
+  return [
+    ...extra.map(
+      (event) =>
+        `${CAMUNDA8_WORKFLOW}: runs on ${event}; it runs on ${CAMUNDA8_TRIGGERS.join(", ")} ` +
+        `only, so no leg starts past ci.yml's scope and fork guard`,
+    ),
+    ...missing.map(
+      (event) =>
+        `${CAMUNDA8_WORKFLOW}: does not run on ${event}: ci.yml calls the pull request legs ` +
+        `(workflow_call), the nightly run (schedule) and a dispatch run the rest`,
+    ),
+  ]
+}
+
+/** One job of engines-camunda8.yml: no permission of its own, a timeout, no token kept. */
+function checkCamunda8Job(id, job) {
+  const at = `${CAMUNDA8_WORKFLOW}: job ${id}`
+  const errors = []
+  if (job?.permissions !== undefined) errors.push(`${at} names permissions: the legs read only`)
+  if (typeof job?.["timeout-minutes"] !== "number") errors.push(`${at} has no timeout-minutes`)
+  const checkouts = stepsOf(job).filter((step) => usesAction(step, "actions/checkout"))
+  if (checkouts.some((step) => step.with?.["persist-credentials"] !== false)) {
+    errors.push(`${at} checks out with the token kept: set persist-credentials: false`)
+  }
+  return errors
+}
+
+/** Each job's matrix starts exactly the images of the suites' cluster settings. */
+function checkCamunda8Images(id, job, settings) {
+  const expected = asList(settings?.images?.camunda).sort()
+  const images = asList(job?.strategy?.matrix?.image).sort()
+  if (isDeepStrictEqual(images, expected)) return []
+  return [
+    `${CAMUNDA8_WORKFLOW}: job ${id} starts ${images.join(", ") || "no image"}, the suites ` +
+      `${expected.join(", ") || "none"} (${CAMUNDA8_SETTINGS}): bump them together`,
+  ]
+}
+
+/** One caller in ci.yml: CAMUNDA8_CALL_CONDITION alone, no secret, read by `results`. */
+function checkCamunda8Call(id, job, results) {
+  const at = `${CI_WORKFLOW}: job ${id}`
+  const errors = []
+  if (conditionOf(job) !== CAMUNDA8_CALL_CONDITION) {
+    errors.push(
+      `${at} must run in the camunda8 scope and never for a pull request from a fork, under ` +
+        `exactly if: ${CAMUNDA8_CALL_CONDITION}`,
+    )
+  }
+  if (job.secrets !== undefined) errors.push(`${at} passes secrets: the legs need none`)
+  if (!results.some(([, result]) => asList(result.needs).includes(id))) {
+    errors.push(
+      `${CI_WORKFLOW}: the "Engines" check does not need job ${id}, so the one requirable ` +
+        `engine result passes without the Camunda 8 legs`,
+    )
+  }
+  return errors
+}
+
+/** ci.yml calls the legs from exactly one job, which the "Engines" check reads. */
+function checkCamunda8Caller(ci) {
+  const callers = ci.filter(([, job]) => job?.uses === `./${CAMUNDA8_WORKFLOW}`)
+  const results = ci.filter(([, job]) => job?.name === "Engines")
+  const count =
+    callers.length === 1
+      ? []
+      : [
+          `${CI_WORKFLOW}: exactly one job calls ./${CAMUNDA8_WORKFLOW} (the pull request legs), ` +
+            `found ${callers.length}`,
+        ]
+  return [...count, ...callers.flatMap(([id, job]) => checkCamunda8Call(id, job, results))]
+}
+
+/**
+ * The Camunda 8 legs (pure; `workflows` holds ci.yml too, `settings` is CAMUNDA8_SETTINGS read):
+ * engines-camunda8.yml runs on exactly CAMUNDA8_TRIGGERS with { contents: read }, each job with a
+ * timeout and a checkout that keeps no token, its matrix starting exactly the images of
+ * `settings.images.camunda`; ci.yml calls it from one job, under CAMUNDA8_CALL_CONDITION alone and
+ * with no secret, and its "Engines" check needs that job, so the one requirable engine result
+ * reads the legs.
+ */
+export function checkCamunda8Legs(workflows, settings) {
+  const doc = workflows.get(CAMUNDA8_WORKFLOW)
+  if (doc === undefined) return [`${CAMUNDA8_WORKFLOW} is missing: no CI job starts Camunda 8`]
+  const permissions = isDeepStrictEqual(doc.permissions, { contents: "read" })
+    ? []
+    : [`${CAMUNDA8_WORKFLOW}: top-level permissions must be exactly { contents: read }`]
+  return [
+    ...checkCamunda8Triggers(doc),
+    ...permissions,
+    ...jobsOf(doc).flatMap(([id, job]) => [
+      ...checkCamunda8Job(id, job),
+      ...checkCamunda8Images(id, job, settings),
+    ]),
+    ...checkCamunda8Caller(jobsOf(workflows.get(CI_WORKFLOW))),
+  ]
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
 
 const readYaml = (root, file) =>
@@ -1605,6 +1738,12 @@ export function checkRepo(root) {
     ),
     ...checkDocsDeploy(workflows),
     ...checkCiScopes(workflows.get(CI_WORKFLOW)),
+    ...checkCamunda8Legs(
+      workflows,
+      exists(CAMUNDA8_SETTINGS)
+        ? JSON.parse(readFileSync(path.join(root, CAMUNDA8_SETTINGS), "utf8"))
+        : undefined,
+    ),
   ]
 }
 
@@ -1626,7 +1765,7 @@ if (isMain) {
       "plugin versions and template pins in release-please's form, the versions the generic " +
       "extra-files mark, the release gate, the channels' publish workflows (the CLI, Orca, the " +
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
-      "Dependabot's auto-merge, the extension's release path, the docs deploy and the CI " +
-      "scopes hold.",
+      "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes " +
+      "and the Camunda 8 legs hold.",
   )
 }

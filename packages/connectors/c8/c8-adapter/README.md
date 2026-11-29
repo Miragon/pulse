@@ -38,9 +38,13 @@ states an instance names, what each login reads and, on a cluster with multi-ten
 laws on the kit's tenant world. `test/support/cluster-settings.json` holds the stack:
 `camunda/camunda` 8.9 and 8.10, H2 or Elasticsearch as secondary storage, no security, Basic or
 OIDC with Keycloak (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips
-unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, and today it runs on a local cluster only, in
-no CI job. `pnpm test` still holds the suite in place (`test/architecture/engine-config.test.ts`):
-at least one engine test, and an engines config that runs every one and switches none off.
+unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`. CI runs it in `Engines (Camunda 8)`
+(`.github/workflows/engines-camunda8.yml`): H2 without security, then with Basic and tenants, on
+8.9 and 8.10 for a pull request that concerns Camunda 8 (never one from a fork), Elasticsearch and
+OIDC with tenants nightly. `pnpm test` holds the suite in place
+(`test/architecture/engine-config.test.ts`): at least one engine test, an engines config that
+runs every one and switches none off, and CI's two steps that run it, each setting every variable
+the cluster's start reads from the field of its leg.
 `c8:up` starts the same stack by hand on fixed ports, seeds a small world of its own from the same
 diagrams and prints the engine as a profile of `.pulse.json` with its login; `c8:down` removes it.
 

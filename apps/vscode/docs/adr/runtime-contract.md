@@ -520,8 +520,8 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   reads in two cases of its own. At history level NONE, where the read laws do not hold, a suite
   of the C7 adapter pins on both images what the instance search, its count and the other reads
   answer (`packages/connectors/c7/c7-adapter/test/c7-history-none.engine.test.ts`). The C8 adapter's
-  engine test runs on a local Camunda 8 cluster only: CI starts no Camunda 8 image until the
-  licence question of #531 has an answer ([c8-adapter.md](c8-adapter.md)).
+  engine test runs on a Camunda 8 cluster in Testcontainers, in CI since the owner settled the
+  licence question of #531 (`Engines (Camunda 8)`, [c8-adapter.md](c8-adapter.md)).
 - The contract holds beyond the C7 family. During the spike a Camunda 8 adapter on the REST API
   v2 passed every law against an API mock with a read lag and was removed again to keep the
   prototype small. On a real Camunda 8 the adapter of #543 needed four neutral changes, which the

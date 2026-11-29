@@ -77,26 +77,26 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 ## What is tested
 
-The conformance kit of the engine contract proves the adapter on a local cluster in Testcontainers
+The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 57 read laws and with
-tenants its 3 tenant laws, the recorded board's numbers over the kit's world, the wait states and
-what each login reads. On 2026-11-28 the H2 legs passed the 56 of that day, with tenants all 59;
-the 51 of 2026-11-17 passed on every leg, one at a time (the time includes starting the containers):
+tenants its 3 tenant laws, the recorded board's and screens' numbers over the kit's world, the wait
+states and what each login reads. On 2026-11-29 every leg passed, one at a time (the time includes
+starting the containers); the last column says when CI runs a leg:
 
-| Camunda | Secondary storage | Security | Passed   | Time | With tenants (2026-11-28) |
-| ------- | ----------------- | -------- | -------- | ---- | ------------------------- |
-| 8.9.28  | H2                | none     | 54 of 54 | 16 s | needs a login             |
-| 8.9.28  | H2                | Basic    | 56 of 56 | 28 s | 68 of 68, 43 s            |
-| 8.9.28  | H2                | OIDC     | 59 of 59 | 47 s | 71 of 71, 73 s            |
-| 8.9.28  | Elasticsearch     | none     | 54 of 54 | 46 s | needs a login             |
-| 8.9.28  | Elasticsearch     | Basic    | 56 of 56 | 61 s | not run                   |
-| 8.9.28  | Elasticsearch     | OIDC     | 59 of 59 | 58 s | not run                   |
-| 8.10.9  | H2                | none     | 54 of 54 | 17 s | needs a login             |
-| 8.10.9  | H2                | Basic    | 56 of 56 | 28 s | 68 of 68, 43 s            |
-| 8.10.9  | H2                | OIDC     | 59 of 59 | 47 s | 71 of 71, 52 s            |
-| 8.10.9  | Elasticsearch     | none     | 54 of 54 | 48 s | needs a login             |
-| 8.10.9  | Elasticsearch     | Basic    | 56 of 56 | 60 s | not run                   |
-| 8.10.9  | Elasticsearch     | OIDC     | 59 of 59 | 61 s | not run                   |
+| Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
+| ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |
+| 8.9.28  | H2                | none     | 66 of 66 | 21 s  | needs a login  | pull requests               |
+| 8.9.28  | H2                | Basic    | 68 of 68 | 46 s  | 71 of 71, 56 s | with tenants, pull requests |
+| 8.9.28  | H2                | OIDC     | 71 of 71 | 53 s  | 74 of 74, 56 s | nightly, with tenants too   |
+| 8.9.28  | Elasticsearch     | none     | 66 of 66 | 57 s  | needs a login  | nightly                     |
+| 8.9.28  | Elasticsearch     | Basic    | 68 of 68 | 86 s  | not run        | no                          |
+| 8.9.28  | Elasticsearch     | OIDC     | 71 of 71 | 108 s | not run        | no                          |
+| 8.10.9  | H2                | none     | 66 of 66 | 26 s  | needs a login  | pull requests               |
+| 8.10.9  | H2                | Basic    | 68 of 68 | 48 s  | 71 of 71, 52 s | with tenants, pull requests |
+| 8.10.9  | H2                | OIDC     | 71 of 71 | 68 s  | 74 of 74, 74 s | nightly, with tenants too   |
+| 8.10.9  | Elasticsearch     | none     | 66 of 66 | 87 s  | needs a login  | nightly                     |
+| 8.10.9  | Elasticsearch     | Basic    | 68 of 68 | 91 s  | not run        | no                          |
+| 8.10.9  | Elasticsearch     | OIDC     | 71 of 71 | 82 s  | not run        | no                          |
 
 A leg runs the read laws, the board and the wait states, plus one read without credentials on an
 unprotected API, three checks with Basic (no login, a wrong password, a login without permissions)
@@ -104,15 +104,14 @@ or six with OIDC on Keycloak 26.8.2 (the same three with a client and its secret
 rebuilt connections and parallel reads, no second token request after a refused secret, a
 short-lived token renewed). Elasticsearch is 9.5.5 on a single node, H2 runs in memory. With tenants
 (multi-tenancy, which needs a login) the suite creates two, assigns the logins to them and seeds the
-tenant world last. On 2026-11-28 the MCP server's own wire passed the laws and the board on four of
-these legs, 59 of 59 each (8.9.28 H2 OIDC and Basic, 8.10.9 H2 none, 8.10.9 Elasticsearch OIDC).
+tenant world last. On 2026-11-29 the MCP server's own wire passed its 60 on each of the six legs CI
+runs it on ([its tests](../mcp/camunda8.md#what-is-tested)).
 
 That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster.
 A SaaS cluster takes the same profile with the token endpoint and audience of its API client, and
-no test has run on one. Camunda's images fall under its Self-Managed non-production terms, which
-allow development and tests, so no CI job starts one until
-[#531](https://github.com/Miragon/pulse/issues/531) settles the licence question: CI proves the
-adapter on a fake REST API and the transport's loopback engine.
+no test has run on one. CI runs the legs since [#531](https://github.com/Miragon/pulse/issues/531)
+(`Engines (Camunda 8)`), beside a fake REST API and the transport's loopback engine; a pull
+request from a fork runs none.
 
 ## Try it on a local cluster
 

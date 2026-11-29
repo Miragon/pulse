@@ -10,7 +10,7 @@ for a failure's root cause (`RootCauses`, c7-core applies it too). The C8 adapte
 over its Orchestration Cluster REST API, read-only, with client credentials from the transport's
 OAuth client, and shares no code with the C7 adapter. A new dialect family is one more adapter
 package with its BPMN vocabulary, proven by the conformance kit on a real engine (the C8 adapter's
-run is local only until [#531](https://github.com/Miragon/pulse/issues/531),
+runs in CI since [#531](https://github.com/Miragon/pulse/issues/531),
 [Camunda 8](./camunda8.md#what-is-tested)), and one entry per composition root.
 
 ```mermaid

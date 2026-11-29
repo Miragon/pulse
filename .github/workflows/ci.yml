@@ -23,6 +23,7 @@ jobs:
       typescript: ${{ steps.scopes.outputs.typescript }}
       mcp: ${{ steps.scopes.outputs.mcp }}
       mcp-engines: ${{ steps.scopes.outputs.mcp-engines }}
+      camunda8: ${{ steps.scopes.outputs.camunda8 }}
       template: ${{ steps.scopes.outputs.template }}
       starter-engine: ${{ steps.scopes.outputs.starter-engine }}
       cli: ${{ steps.scopes.outputs.cli }}
@@ -269,20 +270,34 @@ jobs:
           PULSE_ENGINE_IMAGE: ${{ matrix.image }}
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
 
-  # The one requirable check of the matrix; skipped passes.
+  # Camunda 8 in Testcontainers, the pull request legs of engines-camunda8.yml (H2 on 8.9 and
+  # 8.10: the adapter without security, the MCP server's wire and the tenant laws with Basic),
+  # never for a pull request from a fork; the nightly run holds the rest (pinned by
+  # scripts/check-github-config.mjs).
+  engines-camunda8:
+    name: Engines (Camunda 8)
+    needs: changes
+    if: needs.changes.outputs.camunda8 == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/engines-camunda8.yml
+    with:
+      legs: pull-request
+
+  # The one requirable check of both engine matrices, Camunda 7's and Camunda 8's, so a Camunda 8
+  # leg gates a merge without a new required check; skipped passes.
   engines-result:
     name: Engines
-    needs: engines
+    needs: [engines, engines-camunda8]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every leg passed
         env:
-          RESULT: ${{ needs.engines.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          if [ "$RESULT" != success ] && [ "$RESULT" != skipped ]; then
-            echo "::error::The engine matrix ended with ${RESULT}: see the Engines (<flavor>) jobs"
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<<"$NEEDS")"
+          if [ -n "$failed" ]; then
+            while IFS= read -r line; do echo "::error::${line}: see the legs of that matrix, Engines (<flavor>) or Engines (Camunda 8)"; done <<<"$failed"
             exit 1
           fi
 

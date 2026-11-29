@@ -1,0 +1,234 @@
+// @ts-check
+import assert from "node:assert/strict"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import path from "node:path"
+import { describe, it } from "node:test"
+import { fileURLToPath } from "node:url"
+import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
+import { SCOPES, scopesFor } from "./ci-scopes.mjs"
+
+/**
+ * The camunda8 scope of scripts/ci-scopes.mjs starts the Camunda 8 legs (engines-camunda8.yml) for
+ * what the two Camunda 8 suites read: the C8 adapter's conformance suite and the MCP server's
+ * Camunda 8 suite. The plants hold a Camunda 8 file in and a file outside it out; the import walk
+ * reads the suites' imports and the files they read, so a suite that comes to import a file
+ * outside the scope fails here until the scope names it.
+ */
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const packages = expandWorkspaceGlobs(
+  repoRoot,
+  workspaceGlobs(readFileSync(path.join(repoRoot, "pnpm-workspace.yaml"), "utf8")),
+).map((dir) => ({
+  dir,
+  manifest: JSON.parse(readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")),
+}))
+
+/** @param {string[]} files */
+const scopes = (...files) => [...scopesFor(files, packages)].sort()
+/** @param {string} file */
+const inScope = (file) => scopesFor([file], packages).has("camunda8")
+
+const ADAPTER = "packages/connectors/c8/c8-adapter"
+const CONNECTOR = "packages/connectors/engine/engine-connector"
+const SUITES = [
+  `${ADAPTER}/test/c8-conformance.engine.test.ts`,
+  `${CONNECTOR}/src/lib/core-adapter/c8-runtime.engine.test.ts`,
+]
+
+describe("the camunda8 scope", () => {
+  it("is a scope of the changes job", () => {
+    assert.ok(SCOPES.includes("camunda8"))
+  })
+
+  it("runs the Camunda 8 legs and lint:github for the legs' workflow", () => {
+    assert.deepEqual(scopes(".github/workflows/engines-camunda8.yml"), ["camunda8", "typescript"])
+    assert.ok(scopes(".github/workflows/ci.yml").includes("camunda8"))
+    assert.ok(!scopes(".github/workflows/mutation-nightly.yml").includes("camunda8"))
+  })
+
+  it("turns the legs on for a Camunda 8 file: the suites, their support, the code they run", () => {
+    for (const file of [
+      ...SUITES,
+      `${ADAPTER}/test/support/engine-container.ts`,
+      `${ADAPTER}/test/support/cluster-settings.json`,
+      `${ADAPTER}/test/support/keycloak-realm.json`,
+      `${ADAPTER}/src/wire/camunda-wire.ts`,
+      `${ADAPTER}/package.json`,
+      `${ADAPTER}/vitest.engines.config.ts`,
+      "packages/connectors/c8/c8-core/src/c8-runtime.ts",
+      "packages/connectors/c8/c8-core/src/testing/board-engine.json",
+      "packages/connectors/c8/c8-core/world/waits.bpmn",
+      "packages/connectors/engine/engine-core/src/testing/conformance/laws/engine-laws.ts",
+      "packages/core/http/src/oauth/client-credentials.ts",
+      "packages/core/profile/src/index.ts",
+      "packages/core/board/src/builder/board-builder.ts",
+      "packages/core/screens/src/builder/process-screen.ts",
+      "packages/core/widget-shell/src/testing/module-server.ts",
+      `${CONNECTOR}/src/lib/core-adapter/c8-cluster.test-support.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-stack.test-support.ts`,
+      `${CONNECTOR}/src/lib/engine/c8-connection.ts`,
+      `${CONNECTOR}/src/lib/engine/served-engines.ts`,
+      `${CONNECTOR}/src/module.ts`,
+      `${CONNECTOR}/src/plugin.ts`,
+      `${CONNECTOR}/src/engine-profiles.ts`,
+      `${CONNECTOR}/src/providers/camunda8.ts`,
+      `${CONNECTOR}/src/data/board-data.ts`,
+      `${CONNECTOR}/src/data/screen-feeds.ts`,
+      `${CONNECTOR}/src/data/screens/find-data.ts`,
+      `${CONNECTOR}/src/widget-tools/cockpit.ts`,
+      `${CONNECTOR}/vitest.engines.config.ts`,
+    ]) {
+      assert.ok(existsSync(path.join(repoRoot, file)), file)
+      assert.ok(inScope(file), file)
+    }
+  })
+
+  it("leaves them off for a file outside it: unit tests, other tools, Camunda 7, the editors", () => {
+    for (const file of [
+      `${ADAPTER}/test/c8-board-numbers.test.ts`,
+      `${ADAPTER}/test/wire/transport-cases.test.ts`,
+      `${ADAPTER}/test/support/fake-camunda-rest.ts`,
+      `${ADAPTER}/test/architecture/engine-config.test.ts`,
+      `${ADAPTER}/scripts/c8.mjs`,
+      `${ADAPTER}/README.md`,
+      "packages/connectors/c8/c8-core/test/c8-runtime.test.ts",
+      "packages/connectors/engine/engine-core/test/conformance-kit.test.ts",
+      "packages/core/widget-shell/src/composed-server.ts",
+      `${CONNECTOR}/src/lib/core-adapter/engine-port.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c7-runtime.engine.test.ts`,
+      `${CONNECTOR}/src/tools/process-instances.ts`,
+      `${CONNECTOR}/src/data/screens/find-data.numbers.test.ts`,
+      `${CONNECTOR}/src/providers/operaton.ts`,
+      `${CONNECTOR}/src/widgets/views.tsx`,
+      "packages/connectors/c7/c7-core/src/runtime/c7-runtime.ts",
+      "packages/connectors/c7/c7-adapter/src/index.ts",
+      "packages/core/runtime-view/src/core/index.ts",
+      "apps/mcp-server/src/app.ts",
+      "apps/vscode/src/host/extension.ts",
+      "docs/vscode/camunda8.md",
+    ]) {
+      assert.ok(existsSync(path.join(repoRoot, file)), file)
+      assert.ok(!inScope(file), file)
+    }
+  })
+
+  it("adds to every other rule a file matches: the transport runs both engine matrices", () => {
+    for (const file of [
+      "packages/core/http/src/http.ts",
+      "packages/connectors/engine/engine-core/src/model/root-causes.ts",
+      `${CONNECTOR}/src/lib/engine/engine-runtime.ts`,
+    ]) {
+      const read = scopes(file)
+      assert.ok(read.includes("camunda8") && read.includes("mcp-engines"), file)
+    }
+  })
+
+  it("leaves the Camunda 7 legs off for c8-core, which only the Camunda 8 legs run", () => {
+    for (const file of [
+      "packages/connectors/c8/c8-core/src/c8-runtime.ts",
+      "packages/connectors/c8/c8-core/world/order.bpmn",
+    ]) {
+      assert.ok(inScope(file), file)
+      assert.ok(!scopes(file).includes("mcp-engines"), file)
+    }
+  })
+})
+
+/** The specifiers a file imports for their values: `import type` and `export type` stay out. */
+function valueImports(source) {
+  const specifiers = []
+  const statement = /^(?:import|export)\b([\s\S]*?)\bfrom\s+"([^"]+)"|^import\s+"([^"]+)"/gm
+  for (const [, clause = "", from, bare] of source.matchAll(statement)) {
+    if (bare !== undefined) specifiers.push(bare)
+    else if (!/^\s*type\b/.test(clause)) specifiers.push(from)
+  }
+  return specifiers
+}
+
+const URL_READ = /new URL\(\s*["`]([^"`]+)["`],\s*import\.meta\.url\)/g
+const PLACEHOLDER = /\$\{[^}]+\}/
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/**
+ * The files a file reads beside its imports (`new URL("…", import.meta.url)`): a name as written,
+ * a name with a `${…}` in it as every file of its folder it can name.
+ */
+function readFiles(file, source) {
+  const reads = []
+  for (const [, quoted] of source.matchAll(URL_READ)) {
+    if (quoted.endsWith("/")) continue
+    const target = path.join(path.dirname(file), quoted)
+    if (!PLACEHOLDER.test(quoted)) {
+      reads.push(target)
+      continue
+    }
+    const parts = path.basename(target).split(PLACEHOLDER).map(escapeRegExp)
+    const names = new RegExp(`^${parts.join("[\\w-]+")}$`)
+    const dir = path.dirname(target)
+    const named = readdirSync(path.join(repoRoot, dir)).filter((name) => names.test(name))
+    reads.push(...(named.length > 0 ? named.map((name) => path.join(dir, name)) : [target]))
+  }
+  return reads
+}
+
+/** A workspace import's source file: its export's dist path mapped onto src. */
+function workspaceSource(specifier) {
+  const match = /^(@miragon\/pulse-[\w-]+)(\/.*)?$/.exec(specifier)
+  const owner = match && packages.find(({ manifest }) => manifest.name === match[1])
+  if (!owner || !match) return undefined
+  const exported = owner.manifest.exports?.[`.${match[2] ?? ""}`]
+  const target = typeof exported === "string" ? exported : exported?.import
+  return path.join(owner.dir, target.replace(/^\.\/dist\//, "./src/").replace(/\.js$/, ".ts"))
+}
+
+/** Every repository file the suites import or read: test files whole, the rest by their entry. */
+function suiteReads() {
+  const seen = new Set()
+  const queue = [...SUITES]
+  while (queue.length > 0) {
+    const file = /** @type {string} */ (queue.pop())
+    if (seen.has(file)) continue
+    seen.add(file)
+    const walked = /\/test\/|\.test-support\.ts$|\.engine\.test\.ts$/.test(file)
+    if (!walked || !file.endsWith(".ts")) continue
+    const source = readFileSync(path.join(repoRoot, file), "utf8")
+    for (const specifier of valueImports(source)) {
+      const resolved = specifier.startsWith(".")
+        ? path.join(path.dirname(file), specifier).replace(/\.js$/, ".ts")
+        : workspaceSource(specifier)
+      if (resolved !== undefined) queue.push(resolved)
+    }
+    queue.push(...readFiles(file, source))
+  }
+  return [...seen].sort()
+}
+
+describe("the camunda8 scope, read from the suites' imports", () => {
+  const reads = suiteReads()
+
+  it("walks the suites, their support and the files they read", () => {
+    for (const file of [
+      `${ADAPTER}/test/support/seed-world.ts`,
+      `${ADAPTER}/test/support/cluster-settings.json`,
+      `${ADAPTER}/src/index.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-stack.test-support.ts`,
+      `${CONNECTOR}/src/plugin.ts`,
+      "packages/connectors/c8/c8-core/world/order.bpmn",
+      "packages/core/widget-shell/src/testing/index.ts",
+    ]) {
+      assert.ok(reads.includes(file), file)
+    }
+  })
+
+  it("holds every file a suite imports or reads, each existing, to the scope", () => {
+    for (const file of reads) {
+      assert.ok(existsSync(path.join(repoRoot, file)), `${file} does not exist`)
+    }
+    assert.deepEqual(
+      reads.filter((file) => !inScope(file)),
+      [],
+      "a Camunda 8 suite reads these files, which leave the camunda8 scope off",
+    )
+  })
+})
