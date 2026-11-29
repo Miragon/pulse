@@ -50,7 +50,7 @@ export function checkSteps({ all = false, force = false, scripts = rootScripts()
     pnpm("install", "install", "--frozen-lockfile"),
     // `test` renders in Chromium: the runtime view's webview and the pages without a build of
     // pulse-ui and widget-shell, all on the runtime view's Playwright pin, so one browser serves
-    // them.
+    // them (scripts/verification-claims.test.mjs).
     pnpm(
       "browsers",
       "--fail-if-no-match",

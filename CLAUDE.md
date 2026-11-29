@@ -757,7 +757,8 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   test file's `@vitest-environment`: the chat's cockpit, pulse-ui, the blocks, widget-shell, the
   web app) and in Chromium (the runtime view's webview; pulse-ui's and widget-shell's pages without
   a build, over their browser bundles), never the built widget bundle in a host (`test:host`) or the
-  built web app on the server (`test:web`).
+  built web app on the server (`test:web`); `scripts/verification-claims.test.mjs` holds this line
+  to the suites.
 - **`pnpm lint`**: the build-free gates (`lint:naming`, `lint:package-scripts`, `lint:github`,
   `lint:ratchets`, which needs `git fetch origin`, and the repository's scripts: `lint:scripts`,
   `typecheck:scripts`), ESLint with the pattern gates, dependency-cruiser, knip and
