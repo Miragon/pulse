@@ -769,11 +769,14 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   `scripts/artifact-tools.test.mjs` holds the tools the artifact calls, each recorded answer to
   its tool's output golden by shape and each call's arguments to its input schema.
 - **Engines** (CI `Engines (<flavor>)`): CIB seven and Operaton in Testcontainers running
-  `test:engines`; the Camunda 8 suites in `Engines (Camunda 8)`
+  `test:engines`, and Pulse for VS Code's e2e on each (`VS Code e2e (<flavor>)`: `test:e2e` under
+  Xvfb on `engine:up`'s engine, for a pull request in the vscode-camunda7 scope, forks included);
+  the Camunda 8 suites in `Engines (Camunda 8)`
   (`.github/workflows/engines-camunda8.yml`: H2 for a pull request in the camunda8 scope of
   `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly), with Pulse for
   VS Code's e2e on a cluster (`test:e2e:c8` under Xvfb: OIDC on 8.10 for a pull request in the
-  vscode-camunda8 scope, the other logins nightly). The check `Engines` reads both.
+  vscode-camunda8 scope, the other logins nightly). The check `Engines` reads them all and fails
+  on a leg that neither passed nor skipped (`scripts/check-github-config-engines.mjs`).
 - **CI scopes**: `scripts/ci-scopes.mjs` runs each job only for the files that concern it. A new
   job gets `needs: changes` and a scope; a test that reads a file outside its package adds it to
   `PATH_RULES` or `ALSO_READ_BY`.

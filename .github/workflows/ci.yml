@@ -29,6 +29,7 @@ jobs:
       cli: ${{ steps.scopes.outputs.cli }}
       vscode: ${{ steps.scopes.outputs.vscode }}
       vscode-package: ${{ steps.scopes.outputs.vscode-package }}
+      vscode-camunda7: ${{ steps.scopes.outputs.vscode-camunda7 }}
       vscode-camunda8: ${{ steps.scopes.outputs.vscode-camunda8 }}
       orca: ${{ steps.scopes.outputs.orca }}
       cibseven-example: ${{ steps.scopes.outputs.cibseven-example }}
@@ -286,11 +287,98 @@ jobs:
       conformance: ${{ needs.changes.outputs.camunda8 }}
       vscode-e2e: ${{ needs.changes.outputs.vscode-camunda8 }}
 
-  # The one requirable check of both engine matrices, Camunda 7's and Camunda 8's, so a Camunda 8
-  # leg, the VS Code e2e's too, gates a merge without a new required check; skipped passes.
+  # Pulse for VS Code on Camunda 7: engine:up starts each Engines leg's image, seeded with c7-core's
+  # world, and apps/vscode/scripts/e2e.mjs drives VS Code on it under Xvfb (test:e2e), its sandbox
+  # on, VS Code downloaded and cached as the VS Code smoke does it. The suite tells the engine by its
+  # telemetry, so it names the engine's profile and product. In the vscode-camunda7 scope, for a pull
+  # request from a fork too: open images, no secret. Pinned by
+  # scripts/check-github-config-vscode-e2e.mjs (pnpm lint:github).
+  vscode-e2e:
+    name: VS Code e2e (${{ matrix.flavor }})
+    needs: changes
+    if: needs.changes.outputs.vscode-camunda7 == 'true'
+    runs-on: ubuntu-latest
+    # Locally on 2026-11-29 a leg took 33 to 49 s after a clean build of 27 to 29 s, the images
+    # pulled and VS Code downloaded before: engine:up 13 to 28 s, CIB seven the slower, the e2e with
+    # its bundle 20 to 27 s. A hosted runner builds, pulls and downloads first.
+    timeout-minutes: 20
+    env:
+      # engine.mjs takes Podman first, and the runner has both.
+      PULSE_CONTAINER_TOOL: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        # The images of the Engines legs; engine:up starts operaton's when none is named.
+        include:
+          - { flavor: cibseven, image: "cibseven/cibseven:run-3.0.0" }
+          - { flavor: operaton, image: "operaton/operaton:2.1.5" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # test:e2e bundles the extension itself, from these builds.
+      - run: pnpm turbo build --filter=pulse-cockpit^...
+
+      - id: vscode
+        name: Current VS Code stable
+        shell: bash
+        run: |
+          version="$(curl -fsSL --retry 3 'https://update.code.visualstudio.com/api/releases/stable?released=true' | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8"))[0]')" || version=unknown
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version=unknown; fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/vscode/.vscode-test
+          key: vscode-test-${{ runner.os }}-${{ steps.vscode.outputs.version }}
+
+      # VS Code's Chromium sandbox needs user namespaces, which Ubuntu 24.04 grants only to the
+      # programs AppArmor names, and the downloaded VS Code is none: lift that, keep the sandbox.
+      - name: User namespaces for VS Code's sandbox
+        run: |
+          restriction=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$restriction" ]; then echo 0 | sudo tee "$restriction" > /dev/null; fi
+
+      - name: The engine (apps/vscode, engine:up)
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+        run: pnpm --fail-if-no-match --filter pulse-cockpit run engine:up
+
+      - name: Pulse for VS Code on the engine (apps/vscode, test:e2e)
+        run: xvfb-run -a pnpm --fail-if-no-match --filter pulse-cockpit run test:e2e
+
+      # A screenshot of every step the e2e reached, failed-step.png of the one that failed.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-e2e-${{ matrix.flavor }}
+          path: apps/vscode/test-results/e2e/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Engine log
+        if: failure()
+        run: docker logs --tail 500 pulse-dev-engine 2>&1 || true
+
+      - name: Stop the engine
+        if: always()
+        run: pnpm --fail-if-no-match --filter pulse-cockpit run engine:down
+
+  # The one requirable check of both engine matrices, Camunda 7's and Camunda 8's, and of Pulse for
+  # VS Code's e2e on each, so such a leg gates a merge without a new required check; skipped passes.
   engines-result:
     name: Engines
-    needs: [engines, engines-camunda8]
+    needs: [engines, engines-camunda8, vscode-e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -301,7 +389,7 @@ jobs:
         run: |
           failed="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<<"$NEEDS")"
           if [ -n "$failed" ]; then
-            while IFS= read -r line; do echo "::error::${line}: see the legs of that matrix, Engines (<flavor>) or Engines (Camunda 8)"; done <<<"$failed"
+            while IFS= read -r line; do echo "::error::${line}: see the legs of that matrix, Engines (<flavor>), Engines (Camunda 8) or VS Code e2e (<flavor>)"; done <<<"$failed"
             exit 1
           fi
 

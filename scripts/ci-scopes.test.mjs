@@ -135,6 +135,7 @@ describe("scopesFor: prose reaches only the checks that read it", () => {
       "plugins",
       "typescript",
       "vscode",
+      "vscode-camunda7",
       "vscode-camunda8",
       "vscode-package",
     ])
@@ -213,6 +214,7 @@ describe("scopesFor: a package's code reaches its dependents", () => {
       "template",
       "typescript",
       "vscode",
+      "vscode-camunda7",
       "vscode-package",
     ])
   })
@@ -222,14 +224,16 @@ describe("scopesFor: a package's code reaches its dependents", () => {
       "orca",
       "typescript",
       "vscode",
+      "vscode-camunda7",
       "vscode-camunda8",
       "vscode-package",
     ])
-    // The Camunda 8 e2e reads no engine through the Camunda 7 family.
+    // The Camunda 8 e2e reads no engine through the Camunda 7 family, the Camunda 7 one does.
     assert.deepEqual(scopes("packages/connectors/c7/c7-adapter/src/index.ts"), [
       "orca",
       "typescript",
       "vscode",
+      "vscode-camunda7",
       "vscode-package",
     ])
   })
@@ -274,6 +278,7 @@ describe("scopesFor: a package's code reaches its dependents", () => {
     assert.deepEqual(scopes("apps/vscode/src/host/extension.ts"), [
       "typescript",
       "vscode",
+      "vscode-camunda7",
       "vscode-camunda8",
       "vscode-package",
     ])
@@ -602,8 +607,8 @@ describe("the real workspace", () => {
   it("keeps the MCP server and the template apart from what only the editor hosts bundle", () => {
     /** @type {[string, string[]][]} The Camunda 8 e2e reads no engine through the C7 adapter. */
     const cases = [
-      ["packages/core/runtime-view/src/core/index.ts", ["vscode-camunda8"]],
-      ["packages/connectors/c7/c7-adapter/src/index.ts", []],
+      ["packages/core/runtime-view/src/core/index.ts", ["vscode-camunda7", "vscode-camunda8"]],
+      ["packages/connectors/c7/c7-adapter/src/index.ts", ["vscode-camunda7"]],
     ]
     for (const [file, e2e] of cases) {
       assert.deepEqual(

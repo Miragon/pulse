@@ -1,21 +1,22 @@
 // @ts-check
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
 import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
-import { SCOPES, scopesFor, withDependents } from "./ci-scopes.mjs"
+import { SCOPES, scopesFor } from "./ci-scopes.mjs"
+import { bundledPackages, jobScripts, scriptReads } from "./e2e-script-reads.mjs"
 
 /**
  * The vscode-camunda8 scope of scripts/ci-scopes.mjs starts Pulse for VS Code's e2e on Camunda 8
- * (the job vscode-e2e of engines-camunda8.yml) for what it reads. The walk starts at the commands of
- * that job and follows the package scripts they run, what those scripts import and read, and the
- * packages the extension bundles (apps/vscode's workspace dependencies, transitively), so a step
- * that comes to read a file outside the scope fails here until the scope names it. The Camunda 7
- * family stays out by decision: the extension bundles it, which the VS Code smoke checks, and the
- * e2e reads no engine through it.
+ * (the job vscode-e2e of engines-camunda8.yml) for what it reads. The walk (e2e-script-reads.mjs)
+ * starts at the commands of that job and follows the package scripts they run, what those import
+ * and read, and the packages the extension bundles (apps/vscode's workspace dependencies,
+ * transitively), so a step that comes to read a file outside the scope fails here until the scope
+ * names it. The Camunda 7 family stays out by decision: the extension bundles it, which the VS Code
+ * smoke checks, and the e2e reads no engine through it.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -37,107 +38,12 @@ const ADAPTER = "packages/connectors/c8/c8-adapter"
 const CAMUNDA7_FAMILY = /^packages\/connectors\/c7\//
 const WORKFLOW = ".github/workflows/engines-camunda8.yml"
 
-const packageNamed = (name) => packages.find(({ manifest }) => manifest.name === name)
-
-/** The package scripts the e2e's job runs: `pnpm … --filter <package> run <script>`. */
-function jobScripts() {
-  const job = parse(readFileSync(path.join(repoRoot, WORKFLOW), "utf8")).jobs["vscode-e2e"]
-  const runs = job.steps.map((step) => String(step.run ?? "")).join("\n")
-  return [...runs.matchAll(/--filter (\S+) run ([\w:]+)/g)].map(([, name, script]) => {
-    const owner = packageNamed(name)
-    assert.ok(owner, `${WORKFLOW} runs a script of ${name}, which is no workspace package`)
-    return { dir: owner.dir, command: owner.manifest.scripts[script] }
-  })
-}
-
-/** The files a package script runs with node, as repository paths. */
-const nodeFiles = ({ dir, command }) =>
-  [...command.matchAll(/\bnode (\S+\.mjs)\b/g)].map(([, file]) => path.join(dir, file))
-
-const URL_BASE = /const (\w+) = new URL\("([^"]+\/)", import\.meta\.url\)/g
-const URL_READ = /new URL\(\s*["`]([^"`]+)["`],\s*(import\.meta\.url|\w+)\)/g
-const CWD_READ = /\bresolve\("([^"]+)"\)/g
-const PLACEHOLDER = /\$\{[^}]+\}/
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
-/** A file name with a `${…}` in it, as every file of its folder it can name. */
-function filesNamedBy(target) {
-  const parts = path.basename(target).split(PLACEHOLDER).map(escapeRegExp)
-  const names = new RegExp(`^${parts.join("[\\w-]+")}$`)
-  const dir = path.dirname(target)
-  return readdirSync(path.join(repoRoot, dir))
-    .filter((name) => names.test(name))
-    .map((name) => path.join(dir, name))
-}
-
-/**
- * What a script reads beside its imports: `new URL("…", import.meta.url)` or a base such a URL
- * names, and `resolve("…")` from the package's folder, where pnpm runs its scripts.
- */
-function readFiles(file, source, packageDir) {
-  const bases = new Map([["import.meta.url", path.dirname(file)]])
-  for (const [, name, folder] of source.matchAll(URL_BASE)) {
-    bases.set(name, path.join(path.dirname(file), folder))
-  }
-  const reads = []
-  for (const [, quoted, base] of source.matchAll(URL_READ)) {
-    const from = bases.get(base)
-    if (from === undefined || quoted.endsWith("/")) continue
-    const target = path.join(from, quoted)
-    reads.push(...(PLACEHOLDER.test(quoted) ? filesNamedBy(target) : [target]))
-  }
-  for (const [, quoted] of source.matchAll(CWD_READ)) {
-    const target = path.join(packageDir, quoted)
-    if (existsSync(path.join(repoRoot, target)) && statSync(path.join(repoRoot, target)).isFile()) {
-      reads.push(target)
-    }
-  }
-  return reads
-}
-
-/** A workspace import's file: its export's target, a build mapped onto its source. */
-function workspaceSource(specifier) {
-  const match = /^(@miragon\/pulse-[\w-]+)(\/.*)?$/.exec(specifier)
-  const owner = match && packageNamed(match[1])
-  if (!owner || !match) return undefined
-  const exported = owner.manifest.exports?.[`.${match[2] ?? ""}`]
-  const target = typeof exported === "string" ? exported : exported?.import
-  return path.join(owner.dir, target.replace(/^\.\/dist\//, "./src/").replace(/\.js$/, ".ts"))
-}
-
-const ownerDir = (file) =>
-  packages.find(({ dir }) => file.startsWith(`${dir}/`))?.dir ?? path.dirname(file)
-
-/** The scripts the job runs, walked through their imports and reads. */
-function scriptReads() {
-  const seen = new Set()
-  const queue = jobScripts().flatMap(nodeFiles)
-  while (queue.length > 0) {
-    const file = /** @type {string} */ (queue.pop())
-    if (seen.has(file)) continue
-    seen.add(file)
-    if (!file.endsWith(".mjs")) continue
-    const source = readFileSync(path.join(repoRoot, file), "utf8")
-    for (const [, specifier] of source.matchAll(/^import\b[\s\S]*?\bfrom\s+"([^"]+)"/gm)) {
-      const resolved = specifier.startsWith(".")
-        ? path.join(path.dirname(file), specifier)
-        : workspaceSource(specifier)
-      if (resolved !== undefined) queue.push(resolved)
-    }
-    queue.push(...readFiles(file, source, ownerDir(file)))
-  }
-  return [...seen].sort()
-}
-
-/** The manifests of the packages the extension bundles: its workspace dependencies, transitively. */
-function bundledPackages() {
-  const app = packages.find(({ dir }) => dir === APP)
-  const dependents = (dir) => withDependents([dir], packages)
-  return packages
-    .filter(({ dir }) => dir !== APP && app !== undefined && dependents(dir).has(APP))
-    .map(({ dir }) => `${dir}/package.json`)
-    .sort()
-}
+const workspace = { root: repoRoot, packages }
+/** The commands of the e2e's job, one per line. */
+const jobRuns = () =>
+  parse(readFileSync(path.join(repoRoot, WORKFLOW), "utf8"))
+    .jobs["vscode-e2e"].steps.map((/** @type {any} */ step) => String(step.run ?? ""))
+    .join("\n")
 
 describe("the vscode-camunda8 scope", () => {
   it("is a scope of the changes job, and the legs' workflow runs it", () => {
@@ -203,12 +109,12 @@ describe("the vscode-camunda8 scope", () => {
 })
 
 describe("the vscode-camunda8 scope, read from what the e2e's job runs", () => {
-  const reads = scriptReads()
-  const bundled = bundledPackages()
+  const reads = scriptReads(workspace, jobRuns())
+  const bundled = bundledPackages(workspace, APP)
 
   it("walks the job's scripts, their imports and the files they read", () => {
     assert.deepEqual(
-      jobScripts().map(({ command }) => command),
+      jobScripts(workspace, jobRuns()).map(({ command }) => command),
       [
         "node scripts/c8.mjs up",
         "node scripts/build.mjs && node scripts/e2e-c8.mjs",
