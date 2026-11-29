@@ -47,6 +47,8 @@ runs every one and switches none off, and CI's two steps that run it, each setti
 the cluster's start reads from the field of its leg.
 `c8:up` starts the same stack by hand on fixed ports, seeds a small world of its own from the same
 diagrams and prints the engine as a profile of `.pulse.json` with its login; `c8:down` removes it.
+`node scripts/c8.mjs profile --security <s>` prints that profile alone, which Pulse for VS Code's
+`test:e2e:c8` reads.
 
 A board's numbers hold without a cluster too: over c8-core's recorded answers (`C8_BOARD_ENGINE`,
 served by the transport's `startRecordedEngine`) it builds exactly the board the recording

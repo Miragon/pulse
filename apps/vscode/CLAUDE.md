@@ -31,8 +31,10 @@ pnpm --filter @miragon/pulse-c8-adapter run test:engines # on a local Camunda 8 
 pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc # a seeded Camunda 8 stack by hand; c8:down removes it
 pnpm --filter pulse-cockpit run test:smoke       # the extension activates in a real VS Code
 pnpm --filter pulse-cockpit run test:e2e         # VS Code e2e; needs `engine:up`
-pnpm --filter pulse-cockpit run test:smoke:docker # both in Docker under Xvfb: no VS Code window
+pnpm --filter pulse-cockpit run test:e2e:c8      # VS Code e2e on Camunda 8; needs the C8 adapter's `c8:up` (none, basic or oidc)
+pnpm --filter pulse-cockpit run test:smoke:docker # these in Docker under Xvfb: no VS Code window
 pnpm --filter pulse-cockpit run test:e2e:docker   # on your desktop (e2e: needs `engine:up`)
+pnpm --filter pulse-cockpit run test:e2e:c8:docker # on your desktop (needs `c8:up`)
 pnpm --filter pulse-cockpit run sandbox:up       # shop sandbox for manual testing: two seeded engines
 pnpm --filter pulse-cockpit run sandbox:open     # build, start the sandbox if needed, open it in VS Code
 pnpm --filter pulse-cockpit run docs:screenshots # one screenshot per use case (after sandbox:up)
@@ -73,7 +75,13 @@ starts VS Code with `--password-store=basic`: without a keyring, Set Credentials
 and 44 of `docs:screenshots`) would stop at VS Code's keyring dialog.
 
 `engine:up` seeds the fixed conformance world that the e2e test asserts on; do not change it
-for manual testing. Manual and exploratory scenarios belong in
+for manual testing. Both e2e suites drive VS Code through one driver
+(`apps/vscode/scripts/support/e2e-driver.mjs`: it starts VS Code isolated, waits for the palette to
+list a command before it runs it and for an input box or a quick pick by its title before it
+answers). The Camunda 8 suite (`apps/vscode/scripts/e2e-c8.mjs`) reads the cluster the C8 adapter's
+`c8:up` started, tells its security from its answers, writes that script's profile
+(`node packages/connectors/c8/c8-adapter/scripts/c8.mjs profile --security <s>`) into a temporary
+workspace, signs in with Set Credentials and, on the OIDC stack, walks Add Engine. Manual and exploratory scenarios belong in
 `apps/vscode/scripts/sandbox/scenarios.mjs`; keep the business keys in
 `apps/vscode/sandbox/README.md` in step with it.
 

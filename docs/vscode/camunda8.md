@@ -2,10 +2,9 @@
 
 Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9 on through its
 Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and where an
-instance waits, with badges on the deployed diagram. They never write (no retry, variable change,
-token move, cancellation or migration), and a cluster below 8.9 shows a problem naming its version.
-The MCP server's chat reads a cluster [on boards and as JSON](../mcp/camunda8.md), its web app
-whole; the CLI refuses a `camunda8` profile ([Configuration](./configuration.md#engines)).
+instance waits, with badges on the diagram. They never write; a cluster below 8.9 shows a problem
+naming its version. The MCP server's chat reads one [on boards and as JSON](../mcp/camunda8.md), its
+web app whole; the CLI refuses a `camunda8` profile ([Configuration](./configuration.md#engines)).
 
 ## A profile
 
@@ -116,9 +115,10 @@ request from a fork runs none.
 ## Try it on a local cluster
 
 From a clone, with Docker or Podman, one command starts the tests' stack on fixed ports, seeds a
-small world with incidents and prints its profile for `.pulse.json` and the login:
+small world with incidents and prints its profile and login, which Pulse for VS Code's e2e reads:
 
 ```sh
 pnpm --filter @miragon/pulse-c8-adapter run c8:up -- --security oidc   # none, basic or oidc; --storage elasticsearch; --tenancy multi with basic or oidc, after pnpm exec turbo run build --filter=@miragon/pulse-c8-adapter...
+pnpm --filter pulse-cockpit run test:e2e:c8:docker   # a real VS Code in Docker, Set Credentials included; on oidc Add Engine too
 pnpm --filter @miragon/pulse-c8-adapter run c8:down
 ```

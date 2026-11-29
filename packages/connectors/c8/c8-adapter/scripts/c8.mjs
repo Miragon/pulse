@@ -396,11 +396,15 @@ if (positionals[0] === "up") {
     choice(values.security, READER, "--security"),
     choice(values.tenancy, SETTINGS.tenancy, "--tenancy"),
   )
+} else if (positionals[0] === "profile") {
+  console.log(
+    JSON.stringify(profileOf(choice(values.security, READER, "--security")), undefined, 2),
+  )
 } else if (positionals[0] === "down") {
   down()
 } else {
   console.error(
-    "Usage: node scripts/c8.mjs up [--security none|basic|oidc] [--storage h2|elasticsearch] [--tenancy single|multi] | down",
+    "Usage: node scripts/c8.mjs up [--security none|basic|oidc] [--storage h2|elasticsearch] [--tenancy single|multi] | profile [--security none|basic|oidc] | down",
   )
   process.exit(1)
 }
