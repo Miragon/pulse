@@ -16,6 +16,7 @@ export const SCOPES = [
   "typescript",
   "mcp",
   "mcp-engines",
+  "camunda8",
   "template",
   "starter-engine",
   "cli",
@@ -38,6 +39,8 @@ const PACKAGE_CODE = /(?:^|\/)(?:src|test|test-host|dev|scripts)\//
 /** Paths outside the packages; first match wins, no match runs everything. */
 export const PATH_RULES = [
   { pattern: /^(?:\.github\/workflows\/ci\.yml$|\.github\/actions\/|scripts\/)/, scopes: SCOPES },
+  // The Camunda 8 legs ci.yml calls (its job engines-camunda8), and lint:github checks the file.
+  { pattern: /^\.github\/workflows\/engines-camunda8\.yml$/, scopes: ["camunda8", "typescript"] },
   // Checked by lint:github, and licence tests read workflows: the CLI's release licence test
   // publish-cli.yml (apps/cli/scripts/release-licenses.test.ts), the server image's licence test
   // docker-build.yml (apps/mcp-server/test/third-party-licenses.test.ts), Pulse for VS Code's
@@ -107,7 +110,7 @@ export const PATH_RULES = [
   { pattern: /^templates\//, scopes: ["template", "typescript"] },
 ]
 
-/** Package files that checks outside the package read too. */
+/** Package files that checks outside the package read too; every rule a file matches adds. */
 export const ALSO_READ_BY = [
   { pattern: /^apps\/cli\/README\.md$/, scopes: ["brand"] },
   // pulse-ui's README: its browser chat suite (src/browser-chat.test.ts) renders the example of
@@ -139,13 +142,11 @@ export const ALSO_READ_BY = [
     pattern: /^packages\/connectors\/c7\/c7-core\/(?:spec\/|src\/generated\/routes\.json$)/,
     scopes: ["cli", "mcp", "mcp-engines", "template", "typescript"],
   },
-  // What the MCP server's engine suite runs (the connector's test:engines in the Engines legs):
-  // c7-core's src (its runtime, the port and routes it reads by, its seed, its recorded board) and
-  // the world's diagrams, the SDK, c8-core's src and world (the runtime the connector builds per
-  // call for a Camunda 8 engine, the seed and the diagrams of the connector's Camunda 8 suite,
-  // which those legs load and skip, since CI starts no Camunda 8 image until #531), engine-core's
-  // conformance kit, the transport, the profile
-  // format, the board package (its format and builder), and the connector's engine port and
+  // What the MCP server's Camunda 7 engine suites run (the connector's test:engines in the Engines
+  // legs, which load its Camunda 8 suite and skip it; the Camunda 8 legs run that suite, the rule
+  // below): c7-core's src (its runtime, the port and routes it reads by, its seed, its recorded
+  // board) and the world's diagrams, the SDK, engine-core's conformance kit, the transport, the
+  // profile format, the board package (its format and builder), and the connector's engine port and
   // connection, its runtime per dialect with the providers and the flavor table it picks one by,
   // the board feed's build (its board files, src/data/board-*.ts and the one XML read it draws a
   // diagram by), the instance list's build whose "With incident" chip the suite holds to a board's
@@ -162,7 +163,6 @@ export const ALSO_READ_BY = [
         [
           "connectors/c7/c7-core/(?:src|world)/",
           "connectors/c7/c7-client/src/",
-          "connectors/c8/c8-core/(?:src|world)/",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",
@@ -175,6 +175,42 @@ export const ALSO_READ_BY = [
         ")",
     ),
     scopes: ["mcp-engines"],
+  },
+  // What the Camunda 8 legs run (engines-camunda8.yml), read from the suites' imports: the C8
+  // adapter's conformance suite with the support it imports or reads (the cluster's start and
+  // settings, the realm, the seed, the recorded board, the security checks), its src, manifest and
+  // vitest configs; c8-core's src and world (the runtime, the seed and the recordings, the diagrams
+  // the suites deploy); engine-core's src (the contract and its conformance kit); the transport
+  // with its OAuth client; the board and the screens packages (the numbers both suites compare);
+  // and the MCP server's Camunda 8 suite: the profile format and the module's configuration it
+  // reads a camunda8 profile by (module.ts, plugin.ts, engine-profile*.ts, engine-config-error.ts,
+  // the provider), the runtime and the call-time net (src/lib/engine), the board feed's build over
+  // ENGINE_BOARDS_DIR, the screen feeds and their builders, the refusal's text and the routes'
+  // marks, widget-shell's recording server, the suite's own support, manifest and vitest configs.
+  // The module's other tools register in that suite too and read no Camunda 8 engine; the
+  // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
+  // off.
+  {
+    pattern: new RegExp(
+      "^packages/(?:" +
+        [
+          "connectors/c8/c8-core/(?:src|world)/",
+          "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|recorded-board|security-checks|seed-world)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/engine/engine-core/src/",
+          "core/http/src/",
+          "core/profile/src/",
+          "core/board/src/",
+          "core/screens/src/",
+          "core/widget-shell/src/testing/",
+          "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
+          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support)\\.ts$",
+          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|tools/test-support/feed-payload|widget-tools/data-feeds|widget-tools/cockpit)\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|screen-feeds|screens/(?:[\\w-]+-data|screen-floor))\\.ts$",
+        ].join("|") +
+        ")",
+    ),
+    scopes: ["camunda8"],
   },
 ]
 
@@ -237,7 +273,9 @@ export function scopesFor(files, packages) {
   const scopes = new Set()
   const changedPackages = new Set()
   for (const file of files) {
-    for (const scope of firstMatch(ALSO_READ_BY, file)?.scopes ?? []) scopes.add(scope)
+    for (const { scopes: read } of ALSO_READ_BY.filter(({ pattern }) => pattern.test(file))) {
+      for (const scope of read) scopes.add(scope)
+    }
     const rule = firstMatch(PATH_RULES, file)
     const owner = rule === undefined ? packageOf(file, packages) : undefined
     if (rule !== undefined) {

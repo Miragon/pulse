@@ -4,8 +4,10 @@
  * the package, the Camunda 7 ones and the Camunda 8 one, and switches none off; each suite
  * starts the image `PULSE_ENGINE_IMAGE` names by its dialect, so a typo fails rather than
  * passing as a skipped run; the recording script of c7-core's status engine is none of them and
- * records only in its own run (`record:status-world`); and the Camunda 8 suite's stack is the C8
- * adapter's, trimmed.
+ * records only in its own run (`record:status-world`); the Camunda 8 suite's stack is the C8
+ * adapter's, trimmed; and CI's Camunda 8 legs run that suite in one step, which sets every
+ * variable it reads from the leg, so the server's wire signs in with Basic on the pull request legs
+ * and with every security the suite knows across the legs.
  */
 
 import { globSync, readFileSync } from "node:fs"
@@ -22,6 +24,19 @@ const PACKAGE_ROOT = fileURLToPath(new URL("../../../", import.meta.url))
 /** The C8 adapter's stack, of which the connector's Camunda 8 suite starts a trimmed copy. */
 const ADAPTER_STACK = join(PACKAGE_ROOT, "../../c8/c8-adapter/test/support")
 const ENGINE_SUITES = "src/**/*.engine.test.ts"
+/** The Camunda 8 legs of CI, and the command their connector step runs. */
+const CAMUNDA8_WORKFLOW = join(PACKAGE_ROOT, "../../../../.github/workflows/engines-camunda8.yml")
+const CONNECTOR_RUN = "--filter @miragon/pulse-engine-connector run test:engines"
+/**
+ * The env of that step (an expression by its inside): the leg's image, storage and the security of
+ * the server's wire, its own field. A variable left out falls back to its default in
+ * c8-cluster.test-support.ts, and the step would pass on the wrong cluster.
+ */
+const CONNECTOR_ENV = {
+  PULSE_ENGINE_IMAGE: "matrix.image",
+  PULSE_C8_STORAGE: "matrix.leg.storage",
+  PULSE_C8_SECURITY: "matrix.leg.wire",
+}
 /** Options that would let an engine run pass without running a suite. */
 const SWITCHES = ["passWithNoTests", "allowOnly", "bail", "testNamePattern", "projects"]
 
@@ -39,6 +54,29 @@ const adapterFile = (name: string): Readonly<Record<string, unknown>> =>
 
 const clientsOf = (realm: Readonly<Record<string, unknown>>) =>
   new Map((realm.clients as readonly { readonly clientId: string }[]).map((c) => [c.clientId, c]))
+
+/** Each step of the workflow, as its text: a step starts with a dash at the steps' indent. */
+const stepsOf = (workflow: string) => workflow.split(/\n {6}- /).slice(1)
+
+/** A step's env, each `${{ … }}` value read as its inside. */
+function envOf(step: string): Readonly<Record<string, string>> {
+  const block = /^ {8}env:\n((?: {10}.*\n?)+)/m.exec(step)?.[1] ?? ""
+  const env = [...block.matchAll(/^ {10}(\w+): (.+)$/gm)].map(
+    ([, variable = "", value = ""]): [string, string] => [
+      variable,
+      value.replace(/^\$\{\{\s*(.*?)\s*\}\}$/, "$1"),
+    ],
+  )
+  return Object.fromEntries(env)
+}
+
+/** The fields of CI's Camunda 8 legs, the pull request ones and the nightly ones, by the matrix. */
+function legsOf(workflow: string) {
+  const [, pullRequest = "[]", nightly = "[]"] =
+    /inputs\.legs == 'pull-request'\s*&&\s*'([^']*)'\s*\|\|\s*'([^']*)'/.exec(workflow) ?? []
+  const fields = (legs: string) => JSON.parse(legs) as readonly Readonly<Record<string, string>>[]
+  return { pullRequest: fields(pullRequest), nightly: fields(nightly) }
+}
 
 async function engineConfig(): Promise<Options> {
   const file = pathToFileURL(join(PACKAGE_ROOT, "vitest.engines.config.ts")).href
@@ -66,6 +104,27 @@ describe("the config that runs the connector's engine suites", () => {
     for (const option of SWITCHES) {
       expect(config[option], option).toBeUndefined()
     }
+  })
+
+  it("runs the Camunda 8 suite in CI's Camunda 8 legs in one step setting every variable it reads", () => {
+    const workflow = readFileSync(CAMUNDA8_WORKFLOW, "utf8")
+    const steps = stepsOf(workflow).filter((step) => step.includes(CONNECTOR_RUN))
+    const suite = ["c8-runtime.engine.test.ts", "c8-cluster.test-support.ts"]
+      .map((file) => readFileSync(join(PACKAGE_ROOT, "src/lib/core-adapter", file), "utf8"))
+      .join("\n")
+    const read = [...suite.matchAll(/process\.env\.(\w+)|choiceOf\("(\w+)"/g)].map(
+      ([, env, choice]) => env ?? choice,
+    )
+    expect(read.sort()).toEqual(["PULSE_C8_SECURITY", "PULSE_C8_STORAGE", "PULSE_ENGINE_IMAGE"])
+    expect(steps.map(envOf)).toEqual([CONNECTOR_ENV])
+    expect(Object.keys(CONNECTOR_ENV).sort()).toEqual(read)
+  })
+
+  it("signs the server's wire in with Basic on the pull request legs and every security in CI", () => {
+    const { pullRequest, nightly } = legsOf(readFileSync(CAMUNDA8_WORKFLOW, "utf8"))
+    const wires = (legs: typeof pullRequest) => new Set(legs.map(({ wire }) => wire))
+    expect(wires(pullRequest)).toEqual(new Set(["basic"]))
+    expect(wires([...pullRequest, ...nightly])).toEqual(new Set(Object.keys(C8_STACK.security)))
   })
 
   it("leaves the recording script of c7-core's status engine to record:status-world alone", async () => {

@@ -1,0 +1,112 @@
+name: Engines (Camunda 8)
+
+# Camunda 8 in Testcontainers: the C8 adapter's conformance (packages/connectors/c8/c8-adapter,
+# test:engines) and the MCP server's Camunda 8 wire (packages/connectors/engine/engine-connector,
+# test:engines, whose Camunda 7 suites skip on a camunda/camunda image), on the stack of
+# packages/connectors/c8/c8-adapter/test/support/cluster-settings.json. Conformance runs of the
+# camunda/camunda images in this repository's CI are fine (owner decision 2026-11-28, #531).
+#
+# ci.yml calls the pull request legs (H2: the adapter without security, then the MCP server's wire
+# and the tenant laws with Basic) as its job engines-camunda8, for a pull request whose files
+# concern Camunda 8 (the camunda8 scope of scripts/ci-scopes.mjs), never for one from a fork, and on
+# every push to main; its "Engines" check reads their result. The nightly run and a dispatch run
+# the rest on both versions: Elasticsearch 9.5.5 without security and OIDC on Keycloak 26.8.2, the
+# tenant laws with OIDC too; no check requires them. A SaaS cluster has no leg. A workflow of its
+# own, as mutation-nightly.yml is: a schedule in ci.yml would run every scope of every job
+# (scripts/ci-scopes.mjs fails closed). The triggers, the fork guard and the images are pinned by
+# scripts/check-github-config.mjs (pnpm lint:github); which variable each step sets from which
+# field of its leg, by the config tests of the C8 adapter and engine-connector.
+on:
+  workflow_call:
+    inputs:
+      legs:
+        description: pull-request (H2, Basic for the wire and the tenant laws) or nightly (Elasticsearch, OIDC)
+        type: string
+        default: nightly
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      legs:
+        description: pull-request (H2, Basic for the wire and the tenant laws) or nightly (Elasticsearch, OIDC)
+        type: choice
+        options: [nightly, pull-request]
+        default: nightly
+
+permissions:
+  contents: read
+
+jobs:
+  legs:
+    name: ${{ matrix.image }} (${{ matrix.leg.name }})
+    runs-on: ubuntu-latest
+    # Locally on 2026-11-29 a pull request leg took 2.7 to 3.1 min from a clean build (the build
+    # 36 to 67 s, its three suites about 2 min) and a nightly leg 1.8 to 3.4 min of suites, the
+    # images pulled before; a hosted runner pulls them first.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [camunda/camunda:8.9.28, camunda/camunda:8.10.9]
+        # security: the adapter's conformance; wire: the MCP server's Camunda 8 wire; tenants: the
+        # adapter's run with multi-tenancy (the tenant laws), none if empty.
+        leg: >-
+          ${{ fromJSON(inputs.legs == 'pull-request'
+          && '[{"name":"H2","storage":"h2","security":"none","wire":"basic","tenants":"basic"}]'
+          || '[{"name":"Elasticsearch","storage":"elasticsearch","security":"none","wire":"none",
+          "tenants":""},
+          {"name":"OIDC","storage":"h2","security":"oidc","wire":"oidc","tenants":"oidc"}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Matrix and cluster-settings.json must name the same image.
+      - name: The suites start the image of this leg
+        env:
+          IMAGE: ${{ matrix.image }}
+          SETTINGS: packages/connectors/c8/c8-adapter/test/support/cluster-settings.json
+        run: |
+          if ! jq -e --arg image "$IMAGE" '.images.camunda | index($image)' "$SETTINGS" > /dev/null; then
+            echo "::error::${SETTINGS} does not start ${IMAGE}: bump the matrix and the suites together"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: build
+        run: pnpm turbo build --filter=@miragon/pulse-c8-adapter^... --filter=@miragon/pulse-engine-connector^...
+
+      # Every suite runs even after a failure, each on a cluster of its own.
+      - name: Adapter conformance (packages/connectors/c8/c8-adapter)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+          PULSE_C8_STORAGE: ${{ matrix.leg.storage }}
+          PULSE_C8_SECURITY: ${{ matrix.leg.security }}
+          PULSE_C8_TENANCY: single
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run test:engines
+
+      - name: MCP server's Camunda 8 wire (packages/connectors/engine/engine-connector)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+          PULSE_C8_STORAGE: ${{ matrix.leg.storage }}
+          PULSE_C8_SECURITY: ${{ matrix.leg.wire }}
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
+
+      - name: Tenant laws (packages/connectors/c8/c8-adapter, multi-tenancy)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.leg.tenants != '' }}
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+          PULSE_C8_STORAGE: ${{ matrix.leg.storage }}
+          PULSE_C8_SECURITY: ${{ matrix.leg.tenants }}
+          PULSE_C8_TENANCY: multi
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run test:engines

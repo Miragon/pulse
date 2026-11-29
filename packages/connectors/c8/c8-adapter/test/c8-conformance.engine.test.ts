@@ -290,6 +290,7 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
         "/process-instances",
         {
           processDefinitionKey: definition,
+          tenantId: DEFAULT_TENANT,
           variables: { orderId: "ORD-1000-LINES", ...Object.fromEntries(lines) },
         },
       )

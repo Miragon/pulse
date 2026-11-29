@@ -15,8 +15,10 @@
  * net refuses it as the default, with nothing sent.
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
- * CI's Engines legs, which start Camunda 7 engines, skip it: CI starts no Camunda 8 image until
- * the licence question of #531 has an answer, and a leg runs locally, one at a time:
+ * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
+ * (.github/workflows/engines-camunda8.yml: H2 with Basic for a pull request that concerns
+ * Camunda 8, the camunda8 scope of scripts/ci-scopes.mjs, Elasticsearch without security and OIDC
+ * nightly), and locally a leg runs one at a time:
  * `PULSE_ENGINE_IMAGE=camunda/camunda:8.10.9 PULSE_C8_SECURITY=oidc pnpm --fail-if-no-match
  * --filter @miragon/pulse-engine-connector test:engines` (Docker).
  */

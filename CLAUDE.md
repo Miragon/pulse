@@ -116,7 +116,7 @@ A family's packages are named `<family>-<role>` (`CONNECTOR_ROLES`): `-connector
 module; its tool input schemas live next to the tools in `src/schemas/`, so a client carries no
 zod), `-client` (the wire), `-core` (the family's pure domain, one port per family, extracted on
 its second consumer or ahead of it) and `-adapter` (the contract for the editor hosts, proven by
-engine-core's conformance kit on a real engine; Camunda 8's locally only until #531). Family code
+engine-core's conformance kit on a real engine, Camunda 8's in CI too since #531). Family code
 stays in its family; `packages/core/` holds what every family builds on. engine-core stays narrow:
 a port, read model or rule enters it when two dialects answer it with the same meaning, proven by
 the conformance laws on both (what stands there ahead of that, the table of its README lists,
@@ -768,7 +768,10 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   `scripts/artifact-tools.test.mjs` holds the tools the artifact calls, each recorded answer to
   its tool's output golden by shape and each call's arguments to its input schema.
 - **Engines** (CI `Engines (<flavor>)`): CIB seven and Operaton in Testcontainers running
-  `test:engines`; the Camunda 8 suites run locally only until #531.
+  `test:engines`; the Camunda 8 suites in `Engines (Camunda 8)`
+  (`.github/workflows/engines-camunda8.yml`: H2 for a pull request in the camunda8 scope of
+  `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly). The check
+  `Engines` reads both.
 - **CI scopes**: `scripts/ci-scopes.mjs` runs each job only for the files that concern it. A new
   job gets `needs: changes` and a scope; a test that reads a file outside its package adds it to
   `PATH_RULES` or `ALSO_READ_BY`.

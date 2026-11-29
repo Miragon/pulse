@@ -13,7 +13,8 @@
   incident whose version is gone; 2026-11-17: the REST client, the version floor, the readers and
   the mappings in `@miragon/pulse-c8-core`, behind a transport port the adapter's wire implements;
   later that day the runtime `C8Runtime` and the kind of each failure, `C8Failures`, in c8-core,
-  the adapter a plug of its wire, its words and its BPMN dialect)
+  the adapter a plug of its wire, its words and its BPMN dialect; 2026-11-29: the conformance
+  kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question)
 
 ## Context
 
@@ -279,15 +280,17 @@ adapter once per process.
   without a failure. Its stack
   (`packages/connectors/c8/c8-adapter/test/support/cluster-settings.json`) runs `camunda/camunda`
   8.9 and 8.10 on H2 or Elasticsearch, without security, with Basic or with OIDC (Keycloak); the
-  suite skips unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, so one leg runs at a time, by
-  hand. `c8:up` starts the same stack seeded for manual runs. The matrix covers Self-Managed on
-  H2 and Elasticsearch, no OpenSearch, no other relational database and no SaaS cluster; its
-  twelve legs and their last results are in `docs/vscode/camunda8.md`, the page that tells users
-  what is tested.
-- CI runs no Camunda 8 image until the licence question of #531 has an answer: the images fall
-  under Camunda's Self-Managed non-production terms, which allow development and tests. CI proves
-  the adapter on the fake REST API and the transport's loopback engine only, so a regression
-  against a real cluster shows in a local run.
+  suite skips unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, so one leg runs at a time.
+  `c8:up` starts the same stack seeded for manual runs. The matrix covers Self-Managed on H2 and
+  Elasticsearch, no OpenSearch, no other relational database and no SaaS cluster; its twelve legs
+  and their last results are in `docs/vscode/camunda8.md`, the page that tells users what is
+  tested.
+- CI runs the suite (`.github/workflows/engines-camunda8.yml`, owner decision 2026-11-28 on #531's
+  licence question: conformance runs of the `camunda/camunda` images in this repository's CI are
+  fine). A pull request that concerns Camunda 8 runs the H2 legs on 8.9 and 8.10, the tenant laws
+  with Basic among them, never one from a fork; the nightly run adds Elasticsearch and OIDC with
+  the tenant laws. The check `Engines` reads the pull request legs, so a regression against a real
+  cluster fails the pull request that makes it.
 - The error-path goldens (`packages/connectors/c8/c8-adapter/test/goldens/`) pin what the adapter
   reports on loopback engines over the real `fetch`: the cases the MCP server, the CLI and the C7
   adapter pin, under their names, with the answers a Camunda 8.9 cluster and Keycloak give (a
@@ -336,3 +339,7 @@ adapter once per process.
 - 2026-11-17: the runtime of #543 (Thomas Heinrichs) moves into c8-core as `C8Runtime`, and c8-core
   decides the kind of each failure (`C8Failures`), so one failure is one kind on every surface; the
   adapter is a plug that brings its wire, its words and its BPMN dialect (#617).
+- 2026-11-29: the conformance kit runs in CI (`Engines (Camunda 8)`) since the owner settled the
+  licence question of #531 on 2026-11-28: H2 for a pull request that concerns Camunda 8 (the
+  camunda8 scope of `scripts/ci-scopes.mjs`), Elasticsearch and OIDC nightly, never for a pull
+  request from a fork; the 2026-11-15 entry's "no CI job" no longer holds.

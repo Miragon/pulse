@@ -137,9 +137,9 @@ adapter's suite deploys it for its wait states, and its `c8:up` reads every diag
 suites seed it: the C8 adapter's conformance suite
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`), the MCP server's
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`),
-both on a local cluster only until #531, and this package's own test over a fake port
-(`test/testing/seed-world.test.ts`), which also holds the diagrams to the job types and elements
-the seed relies on.
+both on a cluster in Testcontainers (in CI too, `Engines (Camunda 8)`), and this package's own
+test over a fake port (`test/testing/seed-world.test.ts`), which also holds the diagrams to the
+job types and elements the seed relies on.
 
 `C8TenantSeed` brings a cluster with multi-tenancy (`camunda.security.multiTenancy.checksEnabled`,
 which a cluster refuses on an unprotected API) to the kit's tenant world over the same port:
