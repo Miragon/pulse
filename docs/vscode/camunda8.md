@@ -27,10 +27,10 @@ web app whole; the CLI refuses a `camunda8` profile ([Configuration](./configura
 ```
 
 `url` is the cluster's REST root and ends in `/v2`; another root, such as Operate's address, gets a
-problem that says so. `cockpitUrl` adds _Open in Operate_ when it ends in `/operate` or names a SaaS
-cluster's Operate (`https://<region>.operate.camunda.io/<cluster id>`). In VS Code, _Pulse: Add
-Engine…_ asks for each value (for SaaS those Camunda Hub shows for an API client), checks it, lists
-all for review and appends the profile to `.pulse.json`, never as the default.
+problem that says so. `cockpitUrl` adds _Open in Operate_ when it ends in `/operate`, on SaaS
+`https://<region>.api.camunda.io/<cluster id>/operate`; `*.operate.camunda.io` is due to go in 8.10.
+In VS Code, _Pulse: Add Engine…_ asks for each value (for SaaS those Camunda Hub shows), checks
+it, lists all for review and appends the profile to `.pulse.json`, never as the default.
 
 | The cluster's API                  | `auth.type` in the profile                                                              | _Set Credentials_ asks for                                                      |
 | ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

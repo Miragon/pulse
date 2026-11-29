@@ -2279,7 +2279,7 @@
         },
         "saas": {
           "url": "https://bru-2.api.camunda.io/12345678-90ab-cdef-1234-567890abcdef/v2",
-          "cockpitUrl": "https://bru-2.operate.camunda.io/12345678-90ab-cdef-1234-567890abcdef",
+          "cockpitUrl": "https://bru-2.api.camunda.io/12345678-90ab-cdef-1234-567890abcdef/operate",
           "flavor": "camunda8",
           "auth": {
             "type": "clientCredentials",

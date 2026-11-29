@@ -80,11 +80,11 @@ turn them on. They pause after 15 minutes without activity.
 With `cockpitUrl`, the definition and instance panels get an _Open in Cockpit_ button. Pulse
 never guesses this URL. It must be an `http` or `https` URL without credentials:
 
-| Engine                                   | `cockpitUrl`                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------ |
-| Camunda 7, Operaton, CIB seven (Cockpit) | ends in `/app/cockpit/<engine name>/`                                          |
-| CIB seven webclient                      | ends in `/webapp/`                                                             |
-| Camunda 8 (_Open in Operate_)            | ends in `/operate`, on SaaS `https://<region>.operate.camunda.io/<cluster id>` |
+| Engine                                   | `cockpitUrl`                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Camunda 7, Operaton, CIB seven (Cockpit) | ends in `/app/cockpit/<engine name>/`                                              |
+| CIB seven webclient                      | ends in `/webapp/`                                                                 |
+| Camunda 8 (_Open in Operate_)            | ends in `/operate`, on SaaS `https://<region>.api.camunda.io/<cluster id>/operate` |
 
 ## Proxy and certificates
 
