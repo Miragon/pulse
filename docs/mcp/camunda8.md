@@ -3,10 +3,10 @@
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API
 (`/v2`), and never writes. A [board](boards.md) shows a cluster's counts, lists and diagram beside
 the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
-app](../web/index.md); in the chat the model reads its screens and boards as JSON too, and every
-other tool, feed and view of the cockpit reads the Camunda 7 REST API. The web app reads a cluster
-whole on its screens (processes, instances, incidents), its incidents and jobs views Camunda 7's
-alone, as the editors do ([in the editors](../vscode/camunda8.md)).
+app](../web/index.md); in the chat the model reads its screens and boards as JSON and its diagrams'
+XML too (a [Claude artifact](claude-artifacts.md) draws them), and every other tool, feed and view
+of the cockpit reads the Camunda 7 REST API. The web app reads a cluster whole on its screens
+(processes, instances, incidents), its incidents and jobs views Camunda 7's alone, as the editors do.
 
 ## What a server offers
 
@@ -20,7 +20,7 @@ alone, as the editors do ([in the editors](../vscode/camunda8.md)).
 | `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data` | The app-only feeds of the web app's process screen: a version, its instances, its variable names; greater, less and a date refused       |
 | `engine_screen_instance_data`, `engine_screen_incident_text_data`                                 | The app-only feeds of the web app's instance screen: an instance and an incident's text                                                  |
 | `engine_screen_find_data`                                                                         | The app-only feed of the web app's search: the instance with a key, those with an exact business id (a called instance has its caller's) |
-| `engine_get_screen`, `engine_get_board`                                                           | The model's reads of its engine, process and instance screens and of a board, as JSON with the form's version                            |
+| `engine_get_screen`, `engine_get_board`, `engine_get_process_definition_xml`                      | The model's reads: its engine, process and instance screens and a board as JSON with the form's version, a version's diagram XML         |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only

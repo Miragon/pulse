@@ -591,13 +591,14 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Get the BPMN 2.0 XML of a process definition by ID. Returns the raw BPMN XML string.",
+    "description": "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as engine_get_screen names it. Returns the raw BPMN XML string.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

@@ -93,9 +93,10 @@ Three axes decide where code goes, and they stay apart:
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
-  where a mark names it: the engine list, the boards, the web app's screens and their JSON for the
-  model, of the chat's cockpit the board and the landing; the instructions, the refusal, the boot's
-  warning and the table of `docs/mcp/camunda8.md` name what a server of clusters alone lists,
+  where a mark names it: the engine list, the boards, the web app's screens, their JSON and a
+  version's diagram XML for the model, of the chat's cockpit the board and the landing; the
+  instructions, the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what
+  a server of clusters alone lists,
   `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
   `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example` files,
   the docs site's config, the module's texts, widget-shell's error words or the tools/list goldens

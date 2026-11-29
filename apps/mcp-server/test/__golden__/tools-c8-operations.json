@@ -98,6 +98,33 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
+    "description": "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as engine_get_screen names it. Returns the raw BPMN XML string.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_process_definition_xml"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
     "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element) or instance (its incidents, waits, path, variables). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
