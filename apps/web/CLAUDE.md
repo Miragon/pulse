@@ -19,9 +19,8 @@ pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:web       # the 
 
 The page imports widget-shell, pulse-ui and the engine connector's widgets: after `pnpm install`,
 build them once (`pnpm exec turbo run build --filter=@miragon/pulse-web^...`, or `pnpm build`).
-`test:web` (`apps/mcp-server/test-host/web`, its scenarios in `apps/mcp-server/test-host/README.md`)
-signs in through a fake identity provider and runs the page on the server's `createApp`; the
-server image builds the page beside the server and serves it from `/app/web`.
+`test:web`'s scenarios are in `apps/mcp-server/test-host/README.md`; how the server serves the
+page and the image holds it, `docs/web/architecture.md`.
 
 ## What it is
 
@@ -86,9 +85,8 @@ server image builds the page beside the server and serves it from `/app/web`.
   `NavigationFocus`), as does a drill the view reports to a place the page claims (its engine
   screen), which the page shows anew; never another move the view reports. A move inside a view or
   a screen (a filter, a tab, a version the process's picker picks; the router's `refine`, in the
-  entry or a new one) leaves it where it is. Every page has one main
-  landmark and one `h1` (a view's, the view frame's failure in its place, a state page's reason),
-  which titles the document, `<h1> · Pulse` in the page's language, and the title follows it as
+  entry or a new one) leaves it where it is. A page's one `h1` (invariant 6: a view's, the view
+  frame's failure in its place, a state page's reason) titles the document, `<h1> · Pulse` in the page's language, and the title follows it as
   the user moves on inside the page (`src/frame/layout.tsx`, WCAG 2.4.2); before a view shows its
   heading the route's title stands (a board's page names the board's id from the URL, its title
   arriving with the view's heading; any other Pulse). The build writes `src/pages.ts` into
@@ -165,9 +163,8 @@ server image builds the page beside the server and serves it from `/app/web`.
   reads its root incidents from the screen's list of processes on the server's floor, never a
   second statistics; a verdict's read under way, its retries included, goes on beside the screen's
   new read (a Refresh or the reader's return during it), its answer shown at once, and counts for
-  the screen's answer (two calls of one engine at once only while a verdict reads, its retries
-  included, when its screen is read again; a read the reader leaves, for the search say, is
-  aborted): its mark of its own shape in the kit's verdict tone (an ok
+  the screen's answer (the connections that takes: `docs/web/architecture.md`): its mark of its own
+  shape in the kit's verdict tone (an ok
   engine's dot, a degraded one's triangle, a critical one's crossed circle, the mark alone under
   28rem of the table) and its word (Stable, Degraded, Critical, Empty for an ok engine with nothing
   deployed, as the chat's overview badge says it), a failed read's icon and word in the
@@ -199,14 +196,14 @@ server image builds the page beside the server and serves it from `/app/web`.
   engine read over 60 s ago runs again when the reader comes back (each by its own last read, once
   for both of a return's events, `test/start-return.test.tsx`), and nothing polls; the frame's list is read again by a screen that mounts only where it went stale,
   never where a read met a refusal no retry changes (`useEngineList`). What runs where says it reads
-  while an engine still reads, its skeleton after 400 ms (widget-shell's `QueryFallback`). It writes
+  while an engine still reads, with its skeleton (widget-shell's `QueryFallback`). It writes
   nothing and hands nothing to a chat; the page scrolls (no `fill`).
 - The reads across engines, the start page's engine screens and the search's finds, go one call
   per engine at a time (`src/engine-lanes.ts`, around the page's caller in `src/start.ts`;
   `test/engine-lanes.test.tsx`): the next once the one before answered or failed, across the page's
-  moves too, so an engine that hangs holds one of the browser's six HTTP/1.1 connections, never one
-  per read, and the other engines' rows show beside it (a proxy that serves the page over HTTP/2
-  lifts the cap, `docs/web/sign-in.md`); a call that asks what a queued one asks joins it. A read
+  moves too, so an engine that hangs holds one connection, never one per read (the browser's cap
+  and a proxy's HTTP/2: `docs/web/architecture.md`), and the other engines' rows show beside it; a
+  call that asks what a queued one asks joins it. A read
   no reader waits for any more (the reader left the page or searched anew: TanStack's signal, which
   widget-shell's reads hand the caller, `test/engine-lanes.abort.test.ts`) leaves its lane unsent
   where it was queued and is aborted where it was sent (`webToolCaller` aborts its request, the
@@ -242,18 +239,15 @@ server image builds the page beside the server and serves it from `/app/web`.
   read older than 60 s runs again when the reader comes back to the page, its window focused or its
   tab shown again (`src/screens/read-on-return.ts`, since TanStack's own refetch on focus follows
   the tab alone; a page of several reads decides per read), once for both, never for a refusal no
-  retry changes, and nothing polls. Its feed
-  stands on the server's floor of 30 s per caller (a Camunda 8 cluster's incident searches among
-  its reads), so a Refresh within it shows the same read. A Camunda 7 engine's bar shows its live
+  retry changes, and nothing polls. A Camunda 7 engine's bar shows its live
   state as the header's badge (the blocks' `EngineVerdictBadge` over the verdict feed, the start
   page's column State in a badge: its read apart once the numbers show, so its failure never hides
   them and a first load that fails says so once, in the screen's state, read again with the
   screen's Refresh and on the reader's return), and under the bar the root incidents outside any
   process that verdict judged (`OutsideAnyProcessNotice`); a Camunda 8 engine's shows none. It
-  writes nothing. Its states are its own: a first load's skeleton after 400 ms, a
-  failure in the kit's words (`describeError`) with Try again unless no retry changes it
-  (`isPermanentError`: a refused profile, an engine whose dialect the server does not read), a
-  failed refresh over the numbers on screen a strip under the bar; a Camunda 8 cluster the screen
+  writes nothing. Its states are invariant 6's, a refused profile and an engine whose dialect the
+  server does not read among the refusals no retry changes, and a failed refresh over the numbers
+  on screen a strip under the bar; a Camunda 8 cluster the screen
   cannot read as it is set up (below 8.9, without secondary storage: c8-core's words after the
   contract's `[misconfigured]`) in the page's own words with its fix, on a first load and in a
   refresh's strip alike, the server's under Details (`src/screens/cluster-problem.tsx`,
@@ -389,8 +383,7 @@ server image builds the page beside the server and serves it from `/app/web`.
   to the engine's processes, no Try again. It writes nothing, selects nothing (every write slot of
   the blocks empty) and hands nothing to a chat. The page claims the cockpit's process view and its
   list of a process's instances (`ViewLocation.claims`), so a drill of the embedded cockpit to one
-  shows the screen. The process screen's feeds stand on the server's floor of 30 s per caller and
-  arguments (the list's first page, never a later one), so a Refresh within it shows the same read.
+  shows the screen.
 - The search across engines (`src/screens/search`), at `/app/search?q=…`: the instance with the
   text as its id and those with it as their exact business key, running and ended, up to 20 per
   engine, from the search's feed (`engine_screen_find_data`, an app-only read of the engine contract
@@ -404,8 +397,8 @@ server image builds the page beside the server and serves it from `/app/web`.
   engines and that the search is exact, the Refresh (every engine again), Copy link, when the hits
   were read (the oldest answer); an engine searched over 60 s ago is read again when the reader
   comes back (`useReadsOnReturn`, each engine by its own last read: one still being read is left to that
-  read, one refused for good is never read again, and neither holds back nor hurries the others), and within the server's floor of 30 s per caller
-  and text that costs the engine nothing (`test/search-return.test.tsx`). Under it a strip per engine that could not be searched, refused or failing,
+  read, one refused for good is never read again, and neither holds back nor hurries the others;
+  `test/search-return.test.tsx`). Under it a strip per engine that could not be searched, refused or failing,
   in the kit's words with its hint (`src/screens/engine-failure.tsx`, a Camunda 8 cluster's problem with its
   fix, an ended session left to the frame's notice), and the blocks' `FindHistoryNotice` of an
   engine whose history misses running instances (Camunda 7 at history level NONE, where the search
@@ -477,24 +470,16 @@ server image builds the page beside the server and serves it from `/app/web`.
 
 ## Rules
 
-- What `src` imports is `web-is-a-page` in `.dependency-cruiser.cjs`: its own modules, `react`,
-  `react-dom`, `lucide-react`, pulse-ui's root, its BPMN entry `@miragon/pulse-ui/bpmn` and
-  `theme.css`, `@miragon/pulse-widget-shell/widgets`,
-  `@miragon/pulse-engine-connector/widgets`, `@miragon/pulse-blocks` and `@miragon/pulse-screens`,
-  the screens by type alone (`web-names-screens-by-type`: a rule of a screen comes through the block
-  that applies it). Never a server half, the transport, the MCP Apps runtime (ESLint's gate too), a
-  screen's builder, the engine contract or a `./testing` entry; tests and `vite.config.ts` may
-  import more.
+- What `src` imports is `web-is-a-page` and `web-names-screens-by-type` in
+  `.dependency-cruiser.cjs`, whose messages list it; ESLint keeps the MCP Apps runtime out too.
 - Every tool the page names is a read its server's forward admits a page's call to:
   `test/page-reads.test.ts` holds each tool name in `src` to a view tool, an app-only feed or a
   `forViews` tool of the admin golden of the tools/list payload, each with `readOnlyHint`. A new
   screen reads a screen feed of the engine module (`SCREEN_FEEDS`), never a write; a screen's
   diagram reads `engine_bpmn_xml_data`, and an incident the page knows by its id alone is found
   through the cockpit's `engine_incident_detail_data`, both reads of every view.
-- The page's words live in `src/messages` (`en.ts`, `de.ts`, the same keys, brand tone in both;
-  `test/messages.test.ts`), its UI on the kit with the brand gates of `@miragon/pulse-ui/testing`
-  (`test/brand-gates.test.ts`), dates and numbers through the kit's formatters (the date and number
-  gates hold `src`).
+- The page's words live in `src/messages` (`en.ts`, `de.ts`; `test/messages.test.ts`), its brand
+  gates in `test/brand-gates.test.ts` (invariant 6).
 - A case that converts between this browser's wall clock and an instant (`src/router/wall-clock.ts`
   and what calls it) runs on every clock (`onEveryClock` of `test/time-zones.test-support.ts`: the
   runner's, Berlin's and Los Angeles'), and `test/wall-clock.test.ts` pins the instants on both
@@ -508,7 +493,7 @@ server image builds the page beside the server and serves it from `/app/web`.
   `test/bundle-graph.test.ts` holds the page to one copy of each, to the app root and its page view
   without the chat's root, to the screens' blocks and format without a screen's builder or the
   engine contract, and to no MCP Apps runtime, no server half of widget-shell and no transport.
-- The page's gzip ceilings are `test/__golden__/bundle-budget.json` (`test/bundle-budget.test.ts`,
-  shrink-only; growth needs a `Ratchet-Exception:` trailer), its licence list
-  `THIRD_PARTY_LICENSES.txt` (`test/third-party-licenses.test.ts`, written by the
-  `third-party-licenses` script), its coverage floors `vitest.config.ts`.
+- The page's gzip ceilings are `test/__golden__/bundle-budget.json` (`test/bundle-budget.test.ts`),
+  its licence list `THIRD_PARTY_LICENSES.txt` (`test/third-party-licenses.test.ts`, written by the
+  `third-party-licenses` script), its coverage floors `vitest.config.ts`: the root's Contracts and
+  ratchets.
