@@ -42,7 +42,12 @@
               "startedAt": "2026-11-15T08:41:12.345Z"
             }
           ],
-          "truncated": false,
+          "truncated": {
+            "incidents": false,
+            "path": false,
+            "variables": false,
+            "waitStates": false
+          },
           "variables": [
             {
               "kind": "integer",

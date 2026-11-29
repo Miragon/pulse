@@ -472,7 +472,7 @@ describe("the page's own screen at a place", () => {
   it("is none for an engine named alone, another view, more arguments or an id of dots", () => {
     expect(screenOf({ engine: "orders-c8" })).toBeUndefined()
     expect(screenOf({ view: "incidents", engine: "prod-a" })).toBeUndefined()
-    expect(screenOf({ view: "overview", engine: "prod-a", focus: "incidents" })).toBeUndefined()
+    expect(screenOf({ view: "overview", engine: "prod-a", board: "shop" })).toBeUndefined()
     expect(screenOf({ view: "overview", engine: ".." })).toBeUndefined()
     expect(screenOf({ view: "overview" })).toBeUndefined()
     expect(viewRouteOf({ pathname: "/app/engines/prod-a/jobs", search: "" })).not.toHaveProperty(

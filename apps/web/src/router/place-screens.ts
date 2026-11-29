@@ -6,7 +6,7 @@
 
 import { isSegment } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
-import { RUNNING_LIST } from "./screen-queries.js"
+import { EVERY_PROCESS, RUNNING_LIST } from "./screen-queries.js"
 
 /** A place of the cockpit, as routes.ts's `Place` names it. */
 type Place = Readonly<Record<string, unknown>>
@@ -23,12 +23,31 @@ export const PROCESS_PLACES: ReadonlySet<string> = new Set([
   "engine,onlyTenant,processDefinitionKey,view",
 ])
 
-/** The instance screen at an instance's view or its history (its tab) on `engine`. */
+/**
+ * The instance screen at an instance's view or its history (its tab) on `engine`, with the root
+ * incident in focus that a board's drill onto an incident of a Camunda 8 engine names beside its
+ * instance (`incidentId`), whose address is that incident's under the instance.
+ */
 export function instanceScreenOf(engine: string, place: Place): PageScreen | undefined {
-  const { view, processInstanceId: instance } = place
+  const { view, processInstanceId: instance, incidentId: incident } = place
   if (!isSegment(instance)) return undefined
   if (view === "history") return { kind: "instance", engine, instance, tab: "history" }
-  return view === "instance-detail" ? { kind: "instance", engine, instance } : undefined
+  if (view !== "instance-detail") return undefined
+  if (incident === undefined) return { kind: "instance", engine, instance }
+  return isSegment(incident) ? { kind: "instance", engine, instance, incident } : undefined
+}
+
+/**
+ * The engine screen at an engine's overview on `engine`: every process, or those with incident
+ * where a board's drill onto a Camunda 8 engine's count with incident puts them in focus.
+ */
+export function engineScreenOf(engine: string, place: Place): PageScreen | undefined {
+  const { view, focus } = place
+  if (view !== "overview") return undefined
+  if (focus === undefined) return { kind: "engine", engine, filter: EVERY_PROCESS }
+  return focus === "incidents"
+    ? { kind: "engine", engine, filter: { scope: "withIncident" } }
+    : undefined
 }
 
 /**

@@ -352,12 +352,17 @@ Over the find screen's JSON form (`FindScreenData`, one per engine that answered
   order of its engines: its id, business key, process in its version, engine, state with an open
   incident beside it and start (the business key, the process and the start drop where a table
   that fits its region is narrower than 40rem); a row opens its instance on its engine and copies
-  its id, named by its business key (else its short id) and its engine. Under the rows the engines
-  that hold more instances with the business key than they list (`most`); an empty table says what
+  its id, named by its business key (else its short id) and its engine. A hit another instance
+  called (`called`, below those no instance called) shows a quiet "called" mark beside its id and
+  is named a called instance. Under the rows the engines
+  that hold more instances with the business key than they list (`most`), the newest where the
+  history alone listed them, else in the engine's order (`runtimeHits`); an empty table says what
   was searched (`text`) and that the search is exact.
 - `FindHistoryNotice`: the strip of an engine whose history misses running instances (the find
-  screen's `historyGap`), how many of them the history holds and that the search finds only those;
-  nothing falls back to the runtime's instances. Without a gap it renders nothing.
+  screen's `historyGap`), how many of them the history holds and what the search finds there: a
+  running instance by its ID or business key all the same where it read the runtime's
+  (`searchedRuntime`, Camunda 7's), an ended one never; else only those of the history. Without a
+  gap it renders nothing.
 
 The web app's search across engines renders both with its table and id; the editors have no search,
 so their bundles leave the blocks and their words out.

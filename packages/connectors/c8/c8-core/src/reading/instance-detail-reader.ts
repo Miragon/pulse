@@ -90,7 +90,7 @@ export class InstanceDetailReader {
       variables: reads.variables.map((variable) =>
         InstanceDetailReader.variableOf(variable, instance, elements),
       ),
-      truncated: called.truncated || InstanceDetailReader.cutIn(reads),
+      truncated: InstanceDetailReader.cutIn(reads, called.truncated),
     }
   }
 
@@ -187,14 +187,13 @@ export class InstanceDetailReader {
     return { items: [...known, ...found.items], cut: found.cut }
   }
 
-  private static cutIn(reads: TreeReads): boolean {
-    return (
-      reads.history.cut ||
-      reads.jobs.cut ||
-      reads.members.some((member) => member.cut) ||
-      reads.incidents.total > reads.incidents.items.length ||
-      reads.variables.length >= MOST_VARIABLES
-    )
+  private static cutIn(reads: TreeReads, treeCut: boolean): InstanceDetail["truncated"] {
+    return {
+      path: reads.history.cut,
+      incidents: treeCut || reads.jobs.cut || reads.incidents.total > reads.incidents.items.length,
+      waitStates: treeCut || reads.members.some((member) => member.cut),
+      variables: reads.variables.length >= MOST_VARIABLES,
+    }
   }
 
   private static incidentsOf(reads: TreeReads): Incident[] {

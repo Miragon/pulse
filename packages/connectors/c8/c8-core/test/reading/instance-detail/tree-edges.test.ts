@@ -56,7 +56,12 @@ describe("the instance detail", () => {
 
     const detail = await reader.read(InstanceId("1"))
 
-    expect(detail?.truncated).toBe(true)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: true,
+      waitStates: true,
+      variables: false,
+    })
     expect(detail?.waitStates).toEqual([])
     expect(detail?.calledInstances).toHaveLength(50)
   })

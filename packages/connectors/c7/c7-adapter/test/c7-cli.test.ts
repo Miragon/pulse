@@ -51,7 +51,7 @@ function detailOf(waitStates: readonly WaitState[], instanceId = INSTANCE): Inst
     incidents: [],
     calledInstances: [],
     variables: [],
-    truncated: false,
+    truncated: { path: false, incidents: false, waitStates: false, variables: false },
   }
 }
 

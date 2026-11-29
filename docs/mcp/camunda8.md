@@ -106,10 +106,10 @@ once; one that fails fails the read of its processes, as a failed statistics rea
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a local cluster
 in Testcontainers
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`): its
-56 read laws, the recorded board's numbers over the kit's world, and that no tool or view of the
+57 read laws, the recorded board's numbers over the kit's world, and that no tool or view of the
 Camunda 7 REST API reaches the cluster; `packages/connectors/engine/engine-connector/CONTRIBUTING.md`
-says how to run a leg. On 2026-11-28 all 56 passed on four legs, one at a time (the time includes
-starting the containers):
+says how to run a leg. On 2026-11-28 the 56 of that day passed on four legs, one at a time (the
+time includes starting the containers):
 
 | Camunda | Secondary storage | Security | Passed   | Time |
 | ------- | ----------------- | -------- | -------- | ---- |

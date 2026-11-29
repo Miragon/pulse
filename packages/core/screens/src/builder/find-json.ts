@@ -9,13 +9,15 @@ export class FindJson {
     return {
       engine: model.engine,
       asOf: model.asOf.toISOString(),
-      hits: model.hits.map((hit) => FindJson.hit(hit)),
+      hits: model.hits.map((hit) => FindJson.hit(hit, model.called?.has(hit.id) === true)),
       cut: model.cut,
       historyGap: model.historyGap === undefined ? null : { ...model.historyGap },
+      ...(model.searchedRuntime === true ? { searchedRuntime: true as const } : {}),
+      ...(model.runtimeHits === true ? { runtimeHits: true as const } : {}),
     }
   }
 
-  private static hit(instance: InstanceSummary): FindHitData {
+  private static hit(instance: InstanceSummary, called: boolean): FindHitData {
     const { id, definition, state, hasIncident, businessKey, startedAt, endedAt } = instance
     return {
       id,
@@ -23,6 +25,7 @@ export class FindJson {
       state,
       hasIncident,
       ...Fields.present({ businessKey, startedAt, endedAt }),
+      ...(called ? { called: true as const } : {}),
     }
   }
 }

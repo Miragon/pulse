@@ -15,6 +15,8 @@ export type CallLinkKind = "instances" | "definition" | "missing"
 
 export type InstanceReadCode = "diagram" | "calledProcesses" | "caller"
 
+export type InstanceListCode = "path" | "incidents" | "waits" | "variables"
+
 export type ValueKindCode =
   "string" | "integer" | "decimal" | "boolean" | "date" | "json" | "null" | "opaque"
 
@@ -178,5 +180,6 @@ export interface InstanceScreenData {
   readonly path: readonly PathRowData[]
   readonly variables: readonly VariableRowData[]
   readonly truncated: boolean
+  readonly cut?: readonly InstanceListCode[]
   readonly unread: readonly InstanceReadCode[]
 }

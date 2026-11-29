@@ -78,10 +78,10 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a local cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 56 read laws and with
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 57 read laws and with
 tenants its 3 tenant laws, the recorded board's numbers over the kit's world, the wait states and
-what each login reads. On 2026-11-28 the H2 legs passed all 56, with tenants all 59; the 51 of
-2026-11-17 passed on every leg, one at a time (the time includes starting the containers):
+what each login reads. On 2026-11-28 the H2 legs passed the 56 of that day, with tenants all 59;
+the 51 of 2026-11-17 passed on every leg, one at a time (the time includes starting the containers):
 
 | Camunda | Secondary storage | Security | Passed   | Time | With tenants (2026-11-28) |
 | ------- | ----------------- | -------- | -------- | ---- | ------------------------- |

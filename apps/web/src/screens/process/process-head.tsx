@@ -8,12 +8,11 @@ import {
   StatusStrip,
   WidgetHeader,
 } from "@miragon/pulse-ui"
-import { OpenInCockpitLink } from "@miragon/pulse-widget-shell/widgets"
 import { Workflow } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { PageLink, type Navigate } from "../../router/page-link.js"
 import { screenUrlOf } from "../../router/routes.js"
-import { RefreshButton } from "../screen-chrome.js"
+import { ScreenActions } from "../screen-chrome.js"
 import type { ProcessScreenFeed } from "./process-feed.js"
 import type { ScreenProcess } from "./screen-process.js"
 
@@ -25,7 +24,8 @@ export function processNameOf(screen: ProcessScreenFeed | undefined, process: st
 /**
  * The process's bar: its name as the page's heading and the engine it runs on as its fact, then its
  * actions as the webview orders them, the version picker with each version's running instances and
- * those with incident first, the Refresh and the version in the engine's web app where known, and
+ * those with incident first, the Refresh, Copy link and the version in the engine's web app where
+ * known, and
  * when it was read. The page's menu comes first through the frame's `ViewBarSlots`.
  */
 export function ProcessBar({
@@ -45,7 +45,6 @@ export function ProcessBar({
   /** A pick of a version, by its number: a new entry of the page's history. */
   readonly onVersion: (version: number) => void
 }) {
-  const webApp = data?.webApp
   const picker = data && (
     <VersionPicker
       versions={data.versions}
@@ -66,9 +65,8 @@ export function ProcessBar({
         (picker || onRefresh) && (
           <>
             {picker}
-            {onRefresh && <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />}
-            {onRefresh && webApp && (
-              <OpenInCockpitLink url={webApp.url} vendor={webApp.vendor} variant="toolbar" />
+            {onRefresh && (
+              <ScreenActions refreshing={refreshing} onRefresh={onRefresh} webApp={data?.webApp} />
             )}
           </>
         )

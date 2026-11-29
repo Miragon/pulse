@@ -15,6 +15,7 @@ import { HistoryTab } from "./history-tab.js"
 import { IncidentsTab } from "./incidents-tab.js"
 import { InstanceForms } from "./instance-forms.js"
 import { InstanceHeaderActions, InstanceId } from "./instance-header.js"
+import { InstanceTabs } from "./instance-tabs.js"
 import { useInstanceSlots } from "./instance-slots.js"
 import { MovePanel } from "./move-panel.js"
 import { NoticeStrip } from "./notices.js"
@@ -264,13 +265,7 @@ export function InstanceScreen({ view, freshness, stale, problem }: InstanceScre
   const { selected, selectElement, showElement } = useSelectedElement()
   const move = useTokenMove(view, selected)
   const decorations = useDecorations(view, stale, selected, move)
-  const atLeast = view.truncated
-  const tabs: readonly TabItem<InstanceTab>[] = [
-    { id: "history", label: "History", count: view.path.length, atLeast },
-    { id: "incidents", label: "Incidents", count: view.incidents.length, atLeast },
-    { id: "waiting", label: "Waiting", count: view.waitStates.length, atLeast },
-    { id: "variables", label: "Variables", count: view.variables.length, atLeast },
-  ]
+  const tabs = InstanceTabs.of(view)
   return (
     <WriteContext.Provider value={view.write}>
       <div className="grid h-full min-w-0 grid-rows-[auto_auto_minmax(0,1fr)]">

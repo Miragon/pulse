@@ -31,6 +31,7 @@ export const DEPLOYMENTS = {
   refusedC8: "WEB_SIM_REFUSED_C8_URL",
   chain: "WEB_SIM_CHAIN_URL",
   search: "WEB_SIM_SEARCH_URL",
+  noHistory: "WEB_SIM_NO_HISTORY_URL",
 } as const
 export type Deployment = keyof typeof DEPLOYMENTS
 

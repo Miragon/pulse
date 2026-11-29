@@ -10,7 +10,12 @@ describe("the instance detail", () => {
     const detail = await reader.read(InstanceId("1"))
 
     expect(detail?.instance.hasIncident).toBe(true)
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(
       detail?.path.map((run) => [run.elementId, run.canceled, run.endedAt !== undefined]),
     ).toEqual([

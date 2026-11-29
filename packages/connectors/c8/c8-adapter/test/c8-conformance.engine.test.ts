@@ -56,6 +56,8 @@ import {
 
 const UNREACHABLE_URL = "http://127.0.0.1:9/v2"
 const WAITING_ORDER = "ORD-77"
+const VARIABLES_ONE_PAST_THE_READ = 1001
+const VARIABLES_READ = 1000
 
 function namedWaits(seen: readonly WaitState[]): readonly WaitState[] | undefined {
   const named =
@@ -230,6 +232,23 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       expect(byId).toEqual(ScreenFigures.find(C8_SCREEN_ENGINE.expected.findById as FindScreenData))
     })
 
+    test("screens: the finder lists DSP-3001 by its business id first, the instance it called below, marked", async () => {
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+
+      const found = ScreenJson.find(
+        await Finder.read(C8_SCREEN_ENGINE.engine, "DSP-3001", runtime, () => new Date()),
+      )
+
+      expect(
+        found.hits.map(({ definition, called }) => [definition.bpmnProcessId, called]),
+      ).toEqual([
+        ["pulse-dispatch", undefined],
+        ["pulse-label", true],
+      ])
+      expect(found.hits[0]?.id).toBe(world.instanceIds["DSP-3001"])
+      expect(found).not.toHaveProperty("searchedRuntime")
+    })
+
     test("names the event and the message an instance waits for", async () => {
       const { url, seed, reader } = cluster ?? expect.fail("the cluster did not start")
       const calls = new ClusterCalls(url, seed)
@@ -257,6 +276,48 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       })
       expect(byElement.get(ElementId("Event_Timer"))?.kind).toBe("timer")
       expect(byElement.get(ElementId("Event_Signal"))?.kind).toBe("signal")
+    })
+
+    test("an instance past its 1,000 variables says its variables alone cut, its screen counts that tab alone as a bound", async () => {
+      const { url, seed, reader } = cluster ?? expect.fail("the cluster did not start")
+      const calls = new ClusterCalls(url, seed)
+      const definition = await deployModel(calls, "waits")
+      const lines = Array.from(
+        { length: VARIABLES_ONE_PAST_THE_READ - 1 },
+        (_, index): [string, number] => [`line${String(index)}`, index],
+      )
+      const { processInstanceKey } = await calls.post<{ readonly processInstanceKey: string }>(
+        "/process-instances",
+        {
+          processDefinitionKey: definition,
+          variables: { orderId: "ORD-1000-LINES", ...Object.fromEntries(lines) },
+        },
+      )
+      const runtime = adapter.runtime({ endpoint: url, credentials: reader })
+      const id = InstanceId(processInstanceKey)
+
+      const detail = await until("the 1,000 variables read and three wait states", async () => {
+        const read = await runtime.getInstanceDetail(id)
+        const settled = read?.variables.length === VARIABLES_READ && read.waitStates.length === 3
+        return settled ? read : undefined
+      })
+      const model = await InstanceScreen.read(
+        C8_SCREEN_ENGINE.engine,
+        id,
+        runtime,
+        () => new Date(),
+      )
+      const screen =
+        model === undefined ? expect.fail(`no instance ${id}`) : ScreenJson.instance(model)
+
+      expect(detail.truncated).toStrictEqual({
+        path: false,
+        incidents: false,
+        waitStates: false,
+        variables: true,
+      })
+      expect(screen.cut).toStrictEqual(["variables"])
+      expect(screen.headline?.code).not.toBe("incidentsAtLeast")
     })
 
     registerSecurityChecks(() => cluster ?? expect.fail("the cluster did not start"))

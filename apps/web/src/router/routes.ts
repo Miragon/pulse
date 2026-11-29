@@ -9,10 +9,14 @@ import {
 import { PAGES } from "../pages.js"
 import { isSegment, paramsOn, withQuery } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
-import { instanceScreenOf, PROCESS_PLACES, processScreenOf } from "./place-screens.js"
+import {
+  engineScreenOf,
+  instanceScreenOf,
+  PROCESS_PLACES,
+  processScreenOf,
+} from "./place-screens.js"
 import { SEARCH_VIEW, searchedIn, searchUrlOf } from "./search-address.js"
 import {
-  EVERY_PROCESS,
   filterOf,
   filterQueryOf,
   processQueryOf,
@@ -176,11 +180,20 @@ const INCIDENT_ADDRESS: Address = {
   query: [],
 }
 
+/** The incidents in focus (`focus: "incidents"`), `scope=incident` in an address. */
+const INCIDENTS_IN_FOCUS = word("focus", "scope", "incidents", "incident")
+
+/** An instance with a root incident in focus (a board's drill onto a Camunda 8 engine). */
+const FOCUSED = { ...INSTANCE, incident: "incidentId" } as const
+
 /**
  * Every view's address, as the plan's address scheme names it: the query carries the view's state
  * alone, its defaults left out. An incident lies under the instance that raised it; the cockpit's
  * place of an incident names the incident alone, so it keeps the cockpit's query until the page
- * finds the instance (`urlOf`), and its address opens the incident by its id.
+ * finds the instance (`urlOf`), and its address opens the incident by its id. A board's drill
+ * onto a Camunda 8 engine writes the processes with incident in focus to the engine's own address
+ * with its list's scope, and an incident in focus beside its instance to the incident's address
+ * under it, each read back as the place of the address before it (`readAddress` takes the first).
  */
 const ADDRESSES: readonly Address[] = [
   { page: PAGES.app, view: "landing", params: {}, query: [] },
@@ -188,11 +201,12 @@ const ADDRESSES: readonly Address[] = [
   { page: PAGES.fleet, view: "landing", params: {}, query: [] },
   { page: PAGES.board, view: "board", params: { id: "board" }, query: [] },
   { page: PAGES.engine, view: "overview", params: ENGINE, query: [] },
+  { page: PAGES.engine, view: "overview", params: ENGINE, query: [INCIDENTS_IN_FOCUS] },
   {
     page: PAGES.process,
     view: "process-detail",
     params: { ...ENGINE, process: "processDefinitionKey" },
-    query: [tenant("tenantId", "tenant"), word("focus", "scope", "incidents", "incident")],
+    query: [tenant("tenantId", "tenant"), INCIDENTS_IN_FOCUS],
   },
   {
     page: PAGES.instances,
@@ -203,6 +217,7 @@ const ADDRESSES: readonly Address[] = [
   { page: PAGES.instance, view: "history", params: INSTANCE, query: [], mark: ["tab", "history"] },
   { page: PAGES.instance, view: "instance-detail", params: INSTANCE, query: [] },
   INCIDENT_ADDRESS,
+  { page: PAGES.incident, view: "instance-detail", params: FOCUSED, query: [] },
   { page: PAGES.incidents, view: "incidents", params: ENGINE, query: [] },
   {
     page: PAGES.cause,
@@ -427,8 +442,10 @@ export function screenOf(place: Place): PageScreen | undefined {
   if (PROCESS_PLACES.has(shape)) return processScreenOf(engine, place)
   switch (shape) {
     case "engine,view":
-      return view === "overview" ? { kind: "engine", engine, filter: EVERY_PROCESS } : undefined
+    case "engine,focus,view":
+      return engineScreenOf(engine, place)
     case "engine,processInstanceId,view":
+    case "engine,incidentId,processInstanceId,view":
       return instanceScreenOf(engine, place)
     case "engine,incidentId,view":
       return view === "incident-detail" && isSegment(incidentId)

@@ -19,6 +19,7 @@ import type {
   CauseSourceCode,
   HeadlineData,
   IncidentTextKind,
+  InstanceListCode,
   InstanceReadCode,
   MarkerData,
   PathStateCode,
@@ -100,6 +101,6 @@ export interface InstanceScreenModel {
   readonly waits: readonly WaitRowModel[]
   readonly path: readonly PathRowModel[]
   readonly variables: readonly Variable[]
-  readonly truncated: boolean
+  readonly cut: readonly InstanceListCode[]
   readonly unread: readonly InstanceReadCode[]
 }

@@ -8,13 +8,13 @@ import {
 } from "@miragon/pulse-blocks"
 import type { ProcessFilterData } from "@miragon/pulse-screens"
 import { FreshnessStamp, Icon, StatusStrip, WidgetHeader } from "@miragon/pulse-ui"
-import { OpenInCockpitLink, useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
+import { useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 import { Server } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { ScreenState } from "../cluster-problem.js"
 import { READ_AGAIN_AFTER_MS, useReadOnReturn } from "../read-on-return.js"
-import { RefreshButton, RefreshNotice } from "../screen-chrome.js"
+import { RefreshNotice, ScreenActions } from "../screen-chrome.js"
 import { useWide } from "../use-wide.js"
 import { usePageSlots } from "../slots.js"
 import { ENGINE_SCREEN_FEED, engineScreenKey, type EngineScreenFeed } from "./engine-feed.js"
@@ -72,7 +72,6 @@ function EngineBar({
   /** Reads the screen again; none before the screen reads. */
   onRefresh: (() => void) | undefined
 }) {
-  const webApp = data?.webApp
   return (
     <WidgetHeader
       title={engine}
@@ -81,12 +80,7 @@ function EngineBar({
       sub={<Product info={data?.info} />}
       actions={
         onRefresh && (
-          <>
-            <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />
-            {webApp && (
-              <OpenInCockpitLink url={webApp.url} vendor={webApp.vendor} variant="toolbar" />
-            )}
-          </>
+          <ScreenActions refreshing={refreshing} onRefresh={onRefresh} webApp={data?.webApp} />
         )
       }
       freshness={<FreshnessStamp at={data?.asOf} />}

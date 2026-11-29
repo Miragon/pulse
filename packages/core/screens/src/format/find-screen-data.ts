@@ -9,6 +9,7 @@ export interface FindHitData {
   readonly businessKey?: string
   readonly startedAt?: string
   readonly endedAt?: string
+  readonly called?: true
 }
 
 export interface FindScreenData {
@@ -17,4 +18,6 @@ export interface FindScreenData {
   readonly hits: readonly FindHitData[]
   readonly cut: boolean
   readonly historyGap: HistoryGapData | null
+  readonly searchedRuntime?: true
+  readonly runtimeHits?: true
 }

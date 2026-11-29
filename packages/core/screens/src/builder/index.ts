@@ -11,9 +11,11 @@ export type {
   FindFacts,
   FinderGapReads,
   FinderReads,
+  FinderRunningReads,
   FinderSearchReads,
   FindModel,
   FindSearch,
+  RunningFinds,
 } from "./finder-model.js"
 export { InstanceCounts } from "./instance-counts.js"
 export { InstanceList } from "./instance-list.js"

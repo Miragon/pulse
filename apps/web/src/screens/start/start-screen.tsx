@@ -3,7 +3,6 @@ import { EngineTable, ProcessesByEngine, type ScreenSlots } from "@miragon/pulse
 import type { FleetSumsData } from "@miragon/pulse-screens"
 import { FreshnessStamp, formatCount, Icon, SectionHeading, WidgetHeader } from "@miragon/pulse-ui"
 import {
-  isPermanentError,
   QueryFallback,
   TableSkeleton,
   ViewDataState,
@@ -15,7 +14,7 @@ import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { urlOf } from "../../router/routes.js"
 import { EngineFailure } from "../engine-failure.js"
-import { useReadOnReturn } from "../read-on-return.js"
+import { useReadsOnReturn } from "../read-on-return.js"
 import { RefreshButton } from "../screen-chrome.js"
 import { PagePlainTable, usePageSlots } from "../slots.js"
 import { StartBoards } from "./start-boards.js"
@@ -122,19 +121,14 @@ export function StartScreen({ navigate, replace }: { navigate: Navigate; replace
     void list.refetch()
     for (const read of reads) void read.refetch()
   }
-  useReadOnReturn(
-    {
-      dataUpdatedAt: Math.min(...reads.map(({ readAt }) => readAt).filter((at) => at > 0)),
+  // Each engine by its own last read; the return's options join its two events in one read.
+  useReadsOnReturn(
+    reads.map(({ readAt, error, refetch }) => ({
+      dataUpdatedAt: readAt,
       errorUpdatedAt: 0,
-      error: null,
-      // The return's options reach each read, so its two events join one read per engine.
-      refetch: (options) =>
-        Promise.all(
-          reads
-            .filter(({ error }) => error === null || !isPermanentError(error))
-            .map(({ refetch }) => refetch(options)),
-        ),
-    },
+      error,
+      refetch,
+    })),
     ready,
   )
   const boards = listed?.boards ?? []

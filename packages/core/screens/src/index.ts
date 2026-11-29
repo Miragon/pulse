@@ -54,6 +54,7 @@ export type {
   IncidentJobData,
   IncidentTextKind,
   InstanceHeadData,
+  InstanceListCode,
   InstanceReadCode,
   InstanceScreenData,
   InstanceStateCode,

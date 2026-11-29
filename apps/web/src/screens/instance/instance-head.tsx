@@ -13,12 +13,11 @@ import {
   WidgetHeader,
   type StateLabelState,
 } from "@miragon/pulse-ui"
-import { OpenInCockpitLink } from "@miragon/pulse-widget-shell/widgets"
 import { CornerLeftUp, TriangleAlert, Workflow } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { PageLink, type Navigate } from "../../router/page-link.js"
 import { screenUrlOf } from "../../router/routes.js"
-import { RefreshButton } from "../screen-chrome.js"
+import { ScreenActions } from "../screen-chrome.js"
 import type { InstanceScreenFeed } from "./instance-feed.js"
 
 const STATES: Readonly<Record<InstanceStateCode, StateLabelState>> = {
@@ -121,8 +120,8 @@ function IncidentMissingStrip({
 /**
  * The instance's bar: its business key as the page's heading (else its short id, the whole id to
  * copy beside it), its state, its facts (the id to copy, the process and version it runs, the
- * engine, the caller, when it started or ended), the Refresh and the instance in the engine's web
- * app where known, and when it was read. The page's menu comes first through the frame's
+ * engine, the caller, when it started or ended), the Refresh, Copy link and the instance in the
+ * engine's web app where known, and when it was read. The page's menu comes first through the frame's
  * `ViewBarSlots`.
  */
 export function InstanceBar({
@@ -142,7 +141,6 @@ export function InstanceBar({
 }) {
   const t = useT()
   const head = data?.instance
-  const webApp = data?.webApp
   const idLabel = t("screen.instance.id")
   return (
     <WidgetHeader
@@ -173,12 +171,7 @@ export function InstanceBar({
       }
       actions={
         onRefresh && (
-          <>
-            <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />
-            {webApp && (
-              <OpenInCockpitLink url={webApp.url} vendor={webApp.vendor} variant="toolbar" />
-            )}
-          </>
+          <ScreenActions refreshing={refreshing} onRefresh={onRefresh} webApp={data?.webApp} />
         )
       }
       freshness={<FreshnessStamp at={data?.asOf} />}

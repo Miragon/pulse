@@ -20,7 +20,8 @@ import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { SEARCH_TEXT_MOST } from "../../router/search-address.js"
 import { EngineFailure } from "../engine-failure.js"
-import { RefreshButton } from "../screen-chrome.js"
+import { useReadsOnReturn } from "../read-on-return.js"
+import { CopyLinkButton, RefreshButton } from "../screen-chrome.js"
 import { targetUrl, usePageSlots } from "../slots.js"
 import { useWide } from "../use-wide.js"
 import {
@@ -162,13 +163,14 @@ export function SearchScreen({
   const slots = usePageSlots(navigate)
   const tooLong = text.length > SEARCH_TEXT_MOST
   const searched = tooLong ? "" : text
-  const { list, searches, refetch } = useSearchReads(searched)
+  const { list, searches, refetch, returned } = useSearchReads(searched)
   const found = searches.flatMap(({ found: screen }) => (screen === undefined ? [] : [screen]))
   const settled = searches.every(({ pending }) => !pending)
   // The one hit is decided once no engine still retries, whose next attempt may answer.
   const complete = searched !== "" && list.data !== undefined && searches.every(searchedOut)
   const refreshing = searches.some(({ fetching }) => fetching)
   const only = onlyHitOf(searches)
+  useReadsOnReturn(returned, searched !== "" && list.data !== undefined)
   const decided = useRef(false)
   useEffect(() => {
     if (!complete || decided.current) return
@@ -227,7 +229,10 @@ export function SearchScreen({
               sub={settled && found.length > 0 ? <Facts found={found} /> : undefined}
               actions={
                 searched !== "" && (
-                  <RefreshButton refreshing={refreshing && settled} onRefresh={refetch} />
+                  <>
+                    <RefreshButton refreshing={refreshing && settled} onRefresh={refetch} />
+                    <CopyLinkButton />
+                  </>
                 )
               }
               freshness={<FreshnessStamp at={oldestAsOf(found)} />}

@@ -55,14 +55,15 @@ describe("the History tab of an instance", () => {
     await findPart(harness.root, "incident-card")
     expect(notes(harness.root)).toEqual([])
 
-    harness.publish({ ...FIXTURES.instance, view: { ...FIXTURES.instance.view, truncated: true } })
+    const view = { ...FIXTURES.instance.view, truncated: true, cut: ["variables"] as const }
+    harness.publish({ ...FIXTURES.instance, view })
 
     await vi.waitFor(() => {
       expect(notes(harness.root)).toEqual([CUT_NOTE])
     })
   })
 
-  it("counts every tab as a lower bound where some lists are cut, since the read names none, never a cut list as its total", async () => {
+  it("counts the tab of a cut list alone as a lower bound, never a list the engine holds whole", async () => {
     const { view } = FIXTURES.instance
     const tabCount = (name: RegExp) => getRole(harness.root, "tab", { name }).textContent
     harness = mountApp()
@@ -70,11 +71,23 @@ describe("the History tab of an instance", () => {
     await findPart(harness.root, "incident-card")
     expect(tabCount(/^History/)).toBe(`History${String(view.path.length)}`)
 
-    harness.publish({ ...FIXTURES.instance, view: { ...view, truncated: true } })
+    harness.publish({ ...FIXTURES.instance, view: { ...view, truncated: true, cut: ["path"] } })
 
     await vi.waitFor(() => {
       expect(tabCount(/^History/)).toBe(`History≥\u00a0${String(view.path.length)}`)
     })
-    expect(tabCount(/^Variables/)).toBe(`Variables≥\u00a0${String(view.variables.length)}`)
+    expect(tabCount(/^Incidents/)).toBe(`Incidents${String(view.incidents.length)}`)
+    expect(tabCount(/^Waiting/)).toBe(`Waiting${String(view.waitStates.length)}`)
+    expect(tabCount(/^Variables/)).toBe(`Variables${String(view.variables.length)}`)
+
+    harness.publish({
+      ...FIXTURES.instance,
+      view: { ...view, truncated: true, cut: ["variables"] },
+    })
+
+    await vi.waitFor(() => {
+      expect(tabCount(/^Variables/)).toBe(`Variables≥\u00a0${String(view.variables.length)}`)
+    })
+    expect(tabCount(/^History/)).toBe(`History${String(view.path.length)}`)
   })
 })

@@ -203,7 +203,12 @@ describe("the instance detail over recorded engine answers", () => {
         kind: "string",
       },
     ])
-    expect(detail?.truncated).toBe(false)
+    expect(detail?.truncated).toStrictEqual({
+      path: false,
+      incidents: false,
+      waitStates: false,
+      variables: false,
+    })
     expect(operationsOf(port)).toEqual(["getVariableInstances"])
   })
 

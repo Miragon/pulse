@@ -13,24 +13,39 @@ interface ScreenRead {
 }
 
 /**
- * Reads a screen again when the reader comes back to the page, its window focused again or its
- * tab shown again, and its last read is older than 60 s; nothing polls. TanStack's own refetch on
- * focus follows the tab's visibility alone, so a move between two windows would read nothing: the
- * screen listens to both. The two events of one return read once (a read that runs is joined,
- * never started again), and a refusal no retry changes (`isPermanentError`, or the screen's own
- * `permanent`) is not read again.
- * Only while `enabled`: a screen that does not read yet reads nothing on a return either.
+ * Whether the reader's return at `now` reads `read` again: it settled once (answered or failed;
+ * one still in its first read reads already), its own last read is older than 60 s, and its failure
+ * is no refusal no retry changes (`permanent`).
  */
-export function useReadOnReturn(
+function readsAgainAt(
   read: ScreenRead,
+  now: number,
+  permanent: (error: unknown) => boolean = isPermanentError,
+): boolean {
+  const last = Math.max(read.dataUpdatedAt, read.errorUpdatedAt)
+  if (last === 0 || now - last < READ_AGAIN_AFTER_MS) return false
+  return read.error === null || !permanent(read.error)
+}
+
+/**
+ * Reads a screen's reads again when the reader comes back to the page, its window focused again
+ * or its tab shown again, each read by its own last read (`readsAgainAt`), never all of them on one
+ * that is old, still reading or refused for good; nothing polls. TanStack's own refetch on focus
+ * follows the tab's visibility alone, so a move between two windows would read nothing: the screen
+ * listens to both. The two events of one return read once (a read that runs is joined, never
+ * started again). Only while `enabled`: a screen that does not read yet reads nothing on a return
+ * either.
+ */
+export function useReadsOnReturn(
+  reads: readonly ScreenRead[],
   enabled: boolean,
   permanent: (error: unknown) => boolean = isPermanentError,
 ): void {
   const onReturn = useEffectEvent(() => {
-    const last = Math.max(read.dataUpdatedAt, read.errorUpdatedAt)
-    if (Date.now() - last < READ_AGAIN_AFTER_MS) return
-    if (read.error !== null && permanent(read.error)) return
-    void read.refetch({ cancelRefetch: false })
+    const now = Date.now()
+    for (const read of reads) {
+      if (readsAgainAt(read, now, permanent)) void read.refetch({ cancelRefetch: false })
+    }
   })
   useEffect(() => {
     if (!enabled) return undefined
@@ -47,4 +62,13 @@ export function useReadOnReturn(
       document.removeEventListener("visibilitychange", onVisible)
     }
   }, [enabled])
+}
+
+/** `useReadsOnReturn` for a screen of one read, or a refusal of its own (`permanent`). */
+export function useReadOnReturn(
+  read: ScreenRead,
+  enabled: boolean,
+  permanent: (error: unknown) => boolean = isPermanentError,
+): void {
+  useReadsOnReturn([read], enabled, permanent)
 }

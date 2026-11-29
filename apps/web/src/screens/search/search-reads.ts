@@ -101,5 +101,6 @@ export function useSearchReads(text: string) {
   const refetch = () => {
     for (const query of queries) void query.refetch()
   }
-  return { list, searches, refetch }
+  // The reads the reader's return reads again, each by its own last read (`useReadsOnReturn`).
+  return { list, searches, refetch, returned: queries }
 }

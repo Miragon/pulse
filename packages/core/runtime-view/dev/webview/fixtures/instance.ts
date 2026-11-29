@@ -131,6 +131,7 @@ export const INSTANCE_WITH_CALLED_INCIDENT: InstanceView = {
     { name: "express", type: "Boolean", valueJson: "false", truncated: false },
   ],
   truncated: false,
+  cut: [],
 }
 
 export const INSTANCE_WAITING: InstanceView = {
@@ -140,6 +141,7 @@ export const INSTANCE_WAITING: InstanceView = {
   diagramXml: orderXml,
   variables: INSTANCE_WITH_CALLED_INCIDENT.variables,
   truncated: false,
+  cut: [],
   instance: {
     ...INSTANCE_WITH_CALLED_INCIDENT.instance,
     id: "1a2b3c4d-5e6f-4a1b-9c8d-0e1f2a3b4c5d",

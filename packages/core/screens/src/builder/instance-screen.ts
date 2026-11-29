@@ -1,10 +1,11 @@
 import type {
   IncidentDetails,
   IncidentId,
+  InstanceDetail,
   InstanceId,
   InstanceSummary,
 } from "@miragon/pulse-engine-core"
-import type { InstanceReadCode } from "../format/instance-screen-data.js"
+import type { InstanceListCode, InstanceReadCode } from "../format/instance-screen-data.js"
 import { CalledProcesses } from "./called-processes.js"
 import { CallLinks } from "./call-links.js"
 import { Headline } from "./headline.js"
@@ -54,16 +55,26 @@ export class InstanceScreen {
       asOf: facts.asOf,
       instance: detail.instance,
       caller,
-      headline: Headline.of(detail.instance, incidents, tree, detail.truncated),
+      headline: Headline.of(detail.instance, incidents, tree, detail.truncated.incidents),
       markers: InstanceMarkers.of(detail, tree, facts.diagramXml),
       calls: CallLinks.of(facts.calledProcesses ?? [], detail).links(),
       incidents,
       waits: WaitRows.of(detail, tree, facts.diagramXml),
       path: PathRows.of(detail),
       variables: detail.variables,
-      truncated: detail.truncated,
+      cut: InstanceScreen.cut(detail.truncated),
       unread: InstanceScreen.unread(facts, caller),
     }
+  }
+
+  private static cut(truncated: InstanceDetail["truncated"]): InstanceListCode[] {
+    const { path, incidents, waitStates, variables } = truncated
+    return [
+      ...(path ? (["path"] as const) : []),
+      ...(incidents ? (["incidents"] as const) : []),
+      ...(waitStates ? (["waits"] as const) : []),
+      ...(variables ? (["variables"] as const) : []),
+    ]
   }
 
   private static async callerOf(

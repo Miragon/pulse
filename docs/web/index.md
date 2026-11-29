@@ -11,19 +11,19 @@ chat's toolset, engine routing and numbers. It only reads: no write control, no 
 | URL                                     | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/app`                                  | Every engine side by side, what runs where and the server's [boards](../mcp/boards.md); with one engine and no board, that engine                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/app/search?q=…`                       | The instances with this ID or exact business key on every engine, running and ended; one hit opens its instance                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `/app/boards/<id>`                      | A board, with the tiles and numbers the chat shows; a [Camunda 8](../mcp/camunda8.md) cluster's as the server reads it; a list with incident past Camunda 7's 5,000 says its rows may miss newer ones and what narrows it                                                                                                                                                                                                                                                                                                                                   |
+| `/app/search?q=…`                       | The instances with this ID or exact business key on every engine, running and ended, one another instance called listed below and marked, read again on a return after 60 s; one hit opens its instance                                                                                                                                                                                                                                                                                                                                                     |
+| `/app/boards/<id>`                      | A board, with the tiles and numbers the chat shows; a [Camunda 8](../mcp/camunda8.md) cluster's as the server reads it, an incident opening its instance with the incident in focus, a count with incident the engine's processes with one; a list with incident past Camunda 7's 5,000 says its rows may miss newer ones and what narrows it                                                                                                                                                                                                               |
 | `/app/engines/<engine>`                 | The engine's processes (`?scope=incident&q=…`: filtered; a key in two tenants a row each, a column naming its tenant), a Camunda 8 cluster's too, or why the page shows no view of it (a refused profile)                                                                                                                                                                                                                                                                                                                                                   |
 | `…/processes/<key>`, `…/instances/<id>` | A process in one version (`?tenant=…&version=…&scope=…&element=…&key=…&var=…`: the tenant a key is deployed in, none without one, a key alone its process without a tenant, else its first tenant by id, which the address then names; then the list's filter; past the 5,000 instances with incident Camunda 7 lists of a version, the list with incident holds a part of them, newest first, and a strip asks to narrow it by business key, its count exact, one at an element or by a variable a lower bound), an instance (`?tab=…`, `/incidents/<id>`) |
 | `…/instances`, `…/incidents`, `…/jobs`  | The engine's instances, incidents (`/cause?activity=…&type=…`: one cause) and jobs (`?failed=true`), on Camunda 7, CIB seven and Operaton                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `/app/signed-out`                       | Why a sign-in ended, and a new one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Each view you open (an entry, a row, the trail) has its own URL, stable from the release that ships
-it: Back returns to the view before, a reload or a copied link shows it again, and the page never
-loads anew. An earlier release's URL (`/app/cockpit?view=…`, `/app/fleet`) gives way to the view's
-own (an incident's leads to the instance that holds it), which an id no path holds (`.`, `..`)
-keeps; `/app/` is a 404. The page speaks the browser's German or English, follows the system's
-light or dark theme (its diagrams too), and is compact on a desktop, comfortable on touch.
+it: Back returns to the view before, a reload or a copied link (**Copy link** in a screen's bar)
+shows it again, and the page never loads anew. An earlier release's URL (`/app/cockpit?view=…`,
+`/app/fleet`) gives way to the view's own (an incident's to the instance that holds it), which an
+id no path holds (`.`, `..`) keeps; `/app/` is a 404. The page speaks the browser's German or
+English, follows the system's light or dark theme (its diagrams too), compact, comfortable on touch.
 
 ## Navigation
 
@@ -51,18 +51,18 @@ older versions that still run, its diagram with the counts on each element (inci
 instances apart) and its instances, 50 at a time with **Load more**, by scope, element, exact
 business key and variable conditions; a count's click filters to its element, Escape clears it
 (Camunda 8: a count it stopped at reads 10k+, titled ≥ 10,000; a condition it refuses is disabled).
-An instance shows where it stands and why (≥ n incidents where the engine cut its lists), its
-diagram with what it did, where it waits and its incidents, a multi-instance activity's own at its
-shape, and the tabs History, Incidents, Waiting and Variables (from 64rem on under the diagram at
-the window's height, the split movable by mouse or keyboard). An incident in an instance it called
+An instance shows where it stands and why, its diagram with what it did, where it waits and its
+incidents, a multi-instance activity's own at its shape, and the tabs History, Incidents, Waiting
+and Variables (≥ n on the tab of a list the engine cut; from 64rem on under the diagram at the
+window's height, the split movable by mouse or keyboard). An incident in an instance it called
 says where it lies and opens there in focus: its stack trace read in place, the root cause's line
 marked, copy and wrap; **Open caller** leads back. It is the instance Pulse for VS Code shows.
 The search asks every engine at once for the instance with that ID and up to 20 with that exact
 business key (never a part of one, at most 256 characters), running and ended. An engine it could
 not search, refused or down, says so at once above the others' hits, and "nothing found" then speaks
 of the others alone; one whose history misses running instances (Camunda 7 at history level NONE)
-says the search finds only those in its history. One hit, when every engine was searched and none
-misses history, opens its instance in the search's place, so Back leads to where you searched from.
+says so, finding a running instance all the same, an ended one not. One hit, when every engine was
+searched and none misses history, opens its instance in the search's place: Back leads back.
 
 ## When something ends
 

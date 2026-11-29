@@ -50,7 +50,8 @@ export class MoveOptions {
   }
 
   private refusalOf(waitState: WaitState): MoveRefusal | undefined {
-    return this.detail.truncated
+    const { path, waitStates } = this.detail.truncated
+    return path || waitStates
       ? { moveRefusal: TRUNCATED }
       : this.sources.refusalOf(waitState, this.detail.instance.id)
   }

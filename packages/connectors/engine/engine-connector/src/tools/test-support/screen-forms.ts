@@ -221,5 +221,9 @@ export const INSTANCE_SCREEN_FORM: z.ZodType<InstanceScreenData> = z.strictObjec
   path: z.array(pathRow),
   variables: z.array(variableRow),
   truncated: z.boolean(),
+  cut: z
+    .array(z.enum(["path", "incidents", "waits", "variables"]))
+    .min(1)
+    .optional(),
   unread: z.array(z.enum(["diagram", "calledProcesses", "caller"])),
 })

@@ -13,6 +13,14 @@
             "filter": { "process": "pulse-order" }
           }
         },
+        {
+          "widget": "counter",
+          "props": {
+            "title": "With incident on c8-orders",
+            "engines": ["c8-orders"],
+            "filter": { "withIncident": true }
+          }
+        },
         { "widget": "incidentSummary", "props": { "groupBy": "process" } }
       ]
     },

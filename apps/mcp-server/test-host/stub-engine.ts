@@ -17,6 +17,11 @@ export interface StubEngine {
   /** `baseUrl` of the realistic engine (`realistic-engine.ts`): long names, 160 instances, 73 jobs. */
   realisticBaseUrl: string
   /**
+   * `baseUrl` of the engine at history level NONE (`noHistoryRoute`): the stub's engine whose
+   * history holds no instance, its runtime the running invoices.
+   */
+  noHistoryBaseUrl: string
+  /**
    * `baseUrl` of the chain engine (`chain-engine.ts`): an instance that waits for the root incident
    * of the instance it called, as an engine recorded it, and an ended one.
    */
@@ -311,6 +316,43 @@ function searchRoute(
     : null
 }
 
+/** The path of the stub's engine at history level NONE, before its REST root. */
+const NO_HISTORY_PREFIX = "/no-history"
+
+/**
+ * The engine at history level NONE (`/no-history/engine-rest`, test:web's `noHistory` deployment):
+ * the stub's engine whose history holds no instance (its count 0, its searches empty), so the web
+ * app's search finds the running invoices in the runtime alone, by their id or their business key
+ * (`GET /process-instance`, every one a root without an incident), and the ended invoice of ORD-7003
+ * nowhere. Null for every other request, which the stub answers as its healthy engine does.
+ */
+function noHistoryRoute(method: string, url: URL): { status: number; body: unknown } | null {
+  if (method === "POST" && url.pathname === "/engine-rest/history/process-instance/count") {
+    return { status: 200, body: { count: 0 } }
+  }
+  if (method === "POST" && url.pathname === "/engine-rest/history/process-instance") {
+    return { status: 200, body: [] }
+  }
+  const query = url.searchParams
+  if (method !== "GET" || url.pathname !== "/engine-rest/process-instance") return null
+  if (query.has("withIncident") || query.has("subProcessInstance")) return null
+  const key = query.get("businessKey")
+  const ids = query.get("processInstanceIds")?.split(",")
+  if (key === null && ids === undefined) return null
+  const rows = RUNNING_INVOICES.filter((invoice) =>
+    key === null ? ids?.includes(invoice.id) === true : invoice.businessKey === key,
+  )
+  return {
+    status: 200,
+    body: rows.map(({ id, processDefinitionId, businessKey }) => ({
+      id,
+      definitionId: processDefinitionId,
+      businessKey,
+      suspended: false,
+    })),
+  }
+}
+
 /**
  * A board's reads beyond the overview's (fixtures/boards): the history's running invoices (POST,
  * the filter in the body) and their count, both waiting at `approveInvoice` as the process
@@ -572,7 +614,11 @@ export async function startStubEngine(): Promise<StubEngine> {
   const holds = createSearchHolds()
   const server = http.createServer((req, res) => {
     void readJson(req).then((requestBody) => {
-      const url = new URL(req.url ?? "/", "http://stub")
+      const asked = new URL(req.url ?? "/", "http://stub")
+      const noHistory = asked.pathname.startsWith(`${NO_HISTORY_PREFIX}/`)
+      const url = noHistory
+        ? new URL(`${asked.pathname.slice(NO_HISTORY_PREFIX.length)}${asked.search}`, "http://stub")
+        : asked
       const send = (status: number, body: unknown, contentType = "application/json") => {
         res.writeHead(status, { "content-type": contentType })
         if (body === undefined) res.end()
@@ -594,6 +640,7 @@ export async function startStubEngine(): Promise<StubEngine> {
       } else {
         const method = req.method ?? "GET"
         const reply: { status: number; body: unknown; contentType?: string } =
+          (noHistory ? noHistoryRoute(method, url) : null) ??
           chainRoute(method, url, requestBody) ??
           realisticRoute(method, url, requestBody) ??
           jobRoute(method, url, requestBody, jobs) ??
@@ -614,6 +661,7 @@ export async function startStubEngine(): Promise<StubEngine> {
     accessDeniedBaseUrl: `${origin}/access-denied/engine-rest`,
     realisticBaseUrl: `${origin}${REALISTIC_PREFIX}/engine-rest`,
     chainBaseUrl: `${origin}${CHAIN_PREFIX}/engine-rest`,
+    noHistoryBaseUrl: `${origin}${NO_HISTORY_PREFIX}/engine-rest`,
     controlUrl: origin,
     close: () =>
       new Promise<void>((resolve, reject) => {

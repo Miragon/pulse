@@ -92,7 +92,7 @@ describe("a tile's target on the cockpit's routes", () => {
 })
 
 describe("a tile's target where the cockpit's incident view does not read the engine", () => {
-  it("opens an incident at the instance that holds it, and every other target as before", () => {
+  it("opens an incident at the instance that holds it, the incident in focus", () => {
     const incident = {
       kind: "instance",
       engine: "prod-a",
@@ -101,10 +101,42 @@ describe("a tile's target where the cockpit's incident view does not read the en
     } as const
     expect(engineTargetOf(incident, BOARD, false)).toEqual({
       engine: "prod-a",
-      view: { section: "instance-detail", processInstanceId: RUNNING_INSTANCE, label: "INV-0042" },
+      view: {
+        section: "instance-detail",
+        processInstanceId: RUNNING_INSTANCE,
+        incidentId: "inc-1",
+        label: "INV-0042",
+      },
     })
-    const ended = { kind: "instance", engine: "prod-a", instanceId: ENDED_INSTANCE } as const
-    expect(engineTargetOf(ended, BOARD, false)).toEqual(engineTargetOf(ended, BOARD))
+  })
+
+  it("opens an engine's count with incident at its processes with one", () => {
+    const withIncident = {
+      kind: "instances",
+      engine: "prod-a",
+      filter: { scope: "withIncident" },
+    } as const
+    expect(engineTargetOf(withIncident, BOARD, false)).toEqual({
+      engine: "prod-a",
+      view: { section: "overview", focus: "incidents" },
+    })
+  })
+
+  it.each([
+    ["an ended instance", { kind: "instance", engine: "prod-a", instanceId: ENDED_INSTANCE }],
+    ["a running instance", { kind: "instance", engine: "prod-a", instanceId: RUNNING_INSTANCE }],
+    ["an engine's count", { kind: "instances", engine: "prod-a", filter: { scope: "running" } }],
+    [
+      "a process's instances with incident",
+      {
+        kind: "instances",
+        engine: "prod-a",
+        bpmnProcessId: "invoice",
+        filter: { scope: "withIncident" },
+      },
+    ],
+  ] as const)("opens %s as before", (_case, target) => {
+    expect(engineTargetOf(target, BOARD, false)).toEqual(engineTargetOf(target, BOARD))
   })
 })
 

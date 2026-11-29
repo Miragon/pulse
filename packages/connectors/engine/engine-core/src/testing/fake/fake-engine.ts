@@ -236,7 +236,7 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
         .map(({ incident, fullDetails }) => ({ ...incident, details: fullDetails })),
       calledInstances: descendants.map((child) => this.calledInstanceOf(child, instanceId)),
       variables: instance.variables,
-      truncated: false,
+      truncated: { path: false, incidents: false, waitStates: false, variables: false },
     }
   }
 
