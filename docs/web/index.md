@@ -33,7 +33,7 @@ incidents, jobs; an engine's entry opens its processes), and the boards; at its 
 in and **Sign out**. A [Camunda 8](../mcp/camunda8.md) engine has its processes alone (its incidents
 show at their instances); a refused profile says so and opens its one state.
 Every entry is a link, so Ctrl or Cmd+click and a middle click open a new tab. Under 64rem it is a
-drawer behind the menu button, the first of each view's bar. It shows no numbers: the views do.
+drawer behind the menu button, the first of each view's bar, closed by Back, Forward and a wider window. It shows no numbers: the views do.
 **Start** lists each engine with its state and the figures of its processes page and what runs
 where, counts only, never rates; an engine it could not read says why, a refused profile in the
 server's words. A Camunda 7 engine's state, there and in its processes' bar, is the chat overview's
@@ -50,10 +50,10 @@ A process shows one version, picked with the running instances and those with in
 older versions that still run, its diagram with the counts on each element (incidents in called
 instances apart) and its instances, 50 at a time with **Load more**, by scope, element, exact
 business key and variable conditions; a count's click filters to its element, Escape clears it
-(Camunda 8: a count it stopped at reads 10k+, titled ≥ 10,000; a condition it refuses is disabled).
+(Camunda 8: a count it stopped at reads 10k+, titled ≥ 10,000; a condition it refuses is disabled); where a filter's read fails, its bar and your place in it stay.
 An instance shows where it stands and why, its diagram with what it did, where it waits and its
 incidents, a multi-instance activity's own at its shape, and the tabs History, Incidents, Waiting
-and Variables (≥ n on the tab of a list the engine cut; from 64rem on under the diagram at the
+and Variables (the one it opened on kept through Refresh, Back and a reload; ≥ n on the tab of a list the engine cut; from 64rem on under the diagram at the
 window's height, the split movable by mouse or keyboard). An incident in an instance it called
 says where it lies and opens there in focus: its stack trace read in place, the root cause's line
 marked, copy and wrap; **Open caller** leads back. It is the instance Pulse for VS Code shows.

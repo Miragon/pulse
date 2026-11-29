@@ -23,21 +23,31 @@ const SCOPES = [
   { scope: "all", word: "scope.all" },
 ] as const satisfies readonly { readonly scope: InstanceScopeCode; readonly word: ProcessWordKey }[]
 
-/** Where the bar's parts go in a narrow bar: the scopes and the legend first, then the rest. */
-const NARROW = {
+/**
+ * The bar's parts in their one order at every width, so the tab order is the order they show in
+ * (WCAG 2.4.3, no CSS `order`): the scopes, the element's chip, the search, the variable
+ * conditions, the legend at the end. They share one row that wraps at every width, so a part that
+ * does not fit moves to a further row instead of covering another (2.4.11), the search never
+ * narrower than its field's narrowest: a wide bar keeps them on one row while they fit, a narrow one
+ * gives the scopes a row of their own and the search the room the others leave on its row.
+ */
+const PARTS = {
+  row: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @min-[47.5rem]/bar:py-0.5",
   scope: "flex min-w-0 items-center",
-  legend: "ml-auto flex items-center @max-[47.5rem]/bar:order-1",
-  wrap: "hidden h-0 basis-full @max-[47.5rem]/bar:order-2 @max-[47.5rem]/bar:block",
-  chip: "@max-[47.5rem]/bar:order-3 @max-[47.5rem]/bar:max-w-1/2",
-  search:
-    "flex min-w-0 @max-[47.5rem]/bar:order-4 @max-[47.5rem]/bar:flex-1 @max-[47.5rem]/bar:[&>*]:flex-1",
+  wrap: "hidden h-0 basis-full @max-[47.5rem]/bar:block",
+  chip: "@max-[47.5rem]/bar:max-w-1/2",
+  search: "flex min-w-30 @max-[47.5rem]/bar:flex-1 @max-[47.5rem]/bar:[&>*]:flex-1",
+  legend: "ml-auto flex items-center",
 } as const
 
 export interface InstanceFilterBarProps {
   /** The filter the list shows. */
   readonly filter: InstanceListFilterData
-  /** How many instances each scope holds, a count the engine stopped at as a lower bound. */
-  readonly counts: ScopeCountsData
+  /**
+   * How many instances each scope holds, a count the engine stopped at as a lower bound; none where
+   * the read of the filter failed, so the bar keeps its controls and says each count unknown.
+   */
+  readonly counts: ScopeCountsData | undefined
   /** Whether the engine listed a part of what the filter matches (`part` of the list's page). */
   readonly part?: boolean
   /** While the surface reads again: the scopes say so, and a pick shows until it lands. */
@@ -66,40 +76,44 @@ export function InstanceFilterBar(props: InstanceFilterBarProps) {
   return (
     <div className="contents" data-part="filter-bar">
       <Toolbar>
-        <div className={NARROW.scope}>
-          <ScopeSegments<InstanceScopeCode>
-            label={t("scopes.label")}
-            options={SCOPES.map(({ scope, word }) => ({ scope, label: t(word) }))}
-            checked={filter.scope}
-            counts={counts}
-            atLeast={counts.atLeast}
-            busy={props.busy}
-            notes={historyNote === undefined ? undefined : { ended: historyNote, all: historyNote }}
-            onSelect={(scope) => {
-              onFilter(InstanceFilters.withScope(filter, scope))
-            }}
+        <div className={PARTS.row}>
+          <div className={PARTS.scope}>
+            <ScopeSegments<InstanceScopeCode>
+              label={t("scopes.label")}
+              options={SCOPES.map(({ scope, word }) => ({ scope, label: t(word) }))}
+              checked={filter.scope}
+              counts={counts}
+              atLeast={counts?.atLeast}
+              busy={props.busy}
+              notes={
+                historyNote === undefined ? undefined : { ended: historyNote, all: historyNote }
+              }
+              onSelect={(scope) => {
+                onFilter(InstanceFilters.withScope(filter, scope))
+              }}
+            />
+          </div>
+          <span aria-hidden="true" className={PARTS.wrap} />
+          <ElementChip
+            filter={filter}
+            elementName={props.elementName}
+            onFilter={onFilter}
+            className={PARTS.chip}
           />
+          <div className={PARTS.search}>
+            <SearchField
+              value={filter.businessKey ?? ""}
+              onChange={(text) => {
+                onFilter(InstanceFilters.withBusinessKey(filter, text))
+              }}
+              delayMs={SEARCH_DELAY_MS}
+              placeholder={t("businessKey.placeholder")}
+              aria-label={t("businessKey.search")}
+            />
+          </div>
+          <VariableChips {...props.variables} filter={filter} onFilter={onFilter} />
+          <div className={PARTS.legend}>{props.legend}</div>
         </div>
-        <ElementChip
-          filter={filter}
-          elementName={props.elementName}
-          onFilter={onFilter}
-          className={NARROW.chip}
-        />
-        <div className={NARROW.search}>
-          <SearchField
-            value={filter.businessKey ?? ""}
-            onChange={(text) => {
-              onFilter(InstanceFilters.withBusinessKey(filter, text))
-            }}
-            delayMs={SEARCH_DELAY_MS}
-            placeholder={t("businessKey.placeholder")}
-            aria-label={t("businessKey.search")}
-          />
-        </div>
-        <VariableChips {...props.variables} filter={filter} onFilter={onFilter} />
-        <div className={NARROW.legend}>{props.legend}</div>
-        <span aria-hidden="true" className={NARROW.wrap} />
       </Toolbar>
       <NarrowListNotice filter={filter} part={props.part === true} />
     </div>

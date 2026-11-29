@@ -546,15 +546,16 @@ describe("the page's search across engines", () => {
     fireEvent.change(field(), { target: { value: "ORD-7" } })
     await act(async () => fireEvent.submit(within(side()).getByRole("search")))
     await settled()
-    await waitFor(() =>
-      expect(env.browser.writes.at(-1)).toMatchObject({
-        entry: "replace",
-        url: "/app/engines/prod-a/instances/fake-ORD-1003",
-      }),
+    const instance = "/app/engines/prod-a/instances/fake-ORD-1003"
+    await waitFor(() => expect(env.browser.location.pathname).toBe(instance))
+    // The instance screen then keeps the tab it opened on in the entry, which it names anew.
+    const writes = env.browser.writes.filter(
+      ({ state }) => !(typeof state === "object" && state !== null && "pulse:tab" in state),
     )
-    expect(env.browser.writes.slice(-3, -1)).toMatchObject([
+    expect(writes.slice(-3)).toMatchObject([
       { entry: "push", url: "/app/search?q=ORD-7" },
       { entry: "replace", url: "/app/search?q=ORD-7", state: { "pulse:seen": true } },
+      { entry: "replace", url: instance },
     ])
   })
 

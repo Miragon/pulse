@@ -1,46 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import type { ViewPlace } from "@miragon/pulse-widget-shell/widgets"
-import { createPageRouter, type RouterEnv } from "../src/router/router.js"
-import { viewRouteOf } from "../src/router/routes.js"
-
-/** A browser's location and history as the router uses them, at `url`. */
-function browserAt(url: string) {
-  const location = { pathname: "", search: "" }
-  let state: unknown = null
-  const moveTo = (to: string, data: unknown) => {
-    const next = new URL(to, "http://localhost")
-    location.pathname = next.pathname
-    location.search = next.search
-    state = data
-  }
-  moveTo(url, null)
-  let listener: (() => void) | undefined
-  const unsubscribe = vi.fn()
-  const push = vi.fn((data: unknown, _unused: string, to: string) => moveTo(to, data))
-  const replace = vi.fn((data: unknown, _unused: string, to: string) => moveTo(to, data))
-  const env: RouterEnv = {
-    location,
-    history: {
-      get state() {
-        return state
-      },
-      pushState: push,
-      replaceState: replace,
-    },
-    onPopState: (next) => {
-      listener = next
-      return unsubscribe
-    },
-    reload: vi.fn(),
-  }
-  /** Back or Forward to the entry at `to`, which kept `data`. */
-  const back = (to: string, data: unknown = null) => {
-    moveTo(to, data)
-    listener?.()
-  }
-  const here = () => `${location.pathname}${location.search}`
-  return { env, here, back, unsubscribe, push, replace }
-}
+import { routerAt } from "./router.test-support.js"
 
 /** The engine screen of `engine` with its list's `filter`, every process by default. */
 const screenOf = (engine: string, filter: Record<string, unknown> = { scope: "all" }) => ({
@@ -48,13 +8,6 @@ const screenOf = (engine: string, filter: Record<string, unknown> = { scope: "al
   engine,
   filter,
 })
-
-/** The router of a page opened at `url`, with its browser. */
-function routerAt(url: string) {
-  const browser = browserAt(url)
-  const router = createPageRouter(browser.env, viewRouteOf(browser.env.location))
-  return { ...browser, router }
-}
 
 describe("the view's moves on the page's address", () => {
   it("writes each place the view reports as its canonical address, a drill as a new entry", () => {

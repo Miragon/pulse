@@ -78,7 +78,10 @@ server image builds the page beside the server and serves it from `/app/web`.
   the address the reader is on; Back, Forward and a link of the page (`src/router/page-link.tsx`:
   a real `<a href>`, which Ctrl or Cmd, Shift, Alt and the middle button leave to the browser) hand
   the view the entry's place, and an entry it does not go to itself starts the view anew there
-  (`PageView` under a new key), never a reload. Each of the page's own moves (a link of its
+  (`PageView` under a new key), never a reload, with the memo that entry kept (`location.start`),
+  so Back from a screen of the page's or a reload keeps the way back to the board and the crumbs'
+  names. A screen keeps state of its own the address leaves out in its entry (the router's `kept`
+  and `keep`). Each of the page's own moves (a link of its
   navigation, Back, Forward) hands focus to the new view's `h1` (the router's `moves`, pulse-ui's
   `NavigationFocus`), as does a drill the view reports to a place the page claims (its engine
   screen), which the page shows anew; never another move the view reports. A move inside a view or
@@ -128,9 +131,13 @@ server image builds the page beside the server and serves it from `/app/web`.
   `chrome`, which makes the cockpit leave its head to the frame: the sections and the engine switch
   are the navigation's, the way across engines the start page's, the Refresh the view bar's) and of
   the page's
-  own row where a view shows no bar (its frame's states, a refused start); an entry closes it and
-  the focus goes to the new view's heading, never back to the menu, and a sign-out from it that
-  did not go through closes it with the focus back on the menu, so its notice shows. The view takes the width
+  own row where a view shows no bar (its frame's states, a refused start); an entry, Back and
+  Forward close it and the focus goes to the new view's heading, never back to the menu; a window
+  grown to 64rem closes it too, and that or any other close (Escape, a sign-out from it that did
+  not go through, so its notice shows) gives the focus to the first of these that shows: the menu
+  that opened it, the page's menu that shows now, the navigation's entry of the current place,
+  else the navigation's search field, never the body
+  (`src/frame/drawer-focus.ts`). The view takes the width
   beside the navigation on a sheet 16 px off its edges (edge to edge under 40rem), as high as the
   window; the session's notice stands once above the view's bar.
 - The page's start page (`src/screens/start`, D10 of 2026-11-19, since 2026-11-21) at `/app`, in
@@ -286,7 +293,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   a failed read of it read again by the Refresh and on the reader's return) and its details in the
   editors' tabs and order (`instance-details.tsx`: History, Incidents, Waiting, Variables with their
   counts, the markers' legend at the bar's end), the tab in the address (the
-  router's `refine`), none there the screen's pick: its incidents where it has some, else where it
+  router's `refine`), none there the screen's pick at the first visit to the entry, which keeps it
+  (`keep`), so a Refresh, Back, Forward or a reload never switches it: its incidents where it has
+  some, else where it
   waits while it runs, else its history. From 64rem on the diagram and the details split the window's
   height (`split-pane.tsx`: a `separator` the reader moves by mouse, touch, the arrows, Home and End,
   the share kept in this browser's guarded storage, its one column as wide as the screen, so a stack
@@ -353,7 +362,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   business key, the variable conditions with their dialog, the kinds the engine refuses offered
   disabled with their reason, the variable names read through `engine_screen_variable_names_data`
   once the dialog opens, a date the dialog writes as this browser's wall clock sent as its instant;
-  the badges' legend at its end) and `InstanceTable` over `engine_screen_instances_data` (under
+  the badges' legend at its end; it stays once the version's list answered, so a filter whose read
+  fails keeps it and the focus of the control that set it, its counts unknown, the failure in the
+  list's place with Try again) and `InstanceTable` over `engine_screen_instances_data` (under
   40rem its id and state, the business key and the start dropped, so its region never scrolls
   sideways on a phone), pages of
   50 by cursor with `LoadMore` under the rows (`InstanceTable`'s `more`: it waits `aria-disabled`

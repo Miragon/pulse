@@ -35,9 +35,9 @@ type Entry = "push" | "replace"
 /**
  * One start of the page's view: where it starts, the page's own screen where it shows one there
  * (`screen`, the start then the cockpit's for an engine the screen does not serve), the address it
- * keeps (`ViewHost.location`, its `start` the start's place, its `claims` the places the page shows
- * itself) and its count, which every start raises, so the page mounts the view anew even where it
- * starts at the same place again.
+ * keeps (`ViewHost.location`, its `start` the start's place with the memo its entry kept of the
+ * view's trail, its `claims` the places the page shows itself) and its count, which every start
+ * raises, so the page mounts the view anew even where it starts at the same place again.
  */
 interface ShownView {
   readonly start: PageStart
@@ -86,6 +86,15 @@ export interface PageRouter {
   readonly seen: () => boolean
   /** Marks the current entry seen, the state it keeps beside it kept. */
   readonly markSeen: () => void
+  /**
+   * What the current entry of the browser's history keeps under `key` (`keep`), none where it
+   * keeps nothing there: a screen's state of its own that its address leaves out (the tab the
+   * instance screen opened on where the address names none), which a return to the entry (Back,
+   * Forward, a reload) finds again.
+   */
+  readonly kept: (key: string) => unknown
+  /** Keeps `value` under `key` in the current entry's state, the state it keeps beside it kept. */
+  readonly keep: (key: string, value: unknown) => void
   /** Lets go of Back and Forward, with the page. */
   readonly stop: () => void
 }
@@ -154,10 +163,10 @@ export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
   const report: ViewLocation["report"] = ({ args, memo }, entry) => {
     const { route } = state
     const url = placeKey(args) === placeKey(route.place) ? route.url : urlOf(args)
-    const kept = memo ?? null
+    const trail = memo ?? null
     // One entry per address: the same place again names the entry the reader is on.
-    if (entry === "push" && url !== here()) env.history.pushState(kept, "", url)
-    else env.history.replaceState(kept, "", url)
+    if (entry === "push" && url !== here()) env.history.pushState(trail, "", url)
+    else env.history.replaceState(trail, "", url)
     const reached = viewRouteOf(env.location)
     // A place of the page's own screen: the page takes over, the focus on its heading after a drill.
     state = claims(args)
@@ -177,17 +186,24 @@ export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
     }
   }
 
-  const shownAt = ({ start, screen }: ViewRoute, generation: number): ShownView => ({
-    start,
-    ...(screen === undefined ? {} : { screen }),
-    generation,
-    location: {
-      ...(start.place === undefined ? {} : { start: { args: start.place } }),
-      report,
-      subscribe,
-      claims,
-    },
-  })
+  /**
+   * A start of the view at `route`, where the address puts it beyond its arguments and with the
+   * memo the entry kept of the view's trail (the cockpit's: the board it leads back to, its crumbs'
+   * names), so the view starts at an entry it left (Back or Forward from a screen of the page's, a
+   * reload) as it was there. The view the page's own screen falls back to starts without one.
+   */
+  const shownAt = ({ start, screen }: ViewRoute, generation: number): ShownView => {
+    const memo: unknown = screen === undefined ? (env.history.state ?? null) : null
+    const place = start.place ?? (memo === null ? undefined : start.args)
+    const at =
+      place === undefined ? {} : { start: memo === null ? { args: place } : { args: place, memo } }
+    return {
+      start,
+      ...(screen === undefined ? {} : { screen }),
+      generation,
+      location: { ...at, report, subscribe, claims },
+    }
+  }
 
   let state: RouterState = { route: first, shown: shownAt(first, 0), moves: 0 }
 
@@ -226,6 +242,11 @@ export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
 
   const stop = env.onPopState(follow)
 
+  const kept = (key: string): unknown => keysOf(env.history.state)[key]
+  const keep = (key: string, value: unknown): void => {
+    env.history.replaceState({ ...keysOf(env.history.state), [key]: value }, "", here())
+  }
+
   return {
     state: () => state,
     subscribe: (listener) => {
@@ -244,10 +265,12 @@ export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
       else env.history.replaceState(env.history.state, "", url)
       follow(false)
     },
-    seen: () => keysOf(env.history.state)[SEEN] === true,
+    seen: () => kept(SEEN) === true,
     markSeen: () => {
-      env.history.replaceState({ ...keysOf(env.history.state), [SEEN]: true }, "", here())
+      keep(SEEN, true)
     },
+    kept,
+    keep,
     stop,
   }
 }

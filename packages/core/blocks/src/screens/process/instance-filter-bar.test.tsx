@@ -19,7 +19,8 @@ const LIST = WORLD_SCREENS.instanceList
 
 interface Shown {
   readonly filter?: InstanceListFilterData
-  readonly counts?: ScopeCountsData
+  /** The counts, `null` for none: the read of the filter failed. */
+  readonly counts?: ScopeCountsData | null
   readonly historyNote?: string
   readonly locale?: string
 }
@@ -30,7 +31,11 @@ function barOf({ filter = { scope: "running" }, counts, historyNote, locale = "e
     <LocaleProvider locale={locale}>
       <InstanceFilterBar
         filter={filter}
-        counts={counts ?? LIST.counts ?? { running: 0, withIncident: 0, ended: 0, all: 0 }}
+        counts={
+          counts === null
+            ? undefined
+            : (counts ?? LIST.counts ?? { running: 0, withIncident: 0, ended: 0, all: 0 })
+        }
         busy={false}
         historyNote={historyNote}
         elementName={(elementId) =>
@@ -101,6 +106,27 @@ describe("the filter bar of a process's instance list", () => {
     expect(container.querySelector('[data-part="segment-count"][data-tone="danger"]')).toBeNull()
   })
 
+  it("says each count unknown where the read of its filter failed, its controls kept", () => {
+    const { container, asked } = barOf({
+      counts: null,
+      filter: { scope: "running", businessKey: "ORD-9" },
+    })
+
+    expect(radios(container)).toEqual([
+      ["Running —count unknown", null],
+      ["With incident —count unknown", null],
+      ["Ended —count unknown", null],
+      ["All —count unknown", null],
+    ])
+    expect(container.querySelector('[data-part="segment-count"][data-tone="danger"]')).toBeNull()
+    const search = within(container).getByRole<HTMLInputElement>("searchbox", {
+      name: "Search by business key",
+    })
+    expect(search.value).toBe("ORD-9")
+    fireEvent.click(within(container).getByRole("radio", { name: /^All/ }))
+    expect(asked).toEqual([{ scope: "all", businessKey: "ORD-9" }])
+  })
+
   it("shows the element filtered to as a chip that clears it", () => {
     const { container, asked } = barOf({
       filter: { scope: "withIncident", elementId: "Activity_ReviewOrder", businessKey: "ORD-1" },
@@ -127,6 +153,40 @@ describe("the filter bar of a process's instance list", () => {
     })
     expect(asked).toEqual([{ scope: "running", businessKey: "ORD-1002" }])
     expect(within(container).getByRole("button", { name: "Filter by variables" })).toBeTruthy()
+  })
+
+  it("keeps its parts in the order they show at every width, so the tab order is the visible one", () => {
+    const { container } = barOf({
+      filter: {
+        scope: "running",
+        elementId: "Activity_ReviewOrder",
+        variables: [{ name: "amount", operator: "greaterThan", value: "100" }],
+      },
+    })
+    const bar = container.querySelector<HTMLElement>("[data-slot=toolbar]")!
+    // The webview's filter-bar.test.tsx holds the order to the boxes Chromium lays out.
+    const reordered = [bar, ...bar.querySelectorAll<HTMLElement>("*")].filter((part) =>
+      /(^|[\s:])(order-|flex-row-reverse|flex-col-reverse|flex-wrap-reverse)/.test(
+        part.getAttribute("class") ?? "",
+      ),
+    )
+    const ahead = [...bar.querySelectorAll<HTMLElement>("[tabindex]")].filter(
+      (part) => part.tabIndex > 0,
+    )
+
+    expect(reordered.map((part) => part.getAttribute("class"))).toEqual([])
+    expect(ahead).toEqual([])
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+    ).toEqual([
+      "Clear element filter",
+      "Filter by variables, 1 condition",
+      "Edit condition amount > 100",
+      "Remove condition amount > 100",
+      "Legend",
+    ])
   })
 
   it("speaks German under a German locale", () => {

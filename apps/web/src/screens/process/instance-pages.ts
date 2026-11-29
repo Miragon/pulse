@@ -39,6 +39,12 @@ const NONE: LaterPages = { base: -1, pages: [], next: null, loading: false, erro
 export interface InstancePages {
   /** The first page: its counts, its refused kinds, its state of reading. */
   readonly first: ReturnType<typeof useToolQuery<InstancesFeed>>
+  /**
+   * Whether the list's filter bar shows: once the version's list answered on this screen, it stays
+   * while another filter reads and where that read fails, so the control the reader used keeps the
+   * focus (its counts unknown until a read of the filter answers).
+   */
+  readonly barShown: boolean
   /** The rows of every page read, a later page after the rows before it. */
   readonly rows: readonly InstanceRowData[]
   /** Whether a further page follows. */
@@ -51,12 +57,23 @@ export interface InstancePages {
 }
 
 /**
+ * Whether the filter bar of `version`'s list shows: from its first page that answered with the
+ * scopes' counts on this screen on, whatever a later filter's read does.
+ */
+function useBarShown(version: string, page: InstancesFeed | undefined): boolean {
+  const [answered, setAnswered] = useState<string | null>(null)
+  const counted = page?.counts != null
+  if (counted && answered !== version) setAnswered(version)
+  return counted || answered === version
+}
+
+/**
  * A version's instance list by its filter, page by page (D10's point 8): the first page with the
  * scopes' counts through the list feed, fresh for 60 s (the screen reads it again after its
  * versions, on Refresh and when the reader comes back), the rows of the filter before it kept on
- * screen while it reads (the filter bar stays; another version's rows never); each
- * further page by the cursor of the one before (Load more), its rows after those shown without a
- * row shown already (the blocks' `useInstanceRows`). A first page read anew (a Refresh, another
+ * screen while it reads (another version's rows never), the filter bar kept where that read fails;
+ * each further page by the cursor of the one before (Load more), its rows after those shown without
+ * a row shown already (the blocks' `useInstanceRows`). A first page read anew (a Refresh, another
  * filter, the reader's return) starts the list over. Nothing reads before the version is known.
  */
 export function useInstancePages(
@@ -77,6 +94,7 @@ export function useInstancePages(
     retry: (failures, error) => failures < READ_RETRIES && !isListRefusal(error),
   })
   const { callTool } = useViewHost()
+  const barShown = useBarShown(version, first.data)
   const [later, setLater] = useState<LaterPages>(NONE)
   const base = first.isPlaceholderData ? NONE.base : first.dataUpdatedAt
   const current = later.base === base ? later : NONE
@@ -111,6 +129,7 @@ export function useInstancePages(
   }
   return {
     first,
+    barShown,
     rows,
     hasMore: next !== null,
     loadMore,

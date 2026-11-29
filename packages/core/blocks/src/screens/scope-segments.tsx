@@ -6,6 +6,7 @@ import {
   cn,
   formatCompactCount,
   formatCount,
+  useUiMessages,
 } from "@miragon/pulse-ui"
 
 /** A scope of a list and the words its segment says. */
@@ -20,8 +21,8 @@ export interface ScopeSegmentsProps<Scope extends string> {
   readonly options: readonly ScopeOption<Scope>[]
   /** The scope the list shows. */
   readonly checked: Scope
-  /** How many each scope holds. */
-  readonly counts: Readonly<Record<Scope, number>>
+  /** How many each scope holds; none where the read that counts them failed: each unknown, "—". */
+  readonly counts: Readonly<Record<Scope, number>> | undefined
   /** The scopes whose count is a lower bound: the engine stopped counting there. */
   readonly atLeast?: readonly Scope[] | undefined
   /** While the surface reads again: the group says so, and a pick shows until it lands. */
@@ -31,16 +32,28 @@ export interface ScopeSegmentsProps<Scope extends string> {
   readonly onSelect: (scope: Scope) => void
 }
 
-/** A scope's count: compact, exact in its title, a lower bound marked, the alarm icon above 0. */
+/**
+ * A scope's count: compact, exact in its title, a lower bound marked, the alarm icon above 0; an
+ * unknown count "—", "count unknown" for a screen reader, never a 0.
+ */
 function ScopeCount({
   count,
   alarming,
   atLeast,
 }: {
-  readonly count: number
+  readonly count: number | undefined
   readonly alarming: boolean
   readonly atLeast: boolean
 }) {
+  const unknown = useUiMessages().count.unknown
+  if (count === undefined) {
+    return (
+      <span className="text-muted-foreground font-normal" data-part="segment-count">
+        <span aria-hidden="true">{formatCompactCount(null)}</span>
+        <span className="sr-only">{unknown}</span>
+      </span>
+    )
+  }
   const shown = atLeast ? { atLeast: count } : count
   return (
     <span
@@ -69,7 +82,7 @@ export function ScopeSegments<Scope extends string>(props: ScopeSegmentsProps<Sc
       {...(busy === undefined ? {} : { busy })}
       onChange={onSelect}
       options={options.map((option) => {
-        const count = counts[option.scope]
+        const count = counts?.[option.scope]
         const note = notes?.[option.scope]
         return {
           value: option.scope,
@@ -79,7 +92,7 @@ export function ScopeSegments<Scope extends string>(props: ScopeSegmentsProps<Sc
               {`${option.label} `}
               <ScopeCount
                 count={count}
-                alarming={option.scope === "withIncident" && count > 0}
+                alarming={option.scope === "withIncident" && count !== undefined && count > 0}
                 atLeast={atLeast?.includes(option.scope) === true}
               />
             </>
