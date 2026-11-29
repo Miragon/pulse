@@ -94,7 +94,8 @@ logins to them and to `<default>`, seeds the world into `<default>` and, after e
 the kit's tenant world through c8-core's `C8TenantSeed`, for the 3 tenant laws. `c8:up` takes the
 same as `--storage`, `--security` and `--tenancy` (with `multi` it seeds the tenants and the kit's
 tenant world through `C8TenantSeed` too, from the build above) and starts the newest image of
-`cluster-settings.json` unless `PULSE_ENGINE_IMAGE` names another.
+`cluster-settings.json` unless `PULSE_ENGINE_IMAGE` names another, with Podman, else Docker, unless
+`PULSE_CONTAINER_TOOL` names one (`docker` in CI, whose runner has both).
 Run one leg at a time: an Elasticsearch leg needs about 3 GB more memory than an H2 leg. The legs
 cover Self-Managed on H2 and Elasticsearch: no OpenSearch, no other relational database and no
 SaaS cluster. The last run of all twelve, and of those with tenants, is in

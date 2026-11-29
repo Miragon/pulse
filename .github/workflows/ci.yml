@@ -29,6 +29,7 @@ jobs:
       cli: ${{ steps.scopes.outputs.cli }}
       vscode: ${{ steps.scopes.outputs.vscode }}
       vscode-package: ${{ steps.scopes.outputs.vscode-package }}
+      vscode-camunda8: ${{ steps.scopes.outputs.vscode-camunda8 }}
       orca: ${{ steps.scopes.outputs.orca }}
       cibseven-example: ${{ steps.scopes.outputs.cibseven-example }}
       brand: ${{ steps.scopes.outputs.brand }}
@@ -270,20 +271,23 @@ jobs:
           PULSE_ENGINE_IMAGE: ${{ matrix.image }}
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
 
-  # Camunda 8 in Testcontainers, the pull request legs of engines-camunda8.yml (H2 on 8.9 and
-  # 8.10: the adapter without security, the MCP server's wire and the tenant laws with Basic),
-  # never for a pull request from a fork; the nightly run holds the rest (pinned by
+  # Camunda 8, the pull request legs of engines-camunda8.yml: in Testcontainers in the camunda8
+  # scope (H2 on 8.9 and 8.10: the adapter without security, the MCP server's wire and the tenant
+  # laws with Basic), and Pulse for VS Code's e2e in the vscode-camunda8 scope (H2 with OIDC on
+  # 8.10), never for a pull request from a fork; the nightly run holds the rest (pinned by
   # scripts/check-github-config.mjs).
   engines-camunda8:
     name: Engines (Camunda 8)
     needs: changes
-    if: needs.changes.outputs.camunda8 == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: (needs.changes.outputs.camunda8 == 'true' || needs.changes.outputs.vscode-camunda8 == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     uses: ./.github/workflows/engines-camunda8.yml
     with:
       legs: pull-request
+      conformance: ${{ needs.changes.outputs.camunda8 }}
+      vscode-e2e: ${{ needs.changes.outputs.vscode-camunda8 }}
 
   # The one requirable check of both engine matrices, Camunda 7's and Camunda 8's, so a Camunda 8
-  # leg gates a merge without a new required check; skipped passes.
+  # leg, the VS Code e2e's too, gates a merge without a new required check; skipped passes.
   engines-result:
     name: Engines
     needs: [engines, engines-camunda8]

@@ -3,32 +3,45 @@ name: Engines (Camunda 8)
 # Camunda 8 in Testcontainers: the C8 adapter's conformance (packages/connectors/c8/c8-adapter,
 # test:engines) and the MCP server's Camunda 8 wire (packages/connectors/engine/engine-connector,
 # test:engines, whose Camunda 7 suites skip on a camunda/camunda image), on the stack of
-# packages/connectors/c8/c8-adapter/test/support/cluster-settings.json. Conformance runs of the
-# camunda/camunda images in this repository's CI are fine (owner decision 2026-11-28, #531).
+# packages/connectors/c8/c8-adapter/test/support/cluster-settings.json, and Pulse for VS Code's e2e
+# (apps/vscode, test:e2e:c8) on that stack as the C8 adapter's c8.mjs starts and seeds it.
+# Conformance runs of the camunda/camunda images in this repository's CI are fine (owner decision
+# 2026-11-28, #531).
 #
 # ci.yml calls the pull request legs (H2: the adapter without security, then the MCP server's wire
-# and the tenant laws with Basic) as its job engines-camunda8, for a pull request whose files
-# concern Camunda 8 (the camunda8 scope of scripts/ci-scopes.mjs), never for one from a fork, and on
+# and the tenant laws with Basic; the e2e with OIDC on 8.10) as its job engines-camunda8, for a pull
+# request whose files concern Camunda 8 (the conformance legs in the camunda8 scope of
+# scripts/ci-scopes.mjs, the e2e in its vscode-camunda8 scope), never for one from a fork, and on
 # every push to main; its "Engines" check reads their result. The nightly run and a dispatch run
-# the rest on both versions: Elasticsearch 9.5.5 without security and OIDC on Keycloak 26.8.2, the
-# tenant laws with OIDC too; no check requires them. A SaaS cluster has no leg. A workflow of its
-# own, as mutation-nightly.yml is: a schedule in ci.yml would run every scope of every job
-# (scripts/ci-scopes.mjs fails closed). The triggers, the fork guard and the images are pinned by
-# scripts/check-github-config.mjs (pnpm lint:github); which variable each step sets from which
-# field of its leg, by the config tests of the C8 adapter and engine-connector.
+# the rest: Elasticsearch 9.5.5 without security and OIDC on Keycloak 26.8.2 on both versions, the
+# tenant laws with OIDC too, the e2e without security and with Basic on 8.10 and with OIDC on 8.9;
+# no check requires them. A SaaS cluster has no leg. A workflow of its own, as mutation-nightly.yml
+# is: a schedule in ci.yml would run every scope of every job (scripts/ci-scopes.mjs fails closed).
+# The triggers, the fork guard, the scopes, the images and the e2e's legs are pinned by
+# scripts/check-github-config.mjs (pnpm lint:github); which variable each conformance step sets
+# from which field of its leg, by the config tests of the C8 adapter and engine-connector.
 on:
   workflow_call:
     inputs:
       legs:
-        description: pull-request (H2, Basic for the wire and the tenant laws) or nightly (Elasticsearch, OIDC)
+        description: pull-request (H2, Basic for the wire and the tenant laws; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
         type: string
         default: nightly
+      # ci.yml passes each suite its scope; anything but false runs it, so a schedule runs both.
+      conformance:
+        description: false skips the conformance legs (ci.yml passes its camunda8 scope)
+        type: string
+        default: "true"
+      vscode-e2e:
+        description: false skips Pulse for VS Code's e2e (ci.yml passes its vscode-camunda8 scope)
+        type: string
+        default: "true"
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
     inputs:
       legs:
-        description: pull-request (H2, Basic for the wire and the tenant laws) or nightly (Elasticsearch, OIDC)
+        description: pull-request (H2, Basic for the wire and the tenant laws; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
         type: choice
         options: [nightly, pull-request]
         default: nightly
@@ -39,6 +52,7 @@ permissions:
 jobs:
   legs:
     name: ${{ matrix.image }} (${{ matrix.leg.name }})
+    if: inputs.conformance != 'false'
     runs-on: ubuntu-latest
     # Locally on 2026-11-29 a pull request leg took 2.7 to 3.1 min from a clean build (the build
     # 36 to 67 s, its three suites about 2 min) and a nightly leg 1.8 to 3.4 min of suites, the
@@ -110,3 +124,108 @@ jobs:
           PULSE_C8_SECURITY: ${{ matrix.leg.tenants }}
           PULSE_C8_TENANCY: multi
         run: pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run test:engines
+
+  # Pulse for VS Code on a cluster the C8 adapter's c8.mjs starts and seeds (c8:up, as on a
+  # desktop), driven by apps/vscode/scripts/e2e-c8.mjs under Xvfb, VS Code downloaded and cached as
+  # ci.yml's VS Code smoke does it. The suite tells the security from the cluster's answers: with
+  # Basic and OIDC it signs in through Set Credentials, with OIDC it walks Add Engine too.
+  vscode-e2e:
+    name: VS Code e2e on ${{ matrix.leg.image }} (H2, ${{ matrix.leg.security }})
+    if: inputs.vscode-e2e != 'false'
+    runs-on: ubuntu-latest
+    # Locally on 2026-11-29 a leg took 26 to 64 s, the packages built and the images pulled before:
+    # the cluster's start and seed 15 to 45 s, the e2e with its bundle 11 to 21 s (21 s with VS
+    # Code's first download, 392 MB). A hosted runner builds, pulls and downloads first.
+    timeout-minutes: 20
+    env:
+      # c8.mjs takes Podman first, and the runner has both: Docker, which the conformance legs'
+      # Testcontainers use too.
+      PULSE_CONTAINER_TOOL: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        # security: the cluster's (c8:up --security), so the e2e's path.
+        leg: >-
+          ${{ fromJSON(inputs.legs == 'pull-request'
+          && '[{"image":"camunda/camunda:8.10.9","security":"oidc"}]'
+          || '[{"image":"camunda/camunda:8.10.9","security":"none"},
+          {"image":"camunda/camunda:8.10.9","security":"basic"},
+          {"image":"camunda/camunda:8.9.28","security":"oidc"}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The leg and cluster-settings.json must name the same image.
+      - name: The cluster starts the image of this leg
+        env:
+          IMAGE: ${{ matrix.leg.image }}
+          SETTINGS: packages/connectors/c8/c8-adapter/test/support/cluster-settings.json
+        run: |
+          if ! jq -e --arg image "$IMAGE" '.images.camunda | index($image)' "$SETTINGS" > /dev/null; then
+            echo "::error::${SETTINGS} does not start ${IMAGE}: bump the legs and the suites together"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # test:e2e:c8 bundles the extension itself, from these builds.
+      - run: pnpm turbo build --filter=pulse-cockpit^...
+
+      - id: vscode
+        name: Current VS Code stable
+        shell: bash
+        run: |
+          version="$(curl -fsSL --retry 3 'https://update.code.visualstudio.com/api/releases/stable?released=true' | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8"))[0]')" || version=unknown
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version=unknown; fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/vscode/.vscode-test
+          key: vscode-test-${{ runner.os }}-${{ steps.vscode.outputs.version }}
+
+      # VS Code's Chromium sandbox needs user namespaces, which Ubuntu 24.04 grants only to the
+      # programs AppArmor names, and the downloaded VS Code is none: lift that, keep the sandbox.
+      - name: User namespaces for VS Code's sandbox
+        run: |
+          restriction=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$restriction" ]; then echo 0 | sudo tee "$restriction" > /dev/null; fi
+
+      - name: The cluster (packages/connectors/c8/c8-adapter, c8:up)
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.leg.image }}
+          SECURITY: ${{ matrix.leg.security }}
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run c8:up -- --security "$SECURITY"
+
+      - name: Pulse for VS Code on the cluster (apps/vscode, test:e2e:c8)
+        run: xvfb-run -a pnpm --fail-if-no-match --filter pulse-cockpit run test:e2e:c8
+
+      # A screenshot of every step the e2e reached, failed-step.png of the one that failed.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-e2e-camunda8-${{ matrix.leg.security }}-${{ strategy.job-index }}
+          path: apps/vscode/test-results/e2e/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Cluster log
+        if: failure()
+        run: |
+          for container in pulse-c8-engine pulse-c8-keycloak; do
+            echo "::group::${container}"
+            docker logs --tail 500 "$container" 2>&1 || true
+            echo "::endgroup::"
+          done
+
+      - name: Stop the cluster
+        if: always()
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run c8:down
