@@ -75,6 +75,6 @@ builds `templates/claude-artifact` the same way (`scripts/test-template.sh`); ea
 
 ## Documentation
 
-- These pages are Markdown in `docs/`, next to the code they describe, and build into this VitePress site (`pnpm docs:dev`, `pnpm docs:build`), published to [miragon.github.io/pulse](https://miragon.github.io/pulse/) with each release, so the site shows what a release shipped (a pull request only builds them). A change to env vars, tools, ports or the getting-started steps updates them in the same PR. `scripts/docs-refs.test.mjs` checks every tool name and repo path they cite, and each page's line budget.
+- These pages are Markdown in `docs/`, next to the code they describe, and build into this VitePress site (`pnpm docs:dev`, `pnpm docs:build`), published to [miragon.github.io/pulse](https://miragon.github.io/pulse/) with each release, so the site shows what a release shipped (a pull request only builds them). A user-visible change updates them in the same PR, and `scripts/docs-refs.test.mjs` holds them to the code and to each page's budget of words ([the repository's rules](https://github.com/Miragon/pulse/blob/main/CLAUDE.md#docs)).
 - The product page [miragon.ai/tools/pulse](https://miragon.ai/tools/pulse/) is built from [Miragon/miragon-ai-docs](https://github.com/Miragon/miragon-ai-docs).
 - [Reference](reference.md) lists every tool, toolset and the common env vars.

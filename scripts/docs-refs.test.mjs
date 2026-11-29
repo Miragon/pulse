@@ -6,6 +6,7 @@ import path from "node:path"
 import { afterEach, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { TEST_FILE } from "./pack-contents.mjs"
+import { budgetFinding, contentWords } from "./docs-words.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 import { fullSurface } from "./tool-surface.mjs"
 import { publishedLibraries } from "./workspace-packages.mjs"
@@ -24,7 +25,7 @@ import { publishedLibraries } from "./workspace-packages.mjs"
  * and the typings of the official MCP SDK
  * (OFFICIAL_TYPINGS; a nested agent file's also against its package's own
  * tsconfig*.json), and each page of the docs site (every Markdown file under docs/,
- * built by VitePress to https://miragon.github.io/pulse/) against its line
+ * built by VitePress to https://miragon.github.io/pulse/) against its word
  * budget (DOCS_BUDGETS below, keyed by the path under docs/).
  *
  * The product page https://miragon.ai/tools/pulse/ is built from
@@ -602,90 +603,100 @@ describe("identifiers in the skills and the nested agent files", () => {
 })
 
 /**
- * The pages in docs/ and their line budgets, keyed by the path under docs/
+ * The pages in docs/ and their word budgets, keyed by the path under docs/
  * (`cli/index.md` for docs/cli/index.md): a page that outgrows its budget
- * condenses. index.md is the site's home, README.md the index on GitHub.
+ * condenses. index.md is the site's home, README.md the index on GitHub. A
+ * budget counts words (scripts/docs-words.mjs), never padding: a table's
+ * spaces and rules count nothing, and a word in a table's cell counts as one
+ * in a paragraph (F77, #697). Every budget follows one rule, `wordBudget`: its
+ * page's words rounded up to the next ten. So a budget binds as tightly as a
+ * line budget at its limit did, with fewer than ten words of room, and the
+ * test fails a budget the rule does not give as it fails a page over its
+ * budget (`budgetFinding`): a page that shrinks lowers its budget with it, and
+ * one that must grow raises it by the same rule, its reason in the entry's
+ * comment. No ratchet holds the budgets (`pnpm lint:ratchets`): a raise is a
+ * review's decision.
  */
 const DOCS_BUDGETS = {
-  "index.md": 40,
-  "README.md": 40,
-  "overview.md": 40,
+  "index.md": 20,
+  "README.md": 160,
+  "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
-  "glossary.md": 80,
+  "glossary.md": 630,
   // The MCP server's pages (docs/mcp/).
-  "mcp/index.md": 30,
-  "mcp/getting-started.md": 60,
-  "mcp/architecture.md": 150,
-  "mcp/build-your-own.md": 50,
-  "mcp/developer.md": 80,
-  "mcp/operations.md": 120,
+  "mcp/index.md": 260,
+  "mcp/getting-started.md": 360,
+  "mcp/architecture.md": 1660,
+  "mcp/build-your-own.md": 330,
+  "mcp/developer.md": 800,
+  "mcp/operations.md": 3210,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist.
-  "mcp/identity-providers.md": 274,
-  "mcp/usage.md": 154,
+  "mcp/identity-providers.md": 4070,
+  "mcp/usage.md": 1690,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors.
-  "mcp/boards.md": 70,
+  "mcp/boards.md": 750,
   // What the server reads of a Camunda 8 cluster and offers per engine (the web app's screen feeds
   // and the screens and boards as JSON among it), its profile and client, its failures (the
   // incident searches whose failure fails a cluster's processes among them) and the server's legs
   // of the conformance matrix.
-  "mcp/camunda8.md": 127,
+  "mcp/camunda8.md": 1300,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them) and the common settings.
-  "mcp/reference.md": 175,
+  "mcp/reference.md": 1820,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports at the release's version, pointers to both READMEs).
-  "mcp/claude-artifacts.md": 91,
+  "mcp/claude-artifacts.md": 600,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time.
-  "web/index.md": 89,
-  "web/sign-in.md": 140,
-  "web/architecture.md": 119,
+  "web/index.md": 1370,
+  "web/sign-in.md": 2160,
+  "web/architecture.md": 1600,
   // The CLI's pages (docs/cli/).
-  "cli/index.md": 40,
-  "cli/getting-started.md": 140,
-  "cli/installation.md": 150,
-  "cli/workflow-commands.md": 71,
-  "cli/commands.md": 150,
-  "cli/recipes.md": 110,
-  "cli/output-and-errors.md": 90,
-  "cli/safety.md": 40,
-  "cli/configuration.md": 160,
-  "cli/authentication.md": 180,
-  "cli/engines.md": 60,
-  "cli/agents.md": 90,
-  "cli/architecture.md": 100,
-  "cli/development.md": 130,
-  "cli/releasing.md": 70,
-  "cli/adr/index.md": 20,
-  "cli/adr/001-engines-as-adapters.md": 70,
-  "cli/adr/002-camunda-8-is-a-separate-api.md": 50,
+  "cli/index.md": 190,
+  "cli/getting-started.md": 660,
+  "cli/installation.md": 760,
+  "cli/workflow-commands.md": 520,
+  "cli/commands.md": 700,
+  "cli/recipes.md": 410,
+  "cli/output-and-errors.md": 620,
+  "cli/safety.md": 350,
+  "cli/configuration.md": 1020,
+  "cli/authentication.md": 1400,
+  "cli/engines.md": 380,
+  "cli/agents.md": 590,
+  "cli/architecture.md": 460,
+  "cli/development.md": 1070,
+  "cli/releasing.md": 690,
+  "cli/adr/index.md": 130,
+  "cli/adr/001-engines-as-adapters.md": 440,
+  "cli/adr/002-camunda-8-is-a-separate-api.md": 420,
   // The VS Code extension's pages (docs/vscode/).
-  "vscode/index.md": 50,
-  "vscode/installation.md": 50,
-  "vscode/configuration.md": 97,
+  "vscode/index.md": 340,
+  "vscode/installation.md": 240,
+  "vscode/configuration.md": 880,
   // A cluster's profile and login, what differs and the conformance matrix, a row per leg.
-  "vscode/camunda8.md": 125,
-  "vscode/usage.md": 81,
-  "vscode/boards.md": 80,
+  "vscode/camunda8.md": 1230,
+  "vscode/usage.md": 710,
+  "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
-  "vscode/migration-plans.md": 75,
-  "vscode/architecture.md": 60,
+  "vscode/migration-plans.md": 720,
+  "vscode/architecture.md": 530,
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
-  "vscode/parity.md": 231,
+  "vscode/parity.md": 5570,
   // The Orca plugin's pages (docs/orca/).
-  "orca/index.md": 40,
-  "orca/installation.md": 50,
-  "orca/configuration.md": 50,
-  "orca/usage.md": 60,
-  "orca/architecture.md": 50,
+  "orca/index.md": 300,
+  "orca/installation.md": 270,
+  "orca/configuration.md": 550,
+  "orca/usage.md": 430,
+  "orca/architecture.md": 390,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */
@@ -702,9 +713,6 @@ function budgetMismatch(pages, budgets) {
   }
 }
 
-/** A page's length in lines; a final newline ends the last line and adds none. */
-const lineCount = (text) => text.replace(/\n$/, "").split("\n").length
-
 describe("docs page budgets", () => {
   it("every page in docs/ has a budget", () => {
     const { unbudgeted, stale } = budgetMismatch(docsPages, DOCS_BUDGETS)
@@ -712,7 +720,7 @@ describe("docs page budgets", () => {
       [
         ...unbudgeted.map(
           (key) =>
-            `docs/${key} has no line budget: add "${key}": <lines> to DOCS_BUDGETS ` +
+            `docs/${key} has no word budget: add "${key}": <words> to DOCS_BUDGETS ` +
             "(keyed by the path under docs/)",
         ),
         ...stale.map(
@@ -723,11 +731,11 @@ describe("docs page budgets", () => {
     )
   })
 
-  for (const [page, lines] of Object.entries(DOCS_BUDGETS)) {
-    it(`${page} stays within ${lines} lines`, () => {
-      const text = fs.readFileSync(path.join(REPO_ROOT, "docs", page), "utf8")
-      const count = lineCount(text)
-      assert.ok(count <= lines, `docs/${page} has ${count} lines, its budget is ${lines}`)
+  for (const [page, budget] of Object.entries(DOCS_BUDGETS)) {
+    it(`${page} stays within ${budget} words, its words rounded up to the next ten`, () => {
+      const words = contentWords(fs.readFileSync(path.join(REPO_ROOT, "docs", page), "utf8"))
+      const finding = budgetFinding(page, words, budget)
+      assert.ok(finding === undefined, finding)
     })
   }
 })
@@ -873,13 +881,6 @@ describe("what the guard reads", () => {
     assert.equal(isDocsPage("docs/.vitepress/theme/notes.md"), false)
     assert.equal(isDocsPage("docs/cli/index.md"), true)
     assert.equal(isDocsPage("docs/package.json"), false)
-  })
-
-  it("counts a page's lines without the final newline", () => {
-    const page = (lines) => `${Array.from({ length: lines }, (_, i) => `line ${i}`).join("\n")}\n`
-    assert.equal(lineCount(page(40)), 40)
-    assert.equal(lineCount(page(41)), 41)
-    assert.equal(lineCount("one\ntwo"), 2)
   })
 
   describe("in a git checkout", () => {

@@ -13,10 +13,10 @@ works belongs in the gate, and when a decision came in its commit or ADR.
 
 Docs are held to the code: `scripts/docs-refs.test.mjs` checks the tracked Markdown (every
 backticked tool name is registered, every repo path exists, the identifiers of the skills and
-nested agent files exist, each docs page keeps its line budget), `scripts/old-names.test.mjs`
-fails on a retired name, and `pnpm lint:package-scripts` fails on a `--filter` naming no
-workspace package or lacking `--fail-if-no-match` on a gate path (pnpm 10 exits 0 when a filter
-matches nothing).
+nested agent files exist, each docs page keeps its budget of words, which counts no padding,
+`scripts/docs-words.mjs`), `scripts/old-names.test.mjs` fails on a retired name, and
+`pnpm lint:package-scripts` fails on a `--filter` naming no workspace package or lacking
+`--fail-if-no-match` on a gate path (pnpm 10 exits 0 when a filter matches nothing).
 
 `docs/` is the docs site (VitePress on `@miragon/docs-starter`, skill `miragon-brand:docs-site`),
 a folder per interface. `.github/workflows/docs.yml` builds it on a pull request and publishes it
