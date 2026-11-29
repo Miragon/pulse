@@ -66,6 +66,10 @@ export class PanelLive {
     this.loop?.attend(attention)
   }
 
+  startedAnew(): void {
+    this.loop?.holdForEditor(false)
+  }
+
   nudge(): void {
     this.loop?.nudge()
   }

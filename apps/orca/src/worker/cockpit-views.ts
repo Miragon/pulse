@@ -128,7 +128,7 @@ export class CockpitViews {
       this.deps.live.noteActivity()
       return { known: true, actions: [] }
     }
-    return { known: true, actions: await view.intent(intent) }
+    return { known: true, actions: await view.intent(frame, intent) }
   }
 
   focusOf(frame: string): string | undefined {

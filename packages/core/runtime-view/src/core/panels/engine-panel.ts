@@ -52,7 +52,8 @@ export class EnginePanel implements Panel {
   async handle(intent: WebviewIntent): Promise<void> {
     switch (intent.type) {
       case "ready":
-        return this.session.resume(() => this.load())
+        this.live.startedAnew()
+        return this.resumeKept()
       case "refresh":
         return this.session.reload(() => this.load())
       case "filterProcesses":
@@ -70,6 +71,10 @@ export class EnginePanel implements Panel {
       default:
         return this.common.handle(intent)
     }
+  }
+
+  resumeKept(): Promise<void> {
+    return this.session.resume(() => this.load())
   }
 
   attend(attention: Attention): void {

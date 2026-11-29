@@ -103,9 +103,8 @@ export class DefinitionPanel implements Panel {
     }
     switch (intent.type) {
       case "ready":
-        await this.session.resume(() => this.reads.load(this.request))
-        this.bulk.resume()
-        return
+        this.live.startedAnew()
+        return this.resumeKept()
       case "refresh":
         return this.reload()
       case "selectVersion":
@@ -126,6 +125,11 @@ export class DefinitionPanel implements Panel {
       default:
         return this.common.handle(intent)
     }
+  }
+
+  async resumeKept(): Promise<void> {
+    await this.session.resume(() => this.reads.load(this.request))
+    this.bulk.resume()
   }
 
   attend(attention: Attention): void {

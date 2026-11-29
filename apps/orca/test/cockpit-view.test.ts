@@ -14,12 +14,18 @@ class StubPanel implements Panel {
   readonly handled: WebviewIntent["type"][] = []
   readonly attended: Attention[] = []
   nudged = 0
+  resumed = 0
   disposed = false
   ended: PanelEnd | undefined
   answer: () => Promise<void> = () => Promise.resolve()
 
   handle(intent: WebviewIntent): Promise<void> {
     this.handled.push(intent.type)
+    return this.answer()
+  }
+
+  resumeKept(): Promise<void> {
+    this.resumed += 1
     return this.answer()
   }
 
@@ -95,7 +101,7 @@ describe("a cockpit view", () => {
     const harness = new Harness()
     harness.panel.answer = () => Promise.reject(new Error("engine down"))
 
-    expect(await harness.view.intent({ type: "refresh" })).toEqual([])
+    expect(await harness.view.intent("frame", { type: "refresh" })).toEqual([])
     expect(harness.orca.logs).toEqual(["intent refresh failed: Error: engine down"])
   })
 
@@ -104,7 +110,7 @@ describe("a cockpit view", () => {
     const harness = new Harness()
     harness.panel.answer = () => new Promise(() => undefined)
 
-    const answering = harness.view.intent({ type: "openWebUi" })
+    const answering = harness.view.intent("frame", { type: "openWebUi" })
     harness.view.frameAction({ kind: "openExternal", url: "https://cockpit/" })
     await vi.advanceTimersByTimeAsync(3000)
     harness.view.frameAction({ kind: "copy", text: "id", label: "Id" })

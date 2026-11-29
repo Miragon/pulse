@@ -3,11 +3,13 @@ import {
   type Attention,
   type Panel,
   type PanelContext,
+  type Resumable,
 } from "@miragon/pulse-runtime-view/core"
 import type { BackLink, PanelState, WebviewIntent } from "@miragon/pulse-runtime-view/protocol"
 import { type Connection, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { FrameAction } from "../protocol.js"
+import { FrameHolds } from "./frame-holds.js"
 
 const GESTURE_WINDOW_MS = 3000
 
@@ -15,11 +17,12 @@ export type ContextFactory = (
   connection: Connection,
   publish: (state: PanelState) => void,
 ) => PanelContext
-export type PanelFactory = (context: PanelContext) => Panel
+export type PanelFactory = (context: PanelContext) => Panel & Resumable
 
 export class CockpitView {
   private readonly frames = new Set<string>()
-  private current: Panel
+  private readonly holds = new FrameHolds()
+  private current: Panel & Resumable
   private collector: FrameAction[] | undefined
   private title: string
   private readonly publisher: StatePublisher
@@ -59,12 +62,15 @@ export class CockpitView {
 
   detach(frame: string): void {
     this.frames.delete(frame)
+    if (this.holds.release(frame)) {
+      void this.current.handle({ type: "holdLiveUpdates", held: false })
+    }
   }
 
-  async intent(intent: WebviewIntent): Promise<readonly FrameAction[]> {
+  async intent(frame: string, intent: WebviewIntent): Promise<readonly FrameAction[]> {
     const actions: FrameAction[] = []
     this.collector = actions
-    const handled = this.current.handle(intent).catch((error: unknown) => {
+    const handled = this.handleFrom(frame, intent).catch((error: unknown) => {
       this.orca.log(`intent ${intent.type} failed: ${String(error)}`)
     })
     await Promise.race([handled, new Promise((resolve) => setTimeout(resolve, GESTURE_WINDOW_MS))])
@@ -109,7 +115,19 @@ export class CockpitView {
     this.frames.clear()
   }
 
-  private newPanel(): Panel {
+  private handleFrom(frame: string, intent: WebviewIntent): Promise<void> {
+    switch (intent.type) {
+      case "holdLiveUpdates":
+        return this.current.handle({ ...intent, held: this.holds.hold(frame, intent.held) })
+      case "ready":
+        this.holds.release(frame)
+        return this.holds.isHeld ? this.current.resumeKept() : this.current.handle(intent)
+      default:
+        return this.current.handle(intent)
+    }
+  }
+
+  private newPanel(): Panel & Resumable {
     return this.create.panel(
       this.create.context(this.connection, (state) => {
         this.title = PanelTitle.of(state, this.title)

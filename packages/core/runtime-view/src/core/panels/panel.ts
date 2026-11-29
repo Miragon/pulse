@@ -8,3 +8,7 @@ export interface Panel {
   nudge(): void
   dispose(end?: PanelEnd): void
 }
+
+export interface Resumable {
+  resumeKept(): Promise<void>
+}

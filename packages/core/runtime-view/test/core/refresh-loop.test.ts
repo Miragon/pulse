@@ -264,14 +264,14 @@ describe("a refresh loop", () => {
     expect(ticks).toEqual([1, 1, 1])
   })
 
-  test("clears the editor hold when its panel is hidden", () => {
+  test("keeps the editor hold while its panel is hidden and shown again", () => {
     const { loop } = loopOf()
     loop.attend("watched")
     loop.holdForEditor(true)
     loop.attend("hidden")
     loop.attend("watched")
 
-    expect(loop.status()).toEqual({ status: "live", everySeconds: 5 })
+    expect(loop.status()).toEqual({ status: "paused", reason: "editing" })
   })
 
   test("catches up no sooner than four times its last load after a slow read", async () => {

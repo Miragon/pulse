@@ -90,7 +90,8 @@ export class InstancePanel implements Panel {
     }
     switch (intent.type) {
       case "ready":
-        return this.session.resume(() => this.reads.load())
+        this.live.startedAnew()
+        return this.resumeKept()
       case "refresh":
         this.writes.forgetOutcome()
         this.jumps.forgetNotice()
@@ -112,6 +113,10 @@ export class InstancePanel implements Panel {
       default:
         return this.common.handle(intent)
     }
+  }
+
+  resumeKept(): Promise<void> {
+    return this.session.resume(() => this.reads.load())
   }
 
   attend(attention: Attention): void {
