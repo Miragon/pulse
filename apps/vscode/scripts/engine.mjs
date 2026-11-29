@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { removeContainer, startContainer, waitUntil } from "./support/containers.mjs"
 import { engineClient, typedVariables } from "./support/engine-client.mjs"
 
@@ -5,7 +6,7 @@ const CONTAINER = "pulse-dev-engine"
 const IMAGE = process.env.PULSE_ENGINE_IMAGE ?? "operaton/operaton:2.1.5"
 const PORT = process.env.PULSE_ENGINE_PORT ?? "18080"
 const engine = engineClient(`http://localhost:${PORT}/engine-rest`)
-const WORLD = "../../packages/connectors/c7/c7-core/world"
+const WORLD = new URL("../../../packages/connectors/c7/c7-core/world/", import.meta.url)
 const WITHOUT_RUN_EXAMPLE = {
   CAMUNDA_BPM_RUN_EXAMPLE_ENABLED: "false",
   OPERATON_BPM_RUN_EXAMPLE_ENABLED: "false",
@@ -30,7 +31,8 @@ const DISPATCHES = ["DSP-3001", "DSP-3002"]
 const EXPECTED_INCIDENTS = 6
 
 async function deploy(process) {
-  const [definition] = await engine.deploy(`pulse-demo-${process}`, [`${WORLD}/${process}.bpmn`])
+  const model = fileURLToPath(new URL(`${process}.bpmn`, WORLD))
+  const [definition] = await engine.deploy(`pulse-demo-${process}`, [model])
   return definition.id
 }
 
