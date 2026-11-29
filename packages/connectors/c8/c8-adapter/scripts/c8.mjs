@@ -1,22 +1,28 @@
-import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
+import {
+  C8_UP_PORTS as PORTS,
+  CLUSTER_SETTINGS as SETTINGS,
+  clusterCalls,
+  container,
+  removeQuietly,
+  startCamunda as startCluster,
+  startContainer,
+  waitForLeader,
+  waitUntil,
+} from "./local-cluster.mjs"
 
 const SUPPORT = new URL("../test/support/", import.meta.url)
 const WORLD = new URL("../../c8-core/world/", import.meta.url)
-const SETTINGS = JSON.parse(readFileSync(new URL("cluster-settings.json", SUPPORT), "utf8"))
 const IMAGE = process.env.PULSE_ENGINE_IMAGE ?? SETTINGS.images.camunda.at(-1)
 const NETWORK = "pulse-c8"
 const CAMUNDA = "pulse-c8-engine"
 const KEYCLOAK = "pulse-c8-keycloak"
 const ELASTICSEARCH = "pulse-c8-elasticsearch"
-const REST_PORT = "18088"
-const MONITORING_PORT = "18188"
-const KEYCLOAK_PORT = "18089"
-const ORIGIN = `http://localhost:${REST_PORT}`
+const ORIGIN = `http://localhost:${PORTS.rest}`
 const REST_URL = `${ORIGIN}/v2`
-const REALM_URL = `http://localhost:${KEYCLOAK_PORT}/realms/pulse`
+const REALM_URL = `http://localhost:${PORTS.keycloak}/realms/pulse`
 const TOKEN_ENDPOINT = `${REALM_URL}/protocol/openid-connect/token`
 const STARTUP_MS = 240_000
 const SETTLED_MS = 120_000
@@ -63,46 +69,6 @@ const READER = {
   },
 }
 
-function containerTool() {
-  for (const tool of ["podman", "docker"]) {
-    try {
-      execFileSync(tool, ["--version"], { stdio: "ignore" })
-      return tool
-    } catch {
-      continue
-    }
-  }
-  throw new Error("Neither podman nor docker is installed.")
-}
-
-function container(...args) {
-  execFileSync(containerTool(), args, { stdio: "ignore" })
-}
-
-function removeQuietly(...args) {
-  try {
-    container(...args)
-  } catch {
-    return
-  }
-}
-
-function startContainer({ name, image, environment, options, command = [] }) {
-  const variables = Object.entries(environment).flatMap(([key, value]) => ["-e", `${key}=${value}`])
-  const network = ["--network", NETWORK, ...options]
-  container("run", "-d", "--name", name, ...network, ...variables, image, ...command)
-}
-
-async function waitUntil(check, what, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  while (!(await check().catch(() => false))) {
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for ${what}.`)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-  }
-}
-
 function down() {
   for (const name of [CAMUNDA, KEYCLOAK, ELASTICSEARCH]) {
     removeQuietly("rm", "-f", name)
@@ -117,7 +83,7 @@ async function startKeycloak() {
     image: SETTINGS.images.keycloak,
     environment: SETTINGS.keycloak,
     options: [
-      ...["--network-alias", "keycloak", "-p", `${KEYCLOAK_PORT}:8080`],
+      ...["--network", NETWORK, "--network-alias", "keycloak", "-p", `${PORTS.keycloak}:8080`],
       ...["-v", `${realm}:/opt/keycloak/data/import/pulse.json:ro`],
     ],
     command: ["start-dev", "--import-realm"],
@@ -134,7 +100,7 @@ async function startElasticsearch() {
     name: ELASTICSEARCH,
     image: SETTINGS.images.elasticsearch,
     environment: SETTINGS.elasticsearch,
-    options: ["--network-alias", "elasticsearch"],
+    options: ["--network", NETWORK, "--network-alias", "elasticsearch"],
   })
   const answers = async () => {
     container("exec", ELASTICSEARCH, "curl", "-sf", "http://localhost:9200")
@@ -144,8 +110,7 @@ async function startElasticsearch() {
 }
 
 async function startCamunda(storage, security, tenancy) {
-  const ports = ["-p", `${REST_PORT}:8080`, "-p", `${MONITORING_PORT}:9600`]
-  startContainer({
+  await startCluster({
     name: CAMUNDA,
     image: IMAGE,
     environment: {
@@ -154,13 +119,9 @@ async function startCamunda(storage, security, tenancy) {
       ...SETTINGS.tenancy[tenancy],
       ...SETTINGS.security[security],
     },
-    options: ["--network-alias", "camunda", ...ports],
+    ports: PORTS,
+    options: ["--network", NETWORK, "--network-alias", "camunda"],
   })
-  await waitUntil(
-    async () => (await fetch(`http://localhost:${MONITORING_PORT}/actuator/health/status`)).ok,
-    "Camunda 8 to start",
-    STARTUP_MS,
-  )
 }
 
 async function bearerToken() {
@@ -181,26 +142,6 @@ async function seedHeaders(security) {
     return { Authorization: `Basic ${Buffer.from("seed:seed-password").toString("base64")}` }
   }
   return security === "oidc" ? { Authorization: await bearerToken() } : {}
-}
-
-function clusterCalls(headers) {
-  const call = async (path, init) => {
-    const response = await fetch(`${REST_URL}${path}`, {
-      ...init,
-      headers: { ...headers, ...init?.headers },
-    })
-    const text = await response.text()
-    if (!response.ok) {
-      throw new Error(`${path}: HTTP ${response.status} ${text}`)
-    }
-    return text === "" ? undefined : JSON.parse(text)
-  }
-  const json = { "Content-Type": "application/json" }
-  return {
-    get: (path) => call(path),
-    post: (path, body) => call(path, { method: "POST", headers: json, body: JSON.stringify(body) }),
-    deploy: (form) => call("/deployments", { method: "POST", body: form }),
-  }
 }
 
 async function deploy(calls, process, marker = "") {
@@ -315,12 +256,8 @@ async function seedTenantWorld(kit, headers) {
 
 async function seed(security, kit) {
   const headers = await seedHeaders(security)
-  const calls = clusterCalls(headers)
-  await waitUntil(
-    async () => JSON.stringify(await calls.get("/topology")).includes('"leader"'),
-    "the cluster to accept the seeding credentials",
-    SETTLED_MS,
-  )
+  const calls = clusterCalls(REST_URL, () => headers)
+  await waitForLeader(calls, "the cluster to accept the seeding credentials", SETTLED_MS)
   if (kit !== undefined) {
     await openTenants(kit, headers, security)
   }
