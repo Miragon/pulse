@@ -72,7 +72,7 @@
           "maximum": 2147483647
         },
         "headers": {
-          "description": "Extra request headers. A file others share stores no secret header: credentials, cookies and names containing token, secret, password or api-key.",
+          "description": "Extra request headers. A file others share stores no secret header: a name that holds auth, cookie, credential, jwt, key, passwd, password, secret, session or token, in any case.",
           "type": "object",
           "propertyNames": {
             "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
@@ -82,7 +82,7 @@
             }
           },
           "patternProperties": {
-            "^(?:[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Pp][Rr][Oo][Xx][Yy]-[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Cc][Oo][Oo][Kk][Ii][Ee]|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee])$|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Aa][Pp][Ii]-[Kk][Ee][Yy]|[Aa][Pp][Ii][Kk][Ee][Yy]": {
+            "[Aa][Uu][Tt][Hh]|[Cc][Oo][Oo][Kk][Ii][Ee]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll]|[Jj][Ww][Tt]|[Kk][Ee][Yy]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Ss][Ee][Ss][Ss][Ii][Oo][Nn]|[Tt][Oo][Kk][Ee][Nn]": {
               "description": "A secret header: only in your own config file of the CLI, never in a file others share.",
               "deprecated": true,
               "$ref": "#/definitions/headerValue"

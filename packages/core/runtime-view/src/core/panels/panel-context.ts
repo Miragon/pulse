@@ -15,6 +15,7 @@ import type { DiagramCache } from "../diagrams/diagram-cache.js"
 import type { LiveContext } from "../refresh/live-context.js"
 import type { SharedDefinitions } from "../refresh/shared-definitions.js"
 import type { BulkRuns } from "./bulk-runs.js"
+import type { AskingPanel } from "./write-guard.js"
 
 export interface OpenOptions {
   readonly toSide: boolean
@@ -100,8 +101,8 @@ export interface PanelEffects {
   editConnection(): void
   setCredentials(): void
   reportProblem(problem: Problem): void
-  confirmWrite(request: WriteRequest): Promise<boolean>
-  confirmBulk(request: BulkRequest): Promise<BulkAnswer | undefined>
+  confirmWrite(request: WriteRequest, panel: AskingPanel): Promise<boolean>
+  confirmBulk(request: BulkRequest, panel: AskingPanel): Promise<BulkAnswer | undefined>
   reportBulkOutcome(report: BulkOutcomeReport): void
   reportWritten(message: string): void
   openModel(location: SourceLocation, elementId?: string): void

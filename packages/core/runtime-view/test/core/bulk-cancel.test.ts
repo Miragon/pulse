@@ -20,6 +20,7 @@ import {
 } from "../../src/core/protocol/index.js"
 import { panelFixture, type FixtureOptions, type PanelFixture } from "./support/panel-fixture.js"
 import { WaitGate } from "./support/wait-gate.js"
+import { OPEN_PANEL } from "./support/open-panel.js"
 
 const ORDER = BpmnProcessId("pulse-order")
 
@@ -163,24 +164,27 @@ describe("confirming a bulk cancel", () => {
     await opened.panel.handle({ type: "startBulk", action: "cancelInstances" })
 
     expect(opened.fixture.calls[0]).toBe("searchInstances")
-    expect(opened.fixture.effects.confirmBulk).toHaveBeenCalledWith({
-      action: "cancelInstances",
-      title: "Cancel 2 instances of Order fulfillment v1?",
-      facts: [
-        "Filter: All",
-        expect.stringMatching(/^ORD-100[12], ORD-100[12]$/),
-        "Called instances end with them.",
-        "Can't be undone; Stop only halts the rest.",
-        "Checked just now",
-      ],
-      confirmLabel: "Cancel 2 instances",
-      selected: 2,
-      count: 2,
-      countPrompt: "Type 2 to cancel 2 instances",
-      warning: "Cancelling can't be undone.",
-      takesReason: true,
-      reasonPrompt: "The engine keeps it with the cancelled instances. Pulse does not log it.",
-    })
+    expect(opened.fixture.effects.confirmBulk).toHaveBeenCalledWith(
+      {
+        action: "cancelInstances",
+        title: "Cancel 2 instances of Order fulfillment v1?",
+        facts: [
+          "Filter: All",
+          expect.stringMatching(/^ORD-100[12], ORD-100[12]$/),
+          "Called instances end with them.",
+          "Can't be undone; Stop only halts the rest.",
+          "Checked just now",
+        ],
+        confirmLabel: "Cancel 2 instances",
+        selected: 2,
+        count: 2,
+        countPrompt: "Type 2 to cancel 2 instances",
+        warning: "Cancelling can't be undone.",
+        takesReason: true,
+        reasonPrompt: "The engine keeps it with the cancelled instances. Pulse does not log it.",
+      },
+      OPEN_PANEL,
+    )
   })
 
   test("leaves out an instance that ended after it was selected and says so", async () => {

@@ -34,6 +34,17 @@ export {
   type AuditedWrite,
   type ConfirmationAnswer,
 } from "./connections/write-audit.js"
+export {
+  WriteConfirmations,
+  MAX_REASON_LENGTH,
+  type AskedEngine,
+  type BulkAsk,
+  type BulkReply,
+  type ConfirmationDialogs,
+  type ReasonProblem,
+  type WriteAsk,
+  type WriteReply,
+} from "./connections/write-confirmations.js"
 export { WritePolicy, type WritesSetting } from "./connections/write-policy.js"
 export type { WritesWording } from "./connections/writes-wording.js"
 export { TimerScheduler } from "./live/timer-scheduler.js"

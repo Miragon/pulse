@@ -28,6 +28,7 @@ import { WriteRequests, type ChosenMove, type DataFreshness } from "../views/wri
 import type { ElementLinks } from "./model-links.js"
 import type { PanelContext, WriteRequest } from "./panel-context.js"
 import { Problems } from "./problems.js"
+import { type PanelEnd, WriteGuard } from "./write-guard.js"
 
 const RECHECKS_MS = [2000, 3000, 5000, 10_000, 20_000, 20_000] as const
 
@@ -56,6 +57,7 @@ export class InstanceWrites {
   private rechecking = false
   private generation = 0
   private inputRefusals = 0
+  private readonly guard = new WriteGuard()
 
   constructor(
     private readonly context: PanelContext,
@@ -76,6 +78,11 @@ export class InstanceWrites {
     this.generation += 1
     this.outcome = undefined
     this.state = undefined
+  }
+
+  close(end: PanelEnd): void {
+    this.guard.close(end)
+    this.forgetOutcome()
   }
 
   async retry(incidentId: string): Promise<void> {
@@ -255,7 +262,13 @@ export class InstanceWrites {
     request: WriteRequest,
     write: () => Promise<void>,
   ): Promise<boolean> {
-    if (!(await this.context.effects.confirmWrite(request))) {
+    const confirmed = await this.guard.answer((panel) =>
+      this.context.effects.confirmWrite(request, panel),
+    )
+    if (confirmed === undefined) {
+      return false
+    }
+    if (!confirmed) {
       this.show({ status: "cancelled", target })
       return false
     }

@@ -156,8 +156,8 @@ export interface OAuthDiscovery extends AuthMetadataOptions {
 /**
  * What {@link oauthDiscoveryResponse} serves, validated once at boot: an issuer the discovery
  * document cannot advertise (HTTP off loopback, a query, a fragment) fails the boot instead of
- * every discovery request. The SDK admits plain HTTP for `localhost` and `127.0.0.1` only; the
- * providers admit every loopback name, so those pass explicitly. The protected resource metadata
+ * every discovery request. The SDK admits plain HTTP for `localhost` and `127.0.0.1` only; Pulse's
+ * loopback definition adds `[::1]`, which passes explicitly. The protected resource metadata
  * names the required scopes in `scopes_supported` where the provider requires any.
  */
 export function oauthDiscovery(provider: OAuthProvider, resource: URL): OAuthDiscovery {

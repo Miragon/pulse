@@ -24,6 +24,7 @@ import { fakeRuntime } from "../../test/support/fake-runtime.js"
 import { authDeps } from "../../test/support/oauth.js"
 import { createAuthProvider } from "../auth/index.js"
 import { findOperationByPath, loadCatalog } from "../catalog/catalog.js"
+import { isSecretHeader } from "../config/headers.js"
 import { resolveConfig } from "../config/resolve.js"
 import { PulseCliError } from "../errors.js"
 import { commandRef } from "../operation/command-ref.js"
@@ -107,7 +108,10 @@ async function observe(kase: TransportCase, origin: string): Promise<Observed> {
         ? { ...provider, credential: credentialOfCase(connection.credential) }
         : provider
     const { url, timeoutMs, headers } = config
-    const client = createClient({ url, fetch, auth, timeoutMs, now: Date.now, headers })
+    const client = createClient({
+      ...{ url, fetch, auth, timeoutMs, now: Date.now, headers },
+      isSecretHeader,
+    })
     const operation = findOperationByPath(catalog, request.method, request.path)
     if (operation === undefined) throw new Error(`no command for ${request.method} ${request.path}`)
     const pathArgs = [...request.path.matchAll(/\{(\w+)\}/g)].map(

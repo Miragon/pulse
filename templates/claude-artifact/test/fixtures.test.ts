@@ -150,6 +150,8 @@ describe("the recorder's token", () => {
     expect(text).not.toContain(TOKEN)
     expect(refusal("http://10.0.0.7/mcp", TOKEN)).toContain("10.0.0.7")
     expect(refusal("http://localhost.example.com/mcp", TOKEN)).not.toBeNull()
+    expect(refusal("http://127.8.9.10/mcp", TOKEN)).toContain("127.8.9.10")
+    expect(refusal("http://pulse.localhost/mcp", TOKEN)).toContain("pulse.localhost")
   })
 
   it("sends it over https, to a loopback host, and sends nothing without one", () => {
@@ -158,7 +160,6 @@ describe("the recorder's token", () => {
       "http://localhost:8400/mcp",
       "http://LOCALHOST:8400/mcp",
       "http://127.0.0.1:8400/mcp",
-      "http://127.8.9.10/mcp",
       "http://[::1]:8400/mcp",
     ]) {
       expect(refusal(url, TOKEN), url).toBeNull()
@@ -167,10 +168,12 @@ describe("the recorder's token", () => {
     expect(refusal("http://pulse.internal/mcp", "")).toBeNull()
   })
 
-  it("counts localhost, [::1] and 127.0.0.0/8 as loopback, nothing else", () => {
-    expect(["localhost", "[::1]", "127.0.0.1", "127.255.0.1"].every(isLoopbackHost)).toBe(true)
+  it("counts localhost, 127.0.0.1 and [::1] as loopback, nothing else", () => {
+    expect(["localhost", "[::1]", "127.0.0.1"].every(isLoopbackHost)).toBe(true)
     expect(
-      ["0.0.0.0", "128.0.0.1", "127.0.0.1.example.com", "::1", "local"].some(isLoopbackHost),
+      ["0.0.0.0", "127.255.0.1", "127.0.0.1.example.com", "::1", "a.localhost"].some(
+        isLoopbackHost,
+      ),
     ).toBe(false)
   })
 })

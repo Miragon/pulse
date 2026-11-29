@@ -16,6 +16,7 @@ import {
 import { ModelLinks } from "./model-links.js"
 import type { Panel } from "./panel.js"
 import type { PanelContext } from "./panel-context.js"
+import type { PanelEnd } from "./write-guard.js"
 import { VariableNameHints } from "./variable-name-hints.js"
 import { ViewSession } from "./view-session.js"
 
@@ -136,9 +137,9 @@ export class DefinitionPanel implements Panel {
     this.live.nudge()
   }
 
-  dispose(): void {
+  dispose(end: PanelEnd = "closed"): void {
     this.live.dispose()
-    this.bulk.dispose()
+    this.bulk.dispose(end)
     this.session.close()
   }
 

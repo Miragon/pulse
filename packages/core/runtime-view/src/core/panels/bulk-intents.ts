@@ -11,6 +11,7 @@ import { CancelInstancesAction } from "./cancel-instances-action.js"
 import type { DefinitionLoaded } from "./definition-reads.js"
 import { InstanceListQuery } from "./instance-list-query.js"
 import type { PanelContext } from "./panel-context.js"
+import type { PanelEnd } from "./write-guard.js"
 import { Problems } from "./problems.js"
 import { SelectionPreview } from "./selection-preview.js"
 
@@ -154,9 +155,9 @@ export class BulkIntents {
     }
   }
 
-  dispose(): void {
+  dispose(end: PanelEnd): void {
     this.disposed = true
-    this.write.close()
+    this.write.close(end)
     this.follow.dispose()
   }
 

@@ -1,16 +1,11 @@
 /**
  * Where the recorder may send `MCP_TOKEN`: a bearer token goes only over TLS (RFC 6750 §5.3), or
- * over plain http to this machine's loopback interface, the rule the Pulse profiles hold their
- * credentials to (`credentialsInClearText` of `@miragon/pulse-profile`).
+ * over plain http to one of the loopback hosts, Pulse's one loopback definition, which the Pulse
+ * profiles hold their credentials to (`isLoopbackHost` of `@miragon/pulse-profile`).
  */
+import { isLoopbackHost } from "@miragon/pulse-profile"
 
-const LOOPBACK_HOSTS = new Set(["localhost", "[::1]"])
-const LOOPBACK_V4 = /^127(?:\.\d{1,3}){3}$/
-
-/** True for a host on the loopback interface: localhost, [::1] and all of 127.0.0.0/8. */
-export function isLoopbackHost(hostname: string): boolean {
-  return LOOPBACK_HOSTS.has(hostname.toLowerCase()) || LOOPBACK_V4.test(hostname)
-}
+export { isLoopbackHost }
 
 /**
  * Why the recorder refuses to send `token` to `url`: plain http to a host beyond the loopback

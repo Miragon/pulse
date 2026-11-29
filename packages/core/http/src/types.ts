@@ -23,9 +23,11 @@ export interface Connection {
   /** Sent with every request; a request's own headers and the credential's win. */
   readonly headers?: Readonly<Record<string, string>>
   /**
-   * Names of further headers that carry a secret (an API key): their values are kept out of
+   * Names of further headers that carry a secret (an API key), which a surface finds by its one
+   * rule (the profile format's `isSecretHeader`, as the CLI does): their values are kept out of
    * every trace (but one that reveals them, `Platform.revealSecrets`) and masked in every text
-   * from the server. Authorization, Proxy-Authorization and Cookie always are.
+   * from the server. Authorization, Proxy-Authorization and Cookie always are (`SECRET_HEADERS`,
+   * the floor: a subset of that rule, never a rule of its own).
    */
   readonly secretHeaders?: readonly string[]
   /** Any request not marked as a read fails before sending ("refused-write"). */

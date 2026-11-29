@@ -10,26 +10,34 @@ interface Pending {
   readonly settle: (answer: PromptAnswer | undefined) => void
 }
 
+export type Withdrawal = (withdraw: () => void) => () => void
+
 export class Prompts {
   private readonly pending = new Map<string, Pending>()
 
   constructor(private readonly changed: (count: number) => void) {}
 
-  ask(draft: Draft): Promise<PromptAnswer | undefined> {
+  ask(draft: Draft, withdrawal?: Withdrawal): Promise<PromptAnswer | undefined> {
     const id = randomUUID()
     const prompt = { ...draft, id } as Prompt
     return new Promise((resolve) => {
       const expiry = setTimeout(() => {
         this.settle(id, undefined)
       }, EXPIRES_AFTER_MS)
+      let stop = (): void => undefined
       this.pending.set(id, {
         prompt,
         settle: (answer) => {
           clearTimeout(expiry)
+          stop()
           resolve(answer)
         },
       })
       this.changed(this.pending.size)
+      stop =
+        withdrawal?.(() => {
+          this.settle(id, undefined)
+        }) ?? stop
     })
   }
 

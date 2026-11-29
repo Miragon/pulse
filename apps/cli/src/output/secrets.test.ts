@@ -27,9 +27,12 @@ const SECRET_NAMES = [
   "X-Password",
   "X-Api-Key",
   "x-apikey",
+  "X-Auth",
+  "Api_Key",
+  "Ocp-Apim-Subscription-Key",
 ]
 
-const PLAIN_NAMES = ["Accept", "Content-Type", "X-Request-Id", "X-Auth", "Api_Key", "X-Pass"]
+const PLAIN_NAMES = ["Accept", "Content-Type", "X-Request-Id", "X-Tenant-Id", "X-Pass"]
 
 describe("maskHeaders", () => {
   it("masks the values of secret header names in any case", () => {
@@ -126,7 +129,10 @@ describe("maskHeaders", () => {
   it("leaves non-secret headers unchanged (property)", () => {
     const name = fc
       .string()
-      .filter((text) => !/authorization|cookie|token|secret|password|api-?key/i.test(text))
+      .filter(
+        (text) =>
+          !/auth|cookie|credential|jwt|key|passwd|password|secret|session|token/i.test(text),
+      )
     fc.assert(
       fc.property(fc.dictionary(name, fc.string()), (headers) => {
         expect(maskHeaders(headers, false)).toEqual(headers)

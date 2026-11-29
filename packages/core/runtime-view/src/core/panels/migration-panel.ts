@@ -18,6 +18,7 @@ import {
 } from "./migration-reads.js"
 import type { Panel } from "./panel.js"
 import type { MigrationTarget, PanelContext } from "./panel-context.js"
+import type { PanelEnd } from "./write-guard.js"
 import { type Unavailable, ViewSession } from "./view-session.js"
 
 export class MigrationPanel implements Panel {
@@ -119,10 +120,10 @@ export class MigrationPanel implements Panel {
     return
   }
 
-  dispose(): void {
+  dispose(end: PanelEnd = "closed"): void {
     this.disposed = true
     this.checks.cancel()
-    this.write.close()
+    this.write.close(end)
     this.follow.dispose()
     this.session.close()
   }

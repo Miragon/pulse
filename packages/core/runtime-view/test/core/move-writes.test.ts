@@ -11,6 +11,7 @@ import { InstancePanel } from "../../src/core/panels/instance-panel.js"
 import type { InstanceView, PanelState } from "../../src/core/protocol/index.js"
 import type { EngineCli } from "../../src/ports/index.js"
 import { panelFixture, type FixtureOptions } from "./support/panel-fixture.js"
+import { OPEN_PANEL } from "./support/open-panel.js"
 
 const CHARGE = "Activity_ChargePayment"
 const REVIEW = "Activity_ReviewOrder"
@@ -132,19 +133,22 @@ describe("moving a token", () => {
       reason: ` ${REASON} `,
     })
 
-    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith({
-      action: "moveToken",
-      title: "Move the token from Charge payment to Review order?",
-      facts: [
-        "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
-        "Cancels Charge payment and closes its incident.",
-        "Starts Review order, with its listeners and input mappings, and runs on to the next wait.",
-        `Reason: ${REASON}`,
-        "Data read just now",
-        "This can't be undone.",
-      ],
-      confirmLabel: "Move",
-    })
+    expect(fixture.effects.confirmWrite).toHaveBeenCalledWith(
+      {
+        action: "moveToken",
+        title: "Move the token from Charge payment to Review order?",
+        facts: [
+          "Instance ORD-1002 (fake-ORD-1002) · Order fulfillment v1",
+          "Cancels Charge payment and closes its incident.",
+          "Starts Review order, with its listeners and input mappings, and runs on to the next wait.",
+          `Reason: ${REASON}`,
+          "Data read just now",
+          "This can't be undone.",
+        ],
+        confirmLabel: "Move",
+      },
+      OPEN_PANEL,
+    )
     expect(commands?.moveToken).toHaveBeenCalledWith(fixture.world.instanceIds["ORD-1002"], {
       fromElementId: ElementId(CHARGE),
       toElementId: ElementId(REVIEW),
@@ -176,6 +180,7 @@ describe("moving a token", () => {
 
     expect(fixture.effects.confirmWrite).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Run Review order again?", confirmLabel: "Run again" }),
+      OPEN_PANEL,
     )
   })
 

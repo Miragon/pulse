@@ -57,6 +57,7 @@ async function metadataOf(issuer: string): Promise<ServerMetadata> {
   const metadata = serverMetadata(answers.at(-1)?.json ?? {}, issuer, {
     confidential: true,
     isLoopback,
+    reachesThisMachine: isLoopback,
   })
   if (!("authorizationEndpoint" in metadata)) throw new Error(`unusable: ${metadata.problem}`)
   return metadata
@@ -148,7 +149,9 @@ describe("the fake Entra ID's authorities", FAKE_PROVIDER, () => {
     const [answer] = await discover(idp.issuer, platform)
     expect(answer.json).not.toHaveProperty("code_challenge_methods_supported")
     expect(answer.json).not.toHaveProperty("revocation_endpoint")
-    expect(keyMetadata(answer.json ?? {}, idp.issuer, { isLoopback })).toEqual({
+    expect(
+      keyMetadata(answer.json ?? {}, idp.issuer, { isLoopback, reachesThisMachine: isLoopback }),
+    ).toEqual({
       issuer: idp.issuer,
       jwksUri: `${base}/discovery/v2.0/keys`,
     })

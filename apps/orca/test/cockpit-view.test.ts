@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
-import type { Attention, Panel, PanelContext } from "@miragon/pulse-runtime-view/core"
+import type { Attention, Panel, PanelContext, PanelEnd } from "@miragon/pulse-runtime-view/core"
 import type { PanelState, WebviewIntent } from "@miragon/pulse-runtime-view/protocol"
 import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./local-target.js"
@@ -15,6 +15,7 @@ class StubPanel implements Panel {
   readonly attended: Attention[] = []
   nudged = 0
   disposed = false
+  ended: PanelEnd | undefined
   answer: () => Promise<void> = () => Promise.resolve()
 
   handle(intent: WebviewIntent): Promise<void> {
@@ -30,8 +31,9 @@ class StubPanel implements Panel {
     this.nudged += 1
   }
 
-  dispose(): void {
+  dispose(end?: PanelEnd): void {
     this.disposed = true
+    this.ended = end
   }
 }
 
@@ -119,6 +121,7 @@ describe("a cockpit view", () => {
     harness.view.rebind(Harness.connection("shop"))
 
     expect(first.disposed).toBe(true)
+    expect(first.ended).toBe("rebound")
     expect(harness.panel.handled).toEqual(["ready"])
   })
 
@@ -157,5 +160,6 @@ describe("a cockpit view", () => {
 
     expect(harness.view.isEmpty).toBe(true)
     expect(harness.panel.disposed).toBe(true)
+    expect(harness.panel.ended).toBe("closed")
   })
 })

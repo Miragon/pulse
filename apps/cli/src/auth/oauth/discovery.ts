@@ -2,7 +2,8 @@
  * The authorization server's endpoints: the configured explicit endpoints, or OpenID Connect
  * discovery with the RFC 8414 location as fallback, which @miragon/pulse-http/oauth runs and
  * checks (the issuer exactly, PKCE S256, a client authentication pulse can do, endpoints on https
- * or a loopback host by the profile format's one rule) and this module words. Only
+ * or a loopback host, a remote issuer's never on this machine, by the profile format's two rules)
+ * and this module words. Only
  * `pulse auth login` discovers; refreshes and logout use the endpoints cached at login.
  */
 
@@ -14,7 +15,12 @@ import {
   type TokenFailure,
 } from "@miragon/pulse-http/oauth"
 import { configError } from "../../config/config-error.js"
-import { ISSUER_EXAMPLE, isLoopbackHost, oauthUrlError } from "../../config/oauth.js"
+import {
+  ISSUER_EXAMPLE,
+  isLoopbackHost,
+  oauthUrlError,
+  reachesThisMachine,
+} from "../../config/oauth.js"
 import { endpointSource } from "../../config/resolve-oauth.js"
 import { ENV, type OAuthConfig } from "../../config/types.js"
 import { PulseCliError } from "../../errors.js"
@@ -149,7 +155,11 @@ async function discovered(
   deps: OAuthDeps,
 ): Promise<ServerMetadata> {
   const { answer, document } = await fetchDocument(issuer, config, deps)
-  const needs = { confidential: config.clientSecret !== undefined, isLoopback: isLoopbackHost }
+  const needs = {
+    confidential: config.clientSecret !== undefined,
+    isLoopback: isLoopbackHost,
+    reachesThisMachine,
+  }
   const found = metadataOf(document, issuer, needs)
   if ("problem" in found) throw problemError(found, answer, issuer, config)
   return {

@@ -13,6 +13,7 @@ import { ModelLinks, type ElementLink } from "./model-links.js"
 import type { Panel } from "./panel.js"
 import { SelectedElement } from "./selected-element.js"
 import type { PanelContext } from "./panel-context.js"
+import type { PanelEnd } from "./write-guard.js"
 import { ViewSession } from "./view-session.js"
 
 type LocalSourceIntent = Extract<
@@ -121,8 +122,8 @@ export class InstancePanel implements Panel {
     this.live.nudge()
   }
 
-  dispose(): void {
-    this.writes.forgetOutcome()
+  dispose(end: PanelEnd = "closed"): void {
+    this.writes.close(end)
     this.live.dispose()
     this.session.close()
   }

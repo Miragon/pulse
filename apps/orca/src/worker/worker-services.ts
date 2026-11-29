@@ -4,7 +4,12 @@ import type { IncidentDetails } from "@miragon/pulse-engine-core"
 import type { SourceLocation } from "@miragon/pulse-runtime-view/ports"
 import type { InstanceChoice } from "@miragon/pulse-runtime-view/core"
 import type { Environment } from "@miragon/pulse-runtime-view/protocol"
-import { type Connection, ProjectFile, TargetLogin } from "@miragon/pulse-runtime-view/host-kit"
+import {
+  type Connection,
+  ProjectFile,
+  TargetLogin,
+  type WriteConfirmations,
+} from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { Notice, PromptAnswer, UserConfigRow } from "../protocol.js"
 import type { ServiceHost } from "./effects-host.js"
@@ -15,7 +20,6 @@ import type { OrcaWorkspaces } from "./orca-workspaces.js"
 import type { Prompts } from "./prompts.js"
 import { UserConfigFile } from "./user-config-file.js"
 import { ViewHandles } from "./view-handles.js"
-import type { WriteConfirmation } from "./write-confirmation.js"
 
 export class WorkerServices implements ServiceHost {
   private focusedRoot: string | undefined
@@ -28,13 +32,13 @@ export class WorkerServices implements ServiceHost {
     private readonly parts: {
       readonly settings: OrcaSettings
       readonly prompts: Prompts
-      readonly confirmation: WriteConfirmation
+      readonly confirmation: WriteConfirmations
     },
   ) {
     this.userConfig = new UserConfigFile(registry, workspaces)
   }
 
-  get confirmation(): WriteConfirmation {
+  get confirmation(): WriteConfirmations {
     return this.parts.confirmation
   }
 

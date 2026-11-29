@@ -41,7 +41,7 @@ the rules of Pulse for VS Code ([Configuration](./configuration.md)); a Camunda 
 none of them, since Pulse only reads it ([Camunda 8](../vscode/camunda8.md)). When a write needs your
 confirmation, it waits in the Pulse panel, with the engine, the instances and what changes, and
 the status bar says so. Only the panel can confirm it, never a tab; an unanswered confirmation
-lapses after ten minutes. Every write and every answer goes into the plugin's log
-(`orca plugin logs`).
+lapses after ten minutes, and one whose tab closes or changes engine leaves the panel at once. Every
+write and every answer, a dropped one too, goes into the plugin's log (`orca plugin logs`).
 
 ![A token move waiting for its confirmation in the Pulse panel](../assets/orca/panel-confirmation.png)

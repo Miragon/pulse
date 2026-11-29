@@ -67,25 +67,6 @@ export function mergeHeaders(
   return Object.fromEntries(merged.values())
 }
 
-/** Headers that carry a secret by name (lower case); a project file refuses them too. */
-const SECRET_HEADERS: ReadonlySet<string> = new Set([
-  "authorization",
-  "proxy-authorization",
-  "cookie",
-  "set-cookie",
-])
-/** Parts of a header name that mark a secret (lower case); a project file refuses them too. */
-const SECRET_NAME_PARTS: readonly string[] = ["token", "secret", "password", "api-key", "apikey"]
-
-/**
- * True for a header that carries a secret: credentials, cookies and names containing token,
- * secret, password or api-key. Output masks their values; a project file must not store them.
- */
-export function isSecretHeader(name: string): boolean {
-  const lower = name.toLowerCase()
-  return SECRET_HEADERS.has(lower) || SECRET_NAME_PARTS.some((part) => lower.includes(part))
-}
-
 /** Lower-case hex of the SHA-256 of `data` (text as UTF-8), with WebCrypto. */
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data

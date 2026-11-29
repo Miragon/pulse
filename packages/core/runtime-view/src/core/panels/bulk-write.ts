@@ -13,6 +13,7 @@ import { BulkRun } from "./bulk-run.js"
 import type { BulkRuns } from "./bulk-runs.js"
 import type { BulkRequest, PanelContext } from "./panel-context.js"
 import { Problems } from "./problems.js"
+import { type PanelEnd, WriteGuard } from "./write-guard.js"
 
 const UNKNOWN_OUTCOMES: ReadonlySet<RuntimeFailure> = new Set<RuntimeFailure>([
   "unreachable",
@@ -33,7 +34,7 @@ export interface WriteSubject<Action extends BulkAction> {
 
 export class BulkWrite<Action extends BulkAction = BulkAction> {
   private busy = false
-  private closed = false
+  private readonly guard = new WriteGuard()
 
   constructor(
     private readonly context: PanelContext,
@@ -45,8 +46,8 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
     return this.busy
   }
 
-  close(): void {
-    this.closed = true
+  close(end: PanelEnd): void {
+    this.guard.close(end)
   }
 
   async start(action: Action, ids: readonly InstanceId[]): Promise<BulkRun | undefined> {
@@ -84,8 +85,10 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
       this.context.effects.reportProblem(this.nothingLeft(action, ids.length))
       return undefined
     }
-    const answer = await this.context.effects.confirmBulk(request)
-    if (answer === undefined || this.closed) {
+    const answer = await this.guard.answer((panel) =>
+      this.context.effects.confirmBulk(request, panel),
+    )
+    if (answer === undefined) {
       return undefined
     }
     const run = new BulkRun(preview.plan, this.context.now())

@@ -7,6 +7,7 @@ import { type AuthDeps, createAuthProvider } from "../auth/index.js"
 import { withAuthNote } from "../auth/note.js"
 import type { OAuthDeps } from "../auth/oauth/types.js"
 import { pathModule, tokenDirectory, tokenPath } from "../config/file.js"
+import { isSecretHeader } from "../config/headers.js"
 import { plainHttpHost } from "../config/oauth.js"
 import { profileNotice } from "../config/no-profile.js"
 import { resolveConfig } from "../config/resolve.js"
@@ -204,6 +205,7 @@ export function clientOf(session: Session, runtime: Runtime): Client {
     timeoutMs: config.timeoutMs,
     now: () => runtime.now(),
     headers: config.headers,
+    isSecretHeader,
     ...trace,
   })
 }

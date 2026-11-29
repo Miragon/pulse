@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   credentialsInClearText,
   isLoopbackHost,
+  LOOPBACK_HOSTS,
   normalizeCockpitUrl,
   normalizeUrl,
+  reachesThisMachine,
   tokenEndpointUrlProblem,
   urlProblem,
 } from "./url.js"
@@ -26,6 +28,12 @@ describe("urlProblem", () => {
     ["http://localhost:8080/engine-rest#top", "url-query-or-fragment"],
   ])("%j: %s", (url, problem) => {
     expect(urlProblem(url)).toBe(problem)
+  })
+
+  it("is true beyond the three loopback hosts: the rest of 127.0.0.0/8, a name under .localhost", () => {
+    for (const url of ["http://127.0.0.2:8080/engine-rest", "http://kc.localhost/realms/pulse"]) {
+      expect(credentialsInClearText(url, "basic"), url).toBe(true)
+    }
   })
 
   it("trims a no-break space around a URL, which the URL parser keeps", () => {
@@ -98,8 +106,11 @@ describe("isLoopbackHost", () => {
     ["LOCALHOST", true],
     ["[::1]", true],
     ["127.0.0.1", true],
-    ["127.0.0.2", true],
-    ["127.255.255.254", true],
+    ["127.0.0.2", false],
+    ["127.255.255.254", false],
+    ["::1", false],
+    ["keycloak.localhost", false],
+    ["localhost.", false],
     ["128.0.0.1", false],
     ["localhost.example.com", false],
     ["127.0.0.1.example.com", false],
@@ -108,6 +119,44 @@ describe("isLoopbackHost", () => {
     ["engine", false],
   ])("%s: %s", (host, loopback) => {
     expect(isLoopbackHost(host)).toBe(loopback)
+  })
+})
+
+describe("reachesThisMachine", () => {
+  it.each([
+    ["localhost", true],
+    ["LOCALHOST", true],
+    ["localhost.", true],
+    ["idp.localhost", true],
+    ["IDP.LocalHost.", true],
+    ["a.b.localhost", true],
+    ["127.0.0.1", true],
+    ["127.0.0.2", true],
+    ["127.10.200.3", true],
+    ["127.255.255.254", true],
+    ["[::1]", true],
+    ["[::]", true],
+    ["0.0.0.0", true],
+    ["[::ffff:7f00:2]", true],
+    ["[::FFFF:7FFF:FFFF]", true],
+    ["engine", false],
+    ["xlocalhost", false],
+    ["localhost.example.com", false],
+    ["127.0.0.1.example.com", false],
+    ["1127.0.0.1", false],
+    ["128.0.0.1", false],
+    ["0.0.0.1", false],
+    ["::1", false],
+    ["[::2]", false],
+    ["[::ffff:8000:1]", false],
+    ["[::ffff:a00:1]", false],
+    ["", false],
+  ])("%j: %s", (host, here) => {
+    expect(reachesThisMachine(host)).toBe(here)
+  })
+
+  it("holds every loopback host, so it is wider than isLoopbackHost and never narrower", () => {
+    for (const host of LOOPBACK_HOSTS) expect(reachesThisMachine(host), host).toBe(true)
   })
 })
 
@@ -125,8 +174,9 @@ describe("credentialsInClearText", () => {
   it("is false without credentials, over https, on loopback or for no URL", () => {
     expect(credentialsInClearText("http://engine:8080/engine-rest", "none")).toBe(false)
     expect(credentialsInClearText("https://engine/engine-rest", "basic")).toBe(false)
-    expect(credentialsInClearText(" http://127.0.0.2:8080/engine-rest", "basic")).toBe(false)
+    expect(credentialsInClearText(" http://127.0.0.1:8080/engine-rest", "basic")).toBe(false)
     expect(credentialsInClearText("http://[::1]:8080/engine-rest", "bearer")).toBe(false)
+    expect(credentialsInClearText("http://LocalHost:8080/engine-rest", "basic")).toBe(false)
     expect(credentialsInClearText("not a url", "basic")).toBe(false)
   })
 })

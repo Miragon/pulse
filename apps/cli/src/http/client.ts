@@ -15,7 +15,7 @@ import {
 } from "@miragon/pulse-http"
 import type { AuthProvider } from "../auth/types.js"
 import { PulseCliError } from "../errors.js"
-import { isRecord, isSecretHeader } from "../util.js"
+import { isRecord } from "../util.js"
 import { redirectError } from "./errors.js"
 import type { HttpRequest, HttpResponse, TraceEvent } from "./types.js"
 
@@ -29,6 +29,11 @@ export interface ClientOptions {
   readonly now: () => number
   /** The extra headers (-H, PULSE_CLI_HEADERS, the profile): the secret ones are masked too. */
   readonly headers?: Readonly<Record<string, string>>
+  /**
+   * Which of them carry a secret: the profile format's one rule (`isSecretHeader`), which the
+   * session hands in, since this layer reads no configuration.
+   */
+  readonly isSecretHeader: (name: string) => boolean
   /** Receives one event per request and response (`--verbose`); the CLI formats them. */
   readonly trace?: (event: TraceEvent) => void
   /** `--show-secrets`: the trace shows the secret headers (and the URL) as sent. */
@@ -53,7 +58,7 @@ function connectionOf(options: ClientOptions): Connection {
     credential: options.auth.credential,
     timeoutMs: options.timeoutMs,
     maxAnswerBytes: Infinity,
-    secretHeaders: Object.keys(options.headers ?? {}).filter(isSecretHeader),
+    secretHeaders: Object.keys(options.headers ?? {}).filter(options.isSecretHeader),
   }
 }
 

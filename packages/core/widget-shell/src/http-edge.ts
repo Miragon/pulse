@@ -6,8 +6,7 @@
  * front of everything but the operational routes, which probes reach by container IP.
  */
 
-/** A loopback caller is the machine itself. */
-const LOCALHOST_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"]
+import { LOOPBACK_HOSTS } from "@miragon/pulse-profile"
 
 /**
  * 4 MiB bounds ONE request; a JSON body parses into a heap graph up to ~20× its size, so the
@@ -92,13 +91,14 @@ function maxBodyBytesFrom(raw: string | undefined): number {
   return bytes
 }
 
+/** Each list holds the loopback hosts (Pulse's one definition): a loopback caller is the machine. */
 function withDerived(
   list: string[] | "*",
   derived: string | undefined,
   normalize: (entry: string) => string,
 ): AllowList {
   if (list === "*") return "*"
-  const entries = [...LOCALHOST_HOSTNAMES, ...(derived ? [derived] : []), ...list.map(normalize)]
+  const entries = [...LOOPBACK_HOSTS, ...(derived ? [derived] : []), ...list.map(normalize)]
   return [...new Set(entries)]
 }
 

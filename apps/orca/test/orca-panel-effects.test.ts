@@ -124,16 +124,17 @@ describe("the effects of a view in Orca", () => {
     effects.openModel(location)
     effects.openSource(location)
     effects.turnOnLiveUpdates("test")
-    await effects.confirmWrite({} as never)
-    await effects.confirmBulk({} as never)
+    const panel = { end: undefined, onEnd: () => () => undefined }
+    await effects.confirmWrite({} as never, panel)
+    await effects.confirmBulk({} as never, panel)
 
     expect(services.showIncident).toHaveBeenCalledWith("shop", "Failed", details)
     expect(services.editConnection).toHaveBeenCalledWith(connection)
     expect(services.askForLogin).toHaveBeenCalledWith(connection)
     expect(services.openLocation).toHaveBeenCalledTimes(2)
     expect(services.turnOnLiveUpdates).toHaveBeenCalledWith("test")
-    expect(services.confirmation.confirm).toHaveBeenCalledWith(connection, {})
-    expect(services.confirmation.confirmBulk).toHaveBeenCalledWith(connection, {})
+    expect(services.confirmation.confirm).toHaveBeenCalledWith(connection, {}, panel)
+    expect(services.confirmation.confirmBulk).toHaveBeenCalledWith(connection, {}, panel)
   })
 
   test("report problems and writes as notices in printable text", () => {

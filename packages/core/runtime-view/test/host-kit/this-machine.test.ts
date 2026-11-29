@@ -41,23 +41,25 @@ describe("an engine on this machine, for writes and the LOCAL badge", () => {
 describe("a login over plain HTTP", () => {
   test.each([
     "http://localhost:8080/engine-rest",
-    "http://127.0.0.2:8080/engine-rest",
-    "http://127.255.0.1/engine-rest",
+    "http://127.0.0.1:8080/engine-rest",
     "http://[::1]/engine-rest",
-  ])("stays on the loopback interface the profile format names: %s", (endpoint) => {
+  ])("stays on the loopback hosts the profile format names: %s", (endpoint) => {
     expect(TargetHosts.inClearText(endpoint)).toBe(false)
     expect(TargetPolicy.refusal(at(endpoint), NONE)).toBeUndefined()
   })
 
-  test.each(["http://128.0.0.1/engine-rest", "http://localhost.example.com/engine-rest"])(
-    "is clear text beyond it: %s",
-    (endpoint) => {
-      expect(TargetHosts.inClearText(endpoint)).toBe(true)
-      expect(TargetPolicy.refusal(at(endpoint), NONE)).toBe(
-        "dev would send basic credentials over plain HTTP. Use an https endpoint.",
-      )
-    },
-  )
+  test.each([
+    "http://127.0.0.2:8080/engine-rest",
+    "http://127.255.0.1/engine-rest",
+    "http://engine.localhost/engine-rest",
+    "http://128.0.0.1/engine-rest",
+    "http://localhost.example.com/engine-rest",
+  ])("is clear text beyond them, where writes and the LOCAL badge end too: %s", (endpoint) => {
+    expect(TargetHosts.inClearText(endpoint)).toBe(true)
+    expect(TargetPolicy.refusal(at(endpoint), NONE)).toBe(
+      "dev would send basic credentials over plain HTTP. Use an https endpoint.",
+    )
+  })
 
   test("is never clear text over https", () => {
     expect(TargetHosts.inClearText("https://shop.example.com/engine-rest")).toBe(false)

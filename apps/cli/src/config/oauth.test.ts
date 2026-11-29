@@ -30,7 +30,6 @@ describe("validateOAuthUrl", () => {
     "https://login.example.com/",
     "http://localhost:8180/realms/x",
     "http://127.0.0.1:8080/realms/x",
-    "http://127.1.2.3/x",
     "http://[::1]:9000/x",
   ])("accepts %s exactly as given", (url) => {
     expect(validateOAuthUrl(` ${url} `, "issuer", LABEL)).toBe(url)
@@ -53,6 +52,14 @@ describe("validateOAuthUrl", () => {
     [
       "http://localhost.example.com/x",
       'must use https:// (http:// only for localhost, 127.0.0.1 or [::1]), got "http://localhost.example.com/x"',
+    ],
+    [
+      "http://127.1.2.3/x",
+      'must use https:// (http:// only for localhost, 127.0.0.1 or [::1]), got "http://127.1.2.3/x"',
+    ],
+    [
+      "http://keycloak.localhost/x",
+      'must use https:// (http:// only for localhost, 127.0.0.1 or [::1]), got "http://keycloak.localhost/x"',
     ],
     [
       "ftp://as/x",

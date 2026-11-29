@@ -10,13 +10,14 @@ import {
   UserConfigLocation,
   type UserConfigVerdict,
   WriteAudit,
+  WriteConfirmations,
 } from "@miragon/pulse-runtime-view/host-kit"
 import type { EngineRegistry } from "../src/worker/engine-registry.js"
 import { OrcaSettings } from "../src/worker/orca-settings.js"
 import { OrcaWorkspaces } from "../src/worker/orca-workspaces.js"
 import { Prompts } from "../src/worker/prompts.js"
 import { WorkerServices } from "../src/worker/worker-services.js"
-import { WriteConfirmation } from "../src/worker/write-confirmation.js"
+import { WriteDialogs } from "../src/worker/write-dialogs.js"
 import { FakeOrca } from "./fake-orca.js"
 
 const PROD_EU: EngineTarget = {
@@ -66,8 +67,8 @@ class Harness {
       {
         settings: new OrcaSettings(api),
         prompts: this.prompts,
-        confirmation: new WriteConfirmation(
-          this.prompts,
+        confirmation: new WriteConfirmations(
+          new WriteDialogs(this.prompts),
           new WriteAudit({ info: () => undefined }),
           () => ({ user: undefined, workspace: [] }),
         ),

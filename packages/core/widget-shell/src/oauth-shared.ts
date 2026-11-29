@@ -1,5 +1,14 @@
 /** What the OAuth files share: the claim helpers and the URL rules for issuers and resources. */
+import { isLoopbackHost, reachesThisMachine } from "@miragon/pulse-profile"
 import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server"
+
+/**
+ * The profile format's two rules of this machine: isLoopbackHost, the one loopback definition
+ * (`localhost`, `127.0.0.1` and `[::1]`, the hosts an issuer, an endpoint or the server's own
+ * address may reach over plain http), and reachesThisMachine, the wider set of hosts that reach
+ * this machine, where a remote issuer's discovery document may name no endpoint and no key set.
+ */
+export { isLoopbackHost, reachesThisMachine }
 
 export type Claims = Record<string, unknown>
 
@@ -33,19 +42,8 @@ export const isAudienceRefusal = (error: unknown): boolean =>
 export const isRecord = (value: unknown): value is Claims =>
   value !== null && typeof value === "object" && !Array.isArray(value)
 
-/** A host name of the machine itself, as a URL's `hostname` spells it (`[::1]` in brackets). */
-export function isLocalHostname(host: string): boolean {
-  const hostname = host.toLowerCase()
-  return (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname === "[::1]" ||
-    /^127(?:\.\d{1,3}){3}$/.test(hostname)
-  )
-}
-
 export function isLocalhost(url: URL): boolean {
-  return isLocalHostname(url.hostname)
+  return isLoopbackHost(url.hostname)
 }
 
 export function isAllowedHttpUrl(url: URL): boolean {

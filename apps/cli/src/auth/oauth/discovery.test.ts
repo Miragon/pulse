@@ -145,6 +145,18 @@ describe("serverMetadata", () => {
     )
   })
 
+  it.each(["https://127.0.0.2:8443/token", "https://idp.localhost/token"])(
+    "refuses %j, on this machine beyond the three loopback hosts, from a remote issuer",
+    async (url) => {
+      const { deps } = setup({ metadata: { token_endpoint: url } })
+      const error = await rejection(serverMetadata(oauthConfig(), deps))
+      expect(error.code).toBe("CONFIG")
+      expect(error.message).toBe(
+        `The discovery document of ${ISSUER} names its token endpoint on this machine ("${url}"), and the issuer is not`,
+      )
+    },
+  )
+
   it("ignores an unusable revocation endpoint", async () => {
     for (const revocation of ["http://evil.example.com/revoke", "http://localhost:9/revoke", 42]) {
       const { deps } = setup({ metadata: { revocation_endpoint: revocation } })

@@ -3,6 +3,7 @@ import { noAuth } from "../auth/none.js"
 import { findByOperationId, findOperation, loadCatalog } from "../catalog/catalog.js"
 import type { OperationSpec } from "../catalog/types.js"
 import { PulseCliError } from "../errors.js"
+import { isSecretHeader } from "../config/headers.js"
 import { createClient } from "../http/client.js"
 import {
   checkEffect,
@@ -47,6 +48,7 @@ function options(
       auth: noAuth(),
       timeoutMs: 1000,
       now: () => 0,
+      isSecretHeader,
     }),
     readOnly: false,
     yes: false,

@@ -20,10 +20,11 @@
  *
  * `MCP_LOG_LEVEL`: `info` (default) logs no payload; `debug` adds a tool's or prompt's arguments
  * and a tool's result, each cut at 80 characters; `trace` adds the whole request and response,
- * credential headers (the web app's CSRF token too) redacted and a redirect's target without its
- * query. Both put process variables and business keys into the log, so the boot warns
+ * credential headers (the profile format's secret headers and the web app's CSRF token) redacted
+ * and a redirect's target without its query. Both put process variables and business keys into the log, so the boot warns
  * (`requestLogLevelWarning`).
  */
+import { isSecretHeader } from "@miragon/pulse-profile"
 import {
   CLIENT_INFO_META_KEY,
   isJSONRPCRequest,
@@ -237,15 +238,12 @@ function inline(value: unknown): string {
   return sanitize(cut(rendered, INLINE_MAX))
 }
 
-/** The headers whose value is a credential, the web app's CSRF token among them. */
-const REDACTED = new Set([
-  "authorization",
-  "proxy-authorization",
-  "cookie",
-  "set-cookie",
-  "x-api-key",
-  WEB_CSRF_HEADER,
-])
+/**
+ * Whether a header's value is a credential: a secret header by the profile format's one rule
+ * (isSecretHeader: Authorization, Cookie, a gateway's key or token, ...), or the web app's CSRF
+ * token, which that rule's name parts do not hold.
+ */
+const isRedacted = (name: string): boolean => name === WEB_CSRF_HEADER || isSecretHeader(name)
 
 /**
  * A redirect's target without its query or fragment, which can carry a sign-in's state and PKCE
@@ -257,7 +255,7 @@ const withoutQuery = (location: string): string => {
 }
 
 const shownValue = (name: string, value: string): string => {
-  if (REDACTED.has(name)) return "[REDACTED]"
+  if (isRedacted(name)) return "[REDACTED]"
   return name === "location" ? withoutQuery(value) : value
 }
 

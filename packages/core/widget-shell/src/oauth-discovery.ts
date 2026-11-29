@@ -29,7 +29,7 @@ import {
   type ServerMetadata,
   type TokenFailure,
 } from "@miragon/pulse-http/oauth"
-import { isLocalHostname } from "./oauth-shared.js"
+import { isLoopbackHost, reachesThisMachine } from "./oauth-shared.js"
 
 /** How long the metadata a discovery found holds, and how often the log repeats a failure. */
 export const DISCOVERY_HOLD_MS = 3_600_000
@@ -108,7 +108,8 @@ interface Half<T> {
   readonly dropped: string
 }
 
-const LOOPBACK = { isLoopback: isLocalHostname }
+/** Plain http only on a loopback host; no endpoint or key set of a remote issuer on this machine. */
+const LOOPBACK = { isLoopback: isLoopbackHost, reachesThisMachine }
 
 const SIGN_IN: Half<ServerMetadata> = {
   check(document, issuer) {

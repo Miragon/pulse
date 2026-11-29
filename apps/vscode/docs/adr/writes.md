@@ -1,7 +1,7 @@
 # Guarded writes
 
 - Status: accepted
-- Last reviewed: 2026-11-18 (a profile's `environment` raises an engine's environment like a workspace value, so an engine on this machine whose profile names `prod-eu` is unclassified and asks for its host); 2026-11-15 (an engine whose adapter brings no commands, a Camunda 8 cluster, reads "Pulse reads this engine and changes no data on it", or its target policy's refusal, before the write policy speaks; `localOnly` and the LOCAL badge keep the literal loopback hosts, while the clear-text check of a login reads the profile format's loopback); 2026-11-12 (a button beside the can't-move sign copies the command; the command for the default engine names its URL with `--auth none`, on which the CLI takes no profile, only the user's `PULSE_CLI_*` environment; the command for a project file's target names its profile with the target's URL, which a `PULSE_CLI_URL` of the user's shell does not replace and which the CLI refuses beside a profile of the same name in the user's config file that holds headers, whatever their names, or credentials for another origin; a target without commands names the target policy's refusal as its read-only note; a token behind an event-based gateway is told to change a variable when a conditional event follows the gateway, and a row the engine's CLI can trigger names its command, with the profile of its project file; a token at the continuation after its event moves); 2026-11-11 (the editor refuses a number beyond the range of a double before it asks, on every engine); 2026-11-10 (the editor refuses a whole number beyond 64 bits before it asks, on every engine); 2026-10-23
+- Last reviewed: 2026-11-28 (the confirmation and audit rules live once, in the host kit's `WriteConfirmations`, each host bringing only its dialogs; a single write whose panel closed or was rebound while it asked is dropped like a bulk write, through the one `WriteGuard`, its dialog withdrawn where the host can and its answer audited as `answer=dropped`; the clear-text check reads the same three loopback hosts as `localOnly` and the LOCAL badge, the profile format's `isLoopbackHost`, so the rest of 127.0.0.0/8 is beyond this machine for a login too); 2026-11-18 (a profile's `environment` raises an engine's environment like a workspace value, so an engine on this machine whose profile names `prod-eu` is unclassified and asks for its host); 2026-11-15 (an engine whose adapter brings no commands, a Camunda 8 cluster, reads "Pulse reads this engine and changes no data on it", or its target policy's refusal, before the write policy speaks; `localOnly` and the LOCAL badge keep the literal loopback hosts, while the clear-text check of a login reads the profile format's loopback); 2026-11-12 (a button beside the can't-move sign copies the command; the command for the default engine names its URL with `--auth none`, on which the CLI takes no profile, only the user's `PULSE_CLI_*` environment; the command for a project file's target names its profile with the target's URL, which a `PULSE_CLI_URL` of the user's shell does not replace and which the CLI refuses beside a profile of the same name in the user's config file that holds headers, whatever their names, or credentials for another origin; a target without commands names the target policy's refusal as its read-only note; a token behind an event-based gateway is told to change a variable when a conditional event follows the gateway, and a row the engine's CLI can trigger names its command, with the profile of its project file; a token at the continuation after its event moves); 2026-11-11 (the editor refuses a number beyond the range of a double before it asks, on every engine); 2026-11-10 (the editor refuses a whole number beyond 64 bits before it asks, on every engine); 2026-10-23
 
 ## Context
 
@@ -49,7 +49,7 @@ is allowed; they only see whether commands are there.
 | Rule                                                                                                                                                                                                                                                                                                                                                                              | Where                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `pulse.writes`: `localOnly` (default), `enabled`, `disabled`, scope `application`; only the user's value is read (`inspect().globalValue`), never a workspace or dev container one                                                                                                                                                                                                | `connections/pulse-settings.ts`, `connections/write-policy.ts`, manifest                 |
-| `localOnly` means the literal loopback hosts `localhost`, `127.0.0.1`, `[::1]`; `host.docker.internal` is not local, neither for writes nor for the LOCAL badge. Only the target policy's clear-text check reads the loopback of the profile format (`isLoopbackHost`: all of 127.0.0.0/8, as the CLI does)                                                                       | `connections/target-hosts.ts`, `write-policy.ts`                                         |
+| `localOnly` means the loopback hosts `localhost`, `127.0.0.1`, `[::1]` of the profile format (`isLoopbackHost`, Pulse's one definition, which the target policy's clear-text check and the CLI read too); the rest of 127.0.0.0/8 and `host.docker.internal` are not local, neither for writes, the LOCAL badge nor a login over plain HTTP                                       | `connections/target-hosts.ts`, `write-policy.ts`                                         |
 | A remote target writes only when it is configured with `auth: basic` and credentials are stored; otherwise the engine could not record who changed what                                                                                                                                                                                                                           | `write-policy.ts`                                                                        |
 | Commands exist only for adapters that have them (`EngineRoot.canWrite`: the C7 adapter, not the C8 adapter) and only after the target policy accepted the connection; without them the read-only note is the target policy's refusal, if any, else "Pulse reads this engine and changes no data on it"; an adapter without commands gets that note before the write policy speaks | `composition-root.ts`, `connections/engine-root.ts`, `connections/connection-builder.ts` |
 | A bulk cancel and a migration follow the same policy; there is no setting of their own. The policy's note names them: "Pulse may retry incidents, change variables, move tokens, cancel and migrate instances on …"                                                                                                                                                               | `write-policy.ts`                                                                        |
@@ -66,8 +66,14 @@ The level is worked out when the write runs, not when the panel opened:
 | any engine, for a move                                     | at least the modal, also on this machine; the remote and production rules above still apply                                             |
 
 `connections/confirmation-policy.ts` works the level out, with a floor per action
-(`ACTION_FLOORS`, a `Record` over every `WriteAction`, so a new write has to declare one); `panels/write-confirmation.ts`
-shows the dialogs of `panels/write-dialog.ts` and records the answer. Settings can only
+(`ACTION_FLOORS`, a `Record` over every `WriteAction`, so a new write has to declare one); the host kit's
+`connections/write-confirmations.ts` (`WriteConfirmations`) decides what the dialog asks and which answer
+confirms, and records the answer; VS Code's `panels/write-dialog.ts` and Orca's `worker/write-dialogs.ts`
+only show the dialogs. A write whose panel closed or was rebound while it asked is dropped
+(`core/panels/write-guard.ts`, the one guard of single and bulk writes): the guard tells the
+host's dialogs (`AskingPanel`), which withdraw what the host can take back (Orca's prompt card,
+VS Code's input boxes through their `CancellationToken`; VS Code's modal takes none), and the
+audit records the answer as `answer=dropped panel=closed` or `panel=rebound`, never as confirmed. Settings can only
 raise the level, from any scope: a repository, a dev container's machine settings and
 the user's own settings fold into the same values, so none of them may lower it. A
 remote test engine therefore asks for its host too; if that proves too much friction,
@@ -315,9 +321,11 @@ cancel always asks for more:
   only invisible characters does not pass. An empty optional reason is sent as none. The
   engine keeps it with the cancelled instances (C7's delete reason). Pulse never logs it,
   and the C7 adapter removes it, raw and JSON-escaped, from every engine error.
-- `connections/confirmation-policy.ts` (`bulkConfirmationOf`), `panels/bulk-dialog.ts`
-  and `WriteConfirmation.confirmBulk` implement it; the webview button is never the
-  confirmation. A panel that was closed while its dialog was open writes nothing.
+- `connections/confirmation-policy.ts` (`bulkConfirmationOf`) and the host kit's
+  `WriteConfirmations.confirmBulk` implement it, checking the count, the host and the reason
+  again after any dialog (VS Code's input boxes hold them as you type, Orca's prompt card does
+  not); the webview button is never the confirmation. A panel that was closed or rebound while
+  its dialog was open writes nothing (`WriteGuard`).
 
 **One run per engine and process.** `BulkRuns` holds the run of each BPMN process and
 refuses a second one while a run is active. The extension keeps one `BulkRuns` per
@@ -377,13 +385,13 @@ removes the submitted value and the reason from engine errors.
 
 A bulk cancel writes, in this order:
 
-| Line                                                                                                   | When                                            |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `confirm cancelInstances … confirmation=typeCountHost answer=confirmed selected=47 skipped=3 count=44` | after the dialog, also when cancelled           |
-| `cancelInstances … part=1/1 ids=…`, 100 ids per line                                                   | before the submit                               |
-| `cancelInstances … count=44 reason=given result=done bulk=<operation id>`                              | after the submit (`reason=none` without one)    |
-| `stopBulkOperation … bulk=<operation id> result=done`                                                  | after each Stop                                 |
-| `cancelInstancesOutcome … bulk=<operation id> phase=finished done=44 remaining=0`                      | when the run ended (`phase=stopped` after Stop) |
+| Line                                                                                                   | When                                             |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `confirm cancelInstances … confirmation=typeCountHost answer=confirmed selected=47 skipped=3 count=44` | after the dialog, also when cancelled or dropped |
+| `cancelInstances … part=1/1 ids=…`, 100 ids per line                                                   | before the submit                                |
+| `cancelInstances … count=44 reason=given result=done bulk=<operation id>`                              | after the submit (`reason=none` without one)     |
+| `stopBulkOperation … bulk=<operation id> result=done`                                                  | after each Stop                                  |
+| `cancelInstancesOutcome … bulk=<operation id> phase=finished done=44 remaining=0`                      | when the run ended (`phase=stopped` after Stop)  |
 
 The ids are written before the submit, so they survive a submit whose outcome is
 unknown. The operation id ties the lines of one run together; there is no correlation

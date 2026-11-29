@@ -22,7 +22,12 @@ import { requestUrlProblem, rootOf } from "./url.js"
 /** The longest delay a timer holds; a longer one fires at once. */
 const MAX_TIMEOUT_MS = 2_147_483_647
 
-/** Headers that always carry a secret. */
+/**
+ * The floor of the secret headers, masked even where a surface names none (the transport's own
+ * credential header, the OAuth wire): a subset of the one rule, the profile format's
+ * `isSecretHeader`, which this leaf cannot import. Every further header a surface sends is masked
+ * because the surface names it by that rule (`Connection.secretHeaders`), never by this list.
+ */
 export const SECRET_HEADERS: readonly string[] = ["authorization", "proxy-authorization", "cookie"]
 
 /** An HTTP method token (RFC 9110). */

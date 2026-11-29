@@ -3,6 +3,7 @@
  * turn and records each call, a JSON answer, and a client over a fetch.
  */
 
+import { isSecretHeader } from "@miragon/pulse-profile"
 import { vi } from "vitest"
 import { noAuth } from "../../src/auth/none.js"
 import { type Client, type ClientOptions, createClient } from "../../src/http/client.js"
@@ -51,6 +52,13 @@ export function httpClient(
   fetch: typeof globalThis.fetch,
   overrides: Partial<ClientOptions> = {},
 ): Client {
-  const options = { url: ROOT, fetch, auth: noAuth(), timeoutMs: 1000, now: () => 0 }
+  const options = {
+    url: ROOT,
+    fetch,
+    auth: noAuth(),
+    timeoutMs: 1000,
+    now: () => 0,
+    isSecretHeader,
+  }
   return createClient({ ...options, ...overrides })
 }

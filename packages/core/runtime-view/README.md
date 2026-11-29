@@ -165,8 +165,11 @@ commands too, and else says that Pulse only reads such an engine
 credentials of a Camunda 8 profile have theirs too: a client secret bound to the origins of the
 cluster and the token endpoint, never sent over plain HTTP beyond this machine, and the login a
 target asks for, or why it asks for none (`test/host-kit/client-credentials.test.ts`). This
-machine is the literal loopback hosts for writes and the LOCAL badge, while the clear-text check
-reads the profile format's loopback, all of 127.0.0.0/8 (`test/host-kit/this-machine.test.ts`).
+machine is the profile format's three loopback hosts for writes, the LOCAL badge and the clear-text
+check alike (`test/host-kit/this-machine.test.ts`). The confirmation and audit rules of a write are
+`WriteConfirmations`, each host bringing only its dialogs (`test/host-kit/write-confirmations.test.ts`,
+`test/host-kit/bulk-confirmations.test.ts`); an answer that comes after its panel closed or was
+rebound confirms nothing and is audited as `answer=dropped` (`test/host-kit/dropped-confirmations.test.ts`).
 The routing tests both hosts had live here too: `EngineRoot`, the one body both composition roots
 build from their adapters, hands a target to its dialect's adapter with its credentials, refuses,
 and names the web UI, the CLI and the local target (`test/host-kit/engine-root.test.ts`).
