@@ -53,7 +53,7 @@ business key and variable conditions; a count's click filters to its element, Es
 (Camunda 8: a count it stopped at reads 10k+, titled ≥ 10,000; a condition it refuses is disabled); where a filter's read fails, its bar and your place in it stay.
 An instance shows where it stands and why, its diagram with what it did, where it waits and its
 incidents, a multi-instance activity's own at its shape, and the tabs History, Incidents, Waiting
-and Variables (≥ n on the tab of a list the engine cut; from 64rem on under the diagram at the
+and Variables (the one it opened on kept through Refresh, Back and a reload; ≥ n on the tab of a list the engine cut; from 64rem on under the diagram at the
 window's height, the split movable by mouse or keyboard). An incident in an instance it called
 says where it lies and opens there in focus: its stack trace read in place, the root cause's line
 marked, copy and wrap; **Open caller** leads back. It is the instance Pulse for VS Code shows.

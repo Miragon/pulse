@@ -162,15 +162,16 @@ interface HistoryWrite {
 }
 
 /**
- * The browser's location and history as the page uses them: the address the page writes moves the
- * location, `back` sets it to an earlier entry and tells the page, as Back does.
+ * The browser's location and history as the page uses them, at `url` in an entry that keeps `kept`
+ * (a reload's): the address the page writes moves the location, `back` sets it to an earlier entry
+ * and tells the page, as Back does.
  */
-function fakeBrowser(url: string) {
+function fakeBrowser(url: string, kept: unknown) {
   const { pathname, search, origin } = new URL(url, "http://localhost")
   const location = { pathname, search, origin }
   const writes: HistoryWrite[] = []
   const listeners = new Set<() => void>()
-  let state: unknown = null
+  let state = kept
   const moveTo = (to: string, data: unknown) => {
     const next = new URL(to, origin)
     location.pathname = next.pathname
@@ -209,14 +210,19 @@ function fakeBrowser(url: string) {
 
 /**
  * Starts the page at `url` over `server`, in a container unless `inRoot`, with `views` (default
- * the greeting); its hands recorded, and its browser's history.
+ * the greeting), in an entry of the browser's history that keeps `state` (none: a new entry); its
+ * hands recorded, and its browser's history.
  */
 export async function start(
   url: string,
   server: Server = {},
-  { inRoot = false, views = VIEWS }: { inRoot?: boolean; views?: ViewMap } = {},
+  {
+    inRoot = false,
+    views = VIEWS,
+    state = null,
+  }: { inRoot?: boolean; views?: ViewMap; state?: unknown } = {},
 ) {
-  const browser = fakeBrowser(url)
+  const browser = fakeBrowser(url, state)
   const fetch = fakeFetch(server)
   const assign = vi.fn<(url: string) => void>()
   const reload = vi.fn<() => void>()

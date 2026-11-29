@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { shortId } from "@miragon/pulse-ui"
 import { parseBpmnNames } from "@miragon/pulse-ui/bpmn"
 import { isPermanentError, useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
@@ -33,11 +33,28 @@ interface DiagramFeed {
   readonly bpmnXml: string | null
 }
 
+/**
+ * The instance screen's entry of the page's history (the router's): the tab the screen opened on
+ * where the address names none, kept from its first visit to the entry, so a return to it (Back,
+ * Forward, a reload) opens there again whatever state the instance is in by then.
+ */
+export interface InstanceEntry {
+  /** The tab the entry kept, none before the screen first opened there. */
+  readonly openedTab: () => InstanceTab | undefined
+  /** Keeps the tab the screen opened on in the entry. */
+  readonly keepOpenedTab: (tab: InstanceTab) => void
+}
+
 export interface InstanceScreenProps {
   readonly engine: string
   readonly instance: string
-  /** The tab the reader picked, which the page's address carries; none: by the instance's state. */
+  /**
+   * The tab the reader picked, which the page's address carries; none: the tab the screen opened
+   * on, by the instance's state at the first visit to the entry (`entry`).
+   */
   readonly tab?: InstanceTab
+  /** The screen's entry of the page's history, which keeps the tab it opened on. */
+  readonly entry?: InstanceEntry
   /** The root incident in focus, by its id: the address of an incident under its instance. */
   readonly incident?: string
   readonly navigate: Navigate
@@ -53,7 +70,9 @@ export interface InstanceScreenProps {
  * screen's feed, the numbers and rows the editors' instance view shows (D2), rendered with the
  * blocks the webview renders. Its bar and strips (the caller, where it stands, a cut list), then
  * its diagram with the markers and the ways to what it called, and its details in the editors' tabs
- * (history, incidents, waiting, variables), the tab in the address; from 64rem on the diagram and
+ * (history, incidents, waiting, variables), the tab in the address, else the one it opened on,
+ * picked by the instance's state once per entry and kept there, so a Refresh, Back, Forward or a
+ * reload never switches it by itself; from 64rem on the diagram and
  * the details split the window's height, the reader moving the separator by mouse or keyboard,
  * under it the diagram takes a height of its own above the details. The incident in focus opens
  * its card, reads its text and selects its element; an incident the instance does not hold says
@@ -62,7 +81,7 @@ export interface InstanceScreenProps {
  * know as a refusal without Try again, a failed refresh a strip under the bar.
  */
 export function InstanceScreen(props: InstanceScreenProps) {
-  const { engine, instance, tab, incident, navigate, onTab, ready = true } = props
+  const { engine, instance, tab, entry, incident, navigate, onTab, ready = true } = props
   const wide = useWide()
   const query = useInstanceRead(engine, instance, ready)
   const { error, isFetching } = query
@@ -71,6 +90,7 @@ export function InstanceScreen(props: InstanceScreenProps) {
     () => (query.data === undefined ? undefined : { ...query.data, engine }),
     [query.data, engine],
   )
+  const opened = useOpenedTab(data, entry)
   const diagram = useDiagram(engine, data)
   const nameOf = useNames(data, diagram.data?.bpmnXml)
   const slots = useInstanceSlots(navigate)
@@ -109,7 +129,7 @@ export function InstanceScreen(props: InstanceScreenProps) {
           </>
         }
       >
-        {data === undefined ? (
+        {data === undefined || opened === undefined ? (
           <InstanceState
             engine={engine}
             instance={instance}
@@ -122,7 +142,7 @@ export function InstanceScreen(props: InstanceScreenProps) {
             screen={data}
             xml={diagram.data?.bpmnXml}
             diagramFailed={diagram.isError || data.unread.includes("diagram")}
-            tab={tab ?? (incident === undefined ? preselectedTab(data) : "incidents")}
+            tab={tab ?? (incident === undefined ? opened : "incidents")}
             onTab={onTab}
             focus={incident}
             nameOf={nameOf}
@@ -134,6 +154,25 @@ export function InstanceScreen(props: InstanceScreenProps) {
       </WidgetShell>
     </main>
   )
+}
+
+/**
+ * The tab the screen opens on where the address names none: the one its entry kept (a return to
+ * it), else the one the instance's state picks at the screen's first answer (`preselectedTab`),
+ * which the entry then keeps. A later answer never switches it: the instance's state changes under
+ * the reader, the tab they look at does not.
+ */
+function useOpenedTab(
+  data: InstanceScreenFeed | undefined,
+  entry: InstanceEntry | undefined,
+): InstanceTab | undefined {
+  const [picked, setPicked] = useState<InstanceTab | undefined>(undefined)
+  const opened = entry?.openedTab() ?? picked ?? (data && preselectedTab(data))
+  if (picked === undefined && opened !== undefined) setPicked(opened)
+  useEffect(() => {
+    if (picked !== undefined) entry?.keepOpenedTab(picked)
+  }, [picked, entry])
+  return opened
 }
 
 /**

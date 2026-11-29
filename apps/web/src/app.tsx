@@ -15,7 +15,7 @@ import { useT } from "./messages/index.js"
 import type { PageRouter } from "./router/router.js"
 import { screenOf, screenUrlOf, type InstanceTab, type PageScreen } from "./router/routes.js"
 import { EngineRoute } from "./screens/engine/engine-route.js"
-import { IncidentRoute, InstanceRoute } from "./screens/instance/instance-route.js"
+import { IncidentRoute, instanceEntryOf, InstanceRoute } from "./screens/instance/instance-route.js"
 import { ProcessRoute } from "./screens/process/process-route.js"
 import { screenProcessOf } from "./screens/process/screen-process.js"
 import { SearchRoute } from "./screens/search/search-route.js"
@@ -111,8 +111,9 @@ function PageApp({ router, views, page }: PageAppParts) {
  * The page's own screen at its place (`screen`), each deciding on the frame's one read of the engine
  * list whether it serves the engine, else the cockpit's view the page starts there (`fallback`): the
  * start page, every engine side by side (a server of one engine and no board that engine); an
- * engine's processes, its filter the address's; an instance, its tab the address's and one of its
- * root incidents in focus at the address of that incident; an incident known by its id alone, which
+ * engine's processes, its filter the address's; an instance, its tab the address's (else the one it
+ * opened on, which its entry keeps) and one of its root incidents in focus at the address of that
+ * incident; an incident known by its id alone, which
  * the page leads on to the instance that holds its root; a process in one version, its version and its
  * list's filter the address's, another version a new entry of the page's history (a pick in the
  * picker keeps the focus there, the older versions' notice moves it to the heading); the search
@@ -127,6 +128,7 @@ function PageScreenAt({
   router: PageRouter
   fallback: ReactNode
 }) {
+  const instanceEntry = useMemo(() => instanceEntryOf(router), [router])
   switch (screen.kind) {
     case "start":
       return <StartRoute router={router} />
@@ -171,6 +173,7 @@ function PageScreenAt({
           engine={screen.engine}
           instance={screen.instance}
           {...(screen.tab === undefined ? {} : { tab: screen.tab })}
+          entry={instanceEntry}
           {...(screen.incident === undefined ? {} : { incident: screen.incident })}
           navigate={router.navigate}
           onTab={(tab: InstanceTab) => {

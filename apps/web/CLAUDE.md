@@ -78,7 +78,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   the address the reader is on; Back, Forward and a link of the page (`src/router/page-link.tsx`:
   a real `<a href>`, which Ctrl or Cmd, Shift, Alt and the middle button leave to the browser) hand
   the view the entry's place, and an entry it does not go to itself starts the view anew there
-  (`PageView` under a new key), never a reload. Each of the page's own moves (a link of its
+  (`PageView` under a new key), never a reload. A screen keeps state of its own the address
+  leaves out in its entry (the router's `kept` and `keep`). Each of the page's own moves (a link of
+  its
   navigation, Back, Forward) hands focus to the new view's `h1` (the router's `moves`, pulse-ui's
   `NavigationFocus`), as does a drill the view reports to a place the page claims (its engine
   screen), which the page shows anew; never another move the view reports. A move inside a view or
@@ -286,7 +288,9 @@ server image builds the page beside the server and serves it from `/app/web`.
   a failed read of it read again by the Refresh and on the reader's return) and its details in the
   editors' tabs and order (`instance-details.tsx`: History, Incidents, Waiting, Variables with their
   counts, the markers' legend at the bar's end), the tab in the address (the
-  router's `refine`), none there the screen's pick: its incidents where it has some, else where it
+  router's `refine`), none there the screen's pick at the first visit to the entry, which keeps it
+  (`keep`), so a Refresh, Back, Forward or a reload never switches it: its incidents where it has
+  some, else where it
   waits while it runs, else its history. From 64rem on the diagram and the details split the window's
   height (`split-pane.tsx`: a `separator` the reader moves by mouse, touch, the arrows, Home and End,
   the share kept in this browser's guarded storage, its one column as wide as the screen, so a stack
