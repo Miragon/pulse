@@ -25,7 +25,7 @@ describe("the instance view offers only what its CURRENT state allows (N99)", ()
     renderInstance(Seeded, instance({ instance: { ...instance().instance, suspended: true } }), {})
     expect(await screen.findByRole("button", { name: "Activate" })).toBeTruthy()
     expect(screen.getByText("Review invoice")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Complete" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Complete \(/ })).toBeNull()
   })
 
   it("suspending from the header withdraws the task completion at once", async () => {
@@ -34,11 +34,11 @@ describe("the instance view offers only what its CURRENT state allows (N99)", ()
       // The refetch is still out: the suspension's own success must decide.
       [ENGINE_INSTANCE_DETAIL_DATA]: () => new Promise(() => {}),
     })
-    expect(await screen.findByRole("button", { name: "Complete" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: /^Complete \(/ })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Suspend" }))
     await confirmIn("Suspend instance")
     expect(await screen.findByRole("button", { name: "Activate" })).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Complete" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Complete \(/ })).toBeNull()
   })
 
   it("a cancelled instance offers no incident remedy", async () => {
@@ -52,11 +52,11 @@ describe("the instance view offers only what its CURRENT state allows (N99)", ()
       }),
       { engine_delete_process_instance: () => ({ success: true }) },
     )
-    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: /^Retry \(/ })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Cancel instance" }))
     await confirmIn("Cancel instance")
     expect(screen.getByText("Card declined")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Retry \(/ })).toBeNull()
   })
 
   it("an unconfirmed state offers no incident remedy", async () => {
@@ -76,7 +76,7 @@ describe("the instance view offers only what its CURRENT state allows (N99)", ()
     expect(reason.hidden).toBe(false)
     openTab(/^Incidents/)
     expect(await screen.findByText("Card declined")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Retry \(/ })).toBeNull()
   })
 
   it("an open variable editor closes when the instance is cancelled: its Save cannot write", async () => {
@@ -85,8 +85,8 @@ describe("the instance view offers only what its CURRENT state allows (N99)", ()
       ...recorder(calls, "engine_delete_process_instance", () => ({ success: true })),
       ...recorder(calls, "engine_set_process_instance_variable", () => ({ success: true })),
     })
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }))
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy()
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit / }))
+    expect(screen.getByRole("button", { name: /^Save / })).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel instance" }))
     await confirmIn("Cancel instance")

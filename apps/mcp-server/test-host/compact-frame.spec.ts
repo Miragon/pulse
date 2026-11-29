@@ -680,7 +680,11 @@ test.describe("the overview's top failures in a narrow card", () => {
     expect(cells).toHaveLength(4)
     expect(cells[2]).toBe("12")
     await expect(region.getByRole("columnheader", { name: "New in 24h" })).toHaveCount(0)
-    expect(await row.getByRole("button", { name: /in chat$/ }).count()).toBe(1)
+    // The hand-off names its row after its own words (F112).
+    const handOff = row.getByRole("button", {
+      name: / in chat \(Failures at Charge credit card\)$/,
+    })
+    expect(await handOff.count()).toBe(1)
     // The row is the drill: no "Open" beside it.
     await expect(region.getByRole("button", { name: /^Open/ })).toHaveCount(0)
   })

@@ -100,7 +100,9 @@ describe("HistoryTimelineWidget (fixture render)", () => {
     const [start, review] = table.querySelectorAll("tbody tr")
     expect(within(start as HTMLElement).queryByRole("button")).toBeNull()
     expect(
-      within(review as HTMLElement).getByRole("button", { name: "Explain duration in chat" }),
+      within(review as HTMLElement).getByRole("button", {
+        name: `Explain duration in chat (Review Invoice, started ${formatClock(DATA.activities[1].startTime)})`,
+      }),
     ).toBeTruthy()
   })
 

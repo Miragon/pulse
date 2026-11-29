@@ -272,7 +272,7 @@
   },
   "src/widgets/process-incidents/incident-table.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/widgets/process-incidents/kpi.tsx": {

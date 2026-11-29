@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { NamedId, TableEmptyState, Td, VersionChip, formatNumber } from "@miragon/pulse-ui"
 import { ListRow, ListTable, type ListTableColumn } from "@miragon/pulse-widget-shell/widgets"
-import { useT } from "../messages/use-t.js"
+import { useT, type T } from "../messages/use-t.js"
 import { AlarmCount } from "./lib/alarm-count.js"
 
 // One row per deployed process, a key in one tenant: its counts span every version of it.
@@ -15,6 +15,14 @@ export interface ProcessDefinitionsTableRow {
   name: string | null
   version: number
   counts: { instances: number; failedJobs: number; totalIncidents: number }
+}
+
+/** A row's name: its process, in its tenant where it has one, so a key in two tenants is two names. */
+export function definitionRowLabel(t: T, row: ProcessDefinitionsTableRow): string {
+  const name = row.name ?? row.key
+  return row.tenantId === undefined
+    ? t("cockpitDefs.rowLabel", { name })
+    : t("cockpitDefs.rowLabelInTenant", { name, tenant: row.tenantId })
 }
 
 /**
@@ -68,14 +76,7 @@ export function ProcessDefinitionsTableView({
       {rows.map((row) => (
         <ListRow
           key={row.id}
-          label={
-            row.tenantId === undefined
-              ? t("cockpitDefs.rowLabel", { name: row.name ?? row.key })
-              : t("cockpitDefs.rowLabelInTenant", {
-                  name: row.name ?? row.key,
-                  tenant: row.tenantId,
-                })
-          }
+          label={definitionRowLabel(t, row)}
           onOpen={onOpen && (() => onOpen(row))}
           copy={row.key}
         >

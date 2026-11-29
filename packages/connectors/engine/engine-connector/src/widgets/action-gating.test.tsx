@@ -191,7 +191,7 @@ describe("the gate fails closed and hides only the write", () => {
     await feedSettled()
     expect(screen.queryByText("Retry job")).toBeNull()
     // The hand-offs wait behind the row's "more" button (#322 U11).
-    fireEvent.click(screen.getByRole("button", { name: "More actions for the job at chargeCard" }))
+    fireEvent.click(screen.getByRole("button", { name: /^More actions \(Job at chargeCard, / }))
     expect(screen.getByRole("menuitem", { name: "Explain error in chat" })).toBeTruthy()
   })
 

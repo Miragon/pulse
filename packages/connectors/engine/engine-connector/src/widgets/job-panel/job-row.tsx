@@ -104,7 +104,8 @@ function JobActions({
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  const name = job.activityName ?? job.activityId ?? job.id
+  // Each action named by its row, its own words first (F112): two jobs at one activity differ.
+  const row = jobRowLabel(t, job)
   if (retry.done.has(job.id)) return <DoneMark>{t("jobPanel.retried")}</DoneMark>
   if (job.retries !== 0) return null
   return (
@@ -115,6 +116,7 @@ function JobActions({
           variant="outline"
           size="xs"
           disabled={retry.pending(job.id)}
+          aria-label={t("rowAction.of", { action: t("jobPanel.retry"), row })}
           onClick={() =>
             retry.run(
               { jobId: job.id, retries: 1, engine: engineId },
@@ -127,7 +129,7 @@ function JobActions({
       )}
       {/* Its entries are hand-offs only: a host that shows none gets no menu. */}
       {handOffs && (
-        <MoreActions label={t("jobPanel.moreActions", { name })}>
+        <MoreActions label={t("rowAction.of", { action: t("rowAction.more"), row })}>
           <HandOffButton
             action="explainError"
             variant="menuitem"

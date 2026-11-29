@@ -192,13 +192,13 @@ const FAILED_JOB_DETAIL: IncidentDetailData = {
 describe("a failed write shows the engine's text only under Details (D2)", () => {
   it("job panel: Retry job", async () => {
     renderJobs()
-    fireEvent.click(await screen.findByRole("button", { name: "Retry job" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Retry job \(/ }))
     await expectEngineError(500, "Couldn't retry the job for instance pi-1")
   })
 
   it("job panel in German: the hint and the toast speak the host's language", async () => {
     renderJobs("de")
-    fireEvent.click(await screen.findByRole("button", { name: "Job neu versuchen" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Job neu versuchen \(Job bei / }))
     await expectWordedFailure(
       "Die Engine prod meldet einen Fehler (HTTP 500)",
       "Den Grund findest du unter Details. Versuch es noch mal oder frag im Chat nach.",
@@ -221,9 +221,9 @@ describe("a failed write shows the engine's text only under Details (D2)", () =>
         />
       </TestViewHost>,
     )
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit / }))
     fireEvent.change(screen.getByDisplayValue("42"), { target: { value: "43" } })
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Save / }))
     await expectEngineError(400, "Couldn't save variable amount")
     expect(screen.getByDisplayValue("43")).toBeTruthy()
   })
@@ -240,7 +240,7 @@ describe("a failed write shows the engine's text only under Details (D2)", () =>
   it("incident row: Retry", async () => {
     renderIncidents()
     fireEvent.click(
-      await within(await rowOf("message job")).findByRole("button", { name: "Retry" }),
+      await within(await rowOf("message job")).findByRole("button", { name: /^Retry \(/ }),
     )
     await expectEngineError(500, "Couldn't retry the job for instance pi-1")
   })
@@ -248,7 +248,7 @@ describe("a failed write shows the engine's text only under Details (D2)", () =>
   it("incident row: a failed resolve stays at its row once the dialog is closed", async () => {
     renderIncidents()
     const row = await rowOf("message custom")
-    fireEvent.click(await within(row).findByRole("button", { name: "Mark as resolved" }))
+    fireEvent.click(await within(row).findByRole("button", { name: /^Mark as resolved \(/ }))
     const dialog = await screen.findByRole("alertdialog")
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as resolved" }))
     expect(await within(dialog).findByText("Engine prod reported an error (HTTP 500)")).toBeTruthy()

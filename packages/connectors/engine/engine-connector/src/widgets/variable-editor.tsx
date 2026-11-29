@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Button, Icon, Input, useResetOnChange } from "@miragon/pulse-ui"
 import { X } from "lucide-react"
 
@@ -125,9 +125,13 @@ export function useVariableEdit(
   }
 }
 
-/** The editor in a variable's value cell: the entry, Save and the cancel button, then its error. */
-export function VariableEditor({ edit }: { edit: VariableEdit }) {
+/**
+ * The editor in a variable's value cell: the entry, Save and the cancel button, each named by the
+ * variable as the row's Edit is (F112), then its error, read with the entry.
+ */
+export function VariableEditor({ name, edit }: { name: string; edit: VariableEdit }) {
   const t = useT()
+  const errorId = useId()
   return (
     <form
       className="flex flex-col gap-1"
@@ -139,29 +143,37 @@ export function VariableEditor({ edit }: { edit: VariableEdit }) {
       <div className="flex items-center gap-1">
         <Input
           className="text-small h-7 font-mono"
+          aria-label={t("instanceSections.valueOf", { name })}
           value={edit.entry}
           onChange={(e) => edit.change(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") edit.stop()
           }}
           aria-invalid={edit.error !== null}
+          aria-describedby={edit.error ? errorId : undefined}
           autoFocus
         />
-        <Button variant="outline" size="sm" type="submit" disabled={edit.saving}>
+        <Button
+          variant="outline"
+          size="sm"
+          type="submit"
+          disabled={edit.saving}
+          aria-label={t("instanceSections.saveOf", { name })}
+        >
           {t("instanceSections.save")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
           type="button"
-          aria-label={t("instanceSections.cancelEditing")}
+          aria-label={t("instanceSections.cancelEditing", { name })}
           onClick={edit.stop}
         >
           <Icon icon={X} />
         </Button>
       </div>
       {edit.error && (
-        <p role="alert" className="text-destructive text-small font-sans">
+        <p id={errorId} role="alert" className="text-destructive text-small font-sans">
           {edit.error}
         </p>
       )}

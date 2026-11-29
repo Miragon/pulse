@@ -71,7 +71,7 @@ function VariableRow(props: VariableEditProps) {
       <Td className="text-muted-foreground text-small">{variable.type ?? "—"}</Td>
       <Td className="text-small max-w-md font-mono break-words whitespace-pre-wrap">
         {edit.editing ? (
-          <VariableEditor edit={edit} />
+          <VariableEditor name={name} edit={edit} />
         ) : (
           formatVariableValue(variable.value, variable.type, {
             yes: t("value.yes"),
@@ -83,7 +83,13 @@ function VariableRow(props: VariableEditProps) {
         <Td align="right" className="w-16">
           {/* A row's action is xs, so the row keeps the row height (28 px). */}
           {!edit.editing && isEditableVariable(variable) && (
-            <Button ref={editButton} variant="ghost" size="xs" onClick={edit.start}>
+            <Button
+              ref={editButton}
+              variant="ghost"
+              size="xs"
+              aria-label={t("instanceSections.editOf", { name })}
+              onClick={edit.start}
+            >
               {t("instanceSections.edit")}
             </Button>
           )}

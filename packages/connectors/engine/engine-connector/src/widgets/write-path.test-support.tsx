@@ -130,7 +130,7 @@ export function renderInstance(
 }
 
 export async function completeTheOpenTask() {
-  fireEvent.click(await screen.findByRole("button", { name: "Complete" }))
+  fireEvent.click(await screen.findByRole("button", { name: /^Complete \(/ }))
   fireEvent.click(await screen.findByRole("button", { name: "Complete task" }))
 }
 

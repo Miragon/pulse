@@ -54,7 +54,9 @@ describe("the overview's processes", () => {
     const row = screen.getByRole("row", { name: "Process Invoice receipt" })
     fireEvent.click(within(row).getByText("Invoice receipt"))
     fireEvent.keyDown(row, { key: "Enter" })
-    fireEvent.click(within(row).getByRole("button", { name: /^View running instances/ }))
+    fireEvent.click(
+      within(row).getByRole("button", { name: "Instances (Process Invoice receipt)" }),
+    )
     expect(go.mock.calls.map(([intent]) => intent)).toEqual([
       { type: "process-detail", processDefinitionKey: "invoice", label: "Invoice receipt" },
       { type: "process-detail", processDefinitionKey: "invoice", label: "Invoice receipt" },
@@ -142,7 +144,7 @@ describe("an incident table's rows", () => {
     const row = screen.getByRole("row", { name: "Incident of instance ORD-1" })
     fireEvent.click(within(row).getByText("message 1"))
     fireEvent.keyDown(row, { key: "Enter" })
-    fireEvent.click(within(row).getByRole("button", { name: "Retry" }))
+    fireEvent.click(within(row).getByRole("button", { name: /^Retry \(/ }))
     fireEvent.click(within(row).getByRole("button", { name: /^More actions/ }))
     const own = { incidentId: "1", label: "Charge card" }
     expect(onAnalyze.mock.calls).toEqual([[own], [own]])

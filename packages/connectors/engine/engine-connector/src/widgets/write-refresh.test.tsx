@@ -134,7 +134,7 @@ describe("a write refreshes every view that shows what it changed", () => {
       data: instance({ incidents: [FAILED_JOB_INCIDENT], incidentCount: 1, openTasks: [] }),
       tools: recorder(writes, "engine_set_job_retries", () => ({ success: true })),
       run: async () => {
-        fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
+        fireEvent.click(await screen.findByRole("button", { name: /^Retry \(/ }))
         await waitFor(() => expect(writes).toHaveLength(1))
       },
     })
@@ -188,14 +188,14 @@ describe("the definition view's remedy marks follow the rows they mark", () => {
       </TestViewHost>,
     )
     fireEvent.click(await screen.findByText("Charge card"))
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Retry \(/ }))
     expect(await screen.findByText("Retry scheduled")).toBeTruthy()
 
     // The definition feed answered; the rows are still the pre-retry page.
     expect(await screen.findByText("fresh summary")).toBeTruthy()
     await waitFor(() => expect(rowReads).toBe(2))
     expect(screen.getByText("Retry scheduled")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Retry \(/ })).toBeNull()
 
     // The rows' refetch lands: server truth replaces the mark.
     act(() => releaseRows(activityRows([])))

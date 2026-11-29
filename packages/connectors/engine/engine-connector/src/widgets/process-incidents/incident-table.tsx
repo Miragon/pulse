@@ -71,25 +71,30 @@ function draftIncidentTicketHandOff(
   }
 }
 
+/** A row's remedy, named by its row: the action's own words first, then the incident (F112). */
 function RecoveryButton({
   incident,
   recovery,
+  row,
 }: {
   incident: IncidentInstance
   recovery: IncidentRecoveryState
+  row: string
 }) {
   const t = useT()
   const action = recovery.actionFor(incident)
   if (!action) return null
+  const words = action === "retry" ? t("procIncTable.retry") : t("procIncTable.resolve")
   return (
     <Button
       variant="outline"
       size="xs"
       disabled={recovery.isPending(incident)}
       title={action === "retry" ? t("procIncTable.retryHint") : undefined}
+      aria-label={t("rowAction.of", { action: words, row })}
       onClick={() => recovery.act(incident)}
     >
-      {action === "retry" ? t("procIncTable.retry") : t("procIncTable.resolve")}
+      {words}
     </Button>
   )
 }
@@ -193,6 +198,44 @@ function rowLabel(t: T, incident: IncidentInstance, byInstance: boolean) {
 }
 
 /**
+ * A row's further actions at its end, each named by its row, the action's own words first (F112):
+ * its remedy, then, while one of its entries shows (`menu`), the menu with the instance in its
+ * engine's own web app and the ticket's hand-off. xs, so the row keeps the row height (28 px).
+ */
+function IncidentRowActions({
+  incident,
+  recovery,
+  row,
+  menu,
+}: {
+  incident: IncidentInstance
+  recovery: IncidentRecoveryState
+  row: string
+  menu: { engine?: string; vendor?: string } | null
+}) {
+  const t = useT()
+  const { ask } = useHandOff()
+  const instanceUrl = incident.cockpitInstanceUrl
+  return (
+    <div className="inline-flex items-center justify-end gap-1">
+      <RecoveryButton incident={incident} recovery={recovery} row={row} />
+      {menu && (
+        <MoreActions label={t("rowAction.of", { action: t("rowAction.more"), row })}>
+          {instanceUrl && (
+            <OpenInCockpitLink url={instanceUrl} vendor={menu.vendor} variant="menuitem" />
+          )}
+          <HandOffButton
+            action="draftTicket"
+            variant="menuitem"
+            prompt={ask(draftIncidentTicketHandOff(incident, menu.engine))}
+          />
+        </MoreActions>
+      )}
+    </div>
+  )
+}
+
+/**
  * The incidents of an activity (by instance) or of an instance (by element), one line each: a row
  * opens its incident (a copy its root, `targetOf`) on a click or Enter and copies that incident's id
  * on Ctrl or Cmd with C (one row convention, as the webview's lists), its write and its menu at the
@@ -215,7 +258,6 @@ export function IncidentTable({
   vendor?: string
 }) {
   const t = useT()
-  const { ask } = useHandOff()
   const handOffs = useHandOffsShown()
   const byInstance = subject === "instance"
   // The row itself opens its incident: a column of actions only while a row shows one (a write,
@@ -304,27 +346,12 @@ export function IncidentTable({
                       {retried ? t("procIncTable.retried") : t("procIncTable.resolved")}
                     </DoneMark>
                   ) : (
-                    // A row's actions are xs, so the row keeps the row height (28 px).
-                    <div className="inline-flex items-center justify-end gap-1">
-                      <RecoveryButton incident={incident} recovery={recovery} />
-                      {/* A menu only while one of its entries shows. */}
-                      {(instanceUrl || handOffs) && (
-                        <MoreActions label={t("procIncTable.moreActions")}>
-                          {instanceUrl && (
-                            <OpenInCockpitLink
-                              url={instanceUrl}
-                              vendor={vendor}
-                              variant="menuitem"
-                            />
-                          )}
-                          <HandOffButton
-                            action="draftTicket"
-                            variant="menuitem"
-                            prompt={ask(draftIncidentTicketHandOff(incident, engine))}
-                          />
-                        </MoreActions>
-                      )}
-                    </div>
+                    <IncidentRowActions
+                      incident={incident}
+                      recovery={recovery}
+                      row={rowLabel(t, incident, byInstance)}
+                      menu={instanceUrl || handOffs ? { engine, vendor } : null}
+                    />
                   )}
                 </Td>
               )}

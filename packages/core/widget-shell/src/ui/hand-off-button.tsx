@@ -36,9 +36,11 @@ export const HAND_OFF_ACTIONS = {
 export type HandOffAction = keyof typeof HAND_OFF_ACTIONS
 
 /**
- * `title` overrides name and tooltip when a row needs its subject in them; `variant="toolbar"`
- * puts it in a view's bar beside the other toolbar buttons; `size="xs"` is a table row's 24 px
- * button, so the row keeps its height.
+ * `title` overrides name and tooltip when a row needs its subject in them; `about` names that
+ * subject where the same button shows in every row, after the action's own words ("Find the cause
+ * (Instance ORD-1)"), so an icon button's name tells the rows apart; `variant="toolbar"` puts it in
+ * a view's bar beside the other toolbar buttons; `size="xs"` is a table row's 24 px button, so the
+ * row keeps its height.
  */
 export function HandOffButton({
   action,
@@ -46,22 +48,26 @@ export function HandOffButton({
   variant = "subtle",
   size,
   title,
+  about,
 }: {
   action: HandOffAction
   prompt: AskAiPrompt | null
   variant?: AskAiVariant
   size?: AskAiSize
   title?: string
+  /** What the button acts on, as its row names it. */
+  about?: string
 }) {
-  const locale = useLocale()
+  const labels = kitLabels(useLocale())
+  const label = labels.handOff[action]
   return (
     <AskAiButton
       icon={HAND_OFF_ACTIONS[action]}
-      label={kitLabels(locale).handOff[action]}
+      label={label}
       prompt={prompt}
       variant={variant}
       size={size}
-      title={title}
+      title={title ?? (about === undefined ? undefined : labels.about(label, about))}
     />
   )
 }

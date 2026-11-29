@@ -77,7 +77,7 @@ describe("EngineHealthVerdict (fixture render)", RENDER, () => {
     // The row is the drill, so no "Open" whose name says another thing (WCAG 2.5.3); the guarded
     // remediation hand-off sits at each row's end.
     expect(screen.queryAllByRole("button", { name: /^Open$|^View incidents for/ })).toEqual([])
-    expect(await screen.findAllByRole("button", { name: "Plan a fix in chat" })).toHaveLength(2)
+    expect(await screen.findAllByRole("button", { name: /^Plan a fix in chat \(/ })).toHaveLength(2)
   })
 
   it("offers the diagnosis until the widget-actions feed answers", async () => {
@@ -257,7 +257,7 @@ describe("the verdict line and the hand-offs speak the view's language", RENDER,
     // The hand-offs name the chat and draw the icon of their function.
     const assess = await screen.findByRole("button", { name: "Im Chat bewerten" })
     expect(assess.querySelector("svg")!.getAttribute("class")).toContain("lucide-list-checks")
-    const fixes = await screen.findAllByRole("button", { name: "Behebung im Chat planen" })
+    const fixes = await screen.findAllByRole("button", { name: /^Behebung im Chat planen \(/ })
     expect(fixes).toHaveLength(2)
     expect(fixes[0].querySelector("svg")!.getAttribute("class")).toContain("lucide-wrench")
     for (const english of ["Engine overview", "open incidents", "Degraded", "Assess", "Refresh"]) {
@@ -278,10 +278,10 @@ describe("the verdict line and the hand-offs speak the view's language", RENDER,
         </TestViewHost>
       </LocaleProvider>,
     )
-    const explain = await screen.findAllByRole("button", { name: "Fehler im Chat erklären" })
+    const explain = await screen.findAllByRole("button", { name: /^Fehler im Chat erklären \(/ })
     expect(explain).toHaveLength(2)
     expect(explain[0].querySelector("svg")!.getAttribute("class")).toContain("lucide-file-search")
-    expect(screen.queryByRole("button", { name: "Behebung im Chat planen" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Behebung im Chat planen/ })).toBeNull()
   })
 })
 

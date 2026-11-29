@@ -1758,7 +1758,9 @@ test.describe("kit foundation (engine_open_cockpit, the jobs)", () => {
       }
     })
     expect(heights.shown, "the row holds an id's copy button").toBe(true)
-    expect(heights.actions).toContain("More actions for the job at chargeCard")
+    expect(heights.actions).toContainEqual(
+      expect.stringMatching(/^More actions \(Job at chargeCard, instance [^)]+\)$/),
+    )
     // The 24 px copy button and the row's 24 px actions (32 px comfortable) fit the cell with its
     // padding and its rule: the row keeps the row height, and a one-line row is exactly it.
     expect(heights.compact).toEqual({ row: 28, role: 28, copy: 24, actions: [24] })
@@ -1802,7 +1804,7 @@ test.describe("kit foundation (engine_open_cockpit, the jobs)", () => {
     // one of the frame's 28 px icon button included (no narrower stroke for dense chrome).
     expect(await stroke(handOff.locator("svg.lucide"))).toBe("2.5px")
     const rowMenu = app
-      .getByRole("button", { name: /^More actions for / })
+      .getByRole("button", { name: /^More actions \(/ })
       .first()
       .locator("svg.lucide")
     expect(await stroke(rowMenu)).toBe("2.5px")
@@ -2168,7 +2170,7 @@ test.describe("layout at the inline width (760 px, U2/U20, WCAG 1.4.10)", () => 
     const row = app.getByRole("row").filter({ hasText: "Card expired" })
     const next = app.getByRole("row").filter({ hasText: "Billing address unknown" })
     await expect(row).toBeVisible({ timeout: 15_000 })
-    const more = row.getByRole("button", { name: /^More actions for / })
+    const more = row.getByRole("button", { name: /^More actions \(/ })
     expect(await more.getAttribute("aria-haspopup")).toBe("menu")
     await more.click()
     const menu = app.getByRole("menu")
