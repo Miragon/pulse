@@ -183,13 +183,14 @@ missing.
   are yours to send); `@miragon/pulse-c7-core/routes` exports `ROUTES`, all 399, as an entry of
   its own, so a bundle that needs only the core's carries no more. `routeOf(routes, method, path)`
   finds a request's route (a literal segment wins over a placeholder from the left:
-  `GET /process-instance/count` is no instance id), `intentOf(route, method)` says whether it only
-  reads (a `POST` query or evaluation does; a request no route knows reads only as `GET` or
-  `HEAD`), and `routedTransport(routes, wire)` is an `EngineTransport` that sends each operation as
-  its route over your `RoutedWire` (refusing one the table lacks or the wrong number of path values
-  before anything is sent). `failureOf(status, problem)` is the engine failure of an error answer:
-  the status and the exception type, message and code its body states (`problemOf` of
-  `@miragon/pulse-http` reads them).
+  `GET /process-instance/count` is no instance id; it reads a table once, on its first request),
+  `intentOf(route, method)` says whether it only reads (a `POST` query or evaluation does; a
+  request no route knows reads only as `GET` or `HEAD`), and `routedTransport(routes, wire)` is
+  an `EngineTransport` that sends each operation as its route over your `RoutedWire` (refusing one
+  the table lacks or the wrong number of path values before anything is sent).
+  `failureOf(status, problem)` is the engine failure of an error answer: the status and the
+  exception type, message and code its body states (`problemOf` of `@miragon/pulse-http` reads
+  them).
 - **Runtime:** `@miragon/pulse-c7-core/runtime`, an entry of its own, holds the reads of
   engine-core's `ProcessRuntime` over your port, for a surface that implements that contract:
   `C7Runtime.over(port, { failureOf })` answers every one of them (it refuses no variable
