@@ -8,7 +8,7 @@
 // `?delay=800` slows every answer, `?lang=de` renders German.
 import { mountClaudeArtifact } from "@miragon/pulse-widget-shell/claude-artifact"
 import { playRecording } from "@miragon/pulse-widget-shell/widgets"
-import { App } from "../src/app.tsx"
+import { Page } from "../src/page.tsx"
 import { CONNECTOR_NAME, PAGE_TOOLS, PROCESS_KEY } from "../src/page.config.ts"
 import type { Fixture } from "./fixture.ts"
 
@@ -21,7 +21,7 @@ if (fixture === undefined) {
 }
 
 const params = new URLSearchParams(location.search)
-mountClaudeArtifact(App, {
+mountClaudeArtifact(Page, {
   connector: CONNECTOR_NAME,
   locale: params.get("lang") ?? undefined,
   ...playRecording(fixture, {

@@ -65,11 +65,33 @@ export function wasRefreshed(client: QueryClient): boolean {
   return refreshed.has(client)
 }
 
-/** An answer's top-level `asOf`, when the server read it, in ms; none where it names none. */
-function asOfOf(answer: unknown): number | undefined {
-  const asOf = (answer as { asOf?: unknown } | null | undefined)?.asOf
-  const at = typeof asOf === "string" ? Date.parse(asOf) : Number.NaN
+/** An ISO time in ms; none for anything else. */
+function timeOf(value: unknown): number | undefined {
+  const at = typeof value === "string" ? Date.parse(value) : Number.NaN
   return Number.isNaN(at) ? undefined : at
+}
+
+/** An answer as the server's reads date it: at its top, or as a form (`engine_get_screen`'s). */
+interface DatedAnswer {
+  readonly asOf?: unknown
+  readonly formatVersion?: unknown
+  readonly data?: { readonly asOf?: unknown } | null
+}
+
+/**
+ * When the server read an answer, in ms; none where it names none. Its top-level `asOf` (a board's
+ * form, a process's numbers), else, where it is a screen's form
+ * (`{ formatVersion, data: { asOf } }`, `engine_get_screen`), the form's: a form the server kept
+ * on its floor names the read it kept, which the call's end would hide. A form's is the older of
+ * it and `end`, the call's end on the page's clock, so a server clock ahead of the page's never
+ * dates the numbers after they arrived.
+ */
+function asOfOf(answer: unknown, end: number): number | undefined {
+  const dated = answer as DatedAnswer | null | undefined
+  const top = timeOf(dated?.asOf)
+  if (top !== undefined || typeof dated?.formatVersion !== "number") return top
+  const form = timeOf(dated.data?.asOf)
+  return form === undefined ? undefined : Math.min(form, end)
 }
 
 /** What one run of a read hands its reader: the page's zone and clock, and the run's own. */
@@ -157,7 +179,7 @@ export function readerOf(callTool: ToolCaller, client: QueryClient, run: ReadRun
       },
     }
     const data = await observed(client, options, untilAborted(client.fetchQuery(options), signal))
-    const at = asOfOf(data)
+    const at = asOfOf(data, run.now().getTime())
     if (at !== undefined) run.onAsOf?.(at)
     return data as T
   }

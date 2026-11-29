@@ -1,0 +1,27 @@
+{
+  "arguments": {
+    "processDefinitionId": "process-04:3:d04v3"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"id\": \"process-04:3:d04v3\",",
+          "  \"bpmn20Xml\": \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?><bpmn:definitions xmlns:bpmn=\\\"http://www.omg.org/spec/BPMN/20100524/MODEL\\\" xmlns:camunda=\\\"http://camunda.org/schema/1.0/bpmn\\\" id=\\\"d\\\" targetNamespace=\\\"t\\\"><bpmn:process id=\\\"process-04\\\" name=\\\"Process 04\\\" isExecutable=\\\"true\\\"><bpmn:startEvent id=\\\"start\\\" name=\\\"Received\\\"/><bpmn:userTask id=\\\"review\\\" name=\\\"Review\\\"/><bpmn:callActivity id=\\\"callBilling\\\" name=\\\"Bill\\\" calledElement=\\\"billing\\\"/><bpmn:serviceTask id=\\\"charge\\\" name=\\\"Charge\\\" camunda:asyncBefore=\\\"true\\\" camunda:expression=\\\"${true}\\\"/><bpmn:serviceTask id=\\\"notify\\\" name=\\\"Notify\\\" camunda:type=\\\"external\\\" camunda:topic=\\\"notify-customer\\\"/><bpmn:endEvent id=\\\"end\\\" name=\\\"Done\\\"/></bpmn:process></bpmn:definitions>\"",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "bpmn20Xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" id=\"d\" targetNamespace=\"t\"><bpmn:process id=\"process-04\" name=\"Process 04\" isExecutable=\"true\"><bpmn:startEvent id=\"start\" name=\"Received\"/><bpmn:userTask id=\"review\" name=\"Review\"/><bpmn:callActivity id=\"callBilling\" name=\"Bill\" calledElement=\"billing\"/><bpmn:serviceTask id=\"charge\" name=\"Charge\" camunda:asyncBefore=\"true\" camunda:expression=\"${true}\"/><bpmn:serviceTask id=\"notify\" name=\"Notify\" camunda:type=\"external\" camunda:topic=\"notify-customer\"/><bpmn:endEvent id=\"end\" name=\"Done\"/></bpmn:process></bpmn:definitions>",
+      "id": "process-04:3:d04v3"
+    }
+  },
+  "sent": [],
+  "tool": "engine_get_process_definition_xml"
+}

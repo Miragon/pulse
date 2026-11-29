@@ -17,7 +17,8 @@ import { afterAll, describe, expect, it } from "vitest"
 import type { Fixture } from "../fixtures/fixture.ts"
 import { loadContradictions } from "../scripts/settled-load.ts"
 import type { ActivityCounts, ProcessStats } from "../src/data/process-dashboard.ts"
-import { PROCESS_KEY } from "../src/page.config.ts"
+import { PROCESS_KEY, VARIANT } from "../src/page.config.ts"
+import { recordingOf } from "./recordings.ts"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const FIXTURES = path.join(ROOT, "fixtures")
@@ -47,6 +48,9 @@ function unsettled(fixture: Fixture): Fixture {
   }))
 }
 
+/** The dashboard's recording, whose numbers the checks plant into; none in a copy without one. */
+const DASHBOARD = recordingOf("camunda7")
+
 const statsOf = (fixture: Fixture) =>
   fixture.calls.find((call) => call.tool === "engine_process_stats")?.result
     .structuredContent as ProcessStats
@@ -63,47 +67,54 @@ describe("a recorded load agrees with itself", () => {
     }
   })
 
-  it("names each number an engine still settling gave twice apart", () => {
-    const fixture = fixtureOf(`${PROCESS_KEY}.json`)
-    const stats = statsOf(fixture)
-    const ended = stats.totals.ended as number
-    const key = PROCESS_KEY
-    expect(loadContradictions(unsettled(fixture).calls)).toEqual([
-      `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} in the buckets of engine_process_stats`,
-      `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} under the durations of engine_process_stats`,
-      `${key}: ${String(stats.now.incidents + 2)} open incidents in engine_process_stats, ${String(stats.now.incidents)} at its activities in engine_activity_counts`,
-    ])
-  })
+  it.runIf(DASHBOARD !== undefined)(
+    "names each number an engine still settling gave twice apart",
+    () => {
+      const fixture = DASHBOARD as Fixture
+      const stats = statsOf(fixture)
+      const ended = stats.totals.ended as number
+      const key = fixture.process
+      expect(loadContradictions(unsettled(fixture).calls)).toEqual([
+        `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} in the buckets of engine_process_stats`,
+        `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} under the durations of engine_process_stats`,
+        `${key}: ${String(stats.now.incidents + 2)} open incidents in engine_process_stats, ${String(stats.now.incidents)} at its activities in engine_activity_counts`,
+      ])
+    },
+  )
 
-  it("compares no lower bound or unknown count, and no load without the call", () => {
-    const fixture = unsettled(fixtureOf(`${PROCESS_KEY}.json`))
-    const cut = planted<ProcessStats>(fixture, "engine_process_stats", (stats) => ({
-      ...stats,
-      totals: { ...stats.totals, ended: { atLeast: 1 } },
-    }))
-    expect(loadContradictions(cut.calls)).toEqual([expect.stringMatching(/open incidents/)])
-    const withoutCounts = {
-      ...fixture,
-      calls: fixture.calls.filter((call) => call.tool !== "engine_activity_counts"),
-    }
-    expect(loadContradictions(withoutCounts.calls)).not.toContainEqual(
-      expect.stringMatching(/open incidents/),
-    )
-    const oneVersion = planted<ActivityCounts>(fixture, "engine_activity_counts", (counts) => ({
-      ...counts,
-      activities: [],
-    }))
-    const versioned = oneVersion.calls.map((call) =>
-      call.tool === "engine_activity_counts"
-        ? { ...call, arguments: { ...call.arguments, version: 1 } }
-        : call,
-    )
-    expect(loadContradictions(versioned)).not.toContainEqual(
-      expect.stringMatching(/open incidents/),
-    )
-  })
+  it.runIf(DASHBOARD !== undefined)(
+    "compares no lower bound or unknown count, and no load without the call",
+    () => {
+      const fixture = unsettled(DASHBOARD as Fixture)
+      const cut = planted<ProcessStats>(fixture, "engine_process_stats", (stats) => ({
+        ...stats,
+        totals: { ...stats.totals, ended: { atLeast: 1 } },
+      }))
+      expect(loadContradictions(cut.calls)).toEqual([expect.stringMatching(/open incidents/)])
+      const withoutCounts = {
+        ...fixture,
+        calls: fixture.calls.filter((call) => call.tool !== "engine_activity_counts"),
+      }
+      expect(loadContradictions(withoutCounts.calls)).not.toContainEqual(
+        expect.stringMatching(/open incidents/),
+      )
+      const oneVersion = planted<ActivityCounts>(fixture, "engine_activity_counts", (counts) => ({
+        ...counts,
+        activities: [],
+      }))
+      const versioned = oneVersion.calls.map((call) =>
+        call.tool === "engine_activity_counts"
+          ? { ...call, arguments: { ...call.arguments, version: 1 } }
+          : call,
+      )
+      expect(loadContradictions(versioned)).not.toContainEqual(
+        expect.stringMatching(/open incidents/),
+      )
+    },
+  )
 
-  it("is refused by the recorder, which writes nothing", async () => {
+  // The recorder records the page's variant: the dashboard's numbers are the camunda7 page's.
+  it.runIf(VARIANT === "camunda7")("is refused by the recorder, which writes nothing", async () => {
     // The recorder in a copy of the page's sources, so a recording it should refuse never lands
     // in fixtures/.
     const dir = mkdtempSync(path.join(tmpdir(), "settled-load-"))

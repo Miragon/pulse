@@ -1,10 +1,12 @@
 import { recordedRead, type RecordedRead } from "@miragon/pulse-widget-shell/widgets"
 import type { ToolName } from "../page.config.ts"
 import type { ActivityCounts, DiagramXml, ProcessStats } from "./process-dashboard.ts"
+import type { ScreenAnswer } from "./process-screen.ts"
 
 /**
- * What a recording keeps of each answer (`pnpm record`, widget-shell's `recordToolCalls`): the
- * fields the page reads, the types of `process-dashboard.ts`, and nothing else. `recordedRead`
+ * What a recording keeps of each answer (`pnpm record`, widget-shell's `recordToolCalls`), the
+ * tools of both variants: the fields the page reads, the types of `process-dashboard.ts` and
+ * `process-screen.ts`, and nothing else. `recordedRead`
  * holds each read to its type: a path the type lacks, and a field of it no path keeps, are type
  * errors, so a field a section starts to read joins here before the next recording. The
  * incidents' messages are free text, replaced unless `pnpm record -- --keep-text` (a `text` path
@@ -88,5 +90,30 @@ export const RECORDED_READS = {
   engine_get_process_definition_xml: recordedRead<DiagramXml>()({
     paths: ["bpmn20Xml"],
     bpmn: ["bpmn20Xml"],
+  }),
+  // The `camunda8` variant's process screen (src/data/process-screen.ts); its diagram is the XML
+  // read above, the same tool's.
+  engine_get_screen: recordedRead<ScreenAnswer>()({
+    paths: [
+      "screen",
+      "formatVersion",
+      "data.engine",
+      "data.asOf",
+      "data.bpmnProcessId",
+      "data.selected.id",
+      "data.selected.version",
+      "data.versions[].definition.id",
+      "data.versions[].definition.version",
+      "data.versions[].running",
+      "data.versions[].withIncident",
+      "data.badges[].elementId",
+      "data.badges[].running",
+      "data.badges[].incidents",
+      "data.badges[].incidentsInCalledInstances",
+      "data.notices[].code",
+      "data.notices[].running",
+      "data.notices[].withIncident",
+      "data.unread",
+    ],
   }),
 } satisfies Record<ToolName, RecordedRead>

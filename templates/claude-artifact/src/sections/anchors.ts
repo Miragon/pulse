@@ -1,9 +1,13 @@
 /**
  * The id of a row the diagram's counts lead to: an activity's open root incidents, its line of the
- * incidents in the instances it called, a task's open tasks. Each list has ids of its own, so an
- * activity with both kinds of incidents holds two anchors, never one id twice.
+ * incidents in the instances it called, a task's open tasks, an element's running instances (the
+ * process screen's). Each list has ids of its own, so an activity with both kinds of incidents
+ * holds two anchors, never one id twice.
  */
-export function rowAnchor(list: "incidents" | "calledIncidents" | "tasks", id: string): string {
+export function rowAnchor(
+  list: "incidents" | "calledIncidents" | "tasks" | "running",
+  id: string,
+): string {
   return `${list}-row-${id}`
 }
 

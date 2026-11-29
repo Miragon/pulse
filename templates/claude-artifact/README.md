@@ -7,9 +7,11 @@ look, light and dark, English and German.
 
 The example is a dashboard of the playground's `miraveloLeasing` process: its key figures, the
 diagram with its badges, started and ended per day, the end events reached, open incidents by
-activity and open tasks, the numbers of the cockpit's process detail in three calls. `CLAUDE.md`
-holds the rules for an AI agent working on a copy, and the Claude Code plugin `pulse-artifact`
-starts Claude on one ([Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts)).
+activity and open tasks, the numbers of the cockpit's process detail in three calls. Its other
+variant reads a Camunda 8 cluster ([On a Camunda 8 cluster](#on-a-camunda-8-cluster)): the web
+app's process screen of `pulse-order`, in two calls. `CLAUDE.md` holds the rules for an AI agent
+working on a copy, and the Claude Code plugin `pulse-artifact` starts Claude on one
+([Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts)).
 
 ## Start in under 10 minutes
 
@@ -49,7 +51,7 @@ token stays in the dev server; the page counts on this machine's clock and time 
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `pnpm dev`                    | The page on the fixtures, reloading on every change; live with `MCP_URL` set          |
-| `pnpm record`                 | One load's three calls against a Pulse MCP server, kept to what the page reads        |
+| `pnpm record`                 | One load's calls against a Pulse MCP server, kept to what the page reads              |
 | `pnpm shot`                   | Screenshots in light, dark and the OS's dark, at 1240 and 390 px, into `shots/`       |
 | `pnpm build`                  | `dist/index.html`, `dist/app.js` and `dist/pulse-ui.css`, the three files you publish |
 | `pnpm typecheck`, `pnpm test` | Types, the data rules, the page on the fixtures, the bundle and the brand gates       |
@@ -100,6 +102,39 @@ token stays in the dev server; the page counts on this machine's clock and time 
    `CHROME_PATH=/usr/bin/google-chrome pnpm shot` takes yours.
 5. `pnpm build`, `pnpm typecheck` and `pnpm test`.
 
+## On a Camunda 8 cluster
+
+The dashboard's numbers per day and per activity come from tools of the Camunda 7 REST API, which
+a Camunda 8 cluster refuses. The template's other variant, the process screen
+(`src/screen-app.tsx`, its sections in `src/screen-sections/`), reads the JSON form of the web
+app's process screen (`engine_get_screen`, `src/data/process-screen.ts`) and the diagram of the
+version it shows (`engine_get_process_definition_xml`), which the server serves for an engine of
+every dialect, so its numbers are the web app's process screen's: each version's running instances
+and those with incident, and the shown version's counts per element, on its diagram and in its
+tables. Its example is `pulse-order` of a local cluster, `fixtures/pulse-order.json`.
+
+1. In `src/page.config.ts` set `VARIANT = "camunda8"` (`PAGE_TOOLS` follows it) and `PROCESS_KEY`
+   to the cluster's BPMN process id (`pulse-order` shows the example), and the title in
+   `src/page.html`.
+2. Record against a Pulse MCP server with a `camunda8` profile. In a clone of the Pulse
+   repository, `pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter c8:up` starts a local
+   cluster with its example processes (`pulse-order`, `pulse-dispatch`) and prints its profile;
+   after `pnpm build` start the server with it on a port of its own, and record in the copy:
+
+   ```sh
+   ENGINES_JSON='{"profiles":{"c8-local":{"url":"http://localhost:18088/v2","flavor":"camunda8"}}}' \
+     PORT=8410 pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server dev:server
+   MCP_URL=http://localhost:8410/mcp pnpm record
+   ```
+
+   Delete the examples' recordings, `fixtures/miraveloLeasing.json` and `fixtures/pulse-order.json`.
+   The cluster's numbers do not move once it is seeded, and its ids change with every start.
+
+3. Then as for the dashboard: edit the sections, `MCP_URL=… pnpm dev`, `pnpm shot`, `pnpm build`,
+   `pnpm typecheck` and `pnpm test`. After you change a read, record again (in the Pulse
+   repository also `templates/fixtures/claude-artifact/pulse-dispatch.json`, recorded so with
+   `pnpm record -- --process pulse-dispatch`, then moved there).
+
 ## How the page reads
 
 The page reads through widget-shell's page reads, which its README describes ("A page's reads"
@@ -110,13 +145,15 @@ reads with `useSectionRead`, its key naming what it reads, so sections with one 
 a call is kept 30 seconds and shared among the sections that show it, and a failure is worded in
 English and German. `PageGate` says a refusal of the connector once for the page, and
 `usePageReads` gives the bar its Refresh and freshness. `src/page.config.ts` lists `PAGE_TOOLS`,
-every tool the page calls, and `src/data/process-dashboard.ts` the three reads.
+every tool the page calls (its variant's of `VARIANT_TOOLS`), `src/data/process-dashboard.ts` the
+dashboard's three reads and `src/data/process-screen.ts` the process screen's two.
 
 `engine_process_stats` counts the last 14 days of the viewer's time zone, a bucket a day. The page
 names no engine, so the server reads its default one; on a server with several and no default, name
-`engine` in each read's arguments. The server reads with the cockpit's builders and keeps each
-answer 30 seconds per caller. The reads are Camunda 7's (CIB seven, Operaton, Camunda 7): a Camunda
-8 engine refuses them.
+`engine` in each read's arguments. The server reads with the cockpit's builders, the process screen
+with the web app's, and keeps each answer 30 seconds per caller. The dashboard's reads are Camunda
+7's (CIB seven, Operaton, Camunda 7), which a Camunda 8 engine refuses; the process screen's serve
+an engine of every dialect.
 
 ## Publish
 
@@ -160,8 +197,10 @@ ESLint does not reach a template, so `test/brand.test.ts` runs pulse-ui's brand 
 `src/`: colours by role only, Lucide icons at 16 or 24 px, the type scale, the voice rules and the
 product's words in both catalogs, and no class beyond `pulse-ui.css`. The theme's contrast in
 light and dark is pulse-ui's to hold, since a page cannot change it.
-`test/app.test.tsx` mounts the page as the artifact does on the fixtures and holds a load to at
-most three calls, `test/bundle.test.ts` `dist/app.js` to one classic script without the MCP client
+`test/app.test.tsx` and `test/screen-app.test.tsx` mount each variant's page as the artifact does
+on a recording of it (the page's own, else the template's example while the copy keeps it) and
+hold a load to at most three calls, the process screen's numbers to its form's,
+`test/bundle.test.ts` `dist/app.js` to one classic script without the MCP client
 or the fixtures and `dist/index.html` to no host but Google Fonts', and `test/fixtures.test.ts` each
 recording to what recording it again (`--from`) keeps: the fields the page reads, nothing the
 diagram's engine runs, and an incident's message or the diagram's documentation as it came only

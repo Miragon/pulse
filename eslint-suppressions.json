@@ -4,14 +4,6 @@
       "count": 1
     }
   },
-  "scripts/artifact-tools.test.mjs": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "scripts/check-github-config.mjs": {
     "complexity": {
       "count": 13

@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs"
 import { isDeepStrictEqual } from "node:util"
 import {
   createPageReader,
@@ -7,35 +6,38 @@ import {
   type RecordedToolCall,
 } from "@miragon/pulse-widget-shell/widgets"
 import { describe, expect, it } from "vitest"
-import type { Fixture } from "../fixtures/fixture.ts"
+import { variantOf, type Fixture } from "../fixtures/fixture.ts"
 import { clearTextTokenRefusal, isLoopbackHost } from "../scripts/token-target.ts"
-import {
-  DASHBOARD_READS,
-  type ActivityCounts,
-  type ActivityRow,
-  type DiagramXml,
-} from "../src/data/process-dashboard.ts"
+import { VARIANT_READS } from "../src/data/page-reads.ts"
+import type { ActivityCounts, ActivityRow, DiagramXml } from "../src/data/process-dashboard.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
-import { PAGE_TOOLS, PROCESS_KEY } from "../src/page.config.ts"
+import { PAGE_TOOLS, PROCESS_KEY, VARIANT, VARIANT_TOOLS } from "../src/page.config.ts"
+import { RECORDING_FILES as FILES, recordingNamed as fixtureOf, recordingOf } from "./recordings.ts"
 
-const DIR = new URL("../fixtures/", import.meta.url)
-const FILES = readdirSync(DIR).filter((name) => name.endsWith(".json"))
-const fixtureOf = (name: string) => JSON.parse(readFileSync(new URL(name, DIR), "utf8")) as Fixture
+/** The tools a recording's variant calls, and so the ones its replay answers. */
+const toolsOf = (fixture: Fixture) => VARIANT_TOOLS[variantOf(fixture)]
+
+/** The reads of a recording's variant, by section. */
+const readsOf = (fixture: Fixture) => VARIANT_READS[variantOf(fixture)]
 
 /**
- * `fixture` recorded again from itself, as `pnpm record -- --from` records it: its free text kept
- * only where the recording says it kept it (`keepText`, written by `pnpm record -- --keep-text`).
+ * `fixture` recorded again from itself, as `pnpm record -- --from` records it in a page of its
+ * variant: its free text kept only where the recording says it kept it (`keepText`, written by
+ * `pnpm record -- --keep-text`).
  */
 async function recordedAgain(fixture: Fixture) {
-  const played = playRecording(fixture, { tools: PAGE_TOOLS })
+  const played = playRecording(fixture, { tools: toolsOf(fixture) })
   const again = recordToolCalls(played.callTool, {
     reads: RECORDED_READS,
     keepText: fixture.keepText === true,
   })
   const reader = createPageReader(again.callTool, played)
-  for (const read of Object.values(DASHBOARD_READS)) await read(reader, fixture.process)
+  for (const read of Object.values(readsOf(fixture))) await read(reader, fixture.process)
   return again
 }
+
+/** The dashboard's recording the text checks plant into; none in a copy without one. */
+const DASHBOARD = recordingOf("camunda7")
 
 const byCall = (call: RecordedToolCall) => `${call.tool} ${JSON.stringify(call.arguments)}`
 const asJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null))
@@ -76,18 +78,19 @@ function planted<T>(fixture: Fixture, tool: string, change: (answer: T) => T): F
 }
 
 describe("the recorded fixtures", () => {
-  it("hold the dashboard's process", () => {
+  it("hold the page's process, recorded for the page's variant", () => {
     expect(FILES).toContain(`${PROCESS_KEY}.json`)
+    expect(variantOf(fixtureOf(`${PROCESS_KEY}.json`))).toBe(VARIANT)
   })
 
   it.each(FILES)(
-    "%s: answers every call the dashboard's reads make, through the page's reader",
+    "%s: answers every call its variant's reads make, through the page's reader",
     async (name) => {
       const fixture = fixtureOf(name)
       expect(name).toBe(`${fixture.process}.json`)
-      const { callTool, now, timeZone } = playRecording(fixture, { tools: PAGE_TOOLS })
+      const { callTool, now, timeZone } = playRecording(fixture, { tools: toolsOf(fixture) })
       const reader = createPageReader(callTool, { now, timeZone })
-      for (const [section, read] of Object.entries(DASHBOARD_READS)) {
+      for (const [section, read] of Object.entries(readsOf(fixture))) {
         await expect(read(reader, fixture.process), section).resolves.toBeDefined()
       }
     },
@@ -106,29 +109,33 @@ describe("the recorded fixtures", () => {
     },
   )
 
-  it("the check above fails on text kept as it came, unless the recording says it kept it", async () => {
-    const fixture = fixtureOf(`${PROCESS_KEY}.json`)
-    const message = planted<ActivityCounts>(fixture, "engine_activity_counts", (counts) => ({
-      ...counts,
-      activities: [...counts.activities, RAW_INCIDENT],
-    }))
-    const diagram = "engine_get_process_definition_xml"
-    const documentation = planted<DiagramXml>(fixture, diagram, ({ bpmn20Xml }) => ({
-      bpmn20Xml: (bpmn20Xml ?? "").replace(
-        /<((?:[\w.-]+:)?)process\b[^>]*>/,
-        (tag, prefix: string) => `${tag}<${prefix}documentation>Call Bob</${prefix}documentation>`,
-      ),
-    }))
-    expect(documentation).not.toEqual(fixture)
-    for (const [tool, kept] of [
-      ["engine_activity_counts", message],
-      [diagram, documentation],
-    ] as const) {
-      const changed = await changedCalls({ ...kept, keepText: false })
-      expect(changed.filter((call) => call.startsWith(`${tool} `))).toHaveLength(1)
-      expect(await changedCalls({ ...kept, keepText: true })).toEqual([])
-    }
-  })
+  it.runIf(DASHBOARD !== undefined)(
+    "the check above fails on text kept as it came, unless the recording says it kept it",
+    async () => {
+      const fixture = DASHBOARD as Fixture
+      const message = planted<ActivityCounts>(fixture, "engine_activity_counts", (counts) => ({
+        ...counts,
+        activities: [...counts.activities, RAW_INCIDENT],
+      }))
+      const diagram = "engine_get_process_definition_xml"
+      const documentation = planted<DiagramXml>(fixture, diagram, ({ bpmn20Xml }) => ({
+        bpmn20Xml: (bpmn20Xml ?? "").replace(
+          /<((?:[\w.-]+:)?)process\b[^>]*>/,
+          (tag, prefix: string) =>
+            `${tag}<${prefix}documentation>Call Bob</${prefix}documentation>`,
+        ),
+      }))
+      expect(documentation).not.toEqual(fixture)
+      for (const [tool, kept] of [
+        ["engine_activity_counts", message],
+        [diagram, documentation],
+      ] as const) {
+        const changed = await changedCalls({ ...kept, keepText: false })
+        expect(changed.filter((call) => call.startsWith(`${tool} `))).toHaveLength(1)
+        expect(await changedCalls({ ...kept, keepText: true })).toEqual([])
+      }
+    },
+  )
 
   it("refuses a tool outside PAGE_TOOLS as the runtime refuses one the page does not declare", async () => {
     const { callTool } = playRecording(fixtureOf(`${PROCESS_KEY}.json`), { tools: PAGE_TOOLS })

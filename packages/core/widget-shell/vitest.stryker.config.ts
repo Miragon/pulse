@@ -10,9 +10,10 @@ import base from "./vitest.config.js"
 // identity provider's discovery, the generic OpenID Connect provider, Microsoft Entra ID, a page's
 // calls (src/ui/page-reads/page-reader.ts) and a Claude artifact's caller
 // (src/ui/claude-artifact/claude-tool-caller.ts) are mutated, and src/web's suites, the OAuth
-// suites and the suites of the page reader and the caller, their signals' too (plain Node), test
-// them, so the rest of the package's suite (the view half under happy-dom included) stays out:
-// mergeConfig appends to a list, so the include is replaced after the merge.
+// suites and the suites of the page reader (its signals and its dates too) and the caller (its
+// signals too), plain Node, test them, so the rest of the package's suite (the view half under
+// happy-dom included) stays out: mergeConfig appends to a list, so the include is replaced after
+// the merge.
 const merged: ViteUserConfig = mergeConfig(
   base,
   defineConfig({ test: { coverage: { enabled: false } } }),
@@ -27,6 +28,7 @@ export default defineConfig({
       "src/oauth-*.test.ts",
       "src/ui/page-reads/page-reader.test.ts",
       "src/ui/page-reads/page-reader.signal.test.ts",
+      "src/ui/page-reads/page-reader.as-of.test.ts",
       "src/ui/claude-artifact/claude-tool-caller.test.ts",
       "src/ui/claude-artifact/claude-tool-caller.signal.test.ts",
     ],

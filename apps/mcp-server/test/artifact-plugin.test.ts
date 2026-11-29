@@ -115,15 +115,18 @@ const READ_ONLY_FLOOR = JSON.parse(
   read("apps/mcp-server/test/__golden__/tools-read-only.json"),
 ) as WireTool[]
 
-/** The template's file that declares `PAGE_TOOLS`, beside the other values a copy sets. */
+/** The template's file that declares `VARIANT_TOOLS`, beside the other values a copy sets. */
 const PAGE_CONFIG = `${TEMPLATE}/src/page.config.ts`
 
-/** The string literals of the template's `PAGE_TOOLS`: every tool its page calls. */
+/**
+ * The string literals of the template's `VARIANT_TOOLS`: every tool a page of either variant calls,
+ * whose `PAGE_TOOLS` are its variant's.
+ */
 function pageTools(): string[] {
   const source = read(PAGE_CONFIG)
-  const list = /export const PAGE_TOOLS = \[([^\]]*)\]/.exec(source)?.[1]
-  if (list === undefined) throw new Error(`${PAGE_CONFIG} declares no PAGE_TOOLS`)
-  return [...list.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1] ?? "")
+  const list = /export const VARIANT_TOOLS = \{([^}]*)\} as const/.exec(source)?.[1]
+  if (list === undefined) throw new Error(`${PAGE_CONFIG} declares no VARIANT_TOOLS`)
+  return [...new Set([...list.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1] ?? ""))]
 }
 
 describe(`${PLUGIN_DIR}/.claude-plugin/plugin.json`, () => {
@@ -295,7 +298,7 @@ describe("the tools the skill names", () => {
     expect(refused).toEqual([])
   })
 
-  it("include every tool the template's page calls, and the page calls only such tools", () => {
+  it("include every tool the template's page of either variant calls, and the page calls only such tools", () => {
     const tools = pageTools()
     expect(tools.length).toBeGreaterThan(0)
     const recipes = written.map(read).join("\n")

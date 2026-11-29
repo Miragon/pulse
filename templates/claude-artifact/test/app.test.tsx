@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { act } from "react"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import {
@@ -38,9 +36,10 @@ import {
   type ProcessStats,
 } from "../src/data/process-dashboard.ts"
 import { translate, type MessageKey } from "../src/messages.ts"
-import { CONNECTOR_NAME, PAGE_TOOLS, PROCESS_KEY, type ToolName } from "../src/page.config.ts"
+import { CONNECTOR_NAME, VARIANT_TOOLS, type ToolName } from "../src/page.config.ts"
 import { goTo } from "../src/sections/anchors.ts"
 import { countTargets } from "../src/sections/diagram.tsx"
+import { recordingOf } from "./recordings.ts"
 
 /**
  * The page mounted as the artifact mounts it (`mountClaudeArtifact`), its calls replayed from the
@@ -52,69 +51,39 @@ import { countTargets } from "../src/sections/diagram.tsx"
  * on them.
  */
 
-// bpmn-js needs a real SVG engine happy-dom lacks: a stand-in viewer over the elements of the XML
-// it imports, so the diagram puts its counts on them as in a browser (the kit's own tests hold
-// the drawing).
-const bpmn = vi.hoisted(() => {
-  class StandInViewer {
-    elements: { id: string; type: string }[] = []
-    readonly opts: { container: HTMLElement }
-    constructor(opts: { container: HTMLElement }) {
-      this.opts = opts
-      opts.container.innerHTML = '<div class="djs-container"><svg tabindex="0"></svg></div>'
-    }
-    private known(id: string) {
-      if (!this.elements.some((element) => element.id === id)) throw new Error(`no element ${id}`)
-    }
-    importXML(xml: string): Promise<{ warnings: string[] }> {
-      this.elements = [...xml.matchAll(/<bpmn:(\w+) id="([^"]+)"/g)].map(([, tag, id]) => ({
-        id: id ?? "",
-        type: `bpmn:${(tag ?? "").charAt(0).toUpperCase()}${(tag ?? "").slice(1)}`,
-      }))
-      return Promise.resolve({ warnings: [] })
-    }
-    get(service: string): unknown {
-      if (service === "canvas") {
-        return {
-          addMarker: (id: string) => {
-            this.known(id)
-          },
-          viewbox: () => ({ x: 0, y: 0, width: 600, height: 300, scale: 1 }),
-          zoom: () => 1,
-          resized: () => {},
-          getContainer: () => this.opts.container,
-          scroll: () => {},
-        }
-      }
-      if (service === "overlays") {
-        return {
-          add: (id: string, overlay: { html: HTMLElement }) => {
-            this.known(id)
-            this.opts.container.querySelector(".djs-container")?.appendChild(overlay.html)
-          },
-        }
-      }
-      if (service === "elementRegistry") return { getAll: () => this.elements }
-      return { on: () => {}, off: () => {} }
-    }
-    destroy() {}
-  }
-  return { StandInViewer }
-})
+// bpmn-js needs a real SVG engine happy-dom lacks: the stand-in viewer (test/stand-in-viewer.ts).
+vi.mock("bpmn-js/lib/NavigatedViewer", async () => ({
+  default: (await import("./stand-in-viewer.ts")).StandInViewer,
+}))
 
-vi.mock("bpmn-js/lib/NavigatedViewer", () => ({ default: bpmn.StandInViewer }))
-
-const fixture = JSON.parse(
-  readFileSync(join(import.meta.dirname, `../fixtures/${PROCESS_KEY}.json`), "utf8"),
-) as Fixture
+/**
+ * The dashboard's recording: the page's own where the page is the `camunda7` dashboard, else the
+ * template's example while the copy keeps it; a copy without one skips these tests.
+ */
+const DASHBOARD = recordingOf("camunda7")
+const fixture: Fixture = DASHBOARD ?? {
+  asOf: "",
+  timeZone: "UTC",
+  process: "",
+  engine: "",
+  calls: [],
+}
+/** The dashboard's tools: its page calls these, and its recording answers them. */
+const PAGE_TOOLS = VARIANT_TOOLS.camunda7
 const counts = fixture.calls.find((call) => call.tool === "engine_activity_counts")?.result
   .structuredContent as ActivityCounts
 const stats = fixture.calls.find((call) => call.tool === "engine_process_stats")?.result
   .structuredContent as ProcessStats
-const xml = (
-  fixture.calls.find((call) => call.tool === "engine_get_process_definition_xml")?.result
-    .structuredContent as { bpmn20Xml: string }
-).bpmn20Xml
+const xml =
+  (
+    fixture.calls.find((call) => call.tool === "engine_get_process_definition_xml")?.result
+      .structuredContent as { bpmn20Xml: string } | undefined
+  )?.bpmn20Xml ?? ""
+
+/** The dashboard of the recording's process, as the artifact mounts a page. */
+function Dashboard() {
+  return <App processKey={fixture.process} />
+}
 
 /** An error answer as the server sends one. */
 function failed(tool: string): ToolResult {
@@ -170,7 +139,7 @@ async function mountWith(extra: Omit<MountClaudeArtifactOptions, "connector">) {
   const container = document.createElement("div")
   document.body.appendChild(container)
   await act(async () => {
-    unmount = mountClaudeArtifact(App, {
+    unmount = mountClaudeArtifact(Dashboard, {
       connector: CONNECTOR_NAME,
       container,
       client: createTestQueryClient(),
@@ -235,7 +204,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-describe("the dashboard on the fixtures", () => {
+describe.runIf(DASHBOARD !== undefined)("the dashboard on the fixtures", () => {
   it("shows the process, its tiles, its sections and its tables, and no failure", async () => {
     await mountPage()
     await settled()
@@ -340,7 +309,7 @@ describe("the dashboard on the fixtures", () => {
   })
 })
 
-describe("a page the runtime refuses as a whole", () => {
+describe.runIf(DASHBOARD !== undefined)("a page the runtime refuses as a whole", () => {
   /** The page's one state: one alert under the bar, no section, no freshness. */
   function expectOneState(title: string) {
     expect(screen.getAllByText(title)).toHaveLength(1)
@@ -384,7 +353,7 @@ describe("a page the runtime refuses as a whole", () => {
   })
 })
 
-describe("the bar's freshness", () => {
+describe.runIf(DASHBOARD !== undefined)("the bar's freshness", () => {
   /** The stamp's whole instant, its title. */
   const stamp = () => document.querySelector('[data-slot="freshness-stamp"]')?.getAttribute("title")
 
@@ -434,8 +403,8 @@ describe("the bar's freshness", () => {
   })
 })
 
-describe("the incidents' anchors", () => {
-  it.skipIf(counts.activities.length === 0)(
+describe.runIf(DASHBOARD !== undefined)("the incidents' anchors", () => {
+  it.skipIf((counts?.activities.length ?? 0) === 0)(
     "hold an activity's own row and its called line apart when it has both",
     async () => {
       const answer = (tool: string, recorded: ToolResult) => {
@@ -458,7 +427,7 @@ describe("the incidents' anchors", () => {
   )
 })
 
-describe("a count on the diagram", () => {
+describe.runIf(DASHBOARD !== undefined)("a count on the diagram", () => {
   it("is a button where it leads to a row of the page, words without one elsewhere", async () => {
     await mountPage()
     await settled()
@@ -559,7 +528,7 @@ describe("a count on the diagram", () => {
   })
 })
 
-describe("the days and their durations", () => {
+describe.runIf(DASHBOARD !== undefined)("the days and their durations", () => {
   /** The page on the fixture, its `engine_process_stats` answer rewritten by `change`. */
   const statsAs = (change: (recorded: ProcessStats) => ProcessStats) =>
     mountPage({

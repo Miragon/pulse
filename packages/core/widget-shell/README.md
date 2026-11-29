@@ -306,10 +306,12 @@ The rules the reads hold, in the page's one query client:
 - A section's read no section waits for any more (they unmounted, a Try again) leaves its calls at
   once: a call no other read waits for is cancelled, its `signal` aborted, and the next read of it
   is sent anew rather than waiting for it.
-- `readAt` is the oldest `asOf` of the answers the mounted sections show (a section whose refresh
-  failed keeps its older read; one whose answers name none counts from when it finished, by the
-  page's clock), never of a read its connection refuses as a whole: none while a page's one
-  connection refuses, the time of the numbers still on screen while one of several does.
+- `readAt` is the oldest `asOf` of the answers the mounted sections show (a screen's form,
+  `{ formatVersion, data: { asOf } }` of `engine_get_screen`, by its form's, never later than the
+  call's end, so a form the server kept shows when it was read; a section whose refresh failed
+  keeps its older read; one whose answers name none counts from when it finished, by the page's
+  clock), never of a read its connection refuses as a whole: none while a page's one connection
+  refuses, the time of the numbers still on screen while one of several does.
 - A refusal is a `PageCallError` the page's caller rejects with (its `code` one of pulse-ui's
   `PageErrorCode`, its `connector` the connection that refused), worded by `describePageFailure`:
   the refusals by pulse-ui's `describePageError` with the connection's name and the page's

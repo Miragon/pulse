@@ -5,12 +5,12 @@
 // viewer's; `?lang=de` renders German. Never part of dist/app.js; without MCP_URL, `pnpm dev`
 // serves fixtures/dev.tsx on the recording.
 import { mountClaudeArtifact } from "@miragon/pulse-widget-shell/claude-artifact"
-import { App } from "../src/app.tsx"
+import { Page } from "../src/page.tsx"
 import { CONNECTOR_NAME } from "../src/page.config.ts"
 import { liveToolCaller } from "./live-caller.ts"
 
 const params = new URLSearchParams(location.search)
-mountClaudeArtifact(App, {
+mountClaudeArtifact(Page, {
   connector: CONNECTOR_NAME,
   locale: params.get("lang") ?? undefined,
   callTool: liveToolCaller({ connector: CONNECTOR_NAME }),

@@ -1,0 +1,225 @@
+{
+  "arguments": {
+    "processDefinitionKey": "process-04",
+    "screen": "process"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"process\",",
+          "  \"formatVersion\": 1,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"bpmnProcessId\": \"process-04\",",
+          "    \"selected\": {",
+          "      \"id\": \"process-04:3:d04v3\",",
+          "      \"bpmnProcessId\": \"process-04\",",
+          "      \"version\": 3,",
+          "      \"name\": \"Process 04\"",
+          "    },",
+          "    \"versions\": [",
+          "      {",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:3:d04v3\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 3,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"running\": 559,",
+          "        \"withIncident\": 68",
+          "      },",
+          "      {",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"running\": 47,",
+          "        \"withIncident\": 7",
+          "      },",
+          "      {",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:1:d04v1\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"running\": 10,",
+          "        \"withIncident\": 3",
+          "      }",
+          "    ],",
+          "    \"badges\": [",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"running\": 280,",
+          "        \"incidents\": 0,",
+          "        \"incidentsInCalledInstances\": 0",
+          "      },",
+          "      {",
+          "        \"elementId\": \"charge\",",
+          "        \"running\": 56,",
+          "        \"incidents\": 56,",
+          "        \"incidentsInCalledInstances\": 0",
+          "      },",
+          "      {",
+          "        \"elementId\": \"notify\",",
+          "        \"running\": 105,",
+          "        \"incidents\": 6,",
+          "        \"incidentsInCalledInstances\": 0",
+          "      },",
+          "      {",
+          "        \"elementId\": \"callBilling\",",
+          "        \"running\": 56,",
+          "        \"incidents\": 0,",
+          "        \"incidentsInCalledInstances\": 6",
+          "      }",
+          "    ],",
+          "    \"calls\": [",
+          "      {",
+          "        \"elementId\": \"callBilling\",",
+          "        \"kind\": \"definition\",",
+          "        \"definition\": {",
+          "          \"id\": \"billing:3:b3\",",
+          "          \"bpmnProcessId\": \"billing\",",
+          "          \"version\": 3,",
+          "          \"name\": \"Billing\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"notices\": [",
+          "      {",
+          "        \"code\": \"olderVersionsRun\",",
+          "        \"running\": 57,",
+          "        \"withIncident\": 10,",
+          "        \"show\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"unread\": []",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "badges": [
+          {
+            "elementId": "review",
+            "incidents": 0,
+            "incidentsInCalledInstances": 0,
+            "running": 280
+          },
+          {
+            "elementId": "charge",
+            "incidents": 56,
+            "incidentsInCalledInstances": 0,
+            "running": 56
+          },
+          {
+            "elementId": "notify",
+            "incidents": 6,
+            "incidentsInCalledInstances": 0,
+            "running": 105
+          },
+          {
+            "elementId": "callBilling",
+            "incidents": 0,
+            "incidentsInCalledInstances": 6,
+            "running": 56
+          }
+        ],
+        "bpmnProcessId": "process-04",
+        "calls": [
+          {
+            "definition": {
+              "bpmnProcessId": "billing",
+              "id": "billing:3:b3",
+              "name": "Billing",
+              "version": 3
+            },
+            "elementId": "callBilling",
+            "kind": "definition"
+          }
+        ],
+        "engine": "prod-1",
+        "notices": [
+          {
+            "code": "olderVersionsRun",
+            "running": 57,
+            "show": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "withIncident": 10
+          }
+        ],
+        "selected": {
+          "bpmnProcessId": "process-04",
+          "id": "process-04:3:d04v3",
+          "name": "Process 04",
+          "version": 3
+        },
+        "unread": [],
+        "versions": [
+          {
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:3:d04v3",
+              "name": "Process 04",
+              "version": 3
+            },
+            "running": 559,
+            "withIncident": 68
+          },
+          {
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "running": 47,
+            "withIncident": 7
+          },
+          {
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:1:d04v1",
+              "name": "Process 04",
+              "version": 1
+            },
+            "running": 10,
+            "withIncident": 3
+          }
+        ]
+      },
+      "formatVersion": 1,
+      "screen": "process"
+    }
+  },
+  "sent": [
+    "GET /incident",
+    "GET /process-definition",
+    "GET /process-definition/statistics",
+    "GET /process-definition/{id}/statistics",
+    "GET /process-definition/{id}/xml",
+    "GET /process-instance"
+  ],
+  "tool": "engine_get_screen"
+}
