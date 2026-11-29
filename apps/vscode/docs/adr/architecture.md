@@ -211,7 +211,7 @@ coalesce until they rest for 300 ms, a refresh or a new login loads at once, loa
 time and a load a newer request overtook never applies, so a stale read never replaces newer
 engines; a triggered load that fails goes to the host's log (VS Code's Pulse output channel,
 Orca's log). Pulse for Orca watches the file's folder, or the folder above it while that is missing,
-and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only, so the panel shows the file's path
+and moves into the folder when it appears; Orca's `editor.open` reaches files of a workspace only and its panel has no clipboard, so the panel shows the file's path
 and Pulse for Orca opens it only where a workspace holds it and never creates it. Pulse for VS Code
 writes two files only, both through _Configure Engines_: a missing project file from its template, and a missing user
 config with no profiles, created exclusively with mode `0600`.
