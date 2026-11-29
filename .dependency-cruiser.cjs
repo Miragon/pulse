@@ -769,6 +769,18 @@ const SHELL_CLAUDE_ARTIFACT_IMPORTS = [
 /** The CLI's test code: colocated unit tests, and test/ with its fakes and engine suites. */
 const CLI_TEST_CODE = ["[.]test[.]ts$", "^apps/cli/test/"]
 
+/**
+ * The test trees of the MCP server (its suites in test/, its Playwright host simulation in
+ * test-host/) and of the web app (test/), which `pnpm lint:architecture:app-tests` cruises (F107,
+ * #688), the app's name as the group: app-tests-leave-their-app-by-entries.
+ */
+const APP_TEST_TREES = "^apps/(mcp-server|web)/(?:test|test-host)/"
+/**
+ * The one file of the repository's own that a test of an app imports by path: the licence lister,
+ * which each artifact's drift test reads the module graph of its bundle with.
+ */
+const LICENCE_LISTER = "^scripts/third-party-licenses[.]mjs$"
+
 /** The CLI's pure layers (no Node built-ins; WebCrypto and timers are globals). */
 const CLI_PURE_LAYERS =
   "^apps/cli/src/(?:api|auth|catalog|docs|engine-port|engines|output|workflow)/|^apps/cli/src/(?:errors|util)[.]ts$"
@@ -1178,6 +1190,23 @@ module.exports = {
         "a package, extracted on its second consumer.",
       from: { path: "^apps/([^/]+)/" },
       to: { path: ["^apps/(?!$1/)", ...npm(APP_NAMES)] },
+    },
+    {
+      name: "app-tests-leave-their-app-by-entries",
+      severity: "error",
+      comment:
+        "The MCP server's tests (apps/mcp-server/test, its Playwright host simulation " +
+        "test-host) and the web app's (apps/web/test) import their own app (its src, its test " +
+        "trees, its build config), the workspace packages by their entries (a ./testing entry " +
+        "included), their npm dependencies and Node's built-ins. Of the repository's own files " +
+        "outside the app they import by path only the licence lister " +
+        "scripts/third-party-licenses.mjs, which each artifact's drift test reads its bundle's " +
+        "module graph with: no other app, no package's tree, no other gate script, no template, " +
+        "nothing of the playground or the docs, no root config. What a test needs of a package " +
+        "comes through its entry (its ./testing for fixtures); a helper of the repository's own " +
+        "moves into the app or into a package.",
+      from: { path: APP_TEST_TREES },
+      to: { dependencyTypes: ["local"], pathNot: ["^apps/$1/", LICENCE_LISTER] },
     },
     {
       name: "cli-is-headless",

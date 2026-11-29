@@ -504,8 +504,10 @@ release.
 
 How to build, test and change Pulse is in
 [CONTRIBUTING.md](https://github.com/Miragon/pulse/blob/main/CONTRIBUTING.md). The blocks keep
-pulse-ui's house rules (function components, JSDoc) with the budgets of the code they came from:
-complexity 10 and 300 lines per file, react-hooks' recommended-latest as errors. Their words are
+pulse-ui's house rules (function components, JSDoc) with the budgets of the code they came from,
+the webview's domain budgets (complexity 10, 300 lines a file and 60 a function, depth 3, four
+parameters, 20 statements; the longer functions of 2026-11-28 in `eslint-suppressions.json`, which
+only shrinks), react-hooks' recommended-latest as errors. Their words are
 held by `src/messages/glossary.test.ts` (the same keys in both languages, the product's glossary,
 the count terms, brand-tone) and `src/messages/GLOSSARY.md`, their look by the brand gates of
 `@miragon/pulse-ui/testing` (`src/brand-gates.test.ts`). They import only React, Lucide, pulse-ui's

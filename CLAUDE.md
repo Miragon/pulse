@@ -615,8 +615,11 @@ for every workspace package.
      headless, and only a page in claude.ai imports its Claude artifact entry
      (`widget-shell-claude-artifact-alone`); a connector's widgets import only browser code, and
      its `src/data` and lib folders never import its tools, widgets or root; no cross-package deep
-     imports, no shipped code imports `./testing`. Each rule has planted violations in
-     `scripts/dependency-cruiser-gates.test.mjs`; a new app adds its npm name to `APP_PACKAGES`.
+     imports, no shipped code imports `./testing`, and the server's and the web app's tests reach
+     out of their app by a package's entry, of the repository's own files the licence lister alone
+     (`app-tests-leave-their-app-by-entries`, `pnpm lint:architecture:app-tests`). Each rule has
+     planted violations in `scripts/dependency-cruiser-gates.test.mjs`; a new app adds its npm
+     name to `APP_PACKAGES`.
    - **The module port.** Each module exports its definition in `src/module.ts` (config schema,
      `configFromEnv`, `knownEnvVars`, `toolsets`, `instructions`, plugin factory), structurally a
      `ComposableModule<TShared>`; `createPlugin(config, shared)` returns `{ name, register(server) }`,
@@ -750,7 +753,7 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 - **`pnpm lint`**: the build-free gates (`lint:naming`, `lint:package-scripts`, `lint:github`,
   `lint:ratchets`, which needs `git fetch origin`, and the repository's scripts: `lint:scripts`,
   `typecheck:scripts`), ESLint with the pattern gates, dependency-cruiser, knip and
-  `lint:configs`.
+  `lint:configs` (the config files no package's `lint` names).
 - **`test:host`** (`pnpm --filter @miragon/pulse-mcp-server test:host`): the **built** widget bundle
   behind a host shim against a stub engine and a loopback Camunda 8 cluster; run it for changes to
   widget-shell, pulse-ui, `src/ui/` or the ext-apps pin.
@@ -783,8 +786,10 @@ check in the MCP Inspector.
 mutation thresholds rise, the mutated surface grows, the ESLint, char and bundle budgets, knip
 ignores and inline suppressions only shrink. The one escape is a `Ratchet-Exception: <reason>`
 trailer on every commit that makes the violation; never weaken the checker instead.
-engine-connector, widget-shell, pulse-ui and the web app run the domain packages' budgets (owner
-decision 2026-11-26, #688); what broke them that day sits in each package's
+The strict packages and their budgets are one table, `STRICT_PACKAGES` of `eslint.config.mjs`,
+pinned rule by rule by `scripts/eslint-budgets.test.mjs`; engine-connector, widget-shell, pulse-ui
+and the web app joined it on 2026-11-26 (#688), and every test tree outside a src holds a test
+file to 400 lines (F96). What broke a budget the day it came sits in the package's
 `eslint-suppressions.json`, which only shrinks: ESLint fails on a suppression no longer needed
 until `eslint --prune-suppressions` (from the package's folder) drops it, and a new one fails the
 ratchet. Split the code instead of suppressing it. The repository's scripts (`scripts/*.mjs`,

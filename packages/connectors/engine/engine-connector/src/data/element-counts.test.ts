@@ -11,6 +11,7 @@ import {
   type FakeReply,
   type RecordedRequest,
 } from "../tools/test-support/fake-engine.js"
+import { startInProcessEngine } from "../tools/test-support/in-process-engine.js"
 import { buildActivityStatisticsData } from "./activity-statistics-data.js"
 import { readElementCounts } from "./element-counts.js"
 import { buildProcessIncidentsData } from "./process-incidents-data.js"
@@ -44,9 +45,16 @@ const ONE_TOKEN = [{ id: "task", instances: 1, failedJobs: 0, incidents: [] }]
 
 const ELEMENT_STATISTICS = /^\/process-definition\/(.+)\/statistics$/
 
-/** An engine over these statistics rows, each version answering `elements` (none: all zero). */
-async function engineOver(rows: unknown[], elements: (id: string) => unknown[]) {
-  const engine = await startFakeEngine({}, (request: RecordedRequest): FakeReply => {
+/**
+ * An engine over these statistics rows, each version answering `elements` (none: all zero): the
+ * loopback server, or `start` (the in-process engine, for a test of hundreds of reads).
+ */
+async function engineOver(
+  rows: unknown[],
+  elements: (id: string) => unknown[],
+  start: typeof startFakeEngine = startFakeEngine,
+) {
+  const engine = await start({}, (request: RecordedRequest): FakeReply => {
     if (request.path === "/process-definition/statistics") return { body: rows }
     const version = ELEMENT_STATISTICS.exec(request.path)?.[1]
     return { body: version === undefined ? [] : elements(version) }
@@ -138,10 +146,16 @@ describe("readElementCounts: the versions that hold something", () => {
 })
 
 describe("readElementCounts: its floor per caller and key", () => {
-  // Past the old bound of 256 versions per engine, shared by every caller.
+  // A key past the old bound of 256 versions per engine, which every caller shared, read by two
+  // callers, and a second key as large of the second caller: 900 versions, so a bound on the kept
+  // versions that every caller shares evicts some of Ada's anywhere below 900. Answered in the
+  // test's process, where a loopback server's sockets took up to 5 s on a loaded runner.
+  const inProcess = (...args: Parameters<typeof startInProcessEngine>) =>
+    Promise.resolve(startInProcessEngine(...args))
   const HELD = 300
+  const OTHER = HELD
   const ids = Array.from({ length: HELD }, (_, i) => idOf(HELD - i))
-  const otherKey = Array.from({ length: HELD }, (_, i) => `other:${String(i + 1)}:o${String(i)}`)
+  const otherKey = Array.from({ length: OTHER }, (_, i) => `other:${String(i + 1)}:o${String(i)}`)
   const otherRows = otherKey.map((id, i) => ({
     ...statisticsRow(i + 1, { instances: 1 }),
     id,
@@ -150,7 +164,11 @@ describe("readElementCounts: its floor per caller and key", () => {
 
   it("reads each of a key's held versions once in the floor, whatever another caller reads", async () => {
     const rows = [...ids.map((_, i) => statisticsRow(HELD - i, { instances: 1 })), ...otherRows]
-    const { client, versionsRead } = await engineOver(rows, () => ONE_TOKEN)
+    const { client, versionsRead, statisticsReads } = await engineOver(
+      rows,
+      () => ONE_TOKEN,
+      inProcess,
+    )
 
     const first = await as("ada", () => readElementCounts(client, ids))
     expect(versionsRead()).toHaveLength(HELD)
@@ -158,11 +176,13 @@ describe("readElementCounts: its floor per caller and key", () => {
 
     // Bob reads the key and another as large: his own reads, none of them evicting Ada's.
     await as("bob", () => readElementCounts(client, ids))
-    await as("bob", () => readElementCounts(client, otherKey))
-    expect(versionsRead()).toHaveLength(3 * HELD)
+    const other = await as("bob", () => readElementCounts(client, otherKey))
+    expect(other.get("task")?.active).toBe(OTHER)
+    expect(versionsRead()).toHaveLength(2 * HELD + OTHER)
+    expect(statisticsReads()).toBe(2)
 
     expect(await as("ada", () => readElementCounts(client, ids))).toEqual(first)
-    expect(versionsRead()).toHaveLength(3 * HELD)
+    expect(versionsRead()).toHaveLength(2 * HELD + OTHER)
     expect(new Set(versionsRead().slice(0, HELD)).size).toBe(HELD)
   })
 })

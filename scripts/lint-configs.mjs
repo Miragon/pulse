@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * ESLint over the standalone config files typescript-eslint's default project types
- * (DEFAULT_PROJECT_FILES in eslint.config.mjs). Every package lints its source dirs, so nothing else
- * in `pnpm lint` reaches them and the pre-commit hook would be their only linter: an error in one
- * would surface on someone's unrelated commit.
+ * ESLint over the config files no package's lint reaches: the standalone ones typescript-eslint's
+ * default project types (DEFAULT_PROJECT_FILES in eslint.config.mjs), and every other code file at
+ * a workspace package's root that its own `lint` script does not name (unlintedRootFiles: the
+ * editor trees' and the adapters' vitest configs, which their package's tsconfig types, F106 of
+ * #688). Every package lints its source dirs, so nothing else in `pnpm lint` reaches them and the
+ * pre-commit hook would be their only linter: an error in one would surface on someone's unrelated
+ * commit.
  *
  * Runs as `pnpm lint:configs` (chained into the root `pnpm lint`, after `turbo run lint`: typed
  * linting needs the workspace packages' built types). Run alone before a build, it names the types
@@ -14,6 +17,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { ESLint } from "eslint"
+import picomatch from "picomatch"
 import { DEFAULT_PROJECT_FILES } from "../eslint.config.mjs"
 import { readWorkspace } from "./workspace-packages.mjs"
 
@@ -66,6 +70,45 @@ export const unbuiltTypes = (root, imports) =>
     .filter(({ types }) => !fs.existsSync(path.join(root, types)))
     .map(({ file, specifier, types }) => `${file} imports ${specifier}: ${types} is not built`)
 
+/** A code file at a package's root: a tool's config, the package's dependency rules. */
+const ROOT_CODE = /^[^/]+\.[cm]?[jt]s$/
+/** What Vite writes beside a config it bundles, for the time of a build. */
+const VITE_TEMPORARY = /\.timestamp-/
+
+/** The files and globs a package's `lint` script names, its flags aside. */
+const lintArguments = (script) =>
+  script
+    .trim()
+    .split(/\s+/)
+    .slice(1)
+    .filter((argument) => !argument.startsWith("-"))
+
+/**
+ * The code files at the root of each workspace package that its `lint` script names neither by
+ * path nor by a glob (`*.config.ts`, `.dependency-cruiser.cjs`), sorted: read from the tree, so a
+ * config a package gains is linted from the day it lands.
+ */
+export function unlintedRootFiles(root, workspace = readWorkspace(root)) {
+  return workspace
+    .flatMap(({ dir, manifest }) => {
+      const named = lintArguments(manifest.scripts?.lint ?? "").map((argument) =>
+        picomatch(argument, { dot: true }),
+      )
+      return fs
+        .readdirSync(path.join(root, dir), { withFileTypes: true })
+        .filter((entry) => entry.isFile() && ROOT_CODE.test(entry.name))
+        .filter((entry) => !VITE_TEMPORARY.test(entry.name))
+        .filter((entry) => !named.some((matches) => matches(entry.name)))
+        .map((entry) => `${dir}/${entry.name}`)
+    })
+    .sort()
+}
+
+/** What lint:configs lints: DEFAULT_PROJECT_FILES, then the root files no package lint names. */
+export const configFiles = (root) => [
+  ...new Set([...DEFAULT_PROJECT_FILES, ...unlintedRootFiles(root)]),
+]
+
 /**
  * ESLint's report over `files`, and whether it is clean. A warning is not clean: an ignored file
  * comes back as one, with no error, and would drop out of the gate unnoticed. No file fails too, a
@@ -73,7 +116,7 @@ export const unbuiltTypes = (root, imports) =>
  */
 export async function lintConfigs(files, eslint) {
   if (files.length === 0) {
-    return { clean: false, report: "lint:configs: no files to lint in DEFAULT_PROJECT_FILES" }
+    return { clean: false, report: "lint:configs: no config files to lint" }
   }
   const results = await eslint.lintFiles(files)
   const formatter = await eslint.loadFormatter("stylish")
@@ -85,7 +128,8 @@ export async function lintConfigs(files, eslint) {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 if (isMain) {
-  const unbuilt = unbuiltTypes(repoRoot, workspaceTypeImports(repoRoot, DEFAULT_PROJECT_FILES))
+  const files = configFiles(repoRoot)
+  const unbuilt = unbuiltTypes(repoRoot, workspaceTypeImports(repoRoot, files))
   if (unbuilt.length > 0) {
     console.error(
       `lint:configs lints with the workspace packages' built types, and these are missing:\n` +
@@ -95,10 +139,10 @@ if (isMain) {
     process.exit(1)
   }
   const eslint = new ESLint({ cwd: repoRoot })
-  const { clean, report } = await lintConfigs(DEFAULT_PROJECT_FILES, eslint)
+  const { clean, report } = await lintConfigs(files, eslint)
   if (!clean) {
     console.error(report)
     process.exit(1)
   }
-  console.log(`Config files: ESLint is clean over all ${DEFAULT_PROJECT_FILES.length}.`)
+  console.log(`Config files: ESLint is clean over all ${files.length}.`)
 }
