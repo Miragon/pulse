@@ -1,10 +1,6 @@
-import { execFileSync } from "node:child_process"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { keptConfigHome } from "../support/config-home.mjs"
 import { removeContainer, startContainer, waitUntil } from "../support/containers.mjs"
 import { engineClient } from "../support/engine-client.mjs"
+import { openSandboxWindow } from "../support/sandbox-window.mjs"
 import { endpointOf, SANDBOX_ENGINES, SHOP_DEV } from "./engines.mjs"
 import { rootIncidentCount, seedEngine } from "./seed.mjs"
 import { runTraffic } from "./traffic.mjs"
@@ -65,14 +61,7 @@ async function open() {
   if (!(await isRunning(SHOP_DEV))) {
     await up()
   }
-  const extension = fileURLToPath(new URL("../../", import.meta.url))
-  const sandbox = fileURLToPath(new URL("../../sandbox", import.meta.url))
-  const profile = join(tmpdir(), "pulse-sandbox")
-  execFileSync(
-    "code",
-    [`--user-data-dir=${profile}`, `--extensionDevelopmentPath=${extension}`, sandbox],
-    { stdio: "inherit", env: { ...process.env, ...keptConfigHome("pulse-sandbox-config") } },
-  )
+  openSandboxWindow("sandbox", "pulse-sandbox")
   console.log("Opened the sandbox in its own VS Code instance with this build of Pulse.")
 }
 

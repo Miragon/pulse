@@ -56,6 +56,7 @@ pnpm test && pnpm lint`) covers the extension too.
 | `pnpm --filter pulse-cockpit run test:e2e:c8:docker`       | the Camunda 8 e2e in Docker, against the C8 adapter's `c8:up` (Add Engine too on `oidc`); `test:e2e:c8` on your desktop      |
 | `pnpm --filter pulse-cockpit run dev`                      | browser dev host for the webview (fake engine or `PULSE_DEV_ENGINE`)                                                         |
 | `pnpm --filter pulse-cockpit run sandbox:up`               | shop sandbox for manual testing (`sandbox:traffic`, `sandbox:down`)                                                          |
+| `pnpm --filter pulse-cockpit run sandbox:c8:up`            | the shop on two seeded Camunda 8 clusters (`sandbox:c8:open`, `sandbox:c8:traffic`, `sandbox:c8:seed`, `sandbox:c8:down`)    |
 | `pnpm --filter pulse-cockpit run docs:screenshots`         | one VS Code screenshot per use case into `apps/vscode/docs/screenshots` (sandbox running)                                    |
 | `pnpm --filter pulse-cockpit run package`                  | the `.vsix`                                                                                                                  |
 

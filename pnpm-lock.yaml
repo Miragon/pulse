@@ -257,6 +257,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core/runtime-view
     devDependencies:
+      '@miragon/pulse-http':
+        specifier: workspace:*
+        version: link:../../packages/core/http
       '@miragon/pulse-migration-plan':
         specifier: workspace:*
         version: link:../../packages/core/migration-plan

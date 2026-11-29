@@ -347,6 +347,11 @@
     "sandbox:open": "node scripts/build.mjs && node scripts/sandbox/sandbox.mjs open",
     "sandbox:traffic": "node scripts/sandbox/sandbox.mjs traffic",
     "sandbox:down": "node scripts/sandbox/sandbox.mjs down",
+    "sandbox:c8:up": "node scripts/sandbox-c8/sandbox.mjs up",
+    "sandbox:c8:open": "node scripts/build.mjs && node scripts/sandbox-c8/sandbox.mjs open",
+    "sandbox:c8:traffic": "node scripts/sandbox-c8/sandbox.mjs traffic",
+    "sandbox:c8:seed": "node scripts/sandbox-c8/sandbox.mjs seed",
+    "sandbox:c8:down": "node scripts/sandbox-c8/sandbox.mjs down",
     "docs:screenshots": "node scripts/build.mjs && node scripts/screenshots/screenshots.mjs",
     "package": "node scripts/build.mjs --production && vsce package --no-dependencies --readme-path MARKETPLACE.md",
     "marketplace:publish": "vsce publish",
@@ -361,6 +366,7 @@
     "@miragon/pulse-runtime-view": "workspace:*"
   },
   "devDependencies": {
+    "@miragon/pulse-http": "workspace:*",
     "@miragon/pulse-migration-plan": "workspace:*",
     "@miragon/pulse-ui": "workspace:*",
     "@types/node": "22.20.7",

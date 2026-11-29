@@ -119,6 +119,10 @@ export const ALSO_READ_BY = [
   // widget-shell's README: its browser page suite renders the example of "Use in a page without a
   // build" over its browser bundle in Chromium, so the example it shows is one that runs.
   { pattern: /^packages\/core\/widget-shell\/README\.md$/, scopes: ["typescript"] },
+  // The charter of Pulse for VS Code's Camunda 8 sandbox: its architecture test
+  // (apps/vscode/test/architecture/sandbox-c8-charter.test.ts) holds the business keys, counts and
+  // port it names to the scenario catalogue and the clusters.
+  { pattern: /^apps\/vscode\/sandbox-c8\/README\.md$/, scopes: ["typescript"] },
   // The Claude Code plugins the apps ship (apps/<app>/skills/<plugin>, each listed in
   // .claude-plugin/marketplace.json): the plugins job validates each and holds its version to its
   // app's manifest (PLUGIN_APPS). The MCP server's own tests read its plugin, prose included (the
