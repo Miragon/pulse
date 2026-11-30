@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "test/engine-goldens/error-paths-c8.golden.test.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/engine-goldens/medium-routes.ts": {
     "max-lines": {
       "count": 1
