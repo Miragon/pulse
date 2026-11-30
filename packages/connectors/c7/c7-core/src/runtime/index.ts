@@ -11,8 +11,9 @@
  * key from the runtime for the web app's search on an engine whose history misses them. Beside it the reads a surface's commands check before they write (the
  * activity instance tree a move cancels a token of, the history's instances a migration still
  * finds running, a batch's statistics and history for a Stop), `JsonView`, the checked reads of an
- * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, and the one
- * engine id rule (`isEngineId`). An entry of its own, so a bundle that answers no contract (the
+ * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, the one
+ * engine id rule (`isEngineId`) and the rule of the instance search's cursor, an offset
+ * (`isOffsetCursor`). An entry of its own, so a bundle that answers no contract (the
  * CLI's) never carries it.
  */
 
@@ -38,6 +39,6 @@ export {
   readHistoricInstances,
 } from "./historic-instances.js"
 export { JsonView } from "../json-view.js"
-export type { OffsetWindow } from "./offset-paging.js"
+export { isOffsetCursor, type OffsetWindow } from "./offset-paging.js"
 export type { RunningFinds } from "./running-finder.js"
 export type { WithIncidentCounting, WithIncidentPath } from "./with-incident-per-version.js"

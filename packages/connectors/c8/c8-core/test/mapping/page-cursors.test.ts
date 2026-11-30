@@ -7,6 +7,7 @@ describe("the page cursors", () => {
     const cursor = PageCursors.next(50, "WzE3MzA4MDAwMDAwMDAsIjIyNTE3OTk4MTM2ODU2MDAiXQ==:x")
 
     expect(cursor).toBe("50:WzE3MzA4MDAwMDAwMDAsIjIyNTE3OTk4MTM2ODU2MDAiXQ==:x")
+    expect(PageCursors.holds(cursor)).toBe(true)
     expect(PageCursors.seenBefore(cursor)).toBe(50)
     expect(PageCursors.windowOf(25, cursor)).toStrictEqual({
       limit: 25,
@@ -23,5 +24,15 @@ describe("the page cursors", () => {
   ])("start at the first page for %j", (cursor) => {
     expect(PageCursors.seenBefore(cursor)).toBe(0)
     expect(PageCursors.windowOf(25, cursor)).toStrictEqual({ limit: 25 })
+  })
+
+  test.each([
+    [PageCursor("ORD-1")],
+    [PageCursor("50")],
+    [PageCursor("12:")],
+    [PageCursor("x12:a")],
+    [PageCursor("12:a\nb")],
+  ])("hold no cursor a search never handed out, such as %j", (cursor) => {
+    expect(PageCursors.holds(cursor)).toBe(false)
   })
 })

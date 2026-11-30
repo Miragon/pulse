@@ -12,6 +12,22 @@ import type { OffsetWindow } from "../port.js"
 /** The window's home is the port's paging, where `TiedPages` of the main entry reads it too. */
 export type { OffsetWindow }
 
+/** The offset a cursor of this paging names, undefined for any other cursor. */
+function offsetOf(cursor: string): number | undefined {
+  const offset = Number(cursor)
+  return Number.isSafeInteger(offset) && offset >= 0 ? offset : undefined
+}
+
+/**
+ * True for a cursor this paging hands out, the offset of a row, as the instance search's pages
+ * name theirs: what a surface checks a cursor a caller typed by before it reads, since
+ * {@link OffsetPaging.window} fails any other only once a search asks for its window, which may
+ * follow another read.
+ */
+export function isOffsetCursor(cursor: string): boolean {
+  return offsetOf(cursor) !== undefined
+}
+
 /** A page by its offset. */
 export class OffsetPaging {
   constructor(private readonly page: PageRequest) {}
@@ -44,8 +60,8 @@ export class OffsetPaging {
     if (cursor === undefined) {
       return 0
     }
-    const offset = Number(cursor)
-    if (!Number.isSafeInteger(offset) || offset < 0) {
+    const offset = offsetOf(cursor)
+    if (offset === undefined) {
       throw new RangeError(`"${cursor}" is not a page cursor of this engine`)
     }
     return offset
