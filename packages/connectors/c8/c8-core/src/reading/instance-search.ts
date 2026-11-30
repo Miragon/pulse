@@ -9,7 +9,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { InstanceSummaries } from "../mapping/instance-summaries.js"
 import { PageCursors } from "../mapping/page-cursors.js"
-import type { CamundaClient } from "../rest/index.js"
+import { type CamundaClient, PastTheCapError } from "../rest/index.js"
 import { InstanceFilters } from "./instance-filters.js"
 
 interface RunningCounts {
@@ -53,7 +53,12 @@ export class InstanceSearch {
     if (!InstanceSearch.isPlainRunningCount(filter)) {
       return undefined
     }
-    const rows = await this.statisticsOf(filter)
+    const rows = await this.statisticsOf(filter).catch((error: unknown) => {
+      if (error instanceof PastTheCapError) {
+        return undefined
+      }
+      throw error
+    })
     return rows?.reduce((sum, row) => sum + InstanceSearch.runningOf(row, filter), 0)
   }
 

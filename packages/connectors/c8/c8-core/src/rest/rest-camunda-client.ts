@@ -3,6 +3,7 @@ import type { CamundaClient } from "./camunda-client.js"
 import { CamundaSearch } from "./camunda-search.js"
 import { CamundaViews } from "./camunda-views.js"
 import { JsonObject } from "./json-object.js"
+import { PastTheCapError } from "./past-the-cap-error.js"
 import type {
   DefinitionView,
   ElementInstanceView,
@@ -59,6 +60,7 @@ export class RestCamundaClient implements CamundaClient {
       "/process-definitions/search",
       { filter: { isLatestVersion: true } },
       (json) => CamundaViews.definition(json),
+      "processes",
     )
   }
 
@@ -70,7 +72,7 @@ export class RestCamundaClient implements CamundaClient {
         (json) => CamundaViews.definition(json),
       ),
     )
-    return rows.items
+    return PastTheCapError.whole(rows, "latest versions of the processes a diagram calls")
   }
 
   versionsOf(bpmnProcessId: string): Promise<readonly DefinitionView[]> {
@@ -81,6 +83,7 @@ export class RestCamundaClient implements CamundaClient {
         sort: [{ field: "version", order: "DESC" }],
       },
       (json) => CamundaViews.definition(json),
+      `versions of the process ${bpmnProcessId}`,
     )
   }
 
@@ -92,6 +95,7 @@ export class RestCamundaClient implements CamundaClient {
         sort: [{ field: "version", order: "DESC" }],
       },
       (json) => CamundaViews.definition(json),
+      `versions of the process ${bpmnProcessId} tagged ${versionTag}`,
     )
   }
 
@@ -107,8 +111,11 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   processStatistics(): Promise<readonly ProcessStatisticsView[]> {
-    return this.search.allFrom("/process-definitions/statistics/process-instances", {}, (json) =>
-      CamundaViews.processStatistics(json),
+    return this.search.allFrom(
+      "/process-definitions/statistics/process-instances",
+      {},
+      (json) => CamundaViews.processStatistics(json),
+      "processes with running instances",
     )
   }
 
@@ -117,6 +124,7 @@ export class RestCamundaClient implements CamundaClient {
       "/process-definitions/statistics/process-instances-by-version",
       { filter: { processDefinitionId: bpmnProcessId } },
       (json) => CamundaViews.versionStatistics(json),
+      `versions of the process ${bpmnProcessId} with running instances`,
     )
   }
 

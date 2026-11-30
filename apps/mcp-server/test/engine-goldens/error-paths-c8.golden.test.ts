@@ -33,6 +33,7 @@ import {
   redirectToLogin,
   refusingEveryToken,
   refusingTheClient,
+  statisticsPastTheCap,
   TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
@@ -65,6 +66,13 @@ import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from 
 
 const BOARD_PROBE = board()
 const DETAIL: AdapterCall = `getInstanceDetail ${INSTANCE_KEY}`
+
+/** The cluster's processes, as the model reads them: its engine screen as JSON. */
+const ENGINE_SCREEN: Probe = {
+  tool: "engine_get_screen",
+  arguments: { engine: ENGINE, screen: "engine" },
+  matches: "listDefinitions",
+}
 
 /** The world's instance by its key, as the model reads it: its instance screen as JSON. */
 const INSTANCE_PROBE: Probe = {
@@ -252,6 +260,13 @@ const CAMUNDA_8: readonly PinnedCase[] = [
     // The version read passes, the board's engine fails at its definitions, as an instance read
     // of the adapter's does.
     probes: [board(undefined, DETAIL)],
+  },
+  {
+    name: "statistics-past-10000-rows",
+    engine: restRoot(always(statisticsPastTheCap)),
+    // The engine screen lists the cluster's processes, as the adapter's listDefinitions does; the
+    // board's engine counts nothing where that read fails.
+    probes: [ENGINE_SCREEN, BOARD_PROBE],
   },
 ]
 

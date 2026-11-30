@@ -1,0 +1,139 @@
+{
+  "case": "statistics-past-10000-rows",
+  "probes": [
+    {
+      "arguments": {
+        "engine": "c8",
+        "screen": "engine"
+      },
+      "failure": "unexpectedResponse",
+      "matches": "listDefinitions",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[unexpectedResponse] The cluster holds more than 10,000 processes with running instances, more than Pulse reads at once. (engine c8)"
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/topology",
+        "POST /v2/process-definitions/search",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances"
+      ],
+      "tool": "engine_get_screen"
+    },
+    {
+      "arguments": {
+        "board": "cluster",
+        "view": "board"
+      },
+      "board": {
+        "asOf": "2026-11-15T09:00:00.000Z",
+        "engines": [
+          {
+            "name": "c8",
+            "product": "Camunda 8",
+            "state": "ready",
+            "version": "8.9.28"
+          }
+        ],
+        "notes": [],
+        "rows": [
+          [
+            {
+              "groups": [
+                {
+                  "engine": "c8",
+                  "instances": [],
+                  "total": {
+                    "count": 0
+                  }
+                }
+              ],
+              "kind": "instanceList",
+              "widget": {
+                "columns": [
+                  "businessKey",
+                  "process",
+                  "state",
+                  "startedAt"
+                ],
+                "engines": [
+                  "c8"
+                ],
+                "filter": {
+                  "process": "pulse-order",
+                  "state": "running"
+                },
+                "title": "Orders",
+                "widget": "instanceList"
+              }
+            }
+          ]
+        ],
+        "title": "Cluster"
+      },
+      "facts": [
+        "{\"view\":\"board\",\"board\":\"cluster\",\"title\":\"Cluster\",\"asOf\":\"2026-11-15T09:00:00.000Z\",\"engines\":[{\"name\":\"c8\",\"state\":\"ready\",\"product\":\"Camunda 8\",\"running\":null,\"withIncident\":null}],\"tiles\":[{\"kind\":\"instanceList\",\"title\":\"Orders\",\"process\":\"pulse-order\",\"shown\":0,\"groups\":[{\"engine\":\"c8\",\"total\":0}]}]}"
+      ],
+      "failure": null,
+      "matches": "describeEngine",
+      "sent": [
+        "GET /v2/topology",
+        "POST /v2/process-definitions/search",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/process-instances/search",
+        "POST /v2/process-instances/search"
+      ],
+      "tool": "engine_open_cockpit"
+    }
+  ],
+  "profile": {
+    "flavor": "camunda8",
+    "url": "http://127.0.0.1:<port>/v2"
+  },
+  "secrets": {}
+}

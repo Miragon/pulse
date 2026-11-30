@@ -54,13 +54,20 @@ reads and gives one failure the same kind.
   `src/lib/engine/c8-errors.ts`.
 - **The REST client (`src/rest`).** `RestCamundaClient` has one method per call of `/v2` the reads
   need, and `CamundaViews` checks each field of an answer, so an answer of another shape fails as
-  an `UnexpectedAnswerError`. A search pages by its cursor up to 10,000 rows, a statistics read by
-  offset up to 10,000 rows, and a search over keys asks for at most 1,000 at a time, as does the
-  search for the latest versions of the processes a diagram's calls name (`latestOf`, by their
-  ids, never every process of the cluster), which sends nothing for no id, since a cluster reads
-  an empty `$in` as no condition. A call bound to a version tag asks for its process's versions
-  with that tag, the tag a filter of the search (`versionsTagged`, never every version of the
-  process), once per process and tag of the calling version's diagram. A lookup by key reads a 404
+  an `UnexpectedAnswerError`. A walk reads 500 rows a request, a search by its cursor and a
+  statistics read by offset (on Elasticsearch a search refuses a page that ends past 10,000 rows,
+  while the statistics answered every offset tried, over a few rows), up to 10,000 rows. An
+  instance's lists say where a walk stopped (`truncated`), and a capped running count, which the
+  statistics make exact, stays a lower bound where they hold more; every other walk, whose list in
+  the contract carries no cut (the processes, a process's versions, the versions a call names, the
+  statistics), fails past 10,000 rows as a `PastTheCapError` (`unexpectedResponse`), saying which
+  rows, never a list that stops there. A search over keys asks for at most 1,000 at a time, as does
+  the search for the latest versions of the processes a diagram's calls name (`latestOf`, by their
+  ids, never every process of the cluster), which sends nothing for no id, since a cluster reads an
+  empty `$in` as no condition. A
+  call bound to a version tag asks for its process's versions with that tag, the tag a filter of
+  the search (`versionsTagged`, never every version of the process), once per process and tag of
+  the calling version's diagram. A lookup by key reads a 404
   with the title `NOT_FOUND` as none, and so a key the transport refuses as a path value before
   sending it (`.`, `..`, an empty segment); any other failure fails the read.
 - **The readers (`src/reading`) and mappings (`src/mapping`).** One reader per question of the

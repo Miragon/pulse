@@ -1,4 +1,5 @@
 export type { CamundaClient } from "./camunda-client.js"
+export { PastTheCapError } from "./past-the-cap-error.js"
 export { Present } from "./present.js"
 export { RestCamundaClient } from "./rest-camunda-client.js"
 export { UnexpectedAnswerError } from "./unexpected-answer-error.js"

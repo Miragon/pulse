@@ -47,15 +47,18 @@ comment, so they are explained here:
 - `rateLimitedOnce`: a 429 with `Retry-After: 30` to the first token request, a token after;
 - `belowTheFloor`: a cluster on 8.8.12;
 - `withoutSecondaryStorage`: a cluster without secondary storage: its topology, and the 403 it
-  answers to every other read.
+  answers to every other read;
+- `statisticsPastTheCap`: the world, but for the instance statistics of every process, which
+  answer 500 rows to every page and a total of 10,001.
 
 A golden holds the case, the connection (endpoint and credentials), and per call its outcome (the
 value, or the `RuntimeError`'s failure, message and hint), with `atSecond` where a case moves the
 clock (seconds after the first call), and the requests the engine saw (`sent`, with the
 Authorization they carried; a token request with its form, a search without its body): in arrival
 order for `describeEngine`, whose requests go out one after another (a token, then the version),
-sorted for `getInstanceDetail`, whose reads run in parallel. Ports read `127.0.0.1:<port>`. The
-engines answer like the Tomcat a cluster runs in: a status line without a reason phrase.
+sorted for `getInstanceDetail` and `listDefinitions`, whose reads run in parallel. Ports read
+`127.0.0.1:<port>`. The engines answer like the Tomcat a cluster runs in: a status line without a
+reason phrase.
 
 Never edit a golden by hand. An intended change runs
 `pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter golden:update` (refused in CI) and
@@ -99,8 +102,8 @@ wording the owner has not settled; the fix that settles it rewrites the golden w
 | `integer-beyond-2-53` | pinned | the instance `9007199254740993` and its Long variable 9223372036854775807 keep their digits, in the ids and in the variable's `valueJson` | none planned |
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
-token, the version floor, the `/v2` hint for Operate's address, and a cluster without secondary
-storage.
+token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
+storage, and a read past the 10,000 rows c8-core reads at once.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
@@ -111,3 +114,4 @@ storage.
 | `version-below-the-floor` | pinned | a cluster on 8.8.12: `misconfigured`, "Pulse reads Camunda 8.9 or newer"; `getInstanceDetail` is refused after the version read alike | none planned |
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`, as the profile's cockpitUrl): the cluster's 404 and the `/v2` hint | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version, so `describeEngine` succeeds, and every other read with a 403: `misconfigured` with the secondary storage hint, never `forbidden` | none planned |
+| `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: `listDefinitions` reads 20 pages of 500 and fails as `unexpectedResponse`, saying so, never a list cut at 10,000; `describeEngine` succeeds | none planned |

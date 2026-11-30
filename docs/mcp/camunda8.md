@@ -99,7 +99,10 @@ redirect says whose host it points to; each failure names its engine. A diagram 
 (Zeebe's limit) keeps its badges but rolls nothing up into a collapsed subprocess, which a board
 note says (on Camunda 7 too); a cluster's call activity or subprocess counts the incidents inside it
 as its own. Its open incidents take a search per process with an instance with incident, eight at
-once; one that fails fails the read of its processes, as a failed statistics read does.
+once; one that fails fails the read of its processes, as a failed statistics read does. Past 10,000
+processes or 10,000 versions of one, its lists fail rather than show a part, with
+`The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
+`[unexpectedResponse]` and the web app's screens show under Details.
 
 ## What is tested
 

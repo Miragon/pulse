@@ -108,15 +108,17 @@ adapter once per process.
   transport's, which the adapter's tests hold equal, so c8-core imports no transport.
 - **The REST client (c8-core's `src/rest`).** `RestCamundaClient` has one method per call of `/v2`
   the reads need; `CamundaViews` turns each answer into a checked view, field by field, so an answer of
-  another shape fails as `unexpectedResponse`. A search pages by its cursor up to 10,000 rows, a
-  statistics read by offset up to 10,000 rows, and a search over keys asks for at most 1,000 at a
-  time. An instance's rows say when they cut (its detail's `truncated`); the definitions, their
-  versions and their statistics stop at 10,000 rows without saying so, since the contract's lists
-  of them carry no cut and no cluster the spike saw comes near. A lookup by key reads a 404 with
-  the title `NOT_FOUND` as none (an 8.10 endpoint on 8.9 answers `Not Found`, which fails), and a
-  key the transport refuses before sending (`.`, `..`) as none too, both read from the port's
-  fields. `CamundaRequestError` is built from the wire's reasons and carries those fields; only the
-  wire imports the transport.
+  another shape fails as `unexpectedResponse`. A walk reads 500 rows a request, a search by its
+  cursor and a statistics read by offset, up to 10,000 rows, and a search over keys asks for at
+  most 1,000 at a time. An instance's rows say when they cut (its detail's `truncated`), and a
+  capped running count, which the statistics make exact, stays a lower bound where they hold
+  more; the definitions, their versions, the versions a call names and the statistics, whose
+  lists in the contract carry no cut, fail past 10,000 rows as `unexpectedResponse` in c8-core's
+  words (`PastTheCapError`), never a list that stops there. On a medium cluster each of them is
+  one request, a walk at most 20. A lookup by key reads a 404 with the title `NOT_FOUND` as none
+  (an 8.10 endpoint on 8.9 answers `Not Found`, which fails), and a key the transport refuses
+  before sending (`.`, `..`) as none too, both read from the port's fields. `CamundaRequestError`
+  is built from the wire's reasons and carries those fields; only the wire imports the transport.
 - **Failures (c8-core's `C8Failures`, the adapter's `src/errors`).** c8-core alone decides which
   of the contract's failures a `CamundaFailure` is (`C8Failures.kindOf`): 401 `unauthorized`, 403
   `forbidden`, a redirect and a 404 `misconfigured`, any other status `engineFailure`, no answer

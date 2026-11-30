@@ -187,30 +187,6 @@ describe("the REST client of a cluster", () => {
     ])
   })
 
-  test("stops reading the instance counts at 10,000 rows when every page is full", async () => {
-    const full = Array.from({ length: 500 }, (_, index) => ({
-      processDefinitionId: `p${String(index)}`,
-      activeInstancesWithoutIncidentCount: 1,
-      activeInstancesWithIncidentCount: 0,
-    }))
-    const { camunda, client } = clientWith([
-      {
-        route: "POST /process-definitions/statistics/process-instances",
-        answer: (body: string) =>
-          (searchOf(body).page.from ?? 0) < 10_000
-            ? { items: full }
-            : problem(500, "Internal Server Error", "Read past 10,000 rows."),
-      },
-    ])
-
-    expect(await client.processStatistics()).toHaveLength(10_000)
-    const pages = camunda
-      .bodiesOf("POST /process-definitions/statistics/process-instances")
-      .map((body) => (body as { page: unknown }).page)
-    expect(pages).toHaveLength(20)
-    expect(pages.at(-1)).toEqual({ from: 9_500, limit: 500 })
-  })
-
   test("reads the instance counts of each version of a process", async () => {
     const { camunda, client } = clientWith([
       {

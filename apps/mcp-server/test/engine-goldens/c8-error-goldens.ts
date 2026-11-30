@@ -10,7 +10,7 @@ import { modelResult } from "./goldens.js"
  */
 
 /** The C8 adapter's calls, as its goldens name them. */
-export type AdapterCall = "describeEngine" | `getInstanceDetail ${string}`
+export type AdapterCall = "describeEngine" | "listDefinitions" | `getInstanceDetail ${string}`
 
 export interface Probe {
   readonly tool: string
