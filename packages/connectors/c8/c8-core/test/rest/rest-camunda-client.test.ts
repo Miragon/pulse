@@ -77,6 +77,7 @@ describe("the REST client of a cluster", () => {
     const { camunda, client } = clientWith([])
 
     expect(await client.latestOf([])).toEqual([])
+    expect(await client.versionsOfEach([])).toEqual([])
     expect(camunda.requests).toEqual([])
   })
 

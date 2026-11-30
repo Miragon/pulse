@@ -8,8 +8,7 @@ import { DefinitionRefs } from "../mapping/definition-refs.js"
 import { Tenants } from "../mapping/tenants.js"
 import type { CamundaClient, DefinitionView, SearchFilter } from "../rest/index.js"
 import { FewAtOnce } from "./few-at-once.js"
-
-const DELETED = "DELETED"
+import { KeptVersions } from "./kept-versions.js"
 
 interface Counts {
   readonly running: number
@@ -25,7 +24,11 @@ const NO_INSTANCES: Counts = { running: 0, withIncident: 0 }
 const NO_INCIDENTS: IncidentCounts = { incidents: 0 }
 
 export class DefinitionReader {
-  constructor(private readonly client: CamundaClient) {}
+  private readonly kept: KeptVersions
+
+  constructor(private readonly client: CamundaClient) {
+    this.kept = new KeptVersions(client)
+  }
 
   async list(): Promise<DefinitionSummary[]> {
     const [latest, statistics] = await Promise.all([
@@ -34,17 +37,17 @@ export class DefinitionReader {
     ])
     const counts = new Map<string, Counts>()
     for (const row of statistics) {
-      const process = DefinitionReader.processOf(row.bpmnProcessId, row.tenantId)
+      const process = KeptVersions.processOf(row.bpmnProcessId, row.tenantId)
       const known = counts.get(process) ?? NO_INSTANCES
       counts.set(process, {
         running: known.running + row.withoutIncident + row.withIncident,
         withIncident: known.withIncident + row.withIncident,
       })
     }
-    const newest = [...DefinitionReader.newestOf(latest).values()]
+    const newest = await this.kept.newestOf(latest)
     const shared = DefinitionReader.keysInSeveralTenants(newest)
     return FewAtOnce.map(newest, async (definition) => {
-      const process = DefinitionReader.processOf(definition.bpmnProcessId, definition.tenantId)
+      const process = KeptVersions.processOf(definition.bpmnProcessId, definition.tenantId)
       const instances = counts.get(process) ?? NO_INSTANCES
       return {
         latest: DefinitionRefs.of(definition),
@@ -68,7 +71,8 @@ export class DefinitionReader {
     const rows = new Map(statistics.map((row) => [row.key, row]))
     const kept = definitions
       .filter(
-        (definition) => definition.state !== DELETED && Tenants.same(definition.tenantId, tenantId),
+        (definition) =>
+          KeptVersions.kept(definition) && Tenants.same(definition.tenantId, tenantId),
       )
       .toSorted((left, right) => right.version - left.version)
     return FewAtOnce.map(kept, async (definition) => {
@@ -93,10 +97,6 @@ export class DefinitionReader {
       : { incidents: found.total }
   }
 
-  private static processOf(bpmnProcessId: string, tenantId: string | undefined): string {
-    return JSON.stringify([bpmnProcessId, Tenants.of(tenantId)])
-  }
-
   private static processFilter(
     definition: DefinitionView,
     shared: ReadonlySet<string>,
@@ -115,17 +115,5 @@ export class DefinitionReader {
       seen.add(bpmnProcessId)
     }
     return shared
-  }
-
-  private static newestOf(definitions: readonly DefinitionView[]): Map<string, DefinitionView> {
-    const newest = new Map<string, DefinitionView>()
-    for (const definition of definitions) {
-      const process = DefinitionReader.processOf(definition.bpmnProcessId, definition.tenantId)
-      const known = newest.get(process)
-      if (definition.state !== DELETED && (known?.version ?? 0) < definition.version) {
-        newest.set(process, definition)
-      }
-    }
-    return newest
   }
 }

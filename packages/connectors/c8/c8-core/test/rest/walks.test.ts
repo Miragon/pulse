@@ -101,6 +101,10 @@ describe("a walk over the cluster's rows", () => {
       "latest versions of the processes a diagram calls",
       (client: ReturnType<typeof clientWith>["client"]) => client.latestOf(["order"]),
     ],
+    [
+      "versions of the processes whose latest version was deleted",
+      (client: ReturnType<typeof clientWith>["client"]) => client.versionsOfEach(["order"]),
+    ],
   ])("fails past 10,000 %s, in words", async (what, read) => {
     const { client } = clientWith([definitionsOf(MOST_ROWS + 1)])
 

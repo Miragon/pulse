@@ -51,6 +51,19 @@ on Elasticsearch, each without security, with basic authentication and with OIDC
 | What do two tenants with the same process look like?                          | Statistics and searches span every tenant the login may read. Each tenant has its own versions, so `v1` can exist twice |
 | Does a definition's XML arrive with its instances?                            | Not always: on Elasticsearch an instance's elements can be readable before its definition's XML is                      |
 
+Two answers came later, on 8.9.28 and 8.10.9 with H2 and on 8.10.9 with Elasticsearch, without
+security (2026-11-30, for #767). A version deleted while its instances run stays `DRAINING`: its
+key still answers, its open incidents stay open, and where it was the latest it keeps
+`isLatestVersion`. Its incidents resolve with its last instance, after which it is `DELETED`, its
+key still answering and `isLatestVersion` still on it, though an older version runs on; only the
+deletion of its history makes its key unknown. `deleteHistory` sent with the first deletion is
+accepted while the instances run, and the key answers 404 once the version drained,
+`isLatestVersion` then on the older version (8.10.9 with H2); only a second deletion while the
+version drains is refused with a 409. So no open incident belongs to a version the cluster no
+longer answers. On Elasticsearch a search refuses an offset whose page ends past 10,000 rows
+(`from` 9,999 with `limit` 2 answers a 500), while the statistics answered every offset tried,
+over a few rows.
+
 ## Decision
 
 `packages/connectors/c8/c8-adapter` (`@miragon/pulse-c8-adapter`, private, bundled by the editor
@@ -153,9 +166,13 @@ adapter once per process.
   - A key is a decimal Java long: an optional minus and 1 to 19 digits within its range, since the
     cluster answers 400 beyond it. Anything else is unknown and costs no call (`Keys`), which "Go
     to instance" and the id laws rely on.
-  - The definitions are the newest latest version of each process across tenants, a deleted one
-    left out, an idle one with zero counts, and the statistics' counts summed over tenants; the
-    versions come newest first with their row of the statistics by version.
+  - The definitions are the newest latest version of each process across tenants, an idle one
+    with zero counts, and the statistics' counts summed over tenants; where the cluster marks only
+    a deleted version the latest, one search of the versions of such processes (`$in`, at most
+    1,000 ids a search) names the newest version left in each one's tenant, and a process with
+    none left is left out (`KeptVersions`, which a call bound to the latest version follows too).
+    The versions come newest first with their row of the statistics by version, a deleted one
+    left out and a draining one listed.
   - Running is `endDate: { $exists: false }`, the order `startDate` descending, then
     `processInstanceKey`. A page cursor carries the rows seen and the cluster's cursor, and a
     search goes on past a capped total. A count comes from the search; a capped one falls back to
@@ -184,8 +201,9 @@ adapter once per process.
     no definition, and a call whose process a FEEL expression decides is left out). The latest
     versions come from one definitions search over the ids the diagram's calls bound to the latest
     name (`processDefinitionId` `$in`, at most 1,000 ids a search, each id once), never from every
-    latest version of the cluster (#691 F15); a diagram without such a call sends none, since a
-    cluster reads an empty `$in` as no condition at all (8.9.28 and 8.10.9 on H2). `BpmnText`
+    latest version of the cluster (#691 F15), a deleted one never the latest (`KeptVersions`, as
+    the definitions); a diagram without such a call sends none, since a cluster reads an empty
+    `$in` as no condition at all (8.9.28 and 8.10.9 on H2). `BpmnText`
     reads the diagram as text, as the C7 family's reader does, but like an XML parser where it
     matters: self-closing elements, both quote styles, entities, and comments and CDATA removed
     until none is left, so a comment that a removal puts together hides nothing (557a4ce7). A

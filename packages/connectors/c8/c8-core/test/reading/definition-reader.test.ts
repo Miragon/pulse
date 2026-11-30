@@ -45,8 +45,14 @@ function heldIncidentSearches() {
 const MANY = Array.from({ length: 20 }, (_, index) => index + 1)
 
 describe("the definitions", () => {
-  test("list an idle process with zero counts, sum the rows of a process and skip deleted ones", async () => {
+  test("list an idle process with zero counts, sum the rows of a process and skip one with no version left", async () => {
     const { definitions } = readerWith([
+      {
+        route: "POST /process-definitions/search",
+        when: (body) =>
+          JSON.stringify(searchOf(body).filter) === '{"processDefinitionId":{"$in":["gone"]}}',
+        answer: page([]),
+      },
       {
         route: "POST /process-definitions/search",
         answer: page([
@@ -57,7 +63,7 @@ describe("the definitions", () => {
       },
       {
         route: "POST /process-definitions/statistics/process-instances",
-        answer: { items: [counts("order", 2, 1), counts("order", 4, 0), counts("gone", 1, 1)] },
+        answer: { items: [counts("order", 2, 1), counts("order", 4, 0)] },
       },
       incidentsOf("processDefinitionId", "order", 2),
     ])
