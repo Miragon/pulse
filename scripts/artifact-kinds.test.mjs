@@ -1,0 +1,93 @@
+// @ts-check
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+import { LACKS } from "./artifact-shapes.mjs"
+import {
+  answerRemedyOf,
+  goldenNamesOf,
+  kindGoldenFindings,
+  OUTPUT_GOLDENS,
+  recordedFindings,
+  repoSide,
+} from "./artifact-tools.mjs"
+
+/**
+ * A Claude artifact's answer held to the output golden of its kind (#767, slice A3):
+ * `engine_get_screen` answers in the form of the screen its `screen` names, so a page's instance
+ * list is held to the lists' goldens (one version's and the whole engine's, joined), its search
+ * to the search's, and its process screen to the tool's own golden, as before; a kind without a
+ * golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
+ */
+
+const FILE = "p.json"
+
+/** A screen's answer: its kind, the form's version, the form `data`. */
+const form = (screen, data) => ({ screen, formatVersion: 1, data })
+
+/** A server's side whose goldens are the screen tool's kinds' alone, with no data-keyed map. */
+const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
+  goldens: new Map(
+    Object.entries({
+      engine_get_screen: form("process", { selected: { id: "v" } }),
+      "engine_get_screen-instances": form("instances", { definitionId: "v", rows: [{ id: "i" }] }),
+      "engine_get_screen-instances-engine": form("instances", {
+        rows: [{ id: "i", definition: { id: "v" } }],
+      }),
+      "engine_get_screen-find": form("find", { hits: [{ id: "i" }], cut: false }),
+    }),
+  ),
+  schemas: new Map(),
+  withoutGolden: {},
+  dataMaps: {},
+})
+
+/** A recorded call of the screen tool with `args`, its answer the form `data`. */
+const call = (args, data) => ({
+  tool: "engine_get_screen",
+  arguments: args,
+  result: { structuredContent: form(args.screen, data) },
+})
+
+describe("artifact-tools: an answer held to the golden of its kind", () => {
+  it("names a call's goldens by its kind: the tool's own for a process screen", () => {
+    const screen = (kind) => goldenNamesOf("engine_get_screen", { screen: kind })
+    assert.deepEqual(screen("process"), ["engine_get_screen"])
+    assert.deepEqual(screen("find"), ["engine_get_screen-find"])
+    assert.deepEqual(screen("instances"), [
+      "engine_get_screen-instances",
+      "engine_get_screen-instances-engine",
+    ])
+    assert.deepEqual(screen("engine"), ["engine_get_screen-engine"])
+    assert.deepEqual(goldenNamesOf("engine_status", { screen: "find" }), ["engine_status"])
+  })
+
+  it("holds a list to the lists' goldens joined and a search to the search's, never to the process screen's", () => {
+    const calls = [
+      call({ screen: "instances" }, { definitionId: "v", rows: [{ id: "i" }] }),
+      call({ screen: "instances" }, { rows: [{ id: "i", definition: { id: "v" } }] }),
+      call({ screen: "find" }, { hits: [{ id: "i" }], cut: true }),
+      call({ screen: "process" }, { selected: { id: "v" } }),
+      call({ screen: "instances" }, { selected: { id: "v" }, rows: [] }),
+      call({ screen: "find" }, { hits: [{ id: 7 }], cut: false }),
+      call({ screen: "engine" }, { processes: [] }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], SIDE), [
+      `${FILE}: engine_get_screen's answer holds data.selected, ${LACKS}; ${remedy}`,
+      `${FILE}: engine_get_screen's answer holds data.hits[].id as number, where the output ` +
+        `golden holds string; ${remedy}`,
+      `${FILE}: engine_get_screen has no output golden (${OUTPUT_GOLDENS}/` +
+        "engine_get_screen-engine.json) and WITHOUT_OUTPUT_GOLDEN does not name it, so nothing " +
+        "holds its answer to the server's",
+    ])
+  })
+
+  it("holds in the repo: every golden a kind names is an output golden, and bites without them", () => {
+    assert.deepEqual(kindGoldenFindings(repoSide().goldens), [])
+    assert.deepEqual(kindGoldenFindings(new Map()), [
+      `KIND_GOLDENS names engine_get_screen-instances, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-instances-engine, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-find, which ${OUTPUT_GOLDENS} lacks`,
+    ])
+  })
+})
