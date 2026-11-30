@@ -25,7 +25,7 @@ async function describe(engine) {
 }
 
 async function startAndSeed(engine) {
-  startContainer(engine.container)
+  await startContainer(engine.container)
   const client = clientOf(engine)
   await waitUntil(client.isReady, `${engine.name} to start`, 240_000)
   await seedEngine(client, engine)

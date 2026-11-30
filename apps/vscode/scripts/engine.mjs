@@ -64,7 +64,12 @@ async function seed() {
 }
 
 async function up() {
-  startContainer({ name: CONTAINER, image: IMAGE, port: PORT, environment: WITHOUT_RUN_EXAMPLE })
+  await startContainer({
+    name: CONTAINER,
+    image: IMAGE,
+    port: PORT,
+    environment: WITHOUT_RUN_EXAMPLE,
+  })
   await waitUntil(engine.isReady, "the engine to start", 180_000)
   await seed()
   console.log(`Engine ready at ${engine.endpoint} (${IMAGE}), seeded with demo instances.`)

@@ -9,6 +9,8 @@ export const C8_UP_PORTS = { rest: 18088, monitoring: 18188, keycloak: 18089 }
 
 const STARTUP_MS = 240_000
 const RETRIES = 5
+const PULLS = 4
+const PULL_PAUSE_MS = 10_000
 const BUSY = new Set([429, 503])
 
 export function containerTool() {
@@ -28,8 +30,54 @@ export function containerTool() {
   )
 }
 
+function failureOf(tool, args, error) {
+  const flag = args.findIndex((arg) => arg.startsWith("-"))
+  const command = [tool, ...args.slice(0, flag === -1 ? args.length : flag)].join(" ")
+  const exit = error.status === null ? `signal ${error.signal}` : `exit code ${error.status}`
+  const said = String(error.stderr ?? "").trim()
+  return new Error(`${command} failed with ${exit}${said === "" ? "." : `: ${said}`}`, {
+    cause: error,
+  })
+}
+
 export function container(...args) {
-  execFileSync(containerTool(), args, { stdio: "ignore" })
+  const tool = containerTool()
+  try {
+    execFileSync(tool, args, { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" })
+  } catch (error) {
+    throw failureOf(tool, args, error)
+  }
+}
+
+function holds(image) {
+  try {
+    container("image", "inspect", image)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function pullImage(image, { attempts = PULLS, pauseMs = PULL_PAUSE_MS } = {}) {
+  if (holds(image)) {
+    return
+  }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      container("pull", image)
+      return
+    } catch (error) {
+      if (attempt === attempts) {
+        throw new Error(`All ${attempts} attempts failed, the last: ${error.message}`, {
+          cause: error,
+        })
+      }
+      console.warn(
+        `Attempt ${attempt} of ${attempts} failed, the next in ${pauseMs / 1000} s: ${error.message}`,
+      )
+      await new Promise((resolve) => setTimeout(resolve, pauseMs))
+    }
+  }
 }
 
 export function removeQuietly(...args) {
@@ -40,7 +88,8 @@ export function removeQuietly(...args) {
   }
 }
 
-export function startContainer({ name, image, environment, options = [], command = [] }) {
+export async function startContainer({ name, image, environment, options = [], command = [] }) {
+  await pullImage(image)
   const variables = Object.entries(environment).flatMap(([key, value]) => ["-e", `${key}=${value}`])
   container("run", "-d", "--name", name, ...options, ...variables, image, ...command)
 }
@@ -57,7 +106,7 @@ export async function waitUntil(check, what, timeoutMs) {
 
 export async function startCamunda({ name, image, environment, ports, options = [] }) {
   const published = ["-p", `${ports.rest}:8080`, "-p", `${ports.monitoring}:9600`]
-  startContainer({ name, image, environment, options: [...options, ...published] })
+  await startContainer({ name, image, environment, options: [...options, ...published] })
   await waitUntil(
     async () => (await fetch(`http://localhost:${ports.monitoring}/actuator/health/status`)).ok,
     `${name} to start`,

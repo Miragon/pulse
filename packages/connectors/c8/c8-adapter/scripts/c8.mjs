@@ -78,7 +78,7 @@ function down() {
 
 async function startKeycloak() {
   const realm = fileURLToPath(new URL("keycloak-realm.json", SUPPORT))
-  startContainer({
+  await startContainer({
     name: KEYCLOAK,
     image: SETTINGS.images.keycloak,
     environment: SETTINGS.keycloak,
@@ -96,7 +96,7 @@ async function startKeycloak() {
 }
 
 async function startElasticsearch() {
-  startContainer({
+  await startContainer({
     name: ELASTICSEARCH,
     image: SETTINGS.images.elasticsearch,
     environment: SETTINGS.elasticsearch,
