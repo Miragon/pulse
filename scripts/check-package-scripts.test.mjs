@@ -411,7 +411,7 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
     }
   })
 
-  it("the real map lists c7-core, the transport, engine-core's rules, the profile format, the board format with its builder, the screens with their builder, the web app's server rules with the gate's JWT verifier and c8-core's rules, each with the owner's decision", () => {
+  it("the real map lists c7-core, the transport, engine-core's rules, the profile format, the board format with its builder, the screens with their builder, the web app's server rules with the gate's JWT verifier, c8-core's rules and pulse-ui's chart data helpers, each with the owner's decision (the last in check-package-scripts.ui.test.mjs)", () => {
     const engineCore = "packages/connectors/engine/engine-core"
     const profile = "packages/core/profile"
     const board = "packages/core/board"
@@ -427,6 +427,7 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
       screens,
       widgetShell,
       c8Core,
+      "packages/core/ui",
     ])
     assert.match(
       MUTATED_PACKAGES[CORE],

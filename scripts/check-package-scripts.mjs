@@ -142,6 +142,13 @@ export const MUTATED_PACKAGES = {
     "surviving mutant is a wrong answer on every surface; only src/mapping, the instance " +
     "filters, the version floor and the failure kinds are mutated, not the REST client, the " +
     "readers or src/testing",
+  "packages/core/ui":
+    "owner decision 2026-11-30 (K11 of Miragon/pulse#768): a chart's data helpers in ./format " +
+    "decide what a page built on the kit draws from data Pulse did not shape, whether a value " +
+    "the source does not know stays unknown or becomes a 0 (src/format/chart-data.ts), and " +
+    "which series a chart's colours allow (src/format/ramp-series.ts), so a surviving mutant is " +
+    "a wrong number or a wrong colour on every such page; only those two files are mutated, " +
+    "not the components, the formatters or the theme",
 }
 
 /** The one path the CI mutation artifact and scripts/fitness-report.mjs read. */
