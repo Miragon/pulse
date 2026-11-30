@@ -165,8 +165,11 @@ export const ALSO_READ_BY = [
   // and the verdict feed, their builders, floors, the incident scan, the verdict over it, the
   // statistics read and the day's history counts, and src/data/feeds.ts and screen-feeds.ts, which
   // register them), the screens it holds to C7_STATUS_SCREENS (the process and the instance
-  // screen's feeds and the screens package's builders), its manifest and its vitest configs. Any
-  // other change of these packages leaves the suite off.
+  // screen's feeds and the screens package's builders), the model's lists as screens on the kit's
+  // world (engine_get_screen in src/tools/screens.ts, its input, its forms, the instance list's
+  // and the search's builders and the model's list form, #767), its manifest and its vitest
+  // configs. Any other change of
+  // these packages leaves the suite off.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -180,7 +183,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data)))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data)))\\.ts$",
         ].join("|") +
         ")",
     ),
@@ -195,8 +198,9 @@ export const ALSO_READ_BY = [
   // and the MCP server's Camunda 8 suite: the profile format and the module's configuration it
   // reads a camunda8 profile by (module.ts, plugin.ts, engine-profile*.ts, engine-config-error.ts,
   // the provider), the runtime and the call-time net (src/lib/engine), the board feed's build over
-  // ENGINE_BOARDS_DIR, the screen feeds and their builders, the refusal's text and the routes'
-  // marks, widget-shell's recording server, the suite's own support, manifest and vitest configs.
+  // ENGINE_BOARDS_DIR, the screen feeds and their builders, the model's screen tool with its input
+  // and forms and the checks of its lists (#767), the refusal's text and the routes' marks,
+  // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
   // off.
@@ -214,9 +218,9 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "core/widget-shell/src/testing/",
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|tools/test-support/feed-payload|widget-tools/data-feeds|widget-tools/cockpit)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|screen-feeds|screens/(?:[\\w-]+-data|screen-floor))\\.ts$",
+          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
+          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|tools/screens|schemas/screens|tools/test-support/feed-payload|widget-tools/data-feeds|widget-tools/cockpit)\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|json-forms|screen-feeds|screens/(?:[\\w-]+-data|instance-list-form|screen-floor))\\.ts$",
         ].join("|") +
         ")",
     ),

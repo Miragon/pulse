@@ -352,13 +352,20 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       // The screens it holds to C7_STATUS_SCREENS: their feeds (the screens package: below).
       `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
       `${CONNECTOR}/src/data/screens/instance-screen-data.ts`,
+      // The model's lists as screens on the kit's world (#767): the tool, its input and forms.
+      `${CONNECTOR}/src/tools/screens.ts`,
+      `${CONNECTOR}/src/schemas/screens.ts`,
+      `${CONNECTOR}/src/data/json-forms.ts`,
+      `${CONNECTOR}/src/data/screens/instance-list-data.ts`,
+      `${CONNECTOR}/src/data/screens/instance-list-form.ts`,
+      `${CONNECTOR}/src/data/screens/find-data.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(scopes(file).includes("mcp-engines"), file)
     }
     for (const file of [
       `${CONNECTOR}/src/data/health-data.test.ts`,
-      `${CONNECTOR}/src/data/screens/find-data.ts`,
+      `${CONNECTOR}/src/data/screens/variable-names-data.ts`,
       `${CONNECTOR}/src/data/screens/process-screen-data.numbers.test.ts`,
       `${CONNECTOR}/src/tools/engines.test.ts`,
     ]) {
