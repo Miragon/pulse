@@ -50,8 +50,10 @@ import type {
   ProcessScreenData,
 } from "@miragon/pulse-screens"
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
+import type { ScreenFormData } from "../../data/json-forms.js"
 import {
   ENGINE_BOARD_DATA,
+  ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
@@ -72,6 +74,7 @@ import {
   startC8Cluster,
 } from "./c8-cluster.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
+import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
 
 const ENGINE_IMAGE = engineImageOf(process.env.PULSE_ENGINE_IMAGE)
 /** The engine the recorded board names: the profile the read laws and the board read. */
@@ -267,6 +270,18 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const part = await read<FindScreenData>(ENGINE_SCREEN_FIND_DATA, { text: "ORD-100" })
       expect(part.hits).toEqual([])
     })
+
+    // The model's lists on a cluster are screens (#767): engine_get_screen's instances and find.
+    for (const [name, check] of SCREEN_LIST_CHECKS) {
+      test(name, () => {
+        const { server, harness } = prepared()
+        const screen = async (args: Record<string, unknown>) =>
+          feedPayload<ScreenFormData>(
+            await server.call(ENGINE_GET_SCREEN, { engine: ENGINE, ...args }),
+          )
+        return check({ screen, world: harness.world })
+      })
+    }
 
     test("no tool or cockpit view of the Camunda 7 REST API reaches the cluster: alone none registers, beside one the default refuses, nothing sent", async () => {
       const { server, besideCamunda7 } = prepared()

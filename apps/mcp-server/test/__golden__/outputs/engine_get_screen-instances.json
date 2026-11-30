@@ -1,0 +1,165 @@
+{
+  "arguments": {
+    "processDefinitionId": "process-04:2:d04v2",
+    "scope": "withIncident",
+    "screen": "instances"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"instances\",",
+          "  \"formatVersion\": 1,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"definitionId\": \"process-04:2:d04v2\",",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"pi-03-02-000005\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000005\",",
+          "        \"startedAt\": \"2026-10-09T12:59:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000006\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000006\",",
+          "        \"startedAt\": \"2026-10-09T12:48:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000009\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000009\",",
+          "        \"startedAt\": \"2026-10-09T12:15:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000016\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000016\",",
+          "        \"startedAt\": \"2026-10-09T10:58:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000026\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000026\",",
+          "        \"startedAt\": \"2026-10-09T09:08:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000036\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000036\",",
+          "        \"startedAt\": \"2026-10-09T07:18:49.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"pi-03-02-000046\",",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-02-000046\",",
+          "        \"startedAt\": \"2026-10-09T05:28:49.000Z\"",
+          "      }",
+          "    ],",
+          "    \"next\": null,",
+          "    \"counts\": {",
+          "      \"running\": 47,",
+          "      \"withIncident\": 7,",
+          "      \"ended\": 426,",
+          "      \"all\": 473",
+          "    },",
+          "    \"refusedVariableConditions\": []",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "counts": {
+          "all": 473,
+          "ended": 426,
+          "running": 47,
+          "withIncident": 7
+        },
+        "definitionId": "process-04:2:d04v2",
+        "engine": "prod-1",
+        "next": null,
+        "refusedVariableConditions": [],
+        "rows": [
+          {
+            "businessKey": "bk-pi-03-02-000005",
+            "hasIncident": true,
+            "id": "pi-03-02-000005",
+            "startedAt": "2026-10-09T12:59:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000006",
+            "hasIncident": true,
+            "id": "pi-03-02-000006",
+            "startedAt": "2026-10-09T12:48:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000009",
+            "hasIncident": true,
+            "id": "pi-03-02-000009",
+            "startedAt": "2026-10-09T12:15:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000016",
+            "hasIncident": true,
+            "id": "pi-03-02-000016",
+            "startedAt": "2026-10-09T10:58:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000026",
+            "hasIncident": true,
+            "id": "pi-03-02-000026",
+            "startedAt": "2026-10-09T09:08:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000036",
+            "hasIncident": true,
+            "id": "pi-03-02-000036",
+            "startedAt": "2026-10-09T07:18:49.000Z",
+            "state": "running"
+          },
+          {
+            "businessKey": "bk-pi-03-02-000046",
+            "hasIncident": true,
+            "id": "pi-03-02-000046",
+            "startedAt": "2026-10-09T05:28:49.000Z",
+            "state": "running"
+          }
+        ]
+      },
+      "formatVersion": 1,
+      "screen": "instances"
+    }
+  },
+  "sent": [
+    "GET /process-definition/statistics",
+    "GET /process-instance",
+    "GET /process-instance/count",
+    "POST /history/process-instance",
+    "POST /history/process-instance/count",
+    "POST /history/process-instance/count",
+    "POST /history/process-instance/count"
+  ],
+  "tool": "engine_get_screen"
+}

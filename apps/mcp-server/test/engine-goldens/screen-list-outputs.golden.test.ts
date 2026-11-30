@@ -1,0 +1,107 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { bootServer, type BootedServer } from "../boot-server.js"
+import { assertGolden } from "../golden.js"
+import { withoutPorts } from "./fake-engines.js"
+import { modelResult, NOW, OUTPUT_DIR } from "./goldens.js"
+import { type MediumEngines, startMediumEngines } from "./medium-engines.js"
+import { mediumRoutes } from "./medium-routes.js"
+import { instanceIdOf, MediumWorld } from "./medium-world.js"
+
+/**
+ * Output goldens of the model's lists as screens (#767, slice A3): what the model, and a Claude
+ * artifact, reads of `engine_get_screen` with the kinds `instances` and `find`, byte for byte,
+ * through the real app (`createApp`) on the medium engine of the request-count golden
+ * (medium-world.ts) under the goldens' fixed clock and in UTC: one version's instances with an
+ * incident (the list names its version), the whole engine's instances with an exact business key
+ * (each row names its version) and what the search finds by that key. The form is one format for
+ * every dialect (`ScreenFormat`), held to it on recorded engines of both
+ * (engine-connector's screens.lists.numbers.test.ts), so scripts/artifact-tools.test.mjs holds an
+ * artifact's recorded answer of each kind to its golden by shape (`engine_get_screen-<kind>`).
+ * Each is its feed's payload. Intended change:
+ * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
+ */
+
+const ENGINE = "prod-1"
+/** process-01 to process-04, the fourth in three versions, calling billing. */
+const world = new MediumWorld({ keys: 4 })
+const [LATEST, SECOND] = world.versionsOf("process-04")
+/** The instance n=6 of process-04's latest version, whose own charge failed: its business key. */
+const BUSINESS_KEY = `bk-${instanceIdOf(LATEST ?? expect.fail("no version"), 6)}`
+
+let engines: MediumEngines
+let server: BootedServer
+
+beforeAll(async () => {
+  for (const level of ["info", "warn", "log"] as const) {
+    vi.spyOn(console, level).mockImplementation(() => {})
+  }
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW })
+  vi.stubEnv("TZ", "UTC")
+  engines = await startMediumEngines({ [ENGINE]: mediumRoutes(world) })
+  server = await bootServer({
+    env: {
+      ENGINES_JSON: JSON.stringify({
+        profiles: { [ENGINE]: { url: engines.urlOf(ENGINE), flavor: "cibseven" } },
+      }),
+    },
+  })
+})
+
+afterAll(async () => {
+  await server?.close()
+  await engines?.close()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const textOf = (result: { content?: unknown }) =>
+  (result.content as Array<{ text: string }>)[0]?.text ?? "null"
+
+/** The tool's result as the golden pins it, with the operations the engine saw for it. */
+async function goldenOf(args: Record<string, unknown>) {
+  engines.reset()
+  const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
+  expect(result.isError, textOf(result)).not.toBe(true)
+  return {
+    golden: {
+      tool: "engine_get_screen",
+      arguments: args,
+      result: modelResult(result),
+      sent: engines.sent.map(({ operation }) => operation).sort(),
+    },
+    data: (JSON.parse(textOf(result)) as { data: unknown }).data,
+  }
+}
+
+/** A feed's payload, as the web app reads it. */
+async function feed(name: string, args: Record<string, unknown>): Promise<unknown> {
+  return JSON.parse(textOf(await server.client.callTool({ name, arguments: args })))
+}
+
+describe("the model-facing results of the lists as screens", () => {
+  it("engine_get_screen of a version's instances with an incident, the instance list feed's", async () => {
+    const definitionId = SECOND?.id ?? expect.fail("no second version")
+    const args = { screen: "instances", processDefinitionId: definitionId, scope: "withIncident" }
+    const { golden, data } = await goldenOf(args)
+    assertGolden("engine_get_screen-instances", withoutPorts(golden), OUTPUT_DIR)
+    const payload = await feed("engine_screen_instances_data", {
+      definitionId,
+      scope: "withIncident",
+    })
+    expect(data).toEqual(payload)
+  })
+
+  it("engine_get_screen of the whole engine's instances with a business key, each row its version", async () => {
+    const args = { screen: "instances", scope: "all", businessKey: BUSINESS_KEY }
+    const { golden, data } = await goldenOf(args)
+    assertGolden("engine_get_screen-instances-engine", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).not.toHaveProperty("definitionId")
+    expect(data).toMatchObject({ rows: [{ definition: { id: LATEST?.id } }] })
+  })
+
+  it("engine_get_screen of what the search finds by that business key, the search feed's", async () => {
+    const { golden, data } = await goldenOf({ screen: "find", text: BUSINESS_KEY })
+    assertGolden("engine_get_screen-find", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).toEqual(await feed("engine_screen_find_data", { text: BUSINESS_KEY }))
+  })
+})

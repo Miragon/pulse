@@ -362,7 +362,7 @@ describe("what the screen tool refuses, before it reads", () => {
   it("refuses arguments its schema does not take: a screen it does not know, a key, a version 0", () => {
     const { schema } = serverOf({ ENGINE_BASE_URL: "http://localhost:1/engine-rest" })
     const input = schema("engine_get_screen")
-    expect(input.safeParse({ screen: "instances" }).success).toBe(false)
+    expect(input.safeParse({ screen: "jobs" }).success).toBe(false)
     expect(input.safeParse({ screen: "process", process: "order" }).success).toBe(false)
     expect(
       input.safeParse({ screen: "process", processDefinitionKey: "order", version: 0 }).success,

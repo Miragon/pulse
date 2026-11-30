@@ -82,6 +82,7 @@ import { TENANT_CASES } from "./tenant-world.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { COCKPIT_SEARCH_CHECKS } from "./cockpit-search.test-support.js"
 import { PROCESS_NUMBER_CHECKS } from "./process-numbers.test-support.js"
+import { SCREEN_LIST_CHECKS, screenToolAt } from "./screen-lists.test-support.js"
 
 const ENGINE_IMAGE = engineImageOf(process.env.PULSE_ENGINE_IMAGE)
 const ENGINE_PORT = 8080
@@ -378,6 +379,15 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
 
     for (const [name, check] of [...PROCESS_NUMBER_CHECKS, ...COCKPIT_SEARCH_CHECKS]) {
       test(name, () => check(prepared().url, boardEngineAt(prepared().url)(C7_BOARD_ENGINE.engine)))
+    }
+
+    // The model's lists as screens (#767), before the cases below start and end instances.
+    for (const [name, check] of SCREEN_LIST_CHECKS) {
+      test(name, () => {
+        const { url, harness } = prepared()
+        const screen = screenToolAt({ url, flavor: ENGINE_FLAVOR })
+        return check({ screen, world: harness.world })
+      })
     }
 
     test("bulk: a batch that cancels one instance reads as such, from the runtime, then the history", async () => {
