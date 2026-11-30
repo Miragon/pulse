@@ -3,6 +3,7 @@ import type { CamundaClient } from "./camunda-client.js"
 import { CamundaSearch } from "./camunda-search.js"
 import { CamundaViews } from "./camunda-views.js"
 import { JsonObject } from "./json-object.js"
+import { PastTheCapError } from "./past-the-cap-error.js"
 import type {
   DefinitionView,
   ElementInstanceView,
@@ -42,6 +43,7 @@ const NEWEST_ELEMENTS_FIRST = [
   { field: "elementInstanceKey", order: "DESC" },
 ]
 const IN_SUBSCRIPTION_ORDER = [{ field: "messageSubscriptionKey", order: "ASC" }]
+const NEWEST_VERSIONS_FIRST = [{ field: "version", order: "DESC" }]
 
 export class RestCamundaClient implements CamundaClient {
   private readonly search: CamundaSearch
@@ -59,6 +61,7 @@ export class RestCamundaClient implements CamundaClient {
       "/process-definitions/search",
       { filter: { isLatestVersion: true } },
       (json) => CamundaViews.definition(json),
+      "processes",
     )
   }
 
@@ -70,28 +73,35 @@ export class RestCamundaClient implements CamundaClient {
         (json) => CamundaViews.definition(json),
       ),
     )
-    return rows.items
+    return PastTheCapError.whole(rows, "latest versions of the processes a diagram calls")
   }
 
   versionsOf(bpmnProcessId: string): Promise<readonly DefinitionView[]> {
     return this.search.allAfter(
       "/process-definitions/search",
-      {
-        filter: { processDefinitionId: bpmnProcessId },
-        sort: [{ field: "version", order: "DESC" }],
-      },
+      { filter: { processDefinitionId: bpmnProcessId }, sort: NEWEST_VERSIONS_FIRST },
       (json) => CamundaViews.definition(json),
+      `versions of the process ${bpmnProcessId}`,
     )
+  }
+
+  async versionsOfEach(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]> {
+    const rows = await this.search.inChunks(bpmnProcessIds, (ids) =>
+      this.search.rowsAfter(
+        "/process-definitions/search",
+        { filter: { processDefinitionId: { $in: ids } }, sort: NEWEST_VERSIONS_FIRST },
+        (json) => CamundaViews.definition(json),
+      ),
+    )
+    return PastTheCapError.whole(rows, "versions of the processes whose latest version was deleted")
   }
 
   versionsTagged(bpmnProcessId: string, versionTag: string): Promise<readonly DefinitionView[]> {
     return this.search.allAfter(
       "/process-definitions/search",
-      {
-        filter: { processDefinitionId: bpmnProcessId, versionTag },
-        sort: [{ field: "version", order: "DESC" }],
-      },
+      { filter: { processDefinitionId: bpmnProcessId, versionTag }, sort: NEWEST_VERSIONS_FIRST },
       (json) => CamundaViews.definition(json),
+      `versions of the process ${bpmnProcessId} tagged ${versionTag}`,
     )
   }
 
@@ -107,8 +117,11 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   processStatistics(): Promise<readonly ProcessStatisticsView[]> {
-    return this.search.allFrom("/process-definitions/statistics/process-instances", {}, (json) =>
-      CamundaViews.processStatistics(json),
+    return this.search.allFrom(
+      "/process-definitions/statistics/process-instances",
+      {},
+      (json) => CamundaViews.processStatistics(json),
+      "processes with running instances",
     )
   }
 
@@ -117,6 +130,7 @@ export class RestCamundaClient implements CamundaClient {
       "/process-definitions/statistics/process-instances-by-version",
       { filter: { processDefinitionId: bpmnProcessId } },
       (json) => CamundaViews.versionStatistics(json),
+      `versions of the process ${bpmnProcessId} with running instances`,
     )
   }
 

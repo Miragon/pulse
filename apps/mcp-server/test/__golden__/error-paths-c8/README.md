@@ -28,8 +28,8 @@ one after another up to the last read of the cluster's version (a token, the ver
 token, the version again) and stand in that order; the board's reads after it run in parallel and
 stand sorted. Ports read `127.0.0.1:<port>`. The golden file sorts every object's keys.
 
-The same failure per case: `matches` names the C8 adapter's call (`describeEngine`, or
-`getInstanceDetail` with its key) at the same second, and `scripts/error-path-goldens.test.mjs`
+The same failure per case: `matches` names the C8 adapter's call (`describeEngine`,
+`listDefinitions`, or `getInstanceDetail` with its key) at the same second, and `scripts/error-path-goldens.test.mjs`
 holds the probe's `failure` (the board's engine's failure code, the failure a tool error leads
 with, else none) to that call's failure in the adapter's golden of the same case, for every case
 both surfaces pin. A board's engine fails at its first read, the cluster's version, as
@@ -39,7 +39,9 @@ the adapter's does, and neither fails; the model reads an instance by its key on
 screen (`engine_get_screen`), whose code for an instance the cluster knows not
 (`UNKNOWN_INSTANCE`) is no failure, as the adapter's read returns none. A cluster without
 secondary storage passes the version read and fails the board's engine at its definitions, as
-the adapter's instance read fails.
+the adapter's instance read fails. A cluster whose statistics hold more rows than c8-core reads
+fails the engine screen, as the adapter's `listDefinitions` fails, while the board's engine
+passes as `describeEngine` does and counts nothing it could not read.
 
 Never edit a golden by hand. An intended change runs
 `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update` (refused in CI) and
@@ -80,7 +82,8 @@ these goldens. A later step that changes one names itself in its row's last colu
 
 The cases of Camunda 8 alone, the second table of the C8 adapter's README: a token endpoint that
 refuses or holds, the renewal of a refused token, the version floor, the `/v2` hint for Operate's
-address, and a cluster without secondary storage.
+address, a cluster without secondary storage, and a read past the 10,000 rows c8-core reads at
+once.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
@@ -91,3 +94,4 @@ address, and a cluster without secondary storage.
 | `version-below-the-floor` | pinned | a cluster on 8.8.12: `misconfigured`, "Pulse reads Camunda 8.9 or newer", the engine named at its end as in every other failure | 8.11: the engine named |
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`): the cluster's 404 and the `/v2` hint alone | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version and every other read with a 403: the board's engine fails `misconfigured` at its definitions with the secondary storage hint, never a ready engine with empty tiles, and its tiles read nothing | 8.11: the engine failed |
+| `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: the engine screen (`engine_get_screen`) reads 20 pages of 500 and fails `unexpectedResponse` with c8-core's sentence and the engine, as the adapter's `listDefinitions` does, never processes whose counts stop at 10,000 rows; the board's engine stays ready with its running and with-incident counts unknown (`null`), never 0 | #767 A1: the case |

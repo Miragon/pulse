@@ -1,13 +1,13 @@
 import type { CamundaTransport } from "../port/camunda-transport.js"
 import { JsonObject } from "./json-object.js"
 import { MissingResources } from "./missing-resources.js"
+import { MOST_ROWS, PastTheCapError } from "./past-the-cap-error.js"
 import { Present } from "./present.js"
 import type { Rows, SearchFilter, SearchPage, Window } from "./views.js"
 
 type Parse<Item> = (json: JsonObject) => Item
 
 const PAGE_SIZE = 500
-const MOST_ROWS = 10_000
 const MOST_KEYS = 1_000
 
 export class CamundaSearch {
@@ -36,8 +36,9 @@ export class CamundaSearch {
     path: string,
     query: SearchFilter,
     parse: Parse<Item>,
+    what: string,
   ): Promise<readonly Item[]> {
-    return (await this.rowsAfter(path, query, parse)).items
+    return PastTheCapError.whole(await this.rowsAfter(path, query, parse), what)
   }
 
   async rowsAfter<Item>(
@@ -77,19 +78,9 @@ export class CamundaSearch {
     path: string,
     query: SearchFilter,
     parse: Parse<Item>,
+    what: string,
   ): Promise<readonly Item[]> {
-    const items: Item[] = []
-    for (;;) {
-      const answer = await this.http.post(path, {
-        ...query,
-        page: { from: items.length, limit: PAGE_SIZE },
-      })
-      const rows = JsonObject.itemsOf(answer, path).map(parse)
-      items.push(...rows)
-      if (rows.length < PAGE_SIZE || items.length >= MOST_ROWS) {
-        return items
-      }
-    }
+    return PastTheCapError.whole(await this.rowsFrom(path, query, parse), what)
   }
 
   async unlessMissing<Result>(read: () => Promise<Result>): Promise<Result | undefined> {
@@ -101,5 +92,32 @@ export class CamundaSearch {
       }
       throw error
     }
+  }
+
+  private async rowsFrom<Item>(
+    path: string,
+    query: SearchFilter,
+    parse: Parse<Item>,
+  ): Promise<Rows<Item>> {
+    const items: Item[] = []
+    for (;;) {
+      const answer = await this.http.post(path, {
+        ...query,
+        page: { from: items.length, limit: PAGE_SIZE },
+      })
+      const rows = JsonObject.itemsOf(answer, path).map(parse)
+      items.push(...rows)
+      if (rows.length < PAGE_SIZE) {
+        return { items, cut: false }
+      }
+      if (items.length >= MOST_ROWS) {
+        return { items, cut: CamundaSearch.holdsMore(answer, path, items.length) }
+      }
+    }
+  }
+
+  private static holdsMore(answer: unknown, path: string, read: number): boolean {
+    const page = JsonObject.of(answer, path).object("page")
+    return page.flag("hasMoreTotalItems") || page.requiredNumber("totalItems") > read
   }
 }

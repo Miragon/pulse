@@ -15,6 +15,7 @@ import {
   redirectToLogin,
   refusingEveryToken,
   refusingTheClient,
+  statisticsPastTheCap,
   TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
@@ -37,7 +38,7 @@ import {
 
 type Engine = LoopbackEngine & { readonly endpoint: string }
 
-type Call = "describeEngine" | `getInstanceDetail ${string}`
+type Call = "describeEngine" | "listDefinitions" | `getInstanceDetail ${string}`
 
 interface Probe {
   readonly call: Call
@@ -59,6 +60,7 @@ const CLOCK_START = Date.parse("2026-11-15T09:00:00.000Z")
 
 const DESCRIBE: Probe = { call: "describeEngine" }
 const DETAIL: Probe = { call: `getInstanceDetail ${INSTANCE_KEY}` }
+const PROCESSES: Probe = { call: "listDefinitions" }
 const BOTH_PATHS: readonly Probe[] = [DESCRIBE, DETAIL]
 
 const at = (atSecond: number): Probe => ({ call: "describeEngine", atSecond })
@@ -210,6 +212,11 @@ const CAMUNDA_8: readonly PinnedCase[] = [
     engine: restRoot(always(withoutSecondaryStorage)),
     probes: BOTH_PATHS,
   },
+  {
+    name: "statistics-past-10000-rows",
+    engine: restRoot(always(statisticsPastTheCap)),
+    probes: [DESCRIBE, PROCESSES],
+  },
 ]
 
 const PINNED: readonly PinnedCase[] = [...SHARED, ...CAMUNDA_8]
@@ -217,6 +224,9 @@ const PINNED: readonly PinnedCase[] = [...SHARED, ...CAMUNDA_8]
 function call(runtime: ProcessRuntime, probe: Probe): Promise<unknown> {
   if (probe.call === "describeEngine") {
     return runtime.describeEngine()
+  }
+  if (probe.call === "listDefinitions") {
+    return runtime.listDefinitions()
   }
   return runtime.getInstanceDetail(InstanceId(probe.call.slice("getInstanceDetail ".length)))
 }

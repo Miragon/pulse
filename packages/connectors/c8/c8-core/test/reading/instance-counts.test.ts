@@ -9,6 +9,15 @@ function readerWith(routes: readonly RestRoute[]) {
   return { camunda, instances: new InstanceSearch(client) }
 }
 
+const STATISTICS = "POST /process-definitions/statistics/process-instances"
+const BY_VERSIONS = "POST /process-definitions/statistics/process-instances-by-version"
+const FULL_PAGE = Array.from({ length: 500 }, (_, index) => ({
+  processDefinitionId: "order",
+  processDefinitionKey: String(index + 1),
+  activeInstancesWithoutIncidentCount: 1,
+  activeInstancesWithIncidentCount: 0,
+}))
+
 describe("the instance counts", () => {
   const CAPPED = page([], { totalItems: 10000, hasMoreTotalItems: true })
   const BY_VERSION = {
@@ -39,6 +48,7 @@ describe("the instance counts", () => {
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running" }, 20013],
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", withIncident: true }, 6],
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", withIncident: false }, 20007],
+    [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", variables: [] }, 20013],
   ] as const)("read %o exactly from the statistics above the cap", async (filter, count) => {
     const { instances } = readerWith([
       { route: "POST /process-instances/search", answer: CAPPED },
@@ -147,5 +157,31 @@ describe("the instance counts", () => {
     expect(
       await instances.count({ definitionId: DefinitionId("100"), lifecycle: "running" }),
     ).toEqual({ count: 10000, atLeast: true })
+  })
+
+  test.each([
+    ["every process", { lifecycle: "running" }, STATISTICS],
+    ["a process", { bpmnProcessId: BpmnProcessId("order"), lifecycle: "running" }, BY_VERSIONS],
+  ] as const)(
+    "of %s say so too where the statistics hold more than 10,000 rows",
+    async (_, filter, route) => {
+      const { instances } = readerWith([
+        { route: "POST /process-instances/search", answer: CAPPED },
+        { route, answer: page(FULL_PAGE, { totalItems: 10_001 }) },
+      ])
+
+      expect(await instances.count(filter)).toEqual({ count: 10000, atLeast: true })
+    },
+  )
+
+  test("fail where the statistics fail", async () => {
+    const { instances } = readerWith([
+      { route: "POST /process-instances/search", answer: CAPPED },
+      { route: STATISTICS, answer: problem(500, "INTERNAL", "down") },
+    ])
+
+    await expect(instances.count({ lifecycle: "running" })).rejects.toMatchObject({
+      failure: { status: 500 },
+    })
   })
 })

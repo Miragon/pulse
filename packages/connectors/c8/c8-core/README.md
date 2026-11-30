@@ -54,21 +54,37 @@ reads and gives one failure the same kind.
   `src/lib/engine/c8-errors.ts`.
 - **The REST client (`src/rest`).** `RestCamundaClient` has one method per call of `/v2` the reads
   need, and `CamundaViews` checks each field of an answer, so an answer of another shape fails as
-  an `UnexpectedAnswerError`. A search pages by its cursor up to 10,000 rows, a statistics read by
-  offset up to 10,000 rows, and a search over keys asks for at most 1,000 at a time, as does the
-  search for the latest versions of the processes a diagram's calls name (`latestOf`, by their
-  ids, never every process of the cluster), which sends nothing for no id, since a cluster reads
-  an empty `$in` as no condition. A call bound to a version tag asks for its process's versions
-  with that tag, the tag a filter of the search (`versionsTagged`, never every version of the
-  process), once per process and tag of the calling version's diagram. A lookup by key reads a 404
-  with the title `NOT_FOUND` as none, and so a key the transport refuses as a path value before
+  an `UnexpectedAnswerError`. A walk reads 500 rows a request, a search by its cursor and a
+  statistics read by offset (on Elasticsearch a search refuses a page that ends past 10,000 rows,
+  while the statistics answered every offset tried, over a few rows), up to 10,000 rows. An
+  instance's lists say where a walk stopped (`truncated`), and a capped running count, which the
+  statistics make exact, stays a lower bound where they hold more; every other walk, whose list in
+  the contract carries no cut (the processes, a process's versions, the versions a call names, the
+  statistics), fails past 10,000 rows as a `PastTheCapError` (`unexpectedResponse`), saying which
+  rows, never a list that stops there. A search over keys asks for at most 1,000 at a time, as do
+  the search for the latest versions of the processes a diagram's calls name (`latestOf`, by their
+  ids, never every process of the cluster) and the search for every version of the processes whose
+  latest version was deleted (`versionsOfEach`), each sending nothing for no id, since a cluster
+  reads an empty `$in` as no condition. A call bound to a version tag asks for its process's
+  versions with that tag, the tag a filter of the search (`versionsTagged`, never every version of
+  the process), once per process and tag of the calling version's diagram. A lookup by key reads a
+  404 with the title `NOT_FOUND` as none, and so a key the transport refuses as a path value before
   sending it (`.`, `..`, an empty segment); any other failure fails the read.
 - **The readers (`src/reading`) and mappings (`src/mapping`).** One reader per question of the
   contract (definitions and versions, diagrams, element statistics, called processes, instances and
   their counts, an instance's detail and wait states, incidents, variable names) and the version
-  floor (8.9), each a class over the REST client (the definitions and versions count their open
-  incidents, which the cluster never copies, with one incident search per process and per version
-  that has an instance with incident, its total without a row, a lower bound,
+  floor (8.9), each a class over the REST client (a process is listed, and a call bound to its
+  latest version names it, at its newest version not deleted, `KeptVersions`: where the cluster
+  marks only deleted versions of a process the latest, as it does once a deleted version's
+  instances ended, one search per 1,000 such processes reads their versions; the incident search
+  names each incident's version by one read per definition, a version deleted while its instances
+  run included, and fills a page from the cluster's next pages where it drops a row whose version
+  the cluster no longer answers, skipping at most 100 such rows a page before it fails in words
+  (`PastTheCapError`): each refill that leaves a page short skips one at least, so a page costs at
+  most 101 searches however its windows shrink, and 100 rows are as many as the largest page a
+  surface asks for, the server's tools 100, a board's list 50; the definitions and versions count
+  their open incidents, which the cluster never copies, with one incident search per process and
+  per version that has an instance with incident, its total without a row, a lower bound,
   `incidentsAtLeast`, where the search stops counting; none for one without, which holds no
   incident; at most eight such searches at once, `FewAtOnce`, as an instance's detail reads its
   members; one that fails fails the read of the definitions or versions, so every surface that lists

@@ -66,11 +66,12 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 | In the views        | On Camunda 8                                                                                                                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Counts              | On Elasticsearch a count can stop at 10,000 and then reads `≥ 10,000` or `10k+`; running counts of the engine, a process or a version stay exact                                      |
+| Counts              | On Elasticsearch a count can stop at 10,000 and then reads `≥ 10,000` or `10k+`; running counts of the engine, a process or a version stay exact up to 10,000 processes or versions   |
 | Variable conditions | No greater than, less than or date conditions: the API refuses them on variable values                                                                                                |
 | Incidents           | The worker's error or the engine's error message, with its root cause, instead of a stack trace                                                                                       |
 | Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh                                                        |
 | Long histories      | An instance shows its newest 10,000 element runs and says that a list is cut off; where it waits comes from its active elements                                                       |
+| Large clusters      | Past 10,000 processes or 10,000 versions of one, the list fails: `<engine> answered in an unexpected way.` and `The cluster holds more than 10,000 …, more than Pulse reads at once.` |
 | Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it                                                                           |
 | Tenants             | Every tenant the login may read (with multi-tenancy those it is assigned to, `<default>` too), without a picker: a key in several tenants is a process in each, with its own versions |
 

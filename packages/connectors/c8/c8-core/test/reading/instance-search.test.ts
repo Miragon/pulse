@@ -136,6 +136,23 @@ describe("the instance search", () => {
   })
 
   test.each([
+    ["a short page", 2, "x"],
+    ["a page without a cursor", 1, null],
+  ])(
+    "names no next page after %s, though the cluster's total says more",
+    async (_, limit, endCursor) => {
+      const { instances } = readerWith([
+        {
+          route: "POST /process-instances/search",
+          answer: page([instance("1")], { totalItems: 5, endCursor }),
+        },
+      ])
+
+      expect(await instances.search({}, { limit })).not.toHaveProperty("next")
+    },
+  )
+
+  test.each([
     [true, "10000:x"],
     [false, undefined],
   ])(

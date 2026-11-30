@@ -45,8 +45,14 @@ function heldIncidentSearches() {
 const MANY = Array.from({ length: 20 }, (_, index) => index + 1)
 
 describe("the definitions", () => {
-  test("list an idle process with zero counts, sum the rows of a process and skip deleted ones", async () => {
+  test("list an idle process with zero counts, sum the rows of a process and skip one with no version left", async () => {
     const { definitions } = readerWith([
+      {
+        route: "POST /process-definitions/search",
+        when: (body) =>
+          JSON.stringify(searchOf(body).filter) === '{"processDefinitionId":{"$in":["gone"]}}',
+        answer: page([]),
+      },
       {
         route: "POST /process-definitions/search",
         answer: page([
@@ -57,7 +63,7 @@ describe("the definitions", () => {
       },
       {
         route: "POST /process-definitions/statistics/process-instances",
-        answer: { items: [counts("order", 2, 1), counts("order", 4, 0), counts("gone", 1, 1)] },
+        answer: { items: [counts("order", 2, 1), counts("order", 4, 0)] },
       },
       incidentsOf("processDefinitionId", "order", 2),
     ])
@@ -159,13 +165,13 @@ describe("the definitions", () => {
     expect(order).toMatchObject({ incidents: 10_000, incidentsAtLeast: true })
   })
 
-  test("list the newest of the latest versions the search holds of one process", async () => {
-    const { definitions } = readerWith([
+  test("list the newest of the latest versions the search holds of one process, reading no more", async () => {
+    const { camunda, definitions } = readerWith([
       {
         route: "POST /process-definitions/search",
         answer: page([
-          definition("300", "order", 3, { name: undefined }),
           definition("200", "order", 2),
+          definition("300", "order", 3, { name: undefined }),
           definition("400", "order", 4, { state: "DELETED" }),
         ]),
       },
@@ -180,6 +186,7 @@ describe("the definitions", () => {
         incidents: 0,
       },
     ])
+    expect(camunda.bodiesOf("POST /process-definitions/search")).toHaveLength(1)
   })
 
   test("list versions newest first with their counts, an idle one included, a deleted one left out", async () => {

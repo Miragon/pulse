@@ -10,6 +10,7 @@ import { DefinitionRefs } from "../mapping/definition-refs.js"
 import { Tenants } from "../mapping/tenants.js"
 import type { CamundaClient, DefinitionView } from "../rest/index.js"
 import type { Diagrams } from "./diagrams.js"
+import { KeptVersions } from "./kept-versions.js"
 import { TaggedVersions } from "./tagged-versions.js"
 
 const FEEL = "="
@@ -27,10 +28,14 @@ interface CallTargets {
 }
 
 export class CalledProcessReader {
+  private readonly kept: KeptVersions
+
   constructor(
     private readonly client: CamundaClient,
     private readonly diagrams: Diagrams,
-  ) {}
+  ) {
+    this.kept = new KeptVersions(client)
+  }
 
   async read({ id: definitionId, tenantId }: CallingVersion): Promise<CalledProcess[]> {
     const xml = await this.diagrams.xml(definitionId)
@@ -43,7 +48,9 @@ export class CalledProcessReader {
     )
     const latest = await this.client.latestOf(CalledProcessReader.boundToTheLatest(calls))
     const targets: CallTargets = {
-      latest: latest.filter((definition) => Tenants.same(definition.tenantId, tenantId)),
+      latest: await this.kept.newestOf(
+        latest.filter((definition) => Tenants.same(definition.tenantId, tenantId)),
+      ),
       tagged: new TaggedVersions(this.client),
       tenantId,
     }
@@ -70,9 +77,7 @@ export class CalledProcessReader {
     { latest, tagged, tenantId }: CallTargets,
   ): Promise<DefinitionView | undefined> {
     if (call.binding === LATEST) {
-      return latest
-        .filter((definition) => definition.bpmnProcessId === call.processId)
-        .toSorted((left, right) => right.version - left.version)[0]
+      return latest.find((definition) => definition.bpmnProcessId === call.processId)
     }
     const { versionTag } = call
     if (call.binding !== VERSION_TAG || versionTag === undefined) {

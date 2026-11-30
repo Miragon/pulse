@@ -34,6 +34,7 @@ export const CAMUNDA_8_CASES = [
   "version-below-the-floor",
   "url-of-operate",
   "no-secondary-storage",
+  "statistics-past-10000-rows",
 ] as const
 
 export type Camunda8Case = (typeof CAMUNDA_8_CASES)[number]
@@ -168,3 +169,29 @@ export const withoutSecondaryStorage: EngineAnswer = (request) =>
   request.target === "/v2/topology"
     ? clusterWorld(request)
     : problemOf(403, "FORBIDDEN", NO_STORAGE, request.target)
+
+const STATISTICS = "/v2/process-definitions/statistics/process-instances"
+
+const FULL_STATISTICS_PAGE = Array.from({ length: 500 }, (_, index) => ({
+  processDefinitionId: `pulse-process-${String(index)}`,
+  tenantId: "<default>",
+  latestProcessDefinitionName: null,
+  hasMultipleVersions: false,
+  activeInstancesWithoutIncidentCount: 1,
+  activeInstancesWithIncidentCount: 0,
+}))
+
+export const statisticsPastTheCap: EngineAnswer = (request) =>
+  request.target === STATISTICS
+    ? {
+        body: {
+          items: FULL_STATISTICS_PAGE,
+          page: {
+            totalItems: 10_001,
+            hasMoreTotalItems: false,
+            startCursor: null,
+            endCursor: null,
+          },
+        },
+      }
+    : clusterWorld(request)

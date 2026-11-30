@@ -2,8 +2,22 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { bootServer, type BootedServer } from "../boot-server.js"
+import { bootServer } from "../boot-server.js"
 import { assertGolden } from "../golden.js"
+import {
+  type AdapterCall,
+  board,
+  BOARD,
+  BOARD_FILE,
+  bootOver,
+  CLOCK_START,
+  type Engine,
+  ENGINE,
+  goldenOf,
+  type PinnedCase,
+  type Probe,
+  type SignIn,
+} from "./c8-error-goldens.js"
 import { clusterWorld, INSTANCE_KEY } from "./c8-cluster-world.js"
 import {
   acceptingOnly,
@@ -19,17 +33,15 @@ import {
   redirectToLogin,
   refusingEveryToken,
   refusingTheClient,
+  statisticsPastTheCap,
   TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
   withoutSecondaryStorage,
-  type Camunda8Case,
-  type ErrorPathCase,
 } from "./error-cases-c8.js"
 import {
   c8SentLines,
   type EngineAnswer,
-  type LoopbackServer,
   startC8Engine,
   startSilentC8Engine,
   startTlsC8Engine,
@@ -52,65 +64,15 @@ import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from 
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
-/** The C8 adapter's calls, as its goldens name them. */
-type AdapterCall = "describeEngine" | `getInstanceDetail ${string}`
-
-interface Probe {
-  readonly tool: string
-  readonly arguments: Readonly<Record<string, unknown>>
-  /** Seconds after the first call, where a case moves the clock. */
-  readonly atSecond?: number
-  /** The adapter's call whose failure (or none) this probe's must equal. */
-  readonly matches?: AdapterCall
-}
-
-interface Engine extends LoopbackServer {
-  /** The profile's url: the REST root, or what a case gets wrong of it. */
-  readonly url: string
-}
-
-/** A profile's sign-in and the secret variables it names, with their values. */
-interface SignIn {
-  readonly auth: Readonly<Record<string, unknown>>
-  readonly secrets: Readonly<Record<string, string>>
-}
-
-interface PinnedCase {
-  readonly name: ErrorPathCase | Camunda8Case
-  readonly engine: () => Promise<Engine>
-  readonly signIn?: (origin: string) => SignIn
-  /** The profile's deadline in ms, the server's own (60000) when absent. */
-  readonly timeout?: number
-  readonly probes?: readonly Probe[]
-}
-
-const ENGINE = "c8"
-const BOARD = "cluster"
-const CLOCK_START = Date.parse("2026-11-15T09:00:00.000Z")
-
-/** One engine, one tile: the instances of the world's process. */
-const BOARD_FILE = {
-  schemaVersion: 1,
-  title: "Cluster",
-  engines: [ENGINE],
-  rows: [
-    {
-      row: [
-        { widget: "instanceList", props: { title: "Orders", filter: { process: "pulse-order" } } },
-      ],
-    },
-  ],
-}
-
-const board = (atSecond?: number, matches: AdapterCall = "describeEngine"): Probe => ({
-  tool: "engine_open_cockpit",
-  arguments: { view: "board", board: BOARD },
-  matches,
-  ...(atSecond === undefined ? {} : { atSecond }),
-})
-
 const BOARD_PROBE = board()
 const DETAIL: AdapterCall = `getInstanceDetail ${INSTANCE_KEY}`
+
+/** The cluster's processes, as the model reads them: its engine screen as JSON. */
+const ENGINE_SCREEN: Probe = {
+  tool: "engine_get_screen",
+  arguments: { engine: ENGINE, screen: "engine" },
+  matches: "listDefinitions",
+}
 
 /** The world's instance by its key, as the model reads it: its instance screen as JSON. */
 const INSTANCE_PROBE: Probe = {
@@ -299,37 +261,16 @@ const CAMUNDA_8: readonly PinnedCase[] = [
     // of the adapter's does.
     probes: [board(undefined, DETAIL)],
   },
+  {
+    name: "statistics-past-10000-rows",
+    engine: restRoot(always(statisticsPastTheCap)),
+    // The engine screen lists the cluster's processes, as the adapter's listDefinitions does; the
+    // board's engine counts nothing where that read fails.
+    probes: [ENGINE_SCREEN, BOARD_PROBE],
+  },
 ]
 
 const PINNED: readonly PinnedCase[] = [...SHARED, ...CAMUNDA_8]
-
-/** The board as the view renders it: its engine's state, a failure's message with its hint. */
-interface BoardView {
-  readonly engines: ReadonlyArray<{ state: string; failure?: { code: string } }>
-}
-
-const textOf = (result: unknown): string =>
-  ((result as { content?: Array<{ text?: string }> }).content ?? [])
-    .map((part) => part.text ?? "")
-    .join("")
-
-/** What a probe gives: a board's facts and view, any other tool's result as the model reads it. */
-function outcomeOf(probe: Probe, result: Awaited<ReturnType<BootedServer["client"]["callTool"]>>) {
-  if (probe.tool !== "engine_open_cockpit") {
-    // A tool error leads with its failure's kind (`[misconfigured]`); a code of the server's own
-    // (`[UNKNOWN_INSTANCE]`, its words for an instance the engine answers none of) is no failure.
-    const failure =
-      result.isError === true ? (/^\[([a-z]\w*)\]/.exec(textOf(result))?.[1] ?? null) : null
-    return { failure, result: modelResult(result) }
-  }
-  const view = (result.structuredContent as { start: { data: BoardView } }).start.data
-  const engine = view.engines[0]
-  return {
-    failure: engine.state === "failed" ? (engine.failure?.code ?? null) : null,
-    facts: textOf(result).split("\n"),
-    board: view,
-  }
-}
 
 let boardsDir: string
 
@@ -356,55 +297,9 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** The server over one Camunda 8 profile and the board that names it. */
-function bootOver(
-  profile: Record<string, unknown>,
-  secrets: Readonly<Record<string, string>> = {},
-) {
-  return bootServer({
-    env: {
-      ENGINE_BASE_URL: undefined,
-      ENGINES_JSON: JSON.stringify({ profiles: { [ENGINE]: profile } }),
-      ENGINE_BOARDS_DIR: boardsDir,
-      ...secrets,
-    },
-  })
-}
-
-async function goldenOf({ name, engine: start, signIn, timeout, probes }: PinnedCase) {
-  const engine = await start()
-  const { auth, secrets } = signIn?.(engine.origin) ?? { auth: undefined, secrets: {} }
-  const profile = {
-    url: engine.url,
-    flavor: "camunda8",
-    ...(auth === undefined ? {} : { auth }),
-    ...(timeout === undefined ? {} : { timeout }),
-  }
-  try {
-    const server = await bootOver(profile, secrets)
-    try {
-      const results = []
-      for (const probe of probes ?? [BOARD_PROBE]) {
-        vi.setSystemTime(CLOCK_START + (probe.atSecond ?? 0) * 1000)
-        engine.requests.length = 0
-        const result = await server.client.callTool({
-          name: probe.tool,
-          arguments: { ...probe.arguments },
-        })
-        results.push({ ...probe, ...outcomeOf(probe, result), sent: c8SentLines(engine.requests) })
-      }
-      return { case: name, profile, secrets, probes: results }
-    } finally {
-      await server.close()
-    }
-  } finally {
-    await engine.close()
-  }
-}
-
 describe("what the server reports when a Camunda 8 cluster's call fails", () => {
   it.each(PINNED.map((pinned) => [pinned.name, pinned] as const))("%s", async (name, pinned) => {
-    assertGolden(name, withoutPorts(await goldenOf(pinned)), ERROR_PATH_C8_DIR)
+    assertGolden(name, withoutPorts(await goldenOf(pinned, boardsDir)), ERROR_PATH_C8_DIR)
   })
 
   it("the README names every case, and exactly the pinned ones have a golden", () => {
@@ -423,7 +318,9 @@ describe("what the server reports when a Camunda 8 cluster's call fails", () => 
         flavor: "camunda8",
         auth: { type: "bearer", tokenEnv: "ENGINE_SECRET_C8_TOKEN" },
       }
-      const refusal = await bootOver(profile, { ENGINE_SECRET_C8_TOKEN: "tok-demo-123" }).then(
+      const refusal = await bootOver(boardsDir, profile, {
+        ENGINE_SECRET_C8_TOKEN: "tok-demo-123",
+      }).then(
         () => "booted",
         (error: unknown) => (error instanceof Error ? error.message : String(error)),
       )

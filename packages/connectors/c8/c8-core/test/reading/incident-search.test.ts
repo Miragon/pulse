@@ -64,20 +64,16 @@ describe("the incident search", () => {
     ).toHaveLength(1)
   })
 
-  test("skips a row whose definition is gone, pages by the search and reads that definition again", async () => {
+  test("skips a row whose definition is gone and reads that definition again on the next search", async () => {
     const { camunda, incidents } = searchWith([
-      {
-        route: "POST /incidents/search",
-        answer: page([INCIDENT], { totalItems: 2, endCursor: "c" }),
-      },
+      { route: "POST /incidents/search", answer: page([INCIDENT]) },
       { route: "GET /process-definitions/100", answer: problem(404, "NOT_FOUND", "missing") },
     ])
 
     const found = await incidents.search({}, { limit: 1 })
     await incidents.search({}, { limit: 1 })
 
-    expect(found.items).toEqual([])
-    expect(found.next).toBe("1:c")
+    expect(found).toEqual({ items: [] })
     expect(
       camunda.requests.filter((request) => request.route === "GET /process-definitions/100"),
     ).toHaveLength(2)

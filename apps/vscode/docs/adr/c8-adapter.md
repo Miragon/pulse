@@ -51,6 +51,19 @@ on Elasticsearch, each without security, with basic authentication and with OIDC
 | What do two tenants with the same process look like?                          | Statistics and searches span every tenant the login may read. Each tenant has its own versions, so `v1` can exist twice |
 | Does a definition's XML arrive with its instances?                            | Not always: on Elasticsearch an instance's elements can be readable before its definition's XML is                      |
 
+Two answers came later, on 8.9.28 and 8.10.9 with H2 and on 8.10.9 with Elasticsearch, without
+security (2026-11-30, for #767). A version deleted while its instances run stays `DRAINING`: its
+key still answers, its open incidents stay open, and where it was the latest it keeps
+`isLatestVersion`. Its incidents resolve with its last instance, after which it is `DELETED`, its
+key still answering and `isLatestVersion` still on it, though an older version runs on; only the
+deletion of its history makes its key unknown. `deleteHistory` sent with the first deletion is
+accepted while the instances run, and the key answers 404 once the version drained,
+`isLatestVersion` then on the older version (8.10.9 with H2); only a second deletion while the
+version drains is refused with a 409. So no open incident belongs to a version the cluster no
+longer answers. On Elasticsearch a search refuses an offset whose page ends past 10,000 rows
+(`from` 9,999 with `limit` 2 answers a 500), while the statistics answered every offset tried,
+over a few rows.
+
 ## Decision
 
 `packages/connectors/c8/c8-adapter` (`@miragon/pulse-c8-adapter`, private, bundled by the editor
@@ -108,15 +121,17 @@ adapter once per process.
   transport's, which the adapter's tests hold equal, so c8-core imports no transport.
 - **The REST client (c8-core's `src/rest`).** `RestCamundaClient` has one method per call of `/v2`
   the reads need; `CamundaViews` turns each answer into a checked view, field by field, so an answer of
-  another shape fails as `unexpectedResponse`. A search pages by its cursor up to 10,000 rows, a
-  statistics read by offset up to 10,000 rows, and a search over keys asks for at most 1,000 at a
-  time. An instance's rows say when they cut (its detail's `truncated`); the definitions, their
-  versions and their statistics stop at 10,000 rows without saying so, since the contract's lists
-  of them carry no cut and no cluster the spike saw comes near. A lookup by key reads a 404 with
-  the title `NOT_FOUND` as none (an 8.10 endpoint on 8.9 answers `Not Found`, which fails), and a
-  key the transport refuses before sending (`.`, `..`) as none too, both read from the port's
-  fields. `CamundaRequestError` is built from the wire's reasons and carries those fields; only the
-  wire imports the transport.
+  another shape fails as `unexpectedResponse`. A walk reads 500 rows a request, a search by its
+  cursor and a statistics read by offset, up to 10,000 rows, and a search over keys asks for at
+  most 1,000 at a time. An instance's rows say when they cut (its detail's `truncated`), and a
+  capped running count, which the statistics make exact, stays a lower bound where they hold
+  more; the definitions, their versions, the versions a call names and the statistics, whose
+  lists in the contract carry no cut, fail past 10,000 rows as `unexpectedResponse` in c8-core's
+  words (`PastTheCapError`), never a list that stops there. On a medium cluster each of them is
+  one request, a walk at most 20. A lookup by key reads a 404 with the title `NOT_FOUND` as none
+  (an 8.10 endpoint on 8.9 answers `Not Found`, which fails), and a key the transport refuses
+  before sending (`.`, `..`) as none too, both read from the port's fields. `CamundaRequestError`
+  is built from the wire's reasons and carries those fields; only the wire imports the transport.
 - **Failures (c8-core's `C8Failures`, the adapter's `src/errors`).** c8-core alone decides which
   of the contract's failures a `CamundaFailure` is (`C8Failures.kindOf`): 401 `unauthorized`, 403
   `forbidden`, a redirect and a 404 `misconfigured`, any other status `engineFailure`, no answer
@@ -151,9 +166,13 @@ adapter once per process.
   - A key is a decimal Java long: an optional minus and 1 to 19 digits within its range, since the
     cluster answers 400 beyond it. Anything else is unknown and costs no call (`Keys`), which "Go
     to instance" and the id laws rely on.
-  - The definitions are the newest latest version of each process across tenants, a deleted one
-    left out, an idle one with zero counts, and the statistics' counts summed over tenants; the
-    versions come newest first with their row of the statistics by version.
+  - The definitions are the newest latest version of each process across tenants, an idle one
+    with zero counts, and the statistics' counts summed over tenants; where the cluster marks only
+    a deleted version the latest, one search of the versions of such processes (`$in`, at most
+    1,000 ids a search) names the newest version left in each one's tenant, and a process with
+    none left is left out (`KeptVersions`, which a call bound to the latest version follows too).
+    The versions come newest first with their row of the statistics by version, a deleted one
+    left out and a draining one listed.
   - Running is `endDate: { $exists: false }`, the order `startDate` descending, then
     `processInstanceKey`. A page cursor carries the rows seen and the cluster's cursor, and a
     search goes on past a capped total. A count comes from the search; a capped one falls back to
@@ -166,9 +185,14 @@ adapter once per process.
   - Incidents come newest first (`creationTime` descending, then `incidentKey`), filtered on the
     cluster and paged by its cursor, so a page holds its limit until the last. An incident
     names its version from one read per definition (`DefinitionRefsCache`, which reads a
-    missing or failed one again), and a row whose definition is gone is left out after the
-    page, so such a page may hold fewer incidents than its limit while more follow; the
-    conformance world deletes no version, so the law of full pages does not reach it. Its
+    missing or failed one again), a draining version's as any other's. A row whose version the
+    cluster no longer answers, which no open incident has, is left out and the page filled from
+    the next pages by the cluster's cursor, each asking for the rows still missing. A page skips
+    at most 100 such rows before it fails in words, however its windows shrink: each refill that
+    leaves it short skips one at least, so a page costs at most 101 searches, and 100 rows are
+    as many as the largest page a surface asks for (the server's tools page at most 100 rows, a
+    board's list holds 50). So every page but the last holds its limit, and the definitions and
+    versions count the open incidents the search lists. Its
     details are its error message with the root cause by engine-core's `RootCauses`, the rule
     every dialect shares, instead of #543's copy of it.
   - A container's own incidents (a call activity, an embedded or event sub-process, an ad-hoc
@@ -182,8 +206,9 @@ adapter once per process.
     no definition, and a call whose process a FEEL expression decides is left out). The latest
     versions come from one definitions search over the ids the diagram's calls bound to the latest
     name (`processDefinitionId` `$in`, at most 1,000 ids a search, each id once), never from every
-    latest version of the cluster (#691 F15); a diagram without such a call sends none, since a
-    cluster reads an empty `$in` as no condition at all (8.9.28 and 8.10.9 on H2). `BpmnText`
+    latest version of the cluster (#691 F15), a deleted one never the latest (`KeptVersions`, as
+    the definitions); a diagram without such a call sends none, since a cluster reads an empty
+    `$in` as no condition at all (8.9.28 and 8.10.9 on H2). `BpmnText`
     reads the diagram as text, as the C7 family's reader does, but like an XML parser where it
     matters: self-closing elements, both quote styles, entities, and comments and CDATA removed
     until none is left, so a comment that a removal puts together hides nothing (557a4ce7). A
