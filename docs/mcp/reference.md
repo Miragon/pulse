@@ -66,10 +66,11 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   `version`; `instance` with `processInstanceId`; `instances` with `scope`, `processDefinitionId`
   (a version's id, on Camunda 8 a number; the whole engine without it), `activityId`,
   `businessKey` and `after`, a Camunda 7 list naming its history's gap (`historyGap`); `find`
-  with `text`) and
+  with `text`; `incidents`, open root incidents, with `processDefinitionId` and `after`) and
   `engine_get_board` return a web app screen's or a board's JSON form, `{ formatVersion, data }`,
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
-  builders, kept 30 s per caller, an instance's not
+  builders, kept 30 s per caller (the engine's processes and incidents until a write), an
+  instance's not
 
 ### Toolsets
 

@@ -649,8 +649,9 @@ const DOCS_BUDGETS = {
   "mcp/camunda8.md": 1380,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
-  // on Camunda 8 and a Camunda 7 list's history gap among them, #767) and the common settings.
-  "mcp/reference.md": 1850,
+  // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident
+  // list's arguments and the floors a write drops, #767 A4) and the common settings.
+  "mcp/reference.md": 1870,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports at the release's version, pointers to both READMEs); raised for

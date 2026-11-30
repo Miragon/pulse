@@ -623,7 +623,7 @@ point 10: the screens' JSON forms as data for any page.
   10. **The screens' JSON for any page** (added 2026-11-24, #666). A page outside the web app (a
       Claude artifact) reads a screen's or a board's JSON form through read-only model tools of
       the engine module, `engine_get_screen` (the engine, process and instance screens, the
-      instance list and the search, added 2026-11-30, #767) and
+      instance list, the search and the incident list, added 2026-11-30, #767) and
       `engine_get_board`, data only and never a view, each with the form's version
       (`ScreenFormat.JSON_VERSION` of `@miragon/pulse-screens`, `BoardVocabulary.JSON_VERSION` of
       `@miragon/pulse-board`) so a page refuses a form it does not know, built by the builders and
