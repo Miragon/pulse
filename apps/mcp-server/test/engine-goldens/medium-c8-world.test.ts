@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest"
+import type { EngineReply } from "./fake-c8-cluster.js"
+import { answerOf } from "./medium-c8-routes.js"
+import { COUNTED, MediumCluster, PART } from "./medium-c8-world.js"
+
+/**
+ * The medium Camunda 8 cluster (medium-c8-world.ts) answers as a cluster does, or the request-count
+ * golden of Camunda 8 would count reads no cluster sends: it has the owner's size, each count is
+ * the length of the list it counts up to 10,000 and a lower bound beyond, each page holds the rows
+ * of the order asked for, the statistics agree with the searches, each object read by its key is
+ * the one the searches hold, and a request it cannot answer as asked says so. On a small cluster
+ * with payment's outage, read in-process.
+ */
+
+const cluster = new MediumCluster({ keys: 4, outage: true })
+
+type Json = Record<string, unknown>
+type Page = { items: Json[]; page: { totalItems: number; hasMoreTotalItems: boolean } & Json }
+
+/** The cluster's answer to a GET, or to a POST of `body`; it must read every field. */
+function ask(target: string, body?: Json): EngineReply {
+  const method = body === undefined ? "GET" : "POST"
+  const answered = answerOf(cluster, { method, target, body: body && JSON.stringify(body) })
+  expect(answered.unread, target).toEqual([])
+  return answered.reply
+}
+
+const pageOf = (reply: EngineReply) => reply.body as Page
+
+const NEWEST_FIRST = [
+  { field: "startDate", order: "DESC" },
+  { field: "processInstanceKey", order: "ASC" },
+]
+const NEWEST_INCIDENTS_FIRST = [
+  { field: "creationTime", order: "DESC" },
+  { field: "incidentKey", order: "ASC" },
+]
+
+const instances = (filter: Json, page: Json = { limit: 0 }) =>
+  pageOf(ask("/v2/process-instances/search", { filter, sort: NEWEST_FIRST, page }))
+const incidents = (filter: Json, page: Json = { limit: 0 }) =>
+  pageOf(
+    ask("/v2/incidents/search", {
+      filter: { ...filter, state: "ACTIVE" },
+      sort: NEWEST_INCIDENTS_FIRST,
+      page,
+    }),
+  )
+
+/** Every row of a search, page by page as c8-core reads it, by the cursor of the page before. */
+function walk(read: (page: Json) => Page): Json[] {
+  const rows: Json[] = []
+  let after: string | undefined
+  for (;;) {
+    const { items, page } = read({ limit: 500, ...(after === undefined ? {} : { after }) })
+    rows.push(...items)
+    if (items.length < 500) return rows
+    after = String(page.endCursor)
+  }
+}
+
+const running = { endDate: { $exists: false } }
+const p04 = cluster.versionsOf("process-04")
+const p04Key = cluster.definitionKeyOf(p04[0])
+const payment = cluster.versionsOf("payment")[0]
+
+describe("the medium Camunda 8 cluster", () => {
+  it("has the owner's size: the medium engine's world and payment's outage past 10,000", () => {
+    const prod = new MediumCluster({ keys: 30, outage: true })
+    const sum = (key: "running" | "ended", of = prod.versions) =>
+      of.reduce((all, version) => all + version[key], 0)
+    expect([prod.processes().length, prod.versions.length]).toEqual([32, 307])
+    expect([sum("running", prod.world.versions), sum("ended", prod.world.versions)]).toEqual([
+      28_909, 212_003,
+    ])
+    expect([sum("running"), sum("ended")]).toEqual([44_529, 362_003])
+    const latest = prod.versionsOf("payment")[0]
+    const failed = prod.running(latest, (fact) => fact.state === "chargeFailed")
+    expect([latest.running, failed[0].count]).toEqual([15_500, 13_175])
+  })
+
+  it("counts every list to its length, and lists it newest first, each row once", () => {
+    const searches: Array<[Json, (filter: Json, page?: Json) => Page]> = [
+      [{ processDefinitionId: "process-04" }, instances],
+      [{ processDefinitionKey: p04Key, ...running, hasIncident: true }, instances],
+      [{ processDefinitionId: "billing", ...running }, instances],
+      [
+        {
+          processDefinitionId: "process-01",
+          elementId: "review",
+          elementInstanceState: "ACTIVE",
+          ...running,
+        },
+        instances,
+      ],
+      [{ processDefinitionId: "process-04" }, incidents],
+      [{ processDefinitionKey: p04Key, elementId: "notify" }, incidents],
+    ]
+    for (const [filter, search] of searches) {
+      const { page } = search(filter)
+      const rows = walk((window) => search(filter, window))
+      expect(page.hasMoreTotalItems, JSON.stringify(filter)).toBe(false)
+      expect(rows, JSON.stringify(filter)).toHaveLength(page.totalItems)
+      const keys = rows.map((row) => String(row.incidentKey ?? row.processInstanceKey))
+      expect(new Set(keys).size).toBe(rows.length)
+      const times = rows.map((row) => String(row.creationTime ?? row.startDate))
+      expect(times).toEqual([...times].sort().reverse())
+    }
+  })
+
+  it("counts to 10,000 and says it stopped, where the statistics count on", () => {
+    const failed = incidents({ processDefinitionId: "payment" })
+    expect(failed.page).toMatchObject({ totalItems: COUNTED, hasMoreTotalItems: true })
+    const paymentKey = cluster.definitionKeyOf(payment)
+    const counted = instances({ processDefinitionKey: paymentKey, ...running })
+    expect(counted.page).toMatchObject({ totalItems: COUNTED, hasMoreTotalItems: true })
+    const statistics = pageOf(
+      ask("/v2/process-definitions/statistics/process-instances-by-version", {
+        filter: { processDefinitionId: "payment" },
+        page: { from: 0, limit: 500 },
+      }),
+    )
+    expect(statistics.items.at(-1)).toMatchObject({
+      processDefinitionKey: paymentKey,
+      activeInstancesWithIncidentCount: 13_175,
+      activeInstancesWithoutIncidentCount: 2_325,
+    })
+  })
+
+  it("agrees with its searches in its statistics, per process, per version and per element", () => {
+    const processes = pageOf(
+      ask("/v2/process-definitions/statistics/process-instances", {
+        page: { from: 0, limit: 500 },
+      }),
+    ).items
+    for (const row of processes.filter(
+      ({ processDefinitionId }) => processDefinitionId !== "payment",
+    )) {
+      const process = { processDefinitionId: row.processDefinitionId, ...running }
+      expect([
+        instances({ ...process, hasIncident: true }).page.totalItems,
+        instances({ ...process, hasIncident: false }).page.totalItems,
+      ]).toEqual([row.activeInstancesWithIncidentCount, row.activeInstancesWithoutIncidentCount])
+    }
+    for (const version of p04) {
+      const key = cluster.definitionKeyOf(version)
+      const answer = ask(`/v2/process-definitions/${key}/statistics/element-instances`, {})
+      for (const element of (answer.body as { items: Json[] }).items) {
+        const waiting = instances({
+          processDefinitionKey: key,
+          elementId: element.elementId,
+          elementInstanceState: "ACTIVE",
+          ...running,
+        })
+        expect(waiting.page.totalItems).toBe(Number(element.active) + Number(element.incidents))
+        const raised = incidents({ processDefinitionKey: key, elementId: element.elementId })
+        // A caller's call activity shows the incidents of the instances it called; it raised none.
+        const own = element.elementId === "callBilling" ? 0 : Number(element.incidents)
+        expect([element.elementId, raised.page.totalItems]).toEqual([element.elementId, own])
+      }
+    }
+  })
+
+  it("gives each object by its key as its searches list it, and NOT_FOUND for a key it never gave", () => {
+    // process-02 calls nothing: its newest instance with an incident raised it itself.
+    const p02Key = cluster.definitionKeyOf(cluster.versionsOf("process-02")[0])
+    const [row] = instances(
+      { processDefinitionKey: p02Key, ...running, hasIncident: true },
+      { limit: 1 },
+    ).items
+    const key = String(row.processInstanceKey)
+    expect(ask(`/v2/process-instances/${key}`).body).toEqual(row)
+    const [incident] = incidents({ processInstanceKey: { $in: [key] } }, { limit: 5 }).items
+    expect(ask(`/v2/incidents/${String(incident.incidentKey)}`).body).toEqual(incident)
+    const elements = pageOf(
+      ask("/v2/element-instances/search", {
+        filter: { processInstanceKey: key, state: "ACTIVE" },
+        sort: [
+          { field: "startDate", order: "ASC" },
+          { field: "elementInstanceKey", order: "ASC" },
+        ],
+        page: { limit: 500 },
+      }),
+    ).items
+    expect(elements.map(({ elementId, incidentKey }) => [elementId, incidentKey])).toEqual([
+      [incident.elementId, incident.incidentKey],
+    ])
+    expect(ask(`/v2/element-instances/${String(elements[0].elementInstanceKey)}`).body).toEqual(
+      elements[0],
+    )
+    const definition = ask(`/v2/process-definitions/${p04Key}`).body as Json
+    expect(definition).toMatchObject({ processDefinitionId: "process-04", version: p04[0].version })
+    for (const unknown of [String(Number(key) + PART.task), "9007199254740991"]) {
+      expect(ask(`/v2/process-instances/${unknown}`)).toMatchObject({
+        status: 404,
+        body: { title: "NOT_FOUND" },
+      })
+    }
+  })
+
+  it("hands a called instance its caller's business id, so the search by it finds both", () => {
+    const caller = { version: cluster.versionsOf("process-01")[0], n: 5, ended: false }
+    const called = cluster.calledBy(caller)!
+    const key = cluster.keyOf(caller)
+    const found = instances({ businessId: `bk-${key}` }, { limit: 20 }).items
+    expect(found.map(({ processInstanceKey }) => processInstanceKey).sort()).toEqual(
+      [key, cluster.keyOf(called)].sort(),
+    )
+    const children = instances({ parentProcessInstanceKey: { $in: [key] } }, { limit: 51 }).items
+    expect(children).toEqual([expect.objectContaining({ parentProcessInstanceKey: key })])
+    expect(incidents({ processInstanceKey: { $in: [key] } }).page.totalItems).toBe(0)
+    expect(
+      incidents({ processInstanceKey: { $in: [cluster.keyOf(called)] } }).page.totalItems,
+    ).toBe(1)
+  })
+
+  it("says what it cannot answer as asked: a field, an operator, an order, a page field, a path", () => {
+    const unread = (target: string, body: Json) =>
+      answerOf(cluster, { method: "POST", target, body: JSON.stringify(body) }).unread
+    const search = "/v2/process-instances/search"
+    expect(unread(search, { filter: { tags: ["a"] }, sort: NEWEST_FIRST })).toEqual(["filter.tags"])
+    expect(
+      unread(search, { filter: { businessId: { $like: "bk-*" } }, sort: NEWEST_FIRST }),
+    ).toEqual(["filter.businessId"])
+    expect(unread(search, { sort: [{ field: "endDate", order: "DESC" }] })).toEqual(["sort"])
+    expect(unread(search, { sort: NEWEST_FIRST, page: { from: 0 } })).toEqual(["page.from"])
+    const lacking = answerOf(cluster, { method: "GET", target: "/v2/decision-definitions/1" })
+    expect([lacking.operation, lacking.reply.status]).toEqual([
+      "unanswered: GET /v2/decision-definitions/{key}",
+      404,
+    ])
+  })
+})
