@@ -39,7 +39,8 @@ The page reads through widget-shell's page reads (`useSectionRead`, `PageGate`) 
 its Claude artifact entry (`mountClaudeArtifact`), whose caller alone speaks to the artifact
 runtime, so a copy keeps only its sections, its reads, its tests and its scripts. The dashboard's
 tools read Camunda 7's REST API; `VARIANT = "camunda8"` reads a Camunda 8 cluster (or any engine)
-as the web app's process screen, `engine_get_screen` and `engine_get_process_definition_xml`.
+as the web app's process screen, `engine_get_screen` and `engine_get_process_definition_xml`. On
+every engine, `engine_get_screen` also lists instances (`instances`) and finds one (`find`) for a table.
 
 ## The Claude Code plugin
 
