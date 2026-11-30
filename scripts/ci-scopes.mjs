@@ -65,7 +65,8 @@ export const PATH_RULES = [
   // Generated from @miragon/pulse-ui/glossary, whose page test (pulse-ui) holds it to the data.
   { pattern: /^docs\/glossary\.md$/, scopes: ["brand", "typescript"] },
   // A generic extra-file of release-please: lint:github holds the version it marks (the release
-  // tag a copy of the template is cloned from) to the release's.
+  // tag a copy of the template is cloned from) to the release's; the MCP server's build-free test
+  // (apps/mcp-server/test/artifact-build-free.test.ts) holds its sample to the release it names.
   { pattern: /^docs\/mcp\/claude-artifacts\.md$/, scopes: ["brand", "typescript"] },
   // Read by the engine module's camunda8-scope.test.ts: its table names what the marks serve.
   { pattern: /^docs\/mcp\/camunda8\.md$/, scopes: ["brand", "typescript"] },
@@ -120,10 +121,12 @@ export const PATH_RULES = [
 export const ALSO_READ_BY = [
   { pattern: /^apps\/cli\/README\.md$/, scopes: ["brand"] },
   // pulse-ui's README: its browser chat suite (src/browser-chat.test.ts) renders the example of
-  // "Use in a page without a build" over the bundle, so the example it shows is one that runs.
+  // "Use in a page without a build" over the bundle, so the example it shows is one that runs, and
+  // the MCP server's build-free test holds it to the release it says it runs from.
   { pattern: /^packages\/core\/ui\/README\.md$/, scopes: ["typescript"] },
   // widget-shell's README: its browser page suite renders the example of "Use in a page without a
-  // build" over its browser bundle in Chromium, so the example it shows is one that runs.
+  // build" over its browser bundle in Chromium, so the example it shows is one that runs, and the
+  // MCP server's build-free test holds it to the release it says it runs from.
   { pattern: /^packages\/core\/widget-shell\/README\.md$/, scopes: ["typescript"] },
   // The charter of Pulse for VS Code's Camunda 8 sandbox: its architecture test
   // (apps/vscode/test/architecture/sandbox-c8-charter.test.ts) holds the business keys, counts and

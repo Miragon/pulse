@@ -128,7 +128,10 @@ of its own:
   lucide-react's context (`LucideProvider`, `useLucideContext`), which every file beside it shares.
   Take React from it only: a second React from another URL breaks every hook. Without a build there is no
   JSX; `createElement`, as `h` here, writes the same tree. Pin the version you install, as for every
-  `@miragon/pulse-*` package below 1.0.
+  `@miragon/pulse-*` package below 1.0, never `latest` or a range. In a Claude artifact that is
+  the newest version published at least 14 days ago, as Claude's artifact tool loads no younger
+  one; beside widget-shell's page reads, the newest both packages published that long ago. The
+  example runs from 0.35.0 on, the first release whose `pulse-ui.js` holds lucide-react's context.
 - **`pulse-ui-css.js`** holds the text of `pulse-ui.css` (below), and its import puts it into the
   page as one `<style data-pulse-ui>` at the end of `<head>`, after everything there: after a
   host's skeleton, whose reset it wins over as the linked file does, and before the page's
