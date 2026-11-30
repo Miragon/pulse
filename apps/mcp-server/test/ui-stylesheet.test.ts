@@ -47,6 +47,9 @@ describe("the app's stylesheet (#339)", () => {
     // The board's tiles the cockpit renders, their tests and test support left out.
     expect(rules).toMatch(/@source "[^"]*packages\/core\/blocks\/src"/)
     expect(rules).toMatch(/@source not "[^"]*packages\/core\/blocks\/src/)
+    // Tailwind scans the app's own folder too: its tests name no class a view carries.
+    expect(rules).toContain('@source not "../../test"')
+    expect(rules).toContain('@source not "../../test-host"')
   })
 })
 
