@@ -47,6 +47,8 @@ export type {
   WaitState,
   WaitStateKind,
 } from "./model/read-models.js"
+export { IncidentCauses } from "./model/incident-causes.js"
+export type { IncidentCause } from "./model/incident-causes.js"
 export { MoveReasons } from "./model/move-reasons.js"
 export { ProcessTenants } from "./model/process-tenants.js"
 export type { TenantReads, TenantVersions } from "./model/process-tenants.js"
@@ -54,6 +56,8 @@ export { RootCauses } from "./model/root-causes.js"
 export { RuntimeError } from "./model/runtime-error.js"
 export type { RuntimeFailure } from "./model/runtime-error.js"
 export { ValueKinds } from "./model/value-kinds.js"
+export { Verdicts } from "./model/verdicts.js"
+export type { EngineVerdict, VerdictInput, VerdictThresholds } from "./model/verdicts.js"
 export type {
   CancelOptions,
   ProcessCommands,

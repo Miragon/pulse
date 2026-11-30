@@ -3,30 +3,36 @@
  * the MCP cockpit's overview and the web app's verdict feed all decide `ok`, `warning` or
  * `critical` here, by the same thresholds, over the open ROOT incidents (owner decision of
  * 2026-11-20: a failure counts once, where it was raised, however many call activities above it
- * hold a copy), grouped by the same cause and in the same words.
+ * hold a copy), grouped by the same cause and in the same words. The verdict's incident half and
+ * the cause are the contract's rules (`Verdicts` and `IncidentCauses` of
+ * @miragon/pulse-engine-core, proven on both dialects by its `verdict:` and `incidents:` laws);
+ * this file applies them to an engine incident's fields (`CauseFields`) and keeps what only
+ * Camunda 7 holds: the copy of an incident at a call activity (`rootIncidentCounts`) and the
+ * findings of jobs, workers, locks and batches the caller judges beside them.
  */
 
+import {
+  ElementId,
+  type Incident,
+  type IncidentCause,
+  IncidentCauses,
+  Verdicts,
+  type VerdictThresholds,
+} from "@miragon/pulse-engine-core"
 import type { EngineStatus, Severity } from "./findings.js"
-import { messageSignature } from "./message-signature.js"
 import { isRootIncident } from "./root-incident.js"
 
 /**
  * When open root incidents make an engine critical; a small installation may turn critical at 10
  * where a large one tolerates hundreds (the MCP server reads them from `ENGINE_HEALTH_*`, the CLI
  * takes the defaults). A call activity's copy of a called instance's incident counts toward
- * neither: a chain of calls that one failure stops counts that failure once.
+ * neither: a chain of calls that one failure stops counts that failure once. The contract's
+ * `VerdictThresholds`.
  */
-export interface VerdictThresholds {
-  /** Open root incidents from which the engine is critical. */
-  readonly criticalIncidents: number
-  /** Open root incidents of one cause (`causeKeyOf`) from which it is critical. */
-  readonly criticalClusterSize: number
-}
+export type { VerdictThresholds } from "@miragon/pulse-engine-core"
 
-export const DEFAULT_VERDICT_THRESHOLDS: VerdictThresholds = {
-  criticalIncidents: 50,
-  criticalClusterSize: 25,
-}
+/** The contract's defaults: 50 open root incidents, 25 of one cause. */
+export const DEFAULT_VERDICT_THRESHOLDS: VerdictThresholds = Verdicts.DEFAULT_THRESHOLDS
 
 /** The fields of an engine incident its cause is read from. */
 export interface CauseFields {
@@ -52,20 +58,34 @@ function text(value: unknown, fallback: string): string {
 }
 
 /**
+ * The contract's cause fields of an engine incident: its activity as the element, its type in the
+ * engine's word, its message; what it lacks named as the cockpit always named it.
+ */
+function contractFields(incident: CauseFields): Pick<Incident, "elementId" | "type" | "message"> {
+  return {
+    elementId: ElementId(text(incident.activityId, UNKNOWN_ACTIVITY)),
+    type: text(incident.incidentType, "unknown"),
+    message: text(incident.incidentMessage, ""),
+  }
+}
+
+/** The contract's cause in the family's words; the key is the contract's, byte for byte. */
+function familyCause(cause: IncidentCause): IncidentCauseKey {
+  return {
+    activityId: cause.elementId,
+    incidentType: cause.type,
+    signature: cause.signature,
+    key: cause.key,
+  }
+}
+
+/**
  * The cause of an incident, over every definition that shares the activity id: the cockpit
  * clusters by it and the verdict counts by it. Its key is a route id of the cockpit's cluster
  * links, so a change breaks the links stored in earlier results.
  */
 export function causeKeyOf(incident: CauseFields): IncidentCauseKey {
-  const activityId = text(incident.activityId, UNKNOWN_ACTIVITY)
-  const incidentType = text(incident.incidentType, "unknown")
-  const signature = messageSignature(text(incident.incidentMessage, ""))
-  return {
-    activityId,
-    incidentType,
-    signature,
-    key: `${activityId}::${incidentType}::${signature}`,
-  }
+  return familyCause(IncidentCauses.of(contractFields(incident)))
 }
 
 /**
@@ -75,18 +95,10 @@ export function causeKeyOf(incident: CauseFields): IncidentCauseKey {
 export function largestCause(
   incidents: readonly CauseFields[],
 ): { readonly cause: IncidentCauseKey; readonly count: number } | undefined {
-  const counts = new Map<string, { cause: IncidentCauseKey; count: number }>()
-  for (const incident of incidents) {
-    const cause = causeKeyOf(incident)
-    const entry = counts.get(cause.key) ?? { cause, count: 0 }
-    entry.count += 1
-    counts.set(cause.key, entry)
-  }
-  let largest: { cause: IncidentCauseKey; count: number } | undefined
-  for (const entry of counts.values()) {
-    if (largest === undefined || entry.count > largest.count) largest = entry
-  }
-  return largest
+  const largest = Verdicts.largestCause(incidents.map(contractFields))
+  return largest === undefined
+    ? undefined
+    : { cause: familyCause(largest.cause), count: largest.count }
 }
 
 export interface VerdictInput {
@@ -173,34 +185,24 @@ export function rootIncidentCounts(
   }
 }
 
-/** Whether the open root incidents alone make the engine critical. */
+/** Whether the open root incidents alone make the engine critical (`Verdicts.incidentsAtThreshold`). */
 export function incidentsAtThreshold(
   input: Pick<VerdictInput, "openRootIncidents" | "largestCluster">,
   thresholds: VerdictThresholds = DEFAULT_VERDICT_THRESHOLDS,
 ): boolean {
-  return (
-    input.openRootIncidents >= thresholds.criticalIncidents ||
-    input.largestCluster >= thresholds.criticalClusterSize
-  )
+  return Verdicts.incidentsAtThreshold(input, thresholds)
 }
 
 /**
  * `critical` from `criticalIncidents` open root incidents, from `criticalClusterSize` root
  * incidents of one cause or with a critical finding; `warning` with any open root incident or any
- * other finding; else `ok`.
+ * other finding; else `ok` (`Verdicts.of`).
  */
 export function engineVerdict(
   input: VerdictInput,
   thresholds: VerdictThresholds = DEFAULT_VERDICT_THRESHOLDS,
 ): EngineStatus {
-  const findings = input.findings ?? []
-  if (
-    incidentsAtThreshold(input, thresholds) ||
-    findings.some((finding) => finding.severity === "critical")
-  ) {
-    return "critical"
-  }
-  return input.openRootIncidents > 0 || findings.length > 0 ? "warning" : "ok"
+  return Verdicts.of(input, thresholds)
 }
 
 /** When root incidents make the engine critical, in words with the thresholds in force. */

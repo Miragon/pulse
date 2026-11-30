@@ -10,6 +10,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "DefinitionId",
       "ElementId",
       "FailingRuntime",
+      "IncidentCauses",
       "IncidentId",
       "InstanceId",
       "IsoTimestamp",
@@ -20,6 +21,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "RuntimeError",
       "TenantId",
       "ValueKinds",
+      "Verdicts",
     ])
   })
 

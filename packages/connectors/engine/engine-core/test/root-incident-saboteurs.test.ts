@@ -30,7 +30,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
   [
     "a call activity's copy of an incident in a called instance counts at the caller too",
     copiesAtTheCaller,
-    [CASE.definitionsIncidents, CASE.versionsIncidents],
+    [CASE.definitionsIncidents, CASE.versionsIncidents, CASE.verdictAtTheWorldsCounts],
   ],
   [
     "the incidents of a process are its latest version's alone",
@@ -49,7 +49,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         return summaries.map((summary, index) => ({ ...summary, incidents: latest[index] ?? 0 }))
       },
     }),
-    [CASE.definitionsIncidents],
+    [CASE.definitionsIncidents, CASE.verdictAtTheWorldsCounts],
   ],
   [
     "each version counts the incidents of every version of its process",
@@ -68,7 +68,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
       listDefinitions: async () =>
         counted(await runtime.listDefinitions(), (summary) => summary.withIncident),
     }),
-    [CASE.definitionsIncidents],
+    [CASE.definitionsIncidents, CASE.verdictAtTheWorldsCounts],
   ],
   [
     "an incident count within the world calls itself a lower bound",

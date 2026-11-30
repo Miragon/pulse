@@ -168,6 +168,24 @@ const incidentDetailsNameRootCause: ConformanceCase = {
   },
 }
 
+const incidentsShareTheirType: ConformanceCase = {
+  name: CASE.incidentsShareTheirType,
+  async run(harness) {
+    const listed = (await harness.runtime.searchIncidents({}, PAGE)).items
+    Ensure.sameSet(
+      listed.map((incident) => incident.elementId),
+      [ElementId(WORLD_ELEMENT.chargePayment), ElementId(WORLD_ELEMENT.renderLabel)],
+      this.name,
+    )
+    const types = [...new Set(listed.map((incident) => incident.type))]
+    Ensure.that(
+      types.length === 1 && types.every((type) => type.trim() !== ""),
+      this.name,
+      `the world's incidents are of the types ${Ensure.describe(types)}`,
+    )
+  },
+}
+
 export const INCIDENT_LAWS: readonly ConformanceCase[] = [
   incidentsRootOnly,
   incidentsFiltered,
@@ -175,4 +193,5 @@ export const INCIDENT_LAWS: readonly ConformanceCase[] = [
   incidentsNewestFirst,
   incidentDetailsComplete,
   incidentDetailsNameRootCause,
+  incidentsShareTheirType,
 ]

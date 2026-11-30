@@ -75,7 +75,9 @@ const RULES = [
   },
   // Up to 0.27 @miragon/pulse-engine-core held the Camunda 7 REST rules, now c7-core's: an import
   // of a name c7-core exports (or of rootCause and rootCauseLine, which became RootCauses) from
-  // engine-core is a doc or a skill that still reads the old meaning.
+  // engine-core is a doc or a skill that still reads the old meaning. A rule that entered
+  // engine-core under a name of its own (the verdict's incident half as Verdicts, the cause as
+  // IncidentCauses) leaves c7-core's name for it c7-core's (engineVerdict, causeKeyOf).
   {
     name: "c7-core name imported from engine-core",
     pattern: new RegExp(
@@ -198,7 +200,11 @@ describe("the name rules", () => {
       "c7-core name imported from engine-core",
     ],
     [
-      'import { type Verdict, engineVerdict } from "@miragon/pulse-engine-core"',
+      'import { type Verdict, isRootIncident, rootIncidentCounts } from "@miragon/pulse-engine-core"',
+      "c7-core name imported from engine-core",
+    ],
+    [
+      'import { causeKeyOf, engineVerdict } from "@miragon/pulse-engine-core"',
       "c7-core name imported from engine-core",
     ],
     [
@@ -257,6 +263,9 @@ describe("the name rules", () => {
     "packages/connectors/engine/engine-connector/src/module.ts",
     'import { RootCauses } from "@miragon/pulse-engine-core"',
     'import { RootCauses, RuntimeError, type ProcessRuntime } from "@miragon/pulse-engine-core"',
+    // The verdict's incident half and the cause entered engine-core under its own names; c7-core
+    // applies them as engineVerdict, causeKeyOf and messageSignature, which stay its names.
+    'import { IncidentCauses, Verdicts, type VerdictThresholds } from "@miragon/pulse-engine-core"',
     'import { inspectInstance, toEngineDate } from "@miragon/pulse-c7-core"',
     "apps/vscode/src/contract/index.ts",
     "the engine contract every dialect implements",

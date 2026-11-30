@@ -1,35 +1,24 @@
 /**
- * The family's one incident mask: the status triage groups its incidents by it, and the MCP
- * cockpit builds its failure clusters and their route ids from it; `causeKeyOf` builds one cause
- * from it, so `engine_status`, `pulse status` and the cockpit count one cause alike.
+ * The incident mask of every dialect, `IncidentCauses.signature` of @miragon/pulse-engine-core,
+ * under the name the family's surfaces read it by: the status triage groups its incidents by it,
+ * and the MCP cockpit builds its failure clusters and their route ids from it; `causeKeyOf` builds
+ * one cause from it, so `engine_status`, `pulse status` and the cockpit count one cause alike.
  */
 
-const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
-const HEX_RUN = /\b[0-9a-f]{16,}\b/g
-const SINGLE_QUOTED = /'[^']*'/g
-const DOUBLE_QUOTED = /"[^"]*"/g
-const NUMBER = /\b\d+\b/g
+import { IncidentCauses } from "@miragon/pulse-engine-core"
 
 /** The longest signature; a stacktrace-sized message is cut. */
-export const MESSAGE_SIGNATURE_LENGTH = 160
+export const MESSAGE_SIGNATURE_LENGTH = IncidentCauses.SIGNATURE_LENGTH
 
 /**
- * An incident message without its volatile tokens, so instance noise never splits one cause into
- * many groups: lowercased, whitespace runs as one space, UUIDs and hex runs of 16+ characters as
- * `<id>`, quoted values as `'<v>'` / `"<v>"`, whole numbers as `<n>`, trimmed and cut at 160
- * characters. A missing or empty message has the empty signature. The values are route ids of
- * the cockpit's cluster links: a change breaks the links stored in earlier results.
+ * An incident message without the volatile tokens it knows, so they never split one cause into
+ * many groups: lowercased, whitespace runs as one space, UUIDs and hex runs of 16+ characters that
+ * stand as a word as `<id>` (one glued to a letter from g to z or an underscore stays, such as the
+ * `0x…` of a JVM lambda's address), quoted values as `'<v>'` / `"<v>"`, whole numbers as `<n>`,
+ * trimmed and cut at 160 characters. A missing or empty message has the empty signature. The
+ * values are route ids of the cockpit's cluster links: a change breaks the links stored in earlier
+ * results.
  */
 export function messageSignature(message: string | null | undefined): string {
-  if (!message) return ""
-  return message
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .replace(UUID, "<id>")
-    .replace(HEX_RUN, "<id>")
-    .replace(SINGLE_QUOTED, "'<v>'")
-    .replace(DOUBLE_QUOTED, '"<v>"')
-    .replace(NUMBER, "<n>")
-    .trim()
-    .slice(0, MESSAGE_SIGNATURE_LENGTH)
+  return IncidentCauses.signature(message ?? "")
 }

@@ -22,7 +22,8 @@ npm install @miragon/pulse-c7-core
 It has no peers. Its one runtime dependency is
 [`@miragon/pulse-engine-core`](https://www.npmjs.com/package/@miragon/pulse-engine-core), the
 engine family's core and the contract every engine dialect implements, whose root-cause rule
-(`RootCauses`) it applies and whose `ProcessRuntime` reads its `./runtime` entry answers.
+(`RootCauses`), incident cause (`IncidentCauses`) and live verdict (`Verdicts`) it applies and
+whose `ProcessRuntime` reads its `./runtime` entry answers.
 
 ## Minimal example
 
@@ -82,8 +83,8 @@ missing.
   (the running ones and those with failed jobs counted, `/batch/statistics/count`, a count it
   cannot read failing as the reason `unexpected-answer`; the first 100 with failed jobs listed for
   their findings, cut only when that page is full and the engine counts more), every cut named in
-  `truncated`. `engineVerdict` judges an engine `ok`, `warning` or `critical` by thresholds you
-  pass, over its open root incidents: `rootIncidentCounts` takes the processes' from the statistics
+  `truncated`. `engineVerdict` (engine-core's `Verdicts.of`) judges an engine `ok`, `warning` or
+  `critical` by thresholds you pass, over its open root incidents: `rootIncidentCounts` takes the processes' from the statistics
   with `rootIncidents=true` and, of the open incidents read (`{ items, truncated }`), those outside
   any process and the largest cause over root incidents alone, so a chain of calls one failure stops
   counts it once. Those outside any process (a batch's or the history cleanup's failed job, which no
@@ -92,8 +93,9 @@ missing.
   app show apart, never summed into the processes' count; the editors' webview follows once
   engine-core has the read (`readStatus` names the basis `rootIncidentsTotal` beside
   `incidentsTotal`, every open incident, and for the whole engine its part `outsideAnyProcess`);
-  `messageSignature` (the incident mask) and `causeKeyOf` (one cause) group incidents alike
-  everywhere. The triage reads the newest 2,000 open incidents of its scope, a copy in a calling
+  `messageSignature` (the incident mask, engine-core's `IncidentCauses.signature`) and
+  `causeKeyOf` (one cause, `IncidentCauses.of` over an incident's activity, type and message,
+  `(unknown)` and `unknown` where it names none) group incidents alike everywhere. The triage reads the newest 2,000 open incidents of its scope, a copy in a calling
   instance too (`propagated`), in pages of `TiedPages` walked by their cursors
   (`packages/connectors/c7/c7-core/src/status-incidents.ts`, which also holds the incidents' order
   and tie rule the incident pages below read by): newest first, then by id, every run of up to 500

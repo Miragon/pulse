@@ -75,6 +75,12 @@ export const CASE = {
   incidentDetailsComplete: "incidents: details are complete, unknown is undefined",
   incidentDetailsNameRootCause:
     "incidents: details name their root cause in one line and point at a line of their text",
+  incidentsShareTheirType:
+    "incidents: the world's two incidents, one at each failing element, carry one and the same type",
+  verdictOfTheWorld:
+    "verdict: the world's open root incidents judge it a warning by the default thresholds",
+  verdictAtTheWorldsCounts:
+    "verdict: thresholds at the world's counts judge it critical, one above them a warning",
   migrationProposal:
     "migration: the proposal between two versions maps the elements where tokens wait and checks clean",
   migrationCheck: "migration: the check names the mapping between incompatible elements",

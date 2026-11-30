@@ -5,7 +5,13 @@
   "vitest": {
     "configFile": "vitest.stryker.config.ts"
   },
-  "mutate": ["src/model/root-causes.ts", "src/model/value-kinds.ts", "src/model/move-reasons.ts"],
+  "mutate": [
+    "src/model/root-causes.ts",
+    "src/model/value-kinds.ts",
+    "src/model/move-reasons.ts",
+    "src/model/incident-causes.ts",
+    "src/model/verdicts.ts"
+  ],
   "inPlace": true,
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
