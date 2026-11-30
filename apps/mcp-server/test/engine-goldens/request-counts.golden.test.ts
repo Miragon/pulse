@@ -82,6 +82,12 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen", { screen: "engine" }],
   ["engine_get_screen:process", { screen: "process", processDefinitionKey: PROCESS }],
   ["engine_get_screen:instance", { screen: "instance", processInstanceId: INSTANCE }],
+  [
+    "engine_get_screen:instances",
+    { screen: "instances", processDefinitionId: LATEST.id, scope: "running" },
+  ],
+  ["engine_get_screen:instances-engine", { screen: "instances", scope: "running" }],
+  ["engine_get_screen:find", { screen: "find", text: `bk-${INSTANCE}` }],
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],

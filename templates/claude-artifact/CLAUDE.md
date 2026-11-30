@@ -80,6 +80,15 @@ variant's files stay in a copy, out of its build: `src/page.tsx` mounts the vari
 | `engine_get_screen` (camunda8)                 | `screen: "process"`, `processDefinitionKey`                      | Bar, key figures, diagram, by element, versions |
 | `engine_get_process_definition_xml` (camunda8) | `processDefinitionId`, the screen's `data.selected.id`           | Bar, diagram, the elements' names               |
 
+`engine_get_screen` also gives the web app's instance list and search, on every engine:
+`screen: "instances"` with its `scope`, one version's `processDefinitionId`, the screen's
+`data.selected.id` (none for the whole engine, each row naming its version), `activityId` and
+`businessKey` (its cursor `after` stays the model's: a page never pages), or `screen: "find"` with
+its `text`, an instance's id or exact business key. A row of a list by business key that another
+instance called says `called`, and a Camunda 7 list whose history misses running instances names
+the gap (`historyGap`). A section that shows one adds the call to its variant's list and reads and its
+fields to `src/data/recorded-reads.ts`, within three calls a load.
+
 `src/data/process-dashboard.ts` and `src/data/process-screen.ts` run these reads, typed with the
 fields the page reads, and the recorder runs the same reads of the page's variant
 (`src/data/page-reads.ts`): record again after you change one (in the Pulse repository also

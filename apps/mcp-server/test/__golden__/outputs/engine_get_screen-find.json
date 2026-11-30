@@ -1,0 +1,77 @@
+{
+  "arguments": {
+    "screen": "find",
+    "text": "bk-pi-03-03-000006"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"find\",",
+          "  \"formatVersion\": 1,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"hits\": [",
+          "      {",
+          "        \"id\": \"pi-03-03-000006\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:3:d04v3\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 3,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-pi-03-03-000006\",",
+          "        \"startedAt\": \"2026-10-09T12:48:48.000Z\"",
+          "      }",
+          "    ],",
+          "    \"cut\": false,",
+          "    \"historyGap\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "cut": false,
+        "engine": "prod-1",
+        "historyGap": null,
+        "hits": [
+          {
+            "businessKey": "bk-pi-03-03-000006",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:3:d04v3",
+              "name": "Process 04",
+              "version": 3
+            },
+            "hasIncident": true,
+            "id": "pi-03-03-000006",
+            "startedAt": "2026-10-09T12:48:48.000Z",
+            "state": "running"
+          }
+        ]
+      },
+      "formatVersion": 1,
+      "screen": "find"
+    }
+  },
+  "sent": [
+    "GET /process-definition/statistics",
+    "GET /process-instance",
+    "GET /process-instance",
+    "POST /history/process-instance",
+    "POST /history/process-instance",
+    "POST /history/process-instance/count"
+  ],
+  "tool": "engine_get_screen"
+}

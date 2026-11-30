@@ -3,10 +3,12 @@ import * as core from "../src/index.js"
 import * as testing from "../src/testing/index.js"
 
 describe("the @miragon/pulse-c8-core entry", () => {
-  it("exports exactly the runtime, the rule of its failures and the REST client it is built on", () => {
+  it("exports exactly the runtime, the rule of its failures, the rules of its keys and cursors and the REST client it is built on", () => {
     expect(Object.keys(core).sort()).toStrictEqual([
       "C8Failures",
       "C8Runtime",
+      "Keys",
+      "PageCursors",
       "RestCamundaClient",
       "UnexpectedAnswerError",
     ])

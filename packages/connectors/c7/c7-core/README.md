@@ -333,7 +333,9 @@ missing.
   2^53) is a value, never an object. `isEngineId(value)` is the one id rule of the family (a letter,
   digit or underscore, then word characters, dots, colons and hyphens), so an id that would change a
   path or a query is refused before a request leaves; a read of the entry fails one as
-  `RuntimeError("misconfigured")` or reads it as none.
+  `RuntimeError("misconfigured")` or reads it as none. `isOffsetCursor(cursor)` is the rule of the
+  instance search's cursor, the offset of a row, which a surface checks a cursor a caller typed by
+  before it reads: the search fails any other with a `RangeError` only once it asks for its window.
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:
   `OFFSET_REQUIRED` refuses a time without an offset, `UTC_WITHOUT_OFFSET` reads it as UTC;
   `engineDateMillis`, `latestEngineDate`), true-only and `…Like` filters (`trueOnly`,

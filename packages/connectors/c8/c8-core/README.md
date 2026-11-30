@@ -39,6 +39,11 @@ reads and gives one failure the same kind.
   followed by the `tail` of the surface's words where it gives one (the server's `(engine c8)`),
   and a 404 that names no missing resource gets the hint that the profile's url must be the
   cluster's REST root and end in `/v2`.
+- **What a caller names (`Keys`, `PageCursors`).** A surface checks what a caller typed by the
+  rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a Java long, so
+  a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN process id,
+  which the readers take for no version and find nothing by; `PageCursors.holds` whether a cursor
+  is one a search handed out, since the readers start any other at the first page.
 - **The transport port (`src/port`).** `CamundaTransport` is what a surface hands the REST client:
   `get` and `post` resolve the JSON of an answer (read losslessly), `text` the text of one (a
   diagram's XML), and every request is a read. `failure(error)` reads a rejection of the transport

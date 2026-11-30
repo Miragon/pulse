@@ -11,12 +11,16 @@
  * per caller and arguments (`screen-floor.ts`), which a Refresh repeats; a later page is read each
  * time, since its cursor belongs to the first page read before it (on Camunda 7 an offset every
  * first page names alike), and a later page kept from an older read would leave a gap after a newer
- * first page.
+ * first page. The model's `engine_get_screen` (`screen` `instances`, `instance-list-form.ts`) reads
+ * a version's list here on the same floor, and without a version the whole engine's
+ * (`buildEngineInstanceListData`, `InstanceList.readEngine`), each row naming its version, on a
+ * floor of its own; the feed always names one.
  */
 
 import { DefinitionId, PageCursor } from "@miragon/pulse-engine-core"
 import {
   VariableConditionTypes,
+  type EngineInstanceListData,
   type InstanceListData,
   type InstanceListFilterData,
   type InstanceScopeCode,
@@ -37,6 +41,9 @@ export interface InstanceListRequestData {
   readonly variables?: readonly VariableConditionData[] | undefined
   readonly after?: string | undefined
 }
+
+/** What the whole engine's list takes, the model's alone: the list's filter and the cursor. */
+export type EngineInstanceListRequestData = Omit<InstanceListRequestData, "definitionId">
 
 /** The refusal of a condition of a kind the engine refuses: no retry changes it. */
 class RefusedConditionError extends Error {
@@ -61,17 +68,41 @@ function kindOf(condition: VariableConditionData): VariableConditionKindCode | u
 }
 
 /** The list's filter as the builder takes it, without the parts the request leaves out. */
-function filterOf({
+export function filterOf({
   scope,
   element,
   businessKey,
   variables,
-}: InstanceListRequestData): InstanceListFilterData {
+}: EngineInstanceListRequestData): InstanceListFilterData {
   return {
     scope,
     ...(element === undefined ? {} : { elementId: element }),
     ...(businessKey === undefined ? {} : { businessKey }),
     ...(variables === undefined || variables.length === 0 ? {} : { variables }),
+  }
+}
+
+/**
+ * The runtime of `engine` the list of `request` reads, refused before anything is read where the
+ * request holds a condition of a kind the engine refuses.
+ */
+function listRuntimeOf(engine: RuntimeEngine, request: EngineInstanceListRequestData) {
+  const runtime = runtimeOf(engine)
+  const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
+  for (const condition of request.variables ?? []) {
+    const kind = kindOf(condition)
+    if (kind !== undefined && refused.has(kind)) {
+      throw new RefusedConditionError(condition, kind, engine.engineId)
+    }
+  }
+  return runtime
+}
+
+/** The builder's request of the list `request` asks for, without its version. */
+function listedBy(request: EngineInstanceListRequestData) {
+  return {
+    filter: filterOf(request),
+    ...(request.after === undefined ? {} : { after: PageCursor(request.after) }),
   }
 }
 
@@ -81,28 +112,30 @@ async function readInstanceList(
   request: InstanceListRequestData,
   now: () => Date,
 ): Promise<InstanceListData> {
-  const runtime = runtimeOf(engine)
-  const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
-  for (const condition of request.variables ?? []) {
-    const kind = kindOf(condition)
-    if (kind !== undefined && refused.has(kind)) {
-      throw new RefusedConditionError(condition, kind, engine.engineId)
-    }
-  }
+  const runtime = listRuntimeOf(engine, request)
   const model = await InstanceList.read(
     engine.engineId,
-    {
-      definitionId: DefinitionId(request.definitionId),
-      filter: filterOf(request),
-      ...(request.after === undefined ? {} : { after: PageCursor(request.after) }),
-    },
+    { definitionId: DefinitionId(request.definitionId), ...listedBy(request) },
     runtime,
     now,
   )
   return ScreenJson.instanceList(model)
 }
 
+/** The whole engine's instance list of `request` on `engine`, read at `now`. */
+async function readEngineInstanceList(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  now: () => Date,
+): Promise<EngineInstanceListData> {
+  const runtime = listRuntimeOf(engine, request)
+  const model = await InstanceList.readEngine(engine.engineId, listedBy(request), runtime, now)
+  return ScreenJson.engineInstanceList(model)
+}
+
 const listFloor = screenFloor<InstanceListData>()
+
+const engineListFloor = screenFloor<EngineInstanceListData>()
 
 /**
  * The instance list of `request` on `engine`, read at `now`: its first page one read in the floor's
@@ -115,4 +148,17 @@ export function buildInstanceListData(
 ): Promise<InstanceListData> {
   const read = () => readInstanceList(engine, request, now)
   return request.after === undefined ? listFloor(engine, request, read) : read()
+}
+
+/**
+ * The whole engine's instance list of `request` on `engine`, read at `now`, as a version's is:
+ * its first page one read in the floor's 30 s, a later page read each time.
+ */
+export function buildEngineInstanceListData(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  now: () => Date = () => new Date(),
+): Promise<EngineInstanceListData> {
+  const read = () => readEngineInstanceList(engine, request, now)
+  return request.after === undefined ? engineListFloor(engine, request, read) : read()
 }

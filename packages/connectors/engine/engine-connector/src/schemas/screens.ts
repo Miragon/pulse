@@ -2,16 +2,30 @@ import { z } from "zod"
 import { BOARD_ID } from "../board-files.js"
 
 /** The screens of the web app whose JSON form `engine_get_screen` returns. */
-const SCREEN_KINDS = ["engine", "process", "instance"] as const
+const SCREEN_KINDS = ["engine", "process", "instance", "instances", "find"] as const
 
 export type ScreenKind = (typeof SCREEN_KINDS)[number]
+
+/**
+ * The scopes of an instance list, in the words of its form (the screens' `InstanceScopeCode`, which
+ * the instance list's request types them by, so the compiler holds the two together).
+ */
+export const INSTANCE_SCOPES = ["running", "withIncident", "ended", "all"] as const
+
+export type InstanceScope = (typeof INSTANCE_SCOPES)[number]
+
+/** What the search takes: an instance's id or its exact business key, trimmed. */
+export const findText = z.string().trim().min(1).max(256)
 
 /**
  * One screen and the ids it takes, as the cockpit's `view` names them: a process by its key and its
  * tenant (every version's counts, the badges of one version, the latest without `version`; without
  * `tenantId` the process its key names alone, engine-core's `ProcessTenants`), an instance by its
- * id. Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes
- * a flat shape.
+ * id; an instance list by the version's id (the whole engine without it; a process across its
+ * versions waits for the tenant in the instance filter) with the instance list feed's scope,
+ * element, business key and cursor in the model's names; a search by its text, as the search's
+ * feed takes it. Which screen takes which id is the tool's rule (tools/screens.ts), since the
+ * registrar takes a flat shape.
  */
 export const getScreenInput = z.object({
   screen: z.enum(SCREEN_KINDS),
@@ -24,6 +38,22 @@ export const getScreenInput = z.object({
     .optional()
     .describe("process: the version's number; the latest without it."),
   processInstanceId: z.string().min(1).optional().describe("instance (required)."),
+  processDefinitionId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "instances: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
+        "never the BPMN process id); the whole engine without it.",
+    ),
+  scope: z
+    .enum(INSTANCE_SCOPES)
+    .optional()
+    .describe("instances (required); withIncident: running with an open incident."),
+  activityId: z.string().min(1).optional().describe("instances: active at this element."),
+  businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
+  after: z.string().min(1).optional().describe("instances: the next of the page before."),
+  text: findText.optional().describe("find (required): an instance's id or exact business key."),
 })
 
 /** A board of the server's board files, by its id, as the cockpit's `board` takes it. */

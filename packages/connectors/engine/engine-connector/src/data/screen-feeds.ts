@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { VariableConditionTypes } from "@miragon/pulse-screens"
+import { findText, INSTANCE_SCOPES } from "../schemas/index.js"
 import {
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
@@ -111,7 +112,7 @@ const instancesFeed = contractFeed({
   shape: {
     definitionId: z.string().min(1).describe("The version's id."),
     scope: z
-      .enum(["running", "withIncident", "ended", "all"])
+      .enum(INSTANCE_SCOPES)
       .describe("Which instances: running, running with an open incident, ended, or all."),
     element: z.string().min(1).optional().describe("An element the instances are active at."),
     businessKey: z.string().min(1).optional().describe("The exact business key."),
@@ -167,7 +168,7 @@ const findFeed = contractFeed({
     "Internal JSON feed (no UI) for the web app's search: the process instance with this id and up to 20 with this exact business key, running and ended, on one engine.",
   dialects: EVERY_DIALECT,
   shape: {
-    text: z.string().trim().min(1).max(256).describe("An instance's id or its exact business key."),
+    text: findText.describe("An instance's id or its exact business key."),
   },
   engines: "contract",
   read: ({ text }, engine) => buildFindData(engine, text),

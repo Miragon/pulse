@@ -14,7 +14,7 @@ with its latest version, its running instances, its instances with incident and 
 incidents; the process
 screen, a process's versions with their counts, the badges of a version's diagram, its call
 targets and the notice that older versions still run; the instance list, a version's instances by
-scope, page by page, with the count of each scope; and the instance screen, an instance with its
+scope (or the whole engine's), page by page, with the count of each scope; and the instance screen, an instance with its
 root incidents, where it waits, its path, its call links, its head strip and the markers of its
 diagram.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
@@ -140,15 +140,27 @@ into it where it knows the user's time zone (the editors' core in the host, a we
 browser), and the builder refuses a date without an offset with a `RangeError`, since the zone of
 whatever process runs it would decide the instant. The rows and the counts
 are the list, so a failure of either is the list's, as thrown. The model, and its JSON form
-`InstanceListData` (`ScreenJson.instanceList`), hold each row's id, state as a code, whether it has
-an incident, its business key and when it started; the cursor of the next page, `null` on the
-last; whether the engine listed a part of what matches (`part: true`, from the contract's `Page`:
+`InstanceListData` (`ScreenJson.instanceList`), hold the version (`definitionId`), each row's id,
+state as a code, whether it has an incident, its business key and when it started, and on a list
+by business key whether another instance called it (`called: true`, the model's `called`, as the
+search marks its hits: Camunda 8 hands a called instance its caller's business id, so the list
+holds the instances the caller called too, and counts them); the cursor of the next page, `null`
+on the last; whether the engine listed a part of what matches (`part: true`, from the contract's `Page`:
 Camunda 7 past the 5,000 instances with an incident it lists of a scope, its rows the newest of
 that part; left out of a whole list); the counts (`null` on a later page), `all` as running and
 ended together, and each scope whose count the engine stopped at as a lower bound in `atLeast`
 (all with running or ended); and the kinds of variable condition the engine's dialect refuses
 (`refusedVariableConditions`: `ordering`, `date` on Camunda 8), which a surface offers disabled
-with its reason.
+with its reason. A surface that reads the runtime's running instances beside the list may add the
+history's gap (`historyGap`, as the search names it, `HistoryGaps.between`), as the Pulse MCP
+server's model tool `engine_get_screen` does on Camunda 7; the builder leaves it out.
+`InstanceList.readEngine(engine, { filter, after }, reads, now)` reads the whole engine's list
+alike, without a version (the contract's `InstanceFilter` takes none), into a model of its own
+(`EngineInstanceListModel`), whose JSON form `EngineInstanceListData`
+(`ScreenJson.engineInstanceList`) names no version and each row's (`definition`,
+`EngineInstanceRowData`), since a row of the whole engine says nothing of its process otherwise;
+a version's list keeps its types and every key of its form, and a row of a list by business key
+that another instance called gains `called: true`.
 `InstanceCounts.read` counts the scopes on their own, an ended count handed in kept, for a refresh
 that reads no history. A surface that shows a later page after the rows it shows takes
 `InstanceRows.appended(shown, more)` of the main entry, which leaves out a row shown already: an
@@ -271,6 +283,10 @@ A surface that hands a form to a reader it does not ship with sends the version 
 Pulse MCP server's model tool `engine_get_screen` does (`formatVersion`), so the reader refuses a
 version it does not know. A key removed or renamed, or a key or code whose meaning changes, takes
 the next version; a key or code added keeps it, and a reader passes over what it does not know.
+The whole engine's instance list keeps version 1: it is a form of its own no reader of version 1
+was handed (`engine_get_screen` gave none before its kind `instances`), and every list of a
+version keeps its keys and their meaning; a row's `called` and a list's `historyGap` are keys
+added.
 
 ## Rules for the browser
 
@@ -301,7 +317,10 @@ The main entry holds what a surface does with a screen's JSON form without readi
   answers, both read in that order (`runtime-contract.md`), where the list counts the version whole
   (no element, business key or variable condition) and the history did not stop counting. The
   web app's process screen shows its hint; no instance list falls back to the runtime's
-  instances (the search alone does, `Finder`).
+  instances (the search alone does, `Finder`). `HistoryGaps.narrowed(filter)` says whether a
+  filter narrows a list that way, so a surface that reads the runtime's count for the gap itself
+  asks nothing for such a list, and `HistoryGaps.between(running, counted, atLeast)` is the gap
+  of two counts.
 - `ScreenTarget` names what a screen opens: an engine, a process of an engine, one version of a
   process (by its number and its definition id) or an instance, with one of its root incidents in
   focus where a link leads to it (an incident card's "Located in").
@@ -370,8 +389,8 @@ builds the engine screen with `EngineScreen` and `ScreenJson` behind its app-onl
 `engine_screen_instances_data`, the instance screen with `InstanceScreen` behind
 `engine_screen_instance_data` and what the search finds on an engine with `Finder` behind
 `engine_screen_find_data`, which the server's web app renders with the same blocks (the engine,
-process and instance screens reach a page outside the web app too, with their version, through
-the model tool `engine_get_screen`), naming
+process and instance screens, the instance list and the search reach a page outside the web app
+too, with their version, through the model tool `engine_get_screen`), naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).

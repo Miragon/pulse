@@ -1,4 +1,5 @@
-import type { InstanceStateCode } from "./instance-screen-data.js"
+import type { HistoryGapData } from "./history-gaps.js"
+import type { DefinitionRefData, InstanceStateCode } from "./instance-screen-data.js"
 
 export type InstanceScopeCode = "running" | "withIncident" | "ended" | "all"
 
@@ -32,6 +33,7 @@ export interface InstanceRowData {
   readonly hasIncident: boolean
   readonly businessKey?: string
   readonly startedAt?: string
+  readonly called?: true
 }
 
 export interface InstanceListData {
@@ -43,4 +45,13 @@ export interface InstanceListData {
   readonly part?: true
   readonly counts: ScopeCountsData | null
   readonly refusedVariableConditions: readonly VariableConditionKindCode[]
+  readonly historyGap?: HistoryGapData
+}
+
+export interface EngineInstanceRowData extends InstanceRowData {
+  readonly definition: DefinitionRefData
+}
+
+export interface EngineInstanceListData extends Omit<InstanceListData, "definitionId" | "rows"> {
+  readonly rows: readonly EngineInstanceRowData[]
 }

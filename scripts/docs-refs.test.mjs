@@ -642,15 +642,19 @@ const DOCS_BUDGETS = {
   // and the screens and boards as JSON among it), its profile and client, its failures (the
   // incident searches whose failure fails a cluster's processes among them, and the process and
   // version lists that fail past 10,000 rows in the words the model and the web app show) and the
-  // server's legs of the conformance matrix.
-  "mcp/camunda8.md": 1340,
+  // server's legs of the conformance matrix (raised for the model's instance lists and search on a
+  // cluster, #767: the reads, a version by its numeric key and a called instance marked, and what
+  // its leg proves).
+  "mcp/camunda8.md": 1360,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
-  // page among them) and the common settings.
-  "mcp/reference.md": 1820,
+  // page among them, raised for the instance list's and the search's arguments, a version's id
+  // on Camunda 8 and a Camunda 7 list's history gap among them, #767) and the common settings.
+  "mcp/reference.md": 1850,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
-  // widget-shell (their imports at the release's version, pointers to both READMEs).
-  "mcp/claude-artifacts.md": 600,
+  // widget-shell (their imports at the release's version, pointers to both READMEs); raised for
+  // the instance lists and the search a page reads on every engine (#767).
+  "mcp/claude-artifacts.md": 610,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

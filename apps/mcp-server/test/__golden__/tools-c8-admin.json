@@ -125,14 +125,34 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element) or instance (its incidents, waits, path, variables). Check formatVersion.",
+    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first) or find (the instance with an id, 20 with a business key). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "activityId": {
+          "description": "instances: active at this element.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "after": {
+          "description": "instances: the next of the page before.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "businessKey": {
+          "description": "instances: the exact business key.",
+          "minLength": 1,
+          "type": "string"
+        },
         "engine": {
           "enum": [
             "c8"
           ],
+          "type": "string"
+        },
+        "processDefinitionId": {
+          "description": "instances: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it.",
+          "minLength": 1,
           "type": "string"
         },
         "processDefinitionKey": {
@@ -145,16 +165,34 @@
           "minLength": 1,
           "type": "string"
         },
+        "scope": {
+          "description": "instances (required); withIncident: running with an open incident.",
+          "enum": [
+            "running",
+            "withIncident",
+            "ended",
+            "all"
+          ],
+          "type": "string"
+        },
         "screen": {
           "enum": [
             "engine",
             "process",
-            "instance"
+            "instance",
+            "instances",
+            "find"
           ],
           "type": "string"
         },
         "tenantId": {
           "description": "process.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "text": {
+          "description": "find (required): an instance's id or exact business key.",
+          "maxLength": 256,
           "minLength": 1,
           "type": "string"
         },

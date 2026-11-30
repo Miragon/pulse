@@ -17,6 +17,10 @@ export class PageCursors {
     return PageCursor(`${String(seen)}:${endCursor}`)
   }
 
+  static holds(cursor: PageCursor): boolean {
+    return PageCursors.parts(cursor) !== undefined
+  }
+
   private static parts(
     cursor: PageCursor | undefined,
   ): { readonly seen: number; readonly after: string } | undefined {

@@ -24,9 +24,10 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * skip templates/: this guard holds the names.
  *
  * The template's tests replay those recordings, so this guard also holds each recorded answer to
- * its tool's output golden and its arguments to its input schema (scripts/artifact-shapes.mjs), or
- * a published page breaks; so too the loads of other processes scripts/test-template.sh records a
- * copy from (templates/fixtures/claude-artifact/*.json).
+ * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS) and its
+ * arguments to its input schema (scripts/artifact-shapes.mjs), or a published page breaks; so too
+ * the loads of other processes scripts/test-template.sh records a copy from
+ * (templates/fixtures/claude-artifact/*.json).
  */
 
 const TEMPLATE = "templates/claude-artifact"
@@ -244,6 +245,42 @@ export const OUTPUT_GOLDENS = "apps/mcp-server/test/__golden__/outputs"
 const WITHOUT_OUTPUT_GOLDEN = {}
 /** Objects keyed by data (end event ids), held under `*`; an entry needs a map on both sides. */
 const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
+/**
+ * The tools whose answer's form follows an argument: each value's output goldens
+ * (`<tool>-<value>`; the value `bare` under the tool's own name), so a page's list is held to the
+ * lists' golden, never to the process screen's. A value whose answers take more than one shape
+ * names each golden, and their shapes join: one version's instance list names its version, the
+ * whole engine's each row's (#767).
+ */
+const KIND_GOLDENS = {
+  engine_get_screen: {
+    argument: "screen",
+    bare: "process",
+    goldens: {
+      instances: ["engine_get_screen-instances", "engine_get_screen-instances-engine"],
+      find: ["engine_get_screen-find"],
+    },
+  },
+}
+
+/**
+ * The output goldens a recorded call of `tool` with `args` is held to: its kind's, else its tool's
+ * (a call without its kind too, which its input schema refuses).
+ */
+export function goldenNamesOf(tool, args) {
+  const kinds = KIND_GOLDENS[tool]
+  const kind = kinds === undefined ? undefined : args?.[kinds.argument]
+  if (kind === undefined || kind === kinds?.bare) return [tool]
+  return kinds.goldens[kind] ?? [`${tool}-${kind}`]
+}
+
+/** Each golden KIND_GOLDENS names that `goldens` (repoSide's) lacks, as a finding. */
+export function kindGoldenFindings(goldens) {
+  return Object.values(KIND_GOLDENS)
+    .flatMap(({ goldens: named }) => Object.values(named).flat())
+    .filter((name) => !goldens.has(name))
+    .map((name) => `KIND_GOLDENS names ${name}, which ${OUTPUT_GOLDENS} lacks`)
+}
 
 /** Where each variant's reads live and the server its recordings are made against. */
 const RECORDED_AGAINST = {
@@ -301,10 +338,12 @@ function callFindings(
   const { tool, arguments: args, result } = call
   const argLines = schemas.has(tool) ? argumentFindings(args, schemas.get(tool)) : []
   const findings = argLines.map((line) => `${file}: ${tool} ${line}; ${callRemedyOf(recording)}`)
-  if (!goldens.has(tool)) {
+  const names = goldenNamesOf(tool, args)
+  const missing = names.find((name) => !goldens.has(name))
+  if (missing !== undefined) {
     if (!Object.hasOwn(withoutGolden, tool)) {
       findings.push(
-        `${file}: ${tool} has no output golden (${OUTPUT_GOLDENS}/${tool}.json) and ` +
+        `${file}: ${tool} has no output golden (${OUTPUT_GOLDENS}/${missing}.json) and ` +
           "WITHOUT_OUTPUT_GOLDEN does not name it, so nothing holds its answer to the server's",
       )
     }
@@ -315,7 +354,9 @@ function callFindings(
   const shape = shapeOf(result.structuredContent, maps)
   maps.filter((at) => shape.get(at)?.has("object")).forEach((at) => recordedMaps.add(tool + at))
   const remedy = answerRemedyOf(recording)
-  const lines = shapeFindings(shape, shapeOf(goldens.get(tool), maps))
+  const golden = new Map()
+  for (const name of names) shapeOf(goldens.get(name), maps, "", golden)
+  const lines = shapeFindings(shape, golden)
   return [...findings, ...lines.map((line) => `${file}: ${tool}'s answer ${line}; ${remedy}`)]
 }
 

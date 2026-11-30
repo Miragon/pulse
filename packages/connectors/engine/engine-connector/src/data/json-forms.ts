@@ -4,15 +4,20 @@
  * (`@miragon/pulse-board`), with the form's version, which a page checks before it renders the
  * form with @miragon/pulse-blocks. No builder of their own: each is read by the builder its feed
  * calls (`screens/*-screen-data.ts`, `board-data.ts`), the engine and process screens and a board
- * on that feed's floor of 30 s per caller and arguments, so a page and the web app asking alike
- * cost the engine one read; an instance's screen has no floor, as its feed has none, and is read
- * anew on every call. What only the web app reads beside a form (its link into the engine's web
- * app, a card's cause in the cockpit) stays out, so `data` is the form and nothing else.
+ * on that feed's floor of 30 s per caller and arguments, so a caller asking alike through the tool
+ * and the feed costs the engine one read; an instance's screen has no floor, as its feed has none,
+ * and is read anew on every call. The instance list and the search are their feeds' whole
+ * payloads, on their floors (the list's first page, the search's searches and the history's gap);
+ * the list takes no version beside the feed's too, the whole engine, and names the gap of a
+ * Camunda 7 engine's history, which the web app shows beside it (`screens/instance-list-form.ts`).
+ * What only the web app reads beside a form (its link into the engine's web app, a card's cause in
+ * the cockpit) stays out, so `data` is the form and nothing else.
  */
 
 import { type BoardData, BoardVocabulary } from "@miragon/pulse-board"
 import {
   type EngineScreenData,
+  type FindScreenData,
   type InstanceScreenData,
   type ProcessScreenData,
   ScreenFormat,
@@ -21,6 +26,12 @@ import type { BoardFiles } from "../board-files.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { type BoardEngineResolver, boardOf, cachedBoardData } from "./board-data.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
+import { buildFindData } from "./screens/find-data.js"
+import {
+  buildInstanceListForm,
+  type InstanceListFormData,
+  type InstanceListFormRequest,
+} from "./screens/instance-list-form.js"
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
 import { buildProcessScreenData } from "./screens/process-screen-data.js"
 
@@ -33,6 +44,12 @@ export type ScreenFormData =
       readonly formatVersion: number
       readonly data: InstanceScreenData
     }
+  | {
+      readonly screen: "instances"
+      readonly formatVersion: number
+      readonly data: InstanceListFormData
+    }
+  | { readonly screen: "find"; readonly formatVersion: number; readonly data: FindScreenData }
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -52,6 +69,8 @@ export type ScreenFormTarget =
       readonly version?: number | undefined
     }
   | { readonly screen: "instance"; readonly instanceId: string }
+  | { readonly screen: "instances"; readonly list: InstanceListFormRequest }
+  | { readonly screen: "find"; readonly text: string }
 
 /** A feed's payload without what only the web app reads beside the form: the form alone. */
 function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
@@ -81,6 +100,14 @@ export async function readScreenForm(
     case "instance": {
       const screen = await buildInstanceScreenData(engine, target.instanceId)
       return { screen: "instance", formatVersion, data: formOf(screen, ["webApp", "causes"]) }
+    }
+    case "instances": {
+      const data = await buildInstanceListForm(engine, target.list)
+      return { screen: "instances", formatVersion, data }
+    }
+    case "find": {
+      const data = await buildFindData(engine, target.text)
+      return { screen: "find", formatVersion, data }
     }
   }
 }

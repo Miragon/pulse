@@ -20,6 +20,9 @@ export type {
 export { InstanceCounts } from "./instance-counts.js"
 export { InstanceList } from "./instance-list.js"
 export type {
+  EngineInstanceListFacts,
+  EngineInstanceListModel,
+  EngineInstanceListRequest,
   InstanceCountReads,
   InstanceListFacts,
   InstanceListModel,

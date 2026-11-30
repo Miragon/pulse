@@ -80,6 +80,8 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/board-data.ts`,
       `${CONNECTOR}/src/data/screen-feeds.ts`,
       `${CONNECTOR}/src/data/screens/find-data.ts`,
+      `${CONNECTOR}/src/data/screens/instance-list-form.ts`,
+      `${CONNECTOR}/src/lib/engine/dialect-arguments.ts`,
       `${CONNECTOR}/src/widget-tools/cockpit.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {

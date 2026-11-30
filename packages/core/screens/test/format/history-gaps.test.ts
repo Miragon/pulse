@@ -28,6 +28,8 @@ describe("the history of a version that misses instances its runtime runs", () =
   })
 
   test("says nothing over counts a filter narrows, which no longer count the version whole", () => {
+    expect(HistoryGaps.narrowed({ scope: "withIncident" })).toBe(false)
+    expect(HistoryGaps.narrowed({ scope: "all", businessKey: "ORD-1" })).toBe(true)
     const empty = counts(0, 0)
     expect(HistoryGaps.of({ running: 2 }, { scope: "all", elementId: "a" }, empty)).toBeUndefined()
     expect(

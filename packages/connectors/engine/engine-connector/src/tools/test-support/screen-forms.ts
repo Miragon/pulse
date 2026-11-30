@@ -1,7 +1,8 @@
 /**
- * The JSON forms of version 1 as strict schemas: the engine, process and instance screens of
- * @miragon/pulse-screens (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key
- * each form names and nothing else. Each schema's output
+ * The JSON forms of version 1 as strict schemas: the engine, process and instance screens, the
+ * instance list and what the search finds, of @miragon/pulse-screens
+ * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
+ * nothing else. Each schema's output
  * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
  * of each dialect's recordings to the schema in screens.numbers.test.ts, so a tool's output that
  * parses here is the form a page knows by its version. A form that changes fails here first: a
@@ -11,7 +12,10 @@
 
 import { z } from "zod"
 import type {
+  EngineInstanceListData,
   EngineScreenData,
+  FindScreenData,
+  InstanceListData,
   InstanceScreenData,
   ProcessScreenData,
 } from "@miragon/pulse-screens"
@@ -47,6 +51,7 @@ export const ENGINE_SCREEN_FORM: z.ZodType<EngineScreenData> = z.strictObject({
 const definitionRef = z.strictObject({
   id,
   bpmnProcessId: id,
+  tenantId: id.optional(),
   version: z.number().int().min(1),
   name: text.optional(),
 })
@@ -226,4 +231,73 @@ export const INSTANCE_SCREEN_FORM: z.ZodType<InstanceScreenData> = z.strictObjec
     .min(1)
     .optional(),
   unread: z.array(z.enum(["diagram", "calledProcesses", "caller"])),
+})
+
+// The instance list: one version's (`definitionId`), or the whole engine's, whose rows each name
+// their version (`definition`); a row of a list by business key another instance called is
+// `called`, and the model's form names a gap in the engine's history (`historyGap`).
+
+const scope = z.enum(["running", "withIncident", "ended", "all"])
+
+const historyGap = z.strictObject({ running: count, counted: count })
+
+const listRow = {
+  id,
+  state: instanceState,
+  hasIncident: z.boolean(),
+  businessKey: text.optional(),
+  startedAt: text.optional(),
+  called: z.literal(true).optional(),
+}
+
+const listed = {
+  engine: id,
+  asOf: z.iso.datetime({ offset: true }),
+  next: id.nullable(),
+  part: z.literal(true).optional(),
+  counts: z
+    .strictObject({
+      running: count,
+      withIncident: count,
+      ended: count,
+      all: count,
+      atLeast: z.array(scope).min(1).optional(),
+    })
+    .nullable(),
+  refusedVariableConditions: z.array(z.enum(["ordering", "date"])),
+  historyGap: historyGap.optional(),
+}
+
+export const INSTANCE_LIST_FORM: z.ZodType<InstanceListData> = z.strictObject({
+  ...listed,
+  definitionId: id,
+  rows: z.array(z.strictObject(listRow)),
+})
+
+export const ENGINE_INSTANCE_LIST_FORM: z.ZodType<EngineInstanceListData> = z.strictObject({
+  ...listed,
+  rows: z.array(z.strictObject({ ...listRow, definition: definitionRef })),
+})
+
+// What the search finds.
+
+export const FIND_FORM: z.ZodType<FindScreenData> = z.strictObject({
+  engine: id,
+  asOf: z.iso.datetime({ offset: true }),
+  hits: z.array(
+    z.strictObject({
+      id,
+      definition: definitionRef,
+      state: instanceState,
+      hasIncident: z.boolean(),
+      businessKey: text.optional(),
+      startedAt: text.optional(),
+      endedAt: text.optional(),
+      called: z.literal(true).optional(),
+    }),
+  ),
+  cut: z.boolean(),
+  historyGap: historyGap.nullable(),
+  searchedRuntime: z.literal(true).optional(),
+  runtimeHits: z.literal(true).optional(),
 })

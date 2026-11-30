@@ -1,6 +1,6 @@
 import { PageCursor } from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
-import { OffsetPaging } from "./offset-paging.js"
+import { isOffsetCursor, OffsetPaging } from "./offset-paging.js"
 
 describe("OffsetPaging.window", () => {
   it("asks for the first page and one row more without a cursor", () => {
@@ -17,15 +17,33 @@ describe("OffsetPaging.window", () => {
     })
   })
 
-  it.each(["-1", "1.5", "next", "9007199254740992"])(
+  it.each(["-1", "1.5", "next", "9007199254740992", "50:WzE3MzA4MDAwMDAwMDBd"])(
     "fails the cursor %s, which is no offset of this paging",
     (cursor) => {
       const paging = new OffsetPaging({ limit: 3, after: PageCursor(cursor) })
+      expect(isOffsetCursor(cursor)).toBe(false)
       expect(() => paging.window()).toThrow(
         new RangeError(`"${cursor}" is not a page cursor of this engine`),
       )
     },
   )
+})
+
+describe("isOffsetCursor", () => {
+  it.each(["0", "40", "9007199254740991"])(
+    "holds the offset %s, a cursor the paging hands out",
+    (cursor) => {
+      expect(isOffsetCursor(cursor)).toBe(true)
+    },
+  )
+
+  it("holds every cursor a page names", () => {
+    const page = new OffsetPaging({ limit: 3, after: PageCursor("6") }).pageOf(
+      [1, 2, 3, 4],
+      (r) => r,
+    )
+    expect(page.next === undefined ? false : isOffsetCursor(page.next)).toBe(true)
+  })
 })
 
 describe("OffsetPaging.pageOf", () => {

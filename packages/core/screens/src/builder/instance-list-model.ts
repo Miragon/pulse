@@ -1,5 +1,6 @@
 import type {
   DefinitionId,
+  InstanceId,
   InstanceSummary,
   Page,
   PageCursor,
@@ -23,6 +24,8 @@ export interface InstanceListRequest {
   readonly after?: PageCursor
 }
 
+export type EngineInstanceListRequest = Omit<InstanceListRequest, "definitionId">
+
 export type ScopeCountsModel = Readonly<Record<InstanceScopeCode, number>> & {
   readonly atLeast?: readonly InstanceScopeCode[]
 }
@@ -34,7 +37,10 @@ export interface InstanceListFacts {
   readonly page: Page<InstanceSummary>
   readonly counts: ScopeCountsModel | undefined
   readonly refusedVariableConditions: readonly VariableConditionKind[]
+  readonly called?: ReadonlySet<InstanceId>
 }
+
+export type EngineInstanceListFacts = Omit<InstanceListFacts, "definitionId">
 
 export interface InstanceListModel {
   readonly engine: string
@@ -45,4 +51,7 @@ export interface InstanceListModel {
   readonly part: boolean
   readonly counts: ScopeCountsModel | undefined
   readonly refusedVariableConditions: readonly VariableConditionKind[]
+  readonly called?: ReadonlySet<InstanceId>
 }
+
+export type EngineInstanceListModel = Omit<InstanceListModel, "definitionId">

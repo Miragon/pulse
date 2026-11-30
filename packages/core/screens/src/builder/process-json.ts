@@ -1,5 +1,10 @@
 import type { ElementStatistics, InstanceSummary, VersionSummary } from "@miragon/pulse-engine-core"
-import type { InstanceListData, InstanceRowData } from "../format/instance-list-data.js"
+import type {
+  EngineInstanceListData,
+  EngineInstanceRowData,
+  InstanceListData,
+  InstanceRowData,
+} from "../format/instance-list-data.js"
 import type {
   ElementBadgeData,
   ProcessNoticeData,
@@ -8,7 +13,7 @@ import type {
 } from "../format/process-screen-data.js"
 import { DefinitionJson } from "./definition-json.js"
 import { InstanceJson } from "./instance-json.js"
-import type { InstanceListModel } from "./instance-list-model.js"
+import type { EngineInstanceListModel, InstanceListModel } from "./instance-list-model.js"
 import type { ProcessNoticeModel, ProcessScreenModel } from "./process-screen-model.js"
 import { Fields } from "./present.js"
 
@@ -33,11 +38,17 @@ export class ProcessJson {
       engine: model.engine,
       asOf: model.asOf.toISOString(),
       definitionId: model.definitionId,
-      rows: model.rows.map((row) => ProcessJson.row(row)),
-      next: model.next ?? null,
-      ...(model.part ? { part: true as const } : {}),
-      counts: model.counts === undefined ? null : { ...model.counts },
-      refusedVariableConditions: [...model.refusedVariableConditions],
+      rows: model.rows.map((row) => ProcessJson.row(row, model.called?.has(row.id) === true)),
+      ...ProcessJson.listed(model),
+    }
+  }
+
+  static engineList(model: EngineInstanceListModel): EngineInstanceListData {
+    return {
+      engine: model.engine,
+      asOf: model.asOf.toISOString(),
+      rows: model.rows.map((row) => ProcessJson.engineRow(row, model.called?.has(row.id) === true)),
+      ...ProcessJson.listed(model),
     }
   }
 
@@ -59,8 +70,31 @@ export class ProcessJson {
     return { code, running, withIncident, show: DefinitionJson.of(show) }
   }
 
-  private static row(instance: InstanceSummary): InstanceRowData {
+  private static listed(
+    model: EngineInstanceListModel,
+  ): Pick<InstanceListData, "next" | "part" | "counts" | "refusedVariableConditions"> {
+    return {
+      next: model.next ?? null,
+      ...(model.part ? { part: true as const } : {}),
+      counts: model.counts === undefined ? null : { ...model.counts },
+      refusedVariableConditions: [...model.refusedVariableConditions],
+    }
+  }
+
+  private static row(instance: InstanceSummary, called: boolean): InstanceRowData {
     const { id, state, hasIncident, businessKey, startedAt } = instance
-    return { id, state, hasIncident, ...Fields.present({ businessKey, startedAt }) }
+    return {
+      id,
+      state,
+      hasIncident,
+      ...Fields.present({ businessKey, startedAt }),
+      ...(called ? { called: true as const } : {}),
+    }
+  }
+
+  private static engineRow(instance: InstanceSummary, called: boolean): EngineInstanceRowData {
+    const { definition } = instance
+    const { id, ...rest } = ProcessJson.row(instance, called)
+    return { id, definition: DefinitionJson.of(definition), ...rest }
   }
 }
