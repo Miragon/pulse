@@ -20,6 +20,11 @@ export {
 } from "./format/fleet-sums.js"
 export type { FindHitData, FindScreenData } from "./format/find-screen-data.js"
 export { HistoryGaps, type HistoryGapData } from "./format/history-gaps.js"
+export type {
+  IncidentListData,
+  IncidentRowData,
+  IncidentTotalsData,
+} from "./format/incident-list-data.js"
 export {
   ProcessFilter,
   type FilteredProcessesData,
