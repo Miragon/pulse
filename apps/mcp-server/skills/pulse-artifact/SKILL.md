@@ -23,10 +23,10 @@ same release, never `main`:
 
 <!-- x-release-please-start-version -->
 
-The template of this release: https://github.com/Miragon/pulse/tree/v0.34.0/templates/claude-artifact
+The template of this release: https://github.com/Miragon/pulse/tree/v0.35.0/templates/claude-artifact
 
 ```sh
-git clone --depth 1 --branch v0.34.0 https://github.com/Miragon/pulse
+git clone --depth 1 --branch v0.35.0 https://github.com/Miragon/pulse
 cp -r pulse/templates/claude-artifact my-dashboard && cd my-dashboard
 pnpm install
 pnpm dev        # the example dashboard on the recorded fixtures, no server needed
@@ -91,18 +91,18 @@ it is younger:
 <!-- x-release-please-start-version -->
 
 ```js
-import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.34.0/dist/browser/pulse-ui.js"
-import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.34.0/dist/browser/pulse-ui-css.js"
+import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui.js"
+import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui-css.js"
 import {
   mountClaudeArtifact,
   PageGate,
   usePageReads,
   useSectionRead,
-} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@0.34.0/dist/browser/claude-artifact.js"
+} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@0.35.0/dist/browser/claude-artifact.js"
 ```
 
 The whole page and its rules: widget-shell's README of this release,
-https://github.com/Miragon/pulse/tree/v0.34.0/packages/core/widget-shell#use-in-a-page-without-a-build
+https://github.com/Miragon/pulse/tree/v0.35.0/packages/core/widget-shell#use-in-a-page-without-a-build
 
 <!-- x-release-please-end -->
 
