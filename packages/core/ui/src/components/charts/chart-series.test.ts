@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { rampSeriesFindings, type ChartSeries } from "../../format/index.js"
 import { ROLE_CONTRAST_PAIRS } from "../../testing/index.js"
 import { rules } from "../../theme/theme-css.test-support.js"
 import { compiled } from "../bar-css.test-support.js"
@@ -23,14 +24,21 @@ describe("slotSeries", () => {
     ).toEqual(["incident", "first", "second"])
   })
 
-  it("refuses a third series on the ramp and names it", () => {
-    expect(() =>
-      slotSeries("LineChart", [
-        { key: "a", label: "A" },
-        { key: "b", label: "B" },
-        { key: "c", label: "C" },
-      ]),
-    ).toThrow(/LineChart draws at most 2 series on the blue ramp.*"c"/)
+  it("refuses a third series on the ramp and names it, in the words of the ramp check", () => {
+    const series = [
+      { key: "a", label: "A" },
+      { key: "b", label: "B" },
+      { key: "c", label: "C" },
+    ]
+    const [finding] = rampSeriesFindings(series, "LineChart")
+    expect(finding?.message).toMatch(/LineChart draws at most 2 series on the blue ramp.*"c"/)
+    expect(() => slotSeries("LineChart", series)).toThrow(new RangeError(finding?.message))
+  })
+
+  it("draws a kind it does not know on the ramp, where the ramp check names it", () => {
+    const series = [{ key: "late", label: "Late", kind: "danger" }] as unknown as ChartSeries[]
+    expect(slotSeries("BarChart", series).map((s) => s.slot)).toEqual(["first"])
+    expect(rampSeriesFindings(series).map((f) => f.rule)).toEqual(["kind"])
   })
 })
 

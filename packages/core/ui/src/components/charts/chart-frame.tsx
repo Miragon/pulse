@@ -14,7 +14,8 @@ import {
   useChartWidth,
 } from "./chart-parts.js"
 import { slotSeries, type SlottedSeries } from "./chart-series.js"
-import type { ChartPoint, ChartSeries, ChartUnit } from "./chart-types.js"
+import { PLOT_HEIGHT } from "./chart-skeleton.js"
+import type { ChartPoint, ChartSeries, ChartUnit } from "../../format/chart-types.js"
 import { maxOf, niceTicks, tickText } from "./chart-values.js"
 
 /** What `BarChart` and `LineChart` take: the same props, a different drawing. */
@@ -90,7 +91,7 @@ export function CartesianChart({
   series,
   points,
   unit = "count",
-  height = 160,
+  height = PLOT_HEIGHT,
   className,
 }: CartesianChartProps & {
   name: "BarChart" | "LineChart"

@@ -2,7 +2,7 @@ import { barPath, barSlot, scaleY, type Slots } from "./chart-layout.js"
 import { CartesianChart, PlotSvg, type CartesianChartProps, type PlotProps } from "./chart-frame.js"
 import { PLOT_TOP, PointAxis, ValueAxis } from "./chart-parts.js"
 import { BAR_FILL, PLOT, type SlottedSeries } from "./chart-series.js"
-import type { ChartPoint } from "./chart-types.js"
+import type { ChartPoint } from "../../format/chart-types.js"
 import { boundOf } from "./chart-values.js"
 
 export interface BarChartProps extends CartesianChartProps {

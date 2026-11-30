@@ -4,6 +4,8 @@
 // another framework (the VS Code webview on Preact, the extension's core) shows them as the MCP
 // views do. They render in the locale set once with `setFormatLocale` (the runtime's own until
 // then; a test resets it with `setFormatLocale(undefined)`). The root entry exports the same names.
+// Beside them a chart's data: its types, its values and points from rows the kit did not shape
+// (unknown stays unknown, never a 0), and the ramp check a page runs on its series.
 export {
   setFormatLocale,
   getFormatLocale,
@@ -33,3 +35,6 @@ export {
 } from "./numbers.js"
 export { formatDuration } from "./duration.js"
 export { truncate, shortId } from "./text.js"
+export type { ChartPoint, ChartSeries, ChartUnit } from "./chart-types.js"
+export { chartValueOf, chartPointsOf, type ChartPointsOptions } from "./chart-data.js"
+export { rampSeriesFindings, type RampSeriesFinding } from "./ramp-series.js"

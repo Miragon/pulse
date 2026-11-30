@@ -177,7 +177,12 @@ export {
   type SparklineProps,
 } from "./components/charts/Sparkline.js"
 export { MeterRows, type MeterRow, type MeterRowsProps } from "./components/charts/MeterRows.js"
-export type { ChartPoint, ChartSeries, ChartUnit } from "./components/charts/chart-types.js"
+// A chart's room for its section's skeleton; its types and its data helpers are framework-free
+// and come with the formatters below.
+export {
+  chartSkeletonHeight,
+  type ChartSkeletonOptions,
+} from "./components/charts/chart-skeleton.js"
 
 // Hooks
 export { useDebouncedValue } from "./hooks/use-debounced-value.js"
@@ -283,8 +288,11 @@ export { NavigationFocus } from "./kit/navigation-focus.js"
 export { MENU_ITEM } from "./kit/menu-item.js"
 // The formatters (the framework-free `./format` entry, the same names) render in the locale set
 // once with `setFormatLocale` (the browser's until then); a test resets it with
-// `setFormatLocale(undefined)`.
+// `setFormatLocale(undefined)`. A chart's types and data helpers come from the same entry.
 export {
+  chartPointsOf,
+  chartValueOf,
+  rampSeriesFindings,
   formatClock,
   formatCompactCount,
   formatCount,
@@ -304,10 +312,15 @@ export {
   getFormatLocale,
   getFormatTimeZone,
   subscribeFormatLocale,
+  type ChartPoint,
+  type ChartPointsOptions,
+  type ChartSeries,
+  type ChartUnit,
   type ClockOptions,
   type Count,
   type PercentFormatOptions,
   type FormatLocale,
+  type RampSeriesFinding,
   type TimeOptions,
 } from "./format/index.js"
 

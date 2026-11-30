@@ -1,4 +1,5 @@
-import type { ChartSeries } from "./chart-types.js"
+import type { ChartSeries } from "../../format/chart-types.js"
+import { rampSeriesFindings } from "../../format/ramp-series.js"
 
 /**
  * Which colour each series takes, in one fixed order: the first series on the blue ramp
@@ -11,9 +12,6 @@ import type { ChartSeries } from "./chart-types.js"
  */
 export type SeriesSlot = "first" | "second" | "incident"
 
-/** The ramp holds two series at 3:1 on every surface (owner decision 2026-11-24). */
-const RAMP_SERIES_MAX = 2
-
 /** A series with the slot its colour comes from. */
 export interface SlottedSeries extends ChartSeries {
   slot: SeriesSlot
@@ -22,19 +20,17 @@ export interface SlottedSeries extends ChartSeries {
 /**
  * The series in their given order, each with its slot. A chart takes at most two series on the
  * ramp and any number of incident series; a third series on the ramp would fall below 3:1 on
- * light or drop the lightness that tells it apart, so it throws: split the chart, or show the
- * shares as `MeterRows`.
+ * light or drop the lightness that tells it apart, so it throws, in the words of the ramp check
+ * of `./format` (`rampSeriesFindings`, the rule's one home): split the chart, or show the shares
+ * as `MeterRows`.
  */
 export function slotSeries(chart: string, series: readonly ChartSeries[]): SlottedSeries[] {
+  const past = rampSeriesFindings(series, chart).find((finding) => finding.rule === "ramp")
+  if (past) throw new RangeError(past.message)
   let ramp = 0
   return series.map((s) => {
     if (s.kind === "incident") return { ...s, slot: "incident" as const }
     ramp += 1
-    if (ramp > RAMP_SERIES_MAX) {
-      throw new RangeError(
-        `${chart} draws at most ${String(RAMP_SERIES_MAX)} series on the blue ramp, plus incidents in red; "${s.key}" is the ${String(ramp)}th. Split the chart, or show the shares as MeterRows.`,
-      )
-    }
     return { ...s, slot: ramp === 1 ? ("first" as const) : ("second" as const) }
   })
 }
