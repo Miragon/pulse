@@ -2,7 +2,7 @@ import { z } from "zod"
 import { BOARD_ID } from "../board-files.js"
 
 /** The screens of the web app whose JSON form `engine_get_screen` returns. */
-const SCREEN_KINDS = ["engine", "process", "instance", "instances", "find"] as const
+const SCREEN_KINDS = ["engine", "process", "instance", "instances", "find", "incidents"] as const
 
 export type ScreenKind = (typeof SCREEN_KINDS)[number]
 
@@ -24,8 +24,10 @@ export const findText = z.string().trim().min(1).max(256)
  * id; an instance list by the version's id (the whole engine without it; a process across its
  * versions waits for the tenant in the instance filter) with the instance list feed's scope,
  * element, business key and cursor in the model's names; a search by its text, as the search's
- * feed takes it. Which screen takes which id is the tool's rule (tools/screens.ts), since the
- * registrar takes a flat shape.
+ * feed takes it; an incident list by the version's id (the whole engine without it, by process
+ * once the tenant stands in the incident filter) and its cursor, as the incident list's feed takes
+ * them. Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar
+ * takes a flat shape.
  */
 export const getScreenInput = z.object({
   screen: z.enum(SCREEN_KINDS),
@@ -43,7 +45,7 @@ export const getScreenInput = z.object({
     .min(1)
     .optional()
     .describe(
-      "instances: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
+      "instances, incidents: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
         "never the BPMN process id); the whole engine without it.",
     ),
   scope: z
@@ -52,7 +54,11 @@ export const getScreenInput = z.object({
     .describe("instances (required); withIncident: running with an open incident."),
   activityId: z.string().min(1).optional().describe("instances: active at this element."),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
-  after: z.string().min(1).optional().describe("instances: the next of the page before."),
+  after: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("instances, incidents: the next of the page before."),
   text: findText.optional().describe("find (required): an instance's id or exact business key."),
 })
 

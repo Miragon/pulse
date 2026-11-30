@@ -8,16 +8,17 @@ import { mediumRoutes } from "./medium-routes.js"
 import { instanceIdOf, MediumWorld } from "./medium-world.js"
 
 /**
- * Output goldens of the model's lists as screens (#767, slice A3): what the model, and a Claude
- * artifact, reads of `engine_get_screen` with the kinds `instances` and `find`, byte for byte,
- * through the real app (`createApp`) on the medium engine of the request-count golden
- * (medium-world.ts) under the goldens' fixed clock and in UTC: one version's instances with an
- * incident (the list names its version), the whole engine's instances with an exact business key
- * (each row names its version) and what the search finds by that key. The form is one format for
- * every dialect (`ScreenFormat`), held to it on recorded engines of both
- * (engine-connector's screens.lists.numbers.test.ts), so scripts/artifact-tools.test.mjs holds an
- * artifact's recorded answer of each kind to its golden by shape (`engine_get_screen-<kind>`).
- * Each is its feed's payload. Intended change:
+ * Output goldens of the model's lists as screens (#767, slices A3 and A4): what the model, and a
+ * Claude artifact, reads of `engine_get_screen` with the kinds `instances`, `find` and
+ * `incidents`, byte for byte, through the real app (`createApp`) on the medium engine of the
+ * request-count golden (medium-world.ts) under the goldens' fixed clock and in UTC: one version's
+ * instances with an incident (the list names its version), the whole engine's instances with an
+ * exact business key (each row names its version), what the search finds by that key, the whole
+ * engine's open root incidents beside the processes that hold them, and one version's. The form is
+ * one format for every dialect (`ScreenFormat`), held to it on recorded engines of both
+ * (engine-connector's screens.lists.numbers.test.ts and screens.incidents.numbers.test.ts), so
+ * scripts/artifact-tools.test.mjs holds an artifact's recorded answer of each kind to its golden
+ * by shape (`engine_get_screen-<kind>`). Each is its feed's payload. Intended change:
  * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -103,5 +104,20 @@ describe("the model-facing results of the lists as screens", () => {
     const { golden, data } = await goldenOf({ screen: "find", text: BUSINESS_KEY })
     assertGolden("engine_get_screen-find", withoutPorts(golden), OUTPUT_DIR)
     expect(data).toEqual(await feed("engine_screen_find_data", { text: BUSINESS_KEY }))
+  })
+
+  it("engine_get_screen of the whole engine's open root incidents, the incident list feed's", async () => {
+    const { golden, data } = await goldenOf({ screen: "incidents" })
+    assertGolden("engine_get_screen-incidents", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).not.toHaveProperty("definitionId")
+    expect(data).toEqual(await feed("engine_screen_incidents_data", {}))
+  })
+
+  it("engine_get_screen of a version's open root incidents, without the processes", async () => {
+    const definitionId = SECOND?.id ?? expect.fail("no second version")
+    const args = { screen: "incidents", processDefinitionId: definitionId }
+    const { golden, data } = await goldenOf(args)
+    assertGolden("engine_get_screen-incidents-version", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).toMatchObject({ definitionId, processes: null, totals: null })
   })
 })

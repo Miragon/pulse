@@ -1,0 +1,255 @@
+{
+  "arguments": {
+    "processDefinitionId": "process-04:2:d04v2",
+    "screen": "incidents"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"incidents\",",
+          "  \"formatVersion\": 1,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"definitionId\": \"process-04:2:d04v2\",",
+          "    \"processes\": null,",
+          "    \"totals\": null,",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000006\",",
+          "        \"instanceId\": \"pi-03-02-000006\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"failedJob\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T12:50:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"job-pi-03-02-000006\"",
+          "        }",
+          "      },",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000009\",",
+          "        \"instanceId\": \"pi-03-02-000009\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"notify\",",
+          "        \"type\": \"failedExternalTask\",",
+          "        \"message\": \"Mail gateway refused the message\",",
+          "        \"createdAt\": \"2026-10-09T12:17:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"et-pi-03-02-000009\"",
+          "        }",
+          "      },",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000016\",",
+          "        \"instanceId\": \"pi-03-02-000016\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"failedJob\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T11:00:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"job-pi-03-02-000016\"",
+          "        }",
+          "      },",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000026\",",
+          "        \"instanceId\": \"pi-03-02-000026\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"failedJob\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T09:10:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"job-pi-03-02-000026\"",
+          "        }",
+          "      },",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000036\",",
+          "        \"instanceId\": \"pi-03-02-000036\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"failedJob\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T07:20:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"job-pi-03-02-000036\"",
+          "        }",
+          "      },",
+          "      {",
+          "        \"id\": \"inc-pi-03-02-000046\",",
+          "        \"instanceId\": \"pi-03-02-000046\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:2:d04v2\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 2,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"failedJob\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T05:30:49.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"job-pi-03-02-000046\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"next\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "definitionId": "process-04:2:d04v2",
+        "engine": "prod-1",
+        "next": null,
+        "processes": null,
+        "rows": [
+          {
+            "createdAt": "2026-10-09T12:50:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "charge",
+            "id": "inc-pi-03-02-000006",
+            "instanceId": "pi-03-02-000006",
+            "job": {
+              "id": "job-pi-03-02-000006"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "failedJob"
+          },
+          {
+            "createdAt": "2026-10-09T12:17:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "notify",
+            "id": "inc-pi-03-02-000009",
+            "instanceId": "pi-03-02-000009",
+            "job": {
+              "id": "et-pi-03-02-000009"
+            },
+            "message": "Mail gateway refused the message",
+            "type": "failedExternalTask"
+          },
+          {
+            "createdAt": "2026-10-09T11:00:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "charge",
+            "id": "inc-pi-03-02-000016",
+            "instanceId": "pi-03-02-000016",
+            "job": {
+              "id": "job-pi-03-02-000016"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "failedJob"
+          },
+          {
+            "createdAt": "2026-10-09T09:10:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "charge",
+            "id": "inc-pi-03-02-000026",
+            "instanceId": "pi-03-02-000026",
+            "job": {
+              "id": "job-pi-03-02-000026"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "failedJob"
+          },
+          {
+            "createdAt": "2026-10-09T07:20:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "charge",
+            "id": "inc-pi-03-02-000036",
+            "instanceId": "pi-03-02-000036",
+            "job": {
+              "id": "job-pi-03-02-000036"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "failedJob"
+          },
+          {
+            "createdAt": "2026-10-09T05:30:49.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:2:d04v2",
+              "name": "Process 04",
+              "version": 2
+            },
+            "elementId": "charge",
+            "id": "inc-pi-03-02-000046",
+            "instanceId": "pi-03-02-000046",
+            "job": {
+              "id": "job-pi-03-02-000046"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "failedJob"
+          }
+        ],
+        "totals": null
+      },
+      "formatVersion": 1,
+      "screen": "incidents"
+    }
+  },
+  "sent": [
+    "GET /incident",
+    "GET /process-definition"
+  ],
+  "tool": "engine_get_screen"
+}

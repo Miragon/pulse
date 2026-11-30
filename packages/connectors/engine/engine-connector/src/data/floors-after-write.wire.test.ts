@@ -1,10 +1,13 @@
 /**
  * A write and the floors it changes, on the wire through the module (F123, F29): after a write
- * tool answered on an engine, the statistics floor, the health floor and the process numbers'
- * floor of that engine go for every caller, so the views a widget's write invalidates
- * (`WRITE_POLICY`) and `engine_process_stats` count its effect at their next read within the 30 s,
- * never the read before it. A read and a write that failed keep them.
+ * tool answered on an engine, the statistics floor, the health floor, the process numbers' floor
+ * and the model's incident list's floors (its first page, the engine screen's processes) of that
+ * engine go for every caller, so the views a widget's write invalidates (`WRITE_POLICY`),
+ * `engine_process_stats` and `engine_get_screen`'s incidents count its effect at their next read
+ * within the 30 s, never the read before it. A read and a write that failed keep them.
  */
+
+import type { IncidentListData } from "@miragon/pulse-screens"
 
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
@@ -12,6 +15,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createPlugin } from "../plugin.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_GET_SCREEN,
   ENGINE_HEALTH_DATA,
   ENGINE_INCIDENTS_DATA,
   ENGINE_PROCESS_INCIDENTS_DATA,
@@ -87,13 +91,20 @@ async function boot(options = { failing: false }) {
       })
     ).now.incidents,
   })
+  /** The model's incident list as `user` reads it: its rows' ids and the processes' sum. */
+  const incidentList = async (user: string) => {
+    const form = await read<{ data: IncidentListData }>(user, ENGINE_GET_SCREEN, {
+      screen: "incidents",
+    })
+    return { rows: form.data.rows.map(({ id }) => id), totals: form.data.totals }
+  }
   const reads = (path: string) => engine.requests.filter((r) => r.path === path).length
-  return { call, health, counts, reads }
+  return { call, health, counts, incidentList, reads }
 }
 
 const resolve = { incidentId: WORLD.incidentId }
 
-describe("a write drops its engine's statistics, health and process numbers floors", () => {
+describe("a write drops its engine's statistics, health, process numbers and incident list floors", () => {
   it("counts a resolve at the next read within 30 s, the writer's and another caller's", async () => {
     const { call, counts, reads } = await boot()
     const before = await counts("ada")
@@ -116,6 +127,20 @@ describe("a write drops its engine's statistics, health and process numbers floo
     }
     // One read after the write per caller: every view of each shares it again.
     expect(reads(STATISTICS)).toBe(4)
+  })
+
+  it("lists a resolved incident no more at the model's next incident list within 30 s, the writer's and another caller's", async () => {
+    const { call, incidentList, reads } = await boot()
+    const before = { rows: [WORLD.incidentId], totals: { processes: 1, incidents: 1 } }
+    for (const user of ["ada", "bob"]) expect(await incidentList(user), user).toEqual(before)
+    expect(await incidentList("ada")).toEqual(before)
+    expect(reads("/incident")).toBe(2)
+
+    await call("ada", "engine_resolve_incident", resolve)
+
+    const after = { rows: [], totals: { processes: 0, incidents: 0 } }
+    for (const user of ["ada", "bob"]) expect(await incidentList(user), user).toEqual(after)
+    expect(reads("/incident")).toBe(4)
   })
 
   it("keeps the floors across a read tool and a write that failed", async () => {

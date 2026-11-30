@@ -8,7 +8,12 @@ import {
   recordingModuleServer,
 } from "@miragon/pulse-widget-shell/testing"
 import { BoardParser } from "@miragon/pulse-board"
-import type { EngineScreenData, FindScreenData, InstanceScreenData } from "@miragon/pulse-screens"
+import type {
+  EngineScreenData,
+  FindScreenData,
+  IncidentListData,
+  InstanceScreenData,
+} from "@miragon/pulse-screens"
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import { RuntimeError } from "@miragon/pulse-engine-core"
 import {
@@ -29,6 +34,7 @@ import {
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
+  ENGINE_SCREEN_INCIDENTS_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_INSTANCES_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
@@ -43,7 +49,7 @@ import { feedPayload } from "./tools/test-support/feed-payload.js"
 /**
  * An engine of another dialect beside a Camunda 7 one, hand-built: its runtime factory is a spy.
  * Every tool and feed of the admin surface offers it only where its mark serves its dialect (the
- * engine list, the board feed, the XML feed, the web app's screen feeds, the cockpit's board and
+ * engine list, the board feed, the XML feed, the screen feeds, the cockpit's board and
  * landing), and the call-time
  * net refuses it elsewhere before its runtime is built, the default engine above all.
  */
@@ -118,6 +124,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INSTANCE_DATA,
     ENGINE_SCREEN_INCIDENT_TEXT_DATA,
     ENGINE_SCREEN_FIND_DATA,
+    ENGINE_SCREEN_INCIDENTS_DATA,
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, and a version's XML.
@@ -147,6 +154,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_SCREEN_INSTANCE_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_INCIDENT_TEXT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_FIND_DATA)).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_SCREEN_INCIDENTS_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     // A board names its engines itself.
@@ -262,6 +270,13 @@ describe("createPlugin on an engine of another dialect", () => {
       await recording.tool(ENGINE_SCREEN_FIND_DATA).call({ engine: "c8", text: "ORD-1003" }),
     )
     expect(ScreenFigures.find(found)).toEqual(ScreenFigures.find(WORLD_SCREENS.find))
+    // Its open root incidents beside the processes that hold them.
+    const incidents = feedPayload<IncidentListData>(
+      await recording.tool(ENGINE_SCREEN_INCIDENTS_DATA).call({ engine: "c8" }),
+    )
+    expect(ScreenFigures.incidentList(incidents)).toEqual(
+      ScreenFigures.incidentList(WORLD_SCREENS.incidentList),
+    )
     expect(runtime).toHaveBeenCalled()
   })
 
@@ -375,6 +390,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_SCREEN_INSTANCE_DATA,
         ENGINE_SCREEN_INCIDENT_TEXT_DATA,
         ENGINE_SCREEN_FIND_DATA,
+        ENGINE_SCREEN_INCIDENTS_DATA,
         "engine_get_screen",
         "engine_get_board",
         "engine_get_process_definition_xml",

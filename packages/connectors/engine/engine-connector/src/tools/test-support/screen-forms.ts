@@ -1,6 +1,6 @@
 /**
  * The JSON forms of version 1 as strict schemas: the engine, process and instance screens, the
- * instance list and what the search finds, of @miragon/pulse-screens
+ * instance list, what the search finds and the incident list, of @miragon/pulse-screens
  * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
  * nothing else. Each schema's output
  * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
@@ -15,6 +15,7 @@ import type {
   EngineInstanceListData,
   EngineScreenData,
   FindScreenData,
+  IncidentListData,
   InstanceListData,
   InstanceScreenData,
   ProcessScreenData,
@@ -30,6 +31,7 @@ const engineInfo = z.strictObject({ product: text, version: text })
 
 const processRow = z.strictObject({
   bpmnProcessId: id,
+  tenantId: id.optional(),
   name: text.optional(),
   latestVersion: z.number().int().min(1),
   running: count,
@@ -131,6 +133,8 @@ const headline = z.union([
   z.strictObject({ code: z.literal("ended"), state: z.enum(["completed", "terminated"]) }),
 ])
 
+const incidentJob = z.strictObject({ id, type: text.optional() })
+
 const incidentCard = z.strictObject({
   rootIncident: z.strictObject({ id, instanceId: id, definition: definitionRef }),
   liesIn: calledInstanceRef.nullable(),
@@ -139,7 +143,7 @@ const incidentCard = z.strictObject({
   message: text,
   createdAt: text,
   retriesLeft: count.optional(),
-  job: z.strictObject({ id, type: text.optional() }).optional(),
+  job: incidentJob.optional(),
   text: z.enum(["stacktrace", "errorMessage"]).nullable(),
   rootCauseLine: text.nullable(),
   causeSource: z.enum(["stacktrace", "workerError", "errorMessage"]).nullable(),
@@ -300,4 +304,36 @@ export const FIND_FORM: z.ZodType<FindScreenData> = z.strictObject({
   historyGap: historyGap.nullable(),
   searchedRuntime: z.literal(true).optional(),
   runtimeHits: z.literal(true).optional(),
+})
+
+// The incident list: the whole engine's, with the processes that hold its incidents on its first
+// page, or one version's (`definitionId`), each row naming its version.
+
+export const INCIDENT_LIST_FORM: z.ZodType<IncidentListData> = z.strictObject({
+  engine: id,
+  asOf: z.iso.datetime({ offset: true }),
+  definitionId: id.optional(),
+  processes: z.array(processRow).nullable(),
+  totals: z
+    .strictObject({
+      processes: count,
+      incidents: count,
+      incidentsAtLeast: z.literal(true).optional(),
+    })
+    .nullable(),
+  rows: z.array(
+    z.strictObject({
+      id,
+      instanceId: id,
+      definition: definitionRef,
+      elementId: id,
+      type: text,
+      message: text,
+      createdAt: z.iso.datetime({ offset: true }),
+      retriesLeft: count.optional(),
+      job: incidentJob.optional(),
+    }),
+  ),
+  next: id.nullable(),
+  part: z.literal(true).optional(),
 })

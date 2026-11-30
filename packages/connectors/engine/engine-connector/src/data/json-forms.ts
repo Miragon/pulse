@@ -10,14 +10,17 @@
  * payloads, on their floors (the list's first page, the search's searches and the history's gap);
  * the list takes no version beside the feed's too, the whole engine, and names the gap of a
  * Camunda 7 engine's history, which the web app shows beside it (`screens/instance-list-form.ts`).
- * What only the web app reads beside a form (its link into the engine's web app, a card's cause in
- * the cockpit) stays out, so `data` is the form and nothing else.
+ * So is an engine's or a version's incident list, on its feed's floors (its first page's rows, the
+ * engine screen's processes). What only the web app reads beside a form (its link into the
+ * engine's web app, a card's cause in the cockpit) stays out, so `data` is the form and nothing
+ * else.
  */
 
 import { type BoardData, BoardVocabulary } from "@miragon/pulse-board"
 import {
   type EngineScreenData,
   type FindScreenData,
+  type IncidentListData,
   type InstanceScreenData,
   type ProcessScreenData,
   ScreenFormat,
@@ -27,6 +30,10 @@ import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { type BoardEngineResolver, boardOf, cachedBoardData } from "./board-data.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
 import { buildFindData } from "./screens/find-data.js"
+import {
+  buildIncidentListData,
+  type IncidentListRequestData,
+} from "./screens/incident-list-data.js"
 import {
   buildInstanceListForm,
   type InstanceListFormData,
@@ -50,6 +57,11 @@ export type ScreenFormData =
       readonly data: InstanceListFormData
     }
   | { readonly screen: "find"; readonly formatVersion: number; readonly data: FindScreenData }
+  | {
+      readonly screen: "incidents"
+      readonly formatVersion: number
+      readonly data: IncidentListData
+    }
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -71,6 +83,7 @@ export type ScreenFormTarget =
   | { readonly screen: "instance"; readonly instanceId: string }
   | { readonly screen: "instances"; readonly list: InstanceListFormRequest }
   | { readonly screen: "find"; readonly text: string }
+  | { readonly screen: "incidents"; readonly list: IncidentListRequestData }
 
 /** A feed's payload without what only the web app reads beside the form: the form alone. */
 function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
@@ -108,6 +121,10 @@ export async function readScreenForm(
     case "find": {
       const data = await buildFindData(engine, target.text)
       return { screen: "find", formatVersion, data }
+    }
+    case "incidents": {
+      const data = await buildIncidentListData(engine, target.list)
+      return { screen: "incidents", formatVersion, data }
     }
   }
 }

@@ -644,8 +644,9 @@ const DOCS_BUDGETS = {
   // version lists that fail past 10,000 rows in the words the model and the web app show) and the
   // server's legs of the conformance matrix (raised for the model's instance lists and search on a
   // cluster, #767: the reads, a version by its numeric key and a called instance marked, and what
-  // its leg proves).
-  "mcp/camunda8.md": 1360,
+  // its leg proves; raised again for its incident lists and their feed, #767 A4: the feed's row and
+  // the reads).
+  "mcp/camunda8.md": 1380,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767) and the common settings.
