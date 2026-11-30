@@ -28,8 +28,9 @@ export interface SentRequest {
 
 /**
  * An answer: its status (200), its body as JSON or a `raw` text byte for byte, its content type
- * (application/json for a body, none for a raw text), headers of its own, and `hold`: the head and
- * the text go out, the answer never ends.
+ * (application/json for a body, none for a raw text), headers of its own, `hold`: the head and
+ * the text go out, the answer never ends, and `delayMs`: it goes out that long after the request
+ * arrived, as a read that takes a cluster longer than others does.
  */
 export interface EngineReply {
   readonly status?: number
@@ -38,6 +39,7 @@ export interface EngineReply {
   readonly contentType?: string
   readonly headers?: Readonly<Record<string, string>>
   readonly hold?: boolean
+  readonly delayMs?: number
 }
 
 export type EngineAnswer = (request: SentRequest) => EngineReply
@@ -86,7 +88,9 @@ function handler(answer: EngineAnswer, requests: SentRequest[]): http.RequestLis
     req.on("end", () => {
       const request = recorded(req, Buffer.concat(chunks).toString("utf8"))
       requests.push(request)
-      reply(res, answer(request))
+      const answered = answer(request)
+      if (answered.delayMs === undefined) reply(res, answered)
+      else setTimeout(() => reply(res, answered), answered.delayMs)
     })
   }
 }

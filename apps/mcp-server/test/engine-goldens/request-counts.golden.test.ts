@@ -3,11 +3,18 @@ import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { bootServer, type BootedServer } from "../boot-server.js"
-import { assertGolden, GOLDEN_DIR, UPDATE_COMMAND } from "../golden.js"
 import { NOW } from "./goldens.js"
-import { type MediumEngines, type SentOperation, startMediumEngines } from "./medium-engines.js"
+import { type MediumEngines, startMediumEngines } from "./medium-engines.js"
 import { mediumRoutes } from "./medium-routes.js"
 import { instanceIdOf, MediumWorld } from "./medium-world.js"
+import {
+  type Counted,
+  countedOf,
+  expectAsGolden,
+  holdCountGolden,
+  readCountGolden,
+  unanswered,
+} from "./request-count-goldens.js"
 
 /**
  * The request-count golden (#691, T-request-golden): how many requests each read of the server
@@ -154,46 +161,11 @@ const BOARD = {
   ],
 }
 
-/** Requests per engine and operation, both sorted, and their total. */
-interface Counted {
-  total: number
-  requests: Record<string, Record<string, number>>
-}
-
-function countedOf(sent: readonly SentOperation[]): Counted {
-  const requests: Record<string, Record<string, number>> = {}
-  for (const { engine, operation } of sent) {
-    const ofEngine = (requests[engine] ??= {})
-    ofEngine[operation] = (ofEngine[operation] ?? 0) + 1
-  }
-  return { total: sent.length, requests }
-}
-
 /**
  * The operations by which a call is meant to read an object the engine does not hold, so their
- * answer of 404 is the one it reads: none today. Every other answer of 400 or more fails the call,
- * since a read that falls back where the world wrongly says "none" would pin its fallback's
- * requests in the golden.
+ * answer of 404 is the one it reads: none today. Every other answer of 400 or more fails the call.
  */
 const MEANT_MISSING: Readonly<Record<string, readonly string[]>> = {}
-
-/**
- * What the world could not answer as asked in `call`: a route it lacks, an answer that failed
- * where the call was not meant to read a missing object, a parameter it ignored.
- */
-function unanswered(sent: readonly SentOperation[], call: string): string[] {
-  const missing = MEANT_MISSING[call] ?? []
-  const problems = sent.flatMap(({ engine, operation, status, unread }) => {
-    if (operation.startsWith("unanswered:")) return [`${engine} ${operation}`]
-    return [
-      ...(status >= 400 && !missing.includes(operation)
-        ? [`${engine} ${operation} answered ${status}`]
-        : []),
-      ...(unread.length > 0 ? [`${engine} ${operation} ignores ${unread.join(", ")}`] : []),
-    ]
-  })
-  return [...new Set(problems)].sort()
-}
 
 const UNANSWERED =
   "extend medium-routes.ts so the world answers it, or name the 404 in MEANT_MISSING"
@@ -228,42 +200,13 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
-const goldenFile = path.join(GOLDEN_DIR, `${GOLDEN}.json`)
-const golden = (
-  fs.existsSync(goldenFile) ? JSON.parse(fs.readFileSync(goldenFile, "utf8")) : { calls: {} }
-) as { calls: Record<string, Counted>; fleet?: Counted }
-const updating = process.env.GOLDEN_UPDATE === "1"
-
-/** Each difference of `actual` from the golden's `expected`, as `<engine> <operation>: a, was b`. */
-function differences(actual: Counted, expected: Counted | undefined): string[] {
-  const engineIds = new Set([
-    ...Object.keys(actual.requests),
-    ...Object.keys(expected?.requests ?? {}),
-  ])
-  return [...engineIds].sort().flatMap((engine) => {
-    const now = actual.requests[engine] ?? {}
-    const before = expected?.requests[engine] ?? {}
-    return [...new Set([...Object.keys(now), ...Object.keys(before)])]
-      .sort()
-      .filter((operation) => now[operation] !== before[operation])
-      .map(
-        (operation) =>
-          `${engine} ${operation}: ${now[operation] ?? 0}, was ${before[operation] ?? 0}`,
-      )
-  })
-}
-
-/** Holds a call's counts to the golden's, unless the golden is being written. */
-function expectAsGolden(name: string, actual: Counted, expected: Counted | undefined) {
-  if (updating) return
-  const changed = differences(actual, expected)
-  expect(
-    changed,
-    `${name} sends other requests than the golden holds (${UPDATE_COMMAND} if intended)`,
-  ).toEqual([])
-}
+const golden = readCountGolden(GOLDEN)
 
 const measured: { calls: Record<string, Counted>; fleet?: Counted } = { calls: {} }
+
+const ABOUT =
+  "Engine requests per call and operation against the medium engines of " +
+  "test/engine-goldens/medium-world.ts; written by golden:update only."
 
 beforeAll(async () => {
   for (const level of ["info", "warn", "log"] as const) {
@@ -287,6 +230,11 @@ afterAll(async () => {
 })
 
 describe("the requests each read sends a medium engine", () => {
+  afterAll(() => {
+    const calls = CALLS.map(([name]) => name)
+    holdCountGolden({ name: GOLDEN, about: ABOUT, calls, fleet: true }, measured)
+  })
+
   it("calls every read tool and feed of the default toolset", async () => {
     const server = await boot()
     try {
@@ -306,7 +254,7 @@ describe("the requests each read sends a medium engine", () => {
     } finally {
       await server.close()
     }
-    expect(unanswered(engines.sent, name), UNANSWERED).toEqual([])
+    expect(unanswered(engines.sent, MEANT_MISSING[name]), UNANSWERED).toEqual([])
     const counted = countedOf(engines.sent)
     measured.calls[name] = counted
     expectAsGolden(name, counted, golden.calls[name])
@@ -322,20 +270,8 @@ describe("the requests each read sends a medium engine", () => {
     } finally {
       await server.close()
     }
-    expect(unanswered(engines.sent, "the fleet"), UNANSWERED).toEqual([])
+    expect(unanswered(engines.sent), UNANSWERED).toEqual([])
     measured.fleet = countedOf(engines.sent)
     expectAsGolden("the fleet", measured.fleet, golden.fleet)
-  })
-
-  it("holds them all in one golden", () => {
-    // A run of some calls alone (`-t`) writes no golden of those alone.
-    expect(Object.keys(measured.calls).sort()).toEqual(CALLS.map(([name]) => name).sort())
-    expect(measured.fleet).toBeDefined()
-    assertGolden(GOLDEN, {
-      about:
-        "Engine requests per call and operation against the medium engines of " +
-        "test/engine-goldens/medium-world.ts; written by golden:update only.",
-      ...measured,
-    })
   })
 })

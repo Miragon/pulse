@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../../test";
+@source not "../../test-host";
 @source "../../../../packages/core/ui/src";
 @source not "../../../../packages/core/ui/src/testing";
 @source "../../../../packages/core/widget-shell/src/ui";
@@ -16,7 +18,9 @@
  * pulse-ui's src/testing hold palette classes on purpose, so Tailwind never
  * scans them. Of the building blocks the chat renders a board's tiles alone,
  * so the screens' blocks (src/screens, the web app's and the editors') stay
- * out of its stylesheet.
+ * out of its stylesheet. Tailwind also scans this app's own folder, so its
+ * tests (test, test-host) stay out: a word in a test (a method `ordinal`)
+ * became a class every view carried.
  *
  * Never import pulse-ui's `globals.css` next to it (a second Tailwind entry
  * with its own @source) or `fonts.css` (Geist as base64 in every view

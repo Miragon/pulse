@@ -15,8 +15,9 @@ export default mergeConfig(
       testTimeout: 30_000,
       hookTimeout: 30_000,
       coverage: {
-        // The request-count golden's medium engine (test/engine-goldens/medium-*.ts) is a world
-        // for a test, which its laws in medium-world.test.ts cover whole: measured here, its
+        // The request-count goldens' medium engine and medium cluster
+        // (test/engine-goldens/medium-*.ts) are worlds for a test, which their laws in
+        // medium-world.test.ts and medium-c8-world.test.ts cover whole: measured here, their
         // branches would outweigh the app's and let a floor over them pass a loss in src/.
         exclude: ["test/engine-goldens/medium-*.ts"],
         // Ratchet: frozen under the baseline, never more than 3 points
