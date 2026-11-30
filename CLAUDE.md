@@ -729,8 +729,9 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   `pnpm lint:github`), and the tag `.claude-plugin/marketplace.json` installs `pulse-artifact`
   from (its `source.ref`). No release bumps the version a page without a build loads pulse-ui and
   widget-shell at from a CDN: Claude's artifact tool loads none younger than 14 days, so the docs
-  write `@<version>`, the newest release that old. Merging it creates the release; every publish
-  job waits for approval of the `release` environment.
+  write `@<version>`, the newest release that old, outside the marked blocks
+  (`pnpm lint:github`). Merging it creates the release; every publish job waits for approval of
+  the `release` environment.
 - **npm:** the twelve libraries and `@miragon/pulse-cli` publish with OIDC trusted publishing (no
   token, provenance attached), packed by `pnpm pack`. A package new to npm is published once by
   hand and gets its trusted publisher before the release that first publishes it. The server app,

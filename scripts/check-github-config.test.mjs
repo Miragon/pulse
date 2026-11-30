@@ -1929,11 +1929,11 @@ describe("checkGenericExtraFiles", () => {
     const files = {
       "src/user-agent.ts": 'export const UA = "pulse/0.31.0" // x-release-please-version\n',
       "SKILL.md": [
-        "Load the kit:",
+        "Clone the template:",
         "<!-- x-release-please-start-version -->",
-        "```js",
-        'import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.31.0/dist/browser/pulse-ui.js"',
-        "const h = ui.createElement",
+        "```sh",
+        "git clone --depth 1 --branch v0.31.0 https://github.com/Miragon/pulse",
+        "cp -r pulse/templates/claude-artifact my-dashboard",
         "```",
         "<!-- x-release-please-end -->",
         "pulse-ui 1.2.3 outside the block is no one's business",

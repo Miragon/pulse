@@ -15,7 +15,9 @@
  *   Claude Code plugin manifest an app ships (checkPluginVersions) and every @miragon/pulse-*
  *   pin of a package.json under templates/, by that pin's exact jsonpath
  *   (checkTemplatePinBumps), each json file of them in the form release-please writes it back
- *   in, so prettier takes the Release PR's bump (checkJsonExtraFileForm);
+ *   in, so prettier takes the Release PR's bump (checkJsonExtraFileForm), and each generic file
+ *   marks the release's version and loads a Pulse library from a CDN only at `<version>`, outside
+ *   its marks (checkGenericExtraFiles);
  * - every job of release-please.yml past the approval waits for gate, and release-please.yml
  *   calls the publish workflows of the CLI, the Orca plugin, the server image and the starter's
  *   mirror, which run on no other trigger (a dispatch only publishes the formula of a release or
@@ -515,6 +517,53 @@ const BLOCK_START = /x-release-please-start-version\b/
 const BLOCK_END = /x-release-please-end\b/
 /** The first version on a line, the one release-please's generic updater rewrites there. */
 const MARKED_VERSION = /\d+\.\d+\.\d+(?:-[\w.]+)?(?:\+[-\w.]+)?/
+/** A Pulse library on a CDN (jsDelivr's or unpkg's npm path), and the version after its `@`. */
+const CDN_LIBRARY =
+  /(?:jsdelivr\.net\/npm|unpkg\.com)\/(@miragon\/pulse-[\w-]+)(?:@([^\s/)#?"'`]*))?/gi
+/**
+ * The version a page without a build loads the Pulse libraries at, as the docs write it: the
+ * newest one published at least 14 days ago, which the reader looks up and no release names.
+ */
+export const BUILD_FREE_VERSION = "<version>"
+
+/**
+ * What is wrong with the Pulse libraries `line` loads from a CDN (pure). Claude's artifact tool
+ * loads a library only at a version published at least two weeks before, which no release is on
+ * the day it ships, so a page without a build loads the newest release that old, written
+ * `<version>`: a link on a marked line, which release-please would set to the release's own
+ * version, fails, and so does one at `latest`, a range, a number or none.
+ */
+function cdnLibraryFindings(line, at, marked) {
+  return [...line.matchAll(CDN_LIBRARY)].flatMap(([, library, ref]) => {
+    const link = ref === undefined ? library : `${library}@${ref}`
+    if (marked) {
+      return [
+        `${at}: the marked line loads ${link} from a CDN, which release-please sets to the ` +
+          `release's own version: Claude's artifact tool loads none younger than 14 days, so ` +
+          `write @${BUILD_FREE_VERSION} outside the block, with the rule that picks it`,
+      ]
+    }
+    if (ref === BUILD_FREE_VERSION) return []
+    return [
+      `${at}: loads ${link} from a CDN: a page without a build loads the newest release ` +
+        `published at least 14 days ago, written @${BUILD_FREE_VERSION}, never latest, a range, ` +
+        `a number or none`,
+    ]
+  })
+}
+
+/** What a marked `line` holds against the release's `version`: its errors and its count (pure). */
+function markedVersionFindings(line, at, inBlock, version) {
+  const found = MARKED_VERSION.exec(line)?.[0]
+  if (found === undefined) {
+    return { errors: inBlock ? [] : [`${at}: the line marks a version but holds none`], count: 0 }
+  }
+  if (found === version) return { errors: [], count: 1 }
+  const error =
+    `${at}: marks ${found}, not the release's ${version}: release-please bumps the version ` +
+    `it finds, so this line keeps another number than the release`
+  return { errors: [error], count: 1 }
+}
 
 /**
  * Every generic entry of extra-files is one release-please's generic updater bumps: its file
@@ -522,9 +571,10 @@ const MARKED_VERSION = /\d+\.\d+\.\d+(?:-[\w.]+)?(?:\+[-\w.]+)?/
  * `x-release-please-start-version` to `x-release-please-end`), every block is closed, and every
  * marked line holds the release's version, `version` (the root manifest's). A file without a
  * marker, or a marked line without the version, would keep the previous release's number after
- * the bump, silently: a page that loads pulse-ui's browser bundle from a CDN by that number would
- * load the old kit. `readText` returns a file's text, or undefined for one that does not exist
- * (checkReleaseExtraFiles names it) (pure).
+ * the bump, silently: a copy of the artifact template cloned by that tag would build on the old
+ * libraries. No line loads a Pulse library from a CDN but at `<version>`, outside the marked
+ * lines (cdnLibraryFindings). `readText` returns a file's text, or undefined for one that does not
+ * exist (checkReleaseExtraFiles names it) (pure).
  */
 export function checkGenericExtraFiles(config, readText, version) {
   const files = asList(config?.packages?.["."]?.["extra-files"]).flatMap((entry) =>
@@ -549,19 +599,13 @@ export function checkGenericExtraFiles(config, readText, version) {
         open = null
         return
       }
-      if (open === null && !INLINE_MARKER.test(line)) return
-      const found = MARKED_VERSION.exec(line)?.[0]
-      if (found === undefined) {
-        if (open === null) errors.push(`${at}: the line marks a version but holds none`)
-        return
-      }
-      marked += 1
-      if (found !== version) {
-        errors.push(
-          `${at}: marks ${found}, not the release's ${version}: release-please bumps the version ` +
-            `it finds, so this line keeps another number than the release`,
-        )
-      }
+      const inBlock = open !== null
+      const isMarked = inBlock || INLINE_MARKER.test(line)
+      errors.push(...cdnLibraryFindings(line, at, isMarked))
+      if (!isMarked) return
+      const found = markedVersionFindings(line, at, inBlock, version)
+      errors.push(...found.errors)
+      marked += found.count
     })
     if (open !== null) {
       errors.push(
@@ -1933,7 +1977,8 @@ if (isMain) {
   console.log(
     "GitHub config: publish workflow, npm matrix and repositories, release extra-files, " +
       "plugin versions and template pins in release-please's form, the versions the generic " +
-      "extra-files mark, the release gate, the channels' publish workflows (the CLI, Orca, the " +
+      "extra-files mark and the Pulse libraries they load from a CDN at <version>, the release " +
+      "gate, the channels' publish workflows (the CLI, Orca, the " +
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
       "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
       "the Camunda 8 legs, Pulse for VS Code's e2e jobs and the Engines check hold.",

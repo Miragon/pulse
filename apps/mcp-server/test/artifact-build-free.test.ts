@@ -11,7 +11,8 @@ import { unpinnedRefs } from "./artifact-refs.js"
  * skill never names one: it tells Claude to pick the newest version both packages published at
  * least 14 days ago, one for both (claude-artifact.js imports the pulse-ui.js of its own version),
  * from the npm registry's `time` field, never `latest` and never a range, and writes it as
- * `<version>` (artifact-plugin.test.ts refuses any other ref). The release the rule picks only
+ * `<version>` (artifact-plugin.test.ts refuses any other ref, and lint:github, in every generic
+ * extra-file of release-please, one in a block a release bumps). The release the rule picks only
  * moves forward in time, and the skill and the docs page send a reader to the template while it
  * is older than the release the four texts name, or where no date can be read: 0.35.0, the first
  * whose page reads do what the READMEs the skill links at the picked version say (#706, #714 and
