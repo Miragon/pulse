@@ -17,6 +17,15 @@ export type {
   FindSearch,
   RunningFinds,
 } from "./finder-model.js"
+export { IncidentList } from "./incident-list.js"
+export type {
+  IncidentListFacts,
+  IncidentListModel,
+  IncidentListReads,
+  IncidentListRequest,
+  IncidentPageReads,
+  IncidentTotalsModel,
+} from "./incident-list-model.js"
 export { InstanceCounts } from "./instance-counts.js"
 export { InstanceList } from "./instance-list.js"
 export type {

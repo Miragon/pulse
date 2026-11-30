@@ -14,9 +14,10 @@ with its latest version, its running instances, its instances with incident and 
 incidents; the process
 screen, a process's versions with their counts, the badges of a version's diagram, its call
 targets and the notice that older versions still run; the instance list, a version's instances by
-scope (or the whole engine's), page by page, with the count of each scope; and the instance screen, an instance with its
-root incidents, where it waits, its path, its call links, its head strip and the markers of its
-diagram.
+scope (or the whole engine's), page by page, with the count of each scope; the incident list, an
+engine's or a version's open root incidents, page by page, beside the processes that hold them;
+and the instance screen, an instance with its root incidents, where it waits, its path, its call
+links, its head strip and the markers of its diagram.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
 
 ## What it is not
@@ -167,6 +168,40 @@ that reads no history. A surface that shows a later page after the rows it shows
 engine that pages by offset repeats the last row of a page where an instance started between two
 reads, and the list shows it once.
 
+## The incident list
+
+```ts
+import { IncidentList, ScreenJson } from "@miragon/pulse-screens/builder"
+
+const list = ScreenJson.incidentList(await IncidentList.read("prod-a", {}, runtime, now))
+```
+
+`IncidentList.read(engine, { definitionId, after }, reads, now)` asks the clock once and reads a
+page of 50 open root incidents (`searchIncidents`) of the whole engine, of one version with
+`definitionId`, after the cursor `after` where it continues a list, newest first as the contract
+lists them; and, on the whole engine's first page alone (`IncidentList.readsProcesses`), the
+engine's processes (`listDefinitions`). A process across its versions waits for a tenant in the
+contract's incident filter, since a read by key spans the key's tenants. The rows and the
+processes are the list, so a failure of either is the list's, as thrown. A surface that holds the
+reads already (a list of processes it keeps for its engine screen) reads the page alone with
+`IncidentList.page` and hands both to `IncidentList.of`. Incidents are open root incidents, as
+every screen counts them: each dialect's search lists an incident where it was raised and never
+its copy at a calling instance's call activity, so a caller that waits for one is no row. The
+model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
+
+- the version (`definitionId`), left out of the whole engine's list;
+- the processes that hold an open root incident (`processes`, the engine screen's rows: a key in
+  one tenant with its latest version, its running instances, those with incident and its open root
+  incidents, a lower bound in `incidentsAtLeast` where the engine stopped counting), the most
+  incidents first and then in the engine screen's order, and their sum (`totals`: how many
+  processes, how many incidents, `incidentsAtLeast` where one of them is a lower bound), counted by
+  the engine per process and never from the rows; both `null` on a version's list (a version's
+  count is the process screen's) and on a later page;
+- each row's id, its instance, its version, the element it was raised at, the engine's type and
+  message, when it was raised and, where the engine names them, its retries left and its job;
+- the cursor of the next page, `null` on the last, and whether the engine listed a part of what
+  matches (`part: true`, from the contract's `Page`; left out of a whole list).
+
 ## The instance screen
 
 ```ts
@@ -278,7 +313,8 @@ too, listed below it and marked.
 ## The forms' version
 
 `ScreenFormat.JSON_VERSION` (1 today) is the version of the screens' JSON forms, the engine
-screen's, the process screen's, the instance list's, the instance screen's and the search's alike.
+screen's, the process screen's, the instance list's, the instance screen's, the search's and the
+incident list's alike.
 A surface that hands a form to a reader it does not ship with sends the version beside it, as the
 Pulse MCP server's model tool `engine_get_screen` does (`formatVersion`), so the reader refuses a
 version it does not know. A key removed or renamed, or a key or code whose meaning changes, takes
@@ -286,7 +322,8 @@ the next version; a key or code added keeps it, and a reader passes over what it
 The whole engine's instance list keeps version 1: it is a form of its own no reader of version 1
 was handed (`engine_get_screen` gave none before its kind `instances`), and every list of a
 version keeps its keys and their meaning; a row's `called` and a list's `historyGap` are keys
-added.
+added. The incident list joins version 1 too: a form no reader of version 1 was handed before
+`engine_get_screen`'s kind `incidents`, which moves no key of another form.
 
 ## Rules for the browser
 
@@ -332,9 +369,10 @@ fixed world of the conformance kit (`FakeWorld.seed()` in a `FakeEngine` of
 `@miragon/pulse-engine-core/testing`): the engine, the instance DSP-3001 that waits at its call
 activity for the incident of the instance it called, and that called instance; the process
 pulse-order at its latest version (`process`) and at its version 1 (`olderVersion`), the process
-pulse-dispatch (`callingProcess`), every instance of pulse-order's version 1 (`instanceList`) and
+pulse-dispatch (`callingProcess`), every instance of pulse-order's version 1 (`instanceList`),
 what the finder finds by ORD-1003 (`find`) and by the id of the instance DSP-3001 called
-(`findById`).
+(`findById`), and the whole engine's open root incidents beside pulse-order and pulse-label, never
+pulse-dispatch (`incidentList`).
 `ScreenFigures`
 reads a screen as its figures, without what an engine makes on its own (its name, ids, times, its
 product, its names and words): `ScreenFigures.engine(data)` each row's id, latest version and
@@ -349,17 +387,20 @@ their order, the badges, the call targets, the notices and what was not read; an
 follow and the counts, without the condition kinds a dialect refuses; `ScreenFigures.find(data)`
 each hit's business key, process, version, state, incident and whether it ended, whether the list
 was cut and the history's gap (`find`: ORD-1003 by its business key; `findById`: the instance
-DSP-3001 called, by its id). The numbers tests of every surface compare the screens a dialect's recorded answers
+DSP-3001 called, by its id); `ScreenFigures.incidentList(data)` the processes with their counts in
+their order, their sum, each row's process, version and element in an order of its own and whether
+more follow, without the engine's type and message. The numbers tests of every surface compare the screens a dialect's recorded answers
 give (`C7_SCREEN_ENGINE` of `@miragon/pulse-c7-core/testing`, `C8_SCREEN_ENGINE` of
 `@miragon/pulse-c8-core/testing`) with these figures, so one rule decides what counts as the same
-numbers.
+numbers; the incident list's, which reads what a board reads, compares the recorded board engines'
+(`C7_BOARD_ENGINE`, `C8_BOARD_ENGINE`).
 
 ## Entries
 
 | Entry                            | Holds                                                                                                                                                                                                |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget` |
-| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `CallLinks`, `ScreenJson` and the types of their models and reads                    |
+| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `CallLinks`, `ScreenJson` and the types of their models and reads    |
 | `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                               |
 
 ## Stability
@@ -388,9 +429,11 @@ builds the engine screen with `EngineScreen` and `ScreenJson` behind its app-onl
 `engine_screen_process_data`, the instance list with `InstanceList` behind
 `engine_screen_instances_data`, the instance screen with `InstanceScreen` behind
 `engine_screen_instance_data` and what the search finds on an engine with `Finder` behind
-`engine_screen_find_data`, which the server's web app renders with the same blocks (the engine,
-process and instance screens, the instance list and the search reach a page outside the web app
-too, with their version, through the model tool `engine_get_screen`), naming
+`engine_screen_find_data`, which the server's web app renders with the same blocks, and an
+engine's or a version's open root incidents with `IncidentList` behind `engine_screen_incidents_data`,
+which no page of it reads yet (the engine, process and instance screens, the instance list, the
+search and the incident list reach a page outside the web app too, with their version, through the
+model tool `engine_get_screen`), naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).

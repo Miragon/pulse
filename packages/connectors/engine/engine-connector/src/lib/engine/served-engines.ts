@@ -142,8 +142,9 @@ function engineArg(args: unknown): string | undefined {
 
 /**
  * After a write that answered, on the engine it went to: the floors a write changes
- * (`dropOnWrite`: the definition statistics and the health) drop that engine's entries for every
- * caller, so the views the write invalidates count anew (`dropAfterWrite`).
+ * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
+ * incident list's first page among them) drop that engine's entries for every caller, so the views
+ * the write invalidates count anew (`dropAfterWrite`).
  */
 function afterWrite(registry: EngineRegistry, engineId: string): void {
   const backend = registry.backends.get(engineId)

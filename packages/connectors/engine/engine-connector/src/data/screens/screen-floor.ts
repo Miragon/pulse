@@ -8,7 +8,10 @@
  * a page's many readers cost the engine one read. It keeps per configured engine and per CALLER
  * (`createOwnerCache` over `callerCacheKey`: a renewed token reads anew, under passthrough auth the
  * engine decides per token what a caller may read), as a board's build does; a failed read is not
- * kept, and neither is an answer `keep` refuses (one an enrichment is missing from).
+ * kept, and neither is an answer `keep` refuses (one an enrichment is missing from). A floor made
+ * with `dropOnWrite` goes for every caller after a write tool answered on its engine, as the
+ * statistics and the health do: the engine screen's processes and the incident list's first page,
+ * which the model reads to check what its write did (`engine_get_screen`).
  */
 
 import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
@@ -34,14 +37,26 @@ export type ScreenFloor<T> = (
   read: () => Promise<T>,
 ) => Promise<T>
 
-/** A floor for one feed's answers, `keep` deciding which answers stay for the floor. */
-export function screenFloor<T>(keep: (value: T) => boolean = () => true): ScreenFloor<T> {
+/** How a floor keeps its feed's answers. */
+export interface ScreenFloorOptions<T> {
+  /** Whether an answer stays for the floor; default: every one. */
+  readonly keep?: (value: T) => boolean
+  /** Whether a write tool's answer on the engine drops every caller's answers; default: no. */
+  readonly dropOnWrite?: boolean
+}
+
+/** A floor for one feed's answers, kept as `options` say. */
+export function screenFloor<T>({
+  keep = () => true,
+  dropOnWrite = false,
+}: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
   const cached = createOwnerCache<T>({
     maxEntries: SCREEN_FLOOR_ENTRIES,
     maxCallers: SCREEN_FLOOR_CALLERS,
     ttlMs: SCREEN_FLOOR_MS,
     now: () => Date.now(),
     keep,
+    dropOnWrite,
   })
   return (engine, args, read) => cached(runtimeEngineKey(engine), JSON.stringify(args), read)
 }

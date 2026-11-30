@@ -137,7 +137,9 @@ async function readProcessScreen(
 }
 
 /** The floor of the process screen: a screen with every enrichment read stays for it. */
-const processFloor = screenFloor<ProcessScreenFeedData>(({ unread }) => unread.length === 0)
+const processFloor = screenFloor<ProcessScreenFeedData>({
+  keep: ({ unread }) => unread.length === 0,
+})
 
 /** The process screen of `request` on `engine`: one read in the floor's 30 s, else read at `now`. */
 export function buildProcessScreenData(

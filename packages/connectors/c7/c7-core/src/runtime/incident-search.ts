@@ -44,6 +44,15 @@ import type { OffsetWindow } from "./offset-paging.js"
 import { TiedPages } from "../tied-pages.js"
 import { timestampOf } from "./timestamps.js"
 
+/**
+ * Whether `after` is a cursor of the incident search, a row's offset with its place within the
+ * incidents raised at once (`TiedPages`), which a surface checks a cursor a caller typed by before
+ * it reads: the search fails any other with a `RangeError`.
+ */
+export function isIncidentCursor(after: string): boolean {
+  return TiedPages.isCursor(after)
+}
+
 function optionalEngineId(value: string | undefined): string | undefined {
   return value === undefined ? undefined : engineIdOf(value)
 }

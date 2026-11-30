@@ -1,10 +1,12 @@
 import type { EngineScreenData } from "../format/engine-screen-data.js"
 import type { FindScreenData } from "../format/find-screen-data.js"
+import type { IncidentListData } from "../format/incident-list-data.js"
 import type { InstanceListData } from "../format/instance-list-data.js"
 import type { InstanceScreenData } from "../format/instance-screen-data.js"
 import type { ProcessScreenData } from "../format/process-screen-data.js"
 import { WORLD_DISPATCH_SCREEN } from "./world-dispatch-screen.js"
 import { WORLD_FIND_BY_BUSINESS_KEY, WORLD_FIND_BY_ID } from "./world-find-screens.js"
+import { WORLD_INCIDENT_LIST } from "./world-incident-list.js"
 import { WORLD_LABEL_SCREEN } from "./world-label-screen.js"
 import {
   WORLD_DISPATCH_PROCESS_SCREEN,
@@ -24,11 +26,12 @@ export interface WorldScreens {
   readonly instanceList: InstanceListData
   readonly find: FindScreenData
   readonly findById: FindScreenData
+  readonly incidentList: IncidentListData
 }
 
 export const WORLD_SCREENS: WorldScreens = {
   about:
-    "The screens the builder gives over the fixed world of the conformance kit of @miragon/pulse-engine-core/testing (FakeWorld.seed() in a FakeEngine), read at asOf for an engine named conformance, in their JSON form: the engine with each process's open root incidents (none at pulse-dispatch, whose instance waits for the incident of the instance it called), the instance DSP-3001 that waits at its call activity for the incident of the instance it called, and that called instance; the process pulse-order at its latest version, which says that older versions still run, and at its version 1, where an incident stops an instance at an element; the process pulse-dispatch, whose call activity waits for an incident in the instance it called; and every instance of pulse-order's version 1, running and ended, in pages of 50 with the counts of each scope; and what the finder finds by the business key ORD-1003 (that ended instance alone) and by the id of the instance DSP-3001 called (that instance alone, which runs with its incident), the history missing nothing.",
+    "The screens the builder gives over the fixed world of the conformance kit of @miragon/pulse-engine-core/testing (FakeWorld.seed() in a FakeEngine), read at asOf for an engine named conformance, in their JSON form: the engine with each process's open root incidents (none at pulse-dispatch, whose instance waits for the incident of the instance it called), the instance DSP-3001 that waits at its call activity for the incident of the instance it called, and that called instance; the process pulse-order at its latest version, which says that older versions still run, and at its version 1, where an incident stops an instance at an element; the process pulse-dispatch, whose call activity waits for an incident in the instance it called; and every instance of pulse-order's version 1, running and ended, in pages of 50 with the counts of each scope; and what the finder finds by the business key ORD-1003 (that ended instance alone) and by the id of the instance DSP-3001 called (that instance alone, which runs with its incident), the history missing nothing; and the open root incidents of the whole engine, newest first, beside the processes that hold them with their counts (pulse-order and pulse-label, never pulse-dispatch, whose call activity holds no incident of its own).",
   engine: {
     engine: "conformance",
     asOf: "2026-11-19T09:00:00.000Z",
@@ -69,4 +72,5 @@ export const WORLD_SCREENS: WorldScreens = {
   instanceList: WORLD_ORDER_V1_LIST,
   find: WORLD_FIND_BY_BUSINESS_KEY,
   findById: WORLD_FIND_BY_ID,
+  incidentList: WORLD_INCIDENT_LIST,
 }

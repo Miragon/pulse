@@ -1,15 +1,19 @@
 /**
- * The model's lists as screens on a real engine (#767, slice A3), the checks both engine suites
- * run on their seeded world through the model tool `engine_get_screen` (c7-runtime.engine.test.ts
- * on Operaton and CIB seven, c8-runtime.engine.test.ts on a Camunda 8 cluster): a version's
- * instance list and the search give the kit world's numbers, as the web app's feeds do over the
- * same world; the whole engine's list names each row's version and counts what the engine screen
- * counts, read at the same moment; its element and business key narrow it across every process,
- * and a list by the business key of DSP-3001 marks the instance it called where that instance
- * carries the key too (a cluster hands a called instance its caller's business id, Camunda 7 none,
- * so there the list holds DSP-3001 alone). The suites' other cases may start or end instances
- * around a check, so the whole engine's checks compare with reads of the same moment and look for
- * the world's instances among the rows.
+ * The model's lists as screens on a real engine (#767, slices A3 and A4), the checks both engine
+ * suites run on their seeded world through the model tool `engine_get_screen`
+ * (c7-runtime.engine.test.ts on Operaton and CIB seven, c8-runtime.engine.test.ts on a Camunda 8
+ * cluster): a version's instance list and the search give the kit world's numbers, as the web
+ * app's feeds do over the same world; the whole engine's list names each row's version and counts
+ * what the engine screen counts, read at the same moment; its element and business key narrow it
+ * across every process, and a list by the business key of DSP-3001 marks the instance it called
+ * where that instance carries the key too (a cluster hands a called instance its caller's business
+ * id, Camunda 7 none, so there the list holds DSP-3001 alone). The incident list holds the world's
+ * root incidents, newest first, each naming its version, beside the processes the world holds one
+ * at with the world's counts, which no other read on the list's floor answers for it; a version's
+ * holds its own, and the calling version none, though on Camunda 7 its call activity holds a copy.
+ * The suites' other cases may start or end instances around a check (those that raise an incident
+ * end their instances), so the whole engine's instance checks compare with reads of the same
+ * moment and look for the world's instances among the rows.
  */
 
 import type { z } from "zod"
@@ -18,9 +22,14 @@ import type {
   EngineInstanceListData,
   EngineScreenData,
   FindScreenData,
+  IncidentListData,
   InstanceListData,
 } from "@miragon/pulse-screens"
-import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
+import {
+  type IncidentListFiguresData,
+  ScreenFigures,
+  WORLD_SCREENS,
+} from "@miragon/pulse-screens/testing"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { expect } from "vitest"
 import type { ScreenFormData } from "../../data/json-forms.js"
@@ -129,6 +138,68 @@ const narrowed: ScreenListCheck = async ({ screen, world }) => {
   expect(dispatch.counts).toMatchObject({ all: dispatch.rows.length })
 }
 
+const incidents = (screen: ScreenRead, args: Record<string, unknown>) =>
+  formOf<IncidentListData>(screen, "incidents", args)
+
+/** Each process of an incident list's figures with its incidents alone, in the list's order. */
+const incidentCounts = ({ processes }: IncidentListFiguresData) =>
+  processes?.map(([bpmnProcessId, , , , count, atLeast]) => [bpmnProcessId, count, atLeast])
+
+/**
+ * The whole engine's incidents: the world's, newest first, beside the processes the world holds
+ * one at, each with the world's count, and their sum. The counts are held to the world's figures,
+ * never to an engine screen read on the same floor, which would give the list's own numbers back.
+ */
+const engineIncidents: ScreenListCheck = async ({ screen, world }) => {
+  const list = await incidents(screen, {})
+  const figures = ScreenFigures.incidentList(list)
+  const expected = ScreenFigures.incidentList(WORLD_SCREENS.incidentList)
+  expect(list).not.toHaveProperty("definitionId")
+  expect(incidentCounts(figures)).toEqual(incidentCounts(expected))
+  expect([figures.totals, figures.rows, figures.more]).toEqual([
+    expected.totals,
+    expected.rows,
+    expected.more,
+  ])
+  const times = list.rows.map(({ createdAt }) => Date.parse(createdAt))
+  expect(times).toEqual([...times].sort((left, right) => right - left))
+  const versions = new Set(Object.values(world.definitionIds).map(String))
+  for (const row of list.rows) expect(versions).toContain(row.definition.id)
+  expect(list.rows.map(({ definition }) => definition.bpmnProcessId)).not.toContain(
+    WORLD_PROCESS.dispatch,
+  )
+  expect(list.rows).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        instanceId: world.instanceIds["ORD-1002"],
+        elementId: WORLD_ELEMENT.chargePayment,
+      }),
+      expect.objectContaining({
+        elementId: WORLD_ELEMENT.renderLabel,
+        definition: expect.objectContaining({ id: world.definitionIds["label@1"] }) as unknown,
+      }),
+    ]),
+  )
+}
+
+/** A version's incidents: its own root incident; the calling version's copy is none. */
+const versionIncidents: ScreenListCheck = async ({ screen, world }) => {
+  const order = await incidents(screen, { processDefinitionId: world.definitionIds["order@1"] })
+  expect(order).toMatchObject({
+    definitionId: world.definitionIds["order@1"],
+    processes: null,
+    totals: null,
+    next: null,
+  })
+  expect(order.rows.map(({ instanceId, elementId }) => [instanceId, elementId])).toEqual([
+    [world.instanceIds["ORD-1002"], WORLD_ELEMENT.chargePayment],
+  ])
+  const dispatch = await incidents(screen, {
+    processDefinitionId: world.definitionIds["dispatch@1"],
+  })
+  expect(dispatch.rows).toEqual([])
+}
+
 export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[] = [
   [
     "screens: engine_get_screen lists a version's instances and finds one, the kit world's numbers",
@@ -141,5 +212,13 @@ export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[]
   [
     "screens: engine_get_screen narrows the whole engine by an element and a business key, marking the instances a caller called",
     narrowed,
+  ],
+  [
+    "screens: engine_get_screen lists the whole engine's root incidents beside the processes that hold them",
+    engineIncidents,
+  ],
+  [
+    "screens: engine_get_screen lists a version's root incidents, none of a calling version's copy",
+    versionIncidents,
   ],
 ]

@@ -65,6 +65,12 @@ const INSTANCE = cluster.keyOf(CALLER)
 const INCIDENT = cluster.keyOf(cluster.calledBy(CALLER)!, PART.incident)
 const OUTAGE_KEY = cluster.definitionKeyOf(cluster.versionsOf("payment")[0])
 
+/**
+ * The whole engine's incident list after its first page, by the cursor that page hands out, read
+ * in beforeAll on a server of its own (`laterPageCursor`), so the counted call starts cold.
+ */
+const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
+
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_board_data", { board: "fleet" }],
@@ -74,6 +80,9 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen", { screen: "engine" }],
   ["engine_get_screen:find", { screen: "find", text: `bk-${INSTANCE}` }],
   ["engine_get_screen:find:key", { screen: "find", text: INSTANCE }],
+  ["engine_get_screen:incidents", { screen: "incidents" }],
+  ["engine_get_screen:incidents-later", LATER_PAGE],
+  ["engine_get_screen:incidents-version", { screen: "incidents", processDefinitionId: LATEST_KEY }],
   ["engine_get_screen:instance", { screen: "instance", processInstanceId: INSTANCE }],
   [
     "engine_get_screen:instances",
@@ -88,6 +97,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_find_data:key", { text: INSTANCE }],
   ["engine_screen_incident_text_data", { incident: INCIDENT }],
+  ["engine_screen_incidents_data", {}],
   ["engine_screen_instance_data", { instance: INSTANCE }],
   ["engine_screen_instances_data", { definitionId: LATEST_KEY, scope: "running" }],
   ["engine_screen_instances_data:outage", { definitionId: OUTAGE_KEY, scope: "withIncident" }],
@@ -194,6 +204,20 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
+/** The cursor the whole engine's first page of incidents hands out, read on a server of its own. */
+async function laterPageCursor(): Promise<string> {
+  const server = await boot()
+  try {
+    const args = { screen: "incidents" }
+    const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
+    const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
+    if (data.next === null) throw new Error("The whole engine's incidents fill one page alone.")
+    return data.next
+  } finally {
+    await server.close()
+  }
+}
+
 const golden = readCountGolden(GOLDEN)
 const measured: { calls: Record<string, Counted> } = { calls: {} }
 
@@ -215,6 +239,7 @@ beforeAll(async () => {
     }),
   )
   clusters = Object.fromEntries(started)
+  LATER_PAGE.after = await laterPageCursor()
 })
 
 afterAll(async () => {

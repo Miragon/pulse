@@ -9,11 +9,11 @@
  * database (Camunda 7's definition statistics over every running instance, a Camunda 8 cluster's
  * incident search per process with an instance with incident), so the screen stands on the floor of
  * 30 s per caller (`screen-floor.ts`), part by part: its list of processes on one floor
- * (`readEngineProcesses`, which the verdict reads its root incidents from), what the engine says it
- * is on another. Each part stays for its 30 s once the engine gave it, whatever the other did, so
- * a screen without what the engine says it is asks the engine again for that alone, and the
- * verdict after it asks for no second statistics; a part the engine did not give is kept for no
- * one.
+ * (`readEngineProcesses`, which the verdict reads its root incidents from, and which a write tool's
+ * answer on the engine drops), what the engine says it is on another. Each part stays for its 30 s
+ * once the engine gave it, whatever the other did, so a screen without what the engine says it is
+ * asks the engine again for that alone, and the verdict after it asks for no second statistics; a
+ * part the engine did not give is kept for no one.
  */
 
 import type { DefinitionSummary, EngineInfo } from "@miragon/pulse-engine-core"
@@ -52,8 +52,11 @@ interface EngineProcesses {
   readonly definitions: readonly DefinitionSummary[]
 }
 
-/** The floor of an engine's list of processes: every list the engine gave stays for it. */
-const processesFloor = screenFloor<EngineProcesses>()
+/**
+ * The floor of an engine's list of processes: every list the engine gave stays for it, until a
+ * write tool answers on the engine, after which every caller reads the counts anew.
+ */
+const processesFloor = screenFloor<EngineProcesses>({ dropOnWrite: true })
 
 /** The floor of what an engine says it is: what it said stays; where it said nothing, nothing. */
 const infoFloor = screenFloor<EngineInfo>()

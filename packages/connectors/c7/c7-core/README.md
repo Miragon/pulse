@@ -336,6 +336,8 @@ missing.
   `RuntimeError("misconfigured")` or reads it as none. `isOffsetCursor(cursor)` is the rule of the
   instance search's cursor, the offset of a row, which a surface checks a cursor a caller typed by
   before it reads: the search fails any other with a `RangeError` only once it asks for its window.
+  `isIncidentCursor(cursor)` is the incident search's, a row's offset with its place within the
+  incidents raised at once, which that search fails as a `RangeError` before it reads.
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:
   `OFFSET_REQUIRED` refuses a time without an offset, `UTC_WITHOUT_OFFSET` reads it as UTC;
   `engineDateMillis`, `latestEngineDate`), true-only and `…Like` filters (`trueOnly`,

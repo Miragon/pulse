@@ -250,7 +250,8 @@ const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
  * (`<tool>-<value>`; the value `bare` under the tool's own name), so a page's list is held to the
  * lists' golden, never to the process screen's. A value whose answers take more than one shape
  * names each golden, and their shapes join: one version's instance list names its version, the
- * whole engine's each row's (#767).
+ * whole engine's each row's (#767); the whole engine's incident list holds the processes beside its
+ * rows, one version's names its version and holds none.
  */
 const KIND_GOLDENS = {
   engine_get_screen: {
@@ -259,6 +260,7 @@ const KIND_GOLDENS = {
     goldens: {
       instances: ["engine_get_screen-instances", "engine_get_screen-instances-engine"],
       find: ["engine_get_screen-find"],
+      incidents: ["engine_get_screen-incidents", "engine_get_screen-incidents-version"],
     },
   },
 }

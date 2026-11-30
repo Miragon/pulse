@@ -166,10 +166,9 @@ export const ALSO_READ_BY = [
   // statistics read and the day's history counts, and src/data/feeds.ts and screen-feeds.ts, which
   // register them), the screens it holds to C7_STATUS_SCREENS (the process and the instance
   // screen's feeds and the screens package's builders), the model's lists as screens on the kit's
-  // world (engine_get_screen in src/tools/screens.ts, its input, its forms, the instance list's
-  // and the search's builders and the model's list form, #767), its manifest and its vitest
-  // configs. Any other change of
-  // these packages leaves the suite off.
+  // world (engine_get_screen in src/tools/screens.ts, its input, its forms, the instance list's,
+  // the search's and the incident list's builders and the model's list form, #767), its manifest
+  // and its vitest configs. Any other change of these packages leaves the suite off.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -183,7 +182,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data)))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data|incident-list-data)))\\.ts$",
         ].join("|") +
         ")",
     ),

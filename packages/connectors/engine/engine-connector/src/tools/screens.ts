@@ -7,11 +7,12 @@
  * a cockpit route. Their marks are the feeds': every dialect, a screen through the engine contract
  * (`resolveRuntimeEngine`, a failed read with the contract's failure as its code), a board over the
  * engines it names, each by its name. The model's lists on a Camunda 8 cluster are screens too
- * (owner decision Q5 of #767, 2026-11-30): an instance list and a search, in the names the model's
- * other tools give a version, an element, a business key, while the `engine_list_*` tools stay
- * Camunda 7's. A version's id or a cursor the engine's dialect cannot hold is refused before
- * anything is read (`dialect-arguments.ts`): a BPMN process id, which Camunda 8's own API calls
- * processDefinitionId, would list nothing and count exact zeros.
+ * (owner decision Q5 of #767, 2026-11-30): an instance list, a search and an incident list, in the
+ * names the model's other tools give a version, an element, a business key, while the
+ * `engine_list_*` tools stay Camunda 7's. A version's id or a list's cursor the engine's dialect
+ * cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process id, which
+ * Camunda 8's own API calls processDefinitionId, would list nothing and count exact zeros, and a
+ * cursor no search of the list handed out would read its first page again on a cluster.
  */
 
 import type { BoardFiles } from "../board-files.js"
@@ -60,10 +61,11 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
   instance: ["processInstanceId"],
   instances: ["processDefinitionId", "scope", "activityId", "businessKey", "after"],
   find: ["text"],
+  incidents: ["processDefinitionId", "after"],
 }
 
-/** Every id and filter of the tool's input, in the order a refusal names them. */
-const SCREEN_PARAMS: readonly ScreenParam[] = Object.values(TAKES).flat()
+/** Every id and filter of the tool's input, each once, in the order a refusal names them. */
+const SCREEN_PARAMS: readonly ScreenParam[] = [...new Set(Object.values(TAKES).flat())]
 
 /** Arguments a screen does not take, or without the id it needs: no retry changes them. */
 class ScreenSelectionError extends Error {
@@ -105,6 +107,11 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
     },
   }),
   find: (args) => ({ screen: "find", text: needed(args, "text") }),
+  // The incident list feed's request, in its order, so the model and a page share one floor.
+  incidents: (args) => ({
+    screen: "incidents",
+    list: { definitionId: args.processDefinitionId, after: args.after },
+  }),
 }
 
 /** The screen `args` ask for; refused when they name an id it does not take or lack its own. */
@@ -120,10 +127,12 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
 
 /**
  * `target` when `engine`'s dialect can hold the version's id and the cursor it names; otherwise the
- * refusal that says what the call takes, before anything is read.
+ * refusal that says what the call takes, before anything is read. The incident list takes a
+ * version's id by the same rule and its cursor by its own search's (Camunda 7's names a place
+ * within incidents raised at once).
  */
 function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarget {
-  if (target.screen !== "instances") return target
+  if (target.screen !== "instances" && target.screen !== "incidents") return target
   const { definitionId, after } = target.list
   const dialect = dialectArgumentsOf(engine)
   if (definitionId !== undefined && !dialect.versionId(definitionId)) {
@@ -131,7 +140,8 @@ function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarg
       `processDefinitionId "${definitionId}" is no version on engine "${engine.engineId}": it takes ${dialect.versionIdIs}, the process screen's data.selected.id.`,
     )
   }
-  if (after !== undefined && !dialect.cursor(after)) {
+  const cursorHeld = target.screen === "instances" ? dialect.cursor : dialect.incidentCursor
+  if (after !== undefined && !cursorHeld(after)) {
     throw new ScreenSelectionError(
       `after "${after}" is no page cursor of engine "${engine.engineId}": it takes the next of the page before, as given.`,
     )
@@ -148,8 +158,9 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
       "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine " +
       "(its processes with their counts), process (each version's counts, one version's badges " +
       "per element), instance (its incidents, waits, path, variables), instances (50 a page, " +
-      "each scope's count on the first) or find (the instance with an id, 20 with a business " +
-      "key). Check formatVersion.",
+      "each scope's count on the first), find (the instance with an id, 20 with a business " +
+      "key) or incidents (open root incidents, 50 a page, their processes' counts on the " +
+      "whole engine's first page). Check formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the screen feeds: through the engine contract, an engine of every dialect.
     dialects: EVERY_DIALECT,

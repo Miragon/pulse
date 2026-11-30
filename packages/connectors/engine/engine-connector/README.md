@@ -83,8 +83,11 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   incident's stack trace or error message with the line its root cause stands on, cut at 64 KiB;
   `engine_screen_find_data` what the search across engines finds on one engine: the instance with
   the text as its id and up to 20 with it as their exact business key, running and ended, and where
-  the engine's history misses running instances (on the floor of 30 s per caller and text). Beside
-  them, of Camunda 7 alone, `engine_screen_verdict_data` an engine's live verdict, c7-core's over its
+  the engine's history misses running instances (on the floor of 30 s per caller and text);
+  `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
+  does, a page of 50 of an engine's or a version's open root incidents, newest first, and on the
+  engine's first page the processes that hold them with their counts and sum (the processes on
+  the engine screen's floor, the first page on its own, both dropped by a write). Beside them, of Camunda 7 alone, `engine_screen_verdict_data` an engine's live verdict, c7-core's over its
   open root incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine
   screen's own read and its incident scan on a floor of 30 s per caller, and beside it the root
   incidents outside any process it judged (`outsideAnyProcess`, a lower bound where the scan stops),

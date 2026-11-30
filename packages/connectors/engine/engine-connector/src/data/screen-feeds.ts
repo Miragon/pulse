@@ -4,6 +4,7 @@ import { findText, INSTANCE_SCOPES } from "../schemas/index.js"
 import {
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
+  ENGINE_SCREEN_INCIDENTS_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_INSTANCES_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
@@ -15,6 +16,7 @@ import { EVERY_DIALECT } from "../view-models.dialects.js"
 import { type ContractFeed, contractFeed, type DataFeed, dataFeed } from "./feeds.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
 import { buildFindData } from "./screens/find-data.js"
+import { buildIncidentListData } from "./screens/incident-list-data.js"
 import { buildIncidentTextData } from "./screens/incident-text-data.js"
 import { buildInstanceListData } from "./screens/instance-list-data.js"
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
@@ -25,18 +27,19 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
 /**
  * The feeds of the web app's own screens (D10): an engine's processes, a process in one version,
  * its instance list and the names of its variables, an instance and the text of one of its root
- * incidents, what the search finds on one engine, app-only reads of the engine contract in every dialect, the one engine their `engine`
- * parameter resolves to (`resolveRuntimeEngine`), whose numbers the screens' builder makes; beside
- * them a Camunda 7 engine's live verdict (c7-core's), which the engine screen's bar and the start
- * page show, a read of the Camunda 7 REST API alone (`resolveEngine`). No
- * view of the cockpit reads them, so they are no route's: a page's screen reads a screen feed, and
- * it is never a second view. `widget-tools/data-feeds.ts` registers them beside `DATA_FEEDS`,
- * app-only and read-only, so the web app's forward admits a page's call to them. The reads that
- * load the engine's database (the engine's processes with their counts, a version's element
- * statistics, an instance list's search and history counts, a version's variable names, a search,
- * the verdict's incident scan beside the engine screen's own read) stand on a floor of 30 s per
- * caller and arguments, as a board's build does (`screens/screen-floor.ts`); an instance and an
- * incident's text run none of them.
+ * incidents, what the search finds on one engine, an engine's open root incidents (which no page
+ * reads yet, the model's `engine_get_screen` does, #767), app-only reads of the engine contract in
+ * every dialect, the one engine their `engine` parameter resolves to (`resolveRuntimeEngine`),
+ * whose numbers the screens' builder makes; beside them a Camunda 7 engine's live verdict
+ * (c7-core's), which the engine screen's bar and the start page show, a read of the Camunda 7 REST
+ * API alone (`resolveEngine`). No view of the cockpit reads them, so they are no route's: a page's
+ * screen reads a screen feed, and it is never a second view. `widget-tools/data-feeds.ts` registers
+ * them beside `DATA_FEEDS`, app-only and read-only, so the web app's forward admits a page's call
+ * to them. The reads that load the engine's database (the engine's processes with their counts, a
+ * version's element statistics, an instance list's search and history counts, a version's variable
+ * names, a search, an incident list's search, the verdict's incident scan beside the engine
+ * screen's own read) stand on a floor of 30 s per caller and arguments, as a board's build does
+ * (`screens/screen-floor.ts`); an instance and an incident's text run none of them.
  */
 
 const engineScreenFeed = contractFeed({
@@ -174,6 +177,24 @@ const findFeed = contractFeed({
   read: ({ text }, engine) => buildFindData(engine, text),
 })
 
+const incidentsFeed = contractFeed({
+  name: ENGINE_SCREEN_INCIDENTS_DATA,
+  title: "Incident list data (internal)",
+  description:
+    "Internal JSON feed (no UI) for a page's incident list: a page of 50 open root incidents of one engine or one version, newest first, and on the engine's first page the processes that hold them with their counts.",
+  dialects: EVERY_DIALECT,
+  shape: {
+    definitionId: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("One version's id; the whole engine without it."),
+    after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
+  },
+  engines: "contract",
+  read: ({ definitionId, after }, engine) => buildIncidentListData(engine, { definitionId, after }),
+})
+
 const verdictFeed = dataFeed({
   name: ENGINE_SCREEN_VERDICT_DATA,
   title: "Engine verdict data (internal)",
@@ -193,5 +214,6 @@ export const SCREEN_FEEDS: readonly (ContractFeed | DataFeed)[] = [
   instanceScreenFeed,
   incidentTextFeed,
   findFeed,
+  incidentsFeed,
   verdictFeed,
 ]

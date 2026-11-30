@@ -1,21 +1,20 @@
-import type { DefinitionSummary, EngineInfo } from "@miragon/pulse-engine-core"
-import type {
-  EngineInfoData,
-  EngineScreenData,
-  ProcessRowData,
-} from "../format/engine-screen-data.js"
+import type { EngineInfo } from "@miragon/pulse-engine-core"
+import type { EngineInfoData, EngineScreenData } from "../format/engine-screen-data.js"
 import type { FindScreenData } from "../format/find-screen-data.js"
+import type { IncidentListData } from "../format/incident-list-data.js"
 import type { EngineInstanceListData, InstanceListData } from "../format/instance-list-data.js"
 import type { CallLinkData, InstanceScreenData } from "../format/instance-screen-data.js"
 import type { ProcessScreenData } from "../format/process-screen-data.js"
 import type { EngineScreenModel } from "./engine-screen-model.js"
 import { FindJson } from "./find-json.js"
 import type { FindModel } from "./finder-model.js"
+import { IncidentListJson } from "./incident-list-json.js"
+import type { IncidentListModel } from "./incident-list-model.js"
 import { InstanceJson } from "./instance-json.js"
 import type { EngineInstanceListModel, InstanceListModel } from "./instance-list-model.js"
 import type { CallLinkModel, InstanceScreenModel } from "./instance-screen-model.js"
-import { Fields } from "./present.js"
 import { ProcessJson } from "./process-json.js"
+import { ProcessRowJson } from "./process-row-json.js"
 import type { ProcessScreenModel } from "./process-screen-model.js"
 
 export class ScreenJson {
@@ -25,7 +24,7 @@ export class ScreenJson {
       engine: model.engine,
       asOf: model.asOf.toISOString(),
       info: model.info === undefined ? null : ScreenJson.info(model.info),
-      processes: model.processes.map((summary) => ScreenJson.processRow(summary)),
+      processes: model.processes.map((summary) => ProcessRowJson.of(summary)),
       totals: { processes, running, withIncident },
     }
   }
@@ -50,25 +49,15 @@ export class ScreenJson {
     return FindJson.of(model)
   }
 
+  static incidentList(model: IncidentListModel): IncidentListData {
+    return IncidentListJson.of(model)
+  }
+
   static callLinks(links: readonly CallLinkModel[]): CallLinkData[] {
     return InstanceJson.calls(links)
   }
 
   private static info({ product, version }: EngineInfo): EngineInfoData {
     return { product, version }
-  }
-
-  private static processRow(summary: DefinitionSummary): ProcessRowData {
-    const { latest, running, withIncident, incidents, incidentsAtLeast } = summary
-    return {
-      bpmnProcessId: latest.bpmnProcessId,
-      ...Fields.tenant(latest.tenantId),
-      ...(latest.name === undefined ? {} : { name: latest.name }),
-      latestVersion: latest.version,
-      running,
-      withIncident,
-      incidents,
-      ...(incidentsAtLeast === true ? { incidentsAtLeast } : {}),
-    }
   }
 }
