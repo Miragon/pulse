@@ -1,4 +1,4 @@
-import type { Count } from "@miragon/pulse-ui/format"
+import { chartValueOf, type Count } from "@miragon/pulse-ui/format"
 import type { PageReader } from "@miragon/pulse-widget-shell/widgets"
 import type { ToolName } from "../page.config.ts"
 
@@ -174,26 +174,38 @@ export interface OutcomesData {
   ended: Count
 }
 
-/** A count's known part: its number, a lower bound's bound, 0 for an unknown one. */
-export function boundOf(count: Count): number {
-  if (count === null || count === undefined) return 0
-  return typeof count === "number" ? count : count.atLeast
+/**
+ * A count's known part: its number or a lower bound's bound, read through the kit's
+ * `chartValueOf`; `null` for an unknown one, never a 0 that reads as none.
+ */
+export function knownPartOf(count: Count): number | null {
+  const value = chartValueOf(count)
+  if (value === null || value === undefined) return null
+  return typeof value === "number" ? value : value.atLeast
+}
+
+/** The most reached first, an end event whose count is unknown after every known one, then by id. */
+function byReached(a: OutcomesData["outcomes"][number], b: OutcomesData["outcomes"][number]) {
+  const known = knownPartOf(a.ended)
+  const other = knownPartOf(b.ended)
+  if (known === other) return a.activityId < b.activityId ? -1 : 1
+  if (known === null) return 1
+  if (other === null) return -1
+  return other - known
 }
 
 /**
  * The end events reached in the chart's days: every end event an instance that ended reached,
  * the most reached first, and one whose count is unknown or a lower bound (`{ atLeast: 0 }` where
- * the engine removed history), never read as none. An instance can reach more than one (a
- * non-interrupting branch ends at an end event of its own), so the shares are each of the
- * instances that ended, never of a sum.
+ * the engine removed history), never read as none: an unknown count ranks after every known one,
+ * never as a 0. An instance can reach more than one (a non-interrupting branch ends at an end
+ * event of its own), so the shares are each of the instances that ended, never of a sum.
  */
 export function outcomesOf(stats: ProcessStats): OutcomesData {
   return {
     outcomes: stats.endEvents
       .filter((event) => typeof event.ended !== "number" || event.ended > 0)
-      .sort(
-        (a, b) => boundOf(b.ended) - boundOf(a.ended) || (a.activityId < b.activityId ? -1 : 1),
-      ),
+      .sort(byReached),
     ended: stats.totals.ended,
   }
 }

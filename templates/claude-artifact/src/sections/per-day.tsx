@@ -1,5 +1,8 @@
 import {
   BarChart,
+  chartPointsOf,
+  chartSkeletonHeight,
+  type ChartSeries,
   Facts,
   formatDate,
   formatDuration,
@@ -13,8 +16,22 @@ import { useSectionRead } from "@miragon/pulse-widget-shell/widgets"
 import { historyCutOf, readStats, type ProcessStats } from "../data/process-dashboard.ts"
 import { useT } from "../messages.ts"
 
-/** The chart's room while its first read runs: the plot and its axis. */
-const SKELETON_HEIGHT = 224
+/** The chart's series, which its skeleton's room counts too: a legend of two, then the plot. */
+const perDaySeries = (t: ReturnType<typeof useT>): ChartSeries[] => [
+  { key: "started", label: t("perDay.started") },
+  { key: "ended", label: t("perDay.ended") },
+]
+
+/**
+ * The chart's points, one per day, the oldest first: each count through the kit's
+ * `chartValueOf`, so a day the server does not know shows as the kit shows unknown, never a 0.
+ */
+const perDayPoints = (stats: ProcessStats) =>
+  chartPointsOf(stats.buckets, {
+    key: (day) => day.start,
+    label: (day) => formatDate(day.start),
+    values: (day) => ({ started: day.started, ended: day.ended }),
+  })
 
 /** No instance started or ended on any day of the chart: every count a known 0, none unknown. */
 const isQuiet = (stats: ProcessStats) =>
@@ -43,12 +60,15 @@ function durationScope(stats: ProcessStats, t: ReturnType<typeof useT>): string 
 export function PerDaySection({ processKey }: { readonly processKey: string }) {
   const t = useT()
   const section = useSectionRead(["stats", processKey], (reader) => readStats(reader, processKey))
+  const series = perDaySeries(t)
   return (
     <Panel title={t("perDay.title")} hint={`${t("perDay.scope")}, ${t("scope.allVersions")}`}>
       <SectionState
         state={section.state}
         onRetry={section.retry}
-        skeleton={<Skeleton className="w-full" style={{ height: SKELETON_HEIGHT }} />}
+        skeleton={
+          <Skeleton className="w-full" style={{ height: chartSkeletonHeight({ series }) }} />
+        }
         isEmpty={isQuiet}
         empty={<TableEmptyState>{t("perDay.empty")}</TableEmptyState>}
       >
@@ -67,15 +87,8 @@ export function PerDaySection({ processKey }: { readonly processKey: string }) {
               <BarChart
                 label={t("perDay.chart")}
                 categoryLabel={t("perDay.day")}
-                series={[
-                  { key: "started", label: t("perDay.started") },
-                  { key: "ended", label: t("perDay.ended") },
-                ]}
-                points={stats.buckets.map((day) => ({
-                  key: day.start,
-                  label: formatDate(day.start),
-                  values: { started: day.started, ended: day.ended },
-                }))}
+                series={series}
+                points={perDayPoints(stats)}
               />
               <div className="flex flex-col gap-1">
                 <p className="text-muted-foreground m-0">{durationScope(stats, t)}</p>

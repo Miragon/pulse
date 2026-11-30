@@ -126,7 +126,10 @@ engine still settling).
   open incidents and jobs without retries `danger`. A state in a cell is a `StateLabel`.
 - **Numbers stay neutral.** Tiles carry no tint; an alarming count is a `CountFigure` with its
   `situation` and `label`. Charts draw at most two series on the blue ramp, red only for
-  incidents, never green.
+  incidents, never green (`rampSeriesFindings` checks a series list built from data).
+- **A chart's data** comes from rows through `chartPointsOf`, each value through `chartValueOf`,
+  never `Number`, which reads an unknown count as 0; its skeleton holds `chartSkeletonHeight` of
+  the series the chart takes.
 - **The system font.** The page renders in the viewer's system font. Geist is an opt-in
   (README.md, "Geist") that sends every viewer's IP address to Google: add it only when whoever
   publishes the page asks for it.
