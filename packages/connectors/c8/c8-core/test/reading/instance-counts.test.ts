@@ -48,6 +48,7 @@ describe("the instance counts", () => {
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running" }, 20013],
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", withIncident: true }, 6],
     [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", withIncident: false }, 20007],
+    [{ bpmnProcessId: BpmnProcessId("order"), lifecycle: "running", variables: [] }, 20013],
   ] as const)("read %o exactly from the statistics above the cap", async (filter, count) => {
     const { instances } = readerWith([
       { route: "POST /process-instances/search", answer: CAPPED },

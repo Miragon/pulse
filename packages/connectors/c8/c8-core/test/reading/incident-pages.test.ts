@@ -2,7 +2,7 @@ import type { Page, PageRequest } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
 import { IncidentSearch } from "../../src/reading/incident-search.js"
-import { clientWith, pagedByCursor, problem } from "../support/fake-transport.js"
+import { clientWith, page, pagedByCursor, problem } from "../support/fake-transport.js"
 import { definition, incident } from "../support/rows.js"
 
 const KNOWN = "100"
@@ -62,6 +62,23 @@ describe("the pages of the incident search", () => {
 
     expect(idsOf(await walk(incidents, 2))).toEqual([["1"]])
     expect(pages()).toEqual([{ limit: 2 }, { limit: 1, after: "2" }])
+  })
+
+  test("name no next page after a short page, though the cluster's total says more", async () => {
+    const { camunda, client } = clientWith([
+      {
+        route: "POST /incidents/search",
+        answer: page([incident("1", { processDefinitionKey: KNOWN })], {
+          totalItems: 5,
+          endCursor: "x",
+        }),
+      },
+      { route: `GET /process-definitions/${KNOWN}`, answer: definition(KNOWN, "order", 4) },
+    ])
+    const incidents = new IncidentSearch(client, new DefinitionRefsCache(client))
+
+    expect(await incidents.search({}, { limit: 2 })).toMatchObject({ items: [{ id: "1" }] })
+    expect(camunda.bodiesOf("POST /incidents/search")).toHaveLength(1)
   })
 
   test.each([

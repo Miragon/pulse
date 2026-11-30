@@ -3,6 +3,8 @@ import { UnexpectedAnswerError } from "../../src/rest/index.js"
 import { clientWith, page, TOPOLOGY } from "../support/fake-transport.js"
 import { definition, instance } from "../support/rows.js"
 
+type Client = ReturnType<typeof clientWith>["client"]
+
 describe("the checked views of a cluster's answers", () => {
   test.each([
     ["an answer that is no object", ["many"], "topology is not an object"],
@@ -93,6 +95,33 @@ describe("the checked views of a cluster's answers", () => {
       version: 2,
       name: "order name",
       versionTag: "release-2",
+    })
+  })
+
+  test.each([
+    [
+      "GET /process-definitions/1",
+      "process definition",
+      (client: Client) => client.definition("1"),
+    ],
+    [
+      "POST /process-definitions/1/statistics/element-instances",
+      "element statistics",
+      (client: Client) => client.elementStatistics("1"),
+    ],
+    ["GET /process-instances/1", "process instance", (client: Client) => client.instance("1")],
+    [
+      "GET /element-instances/1",
+      "element instance",
+      (client: Client) => client.elementInstance("1"),
+    ],
+    ["GET /incidents/1", "incident", (client: Client) => client.incident("1")],
+  ])("name the read whose answer is no object (%s)", async (route, what, read) => {
+    const { client } = clientWith([{ route, answer: ["many"] }])
+
+    await expect(read(client)).rejects.toMatchObject({
+      name: "UnexpectedAnswerError",
+      message: `${what} is not an object`,
     })
   })
 

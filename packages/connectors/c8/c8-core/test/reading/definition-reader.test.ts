@@ -165,13 +165,13 @@ describe("the definitions", () => {
     expect(order).toMatchObject({ incidents: 10_000, incidentsAtLeast: true })
   })
 
-  test("list the newest of the latest versions the search holds of one process", async () => {
-    const { definitions } = readerWith([
+  test("list the newest of the latest versions the search holds of one process, reading no more", async () => {
+    const { camunda, definitions } = readerWith([
       {
         route: "POST /process-definitions/search",
         answer: page([
-          definition("300", "order", 3, { name: undefined }),
           definition("200", "order", 2),
+          definition("300", "order", 3, { name: undefined }),
           definition("400", "order", 4, { state: "DELETED" }),
         ]),
       },
@@ -186,6 +186,7 @@ describe("the definitions", () => {
         incidents: 0,
       },
     ])
+    expect(camunda.bodiesOf("POST /process-definitions/search")).toHaveLength(1)
   })
 
   test("list versions newest first with their counts, an idle one included, a deleted one left out", async () => {
