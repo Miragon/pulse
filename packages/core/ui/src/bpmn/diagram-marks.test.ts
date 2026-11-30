@@ -36,6 +36,19 @@ describe("shownCounts: the badges of an element", () => {
     ).toEqual([{ kind: "running", count: 4 }])
   })
 
+  it("shows a lower bound even at 0, as no exact 0 is shown", () => {
+    expect(
+      shownCounts([
+        { kind: "running", count: 0, atLeast: true },
+        { kind: "incidents", count: 0 },
+        { kind: "incidentsInCalledInstances", count: 12_000, undivided: true },
+      ]),
+    ).toEqual([
+      { kind: "incidentsInCalledInstances", count: 12_000, undivided: true },
+      { kind: "running", count: 0, atLeast: true },
+    ])
+  })
+
   it("keeps what rides along on a count (the screens' scope)", () => {
     const count = { kind: "incidents" as const, count: 1, scope: "withIncident" }
     expect(shownCounts([count])[0]).toBe(count)

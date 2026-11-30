@@ -100,6 +100,8 @@ export const processEn = {
     `${String(element)}: ${countOf(count, "incident", "incidents")}. Show the instances with an incident here.`,
   "badge.incidentsInCalledInstances": ({ element, count }) =>
     `${String(element)}: ${countOf(count, "incident", "incidents")} in called instances. Show the instances with an incident here.`,
+  "badge.incidentsUndivided": ({ element, count }) =>
+    `${String(element)}: ${countOf(count, "incident", "incidents")} together, here, inside it and in called instances. Show the instances with an incident here.`,
   "badge.named": "{shown}, {description}",
   "legend.label": "Legend",
   "legend.scope": "Badges count running instances of v{version}.",

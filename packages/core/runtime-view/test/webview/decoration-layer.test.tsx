@@ -68,6 +68,30 @@ describe("the decoration layer", () => {
     }).not.toThrow()
     expect(markers).toContain("Activity_ChargePayment:pulse-waiting")
   })
+
+  it("outlines an undivided element only where root incidents are known to be raised in it", () => {
+    const ids = new Set(["Call", "Sub", "Task"])
+    const { services, markers } = servicesWith(ids)
+    const layer = new DecorationLayer(
+      services,
+      () => undefined,
+      () => undefined,
+      () => undefined,
+    )
+    const undivided = { running: 0, incidentsInCalledInstances: null, undivided: true } as const
+    layer.apply({
+      badges: [
+        { ...undivided, elementId: "Call", incidents: 12_000 },
+        { ...undivided, elementId: "Sub", incidents: 12_003, ownIncidentsAtLeast: 3 },
+        { elementId: "Task", running: 0, incidents: 3, incidentsInCalledInstances: 0 },
+      ],
+      markers: [],
+      calls: [],
+      stale: false,
+    })
+
+    expect(markers).toEqual(["Sub:pulse-incident", "Task:pulse-incident"])
+  })
 })
 
 const SHIP = "Activity_ShipOrder"

@@ -462,10 +462,13 @@ export function Diagram({ xml }: { xml: string }) {
 - **One badge scheme**, the shared screens': an element's counts sit apart over its top right
   corner, its open root incidents in red, the incidents in the instances it called in a quiet
   badge of their own (never part of its incident count), its running instances in blue; only an
-  own root incident outlines the element. `decorations` takes the screens' diagram decorations
-  as they are (`DiagramDecorations.of` of `@miragon/pulse-screens`); `markers` outlines an
-  instance's wait, open task or incident without a count. An element the drawing lacks is
-  skipped without an error.
+  own root incident outlines the element. A count `undivided` is an element's incidents together
+  (`COUNT_TERMS.undividedIncidents`, the engine-core README's rule for an `undivided` row): drawn
+  as the quiet badge, said as "12,000 incidents together, here, inside it and in called
+  instances"; a count `atLeast` is a lower bound, drawn "4+", said "≥ 4" and shown even at 0.
+  `decorations` takes the screens' diagram decorations as they are (`DiagramDecorations.of` of
+  `@miragon/pulse-screens`); `markers` outlines an instance's wait, open task or incident without
+  a count. An element the drawing lacks is skipped without an error.
 - **Counts in words.** Without `onSelect` the badges are a drawing and the page says the counts
   elsewhere; with it each count is a button named by its element and its figure, and
   `selectable` draws one that leads nowhere without a button. `nameOf` names an element (default:

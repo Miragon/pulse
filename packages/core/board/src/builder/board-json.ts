@@ -1,6 +1,5 @@
 import type {
   DefinitionRef,
-  ElementStatistics,
   Incident,
   InstanceCount,
   InstanceSummary,
@@ -38,6 +37,7 @@ import type {
   RefusedModel,
   TileModel,
 } from "./board-model.js"
+import type { DiagramBadge } from "./diagram-badges.js"
 
 export interface BoardJsonOptions {
   readonly failureOf: (error: unknown) => FailureData
@@ -191,12 +191,18 @@ export class BoardJson {
     }
   }
 
-  private static badge(statistics: ElementStatistics): BadgeData {
+  private static badge(badge: DiagramBadge): BadgeData {
+    const { elementId, active, incidents, incidentsInCalledInstances, ownIncidentsAtLeast } = badge
+    if (badge.undivided === undefined) {
+      return { elementId, active, incidents, incidentsInCalledInstances }
+    }
     return {
-      elementId: statistics.elementId,
-      active: statistics.active,
-      incidents: statistics.incidents,
-      incidentsInCalledInstances: statistics.incidentsInCalledInstances,
+      elementId,
+      active,
+      incidents,
+      incidentsInCalledInstances: null,
+      undivided: true,
+      ...(ownIncidentsAtLeast === undefined ? {} : { ownIncidentsAtLeast }),
     }
   }
 

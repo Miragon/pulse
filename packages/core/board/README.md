@@ -175,8 +175,12 @@ to: instances and incidents newest first, incidents in pages without gaps, every
 full.
 
 `DiagramBadges.of(xml, statistics)` is the roll-up (the incidents inside a collapsed sub-process
-counted on its shape too), `CollapsedShapes.of(xml)` the reader of the collapsed sub-processes
-around an element, `ElementNames.of(xml)` the names of a diagram's elements by their ids (the
+counted on its shape too; a row the engine left `undivided`, which counts what lies inside it
+already, collapsed or expanded, takes nothing from inside it, and a shape around one stays
+undivided, every incident in it one sum, with the root incidents its divided rows hold as
+`ownIncidentsAtLeast`), `CollapsedShapes.of(xml)` the reader of the collapsed sub-processes around
+an element (`around`, up to the first sub-process of a set it is given), `ElementNames.of(xml)`
+the names of a diagram's elements by their ids (the
 first name of an id, blank ones left out, decoded as pulse-ui's `readBpmnNames` does, the names
 the editors' core and the screens show) and `CallActivities.found(xml)` whether a diagram has a
 call activity, by the
@@ -219,12 +223,15 @@ contract, so a renderer reads them without the builder. What only a surface know
 its navigation, the diagram's XML) goes beside it, and the surface words every title, number and
 problem in its own language.
 
-`BoardVocabulary.JSON_VERSION` (1 today) is the version of this form, apart from the file's
+`BoardVocabulary.JSON_VERSION` (2 today) is the version of this form, apart from the file's
 `schemaVersion`. A surface that hands a built board to a reader it does not ship with sends the
 version beside it, as the Pulse MCP server's model tool `engine_get_board` does (`formatVersion`),
 so the reader refuses a version it does not know. A key removed or renamed, or a key or code whose
 meaning changes, takes the next version; a key or code added keeps it, and a reader passes over
-what it does not know.
+what it does not know. Version 2 (#767) came with a diagram badge the engine left `undivided`, by
+engine-core's rule for such a row: its `incidents` every incident there together, its
+`incidentsInCalledInstances` `null`, its `active` a lower bound, and `ownIncidentsAtLeast` the root
+incidents known to be raised in a collapsed sub-process.
 
 ## A new board
 

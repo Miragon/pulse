@@ -16,9 +16,15 @@ beforeEach(() => {
   setFormatLocale({ language: "en", locale: "en-u-hc-h23", timeZone: "UTC" })
 })
 
-function Badge({ kind, count, stale, legend }: CountBadgeProps) {
+function Badge({ kind, count, atLeast, undivided, stale, legend }: CountBadgeProps) {
   return (
-    <span data-badge={kind} data-stale={stale} data-legend={legend}>
+    <span
+      data-badge={kind}
+      data-at-least={atLeast}
+      data-undivided={undivided}
+      data-stale={stale}
+      data-legend={legend}
+    >
       {count}
     </span>
   )
@@ -123,6 +129,43 @@ describe("the counts on an element of a process's diagram", () => {
       "Print shipping label: 2 Incidents. Zeig die Instanzen mit Incident an diesem Element.",
       "Print shipping label: 3 Instanzen laufen. Zeig die laufenden Instanzen an diesem Element.",
     ])
+  })
+})
+
+describe("the counts on an element the engine left undivided", () => {
+  const UNDIVIDED: ElementBadgeData = {
+    ...CALLING!,
+    running: 4,
+    incidents: 12_000,
+    incidentsInCalledInstances: null,
+    undivided: true,
+  }
+
+  it("show its incidents together in the quiet badge, named as such, what runs a lower bound", () => {
+    const { container, selected } = clusterOf("en", UNDIVIDED, false)
+    const [together, running] = within(container).getAllByRole("button")
+
+    expect(
+      [...container.querySelectorAll("[data-badge]")].map((badge) => [
+        badge.getAttribute("data-badge"),
+        badge.getAttribute("data-undivided") ?? badge.getAttribute("data-at-least"),
+        badge.textContent,
+      ]),
+    ).toEqual([
+      ["incidentsInCalledInstances", "true", "12000"],
+      ["running", "true", "4"],
+    ])
+    expect([together, running].map((count) => count!.getAttribute("aria-label"))).toEqual([
+      "12k, Print shipping label: 12,000 incidents together, here, inside it and in called instances. Show the instances with an incident here.",
+      "4+, Print shipping label: ≥\u00a04 instances running. Show the running instances here.",
+    ])
+    fireEvent.click(together!)
+    expect(selected).toEqual([["Activity_PrintShippingLabel", "withIncident", { toSide: false }]])
+    cleanup()
+    setFormatLocale({ language: "de", locale: "de", timeZone: "UTC" })
+    expect(within(clusterOf("de", UNDIVIDED).container).getAllByRole("button")[0]!.title).toBe(
+      "Print shipping label: 12.000 Incidents zusammen, hier, darin und in aufgerufenen Instanzen. Zeig die Instanzen mit Incident an diesem Element.",
+    )
   })
 })
 

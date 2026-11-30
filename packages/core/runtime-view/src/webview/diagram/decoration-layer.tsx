@@ -138,7 +138,7 @@ export class DecorationLayer {
       this.addMarker(marker.elementId, MARKER_CLASSES[marker.kind])
     }
     for (const badge of decorations.badges) {
-      if (badge.incidents > 0) {
+      if (DecorationLayer.outlined(badge)) {
         this.addMarker(badge.elementId, MARKER_CLASSES.incident)
       }
     }
@@ -260,6 +260,12 @@ export class DecorationLayer {
     this.anchors.set(key, anchor)
     this.drawing.push({ key, anchor, node })
     this.services.overlays.add(elementId, BADGE_OVERLAY_TYPE, { ...PLACEMENTS[kind], html: anchor })
+  }
+
+  private static outlined(badge: ElementBadge): boolean {
+    return badge.undivided === undefined
+      ? badge.incidents > 0
+      : (badge.ownIncidentsAtLeast ?? 0) > 0
   }
 
   private static anchorFor(elementId: string, kind: OverlayKind): HTMLElement {

@@ -60,7 +60,10 @@ variant's files stay in a copy, out of its build: `src/page.tsx` mounts the vari
   (`countsPerElementRead`): the diagram and the tables by element say so, never an empty table.
 - **Incidents are open root incidents.** A call activity's copy counts in the called process
   (`incidentsInCalledInstances`), never in the process's own count; "With incident" reads the
-  runtime.
+  runtime. A badge marked `undivided` counts an element's incidents together, its own with those
+  inside it and in called instances: its own are unknown or a lower bound (`ownIncidentsOf`), its
+  line says them together, its running count is a lower bound (`runningCountOf`), never
+  `incidents` as its own.
 - **Scope.** On the dashboard every number spans every version of the key, and its label says so
   (`COUNT_TERMS`); the diagram is the latest version, its badges every version's counts. An
   instance can reach two end events and counts at both, so an end event's share is of

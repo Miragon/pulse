@@ -112,6 +112,8 @@ export const de: UiMessages = {
       `${element}: ${count} ${String(count) === "1" ? "Incident" : "Incidents"}`,
     countIncidentsInCalledInstances: ({ element, count }) =>
       `${element}: ${count} ${String(count) === "1" ? "Incident" : "Incidents"} in aufgerufenen Instanzen`,
+    countIncidentsUndivided: ({ element, count }) =>
+      `${element}: ${count} ${String(count) === "1" ? "Incident" : "Incidents"} zusammen, hier, darin und in aufgerufenen Instanzen`,
     legendLabel: "Legende",
     legendRunning: "wartet hier",
     legendIncidents: "Incident hier",

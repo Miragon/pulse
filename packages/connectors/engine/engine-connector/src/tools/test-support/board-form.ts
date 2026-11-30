@@ -1,5 +1,5 @@
 /**
- * A built board's JSON form of version 1 (`BoardVocabulary.JSON_VERSION` of @miragon/pulse-board)
+ * A built board's JSON form of version 2 (`BoardVocabulary.JSON_VERSION` of @miragon/pulse-board)
  * as a strict schema, as screen-forms.ts holds the screens': every key the form names and nothing
  * else, its output held to `BoardData` by the compiler.
  */
@@ -181,7 +181,9 @@ const processDiagramTile = z.strictObject({
         elementId: id,
         active: count,
         incidents: count,
-        incidentsInCalledInstances: count,
+        incidentsInCalledInstances: count.nullable(),
+        undivided: z.literal(true).optional(),
+        ownIncidentsAtLeast: count.optional(),
       }),
     )
     .optional(),

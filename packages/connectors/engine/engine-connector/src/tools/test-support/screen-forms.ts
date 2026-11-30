@@ -1,13 +1,13 @@
 /**
- * The JSON forms of version 1 as strict schemas: the engine, process and instance screens, the
+ * The JSON forms of version 2 as strict schemas: the engine, process and instance screens, the
  * instance list, what the search finds and the incident list, of @miragon/pulse-screens
  * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
  * nothing else. Each schema's output
  * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
  * of each dialect's recordings to the schema in screens.numbers.test.ts, so a tool's output that
  * parses here is the form a page knows by its version. A form that changes fails here first: a
- * change a reader of version 1 would misread takes the next version (the packages' READMEs say
- * which), and then this file describes it.
+ * change a reader of the version before would misread takes the next version (the packages'
+ * READMEs say which), and then this file describes it.
  */
 
 import { z } from "zod"
@@ -92,7 +92,9 @@ export const PROCESS_SCREEN_FORM: z.ZodType<ProcessScreenData> = z.strictObject(
       elementId: id,
       running: count,
       incidents: count,
-      incidentsInCalledInstances: count,
+      incidentsInCalledInstances: count.nullable(),
+      undivided: z.literal(true).optional(),
+      ownIncidentsAtLeast: count.optional(),
     }),
   ),
   calls: z.array(callLink),

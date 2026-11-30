@@ -24,7 +24,8 @@ export interface CountTerm extends Readonly<Record<GlossaryLanguage, string>> {
  * for every version of a process, the version itself ("v3") for one. An engine's open root
  * incidents outside any process (a batch's or the history cleanup's failed job, which no process
  * counts) are a count of their own beside those in processes, never summed into them (owner
- * decision of 2026-11-26).
+ * decision of 2026-11-26). "Incidents together" are an element's incidents its engine did not tell
+ * apart from those inside it and in the instances it called (#767): one sum, never its incidents.
  */
 export const COUNT_TERMS = {
   incidents: {
@@ -37,6 +38,12 @@ export const COUNT_TERMS = {
     counts: "the instances that have an open incident",
     de: "Mit Incident",
     en: "With incident",
+  },
+  undividedIncidents: {
+    counts:
+      "an element's own open incidents with those inside it and in the instances it called, which its engine did not tell apart (Camunda 8 past its search's cap); never its incidents",
+    de: "Incidents zusammen",
+    en: "incidents together",
   },
   allVersions: {
     counts: "the version scope of a count over every version of a process",

@@ -1,3 +1,4 @@
+import type { DiagramBadge } from "@miragon/pulse-board/builder"
 import type {
   BpmnProcessId,
   CalledProcess,
@@ -51,7 +52,7 @@ export interface ProcessScreenModel {
   readonly tenantId: TenantId | null
   readonly selected: VersionSummary | undefined
   readonly versions: readonly VersionSummary[]
-  readonly badges: readonly ElementStatistics[]
+  readonly badges: readonly DiagramBadge[]
   readonly calls: readonly CallLinkModel[]
   readonly notices: readonly ProcessNoticeModel[]
   readonly unread: readonly ProcessReadCode[]

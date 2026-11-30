@@ -1,7 +1,7 @@
 import {
   CountFigure,
   DataTable,
-  formatNumber,
+  formatCount,
   ICON_STROKE,
   NamedId,
   Panel,
@@ -15,8 +15,10 @@ import { CircleHelp } from "lucide-react"
 import {
   countsPerElementRead,
   elementIncidentsOf,
+  ownIncidentsOf,
   readScreen,
   readScreenDiagram,
+  runningCountOf,
   runningOf,
   type ElementBadge,
   type ProcessScreen,
@@ -67,8 +69,9 @@ function scopeOf(version: number | undefined, t: ReturnType<typeof useT>): strin
 /**
  * The open root incidents of the shown version by the element they were raised at, as the web
  * app's process screen badges them; under them, what each call activity waits on in the instances
- * it called, which counts as incidents of the called process, never here. `engine_get_screen`,
- * shared with the other sections; the names from the diagram's XML.
+ * it called, which counts as incidents of the called process, never here. Where the engine left an
+ * element undivided, its own are unknown ("—", or a lower bound) and its line says its incidents
+ * together. `engine_get_screen`, shared with the other sections; the names from the diagram's XML.
  */
 export function ScreenIncidentsSection({ processKey }: { readonly processKey: string }) {
   const t = useT()
@@ -90,7 +93,7 @@ export function ScreenIncidentsSection({ processKey }: { readonly processKey: st
       align: "right",
       cell: (row) => (
         <CountFigure situation="openIncident" label={t("incidents.why")}>
-          {formatNumber(row.incidents)}
+          {formatCount(ownIncidentsOf(row))}
         </CountFigure>
       ),
     },
@@ -122,9 +125,11 @@ export function ScreenIncidentsSection({ processKey }: { readonly processKey: st
                   tabIndex={-1}
                   className="text-muted-foreground m-0"
                 >
-                  {t("incidents.called", {
+                  {t(row.undivided ? "incidents.together" : "incidents.called", {
                     activity: nameOf(row.elementId) ?? row.elementId,
-                    count: formatNumber(row.incidentsInCalledInstances),
+                    count: formatCount(
+                      row.undivided ? row.incidents : row.incidentsInCalledInstances,
+                    ),
                   })}
                 </p>
               ))}
@@ -138,8 +143,8 @@ export function ScreenIncidentsSection({ processKey }: { readonly processKey: st
 
 /**
  * The running instances of the shown version by the element they wait at, as the web app's process
- * screen badges them. `engine_get_screen`, shared with the other sections; the names from the
- * diagram's XML.
+ * screen badges them, a lower bound where the engine left an element undivided. `engine_get_screen`,
+ * shared with the other sections; the names from the diagram's XML.
  */
 export function ScreenRunningSection({ processKey }: { readonly processKey: string }) {
   const t = useT()
@@ -159,7 +164,7 @@ export function ScreenRunningSection({ processKey }: { readonly processKey: stri
       key: "count",
       label: t("screen.running.count"),
       align: "right",
-      cell: (row) => <span className="tabular-nums">{formatNumber(row.running)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatCount(runningCountOf(row))}</span>,
     },
   ]
   return (

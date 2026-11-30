@@ -8,6 +8,8 @@ export interface BadgeCountData {
   readonly kind: BadgeCountKind
   readonly count: number
   readonly scope: Extract<InstanceScopeCode, "running" | "withIncident">
+  readonly atLeast?: true
+  readonly undivided?: true
 }
 
 export interface ElementDecorationData {
@@ -41,13 +43,43 @@ export class DiagramDecorations {
     badge: ElementBadgeData,
     calls: readonly CallLinkData[],
   ): ElementDecorationData {
+    const call = calls.find((link) => link.elementId === badge.elementId) ?? null
+    if (badge.undivided !== undefined) {
+      return DiagramDecorations.undivided(badge, call)
+    }
     return {
       elementId: badge.elementId,
-      counts: COUNTS.flatMap(([kind, scope]) =>
-        badge[kind] > 0 ? [{ kind, count: badge[kind], scope }] : [],
-      ),
+      counts: COUNTS.flatMap(([kind, scope]) => {
+        const count = badge[kind]
+        return count !== null && count > 0 ? [{ kind, count, scope }] : []
+      }),
       incident: badge.incidents > 0,
-      call: calls.find((call) => call.elementId === badge.elementId) ?? null,
+      call,
+    }
+  }
+
+  private static undivided(
+    badge: ElementBadgeData,
+    call: CallLinkData | null,
+  ): ElementDecorationData {
+    const together: BadgeCountData = {
+      kind: "incidentsInCalledInstances",
+      count: badge.incidents,
+      scope: "withIncident",
+      undivided: true,
+    }
+    const running: BadgeCountData = {
+      kind: "running",
+      count: badge.running,
+      scope: "running",
+      atLeast: true,
+    }
+    const held = badge.incidents > 0
+    return {
+      elementId: badge.elementId,
+      counts: [...(held ? [together] : []), ...(held || badge.running > 0 ? [running] : [])],
+      incident: (badge.ownIncidentsAtLeast ?? 0) > 0,
+      call,
     }
   }
 }

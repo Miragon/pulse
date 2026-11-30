@@ -1,4 +1,4 @@
-import { RuntimeError } from "@miragon/pulse-engine-core"
+import { ElementId, RuntimeError } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import {
   BoardBuilder,
@@ -292,6 +292,42 @@ describe("the JSON form of a board's edges", () => {
       notes: [],
     })
     expect(JSON.parse(JSON.stringify(data))).toStrictEqual(data)
+  })
+
+  test("says which badges the engine left undivided, their split unknown, and nothing of the others", () => {
+    const counts = { active: 1, incidents: 12_000, incidentsInCalledInstances: 0 }
+    const model: BoardModel = {
+      title: "Undivided",
+      engines: [{ name: "slow", state: "ready", info: { product: "Engine", version: "8.9.28" } }],
+      rows: [
+        [
+          {
+            kind: "processDiagram",
+            widget: DIAGRAM,
+            engine: "slow",
+            badges: [
+              { elementId: ElementId("Call"), ...counts, undivided: true },
+              { elementId: ElementId("Sub"), ...counts, undivided: true, ownIncidentsAtLeast: 3 },
+              { elementId: ElementId("Task"), ...counts },
+            ],
+          },
+        ],
+      ],
+    }
+
+    const tile = BoardJson.of(model, { failureOf, notes: [] }).rows[0]?.[0]
+
+    expect(tile?.kind === "processDiagram" ? tile.badges : undefined).toStrictEqual([
+      { ...counts, elementId: "Call", incidentsInCalledInstances: null, undivided: true },
+      {
+        ...counts,
+        elementId: "Sub",
+        incidentsInCalledInstances: null,
+        undivided: true,
+        ownIncidentsAtLeast: 3,
+      },
+      { elementId: "Task", ...counts },
+    ])
   })
 
   test("words a failed engine through the surface's failureOf, with the error as thrown", () => {

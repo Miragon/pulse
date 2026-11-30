@@ -36,7 +36,9 @@ export interface ElementBadge {
   readonly elementId: string
   readonly running: number
   readonly incidents: number
-  readonly incidentsInCalledInstances: number
+  readonly incidentsInCalledInstances: number | null
+  readonly undivided?: true
+  readonly ownIncidentsAtLeast?: number
 }
 
 export interface CallLink {

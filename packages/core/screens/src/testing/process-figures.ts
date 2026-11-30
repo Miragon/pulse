@@ -12,7 +12,7 @@ import type {
 
 type VersionFigure = readonly [number, number, number]
 
-type BadgeFigure = readonly [string, number, number, number]
+type BadgeFigure = readonly [string, number, number, number | null]
 
 type CallFigure = readonly [string, CallLinkKind, string | null, number | null]
 

@@ -11,10 +11,24 @@
  */
 export type DiagramCountKind = "incidents" | "incidentsInCalledInstances" | "running"
 
-/** One count on an element: its kind and its number. */
+/**
+ * One count on an element: its kind and its number. `atLeast`: the number is a lower bound, drawn
+ * as one ("4+", "≥ 4") and shown even at 0. `undivided`: the element's incidents together, its own
+ * with those inside it and in the instances it called, where the engine did not tell them apart
+ * (`undivided` of the engine contract's element statistics): a count of the kind
+ * `incidentsInCalledInstances`, so it draws as the quiet badge, never as its own root incidents,
+ * and its words say what it holds.
+ */
 export interface DiagramCount {
   readonly kind: DiagramCountKind
   readonly count: number
+  readonly atLeast?: true
+  readonly undivided?: true
+}
+
+/** A count as the kit's formatters take it: a lower bound as `{ atLeast }`. */
+export function asCount(count: number, atLeast?: boolean): number | { atLeast: number } {
+  return atLeast === true ? { atLeast: count } : count
 }
 
 /**
@@ -56,11 +70,18 @@ export const MARKER_CLASS: Readonly<Record<DiagramMarkerKind, string>> = {
 /** One outline an element: the incident over an open task over a wait, so no two fills compete. */
 const MARKER_ORDER: readonly DiagramMarkerKind[] = ["incident", "openTask", "running"]
 
-/** The counts a badge shows, in the badges' order: none of 0 (or no number), none twice. */
+/**
+ * The counts a badge shows, in the badges' order: none of 0 but a lower bound (or no number), none
+ * twice.
+ */
 export function shownCounts<C extends DiagramCount>(counts: readonly C[]): C[] {
   return COUNT_ORDER.flatMap((kind) => {
     const count = counts.find((entry) => entry.kind === kind)
-    return count !== undefined && Number.isFinite(count.count) && count.count > 0 ? [count] : []
+    return count !== undefined &&
+      Number.isFinite(count.count) &&
+      (count.count > 0 || count.atLeast === true)
+      ? [count]
+      : []
   })
 }
 

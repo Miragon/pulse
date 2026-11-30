@@ -49,6 +49,10 @@ export class BoardDiagrams {
       running: badge.active,
       incidents: badge.incidents,
       incidentsInCalledInstances: badge.incidentsInCalledInstances,
+      ...(badge.undivided === undefined ? {} : { undivided: badge.undivided }),
+      ...(badge.ownIncidentsAtLeast === undefined
+        ? {}
+        : { ownIncidentsAtLeast: badge.ownIncidentsAtLeast }),
     }))
   }
 

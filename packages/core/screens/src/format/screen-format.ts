@@ -1,3 +1,3 @@
 export class ScreenFormat {
-  static readonly JSON_VERSION = 1
+  static readonly JSON_VERSION = 2
 }

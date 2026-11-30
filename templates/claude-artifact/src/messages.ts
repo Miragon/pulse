@@ -82,6 +82,8 @@ export const EN = {
   "incidents.empty": "No open incidents",
   "incidents.called": ({ activity, count }) =>
     `${String(activity)}: ${countOf(count, "incident", "incidents")} in called instances, counted in the called process.`,
+  "incidents.together": ({ activity, count }) =>
+    `${String(activity)}: ${countOf(count, "incident", "incidents")} together, here, inside it and in called instances, which the engine did not tell apart.`,
   "tasks.title": "Open tasks",
   "tasks.label": "Open tasks by task",
   "tasks.task": "Task",
@@ -177,6 +179,8 @@ export const DE: Readonly<Record<MessageKey, Message>> = {
   "incidents.empty": "Keine offenen Incidents",
   "incidents.called": ({ activity, count }) =>
     `${String(activity)}: ${countOf(count, "Incident", "Incidents")} in aufgerufenen Instanzen, gezählt im aufgerufenen Prozess.`,
+  "incidents.together": ({ activity, count }) =>
+    `${String(activity)}: ${countOf(count, "Incident", "Incidents")} zusammen, hier, darin und in aufgerufenen Instanzen, die die Engine nicht getrennt hat.`,
   "tasks.title": "Offene Aufgaben",
   "tasks.label": "Offene Aufgaben nach Aufgabe",
   "tasks.task": "Aufgabe",

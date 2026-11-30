@@ -2,7 +2,7 @@ import { useLayoutEffect } from "react"
 import { CircleX } from "lucide-react"
 import { cn, formatCompactCount, Icon } from "../index.js"
 import { injectBpmnOverlayCss } from "./bpmn-tokens.js"
-import type { DiagramCountKind } from "./diagram-marks.js"
+import { asCount, type DiagramCountKind } from "./diagram-marks.js"
 
 /**
  * The class of each count's badge (`BPMN_OVERLAY_CSS`): running instances on the info ramp, root
@@ -21,6 +21,10 @@ export interface CanvasBadgeProps {
   readonly kind: DiagramCountKind
   /** None in a legend's sample. */
   readonly count?: number
+  /** The count is a lower bound: "4+". */
+  readonly atLeast?: true
+  /** The element's incidents together, which the engine did not tell apart (`DiagramCount`). */
+  readonly undivided?: true
   /** The counts are older than what the page shows beside them (a refresh runs): neutral. */
   readonly stale?: boolean
   /** A legend's sample, not a count on the diagram: smaller. */
@@ -28,13 +32,15 @@ export interface CanvasBadgeProps {
 }
 
 /**
- * A count's badge on the BPMN canvas: a pill, its count compact, the incidents in called instances
- * with the incident's icon at the overlays' 12 px beside it; neutral while stale, a legend's
- * sample without a count. A drawing (`aria-hidden`): what names it is the count's button or the
- * page's words. It brings the canvas's stylesheet, so a legend draws it where no diagram mounted;
- * as the blocks' `Badge` slot it is the surface's badge of the shared screens.
+ * A count's badge on the BPMN canvas: a pill, its count compact (a lower bound "4+"), the
+ * incidents in called instances, and the incidents an engine left undivided, with the incident's
+ * icon at the overlays' 12 px beside it; neutral while stale, a legend's sample without a count. A
+ * drawing (`aria-hidden`): what names it is the count's button or the page's words. It brings the
+ * canvas's stylesheet, so a legend draws it where no diagram mounted; as the blocks' `Badge` slot
+ * it is the surface's badge of the shared screens.
  */
-export function CanvasBadge({ kind, count, stale = false, legend = false }: CanvasBadgeProps) {
+export function CanvasBadge(props: CanvasBadgeProps) {
+  const { kind, count, atLeast, undivided, stale = false, legend = false } = props
   useLayoutEffect(() => {
     injectBpmnOverlayCss()
   }, [])
@@ -43,6 +49,7 @@ export function CanvasBadge({ kind, count, stale = false, legend = false }: Canv
       aria-hidden="true"
       data-part="canvas-badge"
       data-kind={kind}
+      data-undivided={undivided}
       className={cn(
         "bpmn-overlay-badge",
         BADGE_CLASS[kind],
@@ -51,7 +58,7 @@ export function CanvasBadge({ kind, count, stale = false, legend = false }: Canv
       )}
     >
       {kind === "incidentsInCalledInstances" && <Icon icon={CircleX} dense />}
-      {count !== undefined && formatCompactCount(count)}
+      {count !== undefined && formatCompactCount(asCount(count, atLeast))}
     </span>
   )
 }

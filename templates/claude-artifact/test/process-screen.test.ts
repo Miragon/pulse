@@ -11,9 +11,11 @@ import {
   decorationsOf,
   elementIncidentsOf,
   FORMAT_VERSION,
+  ownIncidentsOf,
   FormatVersionError,
   readScreen,
   readScreenDiagram,
+  runningCountOf,
   runningOf,
   shownVersionOf,
   type ProcessScreen,
@@ -156,6 +158,41 @@ describe("what the sections show of the screen", () => {
     const { own, called } = elementIncidentsOf(SCREEN)
     expect(own.map(({ elementId }) => elementId)).toEqual(["Charge", "Ship"])
     expect(called.map(({ elementId }) => elementId)).toEqual(["Ship"])
+  })
+
+  it("counts an element the engine left undivided as its incidents together, never a split", () => {
+    const undivided = { incidentsInCalledInstances: null, undivided: true } as const
+    const screen: ProcessScreen = {
+      ...SCREEN,
+      badges: [
+        { ...undivided, elementId: "Ship", running: 1, incidents: 12_000 },
+        { ...undivided, elementId: "Pack", running: 0, incidents: 12_003, ownIncidentsAtLeast: 3 },
+      ],
+    }
+    const { own, called } = elementIncidentsOf(screen)
+    const together = (count: number) => ({
+      kind: "incidentsInCalledInstances",
+      count,
+      scope: "withIncident",
+      undivided: true,
+    })
+    const running = (count: number) => ({ kind: "running", count, scope: "running", atLeast: true })
+
+    expect(decorationsOf(screen)).toEqual([
+      { elementId: "Ship", counts: [together(12_000), running(1)], incident: false, call: null },
+      { elementId: "Pack", counts: [together(12_003), running(0)], incident: true, call: null },
+    ])
+    expect(own.map((badge) => [badge.elementId, ownIncidentsOf(badge)])).toEqual([
+      ["Pack", { atLeast: 3 }],
+      ["Ship", null],
+    ])
+    expect(called.map(({ elementId }) => elementId)).toEqual(["Pack", "Ship"])
+    expect(runningOf(screen).map((badge) => [badge.elementId, runningCountOf(badge)])).toEqual([
+      ["Ship", { atLeast: 1 }],
+      ["Pack", { atLeast: 0 }],
+    ])
+    expect(SCREEN.badges.map(ownIncidentsOf)).toEqual([0, 3, 3])
+    expect(SCREEN.badges.map(runningCountOf)).toEqual([6, 0, 1])
   })
 
   it("lists the elements where instances run, the most first", () => {

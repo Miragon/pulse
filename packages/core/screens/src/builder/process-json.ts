@@ -1,4 +1,5 @@
-import type { ElementStatistics, InstanceSummary, VersionSummary } from "@miragon/pulse-engine-core"
+import type { DiagramBadge } from "@miragon/pulse-board/builder"
+import type { InstanceSummary, VersionSummary } from "@miragon/pulse-engine-core"
 import type {
   EngineInstanceListData,
   EngineInstanceRowData,
@@ -56,9 +57,19 @@ export class ProcessJson {
     return { definition: DefinitionJson.of(definition), running, withIncident }
   }
 
-  private static badge(statistic: ElementStatistics): ElementBadgeData {
-    const { elementId, active, incidents, incidentsInCalledInstances } = statistic
-    return { elementId, running: active, incidents, incidentsInCalledInstances }
+  private static badge(badge: DiagramBadge): ElementBadgeData {
+    const { elementId, active, incidents, incidentsInCalledInstances, ownIncidentsAtLeast } = badge
+    if (badge.undivided === undefined) {
+      return { elementId, running: active, incidents, incidentsInCalledInstances }
+    }
+    return {
+      elementId,
+      running: active,
+      incidents,
+      incidentsInCalledInstances: null,
+      undivided: true,
+      ...(ownIncidentsAtLeast === undefined ? {} : { ownIncidentsAtLeast }),
+    }
   }
 
   private static notice({
