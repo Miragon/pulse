@@ -76,10 +76,15 @@ reads and gives one failure the same kind.
   floor (8.9), each a class over the REST client (a process is listed, and a call bound to its
   latest version names it, at its newest version not deleted, `KeptVersions`: where the cluster
   marks only deleted versions of a process the latest, as it does once a deleted version's
-  instances ended, one search per 1,000 such processes reads their versions; the definitions and
-  versions count their open incidents, which the cluster never copies, with one incident search
-  per process and per version that has an instance with incident, its total without a row, a
-  lower bound,
+  instances ended, one search per 1,000 such processes reads their versions; the incident search
+  names each incident's version by one read per definition, a version deleted while its instances
+  run included, and fills a page from the cluster's next pages where it drops a row whose version
+  the cluster no longer answers, skipping at most 100 such rows a page before it fails in words
+  (`PastTheCapError`): each refill that leaves a page short skips one at least, so a page costs at
+  most 101 searches however its windows shrink, and 100 rows are as many as the largest page a
+  surface asks for, the server's tools 100, a board's list 50; the definitions and versions count
+  their open incidents, which the cluster never copies, with one incident search per process and
+  per version that has an instance with incident, its total without a row, a lower bound,
   `incidentsAtLeast`, where the search stops counting; none for one without, which holds no
   incident; at most eight such searches at once, `FewAtOnce`, as an instance's detail reads its
   members; one that fails fails the read of the definitions or versions, so every surface that lists

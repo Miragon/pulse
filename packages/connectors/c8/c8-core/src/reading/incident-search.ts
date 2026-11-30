@@ -2,8 +2,18 @@ import type { Incident, IncidentFilter, Page, PageRequest } from "@miragon/pulse
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
 import { PageCursors } from "../mapping/page-cursors.js"
-import { Present, type CamundaClient, type SearchFilter } from "../rest/index.js"
+import {
+  PastTheCapError,
+  Present,
+  type CamundaClient,
+  type IncidentView,
+  type SearchFilter,
+  type SearchPage,
+  type Window,
+} from "../rest/index.js"
 import type { DefinitionRefsCache } from "./definition-refs-cache.js"
+
+const MOST_SKIPPED = 100
 
 export class IncidentSearch {
   constructor(
@@ -16,20 +26,52 @@ export class IncidentSearch {
     if (query === undefined) {
       return { items: [] }
     }
-    const answer = await this.client.incidents(query, PageCursors.windowOf(page.limit, page.after))
+    const items: Incident[] = []
+    let seen = PageCursors.seenBefore(page.after)
+    let skipped = 0
+    let window = PageCursors.windowOf(page.limit, page.after)
+    for (;;) {
+      const answer = await this.client.incidents(query, window)
+      const named = await this.incidentsOf(answer.items)
+      items.push(...named)
+      seen += answer.items.length
+      skipped += answer.items.length - named.length
+      const after = IncidentSearch.afterOf(answer, window, seen)
+      if (after === undefined) {
+        return { items }
+      }
+      if (items.length >= page.limit) {
+        return { items, next: PageCursors.next(seen, after) }
+      }
+      IncidentSearch.refillable(skipped)
+      window = { limit: page.limit - items.length, after }
+    }
+  }
+
+  private async incidentsOf(views: readonly IncidentView[]): Promise<Incident[]> {
     const items = await Promise.all(
-      answer.items.map(async (view) => {
+      views.map(async (view) => {
         const definition = await this.definitions.of(view.definitionKey)
         return definition === undefined ? [] : [Incidents.of(view, definition)]
       }),
     )
-    const seen = PageCursors.seenBefore(page.after) + answer.items.length
-    const more = answer.items.length === page.limit && (answer.capped || seen < answer.total)
-    return {
-      items: items.flat(),
-      ...(more && answer.endCursor !== undefined
-        ? { next: PageCursors.next(seen, answer.endCursor) }
-        : {}),
+    return items.flat()
+  }
+
+  private static afterOf(
+    answer: SearchPage<IncidentView>,
+    window: Window,
+    seen: number,
+  ): string | undefined {
+    const more = answer.items.length === window.limit && (answer.capped || seen < answer.total)
+    return more ? answer.endCursor : undefined
+  }
+
+  private static refillable(skipped: number): void {
+    if (skipped > MOST_SKIPPED) {
+      throw new PastTheCapError(
+        `The cluster lists more than ${String(MOST_SKIPPED)} open incidents of versions it no longer answers before a page fills, more than Pulse skips for one page.`,
+      )
     }
   }
 
