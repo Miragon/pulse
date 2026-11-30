@@ -8,7 +8,7 @@ type CountedScope = Exclude<InstanceScopeCode, "all">
 export class InstanceCounts {
   static async read(
     reads: InstanceCountReads,
-    definitionId: DefinitionId,
+    definitionId: DefinitionId | undefined,
     filter: InstanceListFilterData,
     ended?: InstanceCount,
   ): Promise<ScopeCountsModel> {

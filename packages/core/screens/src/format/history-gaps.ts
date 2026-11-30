@@ -26,7 +26,7 @@ export class HistoryGaps {
     return !atLeast && counted < running ? { running, counted } : undefined
   }
 
-  private static narrowed({ elementId, businessKey, variables }: InstanceListFilterData): boolean {
+  static narrowed({ elementId, businessKey, variables }: InstanceListFilterData): boolean {
     return elementId !== undefined || businessKey !== undefined || variables !== undefined
   }
 }

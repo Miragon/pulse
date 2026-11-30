@@ -36,10 +36,13 @@ export class InstanceQuery {
     null: (name, operator) => ({ name, operator, valueJson: "null" }),
   }
 
-  static of(definitionId: DefinitionId, filter: InstanceListFilterData): InstanceFilter {
+  static of(
+    definitionId: DefinitionId | undefined,
+    filter: InstanceListFilterData,
+  ): InstanceFilter {
     const { elementId, businessKey, variables } = filter
     return {
-      definitionId,
+      ...(definitionId === undefined ? {} : { definitionId }),
       ...SCOPES[filter.scope],
       ...(elementId === undefined ? {} : { activeElementId: ElementId(elementId) }),
       ...(businessKey === undefined ? {} : { businessKey }),

@@ -28,6 +28,8 @@ export {
   type ProcessScopeCounts,
 } from "./format/process-filter.js"
 export type {
+  EngineInstanceListData,
+  EngineInstanceRowData,
   InstanceListData,
   InstanceListFilterData,
   InstanceRowData,
