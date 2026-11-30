@@ -251,15 +251,17 @@ for any workspace, and the conformance kit does not cover them
 - **Incidents name their version.** `Incident.definition` is the `DefinitionRef` of the
   version the incident was raised in, so grouping by process and version needs no
   further call.
-- **Statistics are disjoint.** `active` counts element instances without an incident
-  raised at that element, so `active + incidents` is what the element holds;
-  `incidentsInCalledInstances` marks active tokens whose called instance failed. One known
-  exception, documented instead of typed: Camunda 8 splits a container's row with one
-  incident search per container, and when that search stops counting (above 10,000 on
-  Elasticsearch) the row keeps the cluster's counts, every incident inside the container as
-  raised there. The rule does not hold for such a row, and `ElementStatistics` gains no field for
-  it: the conformance world never reaches that many, and a field would weaken the law that holds
-  the counts apart ([c8-adapter.md](c8-adapter.md)).
+- **Statistics are disjoint.** `active` counts element instances without an incident raised at that
+  element, so `active + incidents` is what the element holds; `incidentsInCalledInstances` marks
+  active tokens whose called instance failed. One known exception, typed since 2026-11-30 (the
+  owner's decision Q7 of #767): Camunda 8 splits a container's row with one incident search per
+  container, and when that search stops counting (above 10,000 on Elasticsearch), or the version's
+  diagram is missing or too long to read, the row keeps the cluster's counts, every incident inside
+  the container in `incidents`, and says so, `undivided: true`. The rule does not hold for such a
+  row: a surface shows that sum as incidents together, the split unknown and the running count a
+  lower bound (the engine-core README states the rule once); the law that holds the counts apart
+  also holds every row of the world divided, which the world never reaches
+  ([c8-adapter.md](c8-adapter.md)).
 - **Neutral work vocabulary.** A `workerTask` wait names its `taskType` (C7 topic, C8
   job type); `Incident.job?` names the unit of work that failed (C7 job or external
   task with its topic, C8 job key and type).
@@ -379,8 +381,9 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   incidents, which no statistic gives, then read `incidents: 10000, incidentsAtLeast: true`.
 - **Error messages.** `IncidentDetails` is the incident's error message as the worker or the
   engine wrote it (`kind: "errorMessage"`), with its root cause by `RootCauses`.
-- **Undivided rows.** A container's statistics row keeps the cluster's counts when the search for
-  its own incidents stops counting (Statistics are disjoint, above).
+- **Undivided rows.** A container's statistics row keeps the cluster's counts and is `undivided`
+  when the search for its own incidents stops counting, and so is every row with an incident of a
+  version whose diagram is missing or too long to read (Statistics are disjoint, above).
 - **Late reads.** Its searches lag behind the cluster's state by up to a few seconds, which the
   live updates already allow for ([live-updates.md](live-updates.md)).
 
@@ -542,12 +545,12 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   contract carries since its first release: an instance count that may be a lower bound, the
   failure `unsupported`, the variable conditions an engine declares it refuses, and migration
   planning as an optional pair of methods. The C8 adapter answers the contract with them and
-  nothing more; its undivided element statistics above the incident search's cap stay a
-  documented exception.
+  nothing more; its element statistics above the incident search's cap say they stay undivided,
+  an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 93 saboteurs). Below 1.0 the package makes no
-  stability promise; its laws and its fake follow the extension.
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 110 saboteurs). Below 1.0
+  the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1
   `getCalledProcesses` when the diagram has a call activity; engine overview exactly 2,

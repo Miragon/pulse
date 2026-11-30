@@ -48,6 +48,7 @@ export interface ElementStatistics {
   readonly active: number
   readonly incidents: number
   readonly incidentsInCalledInstances: number
+  readonly undivided?: true
 }
 
 export type InstanceState = "running" | "suspended" | "completed" | "terminated"
