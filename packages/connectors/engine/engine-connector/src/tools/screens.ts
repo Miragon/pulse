@@ -9,10 +9,10 @@
  * engines it names, each by its name. The model's lists on a Camunda 8 cluster are screens too
  * (owner decision Q5 of #767, 2026-11-30): an instance list, a search and an incident list, in the
  * names the model's other tools give a version, an element, a business key, while the
- * `engine_list_*` tools stay Camunda 7's. A version's id or an instance list's cursor the engine's
- * dialect cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process
- * id, which Camunda 8's own API calls processDefinitionId, would list nothing and count exact
- * zeros.
+ * `engine_list_*` tools stay Camunda 7's. A version's id or a list's cursor the engine's dialect
+ * cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process id, which
+ * Camunda 8's own API calls processDefinitionId, would list nothing and count exact zeros, and a
+ * cursor no search of the list handed out would read its first page again on a cluster.
  */
 
 import type { BoardFiles } from "../board-files.js"
@@ -128,8 +128,8 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
 /**
  * `target` when `engine`'s dialect can hold the version's id and the cursor it names; otherwise the
  * refusal that says what the call takes, before anything is read. The incident list takes a
- * version's id by the same rule; its cursor is its own search's (Camunda 7's names a place within
- * incidents raised at once), which its search checks.
+ * version's id by the same rule and its cursor by its own search's (Camunda 7's names a place
+ * within incidents raised at once).
  */
 function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarget {
   if (target.screen !== "instances" && target.screen !== "incidents") return target
@@ -140,7 +140,8 @@ function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarg
       `processDefinitionId "${definitionId}" is no version on engine "${engine.engineId}": it takes ${dialect.versionIdIs}, the process screen's data.selected.id.`,
     )
   }
-  if (target.screen === "instances" && after !== undefined && !dialect.cursor(after)) {
+  const cursorHeld = target.screen === "instances" ? dialect.cursor : dialect.incidentCursor
+  if (after !== undefined && !cursorHeld(after)) {
     throw new ScreenSelectionError(
       `after "${after}" is no page cursor of engine "${engine.engineId}": it takes the next of the page before, as given.`,
     )

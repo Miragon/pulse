@@ -7,8 +7,9 @@
  * 8's own API calls processDefinitionId, names no version on a cluster, whose reads would list
  * nothing for it and count exact zeros; a cursor of the other dialect, or one typed, would read
  * the first page again on a cluster and fail as the engine's failure on Camunda 7. The incident
- * list takes a version's id by the same rule; its cursor is its own search's (Camunda 7's names a
- * place within incidents raised at once), so only the version is checked ahead.
+ * list takes a version's id by the same rule and its cursor by its own search's (Camunda 7's names
+ * a place within incidents raised at once), so a cluster never hands back its first page as a later
+ * one.
  */
 
 import { afterEach, describe, expect, it } from "vitest"
@@ -124,6 +125,23 @@ describe("what the screen tool refuses of an incident list whose version its eng
     expect(result.isError).toBe(true)
     expect(textOf(result)).toBe(
       `[INVALID_SELECTION] processDefinitionId "${version}" is no version on engine "${recorded.screen.engine}": it takes ${takes}, the process screen's data.selected.id.`,
+    )
+    expect(engine.seen).toEqual([])
+  })
+})
+
+describe("what the screen tool refuses of an incident list's cursor its engine's dialect cannot hold", () => {
+  it.each([
+    ["a cluster, a typed cursor", RECORDED_C8, "abc"],
+    ["a cluster, Camunda 7's offset", RECORDED_C8, "54"],
+    ["Camunda 7, a typed cursor", RECORDED_C7, "abc"],
+    ["Camunda 7, a cluster's cursor", RECORDED_C7, "50:WzE3MzA4MDAwMDAwMDBd"],
+  ])("on %s", async (_name, recorded, after) => {
+    const { engine, call } = await boot(recorded)
+    const result = await call("engine_get_screen", { screen: "incidents", after })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toBe(
+      `[INVALID_SELECTION] after "${after}" is no page cursor of engine "${recorded.screen.engine}": it takes the next of the page before, as given.`,
     )
     expect(engine.seen).toEqual([])
   })

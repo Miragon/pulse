@@ -18,6 +18,7 @@ import {
   searchOver,
   secondsBefore,
 } from "../testing/incident-search.test-support.js"
+import { isIncidentCursor } from "./incident-search.js"
 
 async function rejection(read: Promise<unknown>): Promise<unknown> {
   return read.then(
@@ -326,5 +327,32 @@ describe("IncidentSearch.search", () => {
       failure: "unexpectedResponse",
       message: "incidents is not a list",
     })
+  })
+})
+
+describe("isIncidentCursor", () => {
+  it.each(["0", "0.1", "6", "1755", "50.2", "50~"])(
+    "holds %j, a cursor of the search's shape",
+    (cursor) => {
+      expect(isIncidentCursor(cursor)).toBe(true)
+    },
+  )
+
+  it.each([
+    "",
+    "abc",
+    "-1",
+    "50.",
+    "50.x",
+    "1:garbage",
+    "2251799813685322:abc",
+    "9007199254740993",
+  ])("refuses %j, which the search fails", async (cursor) => {
+    const { search } = searchOver(() => [ROOT])
+
+    expect(isIncidentCursor(cursor)).toBe(false)
+    expect(
+      await rejection(search.search({}, { limit: 1, after: PageCursor(cursor) })),
+    ).toBeInstanceOf(RangeError)
   })
 })

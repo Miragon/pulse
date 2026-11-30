@@ -1,18 +1,20 @@
 /**
  * What an engine's dialect can hold of what a model's call types, checked before anything is read,
  * each by its dialect core's own rule, so a call a retry cannot mend is refused instead of read:
- * a version's id and a page's cursor of the instance search. On Camunda 8 a version's id is a key
- * (c8-core's `Keys`), the version's numeric processDefinitionKey, never the BPMN process id, which
- * Camunda 8's own API calls processDefinitionId and which its reads take for no version, so a list
- * by it would count exact zeros; a cursor is one its search handed out (`PageCursors`), where its
- * reads start any other at the first page. On Camunda 7 a version's id is an engine id
- * (`isEngineId`), and a cursor an offset (`isOffsetCursor`), whose search fails any other only
- * once it asks for its window. Camunda 7 gives a version whose `key:version:id` would pass 64
- * characters its generated id alone, so a process key there can't be told from a version's id
- * without a read, and lists nothing.
+ * a version's id and a page's cursor of the instance search and of the incident search. On Camunda
+ * 8 a version's id is a key (c8-core's `Keys`), the version's numeric processDefinitionKey, never
+ * the BPMN process id, which Camunda 8's own API calls processDefinitionId and which its reads take
+ * for no version, so a list by it would count exact zeros; a cursor of either search is one a
+ * search handed out (`PageCursors`), where its reads start any other at the first page. On Camunda
+ * 7 a version's id is an engine id (`isEngineId`), a cursor of the instance search an offset
+ * (`isOffsetCursor`), whose search fails any other only once it asks for its window, and one of
+ * the incident search an offset with its place within incidents raised at once
+ * (`isIncidentCursor`). Camunda 7 gives a version whose `key:version:id` would pass 64 characters
+ * its generated id alone, so a process key there can't be told from a version's id without a
+ * read, and lists nothing.
  */
 
-import { isEngineId, isOffsetCursor } from "@miragon/pulse-c7-core/runtime"
+import { isEngineId, isIncidentCursor, isOffsetCursor } from "@miragon/pulse-c7-core/runtime"
 import { Keys, PageCursors } from "@miragon/pulse-c8-core"
 import { PageCursor } from "@miragon/pulse-engine-core"
 import type { EngineDialect } from "../../view-models.js"
@@ -26,18 +28,24 @@ export interface DialectArguments {
   readonly versionIdIs: string
   /** True for a cursor the dialect's instance search hands out. */
   readonly cursor: (value: string) => boolean
+  /** True for a cursor the dialect's incident search hands out. */
+  readonly incidentCursor: (value: string) => boolean
 }
+
+const clusterCursor = (value: string): boolean => PageCursors.holds(PageCursor(value))
 
 const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
   c7: {
     versionId: (value) => isEngineId(value),
     versionIdIs: "the engine's id of a version (order:3:1f2…)",
     cursor: (value) => isOffsetCursor(value),
+    incidentCursor: (value) => isIncidentCursor(value),
   },
   c8: {
     versionId: (value) => Keys.isKey(value),
     versionIdIs: "the version's numeric processDefinitionKey, never the BPMN process id",
-    cursor: (value) => PageCursors.holds(PageCursor(value)),
+    cursor: clusterCursor,
+    incidentCursor: clusterCursor,
   },
 }
 

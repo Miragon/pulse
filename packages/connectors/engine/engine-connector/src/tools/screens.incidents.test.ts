@@ -5,8 +5,9 @@
  * feed sends them; the first page stands on the feed's floor and the processes on the engine
  * screen's, a later page is read each time, and the list is as old as the older of its reads. Over
  * the kit's fake engine on a Camunda 8 profile, the runtime handed in as the engine contract's (the
- * recorded wires of both dialects are screens.incidents.numbers.test.ts's); a version's page on a
- * Camunda 7 profile, whose version ids the kit's world names.
+ * recorded wires of both dialects are screens.incidents.numbers.test.ts's); a version's page and a
+ * later page on a Camunda 7 profile, whose version ids the kit's world names and whose cursors it
+ * hands out (an offset, which a cluster's rule refuses before it reads).
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -142,7 +143,7 @@ describe("engine_get_screen's incident list of a version and of a later page", (
   })
 
   it("reads a later page by its cursor each time, with no process", async () => {
-    const { asked, list } = server()
+    const { asked, list } = server("c7")
 
     const later = await list({ after: "1" })
     await list({ after: "1" })

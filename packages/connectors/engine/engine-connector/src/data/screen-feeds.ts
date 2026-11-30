@@ -28,17 +28,17 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * The feeds of the web app's own screens (D10): an engine's processes, a process in one version,
  * its instance list and the names of its variables, an instance and the text of one of its root
  * incidents, what the search finds on one engine, an engine's open root incidents (which no page
- * reads yet, the model's `engine_get_screen` does, #767), app-only reads of the engine contract in every dialect, the one engine their `engine`
- * parameter resolves to (`resolveRuntimeEngine`), whose numbers the screens' builder makes; beside
- * them a Camunda 7 engine's live verdict (c7-core's), which the engine screen's bar and the start
- * page show, a read of the Camunda 7 REST API alone (`resolveEngine`). No
- * view of the cockpit reads them, so they are no route's: a page's screen reads a screen feed, and
- * it is never a second view. `widget-tools/data-feeds.ts` registers them beside `DATA_FEEDS`,
- * app-only and read-only, so the web app's forward admits a page's call to them. The reads that
- * load the engine's database (the engine's processes with their counts, a version's element
- * statistics, an instance list's search and history counts, a version's variable names, a search,
- * an incident list's search, the verdict's incident scan beside the engine screen's own read) stand
- * on a floor of 30 s per caller and arguments, as a board's build does
+ * reads yet, the model's `engine_get_screen` does, #767), app-only reads of the engine contract in
+ * every dialect, the one engine their `engine` parameter resolves to (`resolveRuntimeEngine`),
+ * whose numbers the screens' builder makes; beside them a Camunda 7 engine's live verdict
+ * (c7-core's), which the engine screen's bar and the start page show, a read of the Camunda 7 REST
+ * API alone (`resolveEngine`). No view of the cockpit reads them, so they are no route's: a page's
+ * screen reads a screen feed, and it is never a second view. `widget-tools/data-feeds.ts` registers
+ * them beside `DATA_FEEDS`, app-only and read-only, so the web app's forward admits a page's call
+ * to them. The reads that load the engine's database (the engine's processes with their counts, a
+ * version's element statistics, an instance list's search and history counts, a version's variable
+ * names, a search, an incident list's search, the verdict's incident scan beside the engine
+ * screen's own read) stand on a floor of 30 s per caller and arguments, as a board's build does
  * (`screens/screen-floor.ts`); an instance and an incident's text run none of them.
  */
 

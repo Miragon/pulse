@@ -271,7 +271,8 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       expect(part.hits).toEqual([])
     })
 
-    // The model's lists on a cluster are screens (#767): engine_get_screen's instances and find.
+    // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and
+    // incidents.
     for (const [name, check] of SCREEN_LIST_CHECKS) {
       test(name, () => {
         const { server, harness } = prepared()
