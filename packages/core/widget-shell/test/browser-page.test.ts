@@ -128,7 +128,7 @@ describe("a page without a build in a Claude artifact", () => {
           "Your sign-in to Pulse has expired",
         ])
         expect(await textOf(frame)).toContain(
-          "Reconnect to Pulse in claude.ai, in Settings under Connectors, then try again.",
+          "Reconnect to Pulse at claude.ai/customize/connectors, then try again.",
         )
         expect(await frame.locator('[data-slot="section-state"]').count()).toBe(0)
         expect(await frame.locator('[data-slot="freshness-stamp"]').count()).toBe(0)
@@ -164,7 +164,7 @@ describe("a page without a build in a Claude artifact", () => {
           "Diese Seite ist nicht mit Pulse verbunden",
         ])
         expect(await textOf(frame)).toContain(
-          "Richte Pulse in claude.ai in den Einstellungen unter Connectors ein und versuch es dann noch mal.",
+          "Richte Pulse unter claude.ai/customize/connectors ein und versuch es dann noch mal.",
         )
         // No attribute on the root (claude.ai's "system"): the stylesheet follows the OS.
         expect(await looks(frame)).toEqual({
@@ -207,7 +207,7 @@ describe("a page without a build in a Claude artifact", () => {
         expect(await strokesOf(frame, '[data-slot="page-icon"]')).toEqual(["2.5"])
         expect(await strokesOf(frame, "button svg.lucide")).toEqual(["2.5"])
         expect(await textOf(frame)).toContain(
-          "Set up Acme CRM in claude.ai, in Settings under Connectors, then try again.",
+          "Set up Acme CRM at claude.ai/customize/connectors, then try again.",
         )
         const accounts = frame.getByRole("region", { name: "Accounts" })
         expect(

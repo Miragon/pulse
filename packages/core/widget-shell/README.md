@@ -207,8 +207,9 @@ words of Pulse's own pages, which lead to Pulse's start page (the web app), and 
 `NEUTRAL_PAGE_HINTS`, which name the server and whoever runs it or published the page, never a
 chat or a place of Pulse's, and no `connectionPlace`: no page sends its reader to a start page it
 does not have. A page of your own with a start page passes `NEUTRAL_PAGE_HINTS` itself; where its
-connection has a place, it adds one (`{ en: { ...NEUTRAL_PAGE_HINTS.en, connectionPlace: "in …" },
-de: … }`), as `ARTIFACT_PAGE_HINTS`, which `mountClaudeArtifact` brings, adds claude.ai's settings.
+connection has a place, it adds one (`{ en: { ...NEUTRAL_PAGE_HINTS.en, connectionPlace: "at …" },
+de: … }`), as `ARTIFACT_PAGE_HINTS`, which `mountClaudeArtifact` brings, adds
+claude.ai/customize/connectors.
 `timeZone` is the zone its dates and days are in (default, and for a zone the browser does not
 know: the browser's). `documentTheme: true` is for a document that states its theme itself on
 `<html>`'s `data-theme`, as claude.ai stamps it for an explicit choice and leaves it off to follow
@@ -417,10 +418,11 @@ in claude.ai that reads an MCP server through the viewer's own connector to it.
 connector the runtime knows by that name (`claudeToolCaller`), which the words of a failure on it
 name (`mountApp`'s `connector`), the theme claude.ai stamps on the
 document read and never written (`documentTheme`), no hand-off, the artifact's words of what to do
-(`ARTIFACT_PAGE_HINTS`, with claude.ai's settings as the place of a connector) and the browser's
-language, since the artifact's frame names none of the viewer's. Every other option of `mountApp`
-passes through (`locale`, `timeZone`, `pageHints`, `now`, `client`, `container`), and `callTool`
-replaces the runtime's caller where a dev build or a test replays a recording (`playRecording`).
+(`ARTIFACT_PAGE_HINTS`, with claude.ai/customize/connectors as the place of a connector) and the
+browser's language, since the artifact's frame names none of the viewer's. Every other option of
+`mountApp` passes through (`locale`, `timeZone`, `pageHints`, `now`, `client`, `container`), and
+`callTool` replaces the runtime's caller where a dev build or a test replays a recording
+(`playRecording`).
 
 ```tsx
 import { mountClaudeArtifact } from "@miragon/pulse-widget-shell/claude-artifact"
@@ -446,15 +448,15 @@ a tool's own error (`tool_error`) the caller resolves as the `isError` answer it
 engine by its id ("Acme CRM reported an error"), and a refusal of the runtime rejects as a
 `PageCallError` in pulse-ui's codes, its raw code and message under "Details":
 
-| The runtime's code                     | The page's code      | What the viewer is told                                            |
-| -------------------------------------- | -------------------- | ------------------------------------------------------------------ |
-| `needs_reauth`                         | `needs_reauth`       | Reconnect the connector in claude.ai, in Settings under Connectors |
-| `server_not_connected`                 | `not_connected`      | Set up the connector in claude.ai, in Settings under Connectors    |
-| `selection_required`                   | `selection_required` | Choose the connection the page uses when claude.ai asks            |
-| `not_in_manifest`, `blocked_by_policy` | `not_allowed`        | Ask whoever published the page: it may not call the tool           |
-| `approval_required`                    | `approval_required`  | Allow the page to use the connector when claude.ai asks            |
-| `server_unavailable`                   | `unavailable`        | Try again: the connector does not answer                           |
-| any other code, or none                | `tool_error`         | The message, worded by `describeError` as a server's text          |
+| The runtime's code                     | The page's code      | What the viewer is told                                   |
+| -------------------------------------- | -------------------- | --------------------------------------------------------- |
+| `needs_reauth`                         | `needs_reauth`       | Reconnect the connector at claude.ai/customize/connectors |
+| `server_not_connected`                 | `not_connected`      | Set up the connector at claude.ai/customize/connectors    |
+| `selection_required`                   | `selection_required` | Choose the connection the page uses when claude.ai asks   |
+| `not_in_manifest`, `blocked_by_policy` | `not_allowed`        | Ask whoever published the page: it may not call the tool  |
+| `approval_required`                    | `approval_required`  | Allow the page to use the connector when claude.ai asks   |
+| `server_unavailable`                   | `unavailable`        | Try again: the connector does not answer                  |
+| any other code, or none                | `tool_error`         | The message, worded by `describeError` as a server's text |
 
 A page outside an artifact (no `window.claude`) and a refused `use("mcp")` are `not_connected`; a
 page published without the `mcp` capability (`use("mcp")` gives none) is `not_declared`, whose

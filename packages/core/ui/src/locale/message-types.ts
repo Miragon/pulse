@@ -265,7 +265,7 @@ export interface SectionStateMessages {
 /**
  * What the page error words name: `connector` is what the page calls its way to Pulse (the name
  * of the viewer's connector, "Pulse" by default), `place` where the viewer manages it, a phrase
- * the hint puts after that name as it is ("in claude.ai, in Settings under Connectors"); without
+ * the hint puts after that name as it is ("at claude.ai/customize/connectors"); without
  * a place the hint leaves it out.
  */
 export interface PageErrorParams {
