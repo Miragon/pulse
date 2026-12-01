@@ -50,7 +50,7 @@ describe("NEUTRAL_PAGE_HINTS: a page outside Pulse", () => {
   it.each(LANGUAGES)("%s: are a Claude artifact's words without claude.ai's place", (l) => {
     const { connectionPlace, ...words } = ARTIFACT_PAGE_HINTS[l]
     expect(words).toEqual(NEUTRAL_PAGE_HINTS[l])
-    expect(connectionPlace).toMatch(/^in claude\.ai\b/)
+    expect(connectionPlace).toMatch(/^(at|unter) claude\.ai\//)
   })
 
   it("words a refused call on such a page for whoever published it, never Pulse's start page", () => {

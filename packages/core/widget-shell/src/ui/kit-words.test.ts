@@ -199,9 +199,12 @@ describe("a Claude artifact's words (ARTIFACT_PAGE_HINTS)", () => {
   })
 
   it.each(["de", "en"] as const)(
-    "%s: name claude.ai's settings as the place of the page's connectors",
+    "%s: name claude.ai's Connectors page, where Claude's artifact docs send a viewer to connect",
     (language) => {
-      expect(ARTIFACT_PAGE_HINTS[language].connectionPlace).toMatch(/^in claude\.ai\b.*Connectors$/)
+      // https://code.claude.com/docs/en/artifacts, "The page shows no live data for a viewer".
+      expect(ARTIFACT_PAGE_HINTS[language].connectionPlace).toMatch(
+        /^(at|unter) claude\.ai\/customize\/connectors$/,
+      )
     },
   )
 

@@ -4,7 +4,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { afterAll, describe, expect, it } from "vitest"
 import type { Fixture } from "../fixtures/fixture.ts"
-import { PAGE_TOOLS, VARIANT } from "../src/page.config.ts"
+import { PAGE_TOOLS, VARIANT, VARIANT_SERVER } from "../src/page.config.ts"
 import { startFakeMcpServer } from "./fake-mcp-server.ts"
 import { copyOfPage, removeCopies } from "./page-copy.ts"
 
@@ -68,13 +68,13 @@ describe("pnpm record", () => {
   })
 
   it("writes nothing where the server sends a credential back, and prints none", async () => {
-    // A careless server: it names its engine by the key it was sent, where either variant's page
-    // reads the engine's name.
+    // A careless server: it names its engine, or its queue, by the key it was sent, where each
+    // variant's page reads that name.
     const fake = await startFakeMcpServer({
       tools: PAGE_TOOLS,
       answer: (name, _args, headers) => {
         const engine = headers["x-api-key"]
-        return { engine, data: { engine }, answered: name }
+        return { engine, data: { engine }, queueName: engine, answered: name }
       },
     })
     const dir = copyOfPage()
@@ -88,7 +88,7 @@ describe("pnpm record", () => {
       )
       // Each answer that holds one, by its tool and the field, and the variable whose value it is.
       expect(printed).toMatch(
-        /^ {2}engine_\w+, structuredContent\.(data\.)?engine: MCP_HEADER_X_API_KEY$/m,
+        /^ {2}\w+, structuredContent\.(data\.engine|engine|queueName): MCP_HEADER_X_API_KEY$/m,
       )
       expect(printed).not.toContain(API_KEY)
       expect(existsSync(path.join(dir, "fixtures", `${PAGE}.json`))).toBe(false)
@@ -104,7 +104,8 @@ describe("pnpm record", () => {
       tools: PAGE_TOOLS,
       answer: (name, _args, headers) => {
         const engine = `${headers["x-tenant"] ?? ""}-engine-20`
-        return { answered: name, engine, data: { engine }, count: Number(headers["x-tenant-id"]) }
+        const count = Number(headers["x-tenant-id"])
+        return { answered: name, engine, data: { engine }, queueName: engine, count }
       },
     })
     const dir = copyOfPage()
@@ -112,15 +113,19 @@ describe("pnpm record", () => {
       const env = { MCP_URL: fake.url, MCP_HEADER_X_TENANT_ID: "20", MCP_HEADER_X_TENANT: "deals" }
       const { code, printed } = await record(dir, ["--page", PAGE], env)
       expect(code, printed).toBe(0)
-      expect(printed).toContain(`calls of ${PAGE} on deals-engine-20 (`)
+      // A page of Pulse's names the engine the server read, in its line and in its recording; one
+      // of your own server's names none, while its answers keep the value.
+      const engine = VARIANT_SERVER[VARIANT] === "pulse" ? "deals-engine-20" : undefined
+      expect(printed).toContain(`calls of ${PAGE}${engine === undefined ? "" : ` on ${engine}`} (`)
       expect(fake.calls.length).toBeGreaterThan(0)
       for (const { headers } of fake.calls) {
         expect(headers).toMatchObject({ "x-tenant": "deals", "x-tenant-id": "20" })
       }
-      const recorded = JSON.parse(
-        readFileSync(path.join(dir, "fixtures", `${PAGE}.json`), "utf8"),
-      ) as Fixture
-      expect(recorded).toMatchObject({ page: PAGE, engine: "deals-engine-20" })
+      const text = readFileSync(path.join(dir, "fixtures", `${PAGE}.json`), "utf8")
+      const recorded = JSON.parse(text) as Fixture
+      expect(recorded).toMatchObject({ page: PAGE })
+      expect(recorded.engine).toBe(engine)
+      expect(text).toContain('"deals-engine-20"')
       expect(recorded.asOf).toContain("20")
     } finally {
       await fake.close()

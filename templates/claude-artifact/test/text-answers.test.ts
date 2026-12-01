@@ -19,7 +19,9 @@ const ROWS = [
   { day: "2026-11-30", deals: 4 },
   { day: "2026-12-01", deals: 0 },
 ]
-const [OBJECT_TOOL = "", ARRAY_TOOL = ""] = PAGE_TOOLS
+const [OBJECT_TOOL = ""] = PAGE_TOOLS
+/** A tool of rows the server lists beside the page's, whatever the page's variant calls. */
+const ARRAY_TOOL = "deals_per_day"
 
 let fake: FakeMcpServer | undefined
 let client: PulseClient | undefined
@@ -34,7 +36,7 @@ afterEach(async () => {
 /** A reader of the page over a fake server that answers as `answerAs` says, and its client. */
 async function readerOver(answerAs: "both" | "text") {
   fake = await startFakeMcpServer({
-    tools: PAGE_TOOLS,
+    tools: [...PAGE_TOOLS, ARRAY_TOOL],
     answerAs,
     answer: (name) => (name === ARRAY_TOOL ? ROWS : TOTALS),
   })

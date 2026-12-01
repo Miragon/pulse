@@ -1,10 +1,8 @@
-import { App } from "./app.tsx"
-import { VARIANT } from "./page.config.ts"
-import { ScreenApp } from "./screen-app.tsx"
-
 /**
  * The page of this copy's variant (VARIANT of src/page.config.ts): the process dashboard over the
- * Camunda 7 tools, or the process screen of an engine of every dialect. The artifact, the dev page
- * and the live dev page mount it; a build holds the variant's page alone.
+ * Camunda 7 tools, the process screen of an engine of every dialect, or the page of a server of
+ * your own. The artifact, the dev page and the live dev page mount it. vite.config.ts resolves
+ * `virtual:variant-page` to the variant's page alone (`VARIANT_PAGES`), so a build holds no other
+ * variant's code and a copy may delete the other variants' files.
  */
-export const Page = VARIANT === "camunda8" ? ScreenApp : App
+export { Page } from "virtual:variant-page"

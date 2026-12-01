@@ -1,11 +1,14 @@
 import { recordedRead, type RecordedRead } from "@miragon/pulse-widget-shell/widgets"
-import type { ToolName } from "../page.config.ts"
+import type { VARIANT_TOOLS } from "../page.config.ts"
 import type { ActivityCounts, DiagramXml, ProcessStats } from "./process-dashboard.ts"
 import type { ScreenAnswer } from "./process-screen.ts"
 
+/** A tool of the engine variants', which read the Pulse MCP server. */
+type EngineTool = (typeof VARIANT_TOOLS)["camunda7" | "camunda8"][number]
+
 /**
  * What a recording keeps of each answer (`pnpm record`, widget-shell's `recordToolCalls`), the
- * tools of both variants: the fields the page reads, the types of `process-dashboard.ts` and
+ * tools of both engine variants: the fields the page reads, the types of `process-dashboard.ts` and
  * `process-screen.ts`, and nothing else. `recordedRead`
  * holds each read to its type: a path the type lacks, and a field of it no path keeps, are type
  * errors, so a field a section starts to read joins here before the next recording. The
@@ -116,4 +119,4 @@ export const RECORDED_READS = {
       "data.unread",
     ],
   }),
-} satisfies Record<ToolName, RecordedRead>
+} satisfies Record<EngineTool, RecordedRead>

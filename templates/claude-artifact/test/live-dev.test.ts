@@ -21,6 +21,8 @@ const TOKEN = "live-dev-test-token-1f7c"
 const API_KEY = "live-dev-test-key-8d2e"
 /** A read-only tool of the server that PAGE_TOOLS leaves out. */
 const OTHER_TOOL = "engine_list_incidents"
+/** The page's last tool: another than its first on a variant that calls more than one. */
+const LAST_TOOL = PAGE_TOOLS.at(-1) ?? ""
 
 /**
  * A dev server of the page with `env` as its environment (MCP_URL, MCP_TOKEN, an
@@ -125,10 +127,10 @@ describe("pnpm dev with MCP_URL: the page reads that server live", () => {
 
   it("is what the live page's caller reads through, its refusals as page errors", async () => {
     const callTool = liveToolCaller({ connector: CONNECTOR_NAME, origin: dev.origin })
-    const result = await callTool(PAGE_TOOLS[1], { processDefinitionKey: "orders" })
-    expect(result.structuredContent).toMatchObject({ answered: PAGE_TOOLS[1] })
+    const result = await callTool(LAST_TOOL, { processDefinitionKey: "orders" })
+    expect(result.structuredContent).toMatchObject({ answered: LAST_TOOL })
     await expect(callTool(OTHER_TOOL, {})).rejects.toMatchObject({ code: "not_allowed" })
-    await expect(callTool(PAGE_TOOLS[1], {}, { connector: "Another" })).rejects.toBeInstanceOf(
+    await expect(callTool(LAST_TOOL, {}, { connector: "Another" })).rejects.toBeInstanceOf(
       PageCallError,
     )
   })
@@ -174,7 +176,7 @@ describe("pnpm dev against a server that does not serve the page's tools", () =>
     })
     const dev = await devServer({ MCP_URL: fake.url })
     try {
-      const response = await post(dev.origin, { name: PAGE_TOOLS[1], arguments: {} })
+      const response = await post(dev.origin, { name: LAST_TOOL, arguments: {} })
       expect(response.status).toBe(502)
       const body = (await response.json()) as { code: string; detail: string }
       expect(body.code).toBe("unavailable")

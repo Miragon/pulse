@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { PICKED, unpinnedRefs } from "./artifact-refs.js"
+import { variantsOf } from "./artifact-variants.js"
 import { isModelVisible, toolNamesIn, type WireTool } from "./golden.js"
 
 /**
@@ -16,7 +17,9 @@ import { isModelVisible, toolNamesIn, type WireTool } from "./golden.js"
  * template templates/claude-artifact, which an installed plugin does not hold, so it names its
  * GitHub URL at that tag too, and reaches this repository's content by no other ref; it hands over
  * to the copy's agent file (templates/claude-artifact/CLAUDE.md), which carries the rules in the
- * version the copy pins; both name only tools a page may call: model tools of the read-only floor.
+ * version the copy pins; both name only tools a page may call: model tools of the read-only floor,
+ * which hold a Pulse variant's tools, while a variant of a server of your own calls none of Pulse's
+ * (artifact-variants.ts reads whose server each variant reads).
  * A page without a build loads the Pulse libraries from a CDN at the version Claude picks, written
  * `<version>`, never this release's, and the skill links the READMEs of that code at its tag,
  * `v<version>` (artifact-refs.ts reads the refs, artifact-build-free.test.ts holds the rule that
@@ -86,14 +89,13 @@ const READ_ONLY_FLOOR = JSON.parse(
 const PAGE_CONFIG = `${TEMPLATE}/src/page.config.ts`
 
 /**
- * The string literals of the template's `VARIANT_TOOLS`: every tool a page of either variant calls,
- * whose `PAGE_TOOLS` are its variant's.
+ * The tools of the template's variants whose server is `server` (`VARIANT_SERVER`): Pulse's,
+ * which a page calls on the viewer's Pulse connector and the skill and agent file name, or your
+ * own server's (the `connector` variant), which no floor of Pulse's holds.
  */
-function pageTools(): string[] {
-  const source = read(PAGE_CONFIG)
-  const list = /export const VARIANT_TOOLS = \{([^}]*)\} as const/.exec(source)?.[1]
-  if (list === undefined) throw new Error(`${PAGE_CONFIG} declares no VARIANT_TOOLS`)
-  return [...new Set([...list.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1] ?? ""))]
+function pageTools(server: "pulse" | "own"): string[] {
+  const variants = [...variantsOf(read(PAGE_CONFIG)).values()]
+  return [...new Set(variants.filter((each) => each.server === server).flatMap((v) => v.tools))]
 }
 
 describe(`${PLUGIN_DIR}/.claude-plugin/plugin.json`, () => {
@@ -286,8 +288,8 @@ describe("the tools the skill names", () => {
     expect(refused).toEqual([])
   })
 
-  it("include every tool the template's page of either variant calls, and the page calls only such tools", () => {
-    const tools = pageTools()
+  it("include every tool the template's page of a Pulse variant calls, and the page calls only such tools", () => {
+    const tools = pageTools("pulse")
     expect(tools.length).toBeGreaterThan(0)
     const recipes = written.map(read).join("\n")
     expect(tools.filter((name) => !toolNamesIn(recipes).includes(name))).toEqual([])
@@ -296,6 +298,27 @@ describe("the tools the skill names", () => {
       return tool === undefined || !isModelVisible(tool)
     })
     expect(outside).toEqual([])
+  })
+
+  it("hold only Pulse's connector to the floor: a variant of your own server calls no Pulse tool", () => {
+    // scripts/artifact-connector.mjs holds those tools to the stand-in's read-only listing.
+    const own = pageTools("own")
+    expect(own.length).toBeGreaterThan(0)
+    expect(own.filter((name) => floor.has(name) || toolNamesIn(name).length > 0)).toEqual([])
+  })
+
+  it("are read from the page config by its braces, so a nested object cuts no variant short", () => {
+    const nested = [
+      'export const VARIANT_TOOLS = { camunda7: { tools: ["engine_a", "engine_b"], note: "x" },',
+      '  connector: ["desk_c"] } as const',
+      'export const VARIANT_SERVER = { camunda7: "pulse", "connector": "own" } as const',
+    ].join("\n")
+    expect(Object.fromEntries(variantsOf(nested))).toEqual({
+      camunda7: { tools: ["engine_a", "engine_b"], server: "pulse" },
+      connector: { tools: ["desk_c"], server: "own" },
+    })
+    // The reading before: up to the first closing brace, the nested object's.
+    expect(/VARIANT_TOOLS = \{([^}]*)\}/.exec(nested)?.[1]).not.toContain("desk_c")
   })
 })
 

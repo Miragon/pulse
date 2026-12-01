@@ -280,7 +280,7 @@ describe("claudeToolCaller", () => {
     const choose = await wordsOf(runtimeOf(() => refusal("selection_required", "x")).runtime)
     const undeclared = await wordsOf({ use: () => Promise.resolve(null) })
     expect(missing.hint).toBe(
-      "Richte Pulse in claude.ai in den Einstellungen unter Connectors ein und versuch es dann noch mal.",
+      "Richte Pulse unter claude.ai/customize/connectors ein und versuch es dann noch mal.",
     )
     expect(choose).toEqual({
       title: "Diese Seite wartet darauf, dass du ihre Verbindung zu Pulse wählst",

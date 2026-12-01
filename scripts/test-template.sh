@@ -11,8 +11,9 @@ set -euo pipefail
 # .gitignore misses. Runs a prebuilt module with its own HTML view through the
 # starter's copy, then the Claude artifact's bar, whose tests hold its dist/ to
 # the three files a page publishes, on its example, as a copy for another
-# process and as a copy of its Camunda 8 variant. Run from anywhere; leaves the
-# working tree untouched.
+# process, as a copy of its Camunda 8 variant and as a copy of its connector
+# variant with every engine variant's source deleted. Run from anywhere; leaves
+# the working tree untouched.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="$ROOT/templates/composed-server"
@@ -256,6 +257,42 @@ C8_OTHER="$ROOT/templates/fixtures/claude-artifact/pulse-dispatch.json"
   rm fixtures/assessCreditworthiness.json fixtures/pulse-order.json
   pnpm typecheck
   pnpm test
+)
+
+# The template's third variant, a page of a server of your own, made as the README's "Your own
+# connector" makes one, with every source, test and recording of the engine variants deleted: a
+# copy that charts a read-only tool of a server that is not Pulse needs none of them, and builds,
+# typechecks, tests and writes the three files of dist/ without them. Its recording is the
+# example's, fixtures/first-line.json, of the example support desk (test/support-desk.ts), recorded
+# once more from itself (`--from`), so the recorder runs without the engine sources too. A file of
+# an engine variant this list misses still imports one deleted here, and fails the run.
+(
+  cd "$ARTIFACT_WORK"
+  node -e '
+    const fs = require("node:fs")
+    const set = (file, from, to) => {
+      const text = fs.readFileSync(file, "utf8")
+      if (!from.test(text)) throw new Error(`test-template: ${file} no longer matches ${from}`)
+      fs.writeFileSync(file, text.replace(from, to))
+    }
+    set("src/page.config.ts", /VARIANT: Variant = "[^"]*"/, "VARIANT: Variant = \"connector\"")
+    set("src/page.config.ts", /PAGE_KEY = "[^"]*"/, "PAGE_KEY = \"first-line\"")
+    set("src/page.config.ts", /CONNECTOR_NAME = "[^"]*"/, "CONNECTOR_NAME = \"Support desk\"")
+    set("src/page.html", /<title>[^<]*<\/title>/, "<title>First-line support</title>")
+  '
+  rm -r src/app.tsx src/screen-app.tsx src/sections src/screen-sections src/messages.ts \
+    src/data/process-dashboard.ts src/data/process-screen.ts src/data/recorded-reads.ts \
+    test/app.test.tsx test/screen-app.test.tsx test/per-day.test.tsx test/messages.test.ts \
+    test/process-dashboard.test.ts test/process-screen.test.ts test/settled-load.test.ts \
+    test/fixtures-text.test.ts test/stand-in-viewer.ts fixtures/pulse-dispatch.json
+  pnpm record -- --from fixtures/first-line.json
+  pnpm typecheck
+  pnpm test
+  DIST="$(ls dist | tr '\n' ' ')"
+  if [[ "$DIST" != "app.js index.html pulse-ui.css " ]]; then
+    echo "test-template: the connector copy's dist/ holds $DIST, not the three files a page publishes" >&2
+    exit 1
+  fi
 )
 
 echo "test-template: OK"

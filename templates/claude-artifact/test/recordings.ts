@@ -6,9 +6,9 @@ import { VARIANT, type Variant } from "../src/page.config.ts"
 
 /**
  * The recordings in fixtures/ (`pnpm record`), for the tests: the page's own and, while a copy
- * keeps them, the template's examples of both variants (`miraveloLeasing.json` of the `camunda7`
- * dashboard, `pulse-order.json` of the `camunda8` process screen), so a variant's page is tested
- * wherever a recording of it is at hand.
+ * keeps them, the template's examples of every variant (`miraveloLeasing.json` of the `camunda7`
+ * dashboard, `pulse-order.json` of the `camunda8` process screen, `first-line.json` of the
+ * `connector` page), so a variant's page is tested wherever a recording of it is at hand.
  */
 
 // A path, not a URL: under happy-dom a module's URL is no file URL.

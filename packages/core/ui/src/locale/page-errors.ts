@@ -74,7 +74,7 @@ export interface DescribePageErrorOptions {
   readonly connector?: string
   /**
    * Where the viewer manages that connection, a phrase the hint puts after its name as it is
-   * ("in claude.ai, in Settings under Connectors"). Default: none, the hint names no place.
+   * ("at claude.ai/customize/connectors"). Default: none, the hint names no place.
    */
   readonly place?: string
 }

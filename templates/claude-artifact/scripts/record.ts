@@ -3,26 +3,28 @@
 // (default: PAGE_KEY of src/page.config.ts, this machine's time zone; `--process <key>` is the
 // name `--page` had before, on the engine variants a page's key being its process).
 //
-// Connects to a Pulse MCP server (MCP_URL, default http://localhost:8400/mcp, which `pnpm play`
-// serves in the Pulse repo; MCP_TOKEN, when set, as its bearer token, and each MCP_HEADER_<NAME> as
-// a header of its own, sent over https or to a loopback host only: scripts/credentials.ts),
-// refuses to record a page that calls a tool the server does not mark read-only (PAGE_TOOLS of
-// src/page.config.ts), runs every read the page of its variant makes (src/data/page-reads.ts: the
-// dashboard's three calls, or the process screen's two) in ONE run through widget-shell's page
-// reader, the one the page reads through, with the clock fixed at the start and the days counted
-// in the time zone, and writes fixtures/<key>.json in widget-shell's recording format
-// (`recordToolCalls`): the variant, the time zone, the page it records (`page`, its key), the
-// engine an answer names (none on a server without engines), whether it kept free text
-// (`keepText`, which test/fixtures.test.ts holds) and each call with its answer, kept as
-// src/data/recorded-reads.ts says (the fields the page reads; free text replaced unless
-// --keep-text; the diagram without what the engine runs or evaluates). Ids are per engine boot, so
+// Connects to the page's MCP server, Pulse's or your own (MCP_URL, default
+// http://localhost:8400/mcp, which `pnpm play` serves in the Pulse repo; MCP_TOKEN, when set, as
+// its bearer token, and each MCP_HEADER_<NAME> as a header of its own, sent over https or to a
+// loopback host only: scripts/credentials.ts), refuses to record a page that calls a tool the
+// server does not mark read-only (PAGE_TOOLS of src/page.config.ts), runs every read the page of
+// its variant makes (src/data/page-reads.ts: the dashboard's three calls, the process screen's two,
+// or the `connector` page's one) in ONE run through widget-shell's page reader, the one the page
+// reads through, with the clock fixed at the start and the days counted in the time zone, and
+// writes fixtures/<key>.json in widget-shell's recording format (`recordToolCalls`): the variant,
+// the time zone, the page it records (`page`, its key), the engine an answer names (none on a
+// server without engines), whether it kept free text (`keepText`, which test/fixtures.test.ts
+// holds) and each call with its answer, kept as the variant's recorded reads say (the fields the
+// page reads; free text replaced unless --keep-text; the diagram without what the engine runs or
+// evaluates), a read that names the page's own connector recorded as the page's own
+// (`ownConnectorCaller`). Ids are per engine boot, so
 // a recording is never joined with another; record the whole page again instead. A load whose
 // numbers contradict each other (scripts/settled-load.ts: an engine still settling, read at
 // moments apart) is refused and nothing written, and so is a load whose answers hold a
 // credential's value (scripts/credential-mask.ts), naming each tool and field that holds one; no
 // line printed holds one either.
 // `--from fixtures/<key>.json` records the same reads from an earlier recording of the page's
-// variant instead of a server, on its clock and zone: a recording made before recorded-reads.ts
+// variant instead of a server, on its clock and zone: a recording made before the recorded reads
 // changed keeps then only what the page reads now. A copy that still sets PROCESS_KEY, the name
 // PAGE_KEY had before, records nothing until it renames it.
 import { readFileSync, writeFileSync } from "node:fs"
@@ -34,11 +36,16 @@ import {
   type RecordedToolCall,
   type ToolCaller,
 } from "@miragon/pulse-widget-shell/widgets"
-import { pageKeyRefusal, pageOf, variantOf, type Fixture } from "../fixtures/fixture.ts"
-import { PAGE_READS } from "../src/data/page-reads.ts"
-import { RECORDED_READS } from "../src/data/recorded-reads.ts"
+import {
+  ownConnectorCaller,
+  pageKeyRefusal,
+  pageOf,
+  variantOf,
+  type Fixture,
+} from "../fixtures/fixture.ts"
+import { variantReads } from "../src/data/page-reads.ts"
 import * as config from "../src/page.config.ts"
-import { VARIANT } from "../src/page.config.ts"
+import { CONNECTOR_NAME, VARIANT } from "../src/page.config.ts"
 import { credentialsOf } from "./credentials.ts"
 import { connectPulse, PulseRefusal } from "./pulse-client.ts"
 import { loadContradictions } from "./settled-load.ts"
@@ -117,19 +124,21 @@ if (values.page !== undefined && values.process !== undefined && values.page !==
 const source = values.from === undefined ? await serverSource() : recordingSource(values.from)
 /** The page's key: `--page` (or `--process`), else the earlier recording's, else PAGE_KEY. */
 const key = values.page ?? values.process ?? source.page ?? config.PAGE_KEY
+/** The reads of the page's variant and what its recording keeps of each tool. */
+const { reads, recorded } = await variantReads(VARIANT)
 const { callTool, calls, lacking } = recordToolCalls(source.callTool, {
-  reads: RECORDED_READS,
+  reads: recorded,
   keepText: values["keep-text"],
 })
 
 // Without --time-zone the reader counts in the recording's zone, else in this machine's, the one
 // its dates render in.
-const reader = createPageReader(callTool, {
+const reader = createPageReader(ownConnectorCaller(callTool, CONNECTOR_NAME), {
   now: () => source.asOf,
   timeZone: values["time-zone"] ?? source.timeZone,
 })
 const outcomes = await Promise.allSettled(
-  Object.entries(PAGE_READS).map(async ([section, read]) => {
+  Object.entries(reads).map(async ([section, read]) => {
     await read(reader, key)
     return section
   }),
@@ -137,7 +146,7 @@ const outcomes = await Promise.allSettled(
 await source.close()
 
 const failed = outcomes.flatMap((outcome, i) =>
-  outcome.status === "rejected" ? [`${Object.keys(PAGE_READS)[i]}: ${String(outcome.reason)}`] : [],
+  outcome.status === "rejected" ? [`${Object.keys(reads)[i]}: ${String(outcome.reason)}`] : [],
 )
 /** The engine the server read, as the dashboard's answers name it, or a screen's form does. */
 const engineOf = (call: RecordedToolCall) => {

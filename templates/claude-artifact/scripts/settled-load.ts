@@ -5,9 +5,23 @@
 // engine_process_stats reads its totals before its days: the playground goes on seeding for a
 // minute or two after it first answers, and its live traffic starts instances every few minutes.
 // A recording that contradicts itself shows two numbers for one thing, which no test of the page
-// notices, so the recorder refuses it.
+// notices, so the recorder refuses it. A load of a page without those calls (the process screen's,
+// a page of your own server's) has nothing to compare. The answers' fields are read as the server
+// may send them, typed here, so the recorder runs in a copy that deleted the dashboard's files.
 import type { RecordedToolCall } from "@miragon/pulse-widget-shell/widgets"
-import type { ActivityCounts, ProcessStats } from "../src/data/process-dashboard.ts"
+
+/** What this check reads of an answer of `engine_process_stats`, each field as it may come. */
+interface ProcessStats {
+  readonly now?: { readonly incidents?: unknown }
+  readonly totals?: { readonly ended?: unknown }
+  readonly buckets?: readonly { readonly ended?: unknown }[]
+  readonly durations?: { readonly ended?: unknown } | null
+}
+
+/** What this check reads of an answer of `engine_activity_counts`. */
+interface ActivityCounts {
+  readonly activities?: readonly { readonly incidents?: number }[]
+}
 
 /** A count that is exact: a number, not a lower bound `{ atLeast }` or unknown (null). */
 const exact = (count: unknown): count is number => typeof count === "number"

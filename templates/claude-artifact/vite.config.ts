@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
 import { pageKeyRefusal } from "./fixtures/fixture.ts"
 import * as pageConfig from "./src/page.config.ts"
+import type { Variant } from "./src/page.config.ts"
 
 /**
  * The artifact's three files: `pnpm build` writes dist/index.html (the page content a Claude
@@ -23,8 +24,22 @@ import * as pageConfig from "./src/page.config.ts"
  * fixtures/live.tsx).
  * `resolve.dedupe` is widget-shell's `VIEW_BUNDLE_DEDUPE`, whole: the page's React, React Query,
  * pulse-ui and widget-shell must be ONE copy each, or the sections read contexts widget-shell's
- * mount never provided (no query client, the kit's English words).
+ * mount never provided (no query client, the kit's English words). src/page.tsx is the variant's
+ * page alone (`variantPage`), so no other variant's files reach the build.
  */
+
+/**
+ * Each variant's page: its module and the component it exports, which src/page.tsx re-exports as
+ * `Page` through `virtual:variant-page` (src/variant-page.d.ts types it). Only the page of VARIANT
+ * is read, so a copy may delete the files of the variants it does not build.
+ */
+const VARIANT_PAGES = {
+  camunda7: { module: "./src/app.tsx", component: "App" },
+  camunda8: { module: "./src/screen-app.tsx", component: "ScreenApp" },
+  connector: { module: "./src/connector-app.tsx", component: "ConnectorApp" },
+} as const satisfies Record<Variant, { module: string; component: string }>
+
+const VARIANT_PAGE = "virtual:variant-page"
 
 const PAGE = new URL("./src/page.html", import.meta.url)
 
@@ -68,6 +83,21 @@ function pageKey(): Plugin {
   }
 }
 
+/** `virtual:variant-page`: the page of VARIANT, its component as `Page`, from its own module. */
+function variantPage(): Plugin {
+  const resolved = `\0${VARIANT_PAGE}`
+  return {
+    name: "variant-page",
+    resolveId: (id) => (id === VARIANT_PAGE ? resolved : undefined),
+    load(id) {
+      if (id !== resolved) return undefined
+      const { module, component } = VARIANT_PAGES[pageConfig.VARIANT]
+      const file = fileURLToPath(new URL(module, import.meta.url))
+      return `export { ${component} as Page } from ${JSON.stringify(file)}`
+    },
+  }
+}
+
 function artifactPage(): Plugin {
   // The server `pnpm dev` reads live and its credentials (MCP_TOKEN, each MCP_HEADER_<NAME>), as
   // the dev server started; none without it.
@@ -104,7 +134,7 @@ function artifactPage(): Plugin {
 export default defineConfig(({ mode }) => {
   const fixtures = mode === "fixtures"
   return {
-    plugins: [pageKey(), react(), artifactPage()],
+    plugins: [pageKey(), variantPage(), react(), artifactPage()],
     publicDir: false,
     resolve: { dedupe: [...VIEW_BUNDLE_DEDUPE] },
     build: {

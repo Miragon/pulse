@@ -1,0 +1,16 @@
+[
+  {
+    "name": "desk_tickets_per_day",
+    "description": "A queue's tickets now and opened and solved per day, the oldest day first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "queue": { "type": "string" },
+        "days": { "type": "integer" }
+      },
+      "required": ["queue"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true }
+  }
+]
