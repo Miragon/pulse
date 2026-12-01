@@ -4,7 +4,7 @@ import { cn } from "../../lib/utils.js"
 import { linePath, scaleY, slots } from "./chart-layout.js"
 import { ChartTable, SparklineTooltip, type TipAnchor, useChartWidth } from "./chart-parts.js"
 import { DOT_FILL, LINE_STROKE, LINE_WIDTH, PLOT, type SlottedSeries } from "./chart-series.js"
-import type { ChartPoint, ChartUnit } from "./chart-types.js"
+import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
 import { boundOf, maxOf } from "./chart-values.js"
 
 /** One point of a sparkline: a bucket of time and its value. */

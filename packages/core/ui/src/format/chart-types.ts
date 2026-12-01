@@ -1,4 +1,4 @@
-import type { Count } from "../../format/index.js"
+import type { Count } from "./numbers.js"
 
 /**
  * What a chart's numbers are: counts (the default, `Count`: exact, a lower bound `{ atLeast }`,

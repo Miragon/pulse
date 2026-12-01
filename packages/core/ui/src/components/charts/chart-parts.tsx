@@ -13,7 +13,7 @@ import {
   type SeriesSlot,
   type SlottedSeries,
 } from "./chart-series.js"
-import type { ChartPoint, ChartUnit } from "./chart-types.js"
+import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
 import type { PlacedLabel } from "./chart-layout.js"
 import { valueText } from "./chart-values.js"
 

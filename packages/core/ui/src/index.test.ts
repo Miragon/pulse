@@ -151,6 +151,9 @@ describe("the @miragon/pulse-ui entry", () => {
       "adoptHostFontVariables",
       "badgeVariants",
       "buttonVariants",
+      "chartPointsOf",
+      "chartSkeletonHeight",
+      "chartValueOf",
       "cn",
       "countTone",
       "createUseT",
@@ -172,6 +175,7 @@ describe("the @miragon/pulse-ui entry", () => {
       "getFormatLocale",
       "getFormatTimeZone",
       "isToneVariant",
+      "rampSeriesFindings",
       "resolveTone",
       "resolveUiMessages",
       "rowSelection",
@@ -250,6 +254,8 @@ describe("the @miragon/pulse-ui/tones entry", () => {
 describe("the @miragon/pulse-ui/format entry", () => {
   it("exports exactly these runtime names", () => {
     expect(Object.keys(format).sort()).toEqual([
+      "chartPointsOf",
+      "chartValueOf",
       "formatClock",
       "formatCompactCount",
       "formatCount",
@@ -265,6 +271,7 @@ describe("the @miragon/pulse-ui/format entry", () => {
       "formatTimestamp",
       "getFormatLocale",
       "getFormatTimeZone",
+      "rampSeriesFindings",
       "setFormatLocale",
       "shortId",
       "subscribeFormatLocale",

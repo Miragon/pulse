@@ -2,7 +2,7 @@ import { formatDuration, formatNumber, formatPercent, type Count } from "../../f
 import { EMPTY, NBSP } from "../../format/locale.js"
 import { compactCountText, countText, countWords } from "../../lib/count-words.js"
 import type { UiMessages } from "../../locale/message-types.js"
-import type { ChartUnit } from "./chart-types.js"
+import type { ChartUnit } from "../../format/chart-types.js"
 
 /**
  * A chart's numbers in words and on its axis, each through the kit's formatters: counts in the

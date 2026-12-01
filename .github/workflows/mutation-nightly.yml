@@ -15,9 +15,11 @@ name: Mutation (nightly)
 # provider and the Entra ID provider of @miragon/pulse-widget-shell (its seal, cookies, return path,
 # CSRF check, forward, renewal, served build, security headers, signed-out sessions, session,
 # sign-out, session route, JWT verifier, discovery, generic provider and Entra ID provider alone;
-# owner decisions 2026-11-16 to 2026-11-18), and the rules of the Camunda 8
+# owner decisions 2026-11-16 to 2026-11-18), the rules of the Camunda 8
 # family's core, @miragon/pulse-c8-core (its mappings, instance filters, version floor and failure
-# kinds alone; owner decision 2026-11-17).
+# kinds alone; owner decision 2026-11-17), and a chart's data helpers in the ./format entry of
+# @miragon/pulse-ui (src/format/chart-data.ts and src/format/ramp-series.ts alone; owner decision
+# 2026-11-30).
 #
 # Each leg keeps its package's Stryker incremental file in the Actions cache (every
 # stryker.config.json sets incremental: true and incrementalFile reports/stryker-incremental.json,
@@ -34,7 +36,8 @@ name: Mutation (nightly)
 # web sign-in rules on 2026-11-16, its forward, renewal, served build and security headers later
 # that day, its signed-out sessions, session, sign-out and session route on 2026-11-17, and
 # c8-core's rules and widget-shell's JWT verifier the same day, its discovery, its generic OpenID
-# Connect provider and its Entra ID provider on 2026-11-18, the screens package on 2026-11-19. A
+# Connect provider and its Entra ID provider on 2026-11-18, the screens package on 2026-11-19,
+# pulse-ui's chart data helpers on 2026-11-30. A
 # pause flips scripts/mutation-pause.mjs to true and removes the schedule here (a workflow cannot
 # read that switch); resuming flips it back and restores the schedule.
 on:
@@ -98,7 +101,8 @@ jobs:
     # generic provider and the Entra ID provider (packages/core/widget-shell, 1,987 mutants over
     # src/web's and the OAuth suites alone, 328 of them in static.ts, which every suite runs) in
     # about 8 min on 11 and 10 min on 4, c8-core's
-    # rules (packages/connectors/c8/c8-core, 537 mutants) in about 30 s on 11 and 40 s on 4, so
+    # rules (packages/connectors/c8/c8-core, 537 mutants) in about 30 s on 11 and 40 s on 4,
+    # pulse-ui's chart data helpers (packages/core/ui, 60 mutants) in about 10 s on 2, so
     # 30 min leaves room for a hosted runner's 4 and the build before it. A package that joins
     # MUTATED_PACKAGES brings its own measured time here.
     timeout-minutes: 30

@@ -147,6 +147,12 @@
       },
     },
 
+    "packages/core/ui": {
+      "vitest": {
+        "config": ["vitest.config.ts", "vitest.stryker.config.ts"],
+      },
+    },
+
     "docs": {
       "ignoreDependencies": [
         // mermaid's diagram runtimes, which vitepress-plugin-mermaid lists in

@@ -823,7 +823,7 @@ floors with it (`scripts/coverage-floors.mjs`, wired in `vitest.shared.ts`, whic
 **Mutation testing** runs nightly (`.github/workflows/mutation-nightly.yml`, never on a pull
 request) over the rules that run on every surface: c7-core, the transport, engine-core's rules,
 the profile format, the board and the screens, widget-shell's web and OAuth rules, a page's
-calls and a Claude artifact's caller, and c8-core's rules, each package's files in its
-`stryker.config.json`. A package joins only by an owner decision, as an entry in
+calls and a Claude artifact's caller, c8-core's rules, and a chart's data helpers in pulse-ui's
+`./format` (owner decision 2026-11-30), each package's files in its `stryker.config.json`. A package joins only by an owner decision, as an entry in
 `MUTATED_PACKAGES` (`scripts/check-package-scripts.mjs`). Locally:
 `pnpm --fail-if-no-match --filter <package> exec stryker run`.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
-  boundOf,
   historyCutOf,
   incidentsOf,
+  knownPartOf,
   outcomesEmptyOf,
   outcomesOf,
   readDiagram,
@@ -246,7 +246,30 @@ describe("what the sections show", () => {
     ).toBeNull()
   })
 
-  it("reads a count's known part: the number, a lower bound's bound, 0 for none known", () => {
-    expect([boundOf(4), boundOf({ atLeast: 7 }), boundOf(null)]).toEqual([4, 7, 0])
+  it("reads a count's known part: the number, a lower bound's bound, unknown as unknown, never 0", () => {
+    expect([knownPartOf(4), knownPartOf({ atLeast: 7 }), knownPartOf(0)]).toEqual([4, 7, 0])
+    expect([knownPartOf(null), knownPartOf(undefined), knownPartOf(Number.NaN)]).toEqual([
+      null,
+      null,
+      null,
+    ])
+  })
+
+  it("ranks an end event whose count is unknown after every known one, a lower bound of 0 too", () => {
+    const mixed = {
+      ...STATS,
+      endEvents: [
+        { activityId: "End_A", name: "A", ended: null },
+        { activityId: "End_B", name: "B", ended: { atLeast: 0 } },
+        { activityId: "End_C", name: "C", ended: null },
+        { activityId: "End_D", name: "D", ended: 2 },
+      ],
+    }
+    expect(outcomesOf(mixed).outcomes.map((event) => event.activityId)).toEqual([
+      "End_D",
+      "End_B",
+      "End_A",
+      "End_C",
+    ])
   })
 })

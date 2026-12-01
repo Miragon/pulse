@@ -10,7 +10,7 @@ import {
   PLOT,
   type SlottedSeries,
 } from "./chart-series.js"
-import type { ChartPoint } from "./chart-types.js"
+import type { ChartPoint } from "../../format/chart-types.js"
 import { boundOf } from "./chart-values.js"
 
 export interface LineChartProps extends CartesianChartProps {

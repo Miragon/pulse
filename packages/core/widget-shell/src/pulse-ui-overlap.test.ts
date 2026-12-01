@@ -73,9 +73,19 @@ describe("widget-shell exports no pulse-ui name (one kit)", () => {
     for (const name of ["Button", "Icon", "formatNumber", "ToneVariant", "WidgetHeader"]) {
       expect(PULSE_UI.root, name).toContain(name)
     }
-    for (const name of ["formatCount", "formatClock", "shortId", "FormatLocale"]) {
+    for (const name of [
+      "formatCount",
+      "formatClock",
+      "shortId",
+      "FormatLocale",
+      "chartValueOf",
+      "chartPointsOf",
+      "rampSeriesFindings",
+      "ChartPoint",
+    ]) {
       expect(PULSE_UI.format, name).toContain(name)
     }
+    expect(PULSE_UI.root, "chartSkeletonHeight").toContain("chartSkeletonHeight")
     for (const name of ["countTone", "severityTone", "SITUATION_TONES", "ToneVariant"]) {
       expect(PULSE_UI.tones, name).toContain(name)
     }
