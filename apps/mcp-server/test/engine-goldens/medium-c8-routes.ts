@@ -91,10 +91,15 @@ const single = (cluster: MediumCluster, instance: ClusterInstance): Segment<Clus
   },
 })
 
-/** The versions a search names by key or by process; every version without either. */
+/**
+ * The versions a search names by key or by process, of the default tenant, the world's one; every
+ * version without either.
+ */
 function versionsNamed(cluster: MediumCluster, search: SearchBody): readonly Version[] {
   const keys = search.values("processDefinitionKey")
   const processes = search.values("processDefinitionId")
+  const tenant = search.value("tenantId")
+  if (tenant !== undefined && tenant !== "<default>") return []
   return cluster.versions.filter(
     (version) =>
       (keys === undefined || keys.includes(cluster.definitionKeyOf(version))) &&
@@ -176,17 +181,15 @@ function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply
   }
   const versions = versionsNamed(cluster, search)
   const element = search.value("elementId")
-  const tenant = search.value("tenantId")
   const take: Take = (fact) =>
     ownsIncident(fact) && (element === undefined || ELEMENT_OF[fact.state] === element)
   const keys = search.values("processInstanceKey")
-  const held = tenant === undefined || tenant === "<default>" ? versions : []
   const segments =
     keys === undefined
-      ? held.flatMap((version) => cluster.running(version, take))
+      ? versions.flatMap((version) => cluster.running(version, take))
       : keys
           .flatMap((key) => instanceAt(cluster, key))
-          .filter((instance) => !instance.ended && held.includes(instance.version))
+          .filter((instance) => !instance.ended && versions.includes(instance.version))
           .filter((instance) => take(cluster.factOf(instance)))
           .map((instance) => single(cluster, instance))
   return segmentPage(search.cursor(), segments, NEWEST_INCIDENTS_FIRST, (instance) =>

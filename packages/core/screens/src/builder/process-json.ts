@@ -5,6 +5,7 @@ import type {
   EngineInstanceRowData,
   InstanceListData,
   InstanceRowData,
+  ProcessInstanceListData,
 } from "../format/instance-list-data.js"
 import type {
   ElementBadgeData,
@@ -14,7 +15,11 @@ import type {
 } from "../format/process-screen-data.js"
 import { DefinitionJson } from "./definition-json.js"
 import { InstanceJson } from "./instance-json.js"
-import type { EngineInstanceListModel, InstanceListModel } from "./instance-list-model.js"
+import type {
+  EngineInstanceListModel,
+  InstanceListModel,
+  ProcessInstanceListModel,
+} from "./instance-list-model.js"
 import type { ProcessNoticeModel, ProcessScreenModel } from "./process-screen-model.js"
 import { Fields } from "./present.js"
 
@@ -41,6 +46,14 @@ export class ProcessJson {
       definitionId: model.definitionId,
       rows: model.rows.map((row) => ProcessJson.row(row, model.called?.has(row.id) === true)),
       ...ProcessJson.listed(model),
+    }
+  }
+
+  static processList(model: ProcessInstanceListModel): ProcessInstanceListData {
+    const { bpmnProcessId, tenantId } = model.process
+    return {
+      ...ProcessJson.engineList(model),
+      process: { bpmnProcessId, ...Fields.tenant(tenantId) },
     }
   }
 

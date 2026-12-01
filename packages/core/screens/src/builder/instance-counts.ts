@@ -1,6 +1,6 @@
-import type { DefinitionId, InstanceCount } from "@miragon/pulse-engine-core"
+import type { InstanceCount } from "@miragon/pulse-engine-core"
 import type { InstanceListFilterData, InstanceScopeCode } from "../format/instance-list-data.js"
-import type { InstanceCountReads, ScopeCountsModel } from "./instance-list-model.js"
+import type { InstanceCountReads, ListScope, ScopeCountsModel } from "./instance-list-model.js"
 import { InstanceQuery } from "./instance-query.js"
 
 type CountedScope = Exclude<InstanceScopeCode, "all">
@@ -8,12 +8,12 @@ type CountedScope = Exclude<InstanceScopeCode, "all">
 export class InstanceCounts {
   static async read(
     reads: InstanceCountReads,
-    definitionId: DefinitionId | undefined,
+    listed: ListScope,
     filter: InstanceListFilterData,
     ended?: InstanceCount,
   ): Promise<ScopeCountsModel> {
     const count = (scope: CountedScope) =>
-      reads.countInstances(InstanceQuery.of(definitionId, { ...filter, scope }))
+      reads.countInstances(InstanceQuery.of(listed, { ...filter, scope }))
     const [running, withIncident, endedCount] = await Promise.all([
       count("running"),
       count("withIncident"),

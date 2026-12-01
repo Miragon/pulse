@@ -27,7 +27,9 @@ import {
  * (3,492 with the copies call activities hold) and 212,003 ended instances, the others with fewer
  * processes, for the board and the fleet. The fleet is the cockpit landscape's reads, each
  * engine's overview, job backlog and health, in one server, as one view reads them, so a floor the
- * three share shows. Under the goldens' fixed clock and in UTC, so no count depends on when it
+ * three share shows. A later page of a process's list is counted after its first page on the same
+ * server, as the model pages it, so the floor of the process the list reads holds (`AFTER_FIRST`).
+ * Under the goldens' fixed clock and in UTC, so no count depends on when it
  * runs. The world answers each read as asked or the call fails: a route it lacks, a parameter it
  * would ignore (an order too, since a capped page's rows depend on it) and an answer of 400 or
  * more where the call is not meant to read a missing object. The golden is one file,
@@ -63,6 +65,19 @@ const FAILED = instanceIdOf(LATEST, 6)
 const CALLED = instanceIdOf(world.billing, world.calledBy(LATEST, 5))
 const REVIEW = instanceIdOf(LATEST, 0)
 
+/** A process's instance list and its incident list across its versions, without a tenant. */
+const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
+const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: PROCESS }
+
+/**
+ * The later pages counted after their first page on the same server, as the model pages a list:
+ * each call by its name, the first page whose cursor it continues, read before the count starts.
+ */
+const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
+  "engine_get_screen:instances-process-later": PROCESS_INSTANCES,
+  "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
+}
+
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_activity_counts", { processDefinitionKey: PROCESS }],
@@ -87,9 +102,13 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
     { screen: "instances", processDefinitionId: LATEST.id, scope: "running" },
   ],
   ["engine_get_screen:instances-engine", { screen: "instances", scope: "running" }],
+  ["engine_get_screen:instances-process", PROCESS_INSTANCES],
+  ["engine_get_screen:instances-process-later", PROCESS_INSTANCES],
   ["engine_get_screen:find", { screen: "find", text: `bk-${INSTANCE}` }],
   ["engine_get_screen:incidents", { screen: "incidents" }],
   ["engine_get_screen:incidents-version", { screen: "incidents", processDefinitionId: LATEST.id }],
+  ["engine_get_screen:incidents-process", PROCESS_INCIDENTS],
+  ["engine_get_screen:incidents-process-later", PROCESS_INCIDENTS],
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],
@@ -209,6 +228,14 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
+/** The cursor the first page of `args` hands out on `server`. */
+async function nextOf(server: BootedServer, args: Record<string, unknown>): Promise<string> {
+  const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
+  const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
+  if (data.next === null) throw new Error(`The first page of ${JSON.stringify(args)} is its last.`)
+  return data.next
+}
+
 const golden = readCountGolden(GOLDEN)
 
 const measured: { calls: Record<string, Counted>; fleet?: Counted } = { calls: {} }
@@ -258,8 +285,10 @@ describe("the requests each read sends a medium engine", () => {
   it.each(CALLS)("%s", async (name, args) => {
     const server = await boot()
     try {
+      const first = AFTER_FIRST[name]
+      const after = first === undefined ? {} : { after: await nextOf(server, first) }
       engines.reset()
-      await callOk(server, name.split(":")[0], args)
+      await callOk(server, name.split(":")[0], { ...args, ...after })
     } finally {
       await server.close()
     }

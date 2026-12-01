@@ -21,18 +21,22 @@ export const findText = z.string().trim().min(1).max(256)
  * One screen and the ids it takes, as the cockpit's `view` names them: a process by its key and its
  * tenant (every version's counts, the badges of one version, the latest without `version`; without
  * `tenantId` the process its key names alone, engine-core's `ProcessTenants`), an instance by its
- * id; an instance list by the version's id (the whole engine without it; a process across its
- * versions waits for the tenant in the instance filter) with the instance list feed's scope,
- * element, business key and cursor in the model's names; a search by its text, as the search's
- * feed takes it; an incident list by the version's id (the whole engine without it, by process
- * once the tenant stands in the incident filter) and its cursor, as the incident list's feed takes
- * them. Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar
- * takes a flat shape.
+ * id; an instance list by the version's id or by a process across its versions, its key and its
+ * tenant as the process screen takes them (#767 B7; the whole engine without either), with the
+ * instance list feed's scope, element, business key and cursor in the model's names; a search by
+ * its text, as the search's feed takes it; an incident list by the version's id or by a process
+ * alike (the whole engine without either) and its cursor, as the incident list's feed takes them.
+ * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
+ * flat shape.
  */
 export const getScreenInput = z.object({
   screen: z.enum(SCREEN_KINDS),
-  processDefinitionKey: z.string().min(1).optional().describe("process (required)."),
-  tenantId: z.string().min(1).optional().describe("process."),
+  processDefinitionKey: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("process (required), instances, incidents."),
+  tenantId: z.string().min(1).optional().describe("process, instances, incidents."),
   version: z
     .number()
     .int()
@@ -46,7 +50,7 @@ export const getScreenInput = z.object({
     .optional()
     .describe(
       "instances, incidents: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
-        "never the BPMN process id); the whole engine without it.",
+        "never the BPMN process id); the whole engine without it or a key.",
     ),
   scope: z
     .enum(INSTANCE_SCOPES)

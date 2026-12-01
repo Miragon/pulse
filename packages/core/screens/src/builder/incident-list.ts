@@ -1,10 +1,4 @@
-import type {
-  DefinitionId,
-  DefinitionSummary,
-  Incident,
-  Page,
-  PageCursor,
-} from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, Incident, Page, PageCursor } from "@miragon/pulse-engine-core"
 import { ProcessOrder, type ProcessRank } from "../format/process-order.js"
 import type {
   IncidentListFacts,
@@ -14,6 +8,8 @@ import type {
   IncidentPageReads,
   IncidentTotalsModel,
 } from "./incident-list-model.js"
+import type { ListScope } from "./instance-list-model.js"
+import { InstanceQuery } from "./instance-query.js"
 
 export class IncidentList {
   static readonly PAGE_SIZE = 50
@@ -25,24 +21,24 @@ export class IncidentList {
     now: () => Date,
   ): Promise<IncidentListModel> {
     const asOf = now()
-    const { definitionId, after } = request
+    const { definitionId, process, after } = request
     const [page, definitions] = await Promise.all([
-      IncidentList.page(reads, definitionId, after),
+      IncidentList.page(reads, definitionId ?? process, after),
       IncidentList.readsProcesses(request) ? reads.listDefinitions() : undefined,
     ])
-    return IncidentList.of({ engine, asOf, definitionId, page, definitions })
+    return IncidentList.of({ engine, asOf, definitionId, process, page, definitions })
   }
 
-  static readsProcesses({ definitionId, after }: IncidentListRequest): boolean {
-    return definitionId === undefined && after === undefined
+  static readsProcesses({ definitionId, process, after }: IncidentListRequest): boolean {
+    return definitionId === undefined && process === undefined && after === undefined
   }
 
   static page(
     reads: IncidentPageReads,
-    definitionId: DefinitionId | undefined,
+    scope: ListScope,
     after?: PageCursor,
   ): Promise<Page<Incident>> {
-    return reads.searchIncidents(definitionId === undefined ? {} : { definitionId }, {
+    return reads.searchIncidents(InstanceQuery.scopeOf(scope), {
       limit: IncidentList.PAGE_SIZE,
       ...(after === undefined ? {} : { after }),
     })
@@ -55,6 +51,7 @@ export class IncidentList {
       engine: facts.engine,
       asOf: facts.asOf,
       definitionId: facts.definitionId,
+      ...(facts.process === undefined ? {} : { process: facts.process }),
       processes,
       totals: processes === undefined ? undefined : IncidentList.totalsOf(processes),
       rows: facts.page.items,

@@ -106,7 +106,7 @@ describe("a process in one tenant", () => {
     expect(result.content[0]?.text).toContain('in tenant "pulse-north"')
   })
 
-  it("takes its tenant on the process screen only, as every screen takes only its own ids", async () => {
+  it("takes its tenant on the screens of a process alone, as every screen takes only its own ids", async () => {
     const { call } = server()
 
     const result = (await call("engine_get_screen", {

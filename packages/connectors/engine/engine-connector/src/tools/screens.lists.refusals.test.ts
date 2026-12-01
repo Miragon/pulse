@@ -30,7 +30,20 @@ describe("what the screen tool refuses of its lists, before it reads", () => {
     [{ screen: "instances" }, "Screen instances needs scope."],
     [
       { screen: "instances", scope: "all", processDefinitionKey: "order", version: 2 },
-      "Screen instances takes no processDefinitionKey or version.",
+      "Screen instances takes no version.",
+    ],
+    [
+      {
+        screen: "instances",
+        scope: "all",
+        processDefinitionKey: "order",
+        processDefinitionId: "v",
+      },
+      "Screen instances takes processDefinitionId or processDefinitionKey, not both.",
+    ],
+    [
+      { screen: "incidents", tenantId: "pulse-north" },
+      "Screen incidents takes tenantId with processDefinitionKey alone.",
     ],
     [{ screen: "find" }, "Screen find needs text."],
     [{ screen: "find", text: "ORD-1", businessKey: "ORD-1" }, "Screen find takes no businessKey."],

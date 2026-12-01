@@ -1,10 +1,4 @@
-import type {
-  DefinitionId,
-  InstanceId,
-  InstanceSummary,
-  Page,
-  PageCursor,
-} from "@miragon/pulse-engine-core"
+import type { InstanceId, InstanceSummary, Page, PageCursor } from "@miragon/pulse-engine-core"
 import type { InstanceListFilterData } from "../format/instance-list-data.js"
 import { InstanceCounts } from "./instance-counts.js"
 import type {
@@ -16,6 +10,9 @@ import type {
   InstanceListReads,
   InstanceListRequest,
   InstancePageReads,
+  ListScope,
+  ProcessInstanceListModel,
+  ProcessInstanceListRequest,
 } from "./instance-list-model.js"
 import { InstanceQuery } from "./instance-query.js"
 
@@ -28,7 +25,8 @@ export class InstanceList {
     reads: InstanceListReads,
     now: () => Date,
   ): Promise<InstanceListModel> {
-    const facts = await InstanceList.facts(engine, request, reads, now)
+    const scoped = { ...request, scope: request.definitionId }
+    const facts = await InstanceList.facts(engine, scoped, reads, now)
     return InstanceList.of({ ...facts, definitionId: request.definitionId })
   }
 
@@ -38,16 +36,28 @@ export class InstanceList {
     reads: InstanceListReads,
     now: () => Date,
   ): Promise<EngineInstanceListModel> {
-    return InstanceList.ofEngine(await InstanceList.facts(engine, request, reads, now))
+    const scoped = { ...request, scope: undefined }
+    return InstanceList.ofEngine(await InstanceList.facts(engine, scoped, reads, now))
+  }
+
+  static async readProcess(
+    engine: string,
+    request: ProcessInstanceListRequest,
+    reads: InstanceListReads,
+    now: () => Date,
+  ): Promise<ProcessInstanceListModel> {
+    const scoped = { ...request, scope: request.process }
+    const facts = await InstanceList.facts(engine, scoped, reads, now)
+    return { ...InstanceList.ofEngine(facts), process: request.process }
   }
 
   static page(
     reads: InstancePageReads,
-    definitionId: DefinitionId | undefined,
+    scope: ListScope,
     filter: InstanceListFilterData,
     after?: PageCursor,
   ): Promise<Page<InstanceSummary>> {
-    return reads.searchInstances(InstanceQuery.of(definitionId, filter), {
+    return reads.searchInstances(InstanceQuery.of(scope, filter), {
       limit: InstanceList.PAGE_SIZE,
       ...(after === undefined ? {} : { after }),
     })
@@ -72,14 +82,14 @@ export class InstanceList {
 
   private static async facts(
     engine: string,
-    { definitionId, filter, after }: EngineInstanceListRequest & { definitionId?: DefinitionId },
+    { filter, after, scope }: EngineInstanceListRequest & { readonly scope: ListScope },
     reads: InstanceListReads,
     now: () => Date,
   ): Promise<EngineInstanceListFacts> {
     const asOf = now()
     const [page, counts] = await Promise.all([
-      InstanceList.page(reads, definitionId, filter, after),
-      after === undefined ? InstanceCounts.read(reads, definitionId, filter) : undefined,
+      InstanceList.page(reads, scope, filter, after),
+      after === undefined ? InstanceCounts.read(reads, scope, filter) : undefined,
     ])
     return {
       engine,

@@ -1,6 +1,7 @@
 /**
  * The JSON forms of version 2 as strict schemas: the engine, process and instance screens, the
- * instance list, what the search finds and the incident list, of @miragon/pulse-screens
+ * instance lists (a version's, the whole engine's, a process's), what the search finds and the
+ * incident list, of @miragon/pulse-screens
  * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
  * nothing else. Each schema's output
  * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
@@ -18,6 +19,7 @@ import type {
   IncidentListData,
   InstanceListData,
   InstanceScreenData,
+  ProcessInstanceListData,
   ProcessScreenData,
 } from "@miragon/pulse-screens"
 
@@ -239,13 +241,16 @@ export const INSTANCE_SCREEN_FORM: z.ZodType<InstanceScreenData> = z.strictObjec
   unread: z.array(z.enum(["diagram", "calledProcesses", "caller"])),
 })
 
-// The instance list: one version's (`definitionId`), or the whole engine's, whose rows each name
-// their version (`definition`); a row of a list by business key another instance called is
-// `called`, and the model's form names a gap in the engine's history (`historyGap`).
+// The instance list: one version's (`definitionId`), or the whole engine's or a process's across its
+// versions in its tenant (`process`, the tenant left out for none), whose rows each name their
+// version (`definition`); a row of a list by business key another instance called is `called`,
+// and the model's form names a gap in the engine's history (`historyGap`).
 
 const scope = z.enum(["running", "withIncident", "ended", "all"])
 
 const historyGap = z.strictObject({ running: count, counted: count })
+
+const listedProcess = z.strictObject({ bpmnProcessId: id, tenantId: id.optional() })
 
 const listRow = {
   id,
@@ -280,9 +285,17 @@ export const INSTANCE_LIST_FORM: z.ZodType<InstanceListData> = z.strictObject({
   rows: z.array(z.strictObject(listRow)),
 })
 
+const engineRows = z.array(z.strictObject({ ...listRow, definition: definitionRef }))
+
 export const ENGINE_INSTANCE_LIST_FORM: z.ZodType<EngineInstanceListData> = z.strictObject({
   ...listed,
-  rows: z.array(z.strictObject({ ...listRow, definition: definitionRef })),
+  rows: engineRows,
+})
+
+export const PROCESS_INSTANCE_LIST_FORM: z.ZodType<ProcessInstanceListData> = z.strictObject({
+  ...listed,
+  process: listedProcess,
+  rows: engineRows,
 })
 
 // What the search finds.
@@ -309,12 +322,14 @@ export const FIND_FORM: z.ZodType<FindScreenData> = z.strictObject({
 })
 
 // The incident list: the whole engine's, with the processes that hold its incidents on its first
-// page, or one version's (`definitionId`), each row naming its version.
+// page, one version's (`definitionId`) or a process's across its versions in its tenant
+// (`process`), each row naming its version.
 
 export const INCIDENT_LIST_FORM: z.ZodType<IncidentListData> = z.strictObject({
   engine: id,
   asOf: z.iso.datetime({ offset: true }),
   definitionId: id.optional(),
+  process: listedProcess.optional(),
   processes: z.array(processRow).nullable(),
   totals: z
     .strictObject({

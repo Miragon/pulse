@@ -678,12 +678,12 @@
           "type": "string"
         },
         "processDefinitionId": {
-          "description": "instances, incidents: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it.",
+          "description": "instances, incidents: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it or a key.",
           "minLength": 1,
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process (required).",
+          "description": "process (required), instances, incidents.",
           "minLength": 1,
           "type": "string"
         },
@@ -714,7 +714,7 @@
           "type": "string"
         },
         "tenantId": {
-          "description": "process.",
+          "description": "process, instances, incidents.",
           "minLength": 1,
           "type": "string"
         },

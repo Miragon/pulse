@@ -1,7 +1,6 @@
 import {
   ElementId,
   IsoTimestamp,
-  type DefinitionId,
   type InstanceFilter,
   type VariableComparison,
   type VariableCondition,
@@ -13,6 +12,7 @@ import type {
   VariableValueTypeCode,
 } from "../format/instance-list-data.js"
 import { VariableConditionTypes } from "../format/variable-condition-types.js"
+import type { ListScope } from "./instance-list-model.js"
 
 type ComparisonOf = (name: string, operator: VariableComparison, value: string) => VariableCondition
 
@@ -36,13 +36,10 @@ export class InstanceQuery {
     null: (name, operator) => ({ name, operator, valueJson: "null" }),
   }
 
-  static of(
-    definitionId: DefinitionId | undefined,
-    filter: InstanceListFilterData,
-  ): InstanceFilter {
+  static of(scope: ListScope, filter: InstanceListFilterData): InstanceFilter {
     const { elementId, businessKey, variables } = filter
     return {
-      ...(definitionId === undefined ? {} : { definitionId }),
+      ...InstanceQuery.scopeOf(scope),
       ...SCOPES[filter.scope],
       ...(elementId === undefined ? {} : { activeElementId: ElementId(elementId) }),
       ...(businessKey === undefined ? {} : { businessKey }),
@@ -58,6 +55,17 @@ export class InstanceQuery {
       return { name, operator, pattern: value }
     }
     return InstanceQuery.COMPARISONS[VariableConditionTypes.of(condition)](name, operator, value)
+  }
+
+  static scopeOf(
+    scope: ListScope,
+  ): Pick<InstanceFilter, "definitionId" | "bpmnProcessId" | "tenantId"> {
+    if (scope === undefined) {
+      return {}
+    }
+    return typeof scope === "string"
+      ? { definitionId: scope }
+      : { bpmnProcessId: scope.bpmnProcessId, tenantId: scope.tenantId }
   }
 
   private static instantOf(value: string): IsoTimestamp {

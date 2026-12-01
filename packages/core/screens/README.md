@@ -139,7 +139,8 @@ ended (`countInstances`, three reads, which a refresh reads anew), so a later pa
 history. The filter (`InstanceListFilterData`) takes the scope (`running`, `withIncident`,
 `ended`, `all`), the element an instance is active at, the exact business key and variable
 conditions, each compared as the type it names or its value implies (`VariableConditionTypes`);
-`InstanceQuery.of(definitionId, filter)` is the engine's question it asks. A date condition's
+`InstanceQuery.of(scope, filter)` is the engine's question it asks, its scope (`ListScope`) a
+version's id, a process in its tenant (`ProcessInTenant`) or none for the whole engine. A date condition's
 value is an instant with its offset (`Z` or `±hh:mm`): the surface reads its user's wall clock
 into it where it knows the user's time zone (the editors' core in the host, a web page in the
 browser), and the builder refuses a date without an offset with a `RangeError`, since the zone of
@@ -166,6 +167,14 @@ alike, without a version (the contract's `InstanceFilter` takes none), into a mo
 `EngineInstanceRowData`), since a row of the whole engine says nothing of its process otherwise;
 a version's list keeps its types and every key of its form, and a row of a list by business key
 that another instance called gains `called: true`.
+`InstanceList.readProcess(engine, { process, filter, after }, reads, now)` reads a process's list
+across its versions alike, `process` a key in one tenant (`ProcessInTenant`: the contract's
+`bpmnProcessId` and `tenantId`, null for none), into `ProcessInstanceListModel`, whose rows and
+counts are the process's in its tenant across its versions; its JSON form
+`ProcessInstanceListData` (`ScreenJson.processInstanceList`) is the whole engine's with the process
+it lists added (`process`: its `bpmnProcessId` and its `tenantId`, left out for none). Which
+process a key names where a surface asks no tenant is the surface's to say (engine-core's
+`ProcessTenants`, as the process screen reads it).
 `InstanceCounts.read` counts the scopes on their own, an ended count handed in kept, for a refresh
 that reads no history. A surface that shows a later page after the rows it shows takes
 `InstanceRows.appended(shown, more)` of the main entry, which leaves out a row shown already: an
@@ -180,27 +189,30 @@ import { IncidentList, ScreenJson } from "@miragon/pulse-screens/builder"
 const list = ScreenJson.incidentList(await IncidentList.read("prod-a", {}, runtime, now))
 ```
 
-`IncidentList.read(engine, { definitionId, after }, reads, now)` asks the clock once and reads a
-page of 50 open root incidents (`searchIncidents`) of the whole engine, of one version with
-`definitionId`, after the cursor `after` where it continues a list, newest first as the contract
-lists them; and, on the whole engine's first page alone (`IncidentList.readsProcesses`), the
-engine's processes (`listDefinitions`). A process across its versions waits for a tenant in the
-contract's incident filter, since a read by key spans the key's tenants. The rows and the
-processes are the list, so a failure of either is the list's, as thrown. A surface that holds the
-reads already (a list of processes it keeps for its engine screen) reads the page alone with
-`IncidentList.page` and hands both to `IncidentList.of`. Incidents are open root incidents, as
+`IncidentList.read(engine, { definitionId, process, after }, reads, now)` asks the clock once and
+reads a page of 50 open root incidents (`searchIncidents`) of the whole engine, of one version with
+`definitionId` or of a process across its versions in its tenant with `process`
+(`ProcessInTenant`, the contract's `bpmnProcessId` and `tenantId`), after the cursor `after` where
+it continues a list, newest first as the contract lists them; and, on the whole engine's first
+page alone (`IncidentList.readsProcesses`), the engine's processes (`listDefinitions`). The rows
+and the processes are the list, so a failure of either is the list's, as thrown. A surface that
+holds the reads already (a list of processes it keeps for its engine screen) reads the page alone
+with `IncidentList.page(reads, scope, after)`, its scope a `ListScope` as the instance list's, and
+hands both to `IncidentList.of`. Incidents are open root incidents, as
 every screen counts them: each dialect's search lists an incident where it was raised and never
 its copy at a calling instance's call activity, so a caller that waits for one is no row. The
 model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
 
-- the version (`definitionId`), left out of the whole engine's list;
+- the version (`definitionId`), left out of the whole engine's list and a process's;
+- the process across its versions (`process`: its `bpmnProcessId` and its `tenantId`, left out for
+  none), on a process's list alone;
 - the processes that hold an open root incident (`processes`, the engine screen's rows: a key in
   one tenant with its latest version, its running instances, those with incident and its open root
   incidents, a lower bound in `incidentsAtLeast` where the engine stopped counting), the most
   incidents first and then in the engine screen's order, and their sum (`totals`: how many
   processes, how many incidents, `incidentsAtLeast` where one of them is a lower bound), counted by
-  the engine per process and never from the rows; both `null` on a version's list (a version's
-  count is the process screen's) and on a later page;
+  the engine per process and never from the rows; both `null` on a version's list and a
+  process's (their counts are the process screen's) and on a later page;
 - each row's id, its instance, its version, the element it was raised at, the engine's type and
   message, when it was raised and, where the engine names them, its retries left and its job;
 - the cursor of the next page, `null` on the last, and whether the engine listed a part of what
@@ -330,7 +342,10 @@ every list of a version keeps its keys and their meaning; a row's `called` and a
 was handed before `engine_get_screen`'s kind `incidents`, which moved no key of another form.
 Version 2 (#767) came
 with the process screen's `undivided` badge: its `incidents` count every incident there together
-and its `incidentsInCalledInstances` may be `null`.
+and its `incidentsInCalledInstances` may be `null`. A process's lists across its versions in its
+tenant (B7 of #767) kept it: an instance list of a process is the whole engine's form with the key
+`process` added (`ProcessInstanceListData`, `InstanceList.readProcess`), an incident list names it
+in the same key, and a list of a version or of the whole engine keeps every key it had.
 
 ## Rules for the browser
 

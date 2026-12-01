@@ -34,7 +34,9 @@ import {
  * row. A version's element statistics answer after the reads beside them, as a cluster's
  * aggregation does, so reads that race them count alike in every run. Each call's requests are
  * counted per engine and operation, the token endpoint's as `POST {token}`, under the goldens'
- * fixed clock and in UTC. The world answers each read as asked or the call fails: a route it
+ * fixed clock and in UTC. A later page of a process's list is counted after its first page on the
+ * same server, as the model pages it, so the floor of the process the list reads holds
+ * (`AFTER_FIRST`). The world answers each read as asked or the call fails: a route it
  * lacks, a filter field, operator, order or page field it would not answer as asked, an answer of
  * 400 or more. The golden is one file, `__golden__/request-counts-c8.json`, held whole once every
  * call has run and written only by
@@ -71,6 +73,19 @@ const OUTAGE_KEY = cluster.definitionKeyOf(cluster.versionsOf("payment")[0])
  */
 const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
 
+/** A process's instance list and its incident list, payment's, whose first pages each fill. */
+const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
+const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: "payment" }
+
+/**
+ * The later pages counted after their first page on the same server, as the model pages a list:
+ * each call by its name, the first page whose cursor it continues, read before the count starts.
+ */
+const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
+  "engine_get_screen:instances-process-later": PROCESS_INSTANCES,
+  "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
+}
+
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_activity_counts", { processDefinitionKey: PROCESS }],
@@ -84,6 +99,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:find:key", { screen: "find", text: INSTANCE }],
   ["engine_get_screen:incidents", { screen: "incidents" }],
   ["engine_get_screen:incidents-later", LATER_PAGE],
+  ["engine_get_screen:incidents-process", PROCESS_INCIDENTS],
+  ["engine_get_screen:incidents-process-later", PROCESS_INCIDENTS],
   ["engine_get_screen:incidents-version", { screen: "incidents", processDefinitionId: LATEST_KEY }],
   ["engine_get_screen:instance", { screen: "instance", processInstanceId: INSTANCE }],
   [
@@ -91,6 +108,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
     { screen: "instances", processDefinitionId: LATEST_KEY, scope: "running" },
   ],
   ["engine_get_screen:instances-engine", { screen: "instances", scope: "running" }],
+  ["engine_get_screen:instances-process", PROCESS_INSTANCES],
+  ["engine_get_screen:instances-process-later", PROCESS_INSTANCES],
   ["engine_get_screen:process", { screen: "process", processDefinitionKey: PROCESS }],
   ["engine_get_screen:process:outage", { screen: "process", processDefinitionKey: "payment" }],
   ["engine_list_engines", {}],
@@ -209,15 +228,19 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
+/** The cursor the first page of `args` hands out on `server`. */
+async function nextOf(server: BootedServer, args: Record<string, unknown>): Promise<string> {
+  const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
+  const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
+  if (data.next === null) throw new Error(`The first page of ${JSON.stringify(args)} is its last.`)
+  return data.next
+}
+
 /** The cursor the whole engine's first page of incidents hands out, read on a server of its own. */
 async function laterPageCursor(): Promise<string> {
   const server = await boot()
   try {
-    const args = { screen: "incidents" }
-    const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
-    const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
-    if (data.next === null) throw new Error("The whole engine's incidents fill one page alone.")
-    return data.next
+    return await nextOf(server, { screen: "incidents" })
   } finally {
     await server.close()
   }
@@ -273,8 +296,10 @@ describe("the requests each read sends a medium Camunda 8 cluster", () => {
   it.each(CALLS)("%s", async (name, args) => {
     const server = await boot()
     try {
+      const first = AFTER_FIRST[name]
+      const after = first === undefined ? {} : { after: await nextOf(server, first) }
       reset()
-      await callOk(server, name.split(":")[0], args)
+      await callOk(server, name.split(":")[0], { ...args, ...after })
     } finally {
       await server.close()
     }

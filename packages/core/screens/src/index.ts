@@ -36,6 +36,8 @@ export type {
   EngineInstanceListData,
   EngineInstanceRowData,
   InstanceListData,
+  ListedProcessData,
+  ProcessInstanceListData,
   InstanceListFilterData,
   InstanceRowData,
   InstanceScopeCode,

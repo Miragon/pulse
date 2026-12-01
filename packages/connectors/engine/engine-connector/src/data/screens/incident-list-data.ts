@@ -1,6 +1,8 @@
 /**
  * An engine's open root incidents over the engine a call resolved, in any dialect (#767, slice
- * A4): a page of 50, newest first, of the whole engine or of one version, after the cursor of a
+ * A4): a page of 50, newest first, of the whole engine, of one version or of a process across its
+ * versions in its tenant (B7: the process its key names where no tenant is asked,
+ * `listed-process.ts`), after the cursor of a
  * later page, and beside the whole engine's first page the processes that hold them with their
  * counts and their sum, by the screens' builder (`IncidentList` of @miragon/pulse-screens/builder)
  * over the engine contract's runtime of the engine (`runtimeOf`), serialized by `ScreenJson`: the
@@ -9,9 +11,8 @@
  * called instance's incident (c7-core's `isRootIncident`), a Camunda 8 cluster raises none; the
  * counts are the engine's per process (`listDefinitions`: Camunda 7's definition statistics with
  * the root incidents, a cluster's incident count per process, a lower bound where it stopped
- * counting), never counted from the rows. A process across its versions waits for the tenant in
- * the incident filter (B7). The rows and the processes are the list, so a failure of either is the
- * read's. Both load the engine's database, so each stands on a floor of 30 s per caller
+ * counting), never counted from the rows. The rows and the processes are the list, so a failure
+ * of either is the read's. Both load the engine's database, so each stands on a floor of 30 s per caller
  * (`screen-floor.ts`): the processes on the engine screen's own (`readEngineProcesses`), which a
  * page reading both shares, the first page of rows on this feed's per arguments; a later page is
  * read each time, since its cursor belongs to the first page read before it. Both floors go for
@@ -23,16 +24,27 @@
 
 import { DefinitionId, type Incident, type Page, PageCursor } from "@miragon/pulse-engine-core"
 import type { IncidentListData } from "@miragon/pulse-screens"
-import { IncidentList, ScreenJson } from "@miragon/pulse-screens/builder"
+import { IncidentList, type ProcessInTenant, ScreenJson } from "@miragon/pulse-screens/builder"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
+import { listedProcessOf } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
 
-/** What the feed takes: the version (none for the whole engine) and the cursor of a later page. */
+/**
+ * What the feed takes: the version (none for the whole engine) and the cursor of a later page; the
+ * model's list takes in the version's place a process by its key and its tenant.
+ */
 export interface IncidentListRequestData {
   readonly definitionId?: string | undefined
   readonly after?: string | undefined
+  readonly process?: string | undefined
+  readonly tenantId?: string | undefined
+}
+
+/** A page of rows, when it was read and the process it lists, if any. */
+interface ListedPage extends IncidentPage {
+  readonly process?: ProcessInTenant
 }
 
 /** A page of rows and when it was read. */
@@ -42,7 +54,7 @@ interface IncidentPage {
 }
 
 /** The first page's floor, which a write tool's answer on the engine drops, as the processes'. */
-const pageFloor = screenFloor<IncidentPage>({ dropOnWrite: true })
+const pageFloor = screenFloor<ListedPage>({ dropOnWrite: true })
 
 /** The older of two times. */
 const older = (left: Date, right: Date | undefined): Date =>
@@ -60,13 +72,20 @@ export async function buildIncidentListData(
   const definitionId =
     request.definitionId === undefined ? undefined : DefinitionId(request.definitionId)
   const after = request.after === undefined ? undefined : PageCursor(request.after)
-  const readPage = async (): Promise<IncidentPage> => {
+  const readPage = async (): Promise<ListedPage> => {
+    const runtime = runtimeOf(engine)
+    const { process: key, tenantId } = request
+    const process =
+      key === undefined
+        ? undefined
+        : await listedProcessOf(engine, runtime, { process: key, tenantId, after })
     const asOf = now()
-    return { asOf, page: await IncidentList.page(runtimeOf(engine), definitionId, after) }
+    const page = await IncidentList.page(runtime, definitionId ?? process, after)
+    return process === undefined ? { asOf, page } : { asOf, page, process }
   }
   const [rows, processes] = await Promise.all([
     after === undefined ? pageFloor(engine, request, readPage) : readPage(),
-    IncidentList.readsProcesses({ definitionId, after })
+    request.process === undefined && IncidentList.readsProcesses({ definitionId, after })
       ? readEngineProcesses(engine, now)
       : undefined,
   ])
@@ -74,6 +93,7 @@ export async function buildIncidentListData(
     engine: engine.engineId,
     asOf: older(rows.asOf, processes?.asOf),
     definitionId,
+    process: rows.process,
     page: rows.page,
     definitions: processes?.definitions,
   })
