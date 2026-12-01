@@ -22,7 +22,9 @@
  * Last, on what they deploy or start themselves and remove again, a multi-instance body's counts
  * lie on its element on every surface, an incident outside any process fails no engine-wide
  * incident search and every verdict names it apart, never in a process's count
- * (contract-cases.test-support.ts), an instance's history of more steps than a
+ * (contract-cases.test-support.ts), a call activity's copy of an incident in the instance it
+ * called is no incident by its id, at its element or in a count (incident-copies.test-support.ts),
+ * an instance's history of more steps than a
  * page, started within milliseconds, comes in one total order, each step once across pages
  * (history-order.test-support.ts), an activity's page lists each root incident once by its
  * cursor where many were raised at one instant (activity-page.test-support.ts), and a key deployed
@@ -78,6 +80,7 @@ import { fakeWorldBoard, recordedBoard } from "./compared-boards.test-support.js
 import { ACTIVITY_PAGE_CASES } from "./activity-page.test-support.js"
 import { CONTRACT_CASES } from "./contract-cases.test-support.js"
 import { HISTORY_ORDER_CASES } from "./history-order.test-support.js"
+import { INCIDENT_COPY_CASES } from "./incident-copies.test-support.js"
 import { TENANT_CASES } from "./tenant-world.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { COCKPIT_SEARCH_CHECKS } from "./cockpit-search.test-support.js"
@@ -417,6 +420,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
 
     for (const [name, check] of [
       ...CONTRACT_CASES,
+      ...INCIDENT_COPY_CASES,
       ...HISTORY_ORDER_CASES,
       ...ACTIVITY_PAGE_CASES,
       ...TENANT_CASES,
