@@ -44,6 +44,7 @@ export type { BrowserHostOptions, ToolCaller } from "./browser-view-host.js"
 // A page's reads outside a chat (an artifact): its sections, its gate, its Refresh and freshness,
 // the words of its failures; and the recording a page replays in its dev build and tests.
 export {
+  AnswerShapeError,
   createPageReader,
   describePageFailure,
   PageCallError,
@@ -51,12 +52,16 @@ export {
   usePageReads,
   useSectionRead,
   type DescribePageFailureOptions,
+  type PageCallOptions,
   type PageCallSite,
   type PageGateProps,
   type PageReader,
   type PageReaderOptions,
   type PageReads,
   type SectionRead,
+  type StandardSchemaIssue,
+  type StandardSchemaPathSegment,
+  type StandardSchemaV1,
 } from "./page-reads/index.js"
 export {
   playRecording,

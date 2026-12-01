@@ -90,11 +90,6 @@
       "count": 1
     }
   },
-  "src/ui/browser-view-host.tsx": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "src/ui/confirm-dialog.tsx": {
     "complexity": {
       "count": 1

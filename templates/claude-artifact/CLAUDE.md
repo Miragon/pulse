@@ -119,6 +119,14 @@ it), and the recorder refuses a tool the server does not mark read-only, a recor
 variant (`--from`) and a load whose numbers contradict each other (`scripts/settled-load.ts`: an
 engine still settling).
 
+A read of another connector (declared in `mcp` beside the page's own) names it and checks its
+answer, `reader.call(tool, args, { connector, schema })`: `schema` is a Standard Schema validator,
+a zod schema say (zod is installed already), whose output the call resolves, typed, so the answer
+is described once. An answer it refuses fails its section as an unexpected answer that names the
+connector, its issues under Details and no Try again: fix the schema, or the read. Where that
+answer's `asOf` is no read's time (a report's date), pass `asOf: () => false`, or name the field
+that is one, `asOf: (data) => data.readAt`.
+
 ## The look
 
 - **pulse-ui only.** Compose from `@miragon/pulse-ui` and its entries `./bpmn`, `./format`,

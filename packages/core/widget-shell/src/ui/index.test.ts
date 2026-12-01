@@ -10,6 +10,7 @@ import * as widgets from "./index.js"
 describe("the /widgets entry", () => {
   it("exports exactly these runtime names", () => {
     expect(Object.keys(widgets).sort()).toEqual([
+      "AnswerShapeError",
       "AskAiButton",
       "ConfirmDialog",
       "FIT_CONTINUES_ROW",

@@ -1,6 +1,12 @@
 import type { Locale } from "./host-context.js"
 
-export type ErrorSource = { type: "engine"; id?: string } | { type: "unknown" }
+/**
+ * Who failed, as a title names it: an engine (by its id where the text names one), the connection
+ * a page's call went to by the name the page knows it under (`connector`, never in a chat), or a
+ * source nothing names.
+ */
+export type ErrorSource =
+  { type: "engine"; id?: string } | { type: "connector"; name: string } | { type: "unknown" }
 
 export interface ErrorKindLabels {
   title: (p: { source: string; status: string }) => string
@@ -56,11 +62,13 @@ const unstop = (reason: string) => reason.replace(/[.\s]+$/, "")
 
 const EN: ErrorLabels = {
   source: ({ source }) =>
-    source.type === "engine"
-      ? source.id
-        ? `Engine ${source.id}`
-        : "The engine"
-      : "The data source",
+    source.type === "connector"
+      ? source.name
+      : source.type === "engine"
+        ? source.id
+          ? `Engine ${source.id}`
+          : "The engine"
+        : "The data source",
   status: ({ status }) => ` (HTTP ${status})`,
   profileRefused: {
     title: ({ source }) => `${source} cannot be used: its profile is refused`,
@@ -166,11 +174,13 @@ const EN: ErrorLabels = {
 
 const DE: ErrorLabels = {
   source: ({ source }) =>
-    source.type === "engine"
-      ? source.id
-        ? `Die Engine ${source.id}`
-        : "Die Engine"
-      : "Die Datenquelle",
+    source.type === "connector"
+      ? source.name
+      : source.type === "engine"
+        ? source.id
+          ? `Die Engine ${source.id}`
+          : "Die Engine"
+        : "Die Datenquelle",
   status: ({ status }) => ` (HTTP ${status})`,
   profileRefused: {
     title: ({ source }) => `${source} ist nicht nutzbar: ihr Profil ist abgelehnt`,

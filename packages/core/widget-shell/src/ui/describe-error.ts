@@ -161,11 +161,35 @@ function statusOf(error: unknown, text: string): number | undefined {
   return match ? Number(match[1]) : undefined
 }
 
-function sourceOf(text: string): ErrorSource {
+/** The connection named as a source: a page's, by the name the page knows it under. */
+const connectorSource = (name: string): ErrorSource => ({ type: "connector", name })
+
+/**
+ * Who failed: the engine the text names by its id; else the connection the call went to, where
+ * the page knows it (`connectorOf`), which answered whatever its text says, so a text that names
+ * an engine without its id (a server of the page's own may mean a search engine) is still that
+ * connection's; else the engine the text names; else none. A chat's view knows no connection, so
+ * its words stay the engine's or the data source's.
+ */
+function sourceOf(text: string, connector: string | undefined): ErrorSource {
   const id = ENGINE_ID.exec(text)
   if (id) return { type: "engine", id: id[1] ?? id[2] ?? id[3] ?? id[4] }
+  if (connector !== undefined) return connectorSource(connector)
   if (ENGINE.test(text)) return { type: "engine" }
   return { type: "unknown" }
+}
+
+/**
+ * The connection a page's failure names (the `connector` of a `ToolResultError`, an
+ * `UnexpectedAnswerError` or a `PageCallError`), no text; none for anything else, a blank name
+ * included.
+ */
+function connectorOf(error: unknown): string | undefined {
+  const named =
+    typeof error === "object" && error !== null
+      ? (error as { connector?: unknown }).connector
+      : undefined
+  return typeof named === "string" && named.trim() !== "" ? named : undefined
 }
 
 function kindOfStatus(status: number): ErrorKind {
@@ -236,12 +260,13 @@ function kindOfCode(code: unknown): ErrorKind | undefined {
 
 /**
  * An answer the page cannot show: the page's own failure, so what it threw is no wire text to read
- * a source or a status from (a thrown text that names an engine is the page's, not the engine's).
+ * a source or a status from (a thrown text that names an engine is the page's, not the engine's);
+ * its source is the connection the answer came from, where the page knows it.
  */
-function unexpectedFacts(raw: string | null): ErrorFacts {
+function unexpectedFacts(raw: string | null, connector: string | undefined): ErrorFacts {
   return {
     kind: "unexpectedAnswer",
-    source: { type: "unknown" },
+    source: connector === undefined ? { type: "unknown" } : connectorSource(connector),
     raw,
     reason: raw,
     mayHaveApplied: false,
@@ -250,17 +275,18 @@ function unexpectedFacts(raw: string | null): ErrorFacts {
 
 /**
  * The wire carries text only, so the facts are read from it, past a code a host's own refusal
- * carries. Pure: no words, no locale.
+ * carries and the connection a page's call went to. Pure: no words, no locale.
  */
 export function classifyError(error: unknown): ErrorFacts {
   const raw = thrownText(error)
-  if (error instanceof UnexpectedAnswerError) return unexpectedFacts(raw)
+  const connector = connectorOf(error)
+  if (error instanceof UnexpectedAnswerError) return unexpectedFacts(raw, connector)
   const text = raw ?? ""
   const status = statusOf(error, text)
   return {
     kind: kindOfCode(codeOf(error)) ?? kindOf(text, status),
     ...(status !== undefined ? { status } : {}),
-    source: sourceOf(text),
+    source: sourceOf(text, connector),
     raw,
     reason: reasonOf(text),
     mayHaveApplied: WRITE_CAVEAT.test(text),

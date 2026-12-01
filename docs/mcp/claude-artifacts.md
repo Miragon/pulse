@@ -37,7 +37,7 @@ Fonts is an opt-in there. The template's `CLAUDE.md` holds the rules an AI agent
 
 The page reads through widget-shell's page reads (`useSectionRead`, `PageGate`) and mounts with
 its Claude artifact entry (`mountClaudeArtifact`), whose caller alone speaks to the artifact
-runtime, so a copy keeps only its sections, its reads, its tests and its scripts. The dashboard's
+runtime, so a copy keeps only its sections, reads, tests and scripts. The dashboard's
 `engine_process_stats` reads Camunda 7's REST API alone; `VARIANT = "camunda8"` reads a Camunda 8
 cluster (or any engine) as the web app's process screen, `engine_get_screen` and
 `engine_get_process_definition_xml`. On every engine, `engine_get_screen` also lists instances
@@ -87,5 +87,6 @@ at one version. At its tag, `v<version>`, the widget-shell
 [README](https://github.com/Miragon/pulse/tree/main/packages/core/widget-shell#use-in-a-page-without-a-build)
 shows the whole page, the pulse-ui
 [README](https://github.com/Miragon/pulse/tree/main/packages/core/ui#use-in-a-page-without-a-build)
-what the bundle and the stylesheet hold. A page that reads a second connector declares it beside
-the first and names it in its reads, `reader.call(tool, args, { connector })`.
+what the bundle and the stylesheet hold. A page declares a second connector beside the first and
+names it in its reads, `reader.call(tool, args, { connector, schema })`, whose schema checks the
+answer; a failure names the connector.

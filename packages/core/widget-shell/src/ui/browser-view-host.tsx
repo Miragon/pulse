@@ -71,6 +71,13 @@ export interface BrowserHostOptions {
    * default none: the page reads live.
    */
   now?: () => Date
+  /**
+   * The caller's own connection, by the name the page's viewer knows it under
+   * (`ViewHost.connector`; a Claude artifact's connector): the words of a failure of a read that
+   * names no connection name it, a tool's error or an answer the read's check refuses. Default
+   * none: they name the engine or the data source.
+   */
+  connector?: string
 }
 
 /** How the view learns the theme the page states: it subscribes to it and reads it. */
@@ -119,27 +126,21 @@ function openInNewTab(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer")
 }
 
+/** What the page's host says of the page: its hand-off, words, start page, clock and connection. */
+type PageFacts = Pick<ViewHost, "followUp" | "pageHints" | "startPage" | "now" | "connector">
+
 /**
  * A page writes to no engine: it offers only what a view reads. It keeps no address: a page's view
  * gets the page's address for it where the page shows it (`PageView`'s `location`). A call's
  * options reach the page's caller only where the view names them, so a caller sees what it saw.
  */
-function browserViewHost(
-  callTool: ToolCaller,
-  followUp: FollowUp,
-  startPage: string | undefined,
-  pageHints: PageHints,
-  now: (() => Date) | undefined,
-): ViewHost {
+function browserViewHost(callTool: ToolCaller, page: PageFacts): ViewHost {
   return {
     callTool: async (name, args = {}, ...options: [ToolCallOptions?]) =>
       await callTool(name, args as Record<string, unknown>, ...options),
     sendFollowUp: () => undefined,
-    followUp,
-    pageHints,
+    ...page,
     writes: false,
-    startPage,
-    now,
     openExternal: openInNewTab,
     ModelContext: NoModelContext,
   }
@@ -152,7 +153,7 @@ export function BrowserViewHost({
   options: BrowserHostOptions
   children: ReactNode
 }) {
-  const { callTool, followUp = "none", startPage, publicBase, timeZone, now } = options
+  const { callTool, followUp = "none", startPage, publicBase, timeZone, now, connector } = options
   const { pageHints = defaultPageHints(startPage), documentTheme = false, locale: given } = options
   const source = documentTheme ? DOCUMENT_THEME : PAGE_THEME
   const theme = useSyncExternalStore(source.subscribe, source.read, () => undefined)
@@ -171,8 +172,8 @@ export function BrowserViewHost({
     [theme, documentTheme, locale, timeZone, publicBase],
   )
   const host = useMemo(
-    () => browserViewHost(callTool, followUp, startPage, pageHints, now),
-    [callTool, followUp, startPage, pageHints, now],
+    () => browserViewHost(callTool, { followUp, startPage, pageHints, now, connector }),
+    [callTool, followUp, startPage, pageHints, now, connector],
   )
   return (
     <HostContexts shell={shell} host={host} requestDisplayMode={NO_SWITCH}>

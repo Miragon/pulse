@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, join } from "node:path"
+import ts from "typescript"
 import { beforeAll, describe, expect, it } from "vitest"
 import {
   ESBUILD_RUNTIME,
@@ -68,7 +69,11 @@ const text: LicenceFileText = {
     "packages/core/widget-shell/test/third-party-licenses.test.ts of https://github.com/Miragon/pulse",
     "writes this file from the metafile of the bundle's build.",
   ],
-  notes: [],
+  notes: [
+    "Its modules also hold the Standard Schema interface (src/ui/page-reads/standard-schema.ts and",
+    "its declaration in dist/ui/page-reads/), copied from @standard-schema/spec 1.1.0 as that spec",
+    "offers, under the MIT licence, Copyright (c) 2024 Colin McDonnell, whose notice both carry.",
+  ],
   artifacts: { [BUNDLE]: `dist/browser/${BUNDLE}` },
   titles: {
     works: "Works of others in the browser bundle:",
@@ -123,5 +128,23 @@ describe("THIRD_PARTY_LICENSES.txt", { timeout: 120_000 }, () => {
     expect(readFileSync(join(HOME, "LICENSE"), "utf8")).toBe(
       readFileSync(join(REPO, "LICENSE"), "utf8"),
     )
+  })
+
+  it("keeps the notice of the Standard Schema interface its modules copy in the declaration too", () => {
+    const source = readFileSync(join(HOME, "src/ui/page-reads/standard-schema.ts"), "utf8")
+    const { outputText } = ts.transpileDeclaration(source, { fileName: "standard-schema.ts" })
+    const words = (text: string) =>
+      text
+        .replace(/^\s*\*/gm, " ")
+        .split(/\s+/)
+        .join(" ")
+        .trim()
+    // The MIT permission notice, as the repository's LICENSE words it after its copyright line.
+    const permission = readFileSync(join(REPO, "LICENSE"), "utf8").split("\n").slice(4).join("\n")
+    for (const copy of [source, outputText]) {
+      expect(copy.startsWith("/*!")).toBe(true)
+      expect(words(copy)).toContain("Copyright (c) 2024 Colin McDonnell")
+      expect(words(copy)).toContain(words(permission))
+    }
   })
 })

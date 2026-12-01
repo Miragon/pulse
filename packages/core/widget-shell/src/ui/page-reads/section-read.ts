@@ -1,6 +1,7 @@
 import { useCallback, useContext, useMemo } from "react"
 import { useQuery, type QueryClient } from "@tanstack/react-query"
 import { getFormatTimeZone, useLocale, type SectionStateValue } from "@miragon/pulse-ui"
+import type { ToolCaller } from "../browser-view-host.js"
 import { validTimeZone } from "../host-context.js"
 import { useShellHost } from "../shell-host.js"
 import { beforeSend, useQueryClient, useStableKey } from "../tool-query.js"
@@ -9,7 +10,13 @@ import { useErrorWords, useViewHost } from "../view-host.js"
 import { describePageFailure } from "./describe-page-failure.js"
 import { isPageRefusal, isPageWideRefusal } from "./page-call-error.js"
 import { gateCovers, PageGateContext, type SectionAnswer } from "./page-gate.js"
-import { PAGE_READ_TTL_MS, readerOf, SECTION_READS, type PageReader } from "./page-reader.js"
+import {
+  PAGE_READ_TTL_MS,
+  readerOf,
+  SECTION_READS,
+  type PageReader,
+  type ReadRun,
+} from "./page-reader.js"
 
 /** One section's read, as pulse-ui's `SectionState` shows it. */
 export interface SectionRead<T> {
@@ -46,18 +53,40 @@ type FailureWords = Pick<SectionStateValue<unknown>, "error" | "renderFailure">
 
 /**
  * The page's words for a section's failures (`describePageFailure`): the read's own `error`, and
- * `renderFailure` for content that throws on its answer, as an answer the page did not expect.
+ * `renderFailure` for content that throws on its answer, as an answer the page did not expect of
+ * `connector`, the connection the answer came from (none: "the data source").
  */
-function useFailureWords(error: Error | undefined): FailureWords {
+function useFailureWords(error: Error | undefined, connector: string | undefined): FailureWords {
   const locale = useLocale()
   const { followUp, pageHints } = useErrorWords()
   return useMemo(() => {
     const words = (cause: unknown) => describePageFailure(cause, locale, { followUp, pageHints })
     return {
       error: error === undefined ? undefined : words(error),
-      renderFailure: (thrown: unknown) => words(new UnexpectedAnswerError(thrown)),
+      renderFailure: (thrown: unknown) => words(new UnexpectedAnswerError(thrown, connector)),
     }
-  }, [error, locale, followUp, pageHints])
+  }, [error, connector, locale, followUp, pageHints])
+}
+
+/**
+ * One run of a section's read through a reader of `run`: its data, when the server read it (the
+ * oldest `asOf` of its answers, else the run's end) and the connection its answers came from,
+ * where they all came from one the page names.
+ */
+async function sectionAnswerOf<T>(
+  read: (reader: PageReader) => Promise<T>,
+  callTool: ToolCaller,
+  client: QueryClient,
+  run: ReadRun,
+): Promise<SectionAnswer<T>> {
+  const seen: number[] = []
+  const from = new Set<string | undefined>()
+  const onAsOf = (at: number) => seen.push(at)
+  const onConnector = (connector: string | undefined) => from.add(connector)
+  const data = await read(readerOf(callTool, client, { ...run, onAsOf, onConnector }))
+  const [connector] = from
+  const at = seen.length > 0 ? Math.min(...seen) : run.now().getTime()
+  return { data, at, connector: from.size === 1 ? connector : undefined }
 }
 
 /**
@@ -98,21 +127,19 @@ export function useSectionRead<T>(
     // The read's signal: a section that unmounts or reads anew leaves the calls it waits for.
     queryFn: async ({ signal }) => {
       await beforeSend(signal)
-      const seen: number[] = []
-      const onAsOf = (at: number) => seen.push(at)
-      const data = await read(readerOf(host.callTool, client, { timeZone, now, onAsOf, signal }))
-      return { data, at: seen.length > 0 ? Math.min(...seen) : now().getTime() }
+      const run = { timeZone, now, signal, connector: host.connector }
+      return sectionAnswerOf(read, host.callTool, client, run)
     },
   })
   const error = query.error ?? undefined
   const covered = gate !== null && isPageWideRefusal(error) && gateCovers(gate.connector, error)
-  const words = useFailureWords(covered ? undefined : error)
+  const answer = query.data
+  const words = useFailureWords(covered ? undefined : error, answer?.connector)
   const { refetch } = query
   // A read that failed without data would join its own backoff: cancel it, then read.
   const retry = useCallback(() => {
     void client.cancelQueries({ queryKey, exact: true }).then(() => refetch())
   }, [client, queryKey, refetch])
-  const answer = query.data
   const at = useMemo(() => (answer === undefined ? undefined : new Date(answer.at)), [answer])
   const data = answer?.data
   const loading = query.isFetching

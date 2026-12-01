@@ -137,6 +137,17 @@ describe("mountClaudeArtifact", () => {
     expect(page.textContent).not.toContain(ARTIFACT_PAGE_HINTS.en.failed)
   })
 
+  it.each([
+    ["en", "Acme CRM is unreachable (HTTP 503)"],
+    ["de-DE", "Acme CRM ist nicht erreichbar (HTTP 503)"],
+  ])("%s: names its connector in a server's error whose text names no engine", async (l, title) => {
+    const { runtime } = runtimeOf(() =>
+      rejectWith({ code: "tool_error", message: "[503] down", server: "Acme CRM" }),
+    )
+    const container = await mount({ connector: "Acme CRM", runtime, locale: l })
+    expect(container.textContent).toContain(title)
+  })
+
   it("speaks the browser's language over the frame's lang, and the page's over both", async () => {
     const { runtime } = runtimeOf(() => Promise.resolve({ payload: { running: 1 } }))
     vi.spyOn(navigator, "language", "get").mockReturnValue("de-DE")

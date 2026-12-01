@@ -19,9 +19,11 @@ export interface DescribePageFailureOptions {
  * A page's failed read in words, as pulse-ui's `SectionState` and `ErrorState` show it: a refusal
  * of the transport (`PageCallError`) in the kit's page error words (`describePageError`) with the
  * connection's name and the place its viewer manages it (`connectionPlace`); the server's errors (a
- * tool's `isError` answer, a `tool_error` refusal by its text) and any other failure classified by
- * `describeError` with the page's hints. Never the raw text as the title: it shows under
- * "Details" only. `permanent` where Try again cannot help.
+ * tool's `isError` answer, a `tool_error` refusal by its text), an answer the page cannot show (an
+ * `AnswerShapeError` of the read's check, content that threw on it) and any other failure
+ * classified by `describeError` with the page's hints, the connection named where the text names
+ * no engine and the page knows it. Never the raw text as the title: it shows under "Details" only.
+ * `permanent` where Try again cannot help.
  */
 export function describePageFailure(
   error: unknown,
@@ -35,12 +37,11 @@ export function describePageFailure(
       place: pageHints?.[resolveLanguage(locale)].connectionPlace,
     })
   }
-  const cause = error instanceof PageCallError ? error.detail : error
-  const described = describeError(cause, locale, { followUp, pageHints })
+  const described = describeError(error, locale, { followUp, pageHints })
   return {
     title: described.title,
     hint: described.hint,
     ...(described.details === null ? {} : { details: described.details }),
-    ...(isPermanentError(cause) ? { permanent: true } : {}),
+    ...(isPermanentError(error) ? { permanent: true } : {}),
   }
 }

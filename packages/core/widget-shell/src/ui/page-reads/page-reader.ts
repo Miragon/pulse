@@ -7,8 +7,11 @@ import { QueryClient, QueryObserver, type FetchQueryOptions } from "@tanstack/re
 import { getFormatTimeZone } from "@miragon/pulse-ui"
 import { decodeToolResult } from "../../protocol/tool-result.js"
 import type { ToolCaller } from "../browser-view-host.js"
+import { UnexpectedAnswerError } from "../unexpected-answer.js"
 import type { ToolCallOptions } from "../view-host.js"
+import { checkedAnswer, type AnswerSite } from "./answer-check.js"
 import { isPageWideRefusal } from "./page-call-error.js"
+import type { StandardSchemaV1 } from "./standard-schema.js"
 
 /** The root of every page read's cache key: the calls and the sections. */
 export const PAGE_READS = "pulse-page-reads"
@@ -22,6 +25,32 @@ export const SECTION_READS: readonly unknown[] = [PAGE_READS, "section"]
  */
 export const PAGE_READ_TTL_MS = 30_000
 
+/** How one call of a page's read goes out, and how the page reads its answer. */
+export interface PageCallOptions<T = unknown> {
+  /** The connection to call where it is not the caller's own, by the name the page knows it. */
+  readonly connector?: string
+  /**
+   * The answer's check, a Standard Schema validator (zod's, Valibot's, ArkType's …): the call
+   * resolves the check's output, typed by it, so the page describes an answer once. An answer it
+   * refuses fails the call as an `AnswerShapeError` of the connection, an unexpected answer with
+   * no Try again (the call keeps the answer 30 s, which a retry would read again), its issues
+   * under "Details" only. The call keeps the answer as the server sent it: another read of it
+   * checks it with its own schema.
+   */
+  readonly schema?: StandardSchemaV1<unknown, T>
+  /**
+   * When the server read the answer, from the answer (the check's output), in place of the
+   * reader's own reading (the answer's top-level `asOf`, a screen form's): a `Date`, an ISO time
+   * as `Date.parse` reads it, or `false` where the answer names none, a field `asOf` that is a
+   * report's date say, so the read counts from its end; `null` and `undefined`, a field the answer
+   * may leave out (`asOf: (data) => data.readAt`), name none as `false` does. No number: a count of
+   * seconds or of milliseconds reads alike, so the page makes its `Date`. A time later than the
+   * call's end counts as its end, a time it cannot read as none, and one it throws on fails the
+   * call as an unexpected answer.
+   */
+  readonly asOf?: (data: T) => Date | string | false | null | undefined
+}
+
 /**
  * What a page's read sees: its calls, the zone it counts days in and the page's clock. The page's
  * own reads name their tools (`PageReader<ToolName>`), so a tool the page does not declare is a
@@ -29,14 +58,15 @@ export const PAGE_READ_TTL_MS = 30_000
  */
 export interface PageReader<TTool extends string = string> {
   /**
-   * One tool call, its data (`decodeToolResult`: an `isError` answer throws its text), kept 30 s
-   * by connection, tool and arguments (their keys in any order), shared while it runs; a failure
-   * is never kept. `connector` names another connection than the caller's own.
+   * One tool call, its data (`decodeToolResult`: an `isError` answer throws its text, of the
+   * call's connection), kept 30 s by connection, tool and arguments (their keys in any order),
+   * shared while it runs; a failure is never kept. `options` names another connection than the
+   * caller's own, checks the answer (`schema`, whose output types it) and dates it (`asOf`).
    */
   call<T = unknown>(
     tool: TTool,
     args?: Record<string, unknown>,
-    options?: { readonly connector?: string },
+    options?: PageCallOptions<T>,
   ): Promise<T>
   /** The IANA zone the page counts days in: the one its dates render in. */
   readonly timeZone: string
@@ -51,6 +81,11 @@ export interface PageReaderOptions {
   readonly timeZone?: string
   /** The page's clock; default now. */
   readonly now?: () => Date
+  /**
+   * The caller's own connection, by the name the page knows it under: the words of a failure of a
+   * call that names no connection name it. Default none.
+   */
+  readonly connector?: string
 }
 
 /** The clients whose page was refreshed: from then on every call asks past the caches. */
@@ -94,14 +129,45 @@ function asOfOf(answer: unknown, end: number): number | undefined {
   return form === undefined ? undefined : Math.min(form, end)
 }
 
+/**
+ * When the server read `answer` by the page's own reading (`PageCallOptions.asOf`), in ms, never
+ * later than `end`, the call's end, as a form's; none for `false` and for a time it cannot read.
+ * A throw of the page's reading is an answer the page cannot read, of `connector`'s.
+ */
+function pageAsOf<T>(
+  asOf: (data: T) => unknown,
+  answer: T,
+  end: number,
+  connector: string | undefined,
+): number | undefined {
+  let named: unknown
+  try {
+    named = asOf(answer)
+  } catch (thrown) {
+    throw new UnexpectedAnswerError(thrown, connector)
+  }
+  const at = named instanceof Date ? named.getTime() : timeOf(named)
+  return at === undefined || Number.isNaN(at) ? undefined : Math.min(at, end)
+}
+
 /** What one run of a read hands its reader: the page's zone and clock, and the run's own. */
 export interface ReadRun {
   /** The IANA zone the page counts days in. */
   readonly timeZone: string
   /** The page's clock. */
   readonly now: () => Date
+  /**
+   * The caller's own connection, by the name the page knows it under (`ViewHost.connector`): the
+   * words of a failure of a call that names no connection name it. None: they name none.
+   */
+  readonly connector?: string | undefined
   /** Hears each answer's `asOf`, a kept one's too. */
   readonly onAsOf?: (at: number) => void
+  /**
+   * Hears the connection each answer came from, a kept one's too: the one the call names, else the
+   * caller's own (`connector`); none where neither is named.
+   */
+  readonly onConnector?: (connector: string | undefined) => void
   /**
    * The run's signal (TanStack's, of a section's read): once it aborts, the run sends no call more
    * and waits for none, and a call no other read waits for is cancelled. None: it waits to the end.
@@ -145,21 +211,44 @@ async function observed<T>(
 }
 
 /**
+ * What the read gets of a call's `data`, as the server sent it, just after it arrived: the check's
+ * output where the read names one (`schema`), else the data; its time told to the run (`asOf`,
+ * else the reader's own reading) and the connection it came from.
+ */
+async function answerOf<T>(
+  data: unknown,
+  { schema, asOf }: PageCallOptions<T>,
+  site: AnswerSite,
+  run: ReadRun,
+): Promise<T> {
+  const end = run.now().getTime()
+  const answer = schema === undefined ? (data as T) : await checkedAnswer(schema, data, site)
+  const at = asOf === undefined ? asOfOf(data, end) : pageAsOf(asOf, answer, end, site.connector)
+  if (at !== undefined) run.onAsOf?.(at)
+  run.onConnector?.(site.connector)
+  return answer
+}
+
+/**
  * The reader of one run of a read: its calls go through `client`, and `onAsOf` hears each
  * answer's `asOf`, a kept one's too. A call asks past every cache under the caller (`refresh`)
  * once the page was refreshed or the call settled before (a failure's Try again, an answer older
  * than 30 s), so only a key's first read may come from the caller's own cache. Each call takes its
  * own signal, which TanStack aborts where the call is cancelled (a Refresh, or no read waits for
- * it any more: `observed`).
+ * it any more: `observed`). A tool's error names the call's connection, the caller's own where
+ * the call names none (`run.connector`), and so does an answer its check refuses: the call keeps
+ * the answer as sent, and each read checks and dates it its own way.
  */
 export function readerOf(callTool: ToolCaller, client: QueryClient, run: ReadRun): PageReader {
   const { signal } = run
   async function call<T>(
     tool: string,
     args: Record<string, unknown> = {},
-    { connector }: { readonly connector?: string } = {},
+    reading: PageCallOptions<T> = {},
   ): Promise<T> {
+    const { connector } = reading
     signal?.throwIfAborted()
+    const site: AnswerSite = { tool, connector: connector ?? run.connector }
     const queryKey = [PAGE_READS, "call", connector ?? null, tool, args]
     // Read before the call: its queryFn runs only where this call starts the read.
     const last = client.getQueryState(queryKey)
@@ -175,13 +264,11 @@ export function readerOf(callTool: ToolCaller, client: QueryClient, run: ReadRun
         const refresh = wasRefreshed(client) || settled
         const asked: ToolCallOptions =
           connector === undefined ? { refresh, signal: sent } : { refresh, connector, signal: sent }
-        return decodeToolResult<unknown>(await callTool(tool, args, asked))
+        return decodeToolResult<unknown>(await callTool(tool, args, asked), site)
       },
     }
     const data = await observed(client, options, untilAborted(client.fetchQuery(options), signal))
-    const at = asOfOf(data, run.now().getTime())
-    if (at !== undefined) run.onAsOf?.(at)
-    return data as T
+    return answerOf(data, reading, site, run)
   }
   return { call, timeZone: run.timeZone, now: run.now }
 }
@@ -198,6 +285,7 @@ export function createPageReader(
   return readerOf(callTool, options.client ?? new QueryClient(), {
     timeZone: options.timeZone ?? getFormatTimeZone(),
     now: options.now ?? (() => new Date()),
+    connector: options.connector,
   })
 }
 
