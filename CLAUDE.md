@@ -95,7 +95,8 @@ Three axes decide where code goes, and they stay apart:
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
-  JSON, a process's counts per element, a version's diagram XML and `engine_status` for the model,
+  JSON, a process's counts per element and its numbers, a version's diagram XML and
+  `engine_status` for the model,
   of the chat's cockpit the board and the landing; the instructions, the refusal, the boot's
   warning and the table of `docs/mcp/camunda8.md` name what a server of clusters alone lists,
   `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
@@ -532,7 +533,10 @@ for every workspace package.
      `C8_STATUS_ENGINE`, which `record:c8-status` of the engine module records and
      `engine_status` and the verdict feed build exactly
      (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts` and
-     `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`).
+     `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`),
+     and `engine_process_stats` too, its running and with incident those of the process screen it
+     records beside, its open incidents the engine screen's list's
+     (`packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`
@@ -557,12 +561,13 @@ for every workspace package.
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers
      of `engine_process_stats` and `engine_activity_counts` over the cockpit's builders) is kept
      30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), a Camunda 8
-     cluster's screen reads, incident scan and counts of `engine_activity_counts` per engine and
-     arguments for every caller, who all read it through the server's one client (owner decision Q9
-     of #767, `shared`), never an answer that misses a part; each answer of those counts reads anew
-     the statistics of the versions its version list counts running, kept with it alone; the
-     statistics, the health and `engine_process_stats` age from their oldest read and go for every
-     caller after a write tool on their engine (`dropOnWrite`), and a view on the floored statistics
+     cluster's screen reads, incident scan and answers of `engine_activity_counts` and
+     `engine_process_stats` per engine and arguments for every caller, who all read it through the
+     server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
+     each answer of those counts reads anew the statistics of the versions its version list counts
+     running, kept with it alone; the statistics, the health and `engine_process_stats` age from
+     their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; a
+     cluster takes none, so its answers go with their 30 s), and a view on the floored statistics
      names that read's time in its bar (the older of its reads). A
      floor bounds each caller's answers apart and keeps its most recently active callers, a caller
      counted once it holds an answer (`createHeldCache`, `maxEntries` × `maxCallers` per engine), so
@@ -572,10 +577,12 @@ for every workspace package.
      chose them, so they go with it; a history read reads every version it counts. The process
      flow's "Throughput" reads a 30-day window cut to the shortest `historyTimeToLive`, one read at
      a time per engine (`oneAtATime`), outside the cockpit's Refresh; `engine_process_stats` ranks
-     in that gate and builds one at a time per engine in a gate of its own (`createGate`), its floor
-     keyed on the range cut to whole minutes (`data/process-stats-floor.ts`), and counts per bucket
-     by `/count`, a bucket older than that time to live as a lower bound, every history count
-     unknown where the engine writes no history.
+     in that gate and builds one at a time per engine in a gate of its own (`createOwnerGate`), its
+     floor keyed on the range cut to whole minutes (`data/process-stats-floor.ts`), and counts per
+     bucket by `/count`, a bucket older than that time to live as a lower bound, every history count
+     unknown where the engine writes no history; on a cluster by the contract's count of each
+     window, a lower bound where the cluster stopped counting (a total past it its buckets' sum),
+     the ranks and the time to live `null`, a bucket past the cluster's retention unmarked.
    - **No view payload carries BPMN XML** (a view's `structuredContent` reaches the model on some
      hosts): a view names the version it draws (`diagramDefinitionId`) and reads the XML from
      `engine_bpmn_xml_data`, through the ONE cache `lib/bpmn/definition-xml.ts`.

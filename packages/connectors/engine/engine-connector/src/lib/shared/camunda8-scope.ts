@@ -4,6 +4,7 @@ import {
   ENGINE_GET_PROCESS_DEFINITION_XML,
   ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
+  ENGINE_PROCESS_STATS,
   ENGINE_STATUS,
 } from "../../tool-names.js"
 import type { CockpitSection } from "../../view-models.js"
@@ -24,6 +25,7 @@ export const CAMUNDA_8_TOOLS: readonly string[] = [
   ENGINE_GET_PROCESS_DEFINITION_XML,
   ENGINE_STATUS,
   ENGINE_ACTIVITY_COUNTS,
+  ENGINE_PROCESS_STATS,
 ]
 
 /** The cockpit's views whose mark serves a Camunda 8 engine, in the order of `ROUTE_DIALECTS`. */
@@ -42,8 +44,8 @@ function listed(words: readonly string[]): string {
 
 /**
  * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board,
- * engine_get_process_definition_xml, engine_status and engine_activity_counts read them,
- * engine_open_cockpit shows them (view board or landing)".
+ * engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats
+ * read them, engine_open_cockpit shows them (view board or landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (

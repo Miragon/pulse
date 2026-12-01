@@ -33,7 +33,6 @@ import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { createOwnerCache } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
-import { cancellationOf } from "../../lib/engine/runtime-errors.js"
 import { boundFailureText } from "../../lib/mcp/failure-text.js"
 import { placeOnDiagram } from "../activity-diagram.js"
 import {
@@ -48,6 +47,7 @@ import { INCIDENT_SCAN_LIMIT } from "../engine-reads.js"
 import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 import { type CountedVersions, countedVersionsOf } from "./counted-versions.js"
 import { readContractElementCounts } from "./element-counts.js"
+import { enrichment, type Missed } from "./enrichment.js"
 
 /** Answers an engine keeps; past it the least recently used one goes. */
 const COUNTS_PER_ENGINE = 32
@@ -67,22 +67,6 @@ const countsFloor = createOwnerCache<Answer>({
   keep: ({ whole }) => whole,
   shared: true,
 })
-
-/** Whether an enrichment's read failed: an answer that misses one is kept for no one. */
-interface Missed {
-  part: boolean
-}
-
-/** An enrichment's read: null where it failed, never a 0; the caller's cancellation fails the call. */
-async function enrichment<T>(read: Promise<T>, missed: Missed): Promise<T | null> {
-  try {
-    return await read
-  } catch (error: unknown) {
-    if (cancellationOf(error) !== undefined) throw error
-    missed.part = true
-    return null
-  }
-}
 
 /**
  * The newest open incidents of what is counted, newest first: the key's, or, where `tenantId` or

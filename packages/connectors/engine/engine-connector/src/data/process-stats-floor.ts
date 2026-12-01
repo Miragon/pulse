@@ -10,25 +10,34 @@
  * share one build; the answer's `range` is the one served and `range.cut` says where it differs
  * from what the call asked, and a build up to a now at or before the asked `from` is never served:
  * the call takes it off the floor and asks again, until a build that holds its span answers, its
- * own at the latest. Builds go one at a time per engine through a gate of their own (`createGate`),
- * so distinct ranges queue instead of loading the engine at once, while the single reads of
- * `oneAtATime` (the Throughput statistics, a build's ranks) wait for no whole build. The range, the
- * last 24 hours and the `asOf` they bound are fixed when the call comes, and a range the buckets
- * refuse is refused then, before any wait in the queue. Kept per engine client and per CALLER
- * (`callerCacheKey`: a renewed token reads anew); a failed build is not kept, nor one that misses a
- * part (`withPartsWatched`), and a write to the engine drops every caller's (`dropOnWrite`).
+ * own at the latest. Builds go one at a time per engine through a gate of their own
+ * (`createOwnerGate`), so distinct ranges queue instead of loading the engine at once, while the
+ * single reads of `oneAtATime` (the Throughput statistics, a build's ranks) wait for no whole
+ * build. The range, the last 24 hours and the `asOf` they bound are fixed when the call comes, and
+ * a range the buckets refuse is refused then, before any wait in the queue. A Camunda 7 engine's
+ * answers are kept per engine client and per CALLER (`callerCacheKey`: a renewed token reads anew);
+ * a Camunda 8 cluster's per configured engine for every caller (`shared`, owner decision Q9 of
+ * #767), since every caller reads it through the server's one client, its builds in their turn per
+ * engine as well (data/contract/process-stats.ts reads them). A failed build is not kept, nor one
+ * that misses a part (`withPartsWatched`; a cluster's diagram), and a write to a Camunda 7 engine
+ * drops every caller's answers of it (`dropOnWrite`); a cluster takes no write, so its answers go
+ * with their 30 s alone.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { engineDateMillis, toEngineDate } from "@miragon/pulse-c7-core"
 import {
-  createGate,
   createHeldCache,
+  createOwnerGate,
   engineClientKey,
+  type HeldCache,
   type HeldRead,
+  runtimeEngineKey,
 } from "../lib/engine/per-engine.js"
+import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { type WatchedAnswer, withPartsWatched } from "./answer-parts.js"
-import { type ProcessStatsData, readProcessStats } from "./process-stats-data.js"
+import { readContractProcessStats } from "./contract/process-stats.js"
+import { type ProcessStatsData, readProcessStats, type StatsQuery } from "./process-stats-data.js"
 import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
 import {
   type BucketRequest,
@@ -56,23 +65,53 @@ const DEFAULT_TIME_ZONE = "UTC"
 /**
  * The answers kept per engine and caller (past it the caller's least recently used one goes) and
  * the callers per engine (past it the least recently active caller's go): per engine at most
- * 4 × 32 (128) answers.
+ * 4 × 32 (128) answers, as many as a cluster's callers share.
  */
 const STATS_FLOOR_BOUNDS = { maxEntries: 4, maxCallers: 32 }
 
-const statsFloor = createHeldCache<WatchedAnswer<ProcessStatsData>>({
+type StatsAnswer = WatchedAnswer<ProcessStatsData>
+
+const FLOOR_OPTIONS = {
   ...STATS_FLOOR_BOUNDS,
   ttlMs: SCREEN_FLOOR_MS,
   now: () => Date.now(),
-  keep: ({ complete }) => complete,
+  keep: ({ complete }: StatsAnswer) => complete,
   // Its time is its oldest read's (`asOf`, the statistics' at the latest): it ages with that read.
-  readAt: ({ value }) => Date.parse(value.asOf),
+  readAt: ({ value }: StatsAnswer) => Date.parse(value.asOf),
   ageFromAnswer: true,
   dropOnWrite: true,
-})
+}
+
+/** A Camunda 7 engine's answers, each caller's apart. */
+const statsFloor = createHeldCache<StatsAnswer>(FLOOR_OPTIONS)
+
+/** A cluster's answers, every caller's alike (owner decision Q9 of #767). */
+const clusterFloor = createHeldCache<StatsAnswer>({ ...FLOOR_OPTIONS, shared: true })
 
 /** The builds' turns: one at a time per engine, apart from the single reads of `oneAtATime`. */
-const buildTurn = createGate()
+const buildTurn = createOwnerGate()
+
+/** How one engine's numbers are built and kept: what they key on, their floor, their build. */
+interface StatsBuild {
+  readonly owner: object
+  readonly floor: HeldCache<StatsAnswer>
+  readonly read: (query: StatsQuery, nowMs: number) => Promise<StatsAnswer>
+}
+
+/** A Camunda 7 engine's: over its client, per caller, each part watched. */
+const c7Build = (client: Client, engineId: string): StatsBuild => ({
+  owner: engineClientKey(client),
+  floor: statsFloor,
+  read: (query, nowMs) =>
+    withPartsWatched(client, (watched) => readProcessStats(watched, engineId, query, nowMs)),
+})
+
+/** A cluster's: through the engine contract, for every caller. */
+const clusterBuild = (engine: ResolvedContractEngine): StatsBuild => ({
+  owner: runtimeEngineKey(engine),
+  floor: clusterFloor,
+  read: (query, nowMs) => readContractProcessStats(engine, query, nowMs),
+})
 
 const BARE_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -130,7 +169,7 @@ function cutOf(asked: BucketRequest, toNow: boolean, range: ServedRange): string
  * turns end.
  */
 async function holdingAnswer(
-  floored: () => HeldRead<WatchedAnswer<ProcessStatsData>>,
+  floored: () => HeldRead<StatsAnswer>,
   asked: BucketRequest,
 ): Promise<ProcessStatsData> {
   const kept = floored()
@@ -141,16 +180,12 @@ async function holdingAnswer(
 }
 
 /**
- * The numbers of `args` on the engine behind `client`: the build of their range this caller made
- * that still answers and holds the span asked, else one built in the builds' turn
- * (`holdingAnswer`). A key the engine has no version of is a not-found error, a range the buckets
- * refuse a tool error naming the parameters.
+ * The numbers of `args` by `build`: the build of their range its floor keeps that still answers
+ * and holds the span asked, else one built in the builds' turn (`holdingAnswer`). A key the engine
+ * has no version of is a not-found error, a range the buckets refuse a tool error naming the
+ * parameters.
  */
-export async function buildProcessStatsData(
-  client: Client,
-  engineId: string,
-  args: ProcessStatsArgs,
-): Promise<ProcessStatsData> {
+async function flooredStats(build: StatsBuild, args: ProcessStatsArgs): Promise<ProcessStatsData> {
   const nowMs = Date.now()
   const asked = askedOf(args)
   const request = wholeMinutes(asked, nowMs)
@@ -173,12 +208,30 @@ export async function buildProcessStatsData(
     timeZone,
   }
   const floored = () =>
-    statsFloor(engineClientKey(client), id, () =>
-      buildTurn(client, () =>
-        withPartsWatched(client, (watched) => readProcessStats(watched, engineId, query, nowMs)),
-      ),
-    )
+    build.floor(build.owner, id, () => buildTurn(build.owner, () => build.read(query, nowMs)))
   const value = await holdingAnswer(floored, asked)
   const cut = cutOf(asked, request.to === undefined, value.range)
   return cut === undefined ? value : { ...value, range: { ...value.range, cut } }
+}
+
+/** The numbers of `args` on the Camunda 7 engine behind `client` (`flooredStats`). */
+export function buildProcessStatsData(
+  client: Client,
+  engineId: string,
+  args: ProcessStatsArgs,
+): Promise<ProcessStatsData> {
+  return flooredStats(c7Build(client, engineId), args)
+}
+
+/**
+ * The numbers of `args` on an engine the server reads through the engine contract, a Camunda 8
+ * cluster (`flooredStats`, data/contract/process-stats.ts). Like the contract's other builds it is
+ * no case of the honest-numbers table, which breaks a Camunda 7 client's reads: its primary counts
+ * failing the call and its diagram missing a part are tools/process-stats.cluster.test.ts'.
+ */
+export function clusterProcessStats(
+  engine: ResolvedContractEngine,
+  args: ProcessStatsArgs,
+): Promise<ProcessStatsData> {
+  return flooredStats(clusterBuild(engine), args)
 }

@@ -325,6 +325,36 @@
       },
       "total": 75
     },
+    "engine_process_stats": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}/xml": 1,
+          "GET /v2/topology": 2,
+          "POST /v2/incidents/search": 49,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/process-instances/search": 32,
+          "POST {token}": 1
+        }
+      },
+      "total": 89
+    },
+    "engine_process_stats:outage": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}/xml": 1,
+          "GET /v2/topology": 2,
+          "POST /v2/incidents/search": 34,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/process-instances/search": 52,
+          "POST {token}": 1
+        }
+      },
+      "total": 94
+    },
     "engine_screen_find_data": {
       "requests": {
         "prod-1": {

@@ -380,7 +380,7 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       `${CONNECTOR}/src/widgets/views.tsx`,
       `${CONNECTOR}/src/data/boards.ts`,
       `${CONNECTOR}/src/data/cockpit-start.ts`,
-      `${CONNECTOR}/src/lib/bpmn/bpmn-parse.ts`,
+      `${CONNECTOR}/src/lib/bpmn/bpmn-task-form.ts`,
       `${CONNECTOR}/src/engine-profiles.ts`,
       `${CONNECTOR}/src/engine-boards.ts`,
       "packages/core/board/test/builder/board-builder.test.ts",

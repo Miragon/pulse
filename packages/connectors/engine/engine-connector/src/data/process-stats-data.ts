@@ -41,7 +41,21 @@ import type { BucketRange, BucketSpan, StatsBucket } from "./stats-buckets.js"
  */
 
 /** A count as pulse-ui's `formatCount` takes it: exact, a lower bound, or unknown (null). */
-type Count = number | { readonly atLeast: number } | null
+export type Count = number | { readonly atLeast: number } | null
+
+/**
+ * What an answer of a Camunda 8 cluster leaves `null` because the engine contract holds no read of
+ * it (data/contract/process-stats.ts), each by its path; Camunda 7's answer names none.
+ */
+export type ProcessStatsUnread =
+  | "now.failedJobs"
+  | "now.openTasks"
+  | "history.timeToLiveDays"
+  | "history.keptFrom"
+  | "buckets.endedAt"
+  | "endEvents.ended"
+  | "endEvents.durations"
+  | "durations"
 
 /** What a build reads: a key's numbers over the range its floor cut (`process-stats-floor.ts`). */
 export interface StatsQuery {
@@ -102,10 +116,16 @@ export interface ProcessStatsData {
     running: number
     /** Open root incidents: a call activity's copy counts in the called process. */
     incidents: number
+    /**
+     * Only on a Camunda 8 cluster, where its search stopped counting: `incidents` is a lower bound,
+     * as the engine screen and `engine_status` say it.
+     */
+    incidentsAtLeast?: true
     /** Instances with an open incident, from the runtime. */
     withIncident: number
-    failedJobs: number
-    openTasks: number
+    /** Null on a Camunda 8 cluster (`unread`), as `openTasks` is. */
+    failedJobs: number | null
+    openTasks: number | null
     startedLast24h: Count
     endedLast24h: Count
   }
@@ -116,6 +136,10 @@ export interface ProcessStatsData {
    * before which the engine may have removed history: a count of a bucket that starts earlier is a
    * lower bound. `recorded`: whether the engine writes history; false makes every history count
    * and duration null, null says nothing tells (the history holds nothing and no instance runs).
+   * A Camunda 8 cluster names neither its time to live nor where it keeps from (`unread`, not in
+   * `/v2`): both null there mean unknown, never kept for good. It records (`recorded` true): its
+   * exporter writes ended instances too, and what its retention removed since is unknown, so a
+   * bucket older than that counts low without a mark.
    */
   history: { timeToLiveDays: number | null; keptFrom: string | null; recorded: boolean | null }
   totals: { started: Count; ended: Count }
@@ -124,6 +148,8 @@ export interface ProcessStatsData {
   endEvents: EndEventStats[]
   /** Null where no bucket lies after `history.keptFrom`. */
   durations: DurationStats | null
+  /** On a Camunda 8 cluster, what it leaves null for want of a read; Camunda 7 names none. */
+  unread?: readonly ProcessStatsUnread[]
 }
 
 /** Versions counted at once while finding those whose instances ended in the range. */

@@ -38,13 +38,14 @@ export const ENGINE_SCREEN_FIND_DATA = "engine_screen_find_data"
 export const ENGINE_SCREEN_INCIDENTS_DATA = "engine_screen_incidents_data"
 export const ENGINE_SCREEN_VERDICT_DATA = "engine_screen_verdict_data"
 export const ENGINE_LIST_ENGINES = "engine_list_engines"
-// The screens and boards as JSON for the model (#666), a version's diagram, the triage and a
-// process's counts per activity (#767), which the Camunda 8 scope names.
+// The screens and boards as JSON for the model (#666), a version's diagram, the triage, a
+// process's counts per activity and its numbers (#767), which the Camunda 8 scope names.
 export const ENGINE_GET_SCREEN = "engine_get_screen"
 export const ENGINE_GET_BOARD = "engine_get_board"
 export const ENGINE_GET_PROCESS_DEFINITION_XML = "engine_get_process_definition_xml"
 export const ENGINE_STATUS = "engine_status"
 export const ENGINE_ACTIVITY_COUNTS = "engine_activity_counts"
+export const ENGINE_PROCESS_STATS = "engine_process_stats"
 // The toolset may not register these, so widgets ask `*_widget_actions_data` which exist.
 // `src/widget-actions.test.ts` fails on an in-widget write missing here.
 export const ENGINE_WIDGET_ACTIONS = [

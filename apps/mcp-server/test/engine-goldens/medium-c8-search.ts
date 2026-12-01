@@ -1,6 +1,12 @@
 import type { EngineReply } from "./fake-c8-cluster.js"
 import { COUNTED } from "./medium-c8-world.js"
-import { type Segment, type SortKey, sortedPageOf, total } from "./medium-segments.js"
+import {
+  type Segment,
+  type SortKey,
+  sortedPageOf,
+  type TimeBound,
+  total,
+} from "./medium-segments.js"
 
 /**
  * A search of the medium Camunda 8 cluster (medium-c8-world.ts) as its route reads it: the filter's
@@ -69,6 +75,28 @@ export class SearchBody {
     if (typeof condition !== "boolean") return undefined
     this.read.add(`filter.${name}`)
     return condition
+  }
+
+  /**
+   * A date field's range, `$gte` and `$lt` as a cluster takes them (a time window, #767 B3), as
+   * the bounds of one time: from `$gte`, inclusive, to the millisecond before `$lt`; undefined
+   * where the field names no such range, or another operator beside them.
+   */
+  range(name: string, time: string): TimeBound | undefined {
+    const condition = this.filter[name]
+    if (!isRecord(condition)) return undefined
+    const { $gte, $lt, ...other } = condition
+    const at = (value: unknown) => (typeof value === "string" ? Date.parse(value) : undefined)
+    const [after, before] = [at($gte), at($lt)]
+    if (Object.keys(other).length > 0 || (after === undefined && before === undefined)) {
+      return undefined
+    }
+    this.read.add(`filter.${name}`)
+    return {
+      time,
+      ...(after === undefined ? {} : { after }),
+      ...(before === undefined ? {} : { before: before - 1 }),
+    }
   }
 
   /** A field's `$exists`: whether it holds a value. */
