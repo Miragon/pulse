@@ -5,11 +5,13 @@ import {
   type CockpitStartData,
   type CockpitView,
 } from "../view-models.js"
-import type { ResolvedEngine } from "../lib/engine/resolve-engine.js"
+import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { outsideFacts } from "../lib/shared/outside-facts.js"
 import { boardFacts } from "./board-facts.js"
+import { boardFeed, type NamedReadContext, type ReadContext } from "./feeds.js"
+import { tenantedProcesses } from "./health-processes.js"
+import { landingDataOf, landingFacts } from "./landing-data.js"
 import {
-  boardFeed,
   clusterDetailFeed,
   healthFeed,
   historyTimelineFeed,
@@ -20,23 +22,19 @@ import {
   overviewFeed,
   processIncidentsFeed,
   processInstancesFeed,
-  type NamedReadContext,
-  type ReadContext,
-} from "./feeds.js"
-import { tenantedProcesses } from "./health-processes.js"
-import { landingDataOf, landingFacts } from "./landing-data.js"
+} from "./route-feeds.js"
 
 /**
  * The cockpit's routes, described once: the ids each needs and takes, its start data (its feed's
- * read, `feeds.ts`, with the args its widget's first page sends) and its facts for the model.
- * `widget-tools/cockpit.ts` derives the `view` enum and the id checks from `COCKPIT_ROUTES`, and
- * `cockpit-start.ts` dispatches the start view to its route. `COCKPIT_ROUTES` is total over the
- * sections and `needs`/`takes` name fields of the route's own view, so a route missing here, or
- * an id its view lacks, fails to compile. A route's `scope` says what it reads: one engine the
- * call resolved (`engine`), or at app level (`app`) the engines it names itself (a board) or the
- * engine list (the landing), so its start resolves no engine and takes no `engine` argument. The
- * landing is the one route without a feed of its own: its start is the boards the engine list
- * names, which its widgets read.
+ * read, `route-feeds.ts`, with the args its widget's first page sends) and its facts for the
+ * model. `widget-tools/cockpit.ts` derives the `view` enum and the id checks from
+ * `COCKPIT_ROUTES`, and `cockpit-start.ts` dispatches the start view to its route.
+ * `COCKPIT_ROUTES` is total over the sections and `needs`/`takes` name fields of the route's own
+ * view, so a route missing here, or an id its view lacks, fails to compile. A route's `scope` says
+ * what it reads: one engine the call resolved, of any dialect its mark serves (`engine`), or at
+ * app level (`app`) the engines it names itself (a board) or the engine list (the landing), so its
+ * start resolves no engine and takes no `engine` argument. The landing is the one route without a
+ * feed of its own: its start is the boards the engine list names, which its widgets read.
  */
 
 type ViewOf<S extends CockpitSection> = Extract<CockpitView, { section: S }>
@@ -82,11 +80,14 @@ interface RouteParts<S extends CockpitSection> {
   facts: (view: ViewOf<S>, data: CockpitStartData[S], call: CallFacts) => Facts
 }
 
-/** A route of one engine, as `engine_open_cockpit` opens it on the engine the call resolved. */
+/**
+ * A route of one engine, as `engine_open_cockpit` opens it on the engine the call resolved
+ * (`resolveRuntimeEngine`), one its mark (`ROUTE_DIALECTS`) serves.
+ */
 interface EngineRoute<S extends CockpitSection> extends RouteParts<S> {
   scope: "engine"
   /** The start data: the route's feed read with the args its widget's first page sends. */
-  start: (view: ViewOf<S>, engine: ResolvedEngine, ctx: ReadContext) => Promise<CockpitStartData[S]>
+  start: (view: ViewOf<S>, engine: RuntimeEngine, ctx: ReadContext) => Promise<CockpitStartData[S]>
 }
 
 /**

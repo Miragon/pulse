@@ -18,7 +18,7 @@ import {
   registryFor,
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
-import { healthFeed, overviewFeed } from "./feeds.js"
+import { healthFeed, overviewFeed } from "./route-feeds.js"
 import { STATISTICS_FLOOR_MS } from "./statistics-floor.js"
 
 const NOW = Date.parse("2026-11-27T09:00:00.000Z")

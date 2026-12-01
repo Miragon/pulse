@@ -337,6 +337,8 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
     for (const file of [
       `${CONNECTOR}/src/tools/engines.ts`,
       `${CONNECTOR}/src/data/feeds.ts`,
+      // The health feed's home among the cockpit routes' feeds (#767 C1).
+      `${CONNECTOR}/src/data/route-feeds.ts`,
       `${CONNECTOR}/src/data/screen-feeds.ts`,
       `${CONNECTOR}/src/data/health-data.ts`,
       `${CONNECTOR}/src/data/health-floor.ts`,

@@ -166,17 +166,17 @@ export const ALSO_READ_BY = [
   // counter (src/data/cockpit-data.ts and the reads it builds on), the status surfaces the status
   // world's suite holds to C7_STATUS_ENGINE (engine_status in src/tools/engines.ts; the health feed
   // and the verdict feed, their builders, floors, the incident scan, the verdict over it, the
-  // statistics read and the day's history counts, and src/data/feeds.ts and screen-feeds.ts, which
-  // register them), the screens it holds to C7_STATUS_SCREENS (the process and the instance
-  // screen's feeds and the screens package's builders), the model's lists as screens on the kit's
-  // world (engine_get_screen in src/tools/screens.ts, its input, its forms, the instance list's,
-  // the search's and the incident list's builders and the model's list form, #767), a process's
-  // counts per activity the suite holds to the cockpit's (engine_activity_counts in
-  // src/tools/process-numbers.ts with its input, its build and the element counts and the counted
-  // versions it reads, #767 B2) and a process's numbers beside them (engine_process_stats, its
-  // build, its floor and its buckets, which a cluster shares since #767 B4, and the reads of the
-  // running instances, the jobs without retries and the end events its build calls), its manifest
-  // and its vitest configs. Any other change of these packages leaves the suite off.
+  // statistics read and the day's history counts, and src/data/feeds.ts, route-feeds.ts and
+  // screen-feeds.ts, which hold and register them), the screens it holds to C7_STATUS_SCREENS (the
+  // process and the instance screen's feeds and the screens package's builders), the model's lists
+  // as screens on the kit's world (engine_get_screen in src/tools/screens.ts, its input, its forms,
+  // the instance list's, the search's and the incident list's builders and the model's list form,
+  // #767), a process's counts per activity the suite holds to the cockpit's (engine_activity_counts
+  // in src/tools/process-numbers.ts with its input, its build and the element counts and the
+  // counted versions it reads, #767 B2) and a process's numbers beside them (engine_process_stats,
+  // its build, its floor and its buckets, which a cluster shares since #767 B4, and the reads of
+  // the running instances, the jobs without retries and the end events its build calls), its
+  // manifest and its vitest configs. Any other change of these packages leaves the suite off.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -190,7 +190,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data|incident-list-data)))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data|incident-list-data)))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/bpmn/bpmn-parse|data/(?:activity-counts-data|element-counts|counted-process|process-stats-data|process-stats-floor|stats-buckets|process-incidents-data))\\.ts$",
         ].join("|") +
         ")",
@@ -215,7 +215,8 @@ export const ALSO_READ_BY = [
   // answer's form and badges, the counted versions' rules, the diagram's names, the failure text's
   // bound; #767 B2), a process's numbers through the contract with the floor, the buckets, the
   // answer's form and the end events' parse they share with Camunda 7's and c7-core's date reading
-  // and bounded map they call (#767 B4), the refusal's text and the routes' marks, widget-shell's
+  // and bounded map they call (#767 B4), the refusal's text and the routes' marks, the cockpit
+  // routes' feeds, which refuse a cluster until a route serves one (#767 C1), widget-shell's
   // recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
@@ -237,7 +238,7 @@ export const ALSO_READ_BY = [
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
           "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|json-forms|screen-feeds|cluster-(?:incident-scan|incident-groups|findings|judgement|verdict|status|scan)|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|json-forms|screen-feeds|cluster-(?:incident-scan|incident-groups|findings|judgement|verdict|status|scan)|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/bpmn/bpmn-parse|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
         ].join("|") +
         ")",

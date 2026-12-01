@@ -83,6 +83,8 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/screens/instance-list-form.ts`,
       `${CONNECTOR}/src/lib/engine/dialect-arguments.ts`,
       `${CONNECTOR}/src/widget-tools/cockpit.ts`,
+      // The cockpit routes' feeds (#767 C1).
+      `${CONNECTOR}/src/data/route-feeds.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

@@ -22,7 +22,7 @@ import { webAppUrlOf } from "../lib/engine/cockpit-url.js"
 import {
   type EngineBackend,
   type EngineRegistry,
-  resolveEngine,
+  resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
 import {
   cockpitEngineId,
@@ -251,7 +251,7 @@ export function registerCockpitWidgetTools(context: WidgetToolsContext) {
       // A named view needs an engine its route serves (ENGINE_NOT_SELECTED names them, its mark
       // refuses another dialect's); without one the picker stays, also for a refused engine or
       // one the start route does not serve, which the picker shows. A bad `engine` is a tool
-      // error, never a silent picker.
+      // error, never a silent picker. The route reads the engine of any dialect its mark serves.
       const mark = { dialects: ROUTE_DIALECTS[startView.section] }
       const engineId =
         view === undefined
@@ -263,7 +263,7 @@ export function registerCockpitWidgetTools(context: WidgetToolsContext) {
       }
       const start = await buildCockpitStart(
         startView,
-        resolveEngine(engineId, registry, ctx),
+        resolveRuntimeEngine(engineId, registry, ctx),
         healthThresholds,
       )
       // The app passes `engineId` to every nested call, so navigation never depends on the default engine.
