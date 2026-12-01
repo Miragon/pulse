@@ -1,10 +1,12 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-11-30 (an incident's cause and the live verdict's incident half stand in
-  the contract, `IncidentCauses` and `Verdicts`, moved from c7-core, which applies them for the
-  CLI and the MCP server, the two `verdict:` laws judging the world over each dialect's reads and
-  an `incidents:` law holding its two incidents to one type: 60 read laws); 2026-11-21, later
+- Last reviewed: 2026-12-01 (time windows: instances by when they started or ended, incidents by
+  when they were raised, each window from its after bound inclusive up to its before bound
+  exclusive, held by five read laws on both dialects: 65 read laws); 2026-11-30 (an incident's
+  cause and the live verdict's incident half stand in the contract, `IncidentCauses` and
+  `Verdicts`, moved from c7-core, which applies them for the CLI and the MCP server, the two
+  `verdict:` laws judging the world over each dialect's reads and an `incidents:` law holding its two incidents to one type: 60 read laws); 2026-11-21, later
   (the definitions and versions count their open root incidents,
   `incidents`, exactly or as a lower bound, held by two laws on both dialects, which the engine
   screen of the web app and the engine tab show as their column "Incidents"); 2026-11-21 (a law
@@ -66,11 +68,11 @@ engine question:
 | `getDiagramXml`              | The deployed XML of one version                                                                                                      |
 | `getElementStatistics`       | Per element of one version: active, incidents raised here, incidents in called instances                                             |
 | `getCalledProcesses`         | Per call activity of one version: the process it calls and the deployed version its binding starts                                   |
-| `searchInstances`            | Instances by version or process, lifecycle, incident, business key, active element, variable conditions; cursor paging               |
+| `searchInstances`            | Instances by version or process, lifecycle, incident, business key, active element, variables, start or end time; cursor paging      |
 | `countInstances`             | How many instances the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                |
 | `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, sorted and once each; a hint, not a complete list        |
 | `getInstanceDetail`          | Wait states (across called instances), root incidents, called instances, variables, the path (elements run, with start and end)      |
-| `searchIncidents`            | Root incidents by process, version or instance; cursor paging                                                                        |
+| `searchIncidents`            | Root incidents by process, version, instance or the time they were raised; cursor paging                                             |
 | `getIncidentDetails`         | The complete stack trace or error message of one incident                                                                            |
 | `getBulkOperation`           | State and item counts of one bulk operation; `undefined` when the engine does not know it (any more)                                 |
 | `getBulkFailures`            | At most 100 reasons why items of a bulk operation failed, each naming its instance when the engine can; `[]` when none failed        |
@@ -310,6 +312,20 @@ for any workspace, and the conformance kit does not cover them
   `DefinitionId` and `ElementMapping { sourceElementId, targetElementId }` pairs; which
   pairs make sense, where tokens wait and what to tell the user is core policy
   ([migrations.md](migrations.md)).
+- **Time windows.** `startedAfter`, `startedBefore`, `endedAfter` and `endedBefore` of
+  `InstanceFilter` narrow `searchInstances` and `countInstances` by when an instance started or
+  ended, `createdAfter` and `createdBefore` of `IncidentFilter` narrow `searchIncidents` by when
+  an incident was raised. A window holds an instant from its after bound, inclusive, up to its
+  before bound, exclusive, each bound an `IsoTimestamp` to the millisecond, so windows that meet
+  split time with no instant in two. A running instance never falls in an end window, and a window
+  combines with the other fields as they combine with each other (AND). The C7 family sends the
+  history's before bound and the incidents' after bound a millisecond early, since its engine holds
+  the history's bounds inclusive and the incidents' exclusive; Camunda 8 sends `$gte` and `$lt`.
+  A count in a window may be a lower bound: Camunda 8's past 10,000, which the statistics, knowing
+  no window, cannot make exact, and the C7 family's with or without an incident in a scope past
+  the 5,000 instances with an incident it lists, since its runtime counts a scope, never a window.
+  Five read laws hold both dialects to it by instants read from the world, never a test runner's
+  clock, over a scope for each other field of the filter, so a window that drops one fails.
 - **Instances by id.** `InstanceFilter.instanceIds` narrows `searchInstances` and
   `countInstances` to at most 1000 ids, combined with the other fields (version,
   lifecycle): ids of another version than `definitionId` are not found. An empty list
@@ -391,7 +407,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 60 read laws, 15 command laws]
+  kit[ConformanceKit: 65 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -399,7 +415,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 60 read laws and 15 command laws as executable cases, modelled on
+holds 65 read laws and 15 command laws as executable cases, modelled on
 `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
@@ -549,7 +565,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 110 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 133 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

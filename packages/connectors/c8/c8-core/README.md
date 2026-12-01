@@ -63,7 +63,9 @@ reads and gives one failure the same kind.
   statistics read by offset (on Elasticsearch a search refuses a page that ends past 10,000 rows,
   while the statistics answered every offset tried, over a few rows), up to 10,000 rows. An
   instance's lists say where a walk stopped (`truncated`), and a capped running count, which the
-  statistics make exact, stays a lower bound where they hold more; every other walk, whose list in
+  statistics make exact, stays a lower bound where they hold more and where it has a time window,
+  which the statistics know nothing of (a window is a range of `$gte` and `$lt` over `startDate`,
+  `endDate` or an incident's `creationTime`); every other walk, whose list in
   the contract carries no cut (the processes, a process's versions, the versions a call names, the
   statistics), fails past 10,000 rows as a `PastTheCapError` (`unexpectedResponse`), saying which
   rows, never a list that stops there. A search over keys asks for at most 1,000 at a time, as do

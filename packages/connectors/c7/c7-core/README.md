@@ -135,9 +135,9 @@ missing.
   history's rows of the listed instances, newest first, each page past the listing's stop a part
   (`part` of the contract's `Page`), and counts them exactly in one runtime count where the
   runtime knows the whole filter; a count read from the listing says where the stop bounds it
-  (`atLeast`): at an element or by a variable the history's count of those listed, without
-  incident (the scope's runtime count asked first, nothing listed where it finds none or more than
-  5,000) the history's count less that runtime count; instances a filter names it flags by their
+  (`atLeast`): at an element, by a variable or in a time window the history's count of those
+  listed, without incident (the scope's runtime count asked first, nothing listed where it finds
+  none or more than 5,000) the history's count less that runtime count; instances a filter names it flags by their
   ids, exact past the stop; no request to the history carries more than 500 ids. The runtime's process list and a process's version list count "with incident" per
   version of what they show, the whole engine's or the process's own (`withIncidentPerVersion` of
   the runtime entry): from one page of 500 of those instances while it holds them all; past a full
@@ -326,7 +326,16 @@ missing.
   first, so a migration submits only those that still run), `readBatchStatistics` and
   `findHistoricBatch` (a batch while the runtime holds it, else from the history, for a Stop). The
   history's instance query, the variable names and the migration plan and its check are `POST`s
-  that only read: your transport sends a route by its method, the body as JSON.
+  that only read: your transport sends a route by its method, the body as JSON. A time window of
+  the contract, from its after bound inclusive up to its before bound exclusive, reaches the
+  history's instance query (`startedAfter` to `finishedBefore`, which the engine holds inclusive)
+  with its before bound a millisecond early and `GET /incident` (`incidentTimestampAfter`,
+  `incidentTimestampBefore`, held exclusive) with its after bound a millisecond early, the engine
+  recording its times to the millisecond; a count with incident in a window counts the history's
+  rows of the runtime's ids, since the runtime's own count knows no window, so past the 5,000 the
+  runtime lists of a scope it is a lower bound, as is a count without incident in a window there:
+  the history's count less the runtime's count of the whole scope, which may say no more than
+  `≥ 0`.
   `JsonView` reads an engine answer with checks: `JsonView.of(answer, "incident")` is the object,
   `requiredString("id")`, `optionalNumber("version")`, `optionalList("children")` and the like read
   its values as the engine documents them, and an answer of another shape fails as

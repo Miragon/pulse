@@ -178,7 +178,10 @@ adapter once per process.
     `processInstanceKey`. A page cursor carries the rows seen and the cluster's cursor, and a
     search goes on past a capped total. A count comes from the search; a capped one falls back to
     the exact statistics for a plain running count of the engine, a process or a version, and is
-    `{ count: 10000, atLeast: true }` otherwise.
+    `{ count: 10000, atLeast: true }` otherwise, a count in a time window too. A time window is a
+    range of `$gte` and `$lt` over `startDate` or `endDate` (an end range in place of
+    `$exists`), and over `creationTime` for incidents; a running filter with an end window finds
+    nothing without a request (2026-12-01, #767).
   - A variable's `equals` is `$eq`, its `notEquals` `$notIn` with one value: on H2 `$neq` with a
     numeric value skips text values. `like` goes out as `$like` with the JSON quotes around the
     pattern and `?` and `\` escaped. Greater than, less than and a date fail as `unsupported`
