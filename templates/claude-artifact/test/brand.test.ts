@@ -10,16 +10,44 @@ import {
   scanTypeScale,
 } from "@miragon/pulse-ui/testing"
 import { describe, expect, it } from "vitest"
-import { DE, EN } from "../src/messages.ts"
 import { STYLESHEET } from "../vite.config.ts"
 
 /**
  * pulse-ui's brand gates over the page (ESLint's gates do not reach a template, so these hold it):
  * colours by role only, Lucide icons at 16 or 24 px, the type scale, no hidden outline at rest,
- * the voice rules and the product's words in English and German, and no stylesheet of the page's
- * own: pulse-ui's holds every class the page's elements name. The theme's contrast is pulse-ui's
- * to hold (its tone-contrast test), since a page cannot change it.
+ * the voice rules in English and German, the product's words on the engine variants' words, and no
+ * stylesheet of the page's own: pulse-ui's holds every class the page's elements name. The theme's
+ * contrast is pulse-ui's to hold (its tone-contrast test), since a page cannot change it.
  */
+
+/** A catalog of the page's words: each key's text, or a function of its values. */
+type Catalog = Readonly<Record<string, unknown>>
+
+/**
+ * The page's catalogs, each module under src/ whose name ends in `messages.ts`, as far as a copy
+ * keeps them: a copy that deletes the variants it does not build keeps its own alone.
+ */
+const CATALOGS = import.meta.glob<Readonly<Record<string, Catalog>>>("../src/*messages.ts", {
+  eager: true,
+})
+
+/**
+ * The rules each catalog's words follow, by its module. The engine variants' words are Pulse's,
+ * so they hold every key in both languages and the product's words (`PRODUCT_GLOSSARY`). A page
+ * of your own server's data keeps words of its own: the voice rules alone, German optional, a key
+ * it lacks shown in English.
+ */
+const WORD_RULES: Readonly<
+  Record<string, { en: string; de: string; german: "every key" | "optional"; glossary: boolean }>
+> = {
+  "../src/messages.ts": { en: "EN", de: "DE", german: "every key", glossary: true },
+  "../src/connector-messages.ts": {
+    en: "CONNECTOR_EN",
+    de: "CONNECTOR_DE",
+    german: "optional",
+    glossary: false,
+  },
+}
 
 const SRC = join(import.meta.dirname, "../src")
 const SCAN = { timeout: 30_000 }
@@ -122,19 +150,44 @@ describe("the page's sources", () => {
   })
 })
 
+/** The product's words of `language`, which the engine variants' catalogs follow. */
+const glossaryOf = (language: "en" | "de") =>
+  language === "en" ? [...PRODUCT_GLOSSARY.en, BARE_PAUSE_RULE_EN] : PRODUCT_GLOSSARY.de
+
 describe("the page's words", () => {
-  it("hold the same keys in English and German", () => {
-    expect(Object.keys(DE).sort()).toEqual(Object.keys(EN).sort())
+  const modules = Object.keys(CATALOGS).sort()
+
+  it("come from catalogs whose rules this test names, at least one", () => {
+    expect(modules.length).toBeGreaterThan(0)
+    expect(modules.filter((module) => !Object.hasOwn(WORD_RULES, module))).toEqual([])
   })
 
   // The words of a refused or failed read are widget-shell's and the kit's, held by their gates.
-  it.each([
-    ["en", EN],
-    ["de", DE],
-  ] as const)("follow the voice rules and the glossary (%s)", (language, catalog) => {
-    const rules =
-      language === "en" ? [...PRODUCT_GLOSSARY.en, BARE_PAUSE_RULE_EN] : PRODUCT_GLOSSARY.de
-    expect(catalogTextFindings(catalog, { language })).toEqual([])
-    expect(glossaryFindings(catalog, rules)).toEqual([])
+  it.each(modules)("%s: follow the voice rules, the glossary where they are Pulse's", (module) => {
+    const rules = WORD_RULES[module]
+    const catalogs = CATALOGS[module]
+    if (rules === undefined || catalogs === undefined) throw new Error(`No rules for ${module}`)
+    const en = catalogs[rules.en] ?? {}
+    const de = catalogs[rules.de] ?? {}
+    expect(Object.keys(en).length, rules.en).toBeGreaterThan(0)
+    // German holds every English key, or, where it is optional, none English lacks.
+    const german = Object.keys(de).sort()
+    if (rules.german === "every key") expect(german).toEqual(Object.keys(en).sort())
+    else expect(german.filter((key) => !Object.hasOwn(en, key))).toEqual([])
+    for (const [language, catalog] of [
+      ["en", en],
+      ["de", de],
+    ] as const) {
+      expect(catalogTextFindings(catalog, { language }), language).toEqual([])
+      if (rules.glossary) expect(glossaryFindings(catalog, glossaryOf(language))).toEqual([])
+    }
+  })
+
+  it("hold a page of your own data to the voice rules alone, so a word of the glossary's passes", () => {
+    // "Active" is a state the product's glossary calls "running": on engine data it fails, on data
+    // of your own (an agent's state, say) it is your word.
+    const own = { "agent.state": "Active" }
+    expect(catalogTextFindings(own, { language: "en" })).toEqual([])
+    expect(glossaryFindings(own, glossaryOf("en"))).not.toEqual([])
   })
 })

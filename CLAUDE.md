@@ -81,8 +81,9 @@ as pages of the server, a CLI and two editor hosts for the same engines.
   docs site
 - `templates/composed-server/`: the starter for a server of your own (mirrored to
   Miragon/pulse-starter); `templates/claude-artifact/`: the template of a Claude artifact on Pulse,
-  a page in claude.ai reading the engine through the server as the viewer's connector, its
-  sections and reads on widget-shell's page reads
+  a page in claude.ai reading the engine through the server as the viewer's connector, or as its
+  `connector` variant a read-only tool of a server of the viewer's own, its sections and reads on
+  widget-shell's page reads
 - `apps/mcp-server/skills/pulse-artifact/`: the Claude Code plugin `pulse-artifact`, listed in
   `.claude-plugin/marketplace.json` next to the CLI's, whose skill builds such a page from the
   template
@@ -808,10 +809,12 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   page root.
 - **Template** (`scripts/test-template.sh`): packs the libraries and builds and tests both
   templates against them, `templates/composed-server` once more with the fixture module and
-  `templates/claude-artifact` down to the three files of its `dist/`. ESLint, knip and
-  dependency-cruiser skip `templates/`: their code rules are review knowledge, and
-  `scripts/artifact-tools.test.mjs` holds the tools the artifact calls, each recorded answer to
-  its tool's output golden by shape and each call's arguments to its input schema.
+  `templates/claude-artifact` down to the three files of its `dist/`, its `connector` variant
+  once more with every engine variant's file deleted. ESLint, knip and dependency-cruiser skip
+  `templates/`: their code rules are review knowledge, and `scripts/artifact-tools.test.mjs`
+  holds the tools the artifact calls, each recorded answer to its tool's output golden by shape
+  and each call's arguments to its input schema, `scripts/artifact-connector.test.mjs` those of
+  a server of your own to no Pulse name and its stand-in's read-only listing.
 - **Engines** (CI `Engines (<flavor>)`): CIB seven and Operaton in Testcontainers running
   `test:engines`, and Pulse for VS Code's e2e on each (`VS Code e2e (<flavor>)`: `test:e2e` under
   Xvfb on `engine:up`'s engine, for a pull request in the vscode-camunda7 scope, forks included);

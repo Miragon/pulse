@@ -133,15 +133,17 @@ try {
     if (shot.theme !== null) query.set("theme", shot.theme)
     if (shot.fail) query.set("fail", shot.fail)
     await tab.goto(`${base}/?${query.toString()}`)
-    // A load that fails nothing draws its diagram; one that fails a tool says so, and draws the
-    // diagram only where its reads still answer (the dashboard's, not the process screen's).
-    await tab.waitForSelector(shot.fail ? '[role="alert"]' : ".djs-container svg", {
-      timeout: 15_000,
-    })
-    if (shot.fail) {
-      await tab.waitForSelector(".djs-container svg", { timeout: 5_000 }).catch(() => undefined)
-    }
+    // A load that fails nothing shows its sections, one that fails a tool says so. An engine
+    // variant's page draws its diagram once bpmn-js has, on a failure only where its reads still
+    // answer (the dashboard's, not the process screen's); the `connector` page draws none.
+    await tab.waitForSelector(shot.fail ? '[role="alert"]' : "main", { timeout: 15_000 })
     await tab.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null)
+    if ((await tab.$('[data-slot="bpmn-diagram"]')) !== null) {
+      const drawn = tab.waitForSelector(".djs-container svg", {
+        timeout: shot.fail ? 5_000 : 15_000,
+      })
+      await (shot.fail ? drawn.catch(() => undefined) : drawn)
+    }
     await tab.evaluate(() => document.fonts.ready)
     await tab.waitForTimeout(300)
     const name = `${language}-${shot.name}-${String(shot.width)}.png`

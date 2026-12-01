@@ -34,6 +34,19 @@ const entriesOf = (array) =>
     ts.isStringLiteralLike(element) ? element.text : `<not a string literal: ${element.getText()}>`,
   )
 
+/** A property's key as written, its quotes dropped. */
+const keyOf = (property) => property.name.getText().replace(/^["']|["']$/g, "")
+
+/** Each key of an object literal with its string literal value. */
+const serversOf = (init) =>
+  Object.fromEntries(
+    init.properties.flatMap((property) => {
+      if (!ts.isPropertyAssignment(property)) return []
+      const value = bare(property.initializer)
+      return value && ts.isStringLiteralLike(value) ? [[keyOf(property), value.text]] : []
+    }),
+  )
+
 /** Each key of an object literal with the string entries of its array literal. */
 const variantsOf = (init) =>
   Object.fromEntries(
@@ -41,38 +54,47 @@ const variantsOf = (init) =>
       if (!ts.isPropertyAssignment(property)) return []
       const array = bare(property.initializer)
       return array && ts.isArrayLiteralExpression(array)
-        ? [[property.name.getText().replace(/^["']|["']$/g, ""), entriesOf(array)]]
+        ? [[keyOf(property), entriesOf(array)]]
         : []
     }),
   )
 
 /**
  * What `source` (page.config.ts) declares: `variant`, VARIANT's string literal; `variants`, each
- * key of the object literal VARIANT_TOOLS with the string entries of its array literal; `pageKey`,
- * PAGE_KEY's string literal; each undefined without its declaration, so the caller names the file;
- * and `retired`, the names of RETIRED_CONFIG_NAMES it still declares.
+ * key of the object literal VARIANT_TOOLS with the string entries of its array literal; `servers`,
+ * each key of the object literal VARIANT_SERVER with its string literal, whose server a variant
+ * reads (`"pulse"` or `"own"`); `pageKey`, PAGE_KEY's string literal; each undefined without its
+ * declaration, so the caller names the file; and `retired`, the names of RETIRED_CONFIG_NAMES it
+ * still declares.
  */
 export function pageConfigOf(source, file = TOOLS_FILE) {
-  let variant
-  let variants
-  let pageKey
+  /**
+   * @type {{ variant?: string, pageKey?: string, variants?: Record<string, string[]>,
+   *   servers?: Record<string, string> }}
+   */
+  const config = { variant: undefined, variants: undefined, servers: undefined, pageKey: undefined }
   const retired = []
+  /** Reads one declaration's initializer by the name it declares. */
+  const declared = (name, init) => {
+    if (ts.isStringLiteralLike(init)) {
+      if (name === "VARIANT") config.variant = init.text
+      if (name === "PAGE_KEY") config.pageKey = init.text
+    } else if (ts.isObjectLiteralExpression(init)) {
+      if (name === "VARIANT_TOOLS") config.variants = variantsOf(init)
+      if (name === "VARIANT_SERVER") config.servers = serversOf(init)
+    }
+  }
   const visit = (node) => {
     if (ts.isVariableDeclaration(node)) {
       const name = node.name.getText()
       const init = bare(node.initializer)
-      const literal = init && ts.isStringLiteralLike(init) ? init.text : undefined
-      if (name === "VARIANT") variant = literal
-      if (name === "PAGE_KEY") pageKey = literal
+      if (init) declared(name, init)
       if (Object.hasOwn(RETIRED_CONFIG_NAMES, name)) retired.push(name)
-      if (name === "VARIANT_TOOLS" && init && ts.isObjectLiteralExpression(init)) {
-        variants = variantsOf(init)
-      }
     }
     ts.forEachChild(node, visit)
   }
   visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true))
-  return { variant, variants, pageKey, retired }
+  return { ...config, retired }
 }
 
 /** The page's key and its recording: a retired name, no key, or no recording of its variant. */

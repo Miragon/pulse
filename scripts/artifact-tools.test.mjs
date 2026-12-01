@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
+import { ownServerListing } from "./artifact-connector.mjs"
 import { argumentFindings, LACKS } from "./artifact-shapes.mjs"
 import {
   answerRemedyOf,
@@ -57,12 +58,17 @@ const at = `${TOOLS_FILE}: VARIANT_TOOLS.camunda7`
 /** VARIANT and VARIANT_TOOLS as the template declares them. */
 const repoConfig = () => pageConfigOf(readFileSync(path.join(REPO_ROOT, TOOLS_FILE), "utf8"))
 
-/** The server's side as the repo's goldens give it, each variant's further floor included. */
+/**
+ * The server's side as the repo's goldens give it, each variant's further floor included, and the
+ * template's: whose server each variant reads, and the stand-in of a server of your own.
+ */
 const repoContext = () => ({
   surface: fullSurface(),
   appOnly: appOnlyFeeds(),
   readOnly: new Set(repoSide().schemas.keys()),
   floors: variantFloors(),
+  servers: repoConfig().servers,
+  listed: ownServerListing(),
 })
 
 describe("artifact-tools: the tools a Claude artifact declares and calls", () => {
@@ -77,12 +83,14 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
     assert.deepEqual(pageConfigOf(source), {
       variant: "camunda8",
       variants: { camunda7: ["engine_status", "a"], camunda8: ["engine_status"] },
+      servers: undefined,
       pageKey: undefined,
       retired: [],
     })
     assert.deepEqual(pageConfigOf("const OTHER = 1"), {
       variant: undefined,
       variants: undefined,
+      servers: undefined,
       pageKey: undefined,
       retired: [],
     })
@@ -171,9 +179,10 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
   })
 
   it("holds in the repo: each variant declares, and its recordings call, model tools of the floor", () => {
-    const { variant, variants } = repoConfig()
+    const { variant, variants, servers } = repoConfig()
     assert.ok(variants !== undefined, `${TOOLS_FILE} declares no VARIANT_TOOLS object literal`)
-    assert.deepEqual(Object.keys(variants).sort(), ["camunda7", "camunda8"])
+    assert.deepEqual(Object.keys(variants).sort(), ["camunda7", "camunda8", "connector"])
+    assert.deepEqual(servers, { camunda7: "pulse", camunda8: "pulse", connector: "own" })
     assert.equal(variant, "camunda7", `${TOOLS_FILE}: the template ships its dashboard`)
     for (const [name, tools] of Object.entries(variants)) {
       assert.ok(tools.length > 0, `${TOOLS_FILE}: VARIANT_TOOLS.${name} is empty`)
@@ -182,6 +191,7 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
     assert.deepEqual([...new Set(recordings.map((each) => each.variant))].sort(), [
       "camunda7",
       "camunda8",
+      "connector",
     ])
     assert.deepEqual(pageToolFindings({ ...repoContext(), variant, variants, recordings }), [])
   })
@@ -219,7 +229,8 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
  */
 function assertBites(remedyOf, plant) {
   const [side, recordings, expected] = [repoSide(), recordingsOf(REPO_ROOT), []]
-  for (const recording of recordings) {
+  // A load of a server of your own answers no Pulse tool: no golden of Pulse's holds it.
+  for (const recording of recordings.filter((each) => each.server !== "own")) {
     for (const call of recording.calls) {
       plant(call, side, (line) =>
         expected.push(`${recording.file}: ${call.tool}${line}; ${remedyOf(recording)}`),

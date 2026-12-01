@@ -7,9 +7,11 @@ look, light and dark, English and German.
 
 The example is a dashboard of the playground's `miraveloLeasing` process: its key figures, the
 diagram with its badges, started and ended per day, the end events reached, open incidents by
-activity and open tasks, the numbers of the cockpit's process detail in three calls. Its other
+activity and open tasks, the numbers of the cockpit's process detail in three calls. A second
 variant reads a Camunda 8 cluster ([On a Camunda 8 cluster](#on-a-camunda-8-cluster)): the web
-app's process screen of `pulse-order`, in two calls. `CLAUDE.md` holds the rules for an AI agent
+app's process screen of `pulse-order`, in two calls. A third charts a read-only tool of an MCP
+server of your own ([Your own connector](#your-own-connector)): a support desk's tickets per day,
+in one call. `CLAUDE.md` holds the rules for an AI agent
 working on a copy, and the Claude Code plugin `pulse-artifact` starts Claude on one
 ([Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts)).
 
@@ -159,13 +161,52 @@ tables. Its example is `pulse-order` of a local cluster, `fixtures/pulse-order.j
    MCP_URL=http://localhost:8410/mcp pnpm record
    ```
 
-   Delete the examples' recordings, `fixtures/miraveloLeasing.json` and `fixtures/pulse-order.json`.
+   Delete the examples' recordings, `fixtures/miraveloLeasing.json`, `fixtures/pulse-order.json`
+   and `fixtures/first-line.json`.
    The cluster's numbers do not move once it is seeded, and its ids change with every start.
 
 3. Then as for the dashboard: edit the sections, `MCP_URL=… pnpm dev`, `pnpm shot`, `pnpm build`,
    `pnpm typecheck` and `pnpm test`. After you change a read, record again (in the Pulse
    repository also `templates/fixtures/claude-artifact/pulse-dispatch.json`, recorded so with
    `pnpm record -- --page pulse-dispatch`, then moved there).
+
+## Your own connector
+
+The third variant charts a read-only tool of an MCP server that is not Pulse, through the
+viewer's connector to it: `src/connector-app.tsx`, its sections in `src/connector-sections/`, its
+reads in `src/data/connector-reads.ts`, each with a zod schema that checks the answer and names
+the connector, and its words in `src/connector-messages.ts`, German optional. The example reads a
+support desk's open tickets and its tickets opened and solved on each of the last 14 days
+(`desk_tickets_per_day`), one day of which the desk does not know: it shows as unknown, never as 0.
+Its recording, `fixtures/first-line.json`, is of the template's stand-in for that server,
+`test/support-desk.ts`, which `node test/support-desk.ts` serves. The page shows your server's
+numbers as it sent them, and never adds up or rates numbers of two servers.
+
+Before you start: the server is remote, reachable from Anthropic's IP ranges over HTTPS on port
+443; on Team and Enterprise an Owner adds it as a custom connector and turns on artifact
+connectors, and each viewer connects it at claude.ai/customize/connectors and allows the page;
+every tool the page calls is marked read-only (`readOnlyHint`). A viewer outside the organization,
+or one who opens a public link without signing in, sees the page without its sections' data. The
+page names the connector by the name the Owner gave it, so it serves the viewers of one
+organization.
+
+1. In `src/page.config.ts` set `VARIANT = "connector"`, `PAGE_KEY` to what the reads pass your
+   server (the example's queue), `CONNECTOR_NAME` to the connector's name as claude.ai lists it,
+   and your server's tools in `VARIANT_TOOLS.connector`; the title in `src/page.html`.
+2. Write each read in `src/data/connector-reads.ts` with its schema, and the fields it keeps in
+   `src/data/connector-recorded-reads.ts`.
+3. Record against a test tenant of your server, `MCP_URL` its address with `MCP_TOKEN` or a
+   header as [Your own process](#your-own-process) says: `pnpm record`. Delete the examples'
+   recordings, `fixtures/miraveloLeasing.json`, `fixtures/pulse-order.json` and
+   `fixtures/first-line.json`.
+4. Edit a section and its words in English and German on `pnpm dev`, then `pnpm shot`,
+   `pnpm build`, `pnpm typecheck` and `pnpm test`, and publish the three files with your server's
+   tools in the `mcp` capability ([Publish](#publish)).
+
+A copy of this variant may delete the engine variants' files, `src/app.tsx`, `src/screen-app.tsx`,
+`src/sections/`, `src/screen-sections/`, `src/messages.ts` and their reads and tests: the Pulse
+repository builds and tests such a copy on every change. The UI kit's docs take the same steps:
+[Your own connector](https://miragon.github.io/pulse/kit/connectors).
 
 ## How the page reads
 
@@ -178,18 +219,19 @@ a call is kept 30 seconds and shared among the sections that show it, and a fail
 English and German. `PageGate` says a refusal of the connector once for the page, and
 `usePageReads` gives the bar its Refresh and freshness. `src/page.config.ts` lists `PAGE_TOOLS`,
 every tool the page calls (its variant's of `VARIANT_TOOLS`), `src/data/process-dashboard.ts` the
-dashboard's three reads and `src/data/process-screen.ts` the process screen's two.
+dashboard's three reads, `src/data/process-screen.ts` the process screen's two and
+`src/data/connector-reads.ts` the `connector` page's two, which share one call.
 
 `engine_process_stats` counts the last 14 days of the viewer's time zone, a bucket a day. The page
 names no engine, so the server reads its default one; on a server with several and no default, name
 `engine` in each read's arguments. The server reads with the cockpit's builders, the process screen
 with the web app's, and keeps each answer 30 seconds per caller (a Camunda 8 cluster's per engine,
-for every caller). Every read of both variants serves an engine of every dialect.
+for every caller). Every read of the engine variants serves an engine of every dialect.
 
 ## Publish
 
-1. Set `CONNECTOR_NAME` in `src/page.config.ts` to the display name of the Pulse connector in
-   claude.ai (Settings, Connectors).
+1. Set `CONNECTOR_NAME` in `src/page.config.ts` to the display name of the page's connector, as
+   claude.ai lists it under Customize, Connectors.
 2. `pnpm build`, then publish `dist/index.html` as the artifact's page with `dist/app.js` and
    `dist/pulse-ui.css` as its files.
 3. After the first publish, declare the `mcp` capability as
@@ -225,12 +267,16 @@ address with it: check that against your privacy policy (in the EU, the GDPR) be
 ## Rules the tests hold
 
 ESLint does not reach a template, so `test/brand.test.ts` runs pulse-ui's brand gates over
-`src/`: colours by role only, Lucide icons at 16 or 24 px, the type scale, the voice rules and the
-product's words in both catalogs, and no class beyond `pulse-ui.css`. The theme's contrast in
-light and dark is pulse-ui's to hold, since a page cannot change it.
-`test/app.test.tsx` and `test/screen-app.test.tsx` mount each variant's page as the artifact does
-on a recording of it (the page's own, else the template's example while the copy keeps it) and
-hold a load to at most three calls, the process screen's numbers to its form's,
+`src/`: colours by role only, Lucide icons at 16 or 24 px, the type scale, the voice rules, the
+product's words in the engine variants' catalogs, and no class beyond `pulse-ui.css`. The theme's
+contrast in light and dark is pulse-ui's to hold, since a page cannot change it.
+`test/app.test.tsx`, `test/screen-app.test.tsx` and `test/connector-app.test.tsx` mount each
+variant's page as the artifact does on a recording of it (the page's own, else the template's
+example while the copy keeps it) and hold a load to at most three calls (on `connector` to each
+connector), the process screen's numbers to its form's, a day your server does not know to
+unknown and a schema's refusal to its own sections, `test/connector-render.test.tsx` a section
+whose content throws to itself, `test/connector-record.test.ts` the example's recording to what
+`pnpm record` writes against the stand-in,
 `test/bundle.test.ts` `dist/app.js` to one classic script without the MCP client
 or the fixtures and `dist/index.html` to no host but Google Fonts', and `test/fixtures.test.ts` each
 recording to what recording it again (`--from`) keeps: the fields the page reads, nothing the

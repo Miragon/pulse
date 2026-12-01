@@ -25,7 +25,8 @@ packages' READMEs are the reference.
 **A Claude artifact from the template.** A page in claude.ai that reads its MCP servers through
 the viewer's own connectors, signed in as the viewer. The template builds it into three files and
 tests it on recorded answers, and the `pulse-artifact` skill starts Claude on a copy:
-[Claude artifacts](../mcp/claude-artifacts.md). Start here.
+[Claude artifacts](../mcp/claude-artifacts.md). Start here; a page of your own server's data takes
+[Your own connector](./connectors.md).
 
 **A page without a build.** One HTML page, a Claude artifact of a few panels say, loads the kit
 from jsDelivr and ships no file of its own:
@@ -76,11 +77,11 @@ viewer's language. Your words follow the voice rules:
 - In both: no dash as a connector, and a failure says what happened and what the reader can do.
 
 `catalogTextFindings` of `@miragon/pulse-ui/testing` holds a catalog to the rules a test can
-check. German is optional, but the template's German catalog is typed to hold every English key,
-and its translator shows the key of a word it lacks. A page with German for part of its words
-falls back to English in its own translator (`DE[key] ?? EN[key]`), or mounts in English alone
-(`locale: "en"`). The product's glossary (`glossaryFindings`) holds a page that shows engine data,
-as the template's tests do; a page of your own data keeps its own words.
+check. German is optional: the template's `connector` page shows a word its German catalog lacks
+in English (`translatorOf`), while its engine variants hold every key in both languages. A page
+may also mount in English alone (`locale: "en"`). The product's glossary (`glossaryFindings`)
+holds a page that shows engine data, as the template's tests do; a page of your own data keeps
+its own words.
 
 ## The kit surface
 

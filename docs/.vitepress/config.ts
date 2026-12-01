@@ -131,6 +131,7 @@ export default miragonDocs({
       items: [
         { text: "Introduction", link: "/kit/" },
         { text: "Charts", link: "/kit/charts" },
+        { text: "Your own connector", link: "/kit/connectors" },
       ],
     },
   ],

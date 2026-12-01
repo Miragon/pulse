@@ -1,15 +1,18 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { FIXTURES, TOOLS_FILE } from "./artifact-page.mjs"
+import { ownVariantsOf, ownVariantFindings } from "./artifact-connector.mjs"
+import { FIXTURES, pageConfigOf, TOOLS_FILE } from "./artifact-page.mjs"
 import { argumentFindings, shapeFindings, shapeOf } from "./artifact-shapes.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 
 /**
  * The tools a Claude artifact on Pulse calls (templates/claude-artifact), read for
- * scripts/artifact-tools.test.mjs. The template builds a page of one of two variants (VARIANT of
+ * scripts/artifact-tools.test.mjs. The template builds a page of one of three variants (VARIANT of
  * templates/claude-artifact/src/page.config.ts): the process dashboard over the Camunda 7 tools
- * (`camunda7`) or the process screen of an engine of every dialect (`camunda8`). Each variant's
+ * (`camunda7`), the process screen of an engine of every dialect (`camunda8`), or a page of a
+ * server of your own (`connector`), whose tools scripts/artifact-connector.mjs holds in place of
+ * the Pulse rules below (VARIANT_SERVER marks it `"own"`). Each variant's
  * tools are an array literal of VARIANT_TOOLS in that file, and a published artifact declares its
  * `mcp` capability with exactly the tools of its variant (PAGE_TOOLS), so a call to a tool it did
  * not declare fails; the live `pnpm dev` calls these alone too
@@ -111,6 +114,9 @@ function variantToolFindings(name, tools, { known, appOnly, readOnly, floors }) 
  * server's `surface` (the admin golden's tools), its `appOnly` feeds, its `readOnly` floor (names)
  * and a variant's further floor (`floors`, variantFloors()), and with `recordings`
  * (`{ file, variant, calls }[]`, `calls` the recorded `{ tool }`s or not an array), one line each.
+ * A variant `servers` (VARIANT_SERVER's entries) marks `"own"` reads a server of your own: its
+ * tools and its loads are held to scripts/artifact-connector.mjs' rules, the stand-in's `listed`
+ * tools among them, never to Pulse's floor; a variant `servers` leaves out is Pulse's.
  */
 export function pageToolFindings({
   variants,
@@ -120,21 +126,32 @@ export function pageToolFindings({
   readOnly,
   floors = {},
   recordings,
+  servers = /** @type {Record<string, string>} */ ({}),
+  listed = /** @type {{ name: string, annotations?: { readOnlyHint?: boolean } }[]} */ ([]),
 }) {
   const known = new Map(surface.map((tool) => [tool.name, tool]))
+  const own = ownVariantsOf(servers)
   const side = { known, appOnly, readOnly, floors }
-  const findings = Object.entries(variants).flatMap(([name, tools]) =>
+  const pulse = Object.fromEntries(Object.entries(variants).filter(([name]) => !own.has(name)))
+  const findings = Object.entries(pulse).flatMap(([name, tools]) =>
     variantToolFindings(name, tools, side),
   )
   if (!Object.hasOwn(variants, variant)) {
     findings.push(`${TOOLS_FILE}: VARIANT is ${variant}, which VARIANT_TOOLS does not name`)
   }
+  const ofOwn = (each) => own.has(each.variant ?? DEFAULT_VARIANT)
   const called = new Map(Object.keys(variants).map((name) => [name, new Set()]))
-  for (const recording of recordings) {
-    findings.push(...recordingFindings(recording, variants, called))
+  for (const recording of recordings.filter((each) => !ofOwn(each))) {
+    findings.push(...recordingFindings(recording, pulse, called))
   }
-  for (const [name, tools] of Object.entries(variants)) {
+  for (const [name, tools] of Object.entries(pulse)) {
     findings.push(...coverageFindings(name, tools, recordings, called.get(name)))
+  }
+  const pulseNames = new Set(known.keys())
+  for (const name of [...own].filter((each) => Object.hasOwn(variants, each))) {
+    const loads = recordings.filter((each) => each.variant === name)
+    const tools = variants[name]
+    findings.push(...ownVariantFindings({ name, tools, pulseNames, listed, recordings: loads }))
   }
   return findings
 }
@@ -176,11 +193,13 @@ function coverageFindings(name, tools, recordings, called = new Set()) {
 }
 
 /**
- * The recorded loads of the template at `root`, `{ file, variant, page, calls }` per
- * fixtures/*.json (`page` the one a recording names, by its process in one made before the keys),
- * and those of other processes a copy records from.
+ * The recorded loads of the template at `root`, `{ file, variant, page, server, calls }` per
+ * fixtures/*.json (`page` the one a recording names, by its process in one made before the keys;
+ * `server` whose server its variant reads, VARIANT_SERVER's `"pulse"` or `"own"`, Pulse's where
+ * it names none), and those of other processes a copy records from.
  */
 export function recordingsOf(root) {
+  const { servers = {} } = pageConfigOf(readFileSync(path.join(root, TOOLS_FILE), "utf8"))
   return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
     const dir = path.join(root, fixtures)
     if (!existsSync(dir)) return []
@@ -190,8 +209,9 @@ export function recordingsOf(root) {
       .map((name) => {
         const file = `${fixtures}/${name}`
         const recording = JSON.parse(readFileSync(path.join(root, file), "utf8"))
-        const { variant, page, calls } = recording
-        return { file, variant: variant ?? DEFAULT_VARIANT, page: page ?? recording.process, calls }
+        const { variant = DEFAULT_VARIANT, page = recording.process, calls } = recording
+        const server = servers[variant] ?? "pulse"
+        return { file, variant, page, server, calls }
       })
   })
 }
@@ -202,6 +222,7 @@ export const OUTPUT_GOLDENS = "apps/mcp-server/test/__golden__/outputs"
 /** The page tools no output golden pins, each with why; an entry whose tool has one fails. */
 const WITHOUT_OUTPUT_GOLDEN = {}
 /** Objects keyed by data (end event ids), held under `*`; an entry needs a map on both sides. */
+/** @type {Record<string, string[]>} */
 const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
 /**
  * The tools whose answer's form follows an argument: each value's output goldens
@@ -272,11 +293,15 @@ export const answerRemedyOf = (recording) =>
   `a published page reading it breaks: ${followOf(recording)}, or add the case the recording ` +
   "shows to the golden's world (apps/mcp-server/test/engine-goldens)"
 
-/** The recorded calls against the server's side; a tool off the floor is pageToolFindings'. */
+/**
+ * The recorded calls against the server's side; a tool off the floor is pageToolFindings'. A load
+ * of a server of your own (`server` "own", recordingsOf's) answers no Pulse tool, so no golden of
+ * Pulse's holds it.
+ */
 export function recordedFindings(recordings, side = repoSide()) {
   const recordedMaps = new Set()
   const findings = recordings
-    .filter((each) => Array.isArray(each.calls))
+    .filter((each) => each.server !== "own" && Array.isArray(each.calls))
     .flatMap((recording) =>
       recording.calls.flatMap((call) => callFindings(recording, call, side, recordedMaps)),
     )

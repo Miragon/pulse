@@ -1,4 +1,4 @@
-import type { ToolRecording } from "@miragon/pulse-widget-shell/widgets"
+import type { ToolCaller, ToolRecording } from "@miragon/pulse-widget-shell/widgets"
 import type { Variant } from "../src/page.config.ts"
 
 /**
@@ -71,6 +71,27 @@ export function pageKeyRefusal(config: object): string | null {
     "src/page.config.ts sets no PAGE_KEY: set it to the page's key (on the engine variants its " +
     "process), which names its recording, fixtures/<PAGE_KEY>.json."
   )
+}
+
+/**
+ * `callTool` for a recorder: a call that names the page's own connector (`connector`, the
+ * `CONNECTOR_NAME` of src/page.config.ts), as the `connector` page's reads do, goes on as the
+ * page's own, naming none, so its recording keeps no connector, as widget-shell's recording format
+ * keeps none for the page's own; a copy that renames its connector replays it still. A call of
+ * another connector is refused: the recorder reads one server, MCP_URL.
+ */
+export function ownConnectorCaller(callTool: ToolCaller, connector: string): ToolCaller {
+  return async (tool, args, options) => {
+    if (options?.connector === undefined) return callTool(tool, args, options)
+    if (options.connector !== connector) {
+      throw new Error(
+        `${tool} reads ${options.connector}, and the recorder reads ${connector} alone ` +
+          "(CONNECTOR_NAME of src/page.config.ts): a page records one connector's calls.",
+      )
+    }
+    const { connector: _own, ...own } = options
+    return callTool(tool, args, own)
+  }
 }
 
 /** The page's key, `PAGE_KEY` of `config`; throws {@link pageKeyRefusal}'s words where none. */

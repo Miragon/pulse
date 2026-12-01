@@ -760,9 +760,14 @@ const DOCS_BUDGETS = {
   // MCP server and a day's label from an instant, a value exact, a lower bound or unknown, the
   // units, the colours, the table behind a bar, line or sparkline and the gates a page's tests run;
   // 1290 since a bar or line chart marks targets and limits with their words, at least two dashes
-  // of a line showing beside them, one on the zero line naming it (#768, slice 14).
-  "kit/index.md": 1200,
+  // of a line showing beside them, one on the zero line naming it (#768, slice 14); the index
+  // 1190 since the template's connector page holds the English fallback its words described.
+  // A page of your own server's data (#768, slice 8): before you start, each precondition with
+  // its source, the supported audience among them, the nine steps from the clone to the `mcp`
+  // declaration with the read's schema, and a pointer to when Claude Data fits better.
+  "kit/index.md": 1190,
   "kit/charts.md": 1290,
+  "kit/connectors.md": 500,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

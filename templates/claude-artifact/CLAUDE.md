@@ -1,26 +1,31 @@
 # CLAUDE.md
 
 Guidance for AI agents working on this page: a Claude artifact on Pulse, a page in claude.ai that
-reads a process engine through the viewer's connector to the Pulse MCP server and writes nothing.
-`README.md` is the tour for people; this file holds the rules the code does not say itself.
+reads a process engine through the viewer's connector to the Pulse MCP server, or a server of the
+viewer's own through its connector, and writes nothing. `README.md` is the tour for people; this
+file holds the rules the code does not say itself.
 
 ## What a copy sets
 
-`src/page.config.ts` holds what a copy sets: `VARIANT`, the page after the engine it reads
-(`camunda7`, the process dashboard of `src/app.tsx`, whose tools read a Camunda 8 cluster too,
-though a cluster takes `camunda8` until the dashboard's cost there is measured on a medium
-cluster (README.md, "On a Camunda 8 cluster"); `camunda8`, the process screen of
-`src/screen-app.tsx`, which reads a Camunda 8 cluster and any other engine); `PAGE_KEY`, the
-page's key, the process it shows, which names its recording (`fixtures/<PAGE_KEY>.json`, which
-`pnpm record` writes); `CONNECTOR_NAME`, the name the artifact runtime knows the viewer's Pulse
-connector by (as in claude.ai's Settings, Connectors, for example `Miragon-ai-cloud`), which the
-`mcp` declaration names too; and `VARIANT_TOOLS`, every tool each variant calls, whose list of
-`VARIANT` is `PAGE_TOOLS`. Ask for the connector's name when you do not know it, and for the
-engine when the page's process could be either: a Camunda 8 cluster takes `camunda8`. The page's
-title is in `src/page.html`. The other variant's files stay in a copy, out of its build:
-`src/page.tsx` mounts the variant's page alone. `PROCESS_KEY` is `PAGE_KEY`'s name before: a copy
-that still sets it renames it, since nothing reads it and `pnpm dev`, `build`, `test`, `record` and
-`shot` refuse it.
+`src/page.config.ts` holds what a copy sets: `VARIANT`, the page after what it reads (`camunda7`,
+the process dashboard of `src/app.tsx`, whose tools read a Camunda 8 cluster too, though a
+cluster takes `camunda8` until the dashboard's cost there is measured on a medium cluster
+(README.md, "On a Camunda 8 cluster"); `camunda8`, the process screen of `src/screen-app.tsx`,
+which reads a Camunda 8 cluster and any other engine; `connector`, the page of
+`src/connector-app.tsx`, which charts a read-only tool of a server of your own: "Your own
+connector" below); `PAGE_KEY`,
+the page's key, on the engine variants the process it shows, which names its recording
+(`fixtures/<PAGE_KEY>.json`, which `pnpm record` writes); `CONNECTOR_NAME`, the name the artifact
+runtime knows the viewer's connector by (as claude.ai lists it under Customize, Connectors, for
+example `Miragon-ai-cloud`), Pulse's on the engine variants and your server's on `connector`,
+which the `mcp` declaration names too; and `VARIANT_TOOLS`, every tool each variant calls, whose
+list of `VARIANT` is `PAGE_TOOLS`. `VARIANT_SERVER` says whose server each variant reads, Pulse's
+or your own. Ask for the connector's name when you do not know it, and for the engine when the
+page's process could be either: a Camunda 8 cluster takes `camunda8`. The page's title is in
+`src/page.html`. The other variants' files stay in a copy, out of its build: `src/page.tsx` is the
+variant's page alone (`VARIANT_PAGES` of `vite.config.ts`), and a copy may delete the other
+variants' files. `PROCESS_KEY` is `PAGE_KEY`'s name before: a copy that still sets it renames it,
+since nothing reads it and `pnpm dev`, `build`, `test`, `record` and `shot` refuse it.
 
 ## The artifact runtime
 
@@ -55,6 +60,9 @@ that still sets it renames it, since nothing reads it and `pnpm dev`, `build`, `
   `artifact-capabilities` skill before you declare where it is available.
 
 ## Data
+
+The engine variants read the Pulse MCP server; a page of your own server's data follows "Your own
+connector" below in their place.
 
 - **Only model tools of the read-only floor**, which the server serves without OAuth and on every
   toolset. Never a `*_data` feed (app-only, for the server's own views) and never
@@ -123,7 +131,7 @@ fields the page reads, and the recorder runs the same reads of the page's varian
 against a Pulse MCP server over `c8:up` (README.md, "On a Camunda 8 cluster"), each then moved
 there). A recording names its variant and keeps those fields and nothing else
 (`src/data/recorded-reads.ts`, whose type check fails until a field a section starts to read joins
-it), and the recorder refuses a tool the server does not mark read-only, a recording of the other
+it), and the recorder refuses a tool the server does not mark read-only, a recording of another
 variant (`--from`) and a load whose numbers contradict each other (`scripts/settled-load.ts`: an
 engine still settling).
 
@@ -145,6 +153,46 @@ connector, its issues under Details and no Try again: fix the schema, or the rea
 answer's `asOf` is no read's time (a report's date), pass `asOf: () => false`, or name the field
 that is one, `asOf: (data) => data.readAt`.
 
+## Your own connector
+
+The `connector` variant charts a read-only tool of an MCP server that is not Pulse: its page is
+`src/connector-app.tsx`, its sections `src/connector-sections/`, its reads and their schemas
+`src/data/connector-reads.ts`, what its recording keeps `src/data/connector-recorded-reads.ts`
+and its words `src/connector-messages.ts`. The example is a support desk's tickets per day,
+`desk_tickets_per_day`, recorded against the template's stand-in for that server
+(`test/support-desk.ts`, `fixtures/first-line.json`): replace the tool, the reads, the sections and
+the recording with your server's, and delete the example's.
+
+- **Every tool `readOnlyHint`.** The recorder and the live `pnpm dev` refuse a tool the server
+  does not list with `readOnlyHint: true` (`pageToolRefusals`): a page writes nothing. Ask whoever
+  runs the server to mark a tool that only reads, never call one that does not.
+- **A `schema` on every read**, naming the connector:
+  `reader.call(tool, args, { connector: CONNECTOR_NAME, schema, asOf })`. Describe each count as
+  `z.number().nullable()`, so a field the server renamed fails the section loud as an answer of
+  that connector, never a quiet unknown. Two sections that check one call differently take two
+  reads with two keys; the call still goes out once.
+- **`chartValueOf`, never `Number`.** A chart's points come through `chartPointsOf`, a tile's count
+  through `formatCount`: `null` shows as unknown ("—", "count unknown"), never a 0. An empty state
+  says nothing happened only where the server sent every day it covers as a known 0 (`isQuiet`),
+  and a list the chart needs takes `.min(1)`, so an answer without a day fails loud.
+- **A call budget per load and connector:** at most three calls a load to each connector
+  (`test/connector-app.test.tsx`), the sections sharing them; a page never pages through a list.
+- **No sum or rate across sources.** Show each server's numbers as it sent them: never add up,
+  average or rate numbers of two servers, or of Pulse and yours, which count different things.
+- **Personal fields only from a test tenant.** A recording keeps ids, names and numbers as they
+  came and a copy commits it: record against a test tenant, and name a field of free text a person
+  may have written under `text` in the recorded reads, which the recorder replaces unless
+  `--keep-text`.
+- **The capability block with each server:** one entry of `mcp`'s `servers` for each server the
+  page reads, each with exactly its tools, here
+  `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`.
+- **The supported audience:** Team or Enterprise, with the connector added by an Owner, so every
+  viewer knows it by the one name `CONNECTOR_NAME` says. What a viewer sees whose connector has
+  another name is unknown: say so to whoever publishes the page.
+- **Words** follow the voice rules in English; German is optional, a key it lacks shows in English
+  (`translatorOf`). The product's glossary, `COUNT_TERMS` and `SITUATION_TONES` are Pulse's words
+  for engine data, never for yours, whose counts stay neutral (`test/brand.test.ts`).
+
 ## The look
 
 - **pulse-ui only.** Compose from `@miragon/pulse-ui` and its entries `./bpmn`, `./format`,
@@ -154,9 +202,10 @@ that is one, `asOf: (data) => data.readAt`.
   follow the viewer's `data-theme`, else the OS, through that stylesheet alone.
 - **Sections.** Each reads through widget-shell's `useSectionRead` and renders through
   `SectionState` in a `Panel`, behind the page's one `PageGate`, so one failing section never
-  blanks the page: copy one of `src/sections/` (the process screen's `src/screen-sections/`) for
-  a new one. Pass `state={section.state}` whole and derive what the content shows inside its
-  children: content that throws on an answer then fails its section alone as an answer the page
+  blanks the page: copy one of `src/sections/` (the process screen's `src/screen-sections/`, the
+  `connector` page's `src/connector-sections/`) for a new one. Pass `state={section.state}` whole
+  and derive what the content shows inside its children: content that throws on an answer then
+  fails its section alone as an answer the page
   did not expect, the thrown text under Details and no Try again, until the page's Refresh brings
   an answer it shows; never catch it in the section yourself. Its key names everything its read
   depends on besides the reader (`["stats", processKey]`): sections with one key share one read,
@@ -176,10 +225,11 @@ that is one, `asOf: (data) => data.readAt`.
 - **The system font.** The page renders in the viewer's system font. Geist is an opt-in
   (README.md, "Geist") that sends every viewer's IP address to Google: add it only when whoever
   publishes the page asks for it.
-- **Words** in English and German after `navigator.language`, the same keys in both catalogs of
-  `src/messages.ts`, the product's terms from `PRODUCT_GLOSSARY` (the brand test holds both).
-  German says du, AI and „CIB seven“; neither language uses a dash as a connector; English is
-  sentence case.
+- **Words** in English and German after `navigator.language`: on the engine variants the same
+  keys in both catalogs of `src/messages.ts`, the product's terms from `PRODUCT_GLOSSARY`; on
+  `connector` the voice rules alone ("Your own connector"). The brand test holds each catalog to
+  its rules. German says du, AI and „CIB seven“; neither language uses a dash as a connector;
+  English is sentence case.
 
 The components, their props and how a dashboard page composes them: pulse-ui's README,
 `node_modules/@miragon/pulse-ui/README.md` (its sections "A dashboard page", "Charts" and "The BPMN
@@ -189,12 +239,13 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
 
 ## Checklist
 
-1. Set the values of `src/page.config.ts`, then `pnpm record` against a Pulse MCP server with a
+1. Set the values of `src/page.config.ts`, then `pnpm record` against the page's MCP server with a
    test engine or tenant ("Recording" above: a recording keeps the ids, names and numbers the page
    reads as they came, an incident's message only with `--keep-text`, which it then says as
-   `keepText`) and delete the examples' recordings, `fixtures/miraveloLeasing.json` and
-   `fixtures/pulse-order.json`.
-2. Edit the sections of the variant (`src/sections/`, `src/screen-sections/`) on `pnpm dev`, and
+   `keepText`) and delete the examples' recordings, `fixtures/miraveloLeasing.json`,
+   `fixtures/pulse-order.json` and `fixtures/first-line.json`.
+2. Edit the sections of the variant (`src/sections/`, `src/screen-sections/`,
+   `src/connector-sections/`) on `pnpm dev`, and
    see them live before the publish with
    `MCP_URL` set (`MCP_URL=http://localhost:8400/mcp pnpm dev`: the dev server calls that server
    for the tools of `PAGE_TOOLS` alone, and its token never reaches the page).
@@ -206,4 +257,5 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
    `src/page.config.ts`.
 6. Open it in claude.ai, allow the access when claude.ai asks, and hold its numbers to the
    cockpit's process detail (`engine_open_cockpit` in the chat), the process screen's to the web
-   app's process screen (or `engine_get_screen` in the chat).
+   app's process screen (or `engine_get_screen` in the chat), a page of your own server's to what
+   the tool answers in the chat.
