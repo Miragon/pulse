@@ -41,5 +41,13 @@ export function clusterServer(runtime: () => ProcessRuntime, critical?: number) 
     expect((result as { isError?: boolean }).isError, JSON.stringify(result)).not.toBe(true)
     return feedPayload<Record<string, unknown>>(result)
   }
-  return { call }
+  /** A view tool's facts for the model: its text, as JSON. */
+  const facts = async (name: string, args: Record<string, unknown> = {}) => {
+    const tool = recording.tool(name)
+    const result = await tool.call((tool.config.inputSchema as z.ZodObject).parse(args))
+    expect((result as { isError?: boolean }).isError, JSON.stringify(result)).not.toBe(true)
+    const [first] = (result as { content: Array<{ text?: string }> }).content
+    return JSON.parse(first?.text ?? "null") as Record<string, unknown>
+  }
+  return { call, facts }
 }

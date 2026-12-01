@@ -6,6 +6,7 @@ import type {
   CockpitStart,
   CockpitStartData,
   CockpitView,
+  EngineDialect,
 } from "../../view-models.js"
 import { BoardView, type DialectOf } from "../board/board-view.js"
 import { ClusterDetailWidget } from "../cluster-detail.js"
@@ -48,7 +49,10 @@ export function CockpitRoute({
   /** The engine an engine route reads; none on an app route. */
   engine: string | null
   seed?: CockpitStart | null
-  /** The dialect of each engine the cockpit lists: what a board's drill on it may open. */
+  /**
+   * The dialect of each engine the cockpit lists: what a board's drill on it may open, and where
+   * an engine route's rows lead.
+   */
   dialectOf?: DialectOf
 }) {
   const title = crumbLabel(view, useLocale())
@@ -69,22 +73,34 @@ export function CockpitRoute({
     default:
       // The cockpit opens an engine's routes only with its engine.
       return engine === null ? null : (
-        <EngineRoute view={view} engine={engine} seed={seed} title={title} />
+        <EngineRoute
+          view={view}
+          engine={engine}
+          seed={seed}
+          title={title}
+          dialect={dialectOf?.(engine)}
+        />
       )
   }
 }
 
-/** One engine's view: self-fetching widgets scoped to `engine`. */
+/**
+ * One engine's view: self-fetching widgets scoped to `engine`, of either dialect where the route's
+ * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview opens (a view
+ * that reads the engine, else the one closest to it).
+ */
 function EngineRoute({
   view,
   engine,
   seed,
   title,
+  dialect,
 }: {
   view: EngineView
   engine: string
   seed: CockpitStart | null
   title: string
+  dialect: EngineDialect | undefined
 }) {
   switch (view.section) {
     // The definitions table carries per-definition health; a second KPI grid would duplicate it.
@@ -92,7 +108,7 @@ function EngineRoute({
       const overview = seedOf(seed, "overview")
       return (
         <ViewStack>
-          <EngineHealthVerdict data={overview?.health ?? null} engine={engine} />
+          <EngineHealthVerdict data={overview?.health ?? null} engine={engine} dialect={dialect} />
           <ProcessDefinitionsTable data={overview?.definitions ?? null} engine={engine} />
         </ViewStack>
       )

@@ -99,13 +99,14 @@ Three axes decide where code goes, and they stay apart:
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
   JSON, a process's counts per element and its numbers, a version's diagram XML and
   `engine_status` for the model,
-  of the chat's cockpit the board and the landing; the instructions, the refusal, the boot's
-  warning and the table of `docs/mcp/camunda8.md` name what a server of clusters alone lists,
-  `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
-  `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example` files,
-  the docs site's config, the module's texts, widget-shell's error words or the tools/list goldens
-  that keeps Camunda 8 to boards in a phrase `scripts/camunda8-scope.mjs` lists without naming the
-  chat's cockpit, or says the chat reads it as JSON where no tool does).
+  of the chat's cockpit the overview, the board and the landing; the instructions,
+  the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what a server of
+  clusters alone lists, `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`,
+  and `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`
+  files, the docs site's config, the module's texts, widget-shell's error words or the tools/list
+  goldens that keeps Camunda 8, or the views the chat's cockpit does not show it in, to boards in a
+  phrase `scripts/camunda8-scope.mjs` lists without naming only such views, says the cockpit shows
+  it no view, or says the chat reads it as JSON where no tool does).
   `DIALECT_FAMILIES` and `ENGINE_DIALECTS` in `.dependency-cruiser.cjs` name them. A new dialect
   is a family, never an MCP server app or a module of its own.
 - **Interface** (how a person or an agent reaches an engine): an app under `apps/` with its own
@@ -436,8 +437,9 @@ for every workspace package.
      `QueryFallback` + `TableSkeleton` with an `isError` branch, both with a required `onRetry`; a
      failure is worded by `describeError`, the raw engine text only under "Details". A refusal no
      retry changes (`isPermanentError`) is not retried and offers no Try again; panels that fail
-     alike say it once. A refused engine, and a Camunda 8 engine in the chat, is its view's one
-     state and reads nothing (`RefusedEngineGate`, `BoardsOnlyEngineGate`). A write reports
+     alike say it once. A refused engine, and a Camunda 8 engine on a route whose mark does not
+     serve it, is its view's one state and reads nothing (`RefusedEngineGate`,
+     `BoardsOnlyEngineGate`), under the engine's sections and crumbs. A write reports
      through `useActionFeedback()` toasts that name the object and confirms through
      `ConfirmDialog`; nothing to show is `TableEmptyState`. After a write, focus moves to the
      nearest place that remains and its outcome is said aloud once, by its toast, else its dialog,

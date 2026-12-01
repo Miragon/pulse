@@ -9,9 +9,10 @@ import { cockpitOffer, type RouteMarks } from "./cockpit-offer.js"
 /**
  * What `engine_open_cockpit` offers follows the routes' marks (#767, slice C1): the views, the
  * `engine` values, where it opens without `view` and what its description says. Today's table
- * (`ROUTE_DIALECTS`) offers what the tools/list goldens hold on every server; a table whose
- * overview serves Camunda 8, as the first slice that serves a cluster's route plants it, opens a
- * server of clusters alone at the overview by that mark alone.
+ * (`ROUTE_DIALECTS`, whose overview serves Camunda 8 since C2) offers what the
+ * tools/list goldens hold on every server, a server of clusters alone opening at the overview by
+ * that mark alone; a table planted over the one before C2, whose routes of one engine served
+ * Camunda 7 alone, holds the rest of the derivation.
  */
 
 const C7: EngineEntry = { id: "shop", baseUrl: "http://shop.invalid/engine-rest" }
@@ -28,9 +29,13 @@ function registryOf(engines: EngineEntry[]) {
 const ENGINE_ROUTES_TEXT =
   "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail needs a running instance; history shows ended ones too; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON."
 
-/** What a server without one says, today a server of Camunda 8 engines alone. */
+/** What a server without one says: a server of Camunda 8 engines alone before C2. */
 const APP_ROUTES_TEXT =
   "Show the user the operations cockpit; they navigate it without further tool calls. `view` picks where it opens: board shows a board across the engines it names, landing (the default) the engines and boards to pick from. You get that view's facts as compact JSON."
+
+/** What a server whose routes of one engine serve the overview but neither instance view says. */
+const OVERVIEW_TEXT =
+  "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON."
 
 const EVERY_VIEW = Object.keys(ROUTE_DIALECTS)
 
@@ -53,20 +58,36 @@ describe("cockpitOffer over today's marks", () => {
     })
   })
 
-  it("on clusters alone it offers the board and the landing, which it opens, and no `engine`", () => {
+  it("on clusters alone it offers the overview, the board and the landing, opens the overview and takes `engine`", () => {
     expect(cockpitOffer(registryOf([C8]))).toEqual({
-      views: ["board", "landing"],
-      engines: null,
-      defaultView: "landing",
-      description: APP_ROUTES_TEXT,
+      views: ["overview", "board", "landing"],
+      engines: ["c8"],
+      defaultView: "overview",
+      description: OVERVIEW_TEXT,
     })
   })
 })
 
 describe("cockpitOffer over a table whose routes come to serve Camunda 8", () => {
+  /** The table before C2: every route of one engine Camunda 7's alone. */
+  const BEFORE: RouteMarks = Object.fromEntries(
+    Object.entries(ROUTE_DIALECTS).map(([section, dialects]) => [
+      section,
+      section === "board" || section === "landing" ? dialects : ["c7"],
+    ]),
+  ) as RouteMarks
   const serving = (...sections: Array<keyof RouteMarks>): RouteMarks => ({
-    ...ROUTE_DIALECTS,
+    ...BEFORE,
     ...Object.fromEntries(sections.map((section) => [section, EVERY_DIALECT])),
+  })
+
+  it("no route of one engine serving it: clusters alone get the board and the landing, which it opens, and no `engine`", () => {
+    expect(cockpitOffer(registryOf([C8]), BEFORE)).toEqual({
+      views: ["board", "landing"],
+      engines: null,
+      defaultView: "landing",
+      description: APP_ROUTES_TEXT,
+    })
   })
 
   it("the overview serving it: clusters alone open there, `engine` names them, the text names no other view", () => {
@@ -75,8 +96,7 @@ describe("cockpitOffer over a table whose routes come to serve Camunda 8", () =>
       views: ["overview", "board", "landing"],
       engines: ["c8"],
       defaultView: "overview",
-      description:
-        "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
+      description: OVERVIEW_TEXT,
     })
   })
 

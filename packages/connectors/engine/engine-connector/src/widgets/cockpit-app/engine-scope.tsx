@@ -6,7 +6,7 @@ import {
   ViewErrorBoundary,
   WidgetShell,
 } from "@miragon/pulse-widget-shell/widgets"
-import type { CockpitAppData, CockpitView } from "../../view-models.js"
+import type { CockpitAppData, CockpitView, EngineDialect } from "../../view-models.js"
 import { groupEnginesByEnvironment } from "../../lib/shared/environments.js"
 import { NavProvider } from "../navigation.js"
 import { viewKey } from "../nav-core.js"
@@ -26,18 +26,18 @@ import { type BoardsOnlyEngine, boardsOnlyAt } from "./boards-only.js"
 import type { Cockpit } from "./use-cockpit.js"
 
 /**
- * What the model hears of an open engine: its refused profile, its dialect the chat's cockpit
- * shows on boards only, or the view on screen.
+ * What the model hears of an open engine: its refused profile, a view whose route does not read
+ * its dialect, or the view on screen, of a read-only cluster as such.
  */
 function engineContextOf(
-  engineId: string,
+  engine: { id: string; dialect?: EngineDialect | undefined },
   current: CockpitView,
   refused: boolean,
   boardsOnly: BoardsOnlyEngine | null,
 ): ViewContext {
-  if (refused) return refusedEngineContext(engineId)
-  if (boardsOnly) return boardsOnlyEngineContext(engineId, boardsOnly)
-  return cockpitContext(engineId, current)
+  if (refused) return refusedEngineContext(engine.id)
+  if (boardsOnly) return boardsOnlyEngineContext(engine.id, boardsOnly)
+  return cockpitContext(engine.id, current, engine.dialect)
 }
 
 interface EngineScopeProps {
@@ -52,10 +52,10 @@ interface EngineScopeProps {
  * NavProvider is the client-side navigation seam: widgets call `useNav()`, which resolves to this
  * in-app router instead of a chat follow-up. The head names the engine, so the views leave it out
  * of their own meta line. A crashing view never takes the cockpit down, a refused engine shows
- * once, and so does one on a route whose mark does not serve its dialect, which the chat's cockpit
- * shows on boards only (`boardsOnlyAt`). The view frame's main holds the
- * cockpit, so the route renders no main of its own. The region is busy while the head's Refresh
- * reads its feeds again.
+ * once, and so does a route whose mark does not serve the engine's dialect (`boardsOnlyAt`), its
+ * one state under the engine's bars. The view frame's main holds the cockpit, so the route renders
+ * no main of its own. The region is busy while the head's Refresh reads its feeds again. Each
+ * route learns the engine's dialect (`dialectOf`), which decides where its rows open.
  */
 function EngineRouteRegion({
   cockpit,
@@ -65,8 +65,9 @@ function EngineRouteRegion({
   current,
   boardsOnly,
 }: EngineScopeProps & { current: CockpitView; boardsOnly: BoardsOnlyEngine | null }) {
-  // On a page with chrome an engine without sections has a bar of its own, whose title is the h1.
+  // On a page with chrome a gated route has a bar of its own, whose title is the h1.
   const stateTitle = chrome ? "h2" : "h1"
+  const dialectOf = (id: string) => cockpit.engines.find((engine) => engine.id === id)?.dialect
   return (
     <CockpitRefreshRegion>
       {/* On a page with chrome the head's Refresh is the first action of the route's bar. */}
@@ -85,6 +86,7 @@ function EngineRouteRegion({
                   view={current}
                   engine={engineId}
                   seed={startSeed(data, cockpit.state)}
+                  dialectOf={dialectOf}
                 />
               </BoardsOnlyEngineGate>
             </RefusedEngineGate>
@@ -104,11 +106,9 @@ export function EngineScope(props: EngineScopeProps) {
   // A page whose bar leads to its start page: the chooser's crumb is the bar's product there.
   const page = useStartPage() !== undefined
   const current = state.stack[state.stack.length - 1]
+  const engine = engines.find(({ id }) => id === engineId)
   // The gate goes per section: the route renders where its mark serves the engine's dialect.
-  const boardsOnly = boardsOnlyAt(
-    engines.find((engine) => engine.id === engineId),
-    current.section,
-  )
+  const boardsOnly = boardsOnlyAt(engine, current.section)
   return (
     <CockpitRefreshProvider>
       {/* Flush: each route is a view of its own, its bar from edge to edge, its content in
@@ -132,7 +132,14 @@ export function EngineScope(props: EngineScopeProps) {
         }
       >
         <HostModelContext
-          content={context(engineContextOf(engineId, current, refusal !== null, boardsOnly))}
+          content={context(
+            engineContextOf(
+              { id: engineId, dialect: engine?.dialect },
+              current,
+              refusal !== null,
+              boardsOnly,
+            ),
+          )}
         >
           {null}
         </HostModelContext>

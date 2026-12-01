@@ -1,5 +1,13 @@
 import type { ReactNode } from "react"
-import { NamedId, TableEmptyState, Td, VersionChip, formatNumber } from "@miragon/pulse-ui"
+import {
+  type Count,
+  NamedId,
+  TableEmptyState,
+  Td,
+  VersionChip,
+  formatCount,
+  formatNumber,
+} from "@miragon/pulse-ui"
 import { ListRow, ListTable, type ListTableColumn } from "@miragon/pulse-widget-shell/widgets"
 import { useT, type T } from "../messages/use-t.js"
 import { AlarmCount } from "./lib/alarm-count.js"
@@ -14,8 +22,16 @@ export interface ProcessDefinitionsTableRow {
   sharesKey?: true
   name: string | null
   version: number
-  counts: { instances: number; failedJobs: number; totalIncidents: number }
+  /**
+   * Its counts: failed jobs null where the engine has none to read (a Camunda 8 cluster), shown
+   * as "—"; its incidents a lower bound (`≥ n`) where the cluster stopped counting.
+   */
+  counts: { instances: number; failedJobs: number | null; totalIncidents: Count }
 }
+
+/** Whether a count holds any: an exact one above 0, or a lower bound above 0. */
+const holdsAny = (count: Count) =>
+  (typeof count === "object" && count !== null ? count.atLeast : (count ?? 0)) > 0
 
 /** A row's name: its process, in its tenant where it has one, so a key in two tenants is two names. */
 export function definitionRowLabel(t: T, row: ProcessDefinitionsTableRow): string {
@@ -94,13 +110,13 @@ export function ProcessDefinitionsTableView({
             <AlarmCount>{formatNumber(row.counts.instances)}</AlarmCount>
           </Td>
           <Td align="right">
-            <AlarmCount alarm={row.counts.failedJobs > 0 && "jobsWithoutRetries"}>
-              {formatNumber(row.counts.failedJobs)}
+            <AlarmCount alarm={holdsAny(row.counts.failedJobs) && "jobsWithoutRetries"}>
+              {formatCount(row.counts.failedJobs)}
             </AlarmCount>
           </Td>
           <Td align="right">
-            <AlarmCount alarm={row.counts.totalIncidents > 0 && "openIncidents"}>
-              {formatNumber(row.counts.totalIncidents)}
+            <AlarmCount alarm={holdsAny(row.counts.totalIncidents) && "openIncidents"}>
+              {formatCount(row.counts.totalIncidents)}
             </AlarmCount>
           </Td>
           {renderActions && (

@@ -47,6 +47,12 @@ import { instanceReads, type RawInstance } from "./instance-list-reads.js"
 import { latestOfList, rowDefinitions, tenantField, tenantOfList } from "./list-tenants.js"
 import { readStatistics } from "./statistics-floor.js"
 
+/** A Camunda 7 engine's row: its failed jobs and its incidents by type, which it always counts. */
+interface CountedDefinitionStat extends DefinitionStat {
+  failedJobs: number
+  incidents: Array<{ incidentType: string; incidentCount: number }>
+}
+
 /**
  * One row per PROCESS, a key in one tenant, summed over its versions there (c7-core's fold per
  * process), so a key in two tenants is two rows, each saying it shares its key (`sharesKey`), and an
@@ -61,7 +67,7 @@ export async function buildCockpitDashboardData(
   const processes = foldStatsByProcess(rows)
   const ofKey = (key: string) => processes.filter((stats) => stats.key === key).length
 
-  const definitions: DefinitionStat[] = processes.map((stats) => ({
+  const definitions: CountedDefinitionStat[] = processes.map((stats) => ({
     id: stats.latest.id,
     key: stats.key,
     ...(stats.tenantId === null ? {} : { tenantId: stats.tenantId }),
@@ -76,7 +82,7 @@ export async function buildCockpitDashboardData(
     })),
   }))
 
-  const issuesOf = (d: DefinitionStat) =>
+  const issuesOf = (d: CountedDefinitionStat) =>
     d.failedJobs + d.incidents.reduce((s, i) => s + i.incidentCount, 0)
   definitions.sort((a, b) => issuesOf(b) - issuesOf(a) || b.instances - a.instances)
   // A Modeler pool around an unnamed process names it, as every view names it.

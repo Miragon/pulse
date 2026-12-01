@@ -130,9 +130,9 @@ describe("the navigation's sections per dialect", () => {
     async (dialect, locale) => {
       const head = await headSections(dialect, locale)
       // The page's processes stand in the place of the cockpit's overview, which the page claims,
-      // where the server's cockpit offers the dialect an overview (Camunda 7): its head shows it
-      // first. Where it offers none (Camunda 8, which the chat shows on boards only) the head shows
-      // no section, and the page's processes come from its screens alone.
+      // where the server's cockpit offers the dialect an overview (both, since #767 C2): its head
+      // shows it first. Where it offers none the head shows no overview, and the page's processes
+      // come from its screens alone.
       const overview = servedViews(dialect).includes("overview")
       const words = embedded(dialect).map((section) => catalogs[locale][`nav.section.${section}`])
       expect(overview ? [OVERVIEW_WORD[locale], ...words] : words).toEqual(head)
@@ -145,10 +145,11 @@ describe("the navigation's sections per dialect", () => {
     expect(sectionsOf("c8")).toEqual(["processes"])
     expect(hasScreens("c7")).toBe(true)
     expect(hasScreens("c8")).toBe(true)
-    // The cockpit's routes the page embeds do not serve a server of Camunda 8 engines alone.
+    // Of the cockpit's routes, a server of Camunda 8 engines alone serves the overview (#767 C2),
+    // whose place the page's processes claim, and none the page embeds: no incidents, no jobs.
+    expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview"]))
     expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["incidents"]))
     expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["jobs"]))
-    expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["overview"]))
     expect(hasScreens(undefined)).toBe(false)
     expect(sectionsOf(undefined)).toEqual([])
     expect(sectionsOf("hasOwnProperty")).toEqual([])

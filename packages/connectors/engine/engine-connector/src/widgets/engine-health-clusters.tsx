@@ -13,8 +13,9 @@ import {
   ListTable,
   type ListTableColumn,
 } from "@miragon/pulse-widget-shell/widgets"
-import type { EngineHealthCluster } from "../view-models.js"
-import type { OnNavigate } from "./navigation.js"
+import type { EngineDialect, EngineHealthCluster } from "../view-models.js"
+import { routeServes } from "../view-models.dialects.js"
+import type { NavIntent, OnNavigate } from "./navigation.js"
 import { remediationHandOff, UNKNOWN_KEY as UNKNOWN } from "./remediation.js"
 import { useActionAllowed } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown } from "./lib/hand-off.js"
@@ -61,18 +62,47 @@ function scopeOf(
 }
 
 /**
+ * Where a cause opens: its cause view, which keeps its scope (activity, type and message
+ * signature), never a list that loses the root-cause filter; where that view does not read the
+ * engine's dialect (`ROUTE_DIALECTS`: a Camunda 8 cluster until its causes are read, #767 C7), the
+ * incidents of its most affected process, which the web app's process screen shows of a cluster.
+ */
+function causeIntent(cluster: EngineHealthCluster, dialect: EngineDialect | undefined): NavIntent {
+  const process = cluster.processes?.[0]
+  if (routeServes("cluster-detail", dialect) || process === undefined) {
+    return {
+      type: "cluster-detail",
+      activityId: cluster.activityId,
+      incidentType: cluster.incidentType,
+      messageSignature: cluster.messageSignature,
+      label: cluster.activityName ?? undefined,
+    }
+  }
+  return {
+    type: "process-incidents",
+    processDefinitionKey: process.processDefinitionKey,
+    ...(process.tenantId === undefined ? {} : { tenantId: process.tenantId }),
+    label: cluster.processDefinitionName ?? undefined,
+  }
+}
+
+/**
  * One cross-process incident cluster (#322 U12) as a table row: the row opens the cluster on a
- * click or Enter and copies its activity's id (one row convention); its counts are neutral numbers
- * (the type's label alarms), and the hand-off sits at the row's end where the host shows one.
+ * click or Enter (`causeIntent`) and copies its activity's id (one row convention); its counts are
+ * neutral numbers (the type's label alarms), and the hand-off sits at the row's end where the host
+ * shows one: a plan of the fix only where the host may run the retry it plans (never on a
+ * read-only engine, a Camunda 8 cluster among them), else the error's explanation.
  */
 function ClusterRow({
   cluster,
   engine,
+  dialect,
   go,
   handOffs,
 }: {
   cluster: EngineHealthCluster
   engine: string
+  dialect: EngineDialect | undefined
   go: OnNavigate
   handOffs: boolean
 }) {
@@ -80,15 +110,7 @@ function ClusterRow({
   const { ask } = useHandOff()
   const canFix = useActionAllowed("engine_set_job_retries", engine)
   const primaryKey = cluster.processDefinitionKeys.find((k) => k !== UNKNOWN)
-  // Drill keeps the cluster scope (activity + type + message signature), not a list that loses the root-cause filter.
-  const drill = () =>
-    go({
-      type: "cluster-detail",
-      activityId: cluster.activityId,
-      incidentType: cluster.incidentType,
-      messageSignature: cluster.messageSignature,
-      label: cluster.activityName ?? undefined,
-    })
+  const drill = () => go(causeIntent(cluster, dialect))
 
   const scope = scopeOf(t, cluster, primaryKey)
   const label = t("engineHealth.clusterRowLabel", {
@@ -136,10 +158,13 @@ function ClusterRow({
 export function ClustersSection({
   clusters,
   engine,
+  dialect,
   go,
 }: {
   clusters: EngineHealthCluster[]
   engine: string
+  /** The engine's dialect, which decides where a cause opens; Camunda 7's where unknown. */
+  dialect?: EngineDialect | undefined
   go: OnNavigate
 }) {
   const t = useT()
@@ -164,6 +189,7 @@ export function ClustersSection({
             key={cluster.id}
             cluster={cluster}
             engine={engine}
+            dialect={dialect}
             go={go}
             handOffs={handOffs}
           />

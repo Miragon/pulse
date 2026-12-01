@@ -42,6 +42,8 @@ export const deSweep: MessageCatalog = {
   "cockpitDefs.deployedHint": "{count} bereitgestellt · Zahlen über alle Versionen",
   "cockpitDefs.emptyState":
     "Noch kein Prozess bereitgestellt. Sobald du ein BPMN-Modell bereitstellst, steht es hier.",
+  "cockpitDefs.unjudged":
+    "Kein Prozess zu zeigen: keiner bereitgestellt, oder Pulse darf sie nicht lesen.",
   "cockpitDefs.footerNoun": ({ count }) => (isOne(count) ? "Prozess" : "Prozesse"),
   "cockpitDefs.heading": "Alle Prozesse",
   "cockpitDefs.instancesAction": "Instanzen",
@@ -423,6 +425,9 @@ export const deSweep: MessageCatalog = {
   "confirmDialog.environment": "Umgebung",
   "engineHealth.titleFor": ({ engine }) => `${String(engine)} · Übersicht`,
   "engineHealth.statusNothingDeployed": "Leer",
+  // Ein Camunda-8-Cluster, der dem Server keinen Prozess nennt: kein Urteil, wie die Web-App es sagt.
+  "engineHealth.unjudged":
+    "Kein Prozess zu beurteilen: keiner bereitgestellt, oder Pulse darf sie nicht lesen",
   "engineHealth.openIncidents": "Incidents ansehen",
   "engineHealth.refreshFailedTitle": "Diese Übersicht ist nicht aktuell",
   "engineHealth.refreshFailedHint":

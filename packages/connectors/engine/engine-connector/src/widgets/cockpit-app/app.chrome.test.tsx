@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { createTestQueryClient, type HostChrome } from "@miragon/pulse-widget-shell/widgets"
-import type { CockpitAppData, CockpitEngineInfo } from "../../view-models.js"
+import type { CockpitAppData, CockpitEngineInfo, CockpitView } from "../../view-models.js"
 import { ENGINE_JOBS_DATA, ENGINE_LIST_ENGINES } from "../../tool-names.js"
 import { BOARD } from "../board/board.test-support.js"
 import {
@@ -172,19 +172,21 @@ describe("the cockpit on a page with chrome of its own", RENDER, () => {
     expect(within(bar).getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
   })
 
-  it.each<[string, CockpitEngineInfo, string, Omit<EngineList, "engines">]>([
-    ["shown on boards only", ON_BOARDS, BOARDS_ONLY_TITLE, {}],
+  it.each<[string, CockpitEngineInfo, string, Omit<EngineList, "engines">, CockpitView | null]>([
+    // A Camunda 8 cluster's jobs, which no route of it reads (#767 C2).
+    ["on a route that does not read it", ON_BOARDS, BOARDS_ONLY_TITLE, {}, { section: "jobs" }],
     [
       "whose profile is refused",
       REFUSED,
       REFUSED_TITLE,
       { refused: [{ id: "locked", reason: REFUSED_REASON }] },
+      null,
     ],
   ])(
     "shows an engine %s as its one state under a bar of its own: its name, the menu, the Refresh",
-    async (_, engine, title, extra) => {
+    async (_, engine, title, extra, view) => {
       const engines = [...ENGINES, engine]
-      const { reads } = renderChromed(boot(engine.id, engines), { engines, ...extra })
+      const { reads } = renderChromed(boot(engine.id, engines, view), { engines, ...extra })
       // The state's title is the heading under the bar, whose title is the page's one h1.
       expect(await screen.findByRole("heading", { level: 2, name: title })).toBeTruthy()
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)

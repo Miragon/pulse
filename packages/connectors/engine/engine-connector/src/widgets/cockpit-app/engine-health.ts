@@ -33,8 +33,7 @@ export function useEngineHealth(engineId: string) {
     query,
     failure: query.error ?? (query.data ? null : query.failureReason),
     summary,
-    incidents: summary?.totalIncidents ?? 0,
-    failed: summary?.totalFailedJobs ?? 0,
+    ...countsOf(summary),
     status: health.data?.status,
     // What the verdict judged outside any process: none before it, nor from a server before them.
     outside: health.data?.summary.outsideAnyProcess,
@@ -42,8 +41,23 @@ export function useEngineHealth(engineId: string) {
   }
 }
 
-/** Neutral until the verdict is read (or when it cannot be), and neutral while it is ok. */
+/**
+ * The counts a row names: its open incidents, a lower bound where a Camunda 8 cluster's is one,
+ * and its jobs without retries, none to name where the engine has none to count (a cluster).
+ */
+function countsOf(summary: CockpitDashboardData["summary"] | undefined) {
+  return {
+    incidents: summary?.totalIncidents ?? 0,
+    incidentsAtLeast: summary?.totalIncidentsAtLeast === true,
+    failed: summary?.totalFailedJobs ?? 0,
+  }
+}
+
+/**
+ * Neutral until the verdict is read (or when it cannot be), where none was decided (a cluster
+ * that lists no process to the server), and while it is ok.
+ */
 function dotTone(health: EngineHealthData | undefined): ToneVariant {
-  if (!health) return "neutral"
+  if (!health || health.status === null) return "neutral"
   return VERDICT_TONE[health.status]
 }

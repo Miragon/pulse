@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { EmptyState, Icon, type StateHeadingLevel } from "@miragon/pulse-ui"
+import { EmptyState, Icon, type StateHeadingLevel, useLocale } from "@miragon/pulse-ui"
 import { OpenInCockpitLink, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 import { Server } from "lucide-react"
 import { useT } from "../../messages/use-t.js"
@@ -17,15 +17,17 @@ interface GateProps {
 }
 
 /**
- * An engine the chat's cockpit shows on boards only (another dialect: `boardsOnly`, from the start
- * data) is the view's ONE state on every route: no section mounts, since every read of it would be
- * refused alike. The state reads nothing either: it names the boards that show the engine, each a
- * way in, or says that none does yet, and leads to the engine's own web app where its profile
- * names one. The way back to the chooser is the head's trail, whose first crumb is "All engines"
- * wherever the chooser shows, so the state offers none of its own. Its title is the route's
- * heading (h1), as a route's view bar's is, or the heading under a bar that holds the h1
- * (`titleAs`, a page with chrome of its own); its mark is an engine's, as on the landing. Another
- * engine renders its route (`children`).
+ * A route whose mark does not read the open engine's dialect (`boardsOnly`, from `boardsOnlyAt`:
+ * a Camunda 8 cluster's incidents, process, instances, instance or jobs) is the view's ONE state
+ * there: the
+ * route does not mount, since its reads would be refused. The state reads nothing either: it says
+ * the view reads Camunda 7 engines only and names the head's sections that read this engine (the
+ * overview of a cluster, `served`), then the boards that show it, each a way in,
+ * and leads to the engine's own web app where its profile names one. The way back is the head's
+ * tabs and the stack's crumbs, which stay (`EngineBars`), so the state offers none of its own. Its
+ * title is the route's heading (h1), as a route's view bar's is, or the heading under a bar that
+ * holds the h1 (`titleAs`, a page with chrome of its own); its mark is an engine's, as on the
+ * landing. A route that reads the engine renders (`children`).
  */
 export function BoardsOnlyEngineGate({
   boardsOnly,
@@ -48,7 +50,12 @@ function BoardsOnlyEngineState({
   titleAs = "h1",
 }: GateProps & { engine: BoardsOnlyEngine }) {
   const t = useT()
+  const locale = useLocale()
   const listed = engine.boards.map((id) => listedBoard(id, boards))
+  // The head's sections that read the engine, by the head's words, as one list in the locale.
+  const sections = new Intl.ListFormat(locale, { type: "disjunction" }).format(
+    engine.served.map((section) => t(`cockpit.section.${section}`)),
+  )
   return (
     <WidgetShell>
       <div
@@ -61,6 +68,7 @@ function BoardsOnlyEngineState({
           title={t("cockpit.boardsOnly.title", { engine: engineId, product: engine.product })}
           description={t(
             listed.length > 0 ? "cockpit.boardsOnly.onBoards" : "cockpit.boardsOnly.noBoard",
+            { sections },
           )}
         />
         {listed.length > 0 && (

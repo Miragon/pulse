@@ -25,8 +25,8 @@ function deploys(row: DefinitionStat, kept: KeptProcess): boolean {
  * the landing read them by, so a switch from the landing or the fleet reads nothing new, and the
  * overview a missing key falls back to reads it anyway: a key it does not deploy falls back to the
  * head section, said under the head (`process-gone`). A read that fails changes nothing; the view
- * then says its own failure. An engine the cockpit shows without a section (`sectionless`: on
- * boards only, or its refused profile) is asked nothing: its one state reads nothing, and the check
+ * then says its own failure. An engine the cockpit shows without any section (`sectionless`:
+ * its refused profile, or a dialect no head section reads) is asked nothing: its one state reads nothing, and the check
  * waits until the reader moves on. The answer goes in after the switch's state committed, also from
  * a warm cache: the page's address then has the switch's entry before the fallback names it anew.
  */

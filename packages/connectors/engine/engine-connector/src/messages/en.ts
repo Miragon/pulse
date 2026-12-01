@@ -47,6 +47,8 @@ export const en: MessageCatalog = {
   "cockpit.landing.status.unauthorized": "credentials rejected",
   "cockpit.landing.status.forbidden": "access denied",
   "cockpit.landing.status.empty": "empty",
+  // A Camunda 8 cluster that lists no process to the server: none deployed, or none it may read.
+  "cockpit.landing.status.unjudged": "no process to judge",
   "cockpit.landing.status.incidents": ({ count }) => countOf(count, "incident", "incidents"),
   // Its processes hold none, its state judged these: a line of their own, never "no incidents".
   "cockpit.landing.status.outside": ({ count }) =>
@@ -70,19 +72,22 @@ export const en: MessageCatalog = {
   // After an engine switch: the process the view showed is not on the new engine.
   "cockpit.processGone": ({ process, engineId }) =>
     `${String(process)} isn't deployed on ${String(engineId)}.`,
-  // An engine of another dialect, which the chat's cockpit shows on boards only: its landing row,
-  // the one state of its routes (BoardsOnlyEngineGate) and the cross-engine view's line.
+  // An engine of another dialect: its landing row where its overview does not read it, the one
+  // state of a route that does not read it (BoardsOnlyEngineGate, `sections` the head's sections
+  // that do, in their words) and the cross-engine view's line.
   "cockpit.landing.status.onBoards": ({ product }) => `${String(product)}, on boards`,
   "cockpit.landing.status.onNoBoard": ({ product }) => `${String(product)}, on no board yet`,
   "cockpit.boardsOnly.title": ({ engine, product }) =>
     `${String(engine)} is a ${String(product)} engine`,
-  "cockpit.boardsOnly.onBoards": "Pulse shows it here on boards: open one that names it.",
-  "cockpit.boardsOnly.noBoard":
-    "Pulse shows it here on boards only, and no board names it yet. Ask whoever runs this Pulse server to add one.",
+  "cockpit.boardsOnly.onBoards": ({ sections }) =>
+    `This view reads Camunda 7 engines only. Open ${String(sections)} instead, or a board that names it.`,
+  "cockpit.boardsOnly.noBoard": ({ sections }) =>
+    `This view reads Camunda 7 engines only. Open ${String(sections)} instead.`,
   "cockpit.boardsOnly.boards": ({ engine }) => `Boards that name ${String(engine)}`,
   "cockpit.boardsOnly.webApp": ({ webApp }) => `You can also open it in ${String(webApp)}.`,
   // The engines' ids follow, each kept whole on its line.
-  "fleet.boardsOnly": ({ product }) => `${String(product)} on boards only, not in this overview:`,
+  "fleet.boardsOnly": ({ product }) =>
+    `${String(product)}, in its own overview but not in this one:`,
   // The incident types Camunda 7 raises itself (incidentTypeWords), as the extension words them.
   "incident.type.failedJob": "Failed job",
   "incident.type.failedExternalTask": "Failed external task",

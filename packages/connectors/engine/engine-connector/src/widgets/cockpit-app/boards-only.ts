@@ -13,7 +13,10 @@ export type CockpitEngine = Pick<
   environment?: string
 }
 
-/** A dialect the chat's cockpit shows on boards only. */
+/** The sections of the cockpit's head, in its order: the routes an engine is entered at. */
+const HEAD_SECTIONS: readonly CockpitSection[] = ["overview", "incidents", "jobs"]
+
+/** A dialect some route of the chat's cockpit does not read: every dialect but Camunda 7's. */
 type BoardsOnlyDialect = Exclude<EngineDialect, "c7">
 
 /** Its product and its web app by their names, the same in every language. */
@@ -22,8 +25,9 @@ const DIALECT_NAMES: Readonly<Record<BoardsOnlyDialect, { product: string; webAp
 }
 
 /**
- * An engine the cockpit shows on boards only: its dialect, its product, its web app with its
- * address where the profile names one, and the ids of the boards that name it.
+ * An engine of another dialect, as a route that does not read it says it: its dialect, its
+ * product, its web app with its address where the profile names one, the ids of the boards that
+ * name it, and the head's sections that read it (`served`).
  */
 export interface BoardsOnlyEngine {
   dialect: BoardsOnlyDialect
@@ -31,26 +35,28 @@ export interface BoardsOnlyEngine {
   webApp: string
   webAppUrl?: string
   boards: readonly string[]
+  served: readonly CockpitSection[]
 }
 
 /**
- * What the cockpit says of an engine of another dialect where it shows it on boards only; null
+ * What the cockpit says of an engine of another dialect on a route that does not read it; null
  * for one every route reads: Camunda 7, or a refused profile, whose dialect is unread.
  */
 export function boardsOnlyOf(engine: CockpitEngine | undefined): BoardsOnlyEngine | null {
   if (engine?.dialect === undefined || engine.dialect === "c7") return null
-  const { webAppUrl, boards = [] } = engine
+  const { webAppUrl, boards = [], dialect } = engine
   return {
-    dialect: engine.dialect,
-    ...DIALECT_NAMES[engine.dialect],
+    dialect,
+    ...DIALECT_NAMES[dialect],
     ...(webAppUrl === undefined ? {} : { webAppUrl }),
     boards,
+    served: HEAD_SECTIONS.filter((section) => routeServes(section, dialect)),
   }
 }
 
 /**
- * The gate of the route of `section`, per section: the engine on boards only where that route's
- * mark does not serve its dialect (`routeServes`, ROUTE_DIALECTS), else null and the route renders.
+ * The gate of the route of `section`, per section: the engine as its one state says it where
+ * that route's mark does not serve its dialect (`routeServes`, ROUTE_DIALECTS), else null and the route renders.
  */
 export function boardsOnlyAt(
   engine: CockpitEngine | undefined,
@@ -60,8 +66,20 @@ export function boardsOnlyAt(
 }
 
 /**
+ * Whether the cockpit shows `engine` without any section: its profile refused (`refused`), or no
+ * head section's route serves its dialect. Such an engine's trail names it alone and its place is
+ * its id. An engine some head section serves keeps its sections, crumbs and place on a route that
+ * does not serve it (a Camunda 8 cluster's process until its process is read, #767), whose one
+ * state shows under them.
+ */
+export function withoutSections(engine: CockpitEngine | undefined, refused: boolean): boolean {
+  return refused || !HEAD_SECTIONS.some((section) => routeServes(section, engine?.dialect))
+}
+
+/**
  * Every route serves its dialect (ROUTE_DIALECTS), so the cross-engine view reads and sums it too;
- * an engine some route shows on boards only it leaves out.
+ * an engine some route does not serve (a Camunda 8 cluster, whose jobs stay Camunda 7's) it
+ * leaves out.
  */
 export function readsWhole(engine: CockpitEngine): boolean {
   return (Object.keys(ROUTE_DIALECTS) as CockpitSection[]).every((section) =>

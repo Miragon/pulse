@@ -658,8 +658,11 @@ const DOCS_BUDGETS = {
   // multi-tenancy and the lists of a process in its tenant in the model's reads, #767 B7; raised
   // for a process's numbers on a cluster, #767 B4: the tool's row with what it leaves null, where
   // its open incidents come from and the retention its windows' counts are kept by, the numbers
-  // among the reads every caller shares and among what its leg proves).
-  "mcp/camunda8.md": 1670,
+  // among the reads every caller shares and among what its leg proves; raised for the cockpit's
+  // overview on a cluster, #767 C2: its row and one for its feeds, the tab and the one state of
+  // every other view, where a cause opens, what its leg proves and that its processes count as
+  // engine_status counts them).
+  "mcp/camunda8.md": 1730,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -726,8 +729,9 @@ const DOCS_BUDGETS = {
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
   // 5590 since the engine overview's lead and the fleet's row show a cluster's verdict (#767, B6)
-  // and the badge scheme names the incidents an engine left undivided (#767, B1).
-  "vscode/parity.md": 5590,
+  // and the badge scheme names the incidents an engine left undivided (#767, B1); 5620 since the
+  // chat's overview reads a cluster and what of it stays on boards (#767, C2).
+  "vscode/parity.md": 5620,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

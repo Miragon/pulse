@@ -19,15 +19,18 @@ import { GOLDEN_DIR, isModelVisible } from "./golden.js"
  */
 
 /**
- * Read such an engine: the engine list, the cockpit's board and landing, the board and XML feeds,
- * the screen feeds (an engine's processes, a process in one version, its instance list and its
- * variable names, an instance, an incident's text, what the search finds, an engine's open root
- * incidents and its verdict, #767), the screens and boards as JSON for the model (#666), a
- * version's diagram XML, the triage, a process's counts per element and its numbers (#767).
+ * Read such an engine: the engine list, the cockpit's overview, board and landing with the
+ * overview's two feeds (#767 C2), the board and XML feeds, the screen feeds (an engine's
+ * processes, a process in one version, its instance list and its variable names, an instance, an
+ * incident's text, what the search finds, an engine's open root incidents and its verdict, #767),
+ * the screens and boards as JSON for the model (#666), a version's diagram XML, the triage, a
+ * process's counts per element and its numbers (#767).
  */
 const SERVE = [
   "engine_list_engines",
   "engine_open_cockpit",
+  "engine_cockpit_overview_data",
+  "engine_health_data",
   "engine_board_data",
   "engine_bpmn_xml_data",
   "engine_screen_processes_data",
@@ -55,9 +58,11 @@ const OVERRIDES: Readonly<Record<string, Record<string, unknown>>> = {
   engine_inspect_process_instance: { processInstanceId: INSTANCE_KEY },
 }
 
-/** The engine views of the cockpit, each with the ids its route requires. */
+/**
+ * The engine views of the cockpit whose route does not serve such an engine, each with the ids it
+ * requires; the overview reads it (#767 C2).
+ */
 const ENGINE_VIEWS: Readonly<Record<string, Record<string, unknown>>> = {
-  overview: {},
   incidents: {},
   "cluster-detail": { activityId: "Activity_ChargePayment", incidentType: "failedJob" },
   "process-detail": { processDefinitionKey: "pulse-order" },
@@ -76,7 +81,7 @@ const REFUSAL =
   "the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On this " +
   "server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
   "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
-  'engine_open_cockpit shows it (view board or landing); no board names "c8" yet, the ' +
+  'engine_open_cockpit shows it (view overview, board or landing); no board names "c8" yet, the ' +
   "server's operator adds one."
 
 interface JsonSchema {
@@ -176,20 +181,26 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 19 serve and are listed, 57 are not", () => {
+  it("classifies every tool and feed of the admin golden: 21 serve and are listed, 55 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(57)
+    expect(absent).toHaveLength(55)
     expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(20)
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(22)
     expect(c8.sent()).toEqual([])
   })
 
-  it("its cockpit offers only the routes that serve it, and no engine of one", () => {
+  // Its overview reads it (c8-cockpit-routes.e2e.test.ts).
+  it("its cockpit offers only the routes that serve it, and its engine for its overview", () => {
     const cockpit = tools.find(({ name }) => name === "engine_open_cockpit")!
-    expect(Object.keys(cockpit.inputSchema.properties ?? {}).sort()).toEqual(["board", "view"])
-    expect(cockpit.inputSchema.properties?.view?.enum).toEqual(["board", "landing"])
+    expect(Object.keys(cockpit.inputSchema.properties ?? {}).sort()).toEqual([
+      "board",
+      "engine",
+      "view",
+    ])
+    expect(cockpit.inputSchema.properties?.view?.enum).toEqual(["overview", "board", "landing"])
+    expect(offered(cockpit)).toEqual(["c8"])
   })
 
   it("reads it through the web app's engine screen feed, in the screens' JSON form", async () => {
@@ -335,32 +346,22 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 19 serve, 1 reads no engine, 56 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 21 serve, 1 reads no engine, 54 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
-    expect(refusing).toHaveLength(56)
+    expect(refusing).toHaveLength(54)
     expect(refusing.filter(isModelVisible)).toHaveLength(43)
-    expect(refusing.filter((tool) => !isModelVisible(tool))).toHaveLength(13)
+    expect(refusing.filter((tool) => !isModelVisible(tool))).toHaveLength(11)
     expect(refusing.map((tool) => [tool.name, offered(tool)])).toEqual(
       refusing.map(({ name }) => [name, [SHOP]]),
     )
-    const served = (name: string) => offered(tools.find((tool) => tool.name === name)!)
-    expect(served("engine_bpmn_xml_data")).toEqual(["c8", SHOP])
-    expect(served("engine_get_process_definition_xml")).toEqual(["c8", SHOP])
-    expect(served("engine_activity_counts")).toEqual(["c8", SHOP])
-    expect(served("engine_process_stats")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_processes_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_process_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_instances_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_variable_names_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_instance_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_incident_text_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_find_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_incidents_data")).toEqual(["c8", SHOP])
-    expect(served("engine_screen_verdict_data")).toEqual(["c8", SHOP])
-    expect(served("engine_status")).toEqual(["c8", SHOP])
-    // The cockpit's `engine` names every engine it shows; its routes of one engine refuse this one.
-    expect(served("engine_open_cockpit")).toEqual(["c8", SHOP])
+    // Every one that serves it and takes `engine` offers both; the cockpit's names every engine it
+    // shows, its other routes of one engine refusing this one. A board names its engines itself.
+    const named = ["engine_list_engines", "engine_board_data", "engine_get_board"]
+    const served = SERVE.filter((name) => !named.includes(name))
+    expect(
+      served.map((name) => [name, offered(tools.find((tool) => tool.name === name)!)]),
+    ).toEqual(served.map((name) => [name, ["c8", SHOP]]))
   })
 
   it("refuses each without `engine`, on the default, with arguments valid by its schema, and nothing reaches the cluster", async () => {
@@ -377,7 +378,7 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     expect(c8.sent()).toEqual([])
   })
 
-  it("refuses each engine view of the cockpit on the default, and opens the picker without a view", async () => {
+  it("refuses each engine view of the cockpit its route does not serve on the default", async () => {
     for (const [view, ids] of Object.entries(ENGINE_VIEWS)) {
       const result = await server.client.callTool({
         name: "engine_open_cockpit",
@@ -385,15 +386,12 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
       })
       expect([view, result.isError, textOf(result)]).toEqual([view, true, REFUSAL])
     }
-    const picker = await server.client.callTool({ name: "engine_open_cockpit", arguments: {} })
-    expect(picker.isError).not.toBe(true)
-    expect(picker.structuredContent).toMatchObject({ engineId: null, start: null })
     expect(c8.sent()).toEqual([])
   })
 
-  // A page's link or the chat: the view of an engine shown on boards only, never arguments the
+  // A page's link or the chat: the one state of a view that does not read it, never arguments the
   // tool does not take.
-  it("refuses each engine view of the cockpit that names it, and opens the picker without a view", async () => {
+  it("refuses each engine view of the cockpit that names it, where its route does not serve it", async () => {
     for (const [view, ids] of Object.entries(ENGINE_VIEWS)) {
       const result = await server.client.callTool({
         name: "engine_open_cockpit",
@@ -401,12 +399,6 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
       })
       expect([view, result.isError, textOf(result)]).toEqual([view, true, REFUSAL])
     }
-    const picker = await server.client.callTool({
-      name: "engine_open_cockpit",
-      arguments: { engine: "c8" },
-    })
-    expect(picker.isError).not.toBe(true)
-    expect(picker.structuredContent).toMatchObject({ engineId: null, start: null })
     expect(c8.sent()).toEqual([])
   })
 
@@ -462,11 +454,16 @@ describe("no default beside a Camunda 7 engine and a read-only one: a call witho
   })
 
   it("an engine view of the cockpit names the engines its route serves", async () => {
-    const result = await server.client.callTool({
-      name: "engine_open_cockpit",
-      arguments: { view: "overview" },
-    })
-    expect([result.isError, textOf(result)]).toEqual([true, notSelected([SHOP, "ro"])])
+    for (const [view, engines] of [
+      ["overview", ["c8", SHOP, "ro"]],
+      ["jobs", [SHOP, "ro"]],
+    ] as const) {
+      const result = await server.client.callTool({
+        name: "engine_open_cockpit",
+        arguments: { view },
+      })
+      expect([view, result.isError, textOf(result)]).toEqual([view, true, notSelected(engines)])
+    }
     expect(c8.sent()).toEqual([])
   })
 })

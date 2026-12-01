@@ -45,6 +45,7 @@ export const de: MessageCatalog = {
   "cockpit.landing.status.unauthorized": "Zugangsdaten abgelehnt",
   "cockpit.landing.status.forbidden": "Zugriff verweigert",
   "cockpit.landing.status.empty": "leer",
+  "cockpit.landing.status.unjudged": "kein Prozess zu beurteilen",
   "cockpit.landing.status.incidents": ({ count }) => countOf(count, "Incident", "Incidents"),
   "cockpit.landing.status.outside": ({ count }) =>
     `${countOf(count, "Incident", "Incidents")} außerhalb von Prozessen`,
@@ -67,21 +68,22 @@ export const de: MessageCatalog = {
   // Nach einem Engine-Wechsel: der Prozess der Ansicht ist auf der neuen Engine nicht da.
   "cockpit.processGone": ({ process, engineId }) =>
     `${String(process)} ist auf ${String(engineId)} nicht bereitgestellt.`,
-  // Eine Engine eines anderen Dialekts, die das Cockpit im Chat nur auf Boards zeigt: ihre Zeile
-  // auf der Landing, der eine Zustand ihrer Routen (BoardsOnlyEngineGate) und die Zeile der
-  // Übersicht.
+  // Eine Engine eines anderen Dialekts: ihre Zeile auf der Landing, wo ihre Übersicht sie nicht
+  // liest, der eine Zustand einer Route, die sie nicht liest (BoardsOnlyEngineGate, `sections` die
+  // Abschnitte des Kopfs, die sie lesen, in ihren Wörtern), und die Zeile der Übersicht.
   "cockpit.landing.status.onBoards": ({ product }) => `${String(product)}, auf Boards`,
   "cockpit.landing.status.onNoBoard": ({ product }) => `${String(product)}, noch auf keinem Board`,
   "cockpit.boardsOnly.title": ({ engine, product }) =>
     `${String(engine)} läuft auf ${String(product)}`,
-  "cockpit.boardsOnly.onBoards": "Pulse zeigt sie hier auf Boards: Öffne eines, das sie nennt.",
-  "cockpit.boardsOnly.noBoard":
-    "Pulse zeigt sie hier nur auf Boards, und noch kein Board nennt sie. Bitte die Person, die diesen Pulse-Server betreibt, eines anzulegen.",
+  "cockpit.boardsOnly.onBoards": ({ sections }) =>
+    `Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen ${String(sections)}, oder ein Board, das sie nennt.`,
+  "cockpit.boardsOnly.noBoard": ({ sections }) =>
+    `Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen ${String(sections)}.`,
   "cockpit.boardsOnly.boards": ({ engine }) => `Boards, die ${String(engine)} nennen`,
   "cockpit.boardsOnly.webApp": ({ webApp }) => `Du kannst sie auch in ${String(webApp)} öffnen.`,
   // Die IDs der Engines folgen, jede ganz in ihrer Zeile.
   "fleet.boardsOnly": ({ product }) =>
-    `${String(product)} nur auf Boards, nicht in dieser Übersicht:`,
+    `${String(product)}, in der eigenen Übersicht, nicht in dieser:`,
   // Die Typen von Incidents, die Camunda 7 selbst auslöst (incidentTypeWords).
   "incident.type.failedJob": "Fehlgeschlagener Job",
   "incident.type.failedExternalTask": "Fehlgeschlagener External Task",

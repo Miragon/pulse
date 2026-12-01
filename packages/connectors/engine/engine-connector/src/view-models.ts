@@ -34,22 +34,44 @@ export interface DefinitionStat {
   name: string | null
   latestVersion: number
   instances: number
-  failedJobs: number
+  /**
+   * Jobs without retries over its versions; null where the engine has none to read (a Camunda 8
+   * cluster, where a job without retries raises an incident).
+   */
+  failedJobs: number | null
   /**
    * Open root incidents by type: a call activity's copy of a called instance's incident counts in
-   * the called process, never here.
+   * the called process, never here. Null where the engine counts none by type (a Camunda 8
+   * cluster), whose count is `incidentCount`.
    */
-  incidents: Array<{ incidentType: string; incidentCount: number }>
+  incidents: Array<{ incidentType: string; incidentCount: number }> | null
+  /**
+   * Where `incidents` is null, its open incidents (a cluster copies none), at least that many where
+   * `incidentCountAtLeast` (the cluster stopped counting, or its incident scan holds more than its
+   * list counts). Camunda 7's rows leave both out.
+   */
+  incidentCount?: number
+  incidentCountAtLeast?: true
 }
 
 export interface CockpitDashboardData {
   summary: {
-    /** Deployed processes, each a key in one tenant (not versions). */
-    totalDefinitions: number
-    totalRunningInstances: number
-    totalFailedJobs: number
-    /** Open root incidents of every process. */
-    totalIncidents: number
+    /**
+     * Deployed processes, each a key in one tenant (not versions). Null where a Camunda 8 cluster
+     * lists no process to the server (none deployed, or a client without read rights), whose list
+     * then says nothing, as `totalRunningInstances` and `totalIncidents` are; Camunda 7's counts.
+     */
+    totalDefinitions: number | null
+    totalRunningInstances: number | null
+    /** Null where the engine has no jobs without retries to read (a Camunda 8 cluster). */
+    totalFailedJobs: number | null
+    /**
+     * Open root incidents of every process; a cluster's also those its incident scan holds of a
+     * process its list lacks yet, as its health counts them (cluster-overview.ts).
+     */
+    totalIncidents: number | null
+    /** `totalIncidents` is a lower bound, a process's count is one. Camunda 7's leaves it out. */
+    totalIncidentsAtLeast?: true
   }
   definitions: DefinitionStat[]
   engineId?: string
@@ -113,7 +135,8 @@ export interface ProcessInstanceRow {
 
 /**
  * The API family an engine speaks: `c7` the Camunda 7 REST API every route of the cockpit reads,
- * `c8` Camunda 8's Orchestration Cluster REST API, which the cockpit shows on boards only.
+ * `c8` Camunda 8's Orchestration Cluster REST API, which the routes its mark serves read
+ * (`ROUTE_DIALECTS`), the boards among them.
  */
 export type EngineDialect = "c7" | "c8"
 
@@ -123,8 +146,8 @@ export interface CockpitEngineInfo {
   environment: string
   /**
    * The dialect it speaks; absent on a refused profile, which no call reaches. Every route reads a
-   * `c7` engine. Another dialect's engine the cockpit shows on boards only: each of its routes is
-   * one state that reads nothing (`BoardsOnlyEngineGate`), its landing row reads nothing either.
+   * `c7` engine. Another dialect's engine the routes its mark serves read (`ROUTE_DIALECTS`); every
+   * other route of it is one state that reads nothing (`BoardsOnlyEngineGate`).
    */
   dialect?: EngineDialect
   /**
@@ -153,7 +176,7 @@ export type CockpitView =
       /**
        * The processes with incident in focus, which only a board's drill onto a Camunda 8 engine
        * opens, at a place the web app's engine screen claims (`?scope=incident`): the cockpit's own
-       * overview, Camunda 7's alone, shows every process.
+       * overview shows every process.
        */
       focus?: "incidents"
     }

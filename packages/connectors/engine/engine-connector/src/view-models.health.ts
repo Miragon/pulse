@@ -45,7 +45,12 @@ export interface EngineHealthCluster extends ClusterCounts {
 }
 
 export interface EngineHealthData {
-  status: EngineHealthStatus
+  /**
+   * The live verdict; null where a Camunda 8 cluster lists no process to the server (none
+   * deployed, or a client without read rights), whose counts then say nothing either: every count
+   * of its summary is null, but `outsideAnyProcess`. Camunda 7's is always judged.
+   */
+  status: EngineHealthStatus | null
   /** How `status` was decided, in words (source + thresholds): `healthVerdictRule`. */
   statusRule: string
   /**
@@ -54,8 +59,17 @@ export interface EngineHealthData {
    * process (a batch's failed job) beside these.
    */
   summary: {
-    /** The open root incidents of every process (the definition statistics, `rootIncidents=true`). */
-    totalIncidents: number
+    /**
+     * The open root incidents of every process (the definition statistics, `rootIncidents=true`);
+     * null where `status` is, as `affectedDefinitions`, `runningInstances` and `totalDefinitions`.
+     */
+    totalIncidents: number | null
+    /**
+     * The counts that are lower bounds, each shown as one (`≥ n`): a Camunda 8 cluster stops
+     * counting past 10,000, and a process counts at least the incidents its scan holds. Camunda 7's
+     * leaves it out.
+     */
+    atLeast?: ReadonlyArray<"totalIncidents" | "started24h" | "completed24h">
     /**
      * The open root incidents outside any process (a batch's or the history cleanup's failed job),
      * which no process counts and `status` judges: a line of their own, never summed into
@@ -66,18 +80,25 @@ export interface EngineHealthData {
     outsideAnyProcess?: OutsideAnyProcess
     /**
      * Root incidents raised in the last hour, the "is it burning right now?" signal; null when the
-     * scan does not reach back an hour (no count tells a root from a copy in a window).
+     * scan does not reach back an hour (no count tells a root from a copy in a window), or where
+     * `status` is.
      */
     lastHourIncidents: number | null
-    /** Activities with open root incidents; null unless the incident scan read every incident. */
+    /**
+     * Activities with open root incidents; null unless the incident scan read every incident, and
+     * where `status` is.
+     */
     affectedActivities: number | null
     /** Processes with open root incidents. */
-    affectedDefinitions: number
-    runningInstances: number
-    totalDefinitions: number
-    /** Instances started in the last 24h; null when unread or the engine writes no history. */
+    affectedDefinitions: number | null
+    runningInstances: number | null
+    totalDefinitions: number | null
+    /**
+     * Instances started in the last 24h; null when unread, the engine writes no history, or where
+     * `status` is.
+     */
     started24h: number | null
-    /** Instances completed in the last 24h; null when unread or the engine writes no history. */
+    /** Instances completed in the last 24h; null as `started24h`. */
     completed24h: number | null
     /**
      * Whether the engine writes history: false at history level `none` while an instance runs,

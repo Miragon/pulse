@@ -1,0 +1,96 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { bootServer, type BootedServer } from "./boot-server.js"
+import { type FakeC8Cluster, startC8Cluster } from "./engine-goldens/fake-c8-cluster.js"
+import { NOW } from "./engine-goldens/goldens.js"
+import { type ClusterOperation, clusterAnswer } from "./engine-goldens/medium-c8-routes.js"
+import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
+
+/**
+ * The chat's cockpit on a Camunda 8 cluster (#767, slice C2), over the real boot with a camunda8
+ * profile of the client credentials grant against a loopback cluster of the medium world (four of
+ * its processes, payment's outage past 10,000 incidents) and its token endpoint: a server of the
+ * cluster alone opens its overview by default, through the cluster's search API. The overview's
+ * processes are the web app's engine screen's (D2), its verdict and its total the ones
+ * `engine_status` judges, each lower bound said as one. What every other view of the cockpit does
+ * with such an engine, dialect-refusal.e2e.test.ts holds.
+ */
+
+const ENGINE = "prod-1"
+const SECRET = "ENGINE_SECRET_PROD_1"
+
+const textOf = (result: unknown): string =>
+  ((result as { content?: Array<{ text?: string }> }).content ?? [])
+    .map((part) => part.text ?? "")
+    .join("")
+
+type Data = Record<string, unknown>
+
+describe("the cockpit's overview on a Camunda 8 cluster", () => {
+  let c8: FakeC8Cluster
+  let server: BootedServer
+  const sent: ClusterOperation[] = []
+
+  /** A tool's result on the cluster, which must not fail. */
+  async function call(name: string, args: Data = {}) {
+    const result = await server.client.callTool({ name, arguments: args })
+    expect(result.isError, textOf(result)).not.toBe(true)
+    return result
+  }
+
+  beforeAll(async () => {
+    for (const level of ["info", "warn", "log"] as const) {
+      vi.spyOn(console, level).mockImplementation(() => {})
+    }
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW })
+    const cluster = new MediumCluster({ keys: 4, outage: true })
+    c8 = await startC8Cluster(clusterAnswer(cluster, ENGINE, sent))
+    server = await bootServer({
+      env: {
+        ENGINE_BASE_URL: undefined,
+        ENGINES_JSON: JSON.stringify({ profiles: { [ENGINE]: c8.profile(SECRET) } }),
+        [SECRET]: "secret-of-prod-1",
+      },
+    })
+  })
+
+  afterAll(async () => {
+    await server?.close()
+    await c8?.close()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it("opens the overview by default: the engine screen's processes, engine_status's verdict", async () => {
+    const opened = await call("engine_open_cockpit")
+    const { start } = opened.structuredContent as {
+      start: { view: { section: string }; data: { health: Data; definitions: Data } }
+    }
+    expect(start.view.section).toBe("overview")
+    const [screen, status] = await Promise.all([
+      call("engine_screen_processes_data", { engine: ENGINE }),
+      call("engine_status", { engine: ENGINE }),
+    ])
+    const { processes } = JSON.parse(textOf(screen)) as { processes: Data[] }
+    const rows = start.data.definitions.definitions as Data[]
+    const figures = (row: Data, ...keys: string[]) => keys.map((key) => row[key] ?? false)
+    expect(rows.map((row) => figures(row, "key", "instances", "incidentCount")).sort()).toEqual(
+      processes.map((row) => figures(row, "bpmnProcessId", "running", "incidents")).sort(),
+    )
+    expect(rows.map((row) => figures(row, "key", "incidentCountAtLeast")).sort()).toEqual(
+      processes.map((row) => figures(row, "bpmnProcessId", "incidentsAtLeast")).sort(),
+    )
+    expect(rows.every(({ failedJobs }) => failedJobs === null)).toBe(true)
+    const triage = JSON.parse(textOf(status)) as Data
+    const { health } = start.data
+    expect(health.status).toBe(triage.status)
+    expect(health.summary).toMatchObject({ totalIncidents: triage.rootIncidentsTotal })
+    expect(JSON.parse(textOf(opened))).toMatchObject({
+      engine: ENGINE,
+      view: "overview",
+      status: triage.status,
+      openRootIncidents: triage.rootIncidentsTotal,
+      openRootIncidentsAtLeast: triage.rootIncidentsAtLeast,
+      totalFailedJobs: null,
+    })
+  })
+})

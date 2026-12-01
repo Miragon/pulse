@@ -11,6 +11,8 @@ import { resolveEngine } from "./lib/engine/resolve-engine.js"
 import {
   ENGINE_BOARD_DATA,
   ENGINE_BPMN_XML_DATA,
+  ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_HEALTH_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
@@ -243,7 +245,7 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
       "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
       "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
-      'engine_open_cockpit shows it (view board or landing); no board names "c8" yet, the ' +
+      'engine_open_cockpit shows it (view overview, board or landing); no board names "c8" yet, the ' +
       "server's operator adds one."
     const list = JSON.parse(await text(ENGINE_LIST_ENGINES)) as {
       engines: Array<{ id: string; dialect: string }>
@@ -305,6 +307,8 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
       [
         ENGINE_LIST_ENGINES,
         ENGINE_OPEN_COCKPIT,
+        ENGINE_COCKPIT_OVERVIEW_DATA,
+        ENGINE_HEALTH_DATA,
         ENGINE_BPMN_XML_DATA,
         ENGINE_BOARD_DATA,
         ENGINE_SCREEN_PROCESSES_DATA,
@@ -327,13 +331,15 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
     // The prompt drafts through a Camunda 7 tool, which is not there.
     expect([...recording.prompts.keys()]).toEqual([])
     const cockpit = recording.tool(ENGINE_OPEN_COCKPIT).config.inputSchema as z.ZodObject
-    expect(Object.keys(cockpit.shape)).toEqual(["view", "board"])
+    expect(Object.keys(cockpit.shape).sort()).toEqual(["board", "engine", "view"])
     expect((z.toJSONSchema(cockpit.shape.view as z.ZodType) as { enum: string[] }).enum).toEqual([
+      "overview",
       "board",
       "landing",
     ])
-    // Without a view it opens where its engines and boards are: the landing, reading nothing.
-    const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({})
+    // Without a view it opens the default cluster's overview (#767 C2); the landing, named, is where
+    // its engines and boards are, reading nothing.
+    const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view: "landing" })
     expect(opened.structuredContent).toMatchObject({
       engineId: null,
       start: { view: { section: "landing" }, data: { boards: [{ id: "orders" }] } },
@@ -348,20 +354,21 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',
     )
-    const picker = await recording.tool(ENGINE_OPEN_COCKPIT).call({})
-    expect(picker.structuredContent).toEqual({
+    // The landing reads none of them: the cockpit's engines, each with its boards.
+    const landing = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view: "landing" })
+    expect(landing.structuredContent).toMatchObject({
       engineId: null,
       engines: [
         { id: "c8", environment: "default", dialect: "c8", boards: ["orders"] },
         { id: "lone", environment: "default", dialect: "c8", boards: [] },
         { id: "a", environment: "default", dialect: "c7" },
       ],
-      start: null,
+      start: { view: { section: "landing" } },
     })
   })
 })

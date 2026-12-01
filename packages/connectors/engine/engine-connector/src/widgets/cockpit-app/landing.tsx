@@ -96,7 +96,7 @@ function EngineRow(props: EngineRowProps) {
 }
 
 /**
- * An engine the chat's cockpit shows on boards only: the row reads nothing and has no verdict, so
+ * An engine whose overview the chat's cockpit does not read: the row reads nothing, no verdict, so
  * no dot; its mark is an engine's, never a board's, and it says what the engine runs and whether a
  * board shows it, neutral.
  */
@@ -142,7 +142,7 @@ export interface ServerBoards {
  * A board opens as the cockpit's board view, marked as its view bar marks it; its engines sit
  * inside the button, in its name. The board's name stays whole; its engines go under it where the
  * row is narrow, cut there with their whole list in their title. A board the engine list has not
- * named yet shows by its id alone (the gate of an engine shown on boards only).
+ * named yet shows by its id alone (the gate of a route that does not read an engine).
  */
 export function BoardRow({ board, onOpen }: { board: ListedBoard; onOpen: () => void }) {
   const locale = useLocale()
@@ -288,7 +288,7 @@ export function LandingBar({ subtitle, action }: { subtitle?: string; action?: R
 
 /**
  * An engine's row: a refused profile's, or by the overview's route, which the row opens and whose
- * health it reads, one shown on boards only or one that reads its health.
+ * health it reads, one that route does not read or one that reads its health.
  */
 function engineRowOf(engine: CockpitEngine, row: EngineRowProps): ReactNode {
   if (engine.refused !== undefined) return <RefusedEngineRow {...row} />

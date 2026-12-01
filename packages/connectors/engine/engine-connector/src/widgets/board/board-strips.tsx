@@ -141,10 +141,10 @@ function EngineChipText({ engine }: { readonly engine: ReadyEngine }) {
 }
 
 /**
- * The board's engines that answered, each a way into its overview in this cockpit where a view of
- * the cockpit reads it (`opens`); one it shows on boards only (Camunda 8) has no overview here, so
- * its chip states its facts and opens nothing, on one line as a button's: its name whole, its
- * facts cut.
+ * The board's engines that answered, each a way into its overview in this cockpit where the
+ * overview reads its dialect (`opens`: a Camunda 7 engine and, since #767 C2, a Camunda 8
+ * cluster); one whose overview no route reads has no overview here, so its chip states its facts
+ * and opens nothing, on one line as a button's: its name whole, its facts cut.
  */
 export function BoardEngines({
   data,

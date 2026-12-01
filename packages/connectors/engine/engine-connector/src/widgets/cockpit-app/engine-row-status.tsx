@@ -32,7 +32,10 @@ function outsideCount({ outside }: RowHealth): string {
 /** A row's state in words, its count in the noun's number where it has one. */
 function engineRowWords(kind: EngineStatusKind, health: RowHealth, t: T): string {
   if (kind === "incidents") {
-    return t("cockpit.landing.status.incidents", { count: formatNumber(health.incidents) })
+    const { incidents, incidentsAtLeast } = health
+    return t("cockpit.landing.status.incidents", {
+      count: formatCount(incidentsAtLeast ? { atLeast: incidents } : incidents),
+    })
   }
   if (kind === "failedJobs") {
     return t("cockpit.landing.status.failedJobs", { count: formatNumber(health.failed) })

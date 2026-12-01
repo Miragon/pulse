@@ -42,6 +42,8 @@ export const enSweep: MessageCatalog = {
   "cockpitDefs.deployedHint": "{count} deployed · counts span all versions",
   "cockpitDefs.emptyState":
     "No process deployed yet. Once you deploy a BPMN model, it shows up here.",
+  // A Camunda 8 cluster that lists no process to the server, whose list then says nothing.
+  "cockpitDefs.unjudged": "No process to show: none deployed, or Pulse may not read them.",
   "cockpitDefs.footerNoun": ({ count }) => (isOne(count) ? "process" : "processes"),
   "cockpitDefs.heading": "All processes",
   "cockpitDefs.instancesAction": "Instances",
@@ -417,6 +419,8 @@ export const enSweep: MessageCatalog = {
   "confirmDialog.environment": "Environment",
   "engineHealth.titleFor": ({ engine }) => `${String(engine)} · Overview`,
   "engineHealth.statusNothingDeployed": "Empty",
+  // A Camunda 8 cluster that lists no process to the server: no verdict, as the web app says it.
+  "engineHealth.unjudged": "No process to judge: none deployed, or Pulse may not read them",
   "engineHealth.openIncidents": "View incidents",
   "engineHealth.refreshFailedTitle": "This overview is not current",
   "engineHealth.refreshFailedHint": "It shows the last state that could be read. Try again.",

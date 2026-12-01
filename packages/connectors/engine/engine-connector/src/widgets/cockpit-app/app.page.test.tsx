@@ -234,19 +234,21 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
     )
   })
 
-  it("opens an engine its address names alone, one shown on boards only, over the picker", async () => {
+  it("opens a Camunda 8 engine its address names alone at its overview, over the picker", async () => {
     // The web app starts such an address on the landing (`engine: null`), which a server of
-    // Camunda 8 clusters alone takes too; the address leads on to the engine's one state.
+    // Camunda 8 clusters alone takes too; the address leads on to the cluster's overview (#767 C2).
     const engines = [...ENGINES, ON_BOARDS]
     const address = fakeAddress({ args: { engine: "orders-c8" } })
     renderPage(boot(null, engines), { engines }, { startPage: "/app", location: address.location })
-    expect(await screen.findByRole("heading", { level: 1, name: BOARDS_ONLY_TITLE })).toBeTruthy()
-    await waitFor(() => expect(address.reports.length).toBeGreaterThan(0))
-    // A reload or a copied link shows the same: the address keeps naming the engine.
-    expect(address.reports[0]).toMatchObject({
-      place: { args: { engine: "orders-c8" } },
-      entry: "replace",
-    })
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
+    ).toBeTruthy()
+    await waitFor(() =>
+      expect(address.reports[0]).toMatchObject({
+        place: { args: { view: "overview", engine: "orders-c8" } },
+        entry: "replace",
+      }),
+    )
     expect(address.reports.map(({ place }) => place.args)).not.toContainEqual({ view: "landing" })
   })
 
@@ -302,12 +304,16 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
     await waitFor(() => expect(headSection("Jobs").getAttribute("aria-current")).toBe("page"))
   })
 
-  it("claims nothing where the page shows no place itself: an engine without sections is named alone", async () => {
+  it("claims nothing where the page shows no place itself: a route that does not read a cluster keeps its place", async () => {
+    // The cluster has a section (its overview): its jobs show the one state at their own address,
+    // which a reload opens again, never the engine named alone.
     const engines = [...ENGINES, ON_BOARDS]
-    const address = fakeAddress({ args: { view: "overview", engine: "orders-c8" } }, () => false)
+    const address = fakeAddress({ args: { view: "jobs", engine: "orders-c8" } }, () => false)
     renderPage(boot(null, engines), { engines }, { startPage: "/app", location: address.location })
     expect(await screen.findByRole("heading", { level: 1, name: BOARDS_ONLY_TITLE })).toBeTruthy()
-    await waitFor(() => expect(address.reports[0]?.place.args).toEqual({ engine: "orders-c8" }))
+    await waitFor(() =>
+      expect(address.reports[0]?.place.args).toEqual({ view: "jobs", engine: "orders-c8" }),
+    )
   })
 
   it("names a Camunda 8 engine's place whole where the page shows it itself, and leaves it to the page", async () => {
@@ -344,13 +350,12 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
     await waitFor(() => expect(address.reports[0]?.place.args).toEqual({ engine: "locked" }))
   })
 
-  it("on the landing a Camunda 8 engine keeps the chat's words, and opens the screen of a page that shows it", async () => {
+  it("on the landing a Camunda 8 engine reads its overview's health, and opens the screen of a page that shows it", async () => {
     const engines = [...ENGINES, ON_BOARDS]
     const address = fakeAddress(undefined, (args) => args.view === "overview")
     renderPage(boot(null, engines), { engines }, { startPage: "/app", location: address.location })
     const row = await screen.findByRole("button", { name: /^orders-c8\b/ })
-    expect(row.textContent).toContain("Camunda 8, on no board yet")
-    expect(row.getAttribute("data-status")).toBe("boardsOnly")
+    await waitFor(() => expect(row.getAttribute("data-status")).toBe("empty"))
     fireEvent.click(row)
     await waitFor(() =>
       expect(address.reports.at(-1)).toMatchObject({

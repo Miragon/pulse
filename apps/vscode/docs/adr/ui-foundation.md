@@ -1,7 +1,10 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-11-30 (executed, D2's point 2 on Camunda 8, #767: a cluster's verdict is
+- Last reviewed: 2026-12-01 (amended and executed, D10's point 5 by Q3 of #767, owner decision of
+  2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its own widgets
+  over its view models, its overview first); 2026-11-30 (executed, D2's
+  point 2 on Camunda 8, #767: a cluster's verdict is
   the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
   exported, none where it lists no process to the server; `engine_status` answers a cluster with
   Camunda 7's keys, what it cannot read `null` and named in `unread`, and the web app shows its
@@ -593,14 +596,21 @@ point 10: the screens' JSON forms as data for any page.
      its delta of `mcp-app.js`. The chat changes only where the owner decided it: root incidents
      (D2) and the diagram's theme (point 7).
   5. **Camunda 8.** The screens serve every dialect: the web app shows a Camunda 8 engine whole once
-     its screens open to Camunda 8, its operations views stay Camunda 7's, and the chat's cockpit
-     keeps showing a Camunda 8 engine on boards only (`BoardsOnlyEngineGate`). Executed on 2026-11-21: the page's
+     its screens open to Camunda 8. Amended by the owner's decision of 2026-11-30 (Q3 of #767): the
+     cockpit's own widgets read a cluster route by route over its view models, each route's one
+     export a Camunda 7 builder and a mapper over the shared screens' models (Q4), never the
+     screens' blocks in the chat, so the bundle gate (point 4) and the webview's pairs stay; a
+     route whose mark does not serve a cluster is its one state (`BoardsOnlyEngineGate`) under the
+     engine's sections and crumbs. Executed for the overview on 2026-12-01 (#767 C2): the chat
+     opens a cluster's overview by default, and a cause opens its process with its incidents in
+     focus. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the
      page's screens, an incident the instance that holds it; a cluster below 8.9 or without
-     secondary storage is said with its fix. A chat claims no place: its gate, landing rows and
-     tiles stay as they were, and only the kit's words changed there too (a Camunda 8 token
+     secondary storage is said with its fix. A chat claimed no place: its gate, landing rows and
+     tiles stayed as they were until the cockpit read a cluster, and only the kit's words changed
+     there too (a Camunda 8 token
      endpoint's refusal reads as a refused login); a page's words of a failure are its host's alone
      (`PAGE_HINTS`), so the chat's bundle did not grow.
   6. **The web's conventions.** An address is public and stable from the first release that carries

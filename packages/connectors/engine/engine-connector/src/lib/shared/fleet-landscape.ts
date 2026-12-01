@@ -68,8 +68,17 @@ export interface FleetLandscapeFigures {
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 
+/** A process's open incidents: by type summed, else its count (a Camunda 8 cluster's). */
 const incidentsOf = (definition: DefinitionStat) =>
-  sum(definition.incidents.map((incident) => incident.incidentCount))
+  definition.incidents === null
+    ? (definition.incidentCount ?? 0)
+    : sum(definition.incidents.map((incident) => incident.incidentCount))
+
+/** The jobs without retries of `definitions`; unknown where a process has none to read. */
+const failedJobsOf = (definitions: readonly DefinitionStat[]) =>
+  definitions.every((d) => d.failedJobs !== null)
+    ? sum(definitions.map((d) => d.failedJobs ?? 0))
+    : null
 
 interface ReadEngine {
   engineId: string
@@ -144,7 +153,7 @@ function loadOf(
   return {
     runningInstances: sum(definitions.map((d) => d.instances)),
     openIncidents: sum(definitions.map(incidentsOf)),
-    failedJobs: sum(definitions.map((d) => d.failedJobs)),
+    failedJobs: failedJobsOf(definitions),
     definitionKeys: definitions.length,
     exclusiveDefinitionKeys: definitions.filter((d) => enginesOf.get(d.key) === 1).length,
   }
