@@ -31,6 +31,7 @@ export interface ErrorLabels {
   unknownEngine: ErrorKindLabels
   unknownProcess: ErrorKindLabels
   invalidArguments: ErrorKindLabels
+  otherConnector: ErrorKindLabels
   unreachable: ErrorKindLabels
   timeout: ErrorKindLabels
   notOnServer: ErrorKindLabels
@@ -103,6 +104,12 @@ const EN: ErrorLabels = {
   invalidArguments: {
     title: () => "The server refused this request",
     hint: () => "You'll find the reason under Details. Ask in the chat to try it another way.",
+  },
+  // A caller's own refusal, so no source: the connector it names is under Details.
+  otherConnector: {
+    title: () => "This view reads only its own server",
+    hint: () =>
+      "The data it needs is on another server, which it can't reach from here. Ask whoever runs this server.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} is unreachable${status}`,
@@ -201,6 +208,11 @@ const DE: ErrorLabels = {
   invalidArguments: {
     title: () => "Der Server hat diese Anfrage abgelehnt",
     hint: () => "Den Grund findest du unter Details. Frag im Chat nach einem anderen Weg.",
+  },
+  otherConnector: {
+    title: () => "Diese Ansicht liest nur ihren eigenen Server",
+    hint: () =>
+      "Die Daten, die sie braucht, liegen auf einem anderen Server, den sie von hier aus nicht erreicht. Frag die Person, die diesen Server betreibt.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} ist nicht erreichbar${status}`,

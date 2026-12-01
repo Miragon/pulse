@@ -187,16 +187,21 @@ also take `client`, the page's one query client, where a test hands in `createTe
 so a failing call fails at once. A view's call hands the page's caller a third argument where it
 names one (`ToolCallOptions`): `refresh` asks past every cache under the caller, `connector` names
 another connection than the caller's own. A caller that reaches one server refuses a call that
-names another, as `webToolCaller` does, so a page never reads the wrong server unseen. Every read
-hands its call `signal`, after TanStack Query's, which aborts once no reader waits for the read any
-more (the view unmounted, its arguments changed, a cancel): a caller never sends a call it gets
-aborted, aborts one under way (`webToolCaller` aborts its request) or, where its transport cannot,
-drops its answer, and the read shows no failure and is not retried. A read whose last reader left
-holds its call under way one macrotask before it aborts it: a read of the same key that starts
-meanwhile takes the call over, so a drill or Back into a screen that reads the same sends no second
-call; a read still observed (a refetch that starts over, a write's invalidation) aborts its call at
-once. A write takes none. In a chat the view host hands the signal to ext-apps' `callServerTool`,
-which tells the host.
+names another before anything is sent, so a page never reads the wrong server unseen, a refusal no
+retry changes that `describeError` words (`otherConnector`): `webToolCaller` refuses every one, and
+so does a chat's view host, since a view reads the server that shows it alone, never this server's
+tool of the same name. A view knows that server by no name unless its bundle gives it one,
+`mountViews({ views, connector: "Acme CRM" })`, the name a section moved from a page reads it
+under; a call that names it then reaches the host, as one that names none does.
+Every read hands its call `signal`, after TanStack Query's, which aborts once no reader waits for
+the read any more (the view unmounted, its arguments changed, a cancel): a caller never sends a
+call it gets aborted, aborts one under way (`webToolCaller` aborts its request) or, where its
+transport cannot, drops its answer, and the read shows no failure and is not retried. A read whose
+last reader left holds its call under way one macrotask before it aborts it: a read of the same
+key that starts meanwhile takes the call over, so a drill or Back into a screen that reads the same
+sends no second call; a read still observed (a refetch that starts over, a write's invalidation)
+aborts its call at once. A write takes none. In a chat the view host hands the signal to ext-apps'
+`callServerTool`, which tells the host.
 
 ```ts
 import { mountPage } from "@miragon/pulse-widget-shell/widgets"
@@ -320,7 +325,9 @@ The rules the reads hold, in the page's one query client:
   under a `SectionStateGroup`, with no Try again.
 - A read that calls a second connection names it (`reader.call(tool, args, { connector })`), and a
   page of several connections puts one `<PageGate connector="…">` around each connection's
-  sections; a refusal of a connection no gate covers stays in its sections.
+  sections; a refusal of a connection no gate covers stays in its sections. In a chat's view such a
+  read fails in its section, with no Try again, unless it names the view's own server as
+  `mountViews`' `connector` names it: a view reads the server that shows it alone.
 
 `createPageReader(callTool, options)` is the same reader without React, for a recorder or a test in
 Node. `recordToolCalls(callTool, { reads })` records the calls a run answers (a `ToolRecording`

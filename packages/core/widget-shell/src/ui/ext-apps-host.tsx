@@ -17,6 +17,7 @@ import {
 import { decodeToolResult } from "../protocol/tool-result.js"
 import { HostContexts, type RequestDisplayMode } from "./host-contexts.js"
 import { hostThemeOf } from "./host-context.js"
+import { chatRefusalOf } from "./other-connector.js"
 import type { ShellHost } from "./shell-host.js"
 import { isViewData, resolveViewCall, type Rerun, type ViewCall } from "./view-call.js"
 import { useViewHost, type ViewHost } from "./view-host.js"
@@ -64,12 +65,51 @@ const publicBaseOf = (): string =>
   (globalThis as { __pulseViewConfig?: { publicBase?: string } }).__pulseViewConfig?.publicBase ??
   ""
 
-/** The host's context and calls from the `App`, mounted as the host-agnostic contexts. */
+/**
+ * The host's calls from the `App`. A view in a chat reads the server that shows it alone: a call
+ * that names a connector other than `connector`, the name its mount knows that server by
+ * (`mountViews`' `connector`; without one, any), is refused before the host is asked
+ * (`chatRefusalOf`).
+ */
+function chatViewHost(
+  runtime: ViewRuntime,
+  connected: boolean,
+  connector: string | undefined,
+): ViewHost {
+  return {
+    // A read's signal goes on to ext-apps' callServerTool, which tells the host it was cancelled.
+    callTool: (name, args = {}, options) => {
+      const refusal = chatRefusalOf(name, options?.connector, connector)
+      return refusal === undefined
+        ? runtime.callTool(name, args as Record<string, unknown>, options?.signal)
+        : Promise.reject(refusal)
+    },
+    sendFollowUp: (prompt) => void runtime.sendFollowUp(prompt).catch(warn("sendFollowUp")),
+    followUp: "chat",
+    writes: true,
+    openExternal: (url) => {
+      // Not connected (the bundle opened straight in a browser): the plain browser way.
+      if (!connected) {
+        window.open(url, "_blank", "noopener,noreferrer")
+        return
+      }
+      void runtime.openLink(url).catch(warn("openExternal"))
+    },
+    ModelContext: RuntimeModelContext,
+  }
+}
+
+/**
+ * The host's context and calls from the `App`, mounted as the host-agnostic contexts; `connector`
+ * names the view's own server (`chatViewHost`).
+ */
 export function ExtAppsViewHost({
   runtime,
+  connector,
   children,
 }: {
   runtime: ViewRuntime
+  connector?: string
   children: ReactNode
 }) {
   const { hostContext, connected, displayMode, availableDisplayModes } = useSyncExternalStore(
@@ -96,25 +136,9 @@ export function ExtAppsViewHost({
     (mode) => void runtime.requestDisplayMode(mode).catch(warn("requestDisplayMode")),
     [runtime],
   )
-  const host = useMemo<ViewHost>(
-    () => ({
-      // A read's signal goes on to ext-apps' callServerTool, which tells the host it was cancelled.
-      callTool: (name, args = {}, options) =>
-        runtime.callTool(name, args as Record<string, unknown>, options?.signal),
-      sendFollowUp: (prompt) => void runtime.sendFollowUp(prompt).catch(warn("sendFollowUp")),
-      followUp: "chat",
-      writes: true,
-      openExternal: (url) => {
-        // Not connected (the bundle opened straight in a browser): the plain browser way.
-        if (!connected) {
-          window.open(url, "_blank", "noopener,noreferrer")
-          return
-        }
-        void runtime.openLink(url).catch(warn("openExternal"))
-      },
-      ModelContext: RuntimeModelContext,
-    }),
-    [runtime, connected],
+  const host = useMemo(
+    () => chatViewHost(runtime, connected, connector),
+    [runtime, connected, connector],
   )
   return (
     <RuntimeContext.Provider value={runtime}>

@@ -17,6 +17,7 @@ import {
   type WebSessionInfo,
 } from "../protocol/web.js"
 import type { ToolCaller } from "./browser-view-host.js"
+import { otherConnectorRefusal } from "./other-connector.js"
 
 export interface WebClientOptions {
   /** What the client sends with; default: the page's own `fetch`. */
@@ -146,7 +147,9 @@ export function webToolCaller(
   }
   return async (name, args, callOptions): Promise<ToolResult> => {
     if (callOptions?.connector !== undefined) {
-      throw new Error(`The web app calls its own server only, not ${callOptions.connector}.`)
+      throw otherConnectorRefusal(
+        `The web app calls its own server only, not ${callOptions.connector}.`,
+      )
     }
     const call: WebCall = { name, arguments: args }
     const response = await answerTo(JSON.stringify(call), callOptions?.signal)

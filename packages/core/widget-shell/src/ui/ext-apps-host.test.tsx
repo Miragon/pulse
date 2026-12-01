@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ExtAppsViewHost, useViewCall } from "./ext-apps-host.js"
+import { fakeRuntime } from "./ext-apps-host.test-support.js"
 import { useShellHost } from "./shell-host.js"
 import { HostModelContext, useViewHost } from "./view-host.js"
 import type { ViewRuntime } from "./view-runtime.js"
@@ -14,32 +15,6 @@ import type { ViewRuntime } from "./view-runtime.js"
  */
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-type HostState = ReturnType<ViewRuntime["getHost"]>
-
-function fakeRuntime(host: Partial<HostState> = {}) {
-  const state: HostState = {
-    hostContext: undefined,
-    connected: true,
-    displayMode: "inline",
-    availableDisplayModes: ["inline"],
-    ...host,
-  }
-  return {
-    connect: vi.fn(),
-    subscribeTool: () => () => {},
-    getTool: vi.fn(),
-    subscribeHost: () => () => {},
-    getHost: () => state,
-    callTool: vi.fn(() => Promise.resolve({ content: [] })),
-    sendFollowUp: vi.fn(() => Promise.reject(new Error("no message capability"))),
-    openLink: vi.fn(() => Promise.reject(new Error("no openLinks capability"))),
-    requestDisplayMode: vi.fn(() => Promise.reject(new Error("not offered"))),
-    setModelContextNode: vi.fn<ViewRuntime["setModelContextNode"]>(),
-    removeModelContextNode: vi.fn<ViewRuntime["removeModelContextNode"]>(),
-    dispose: vi.fn(),
-  } satisfies ViewRuntime
-}
 
 let reactRoot: Root | undefined
 const seen: { shell?: ReturnType<typeof useShellHost>; host?: ReturnType<typeof useViewHost> } = {}
@@ -114,9 +89,9 @@ describe("ExtAppsViewHost", () => {
     seen.host?.sendFollowUp("Explain.")
     await seen.host?.callTool("demo_data")
     expect(runtime.callTool).toHaveBeenCalledWith("demo_data", {}, undefined)
-    // The signal goes on to ext-apps' callServerTool; a page's other options mean nothing here.
+    // The signal goes on to ext-apps' callServerTool; a page's `refresh` means nothing here.
     const { signal } = new AbortController()
-    await seen.host?.callTool("demo_data", { id: 1 }, { signal, refresh: true, connector: "x" })
+    await seen.host?.callTool("demo_data", { id: 1 }, { signal, refresh: true })
     expect(runtime.callTool).toHaveBeenLastCalledWith("demo_data", { id: 1 }, signal)
     await vi.waitFor(() =>
       expect(console.warn).toHaveBeenCalledWith("[pulse] sendFollowUp failed:", expect.any(Error)),
