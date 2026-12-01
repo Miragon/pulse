@@ -11,7 +11,9 @@ export {
   type DescribeErrorOptions,
   type DescribedError,
 } from "./describe-error.js"
-export type { PageHints } from "./page-hints.js"
+// The words of what to do on a page outside Pulse (`mountApp`'s `pageHints`), its default on a
+// page without a start page; Pulse's own, which lead to its start page, stay inside.
+export { NEUTRAL_PAGE_HINTS, type PageHints } from "./page-hints.js"
 export { ListTable, type ListTableColumn, type ListTableGroup } from "./list-table.js"
 export { ListRow } from "./list-row.js"
 export { IdText, IdCell } from "./id-text.js"

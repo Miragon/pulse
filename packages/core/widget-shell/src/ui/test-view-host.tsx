@@ -25,7 +25,7 @@ import type { ToolResult } from "../protocol/tool-result.js"
 import { formatLocaleOf, isFormatLocale, usePublishedFormatLocale } from "./format-locale.js"
 import { HostContexts, type RequestDisplayMode } from "./host-contexts.js"
 import { chatRefusalOf } from "./other-connector.js"
-import { PAGE_HINTS } from "./page-hints.js"
+import { defaultPageHints } from "./page-hints.js"
 import type { ShellHost } from "./shell-host.js"
 import { createViewQueryClient } from "./tool-query.js"
 import type { FollowUp, HostChrome, ToolCallOptions, ViewHost, ViewLocation } from "./view-host.js"
@@ -70,7 +70,11 @@ export interface TestViewHostProps {
    * renders a widget as a page outside a chat shows it, with no write control.
    */
   writes?: boolean
-  /** The page's start page (`ViewHost.startPage`); default none, as in a chat host. */
+  /**
+   * The page's start page (`ViewHost.startPage`); default none, as in a chat host. Off a chat it
+   * picks the page's words as `mountApp` does: Pulse's, which lead to it, with one, else the
+   * neutral ones (`NEUTRAL_PAGE_HINTS`).
+   */
   startPage?: string
   /** The page's address (`ViewHost.location`); default none, as in a chat host. */
   location?: ViewLocation
@@ -176,8 +180,9 @@ function createFakeHost(
     },
     sendFollowUp: (prompt) => record({ type: "sendFollowUp", prompt }),
     followUp,
-    // A page's host brings its words of what to do after a failure; a chat's none.
-    ...(followUp === "chat" ? {} : { pageHints: PAGE_HINTS }),
+    // A page's host brings its words of what to do after a failure, as `mountApp`'s default; a
+    // chat's none.
+    ...(followUp === "chat" ? {} : { pageHints: defaultPageHints(startPage) }),
     writes,
     startPage,
     ...(location === undefined ? {} : { location }),
