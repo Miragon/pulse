@@ -676,9 +676,10 @@ const DOCS_BUDGETS = {
   // no date can be read and the READMEs at that version's tag (#768), for the counts per
   // element a page reads on every engine while the dashboard's numbers per day stay Camunda 7's
   // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
-  // takes the process screen until their cost is measured (#767 B4), and for its pointer to the UI
-  // kit's pages (#768).
-  "mcp/claude-artifacts.md": 670,
+  // takes the process screen until their cost is measured (#767 B4), for its pointer to the UI
+  // kit's pages (#768), and for the recorder's sign-in by a bearer token or a header, against a
+  // test engine (#768, slice 7).
+  "mcp/claude-artifacts.md": 690,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

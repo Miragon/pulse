@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url"
 import { VIEW_BUNDLE_DEDUPE } from "@miragon/pulse-widget-shell/server"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
+import { pageKeyRefusal } from "./fixtures/fixture.ts"
+import * as pageConfig from "./src/page.config.ts"
 
 /**
  * The artifact's three files: `pnpm build` writes dist/index.html (the page content a Claude
@@ -17,7 +19,8 @@ import { defineConfig, type Plugin } from "vite"
  * builds the same page on the fixtures into shots/dist for `pnpm shot`; `pnpm dev` serves it on
  * the fixtures as a module, as Vite's dev server does, and with MCP_URL set live: the page's calls
  * go to the dev server, which calls that Pulse MCP server through the recorder's client for the
- * tools of PAGE_TOOLS alone, MCP_TOKEN staying here (scripts/live-calls.ts, fixtures/live.tsx).
+ * tools of PAGE_TOOLS alone, its credentials staying here (scripts/live-calls.ts,
+ * fixtures/live.tsx).
  * `resolve.dedupe` is widget-shell's `VIEW_BUNDLE_DEDUPE`, whole: the page's React, React Query,
  * pulse-ui and widget-shell must be ONE copy each, or the sections read contexts widget-shell's
  * mount never provided (no query client, the kit's English words).
@@ -49,9 +52,27 @@ function devPage(html: string, live: boolean): string {
   return html.replace("<!-- artifact-page -->", page)
 }
 
+/**
+ * Stops `pnpm dev`, `pnpm build` and so `pnpm test` before Vite reads the page where
+ * src/page.config.ts names no page: a copy that still sets PROCESS_KEY, PAGE_KEY's name before,
+ * hears what to rename (`pageKeyRefusal`), where the page's named import of PAGE_KEY would fail
+ * the build on a missing export and leave the dev page blank.
+ */
+function pageKey(): Plugin {
+  return {
+    name: "page-key",
+    config() {
+      const refusal = pageKeyRefusal(pageConfig)
+      if (refusal !== null) throw new Error(refusal)
+    },
+  }
+}
+
 function artifactPage(): Plugin {
-  // The server `pnpm dev` reads live and its token, as the dev server started; none without it.
-  const { MCP_URL: address = "", MCP_TOKEN: token } = process.env
+  // The server `pnpm dev` reads live and its credentials (MCP_TOKEN, each MCP_HEADER_<NAME>), as
+  // the dev server started; none without it.
+  const env = { ...process.env }
+  const address = env.MCP_URL ?? ""
   const live = address !== ""
   return {
     name: "artifact-page",
@@ -64,7 +85,6 @@ function artifactPage(): Plugin {
       if (!live) return
       const { LIVE_CALL_PATH, liveCalls } = await import("./scripts/live-calls.ts")
       const { logger } = server.config
-      const env = { MCP_URL: address, MCP_TOKEN: token }
       const calls = liveCalls(env, (line) => logger.error(`live: ${line}`))
       server.middlewares.use(
         LIVE_CALL_PATH,
@@ -84,7 +104,7 @@ function artifactPage(): Plugin {
 export default defineConfig(({ mode }) => {
   const fixtures = mode === "fixtures"
   return {
-    plugins: [react(), artifactPage()],
+    plugins: [pageKey(), react(), artifactPage()],
     publicDir: false,
     resolve: { dedupe: [...VIEW_BUNDLE_DEDUPE] },
     build: {

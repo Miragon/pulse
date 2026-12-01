@@ -1,6 +1,6 @@
 import { PanelGrid, SectionStateGroup } from "@miragon/pulse-ui"
 import { PageGate } from "@miragon/pulse-widget-shell/widgets"
-import { PROCESS_KEY } from "./page.config.ts"
+import { PAGE_KEY } from "./page.config.ts"
 import { DiagramSection } from "./sections/diagram.tsx"
 import { HeaderSection } from "./sections/header.tsx"
 import { IncidentsSection } from "./sections/incidents.tsx"
@@ -17,7 +17,7 @@ import { TasksSection } from "./sections/tasks.tsx"
  * shared by the sections that show it. The panels stand two side by side where their grid has
  * 600 px, else one under the other. `mountClaudeArtifact` mounts it (src/artifact.tsx).
  */
-export function App({ processKey = PROCESS_KEY }: { readonly processKey?: string }) {
+export function App({ processKey = PAGE_KEY }: { readonly processKey?: string }) {
   return (
     <div className="bg-background text-foreground text-dense font-sans">
       <HeaderSection processKey={processKey} />

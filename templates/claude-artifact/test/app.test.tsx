@@ -28,7 +28,7 @@ import {
   type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { Fixture } from "../fixtures/fixture.ts"
+import { pageOf, type Fixture } from "../fixtures/fixture.ts"
 import { App } from "../src/app.tsx"
 import {
   outcomesOf,
@@ -82,7 +82,7 @@ const xml =
 
 /** The dashboard of the recording's process, as the artifact mounts a page. */
 function Dashboard() {
-  return <App processKey={fixture.process} />
+  return <App processKey={pageOf(fixture)} />
 }
 
 /** An error answer as the server sends one. */

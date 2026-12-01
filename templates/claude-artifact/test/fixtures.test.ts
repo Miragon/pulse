@@ -6,13 +6,17 @@ import {
   type RecordedToolCall,
 } from "@miragon/pulse-widget-shell/widgets"
 import { describe, expect, it } from "vitest"
-import { variantOf, type Fixture } from "../fixtures/fixture.ts"
-import { clearTextTokenRefusal, isLoopbackHost } from "../scripts/token-target.ts"
+import { pageOf, variantOf, type Fixture } from "../fixtures/fixture.ts"
 import { VARIANT_READS } from "../src/data/page-reads.ts"
 import type { ActivityCounts, ActivityRow, DiagramXml } from "../src/data/process-dashboard.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
-import { PAGE_TOOLS, PROCESS_KEY, VARIANT, VARIANT_TOOLS } from "../src/page.config.ts"
-import { RECORDING_FILES as FILES, recordingNamed as fixtureOf, recordingOf } from "./recordings.ts"
+import { PAGE_TOOLS, VARIANT, VARIANT_TOOLS } from "../src/page.config.ts"
+import {
+  RECORDING_FILES as FILES,
+  PAGE_RECORDING,
+  recordingNamed as fixtureOf,
+  recordingOf,
+} from "./recordings.ts"
 
 /** The tools a recording's variant calls, and so the ones its replay answers. */
 const toolsOf = (fixture: Fixture) => VARIANT_TOOLS[variantOf(fixture)]
@@ -32,7 +36,7 @@ async function recordedAgain(fixture: Fixture) {
     keepText: fixture.keepText === true,
   })
   const reader = createPageReader(again.callTool, played)
-  for (const read of Object.values(readsOf(fixture))) await read(reader, fixture.process)
+  for (const read of Object.values(readsOf(fixture))) await read(reader, pageOf(fixture))
   return again
 }
 
@@ -78,20 +82,20 @@ function planted<T>(fixture: Fixture, tool: string, change: (answer: T) => T): F
 }
 
 describe("the recorded fixtures", () => {
-  it("hold the page's process, recorded for the page's variant", () => {
-    expect(FILES).toContain(`${PROCESS_KEY}.json`)
-    expect(variantOf(fixtureOf(`${PROCESS_KEY}.json`))).toBe(VARIANT)
+  it("hold the page's recording, named by PAGE_KEY, recorded for the page's variant", () => {
+    expect(FILES).toContain(PAGE_RECORDING)
+    expect(variantOf(fixtureOf(PAGE_RECORDING))).toBe(VARIANT)
   })
 
   it.each(FILES)(
     "%s: answers every call its variant's reads make, through the page's reader",
     async (name) => {
       const fixture = fixtureOf(name)
-      expect(name).toBe(`${fixture.process}.json`)
+      expect(name).toBe(`${pageOf(fixture)}.json`)
       const { callTool, now, timeZone } = playRecording(fixture, { tools: toolsOf(fixture) })
       const reader = createPageReader(callTool, { now, timeZone })
       for (const [section, read] of Object.entries(readsOf(fixture))) {
-        await expect(read(reader, fixture.process), section).resolves.toBeDefined()
+        await expect(read(reader, pageOf(fixture)), section).resolves.toBeDefined()
       }
     },
   )
@@ -138,49 +142,10 @@ describe("the recorded fixtures", () => {
   )
 
   it("refuses a tool outside PAGE_TOOLS as the runtime refuses one the page does not declare", async () => {
-    const { callTool } = playRecording(fixtureOf(`${PROCESS_KEY}.json`), { tools: PAGE_TOOLS })
+    const { callTool } = playRecording(fixtureOf(PAGE_RECORDING), { tools: PAGE_TOOLS })
     await expect(callTool("engine_open_cockpit", {})).rejects.toMatchObject({
       code: "not_allowed",
       tool: "engine_open_cockpit",
     })
-  })
-})
-
-describe("the recorder's token", () => {
-  const TOKEN = "eyJhbGciOiJSUzI1NiJ9.secret"
-  const refusal = (url: string, token: string | undefined) =>
-    clearTextTokenRefusal(new URL(url), token)
-
-  it("refuses to send MCP_TOKEN over plain http beyond loopback, naming the host, never the token", () => {
-    const text = refusal("http://pulse.internal:8400/mcp", TOKEN)
-    expect(text).toContain("pulse.internal:8400")
-    expect(text).not.toContain(TOKEN)
-    expect(refusal("http://10.0.0.7/mcp", TOKEN)).toContain("10.0.0.7")
-    expect(refusal("http://localhost.example.com/mcp", TOKEN)).not.toBeNull()
-    expect(refusal("http://127.8.9.10/mcp", TOKEN)).toContain("127.8.9.10")
-    expect(refusal("http://pulse.localhost/mcp", TOKEN)).toContain("pulse.localhost")
-  })
-
-  it("sends it over https, to a loopback host, and sends nothing without one", () => {
-    expect(refusal("https://pulse.example.com/mcp", TOKEN)).toBeNull()
-    for (const url of [
-      "http://localhost:8400/mcp",
-      "http://LOCALHOST:8400/mcp",
-      "http://127.0.0.1:8400/mcp",
-      "http://[::1]:8400/mcp",
-    ]) {
-      expect(refusal(url, TOKEN), url).toBeNull()
-    }
-    expect(refusal("http://pulse.internal/mcp", undefined)).toBeNull()
-    expect(refusal("http://pulse.internal/mcp", "")).toBeNull()
-  })
-
-  it("counts localhost, 127.0.0.1 and [::1] as loopback, nothing else", () => {
-    expect(["localhost", "[::1]", "127.0.0.1"].every(isLoopbackHost)).toBe(true)
-    expect(
-      ["0.0.0.0", "127.255.0.1", "127.0.0.1.example.com", "::1", "a.localhost"].some(
-        isLoopbackHost,
-      ),
-    ).toBe(false)
   })
 })

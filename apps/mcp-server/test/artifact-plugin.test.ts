@@ -245,6 +245,22 @@ describe(`${PLUGIN_DIR}/SKILL.md`, () => {
     expect(exists(TEMPLATE_AGENT_FILE)).toBe(true)
   })
 
+  it("names each value a copy sets as the template's page.config.ts exports it, none by an earlier name", () => {
+    // `PROCESS_KEY` became `PAGE_KEY` (#768): a skill that names a value the template no longer
+    // exports sends Claude to set one nothing reads. The scripts' variables (`MCP_*`) are no value.
+    const exported = new Set(
+      [...read(PAGE_CONFIG).matchAll(/^export (?:const|type) (\w+)/gm)].map((match) => match[1]),
+    )
+    const named = SKILL_FILES.flatMap((file) =>
+      [...read(file).matchAll(/`([A-Z][A-Z0-9_]*)`/g)]
+        .map((match) => match[1] ?? "")
+        .filter((name) => !name.startsWith("MCP_"))
+        .map((name) => ({ file, name })),
+    )
+    expect(named.map(({ name }) => name)).toContain("PAGE_KEY")
+    expect(named.filter(({ name }) => !exported.has(name))).toEqual([])
+  })
+
   it("names every reference it ships, and ships every reference it names", () => {
     const named = [...SKILL.matchAll(/`(references\/[\w.-]+\.md)`/g)].map((match) => match[1])
     const shipped = SKILL_FILES.filter((file) => file.includes("/references/")).map((file) =>

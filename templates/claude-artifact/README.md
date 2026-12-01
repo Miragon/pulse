@@ -44,9 +44,10 @@ widget-shell's README maps the runtime's (see [Publish](#publish)).
 With `MCP_URL` set, `pnpm dev` renders the page live, the way to see a copy live before you
 publish it: `MCP_URL=http://localhost:8400/mcp pnpm dev` against the Pulse MCP server that
 `pnpm play` serves in a clone of the Pulse repository, or any other (`MCP_TOKEN` when it asks for
-a bearer token). The dev server answers the page's calls through the recorder's client of that
-server, the tools of `PAGE_TOOLS` only (`fixtures/live.tsx`, `scripts/live-calls.ts`), and the
-token stays in the dev server; the page counts on this machine's clock and time zone.
+a bearer token, a header as [Your own process](#your-own-process) says). The dev server answers
+the page's calls through the recorder's client of that server, the tools of `PAGE_TOOLS` only
+(`fixtures/live.tsx`, `scripts/live-calls.ts`), and the credentials stay in the dev server; the
+page counts on this machine's clock and time zone.
 
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
@@ -58,33 +59,48 @@ token stays in the dev server; the page counts on this machine's clock and time 
 
 ## Your own process
 
-1. Set `PROCESS_KEY` in `src/page.config.ts` to your process's key, its BPMN process id as
+1. Set `PAGE_KEY` in `src/page.config.ts` to your process's key, its BPMN process id as
    `engine_list_process_definitions` lists it (the playground's other process is
-   `assessCreditworthiness`), and the page's title in `src/page.html`.
+   `assessCreditworthiness`), and the page's title in `src/page.html`. The key names the page's
+   recording, `fixtures/<PAGE_KEY>.json`. A copy that still sets `PROCESS_KEY`, its name before,
+   renames it: `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm record` and `pnpm shot` stop until
+   then and say so, and `pnpm typecheck` names the missing `PAGE_KEY`.
 2. Record your engine's answers. In a clone of the Pulse repository, `pnpm play` starts the
    playground's engine and serves the Pulse MCP server at `http://localhost:8400/mcp`; for another
    server set `MCP_URL`, and `MCP_TOKEN` when it asks for a bearer token:
 
    ```sh
    pnpm record                      # the key of src/page.config.ts
-   pnpm record -- --process orders  # another key
+   pnpm record -- --page orders     # another key
    ```
+
+   A server that signs in by a header of its own takes it as `MCP_HEADER_<NAME>`, an underscore
+   of the name for each hyphen: `MCP_HEADER_X_API_KEY=… pnpm record` sends `x-api-key`. The
+   recorder sends `MCP_TOKEN` and each header over https or to a loopback host only, and never
+   prints one or writes it into a recording: a load whose answers hold one is refused, nothing
+   written, and the recorder names each tool and field that holds it (`scripts/credentials.ts`).
+   A value of fewer than 8 characters, a tenant's id say, counts only whole, as a string of an
+   answer or a word of a line, so the answers' numbers, dates and names stay as they came
+   (`scripts/credential-mask.ts`).
 
    The recorder (`scripts/record.ts`) refuses a page that calls a tool the server does not mark
    read-only, then runs every read once, the clock fixed at its start and the days in this
    machine's time zone (`--time-zone Europe/Berlin` names another), and writes
-   `fixtures/<key>.json`; delete the example's, `fixtures/miraveloLeasing.json`. Record a settled
-   engine: the playground seeds its engine for a minute or two after it first answers, until
-   `docker logs pulse-cibseven-1` says `Seed orchestrator done.`, and the recorder refuses a load
-   whose numbers contradict each other (the open incidents, or the instances that ended, counted
-   twice apart), saying to record again in a minute. Ids change with
-   every start of an engine: record the whole dashboard again rather than join two recordings. A
+   `fixtures/<key>.json`, which names the page it records (`page`) and the engine an answer names
+   (`engine`, none from a server without engines); delete the example's,
+   `fixtures/miraveloLeasing.json`. Record a settled engine: the playground seeds its engine for a
+   minute or two after it first answers, until `docker logs pulse-cibseven-1` says
+   `Seed orchestrator done.`, and the recorder refuses a load whose numbers contradict each other
+   (the open incidents, or the instances that ended, counted twice apart), saying to record again
+   in a minute. Ids change with every start of an engine: record the whole dashboard again rather
+   than join two recordings. A
    recording keeps only the fields the page reads (`src/data/recorded-reads.ts`): an incident's
    message, the diagram's documentation and an annotation's text replaced or dropped unless
    `pnpm record -- --keep-text`, which the recording then says (`keepText`); the diagram always
    without its extension elements and attributes and the bodies of its scripts, conditions, timers
    and expressions, whom a task assigns among them.
-   Ids, names and numbers stay as they came, so record against a test engine.
+   Ids, names and numbers stay as they came, and a copy commits its recordings: record against a
+   test engine or a test tenant, never one that holds a person's data.
    `pnpm record -- --from fixtures/<key>.json` records the reads again from an earlier recording,
    kept to what the page reads now.
 
@@ -93,7 +109,7 @@ token stays in the dev server; the page counts on this machine's clock and time 
    reads live in `src/data/process-dashboard.ts`, which the recorder runs too: record again after
    you change a read (in the Pulse repository also
    `templates/fixtures/claude-artifact/assessCreditworthiness.json`, recorded here with
-   `pnpm record -- --process assessCreditworthiness` against `pnpm play`, then moved there). A
+   `pnpm record -- --page assessCreditworthiness` against `pnpm play`, then moved there). A
    field a section starts to read joins `src/data/recorded-reads.ts`, and `pnpm typecheck` names
    one that does not.
 4. Look at the page: `pnpm exec playwright install --with-deps chromium` once, then `pnpm shot`
@@ -129,7 +145,7 @@ every dialect, so its numbers are the web app's process screen's: each version's
 and those with incident, and the shown version's counts per element, on its diagram and in its
 tables. Its example is `pulse-order` of a local cluster, `fixtures/pulse-order.json`.
 
-1. In `src/page.config.ts` set `VARIANT = "camunda8"` (`PAGE_TOOLS` follows it) and `PROCESS_KEY`
+1. In `src/page.config.ts` set `VARIANT = "camunda8"` (`PAGE_TOOLS` follows it) and `PAGE_KEY`
    to the cluster's BPMN process id (`pulse-order` shows the example), and the title in
    `src/page.html`.
 2. Record against a Pulse MCP server with a `camunda8` profile. In a clone of the Pulse
@@ -149,7 +165,7 @@ tables. Its example is `pulse-order` of a local cluster, `fixtures/pulse-order.j
 3. Then as for the dashboard: edit the sections, `MCP_URL=… pnpm dev`, `pnpm shot`, `pnpm build`,
    `pnpm typecheck` and `pnpm test`. After you change a read, record again (in the Pulse
    repository also `templates/fixtures/claude-artifact/pulse-dispatch.json`, recorded so with
-   `pnpm record -- --process pulse-dispatch`, then moved there).
+   `pnpm record -- --page pulse-dispatch`, then moved there).
 
 ## How the page reads
 
@@ -221,6 +237,12 @@ recording to what recording it again (`--from`) keeps: the fields the page reads
 diagram's engine runs, and an incident's message or the diagram's documentation as it came only
 where the recording says `keepText`. `test/settled-load.test.ts` holds each recording to numbers
 that agree, and `test/live-dev.test.ts` the live `pnpm dev` to the tools of `PAGE_TOOLS` and its
-token to the dev server, against a fake server. How a section reads, the gate, the Refresh, the
-recorder and the runtime's caller are widget-shell's, held by its own tests. `CLAUDE.md` names the
-rules a test cannot hold.
+credentials to the dev server, against a fake server. Against one too, `test/record.test.ts`
+holds the recorder to a recording named by its page, from a server without engines, and to no
+credential in a line or a recording, and refuses a copy that still sets `PROCESS_KEY`, which
+`test/page-key.test.ts` holds `pnpm dev` and `pnpm build` to as well;
+`test/credentials.test.ts` holds the credentials' rules, `test/credential-mask.test.ts` how a
+value is found in a line and an answer, and `test/text-answers.test.ts` reads an answer in text
+alone, or a top-level array, as the page's reads do. How a section reads, the
+gate, the Refresh, the recorder and the runtime's caller are widget-shell's, held by its own
+tests. `CLAUDE.md` names the rules a test cannot hold.

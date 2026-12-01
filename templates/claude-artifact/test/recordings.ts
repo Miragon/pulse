@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { variantOf, type Fixture } from "../fixtures/fixture.ts"
-import { PROCESS_KEY, VARIANT, type Variant } from "../src/page.config.ts"
+import { pageKeyOf, variantOf, type Fixture } from "../fixtures/fixture.ts"
+import * as config from "../src/page.config.ts"
+import { VARIANT, type Variant } from "../src/page.config.ts"
 
 /**
  * The recordings in fixtures/ (`pnpm record`), for the tests: the page's own and, while a copy
@@ -24,11 +25,17 @@ export function recordingNamed(name: string): Fixture {
 }
 
 /**
+ * The page's key, `PAGE_KEY` of src/page.config.ts, which names its recording: a copy that still
+ * sets `PROCESS_KEY` fails here with what to rename (`pageKeyOf`).
+ */
+export const PAGE_RECORDING = `${pageKeyOf(config)}.json`
+
+/**
  * The recording a variant's page is tested on: the page's own where the page is of that variant,
  * else the first recording of it fixtures/ holds (a template example the copy keeps); none in a
  * copy that holds none, whose tests of that variant are then skipped.
  */
 export function recordingOf(variant: Variant): Fixture | undefined {
-  if (variant === VARIANT) return recordingNamed(`${PROCESS_KEY}.json`)
+  if (variant === VARIANT) return recordingNamed(PAGE_RECORDING)
   return RECORDING_FILES.map(recordingNamed).find((fixture) => variantOf(fixture) === variant)
 }
