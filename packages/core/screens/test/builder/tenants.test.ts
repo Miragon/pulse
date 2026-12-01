@@ -34,12 +34,12 @@ describe("the screens of an engine with tenants", () => {
 
     const labels = screen.processes.filter((row) => row.bpmnProcessId === LABEL)
 
-    expect(labels.map((row) => [row.tenantId, row.latestVersion])).toEqual([
-      [undefined, 1],
-      [NORTH, 1],
-      [SOUTH, 2],
+    expect(labels.map((row) => [row.tenantId, row.latestVersion, row.running])).toEqual([
+      [SOUTH, 2, 2],
+      [undefined, 1, 1],
+      [NORTH, 1, 1],
     ])
-    expect(labels[0]).not.toHaveProperty("tenantId")
+    expect(labels[1]).not.toHaveProperty("tenantId")
     expect(screen.totals.processes).toBe(6)
   })
 

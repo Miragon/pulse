@@ -11,11 +11,17 @@ export type {
   TenantConformanceCase,
   TenantHarness,
 } from "./tenant-harness.js"
-export { WORLD_TENANT, WORLD_TENANT_DEPLOYMENTS } from "./world/tenant-world.js"
+export {
+  WORLD_TENANT,
+  WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
+} from "./world/tenant-world.js"
 export type {
   TenantDeploymentAlias,
+  TenantInstanceAlias,
   WorldTenant,
   WorldTenantDeployment,
+  WorldTenantInstance,
 } from "./world/tenant-world.js"
 export {
   NEUTRAL_DIAGRAMS,

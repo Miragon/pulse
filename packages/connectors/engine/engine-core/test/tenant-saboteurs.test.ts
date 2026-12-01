@@ -6,6 +6,7 @@ import {
   type VersionSummary,
 } from "../src/index.js"
 import {
+  CASE,
   ConformanceKit,
   FakeEngine,
   FakeWorld,
@@ -119,7 +120,7 @@ describe("the tenant laws", () => {
     expect(await failingCases(harnessWith(sabotage))).toEqual([...expected].sort())
   })
 
-  test("leave the read laws holding on the fake with the tenants beside the world", async () => {
+  test("leave the read laws holding beside the tenant world but those that read every incident of the engine", async () => {
     const { state, world } = FakeWorld.seedWithTenants()
     const harness = {
       runtime: new FakeEngine(state),
@@ -130,7 +131,9 @@ describe("the tenant laws", () => {
     for (const law of ConformanceKit.runtimeLaws()) {
       await law.run(harness).catch(() => failing.push(law.name))
     }
-    expect(failing).toEqual([])
+    expect(failing.sort()).toEqual(
+      [CASE.incidentsRootOnly, CASE.incidentsShareTheirType, CASE.verdictAtTheWorldsCounts].sort(),
+    )
   })
 
   test("register under the runner's name, sharing one prepared harness", async () => {

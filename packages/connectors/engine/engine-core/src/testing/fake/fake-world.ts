@@ -3,7 +3,9 @@ import type { SeededWorld } from "../conformance/harness.js"
 import type { SeededTenantWorld } from "../conformance/tenant-harness.js"
 import {
   WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
   type TenantDeploymentAlias,
+  type TenantInstanceAlias,
 } from "../conformance/world/tenant-world.js"
 import {
   WORLD_BULK_INSTANCES,
@@ -58,14 +60,30 @@ export class FakeWorld {
       alias: deployment.alias,
       definition: FakeWorldSimulation.tenantDefinitionOf(deployment),
     }))
-    const tenantDefinitions = deployed.map(({ definition }) => definition)
+    const refs = new Map(deployed.map(({ alias, definition }) => [alias, definition.ref]))
+    const simulation = new FakeWorldSimulation()
+    const runs = WORLD_TENANT_INSTANCES.flatMap((instance) => {
+      const ref = refs.get(instance.deployment)
+      return ref === undefined ? [] : [simulation.simulateTenantLabel(instance, ref)]
+    })
     const definitionIds = Object.fromEntries(
       deployed.map(({ alias, definition }) => [alias, definition.ref.id]),
     ) as Record<TenantDeploymentAlias, DefinitionId>
+    const instanceIds = Object.fromEntries(
+      WORLD_TENANT_INSTANCES.map(({ businessKey }) => [
+        businessKey,
+        InstanceId(`fake-${businessKey}`),
+      ]),
+    ) as Record<TenantInstanceAlias, InstanceId>
     return {
-      state: { ...state, definitions: [...state.definitions, ...tenantDefinitions] },
+      state: {
+        ...state,
+        definitions: [...state.definitions, ...deployed.map(({ definition }) => definition)],
+        instances: [...state.instances, ...runs.flatMap((run) => run.instances)],
+        incidents: [...state.incidents, ...runs.flatMap((run) => run.incidents)],
+      },
       world,
-      tenantWorld: { definitionIds },
+      tenantWorld: { definitionIds, instanceIds },
     }
   }
 

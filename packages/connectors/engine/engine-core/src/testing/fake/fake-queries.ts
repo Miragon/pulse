@@ -1,4 +1,4 @@
-import type { BpmnProcessId, DefinitionId, ElementId, InstanceId } from "../../model/ids.js"
+import type { DefinitionId, ElementId, InstanceId } from "../../model/ids.js"
 import { PageCursor } from "../../model/ids.js"
 import type { IncidentFilter, InstanceFilter, Page, PageRequest } from "../../model/queries.js"
 import type {
@@ -10,6 +10,8 @@ import type {
 import type { FakeEngineState, FakeInstance } from "./fake-engine-state.js"
 import { FakeVariableConditions } from "./fake-variable-conditions.js"
 import { FakeWindows } from "./fake-windows.js"
+
+type ProcessScope = Pick<InstanceFilter, "bpmnProcessId" | "definitionId" | "tenantId">
 
 export class FakeQueries {
   constructor(private readonly state: FakeEngineState) {}
@@ -42,7 +44,7 @@ export class FakeQueries {
       .map(({ incident }) => incident)
       .filter(
         (incident) =>
-          this.matchesProcess(incident.definition, filter.bpmnProcessId, filter.definitionId) &&
+          FakeQueries.matchesProcess(incident.definition, filter) &&
           (filter.instanceId === undefined || incident.instanceId === filter.instanceId) &&
           FakeWindows.holdsIncident(incident, filter),
       )
@@ -82,14 +84,12 @@ export class FakeQueries {
     return left < right ? -1 : 1
   }
 
-  private matchesProcess(
-    ref: DefinitionRef,
-    bpmnProcessId: BpmnProcessId | undefined,
-    definitionId: DefinitionId | undefined,
-  ): boolean {
+  private static matchesProcess(ref: DefinitionRef, filter: ProcessScope): boolean {
+    const { bpmnProcessId, definitionId, tenantId } = filter
     const processMatches = bpmnProcessId === undefined || ref.bpmnProcessId === bpmnProcessId
     const definitionMatches = definitionId === undefined || ref.id === definitionId
-    return processMatches && definitionMatches
+    const tenantMatches = tenantId === undefined || ref.tenantId === tenantId
+    return processMatches && definitionMatches && tenantMatches
   }
 
   private matchesLifecycle(summary: InstanceSummary, filter: InstanceFilter): boolean {
@@ -104,7 +104,7 @@ export class FakeQueries {
   private matchesInstance(instance: FakeInstance, filter: InstanceFilter): boolean {
     const { summary } = instance
     return (
-      this.matchesProcess(summary.definition, filter.bpmnProcessId, filter.definitionId) &&
+      FakeQueries.matchesProcess(summary.definition, filter) &&
       this.matchesLifecycle(summary, filter) &&
       (filter.withIncident === undefined || summary.hasIncident === filter.withIncident) &&
       (filter.businessKey === undefined || summary.businessKey === filter.businessKey) &&

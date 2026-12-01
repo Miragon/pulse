@@ -1,8 +1,9 @@
 /**
- * The kit's world with its tenants (`FakeWorld.seedWithTenants`), where pulse-label runs in more
- * than one tenant: the label instance without a tenant (the one pulse-dispatch called, its incident
- * at the label's render task) run again in a tenant's version, with its incident or waiting there
- * without one, so a key's counts fold the tenants and a tenant's stay its own.
+ * The kit's world with its tenants' deployments (`tenantDeploymentsWorld`), where pulse-label runs
+ * in more than one tenant: the label instance without a tenant (the one pulse-dispatch called, its
+ * incident at the label's render task) run again in a tenant's version, with its incident or
+ * waiting there without one, so a key's counts fold the tenants and a tenant's stay its own, each
+ * run the test's alone.
  */
 
 import {
@@ -11,8 +12,9 @@ import {
   InstanceId,
   IsoTimestamp,
 } from "@miragon/pulse-engine-core"
-import { FakeWorld, WORLD_PROCESS } from "@miragon/pulse-engine-core/testing"
+import { WORLD_PROCESS } from "@miragon/pulse-engine-core/testing"
 import type { ClusterWorld } from "./cluster-counts.js"
+import { tenantDeploymentsWorld } from "./tenant-deployments-world.js"
 
 type TenantVersion = "north/label@1" | "south/label@1" | "south/label@2"
 
@@ -54,7 +56,7 @@ function incidentIn(raised: RaisedIncident, ref: DefinitionRef, id: string, rais
 
 /** The world with the label instance without a tenant run again as `runs` say. */
 export function tenantCountsWorld(runs: readonly LabelRun[]): ClusterWorld {
-  const { state, tenantWorld } = FakeWorld.seedWithTenants()
+  const { state, tenantWorld } = tenantDeploymentsWorld()
   const label = state.instances.find(
     ({ summary }) =>
       summary.definition.bpmnProcessId === WORLD_PROCESS.label &&

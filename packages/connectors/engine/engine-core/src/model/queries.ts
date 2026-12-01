@@ -5,6 +5,7 @@ import type {
   InstanceId,
   IsoTimestamp,
   PageCursor,
+  TenantId,
 } from "./ids.js"
 
 export interface InstanceFilter {
@@ -20,6 +21,7 @@ export interface InstanceFilter {
   readonly startedBefore?: IsoTimestamp
   readonly endedAfter?: IsoTimestamp
   readonly endedBefore?: IsoTimestamp
+  readonly tenantId?: TenantId | null
 }
 
 export type VariableComparison = "equals" | "notEquals" | "greaterThan" | "lessThan"
@@ -54,6 +56,7 @@ export interface IncidentFilter {
   readonly instanceId?: InstanceId
   readonly createdAfter?: IsoTimestamp
   readonly createdBefore?: IsoTimestamp
+  readonly tenantId?: TenantId | null
 }
 
 export interface PageRequest {

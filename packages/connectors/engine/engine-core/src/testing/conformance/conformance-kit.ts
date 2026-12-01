@@ -17,6 +17,7 @@ import { MIGRATION_LAWS } from "./laws/migration-laws.js"
 import { MIGRATION_PLAN_LAWS } from "./laws/migration-plan-laws.js"
 import { MOVE_LAWS } from "./laws/move-laws.js"
 import { INSTANCE_PAGE_LAWS, PAGE_LAWS } from "./laws/page-laws.js"
+import { TENANT_FILTER_LAWS } from "./laws/tenant-filter-laws.js"
 import { TENANT_LAWS } from "./laws/tenant-laws.js"
 import { VARIABLE_LAWS } from "./laws/variable-laws.js"
 import { VERDICT_LAWS } from "./laws/verdict-laws.js"
@@ -58,7 +59,7 @@ export class ConformanceKit {
   }
 
   static tenantLaws(): readonly TenantConformanceCase[] {
-    return TENANT_LAWS
+    return [...TENANT_LAWS, ...TENANT_FILTER_LAWS]
   }
 
   registerRuntimeLaws(

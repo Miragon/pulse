@@ -14,12 +14,15 @@ import {
   type WorldDeployment,
   type WorldInstance,
 } from "../conformance/world/world.js"
-import { WORLD_TENANT, type WorldTenantDeployment } from "../conformance/world/tenant-world.js"
+import {
+  WORLD_TENANT,
+  type WorldTenantDeployment,
+  type WorldTenantInstance,
+} from "../conformance/world/tenant-world.js"
 import {
   BpmnProcessId,
   DefinitionId,
   ElementId,
-  IncidentId,
   InstanceId,
   IsoTimestamp,
   TenantId,
@@ -31,11 +34,11 @@ import type {
   Variable,
 } from "../../model/read-models.js"
 import type { FakeDefinition, FakeIncident, FakeInstance } from "./fake-engine-state.js"
+import { FakeFailures } from "./fake-failures.js"
 import { FakeWorldValues } from "./fake-world-values.js"
 
 const STARTED_AT = IsoTimestamp("2026-10-21T08:00:00Z")
 const ENDED_AT = IsoTimestamp("2026-10-21T08:00:01Z")
-const FAILED_AT = IsoTimestamp("2026-10-21T08:00:02Z")
 const DISPATCH_REQUESTED = "Event_DispatchRequested"
 const LABEL_REQUESTED = "Event_LabelRequested"
 const PROCESS_NAMES = {
@@ -43,14 +46,6 @@ const PROCESS_NAMES = {
   dispatch: "Dispatch order",
   label: "Print label",
 } as const
-
-const STACKTRACE = [
-  "org.example.TaskFailure: Cannot resolve identifier",
-  "\tat org.example.Worker.execute(Worker.java:42)",
-  "Caused by: org.example.MissingBean: Cannot resolve identifier",
-].join("\n")
-const ROOT_CAUSE = "MissingBean: Cannot resolve identifier"
-const ROOT_CAUSE_LINE = 2
 
 const LOCAL_VARIABLE: Variable = {
   name: WORLD_LOCAL_VARIABLE.name,
@@ -68,6 +63,14 @@ export type AnyWorldInstance = WorldInstance<
 export interface Simulated {
   readonly instances: FakeInstance[]
   readonly incidents: FakeIncident[]
+}
+
+interface LabelRun {
+  readonly id: InstanceId
+  readonly definition: DefinitionRef
+  readonly variables: readonly Variable[]
+  readonly extra: Partial<InstanceSummary>
+  readonly callActivity?: ElementId
 }
 
 export class FakeWorldSimulation {
@@ -95,6 +98,17 @@ export class FakeWorldSimulation {
     return world.deployment === "dispatch@1"
       ? this.simulateDispatch(world, definition)
       : this.simulateOrder(world, definition)
+  }
+
+  simulateTenantLabel(instance: WorldTenantInstance, definition: DefinitionRef): Simulated {
+    const id = InstanceId(`fake-${instance.businessKey}`)
+    const variables = this.variablesOf(instance.variables)
+    return this.labelRun({
+      id,
+      definition,
+      variables,
+      extra: { businessKey: instance.businessKey },
+    })
   }
 
   private variablesOf(values: WorldInstance["variables"]): Variable[] {
@@ -134,33 +148,6 @@ export class FakeWorldSimulation {
     }
   }
 
-  private failure(
-    instanceId: InstanceId,
-    definition: DefinitionRef,
-    elementId: string,
-  ): FakeIncident {
-    return {
-      incident: {
-        id: IncidentId(`incident-of-${instanceId}`),
-        instanceId,
-        definition,
-        elementId: ElementId(elementId),
-        type: "failedTask",
-        message: "Cannot resolve identifier",
-        createdAt: FAILED_AT,
-        retriesLeft: 0,
-        job: { id: `job-of-${instanceId}` },
-      },
-      fullDetails: {
-        kind: "stacktrace",
-        text: STACKTRACE,
-        truncated: false,
-        rootCause: ROOT_CAUSE,
-        rootCauseLine: ROOT_CAUSE_LINE,
-      },
-    }
-  }
-
   private simulateExpressOrder(
     world: AnyWorldInstance,
     definition: DefinitionRef,
@@ -192,7 +179,7 @@ export class FakeWorldSimulation {
     }
     if (world.variables.route === "charge") {
       const summary = this.summaryOf(world, definition, { hasIncident: true })
-      const incident = this.failure(summary.id, definition, WORLD_ELEMENT.chargePayment)
+      const incident = FakeFailures.of(summary.id, definition, WORLD_ELEMENT.chargePayment)
       const elementId = ElementId(WORLD_ELEMENT.chargePayment)
       const waitStates = [
         {
@@ -239,43 +226,47 @@ export class FakeWorldSimulation {
   private simulateDispatch(world: AnyWorldInstance, definition: DefinitionRef): Simulated {
     const parent = this.summaryOf(world, definition, { hasIncident: true })
     const label = FakeWorldSimulation.definitionOf("label@1").ref
-    const child: InstanceSummary = {
-      id: InstanceId(`fake-label-of-${world.businessKey}`),
-      definition: label,
-      state: "running",
-      hasIncident: true,
-      startedAt: STARTED_AT,
-      parentInstanceId: parent.id,
-    }
-    const incident = this.failure(child.id, label, WORLD_ELEMENT.renderLabel)
     const callActivity = ElementId(WORLD_ELEMENT.printShippingLabel)
-    const renderLabel = ElementId(WORLD_ELEMENT.renderLabel)
+    const variables = this.variablesOf(world.variables)
+    const id = InstanceId(`fake-label-of-${world.businessKey}`)
+    const extra = { parentInstanceId: parent.id }
+    const child = this.labelRun({ id, definition: label, variables, extra, callActivity })
     return {
       instances: [
         {
           summary: parent,
           activeElementIds: [callActivity],
           waitStates: [],
-          variables: this.variablesOf(world.variables),
+          variables,
           path: this.pathOf([DISPATCH_REQUESTED], callActivity),
         },
-        {
-          summary: child,
-          activeElementIds: [renderLabel],
-          waitStates: [
-            {
-              kind: "asyncContinuation",
-              instanceId: child.id,
-              elementId: renderLabel,
-              retriesLeft: 0,
-              incidentId: incident.incident.id,
-            },
-          ],
-          variables: this.variablesOf(world.variables),
-          path: this.pathOf([LABEL_REQUESTED], renderLabel),
-          calledFromElementId: callActivity,
-        },
+        ...child.instances,
       ],
+      incidents: child.incidents,
+    }
+  }
+
+  private labelRun({ id, definition, variables, extra, callActivity }: LabelRun): Simulated {
+    const summary: InstanceSummary = {
+      id,
+      definition,
+      state: "running",
+      hasIncident: true,
+      startedAt: STARTED_AT,
+      ...extra,
+    }
+    const incident = FakeFailures.of(id, definition, WORLD_ELEMENT.renderLabel)
+    const renderLabel = ElementId(WORLD_ELEMENT.renderLabel)
+    const wait = { kind: "asyncContinuation", instanceId: id, elementId: renderLabel } as const
+    const run = {
+      summary,
+      activeElementIds: [renderLabel],
+      waitStates: [{ ...wait, retriesLeft: 0, incidentId: incident.incident.id }],
+      variables,
+      path: this.pathOf([LABEL_REQUESTED], renderLabel),
+    }
+    return {
+      instances: [callActivity === undefined ? run : { ...run, calledFromElementId: callActivity }],
       incidents: [incident],
     }
   }

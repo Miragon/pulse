@@ -1,10 +1,11 @@
-import type { DefinitionId } from "../../model/ids.js"
+import type { DefinitionId, InstanceId } from "../../model/ids.js"
 import type { ProcessRuntime } from "../../ports/process-runtime.js"
 import type { SeededWorld } from "./harness.js"
-import type { TenantDeploymentAlias } from "./world/tenant-world.js"
+import type { TenantDeploymentAlias, TenantInstanceAlias } from "./world/tenant-world.js"
 
 export interface SeededTenantWorld {
   readonly definitionIds: Readonly<Record<TenantDeploymentAlias, DefinitionId>>
+  readonly instanceIds: Readonly<Record<TenantInstanceAlias, InstanceId>>
 }
 
 export interface TenantHarness {
@@ -27,6 +28,10 @@ export const TENANT_CASE = {
     "tenants: a process's versions are its tenant's alone, newest first, and a version without a tenant names none",
   tenantCalls:
     "tenants: a call activity starts the called process of its caller's tenant, never another tenant's newer version",
+  tenantInstances:
+    "tenants: an instance filter with a tenant holds its processes' instances alone, a process's across its versions, no tenant those of none, counted alike",
+  tenantIncidents:
+    "tenants: an incident filter with a tenant holds its processes' open incidents alone, a process's across its versions, no tenant those of none",
 } as const
 
 export type TenantCaseName = (typeof TENANT_CASE)[keyof typeof TENANT_CASE]
