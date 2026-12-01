@@ -1,0 +1,1076 @@
+{
+  "$comment": "The kit surface (K1 of #768): every name a customer's page builds on, with its declared type from the built declarations (scripts/kit-surface.mjs lists the entries, scripts/kit-surface-reader.mjs reads them). Written by the package's golden:update, never by hand; lint:ratchets lets a name leave only after a release whose golden marks it deprecated.",
+  "entries": {
+    "@miragon/pulse-ui": {
+      "Alert": {
+        "declared": "function Alert(__0: React.ComponentProps<\"div\"> & VariantProps<typeof alertVariants>): React.JSX.Element"
+      },
+      "AlertDescription": {
+        "declared": "function AlertDescription(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "AlertTitle": {
+        "declared": "function AlertTitle(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "AppEmptyState": {
+        "declared": "function AppEmptyState(__0: { title: ReactNode; description?: ReactNode; action?: ReactNode; secondaryAction?: ReactNode; titleAs?: StateHeadingLevel; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "BPMN_LABEL_STYLE": {
+        "declared": "const BPMN_LABEL_STYLE: { readonly defaultStyle: { readonly fontFamily: \"Arial, sans-serif\"; readonly fontSize: 12; readonly fontWeight: \"normal\"; readonly lineHeight: 1.2; }; readonly externalStyle: { readonly fontSize: 11; readonly lineHeight: 1.2; }; }"
+      },
+      "Badge": {
+        "declared": "function Badge(__0: React.ComponentProps<\"span\"> & VariantProps<typeof badgeVariants> & { asChild?: boolean; }): React.JSX.Element"
+      },
+      "BarChart": {
+        "declared": "function BarChart(props: BarChartProps): import(\"react\").JSX.Element"
+      },
+      "BarChartProps": {
+        "declared": "interface BarChartProps extends CartesianChartProps { series: CartesianChartProps[\"series\"]; }"
+      },
+      "BoundTranslate": {
+        "declared": "type BoundTranslate = (key: string, params?: Record<string, unknown>) => string"
+      },
+      "BpmnMessages": {
+        "declared": "interface BpmnMessages { zoomIn: string; zoomOut: string; fit: string; drawFailed: string; drawFailedHint: string; countRunning: (params: { element: string; count: string; }) => string; countIncidents: (params: { element: string; count: string; }) => string; countIncidentsInCalledInstances: (params: { element: string; count: string; }) => string; countIncidentsUndivided: (params: { element: string; count: string; }) => string; legendLabel: string; legendRunning: string; legendIncidents: string; legendIncidentsInCalledInstances: string; }"
+      },
+      "Button": {
+        "declared": "function Button(__0: React.ComponentProps<\"button\"> & VariantProps<typeof buttonCva> & { asChild?: boolean; }): React.JSX.Element"
+      },
+      "CD_TOKENS": {
+        "declared": "const CD_TOKENS: { readonly blau: \"#335DE5\"; readonly gruen: \"#00E676\"; readonly grau: \"#F9F7F7\"; readonly schwarz: \"#1D1D1D\"; readonly weiss: \"#FFFFFF\"; readonly \"blau-link\": \"#2B50D4\"; readonly \"blau-hell\": \"#6B8AFF\"; readonly success: \"#00E676\"; readonly \"success-soft\": \"#DAFBEB\"; readonly \"success-hell\": \"#00E676\"; readonly warning: \"#FFB000\"; readonly \"warning-soft\": \"#FFF1D2\"; readonly \"warning-hell\": \"#FFB000\"; readonly danger: \"#CD1839\"; readonly \"danger-soft\": \"#FBEEF0\"; readonly \"danger-hell\": \"#FB6D73\"; readonly info: \"#335DE5\"; readonly \"info-soft\": \"#EEF1FD\"; readonly \"info-hell\": \"#6B8AFF\"; readonly linie: \"#E6E2E2\"; readonly kontur: \"#8F8A8A\"; readonly \"text-leise\": \"#6B6666\"; readonly \"gradient-brand\": \"linear-gradient(120deg, #335DE5 30%, #00E676)\"; readonly \"gradient-format\": \"linear-gradient(135deg, #335DE5 0%, #00E676 140%)\"; readonly \"space-1\": \"4px\"; readonly \"space-2\": \"8px\"; readonly \"space-3\": \"16px\"; readonly \"space-4\": \"24px\"; readonly \"space-5\": \"32px\"; readonly \"space-6\": \"48px\"; readonly \"space-7\": \"64px\"; readonly \"space-8\": \"96px\"; readonly \"radius-sm\": \"6px\"; readonly \"radius-md\": \"12px\"; readonly \"radius-lg\": \"16px\"; readonly \"radius-pill\": \"999px\"; readonly \"shadow-1\": \"0 1px 2px rgba(29, 29, 29, 0.06), 0 1px 3px rgba(29, 29, 29, 0.10)\"; readonly \"shadow-2\": \"0 4px 12px rgba(29, 29, 29, 0.10)\"; readonly \"shadow-3\": \"0 12px 32px rgba(29, 29, 29, 0.16)\"; readonly \"motion-fast\": \"150ms\"; readonly \"motion-base\": \"250ms\"; readonly \"motion-slow\": \"400ms\"; readonly ease: \"cubic-bezier(0.4, 0, 0.2, 1)\"; readonly \"ease-out\": \"cubic-bezier(0, 0, 0.2, 1)\"; readonly \"shell-rand\": \"12px\"; readonly \"shell-luecke\": \"8px\"; readonly \"shell-zeile\": \"40px\"; readonly \"shell-ziel\": \"32px\"; readonly \"shell-eintrag\": \"36px\"; readonly \"shell-frei\": \"64px\"; readonly \"shell-menue-breite\": \"248px\"; readonly \"shell-inspector-breite\": \"288px\"; readonly \"shell-einpassen-oben\": \"88px\"; readonly \"shell-einpassen-oben-schmal\": \"140px\"; readonly \"shell-einpassen-seite\": \"24px\"; readonly \"shell-einpassen-unten\": \"64px\"; readonly \"shell-einpassen-unten-web\": \"92px\"; readonly \"shell-schmal\": \"760px\"; readonly \"shell-sehr-schmal\": \"440px\"; readonly \"shell-niedrig\": \"820px\"; readonly \"shell-ebene-inseln\": \"20\"; readonly \"shell-ebene-inspector\": \"25\"; readonly \"shell-ebene-reihe\": \"30\"; readonly \"shell-ebene-aufklapper\": \"40\"; readonly \"shell-ebene-dialog\": \"50\"; readonly \"shell-ebene-toast\": \"60\"; readonly \"kachel-glas\": \"rgba(255, 255, 255, 0.08)\"; readonly \"kachel-glas-kontur\": \"rgba(255, 255, 255, 0.25)\"; readonly \"kachel-glas-dunkel\": \"rgba(29, 29, 29, 0.42)\"; readonly \"kachel-glas-blur\": \"32px\"; readonly \"ui-grund\": \"#F9F7F7\"; readonly \"ui-flaeche\": \"#FFFFFF\"; readonly \"ui-flaeche-hoch\": \"#FFFFFF\"; readonly \"ui-hover\": \"#EEF1FD\"; readonly \"ui-plot\": \"#FFFFFF\"; readonly \"ui-seite\": \"#FFFFFF\"; readonly \"ui-abschnitt\": \"#F9F7F7\"; readonly \"ui-linie\": \"#E6E2E2\"; readonly \"ui-kontur\": \"#8F8A8A\"; readonly \"ui-text\": \"#1D1D1D\"; readonly \"ui-text-leise\": \"#6B6666\"; readonly \"ui-link\": \"#2B50D4\"; readonly \"ui-icon-akzent\": \"#335DE5\"; readonly \"ui-fokus\": \"#2B50D4\"; readonly \"ui-interaktion\": \"#335DE5\"; readonly \"ui-success\": \"#00E676\"; readonly \"ui-warning\": \"#FFB000\"; readonly \"ui-danger\": \"#CD1839\"; readonly \"ui-info\": \"#335DE5\"; readonly \"ui-success-flaeche\": \"#DAFBEB\"; readonly \"ui-warning-flaeche\": \"#FFF1D2\"; readonly \"ui-danger-flaeche\": \"#FBEEF0\"; readonly \"ui-info-flaeche\": \"#EEF1FD\"; readonly \"ui-wortmarke\": \"#00E676\"; readonly \"ui-backdrop\": \"rgba(29, 29, 29, 0.42)\"; readonly \"ui-chrome-deckkraft\": \"84%\"; }"
+      },
+      "CD_TOKENS_VERSION": {
+        "declared": "const CD_TOKENS_VERSION = \"1.32.0\""
+      },
+      "Card": {
+        "declared": "function Card(__0: React.ComponentProps<\"div\"> & { size?: \"default\" | \"sm\"; }): React.JSX.Element"
+      },
+      "CardAction": {
+        "declared": "function CardAction(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CardContent": {
+        "declared": "function CardContent(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CardDescription": {
+        "declared": "function CardDescription(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CardFooter": {
+        "declared": "function CardFooter(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CardHeader": {
+        "declared": "function CardHeader(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CardTitle": {
+        "declared": "function CardTitle(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "CdTokenName": {
+        "declared": "type CdTokenName = keyof typeof CD_TOKENS"
+      },
+      "ChartNumberFormat": {
+        "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
+      },
+      "ChartPoint": {
+        "declared": "interface ChartPoint { key: string; label: string; description?: string; values: Readonly<Record<string, Count>>; }"
+      },
+      "ChartPointsOptions": {
+        "declared": "interface ChartPointsOptions<Row> { key: (row: Row, index: number) => string; label: (row: Row, index: number) => string; description?: (row: Row, index: number) => string | undefined; values: (row: Row, index: number) => Readonly<Record<string, unknown>>; }"
+      },
+      "ChartSeries": {
+        "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
+      },
+      "ChartSkeletonOptions": {
+        "declared": "interface ChartSkeletonOptions { series: readonly ChartSeries[]; height?: number; }"
+      },
+      "ChartUnit": {
+        "declared": "type ChartUnit = \"count\" | \"duration\" | \"percent\" | { number: ChartNumberFormat; }"
+      },
+      "Checkbox": {
+        "declared": "function Checkbox(__0: React.ComponentProps<typeof CheckboxPrimitive.Root>): React.JSX.Element"
+      },
+      "ClockOptions": {
+        "declared": "interface ClockOptions extends TimeOptions { now?: Date; }"
+      },
+      "ColumnSizing": {
+        "declared": "interface ColumnSizing { widths: ColumnWidths | undefined; min: number; setWidths: (next: ColumnWidths | undefined, persist: boolean) => void; persist: () => void; parts: ColumnSizingParts; }"
+      },
+      "ColumnSizingOptions": {
+        "declared": "interface ColumnSizingOptions { load?: () => ColumnWidths | undefined; save?: (widths: ColumnWidths | undefined) => void; min?: number; }"
+      },
+      "ColumnSizingParts": {
+        "declared": "interface ColumnSizingParts { sizer: (keys: readonly string[]) => ColumnSizer; Head: ComponentType<SizedHeadProps>; }"
+      },
+      "ColumnSort": {
+        "declared": "type ColumnSort = \"ascending\" | \"descending\""
+      },
+      "ColumnWidths": {
+        "declared": "type ColumnWidths = Readonly<Record<string, number>>"
+      },
+      "CommonMessages": {
+        "declared": "interface CommonMessages { close: string; retry: string; details: string; dismiss: string; notifications: string; loadFailed: string; loadFailedHint: string; loading: string; noValue: string; }"
+      },
+      "ConditionChip": {
+        "declared": "function ConditionChip(__0: ConditionChipProps): import(\"react\").JSX.Element"
+      },
+      "ConditionChipMessages": {
+        "declared": "interface ConditionChipMessages { edit: (params: { label: string; }) => string; remove: (params: { label: string; }) => string; }"
+      },
+      "ConditionChipProps": {
+        "declared": "interface ConditionChipProps { label: string; prefix?: string; onEdit?: (opener: HTMLButtonElement) => void; onRemove: () => void; opener?: RefObject<HTMLElement | null>; className?: string; }"
+      },
+      "CopyableId": {
+        "declared": "function CopyableId(__0: CopyableIdProps): import(\"react\").JSX.Element"
+      },
+      "CopyableIdMessages": {
+        "declared": "interface CopyableIdMessages { copy: (params: { label: string; }) => string; copied: (params: { label: string; }) => string; done: string; }"
+      },
+      "CopyableIdProps": {
+        "declared": "interface CopyableIdProps { id: string; label: string; onCopy: (id: string) => Promise<boolean | void> | boolean | void; display?: \"full\" | \"short\"; className?: string; }"
+      },
+      "Count": {
+        "declared": "type Count = null | number | undefined | { atLeast: number; }"
+      },
+      "CountBadge": {
+        "declared": "function CountBadge(__0: CountBadgeProps): import(\"react\").JSX.Element"
+      },
+      "CountBadgeProps": {
+        "declared": "interface CountBadgeProps { count?: Count; label: string; situation?: Situation; diagram?: boolean; stale?: boolean; size?: \"default\" | \"legend\"; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; className?: string; }"
+      },
+      "CountFigure": {
+        "declared": "function CountFigure(__0: CountFigureProps): import(\"react\").JSX.Element"
+      },
+      "CountFigureProps": {
+        "declared": "type CountFigureProps = { children: ReactNode; className?: string; } & ({ situation: Situation; label: string; } | { situation?: undefined; label?: undefined; })"
+      },
+      "CountMessages": {
+        "declared": "interface CountMessages { atLeast: (params: { count: string; }) => string; unknown: string; }"
+      },
+      "CountNoun": {
+        "declared": "type CountNoun = ((total: string) => string) | string"
+      },
+      "CountPill": {
+        "declared": "function CountPill(__0: CountPillProps): import(\"react\").JSX.Element"
+      },
+      "CountPillProps": {
+        "declared": "interface CountPillProps { tone?: ToneName; children: ReactNode; className?: string; }"
+      },
+      "DataTable": {
+        "declared": "function DataTable<Row = unknown>(props: DataTableProps<Row>): import(\"react\").JSX.Element"
+      },
+      "DataTableColumn": {
+        "declared": "interface DataTableColumn<Row = unknown> { key: string; label?: ReactNode; name?: string; align?: \"left\" | \"right\"; plain?: boolean; sort?: ColumnSort; className?: string; width?: number; fill?: boolean; fit?: boolean; cell?: (row: Row) => ReactNode; cellClassName?: string; }"
+      },
+      "DataTableMessages": {
+        "declared": "interface DataTableMessages { selectAll: string; resizeColumn: (params: { column: string; }) => string; columnWidth: (params: { width: string; }) => string; columnMenu: (params: { column: string; }) => string; fitColumn: string; widerColumn: string; narrowerColumn: string; resetColumns: string; rowOpens: string; rowOpensCopies: string; }"
+      },
+      "DataTableProps": {
+        "declared": "interface DataTableProps<Row = unknown> { label: string; columns: ReadonlyArray<DataTableColumn<Row>>; rows?: ReadonlyArray<Row>; rowKey?: (row: Row) => string; onActivate?: (row: Row, how: RowActivation) => void; rowLabel?: (row: Row) => string; onCopy?: (row: Row) => void; copyHint?: string; selection?: DataTableSelection<Row>; skeletonRows?: number; empty?: ReactNode; footer?: ReactNode; sizing?: ColumnSizing; children?: ReactNode; wrapHeads?: boolean; headRows?: ReactNode; foot?: ReactNode; bodyRef?: Ref<HTMLTableSectionElement>; className?: string; tableClassName?: string; }"
+      },
+      "DataTableRow": {
+        "declared": "function DataTableRow(__0: DataTableRowProps): import(\"react\").JSX.Element"
+      },
+      "DataTableRowProps": {
+        "declared": "interface DataTableRowProps { label: string; onActivate?: (how: RowActivation) => void; onCopy?: () => void; href?: string; className?: string; children: ReactNode; }"
+      },
+      "DataTableSelection": {
+        "declared": "interface DataTableSelection<Row> { isSelected: (row: Row) => boolean; isSelectable?: (row: Row) => boolean; onToggle: (row: Row) => void; all: \"indeterminate\" | boolean; onToggleAll: () => void; rowLabel: (row: Row) => string; allLabel?: string; Box: ComponentType<SelectionBoxProps>; }"
+      },
+      "DescribePageErrorOptions": {
+        "declared": "interface DescribePageErrorOptions { readonly messages: UiMessages; readonly connector?: string; readonly place?: string; }"
+      },
+      "Dialog": {
+        "declared": "function Dialog(__0: React.ComponentProps<typeof DialogPrimitive.Root>): React.JSX.Element"
+      },
+      "DialogBody": {
+        "declared": "function DialogBody(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "DialogClose": {
+        "declared": "function DialogClose(__0: React.ComponentProps<typeof DialogPrimitive.Close>): React.JSX.Element"
+      },
+      "DialogContent": {
+        "declared": "function DialogContent(__0: React.ComponentProps<typeof DialogPrimitive.Content> & { side?: keyof typeof DIALOG_SIDE; showCloseButton?: boolean; closeLabel?: string; }): React.JSX.Element"
+      },
+      "DialogDescription": {
+        "declared": "function DialogDescription(__0: React.ComponentProps<typeof DialogPrimitive.Description>): React.JSX.Element"
+      },
+      "DialogFooter": {
+        "declared": "function DialogFooter(__0: React.ComponentProps<\"div\"> & { showCloseButton?: boolean; closeLabel?: string; }): React.JSX.Element"
+      },
+      "DialogHeader": {
+        "declared": "function DialogHeader(__0: React.ComponentProps<\"div\">): React.JSX.Element"
+      },
+      "DialogOverlay": {
+        "declared": "function DialogOverlay(__0: React.ComponentProps<typeof DialogPrimitive.Overlay>): React.JSX.Element"
+      },
+      "DialogPortal": {
+        "declared": "function DialogPortal(__0: React.ComponentProps<typeof DialogPrimitive.Portal>): React.JSX.Element"
+      },
+      "DialogTitle": {
+        "declared": "function DialogTitle(__0: React.ComponentProps<typeof DialogPrimitive.Title>): React.JSX.Element"
+      },
+      "DialogTrigger": {
+        "declared": "function DialogTrigger(__0: React.ComponentProps<typeof DialogPrimitive.Trigger>): React.JSX.Element"
+      },
+      "DrillButton": {
+        "declared": "function DrillButton(__0: DrillButtonProps): import(\"react\").JSX.Element"
+      },
+      "DrillButtonProps": {
+        "declared": "interface DrillButtonProps { children: ReactNode; onDrill: () => void; icon?: ReactNode; size?: \"md\" | \"sm\" | \"xs\"; ariaLabel?: string; }"
+      },
+      "EmptyState": {
+        "declared": "function EmptyState(__0: EmptyStateProps): import(\"react\").JSX.Element"
+      },
+      "EmptyStateProps": {
+        "declared": "interface EmptyStateProps { icon?: ReactNode; tone?: \"neutral\" | \"success\"; title: ReactNode; description?: ReactNode; action?: ReactNode; secondaryAction?: ReactNode; titleAs?: StateHeadingLevel; size?: \"compact\" | \"page\"; className?: string; }"
+      },
+      "EmptyVariant": {
+        "declared": "type EmptyVariant = \"done\" | \"empty\""
+      },
+      "ErrorState": {
+        "declared": "function ErrorState(__0: ErrorStateProps): import(\"react\").JSX.Element"
+      },
+      "ErrorStateProps": {
+        "declared": "interface ErrorStateProps { title: ReactNode; description?: ReactNode; details?: ReactNode; detailsLabel?: string; onRetry?: () => void; retryLabel?: string; actions?: ReactNode; tone?: ErrorStateTone; icon?: LucideIcon; variant?: \"block\" | \"inline\"; role?: \"alert\" | \"none\" | \"status\"; titleAs?: StateHeadingLevel; className?: string; }"
+      },
+      "ErrorStateTone": {
+        "declared": "type ErrorStateTone = \"danger\" | \"info\" | \"warning\""
+      },
+      "FIELD_TEXT": {
+        "declared": "const FIELD_TEXT = \"text-field\""
+      },
+      "FOCUS_RING": {
+        "declared": "const FOCUS_RING = \"focus-visible:outline-hidden focus-visible:ring-(length:--focus-width) focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background\""
+      },
+      "FOCUS_RING_INSET": {
+        "declared": "const FOCUS_RING_INSET = \"focus-visible:outline-hidden focus-visible:ring-(length:--focus-width) focus-visible:ring-focus focus-visible:ring-inset forced-colors:focus-visible:-outline-offset-2\""
+      },
+      "Fact": {
+        "declared": "interface Fact { label: ReactNode; value: ReactNode; mono?: boolean; emphasis?: boolean; id?: string; }"
+      },
+      "Facts": {
+        "declared": "function Facts(__0: FactsProps): import(\"react\").JSX.Element"
+      },
+      "FactsProps": {
+        "declared": "interface FactsProps { facts: readonly Fact[]; className?: string; }"
+      },
+      "Field": {
+        "declared": "function Field(__0: FieldProps): import(\"react\").JSX.Element"
+      },
+      "FieldControlProps": {
+        "declared": "interface FieldControlProps { id: string; \"aria-describedby\"?: string; \"aria-invalid\"?: true; }"
+      },
+      "FieldProps": {
+        "declared": "interface FieldProps { label: ReactNode; hint?: ReactNode; error?: ReactNode; id?: string; children: ((control: FieldControlProps) => ReactNode) | ReactNode; className?: string; }"
+      },
+      "FilterBar": {
+        "declared": "function FilterBar(__0: FilterBarProps): import(\"react\").JSX.Element"
+      },
+      "FilterBarMessages": {
+        "declared": "interface FilterBarMessages { searchPlaceholder: string; searchLabel: string; chipsLabel: string; }"
+      },
+      "FilterBarProps": {
+        "declared": "interface FilterBarProps { search: string; searchPlaceholder?: string; searchAriaLabel?: string; onSearchChange: (next: string) => void; chips: FilterChip[]; onChipToggle: (id: string) => void; chipsAriaLabel?: string; summary?: ReactNode; className?: string; }"
+      },
+      "FilterChip": {
+        "declared": "interface FilterChip { id: string; label: string; count?: number | string; active?: boolean; }"
+      },
+      "FontFacesOptions": {
+        "declared": "interface FontFacesOptions { baseUrl: string; files?: { sans?: string; mono?: string; }; display?: \"auto\" | \"block\" | \"fallback\" | \"optional\" | \"swap\"; }"
+      },
+      "FormatLocale": {
+        "declared": "interface FormatLocale { language: string; locale: string; timeZone?: string; }"
+      },
+      "FreshnessMessages": {
+        "declared": "interface FreshnessMessages { asOf: (params: { time: string; }) => string; }"
+      },
+      "FreshnessStamp": {
+        "declared": "function FreshnessStamp(__0: FreshnessStampProps): import(\"react\").JSX.Element | null"
+      },
+      "FreshnessStampProps": {
+        "declared": "interface FreshnessStampProps { readonly at: Date | null | string | undefined; }"
+      },
+      "GEIST_FONT_FILES": {
+        "declared": "const GEIST_FONT_FILES: { readonly sans: \"geist-latin-wght-normal.woff2\"; readonly mono: \"geist-mono-latin-wght-normal.woff2\"; }"
+      },
+      "GROUP_CARD_INSET": {
+        "declared": "const GROUP_CARD_INSET = \"ps-5.5\""
+      },
+      "GroupCard": {
+        "declared": "function GroupCard(__0: GroupCardProps): import(\"react\").JSX.Element"
+      },
+      "GroupCardProps": {
+        "declared": "interface GroupCardProps { expanded: boolean; onToggle: () => void; title: ReactNode; summary?: (toggle: ReactNode) => ReactNode; as?: SectionHeadingLevel; children?: ReactNode; }"
+      },
+      "HOST_FONT_VARIABLES": {
+        "declared": "const HOST_FONT_VARIABLES: { readonly \"--font-sans\": \"--host-font-sans\"; readonly \"--font-mono\": \"--host-font-mono\"; }"
+      },
+      "ICON_STROKE": {
+        "declared": "const ICON_STROKE = 2.5"
+      },
+      "Icon": {
+        "declared": "function Icon(__0: { icon: LucideIcon; size?: number; dense?: boolean; label?: string; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "InlineStyleTarget": {
+        "declared": "interface InlineStyleTarget { getPropertyValue(property: string): string; setProperty(property: string, value: string): void; removeProperty(property: string): string; }"
+      },
+      "Input": {
+        "declared": "function Input(__0: React.ComponentProps<\"input\">): React.JSX.Element"
+      },
+      "KometMark": {
+        "declared": "function KometMark(__0: { size?: number; label?: string; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "KpiCell": {
+        "declared": "interface KpiCell { label: ReactNode; value: ReactNode; fraction?: ReactNode; trend?: ReactNode; trendDirection?: TrendDirection; trendTone?: ToneName; onClick?: () => void; actionHint?: string; ariaLabel?: string; }"
+      },
+      "KpiGrid": {
+        "declared": "function KpiGrid(__0: KpiGridProps): import(\"react\").JSX.Element"
+      },
+      "KpiGridHeader": {
+        "declared": "interface KpiGridHeader { label: ReactNode; badge?: ReactNode; }"
+      },
+      "KpiGridProps": {
+        "declared": "interface KpiGridProps { cells: KpiCell[]; boxed?: boolean; header?: KpiGridHeader; ariaLabel?: string; className?: string; }"
+      },
+      "KpiGridSkeleton": {
+        "declared": "function KpiGridSkeleton(__0: KpiGridSkeletonProps): import(\"react\").JSX.Element"
+      },
+      "KpiGridSkeletonProps": {
+        "declared": "interface KpiGridSkeletonProps { cells: number; boxed?: boolean; className?: string; }"
+      },
+      "LOG_TEXT_PREVIEW": {
+        "declared": "const LOG_TEXT_PREVIEW = 160"
+      },
+      "Label": {
+        "declared": "function Label(__0: React.ComponentProps<typeof LabelPrimitive.Root>): React.JSX.Element"
+      },
+      "LineChart": {
+        "declared": "function LineChart(props: LineChartProps): import(\"react\").JSX.Element"
+      },
+      "LineChartProps": {
+        "declared": "interface LineChartProps extends CartesianChartProps { series: CartesianChartProps[\"series\"]; }"
+      },
+      "ListFooter": {
+        "declared": "function ListFooter(__0: ListFooterProps): import(\"react\").JSX.Element | null"
+      },
+      "ListFooterMessages": {
+        "declared": "interface ListFooterMessages { showing: (params: { shown: string; total: string; noun: string; }) => string; defaultNoun: CountNoun; loadMore: string; loadingMore: string; updating: string; noResults: string; refreshFailed: string; refreshFailedHint: string; refreshFailedFinalHint: string; loadMoreFailed: string; loadMoreFailedHint: string; loadMoreFailedFinalHint: string; }"
+      },
+      "ListFooterProps": {
+        "declared": "interface ListFooterProps { shown: number; total: number; hasMore: boolean; loadingMore?: boolean; onLoadMore: () => void; noun?: CountNoun; refreshing?: boolean; stale?: boolean; labels?: Partial<ListFooterMessages>; announce?: boolean; className?: string; }"
+      },
+      "LoadingState": {
+        "declared": "function LoadingState(__0: LoadingStateProps): import(\"react\").JSX.Element"
+      },
+      "LoadingStateProps": {
+        "declared": "interface LoadingStateProps { children?: ReactNode; className?: string; }"
+      },
+      "LocaleContextValue": {
+        "declared": "interface LocaleContextValue { locale: string; t: BoundTranslate; messages?: UiMessages; }"
+      },
+      "LocaleProvider": {
+        "declared": "function LocaleProvider(__0: LocaleProviderProps): ReactNode"
+      },
+      "LocaleProviderProps": {
+        "declared": "interface LocaleProviderProps { locale: string; translator?: Translate; uiMessages?: UiMessagesOverride; children: ReactNode; }"
+      },
+      "LogText": {
+        "declared": "function LogText(__0: { text: null | string | undefined; kind: LogTextKind; size?: LogTextSize; line?: boolean; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "LogTextKind": {
+        "declared": "type LogTextKind = \"code\" | \"message\""
+      },
+      "LogTextSize": {
+        "declared": "type LogTextSize = \"body\" | \"small\""
+      },
+      "LucideIcon": {
+        "declared": "export { LucideIcon } from \"lucide-react\""
+      },
+      "MENU_ITEM": {
+        "declared": "const MENU_ITEM: string"
+      },
+      "MICRO_LABEL": {
+        "declared": "const MICRO_LABEL = \"text-small font-semibold\""
+      },
+      "MeterRow": {
+        "declared": "interface MeterRow { key: string; label: ReactNode; value: Count; kind?: \"incident\"; }"
+      },
+      "MeterRows": {
+        "declared": "function MeterRows(__0: MeterRowsProps): import(\"react\").JSX.Element"
+      },
+      "MeterRowsProps": {
+        "declared": "interface MeterRowsProps { label: string; rows: readonly MeterRow[]; total?: Count; unit?: Exclude<ChartUnit, \"percent\">; className?: string; }"
+      },
+      "NamedId": {
+        "declared": "function NamedId(__0: { name: null | string | undefined; id: string; lead?: ReactNode; detail?: ReadonlyArray<ReactNode>; layout?: NamedIdLayout; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "NamedIdLayout": {
+        "declared": "type NamedIdLayout = \"inline\" | \"stacked\""
+      },
+      "NativeSelect": {
+        "declared": "function NativeSelect(__0: ComponentProps<\"select\">): import(\"react\").JSX.Element"
+      },
+      "NavTab": {
+        "declared": "function NavTab(__0: NavTabProps): import(\"react\").JSX.Element"
+      },
+      "NavTabProps": {
+        "declared": "type NavTabProps = Omit<ComponentProps<\"button\">, \"children\"> & { current?: boolean; icon?: ReactNode; count?: Count; asChild?: boolean; children: ReactNode; }"
+      },
+      "NavTabs": {
+        "declared": "function NavTabs(__0: NavTabsProps): import(\"react\").JSX.Element"
+      },
+      "NavTabsProps": {
+        "declared": "interface NavTabsProps extends Omit<ComponentProps<\"nav\">, \"aria-label\" | \"children\"> { ariaLabel: string; children: ReactNode; }"
+      },
+      "NavigationFocus": {
+        "declared": "function NavigationFocus(__0: { viewKey: string; className?: string; children: ReactNode; }): import(\"react\").JSX.Element"
+      },
+      "PAGE_ERROR_CODES": {
+        "declared": "const PAGE_ERROR_CODES: readonly PageErrorCode[]"
+      },
+      "PageError": {
+        "declared": "interface PageError { readonly code: PageErrorCode; readonly detail?: null | string; }"
+      },
+      "PageErrorCode": {
+        "declared": "type PageErrorCode = \"approval_required\" | \"needs_reauth\" | \"not_allowed\" | \"not_connected\" | \"not_declared\" | \"selection_required\" | \"tool_error\" | \"unavailable\""
+      },
+      "PageErrorMessages": {
+        "declared": "interface PageErrorMessages { needsReauth: (params: PageErrorParams) => string; needsReauthHint: (params: PageErrorParams) => string; notConnected: (params: PageErrorParams) => string; notConnectedHint: (params: PageErrorParams) => string; selectionRequired: (params: PageErrorParams) => string; selectionRequiredHint: (params: PageErrorParams) => string; notDeclared: (params: PageErrorParams) => string; notDeclaredHint: (params: PageErrorParams) => string; notAllowed: (params: PageErrorParams) => string; notAllowedHint: (params: PageErrorParams) => string; approvalRequired: (params: PageErrorParams) => string; approvalRequiredHint: (params: PageErrorParams) => string; unavailable: (params: PageErrorParams) => string; unavailableHint: (params: PageErrorParams) => string; toolError: (params: PageErrorParams) => string; toolErrorHint: (params: PageErrorParams) => string; }"
+      },
+      "PageErrorParams": {
+        "declared": "interface PageErrorParams { connector: string; place?: string; }"
+      },
+      "PagedListFooter": {
+        "declared": "function PagedListFooter(__0: PagedListFooterProps): import(\"react\").JSX.Element"
+      },
+      "PagedListFooterProps": {
+        "declared": "interface PagedListFooterProps { paged: PagedListState; noun?: CountNoun; labels?: Partial<ListFooterMessages>; retryLabel?: string; }"
+      },
+      "PagedListState": {
+        "declared": "interface PagedListState { items: readonly unknown[]; total: number; hasMore: boolean; loadMore: () => void; loadingMore?: boolean; refreshing?: boolean; stale?: boolean; firstPage?: unknown; error?: Error | null; retry?: () => void; loadMoreError?: Error | null; canRetry?: (error: Error) => boolean; describeRefusal?: (error: Error) => string; }"
+      },
+      "Panel": {
+        "declared": "function Panel(__0: PanelProps): import(\"react\").JSX.Element"
+      },
+      "PanelGrid": {
+        "declared": "function PanelGrid(__0: PanelGridProps): import(\"react\").JSX.Element"
+      },
+      "PanelGridProps": {
+        "declared": "interface PanelGridProps { readonly columns?: 1 | 2 | 3; readonly children: ReactNode; readonly className?: string; }"
+      },
+      "PanelProps": {
+        "declared": "interface PanelProps { readonly title: ReactNode; readonly as?: SectionHeadingLevel; readonly hint?: ReactNode; readonly trailing?: ReactNode; readonly id?: string; readonly wide?: boolean; readonly className?: string; readonly children: ReactNode; }"
+      },
+      "PercentFormatOptions": {
+        "declared": "interface PercentFormatOptions { maximumFractionDigits?: number; minimumFractionDigits?: number; signed?: boolean; }"
+      },
+      "Progress": {
+        "declared": "function Progress(__0: ProgressProps): React.JSX.Element"
+      },
+      "ProgressProps": {
+        "declared": "type ProgressProps = Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, \"aria-label\" | \"aria-labelledby\" | \"aria-valuetext\" | \"children\" | \"getValueLabel\" | \"max\" | \"value\"> & ProgressName & { value?: null | number; max?: number; valueText: string; }"
+      },
+      "READ_FAILURE_TONES": {
+        "declared": "const READ_FAILURE_TONES: { readonly unreachable: \"danger\"; readonly refused: \"warning\"; readonly unauthorized: \"warning\"; readonly forbidden: \"warning\"; }"
+      },
+      "ROLE_TOKENS": {
+        "declared": "const ROLE_TOKENS: readonly [ \"--background\", \"--card\", \"--popover\", \"--raised\", \"--muted\", \"--accent\", \"--secondary\", \"--foreground\", \"--muted-foreground\", \"--border\", \"--input\", \"--primary\", \"--primary-foreground\", \"--primary-hover\", \"--interaction\", \"--link\", \"--ring\", \"--focus\", \"--focus-width\", \"--success\", \"--warning\", \"--danger\", \"--info\", \"--success-soft\", \"--warning-soft\", \"--danger-soft\", \"--info-soft\", \"--success-surface\", \"--warning-surface\", \"--danger-surface\", \"--info-surface\", \"--success-ink\", \"--warning-ink\", \"--danger-ink\", \"--info-ink\", \"--destructive\", \"--chart-1\", \"--chart-2\", \"--chart-3\", \"--chart-4\", \"--chart-5\", \"--radius-sm\", \"--radius-md\", \"--radius-lg\", \"--radius-pill\", \"--shadow-1\", \"--shadow-2\", \"--shadow-3\", \"--scrim\", \"--motion-fast\", \"--motion-base\", \"--motion-slow\", \"--ease\", \"--font-sans\", \"--font-mono\", \"--text-title\", \"--text-section\", \"--text-body\", \"--text-dense\", \"--text-small\", \"--field-text\", \"--bar-h\", \"--toolbar-h\", \"--entry-h\", \"--control-h\", \"--control-h-xs\", \"--control-h-lg\", \"--row-h\", \"--cell-px\", \"--cell-py\", \"--gutter\", \"--section-gap\", \"--segment-h\", \"--button-radius\", \"--badge-h\" ]"
+      },
+      "RampSeriesFinding": {
+        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\"; message: string; }"
+      },
+      "ReadFailure": {
+        "declared": "type ReadFailure = keyof typeof READ_FAILURE_TONES"
+      },
+      "RowActivation": {
+        "declared": "interface RowActivation { toSide: boolean; }"
+      },
+      "RowCard": {
+        "declared": "function RowCard(__0: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "SITUATION_TONES": {
+        "declared": "const SITUATION_TONES: { readonly openIncident: \"danger\"; readonly incidentInCalledInstance: \"danger\"; readonly jobWithoutRetries: \"danger\"; readonly jobWithRetriesLeft: \"warning\"; readonly running: \"info\"; readonly suspended: \"neutral\"; readonly ended: \"neutral\"; readonly healthy: \"neutral\"; readonly idle: \"neutral\"; }"
+      },
+      "SKELETON_DELAY_MS": {
+        "declared": "const SKELETON_DELAY_MS = 400"
+      },
+      "SearchField": {
+        "declared": "function SearchField(__0: SearchFieldProps): import(\"react\").JSX.Element"
+      },
+      "SearchFieldMessages": {
+        "declared": "interface SearchFieldMessages { label: string; placeholder: string; clear: string; }"
+      },
+      "SearchFieldProps": {
+        "declared": "interface SearchFieldProps extends Omit<ComponentProps<\"input\">, \"children\" | \"defaultValue\" | \"onChange\" | \"type\" | \"value\"> { value: string; onChange: (text: string) => void; delayMs?: number; className?: string; }"
+      },
+      "Section": {
+        "declared": "function Section(__0: { title: ReactNode; as?: SectionHeadingLevel; count?: number; badgeVariant?: \"destructive\" | \"secondary\"; defaultOpen?: boolean; onToggle?: (open: boolean) => void; children: ReactNode; }): import(\"react\").JSX.Element"
+      },
+      "SectionFailure": {
+        "declared": "interface SectionFailure { readonly title: string; readonly hint?: string; readonly details?: string; readonly permanent?: boolean; }"
+      },
+      "SectionHeading": {
+        "declared": "function SectionHeading(__0: SectionHeadingProps): import(\"react\").JSX.Element"
+      },
+      "SectionHeadingLevel": {
+        "declared": "type SectionHeadingLevel = \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\""
+      },
+      "SectionHeadingProps": {
+        "declared": "interface SectionHeadingProps { title: ReactNode; hint?: ReactNode; trailing?: ReactNode; as: \"span\" | SectionHeadingLevel; id?: string; className?: string; }"
+      },
+      "SectionState": {
+        "declared": "function SectionState<T>(__0: SectionStateProps<T>): import(\"react\").JSX.Element"
+      },
+      "SectionStateGroup": {
+        "declared": "function SectionStateGroup(__0: SectionStateGroupProps): import(\"react\").JSX.Element"
+      },
+      "SectionStateGroupProps": {
+        "declared": "interface SectionStateGroupProps { readonly children: ReactNode; }"
+      },
+      "SectionStateMessages": {
+        "declared": "interface SectionStateMessages { kept: string; sameFailure: string; sameFailureKept: string; renderFailed: string; renderFailedHint: string; sameRenderFailure: string; }"
+      },
+      "SectionStateProps": {
+        "declared": "interface SectionStateProps<T> { readonly state: SectionStateValue<T>; readonly onRetry: () => void; readonly skeleton?: ReactNode; readonly empty?: ReactNode; readonly isEmpty?: (data: T) => boolean; readonly errorTitleAs?: StateHeadingLevel; readonly className?: string; readonly children: (data: T) => ReactNode; }"
+      },
+      "SectionStateValue": {
+        "declared": "interface SectionStateValue<T> { readonly loading?: boolean; readonly error?: SectionFailure | null; readonly data?: T | null; readonly answeredAt?: number; readonly renderFailure?: (error: unknown) => SectionFailure; }"
+      },
+      "SegmentedControl": {
+        "declared": "function SegmentedControl<V extends string>(__0: SegmentedControlProps<V>): import(\"react\").JSX.Element"
+      },
+      "SegmentedControlOption": {
+        "declared": "interface SegmentedControlOption<V extends string = string> { value: V; label: ReactNode; count?: Count; countLabel?: string; tone?: SegmentedCountTone; note?: string; }"
+      },
+      "SegmentedControlProps": {
+        "declared": "interface SegmentedControlProps<V extends string> { options: ReadonlyArray<SegmentedControlOption<V>>; value: V; onChange: (next: V) => void; ariaLabel: string; busy?: boolean; disabled?: boolean; className?: string; }"
+      },
+      "SegmentedCountTone": {
+        "declared": "type SegmentedCountTone = \"danger\" | \"warning\""
+      },
+      "SelectionBoxProps": {
+        "declared": "interface SelectionBoxProps { \"aria-label\": string; checked: \"indeterminate\" | boolean; onCheckedChange: () => void; tabIndex?: number; className?: string; }"
+      },
+      "SideNav": {
+        "declared": "function SideNav(__0: SideNavProps): import(\"react\").JSX.Element"
+      },
+      "SideNavGroup": {
+        "declared": "function SideNavGroup(__0: SideNavGroupProps): import(\"react\").JSX.Element"
+      },
+      "SideNavGroupProps": {
+        "declared": "interface SideNavGroupProps { label: ReactNode; children: ReactNode; className?: string; }"
+      },
+      "SideNavItem": {
+        "declared": "function SideNavItem(__0: SideNavItemProps): import(\"react\").JSX.Element"
+      },
+      "SideNavItemProps": {
+        "declared": "type SideNavItemProps = Omit<ComponentProps<\"a\">, \"children\"> & { current?: boolean; icon?: ReactNode; note?: ReactNode; asChild?: boolean; children: ReactNode; nested?: ReactNode; }"
+      },
+      "SideNavList": {
+        "declared": "function SideNavList(__0: SideNavListProps): import(\"react\").JSX.Element"
+      },
+      "SideNavListProps": {
+        "declared": "interface SideNavListProps extends Omit<ComponentProps<\"ul\">, \"children\"> { children: ReactNode; }"
+      },
+      "SideNavProps": {
+        "declared": "interface SideNavProps extends Omit<ComponentProps<\"nav\">, \"aria-label\" | \"children\"> { ariaLabel: string; children: ReactNode; }"
+      },
+      "Situation": {
+        "declared": "type Situation = keyof typeof SITUATION_TONES"
+      },
+      "SizedHeadProps": {
+        "declared": "interface SizedHeadProps { caption: ReactNode; align: \"left\" | \"right\"; column: string; columnKey: string; sizer: ColumnSizer; }"
+      },
+      "Skeleton": {
+        "declared": "function Skeleton(__0: React.ComponentProps<\"div\">): import(\"react\").JSX.Element"
+      },
+      "Sparkline": {
+        "declared": "function Sparkline(__0: SparklineProps): import(\"react\").JSX.Element"
+      },
+      "SparklinePoint": {
+        "declared": "interface SparklinePoint { key: string; label: string; value: Count; }"
+      },
+      "SparklineProps": {
+        "declared": "interface SparklineProps { label: string; categoryLabel: string; points: readonly SparklinePoint[]; unit?: ChartUnit; height?: number; className?: string; }"
+      },
+      "StateHeadingLevel": {
+        "declared": "type StateHeadingLevel = \"h1\" | \"h2\" | \"h3\" | \"h4\" | \"p\""
+      },
+      "StateLabel": {
+        "declared": "function StateLabel(__0: StateLabelProps): import(\"react\").JSX.Element"
+      },
+      "StateLabelMessages": {
+        "declared": "interface StateLabelMessages { running: string; suspended: string; completed: string; cancelled: string; ended: string; incident: string; }"
+      },
+      "StateLabelProps": {
+        "declared": "interface StateLabelProps { state: StateLabelState; children?: ReactNode; iconOnlyBelow?: \"md\" | \"sm\"; className?: string; }"
+      },
+      "StateLabelState": {
+        "declared": "type StateLabelState = keyof StateLabelMessages"
+      },
+      "StatusBadge": {
+        "declared": "function StatusBadge(__0: StatusBadgeProps): import(\"react\").JSX.Element"
+      },
+      "StatusBadgeProps": {
+        "declared": "interface StatusBadgeProps { children: StatusBadgeText; tone: ToneName; className?: string; }"
+      },
+      "StatusBadgeText": {
+        "declared": "type StatusBadgeText = (ReactElement | number | string)[] | ReactElement | number | string"
+      },
+      "StatusStrip": {
+        "declared": "function StatusStrip(__0: StatusStripProps): import(\"react\").JSX.Element"
+      },
+      "StatusStripAction": {
+        "declared": "interface StatusStripAction { label: string; icon?: LucideIcon; onClick: () => void; busyLabel?: string; disabled?: boolean; }"
+      },
+      "StatusStripProps": {
+        "declared": "interface StatusStripProps { tone: StatusStripTone; title: string; detail?: string; actions?: readonly StatusStripAction[]; details?: string; detailsLabel?: string; icon?: LucideIcon; className?: string; }"
+      },
+      "StatusStripTone": {
+        "declared": "type StatusStripTone = \"danger\" | \"info\" | \"warning\""
+      },
+      "Switch": {
+        "declared": "function Switch(__0: React.ComponentProps<typeof SwitchPrimitive.Root>): React.JSX.Element"
+      },
+      "T": {
+        "declared": "type T = (key: string, params?: Record<string, unknown>) => string"
+      },
+      "TEXT_BLOCK_FRAME": {
+        "declared": "const TEXT_BLOCK_FRAME = \"max-h-80 overflow-auto\""
+      },
+      "TONE_ALIASES": {
+        "declared": "const TONE_ALIASES: { readonly critical: \"danger\"; readonly error: \"danger\"; readonly destructive: \"danger\"; readonly failure: \"danger\"; readonly warn: \"warning\"; readonly ok: \"success\"; readonly positive: \"success\"; readonly notice: \"info\"; readonly default: \"neutral\"; readonly muted: \"neutral\"; readonly secondary: \"neutral\"; }"
+      },
+      "TONE_BORDER": {
+        "declared": "const TONE_BORDER: Record<ToneVariant, string>"
+      },
+      "TONE_DOT": {
+        "declared": "const TONE_DOT: Record<ToneVariant, string>"
+      },
+      "TONE_ICON": {
+        "declared": "const TONE_ICON: Record<ToneVariant, string>"
+      },
+      "TONE_INK": {
+        "declared": "const TONE_INK: Record<ToneVariant, string>"
+      },
+      "TONE_SOFT": {
+        "declared": "const TONE_SOFT: Record<ToneVariant, string>"
+      },
+      "TONE_TINT": {
+        "declared": "const TONE_TINT: Record<ToneVariant, string>"
+      },
+      "TONE_VARIANTS": {
+        "declared": "const TONE_VARIANTS: readonly ToneVariant[]"
+      },
+      "TYPE_FLOOR_PX": {
+        "declared": "const TYPE_FLOOR_PX = 13"
+      },
+      "TYPE_SCALE": {
+        "declared": "const TYPE_SCALE: Readonly<Record<TypeStep, `text-${TypeStep}`>>"
+      },
+      "TYPE_STEPS": {
+        "declared": "const TYPE_STEPS: readonly [ \"title\", \"section\", \"body\", \"dense\", \"small\" ]"
+      },
+      "TabCount": {
+        "declared": "function TabCount(__0: { count: Count; className?: string; }): React.JSX.Element"
+      },
+      "Table": {
+        "declared": "function Table(__0: React.ComponentProps<\"table\">): React.JSX.Element"
+      },
+      "TableBody": {
+        "declared": "function TableBody(__0: React.ComponentProps<\"tbody\">): React.JSX.Element"
+      },
+      "TableCaption": {
+        "declared": "function TableCaption(__0: React.ComponentProps<\"caption\">): React.JSX.Element"
+      },
+      "TableCell": {
+        "declared": "function TableCell(__0: React.ComponentProps<\"td\">): React.JSX.Element"
+      },
+      "TableEmptyState": {
+        "declared": "function TableEmptyState(__0: { children: ReactNode; variant?: EmptyVariant; description?: ReactNode; action?: ReactNode; secondaryAction?: ReactNode; icon?: ReactNode; titleAs?: StateHeadingLevel; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "TableFooter": {
+        "declared": "function TableFooter(__0: React.ComponentProps<\"tfoot\">): React.JSX.Element"
+      },
+      "TableHead": {
+        "declared": "function TableHead(__0: React.ComponentProps<\"th\">): React.JSX.Element"
+      },
+      "TableHeader": {
+        "declared": "function TableHeader(__0: React.ComponentProps<\"thead\">): React.JSX.Element"
+      },
+      "TableRow": {
+        "declared": "function TableRow(__0: React.ComponentProps<\"tr\">): React.JSX.Element"
+      },
+      "Tabs": {
+        "declared": "function Tabs(__0: React.ComponentProps<typeof TabsPrimitive.Root>): React.JSX.Element"
+      },
+      "TabsContent": {
+        "declared": "function TabsContent(__0: React.ComponentProps<typeof TabsPrimitive.Content>): React.JSX.Element"
+      },
+      "TabsList": {
+        "declared": "function TabsList(__0: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants> & { aside?: ReactNode; }): React.JSX.Element"
+      },
+      "TabsTrigger": {
+        "declared": "function TabsTrigger(__0: React.ComponentProps<typeof TabsPrimitive.Trigger>): React.JSX.Element"
+      },
+      "Td": {
+        "declared": "function Td(__0: { align?: \"left\" | \"right\"; truncate?: boolean; title?: string; colSpan?: number; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element"
+      },
+      "Textarea": {
+        "declared": "function Textarea(__0: React.ComponentProps<\"textarea\">): React.JSX.Element"
+      },
+      "Th": {
+        "declared": "function Th(__0: { align?: \"left\" | \"right\"; plain?: boolean; sort?: ColumnSort; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element"
+      },
+      "TimeOptions": {
+        "declared": "interface TimeOptions { seconds?: boolean; milliseconds?: boolean; }"
+      },
+      "ToastApi": {
+        "declared": "interface ToastApi { show: (options: ToastOptions) => number; dismiss: (id: number) => void; }"
+      },
+      "ToastOptions": {
+        "declared": "interface ToastOptions { tone?: ToastTone; title: string; description?: string; duration?: number; }"
+      },
+      "ToastProvider": {
+        "declared": "function ToastProvider(__0: { children: ReactNode; }): Iterable<ReactNode> | Promise<Iterable<ReactNode> | bigint | boolean | import(\"react\").ReactElement<unknown, import(\"react\").JSXElementConstructor<any> | string> | import(\"react\").ReactPortal | null | number | string | undefined> | bigint | boolean | import(\"react\").JSX.Element | null | number | string | undefined"
+      },
+      "ToastTone": {
+        "declared": "type ToastTone = \"danger\" | \"info\" | \"success\" | \"warning\""
+      },
+      "ToneAlias": {
+        "declared": "type ToneAlias = keyof typeof TONE_ALIASES"
+      },
+      "ToneName": {
+        "declared": "type ToneName = ToneAlias | ToneVariant"
+      },
+      "ToneVariant": {
+        "declared": "type ToneVariant = \"danger\" | \"info\" | \"neutral\" | \"success\" | \"warning\""
+      },
+      "Toolbar": {
+        "declared": "function Toolbar(__0: ToolbarProps): import(\"react\").JSX.Element"
+      },
+      "ToolbarProps": {
+        "declared": "interface ToolbarProps { children: ReactNode; summary?: ReactNode; aside?: ReactNode; ariaLabel?: string; className?: string; }"
+      },
+      "Translate": {
+        "declared": "type Translate = (locale: string, key: string, params?: Record<string, unknown>) => string"
+      },
+      "TypeStep": {
+        "declared": "type TypeStep = (typeof TYPE_STEPS)[number]"
+      },
+      "UI_MESSAGES": {
+        "declared": "const UI_MESSAGES: Readonly<Record<UiLocale, UiMessages>>"
+      },
+      "UiLocale": {
+        "declared": "type UiLocale = (typeof UI_LOCALES)[number]"
+      },
+      "UiMessages": {
+        "declared": "interface UiMessages { common: CommonMessages; listFooter: ListFooterMessages; filterBar: FilterBarMessages; searchField: SearchFieldMessages; dataTable: DataTableMessages; viewBar: ViewBarMessages; copyableId: CopyableIdMessages; conditionChip: ConditionChipMessages; stateLabel: StateLabelMessages; count: CountMessages; freshness: FreshnessMessages; sectionState: SectionStateMessages; pageError: PageErrorMessages; bpmn: BpmnMessages; }"
+      },
+      "UiMessagesOverride": {
+        "declared": "type UiMessagesOverride = { [K in keyof UiMessages]?: Partial<UiMessages[K]>; }"
+      },
+      "VERDICT_TONES": {
+        "declared": "const VERDICT_TONES: { readonly ok: \"neutral\"; readonly warning: \"warning\"; readonly critical: \"danger\"; }"
+      },
+      "Verdict": {
+        "declared": "type Verdict = keyof typeof VERDICT_TONES"
+      },
+      "VersionChip": {
+        "declared": "function VersionChip(__0: { version: number | string; className?: string; }): import(\"react\").JSX.Element"
+      },
+      "ViewBar": {
+        "declared": "function ViewBar(__0: ViewBarProps): import(\"react\").JSX.Element"
+      },
+      "ViewBarAccess": {
+        "declared": "interface ViewBarAccess { writable: boolean; note?: string; }"
+      },
+      "ViewBarHeadingLevel": {
+        "declared": "type ViewBarHeadingLevel = \"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\""
+      },
+      "ViewBarMessages": {
+        "declared": "interface ViewBarMessages { back: string; readOnly: string; writable: string; }"
+      },
+      "ViewBarProps": {
+        "declared": "interface ViewBarProps { title: ReactNode; as?: ViewBarHeadingLevel; titleText?: string; titleSuffix?: ReactNode; lead?: ReactNode; onBack?: () => void; backLabel?: string; icon?: ReactNode; badge?: ReactNode; facts?: ReactNode; actions?: ReactNode; access?: ViewBarAccess; live?: ReactNode; freshness?: ReactNode; className?: string; }"
+      },
+      "ViewBarSlots": {
+        "declared": "function ViewBarSlots(__0: ViewBarSlotsProps): import(\"react\").JSX.Element"
+      },
+      "ViewBarSlotsProps": {
+        "declared": "interface ViewBarSlotsProps extends ViewBarSlotParts { children: ReactNode; }"
+      },
+      "WidgetHeader": {
+        "declared": "function WidgetHeader(__0: WidgetHeaderProps): import(\"react\").JSX.Element"
+      },
+      "WidgetHeaderProps": {
+        "declared": "interface WidgetHeaderProps { title: ReactNode; as?: WidgetHeadingLevel; size?: \"app\" | \"default\" | \"detail\"; titleSuffix?: ReactNode; badge?: ReactNode; sub?: ReactNode; actions?: ReactNode; freshness?: ReactNode; icon?: ReactNode; iconTone?: ToneName; className?: string; }"
+      },
+      "WidgetHeadingLevel": {
+        "declared": "type WidgetHeadingLevel = ViewBarHeadingLevel"
+      },
+      "adoptHostFontVariables": {
+        "declared": "function adoptHostFontVariables(style: InlineStyleTarget, hostVariables: Readonly<Record<string, string | undefined>> | null | undefined): void"
+      },
+      "badgeVariants": {
+        "declared": "const badgeVariants: (props?: ({ variant?: \"danger\" | \"default\" | \"destructive\" | \"ghost\" | \"info\" | \"link\" | \"outline\" | \"secondary\" | \"success\" | \"warning\" | null | undefined; } & import(\"class-variance-authority/types\").ClassProp) | undefined) => string"
+      },
+      "buttonVariants": {
+        "declared": "function buttonVariants(options?: Parameters<typeof buttonCva>[0]): string"
+      },
+      "chartPointsOf": {
+        "declared": "function chartPointsOf<Row>(rows: readonly Row[], options: ChartPointsOptions<Row>): ChartPoint[]"
+      },
+      "chartSkeletonHeight": {
+        "declared": "function chartSkeletonHeight(__0: ChartSkeletonOptions): number"
+      },
+      "chartValueOf": {
+        "declared": "function chartValueOf(value: unknown): Count"
+      },
+      "cn": {
+        "declared": "function cn(...inputs: ClassValue[]): string"
+      },
+      "countTone": {
+        "declared": "function countTone(count: null | number | undefined): ToneVariant"
+      },
+      "createUseT": {
+        "declared": "function createUseT(translator: Translate): () => T"
+      },
+      "describePageError": {
+        "declared": "function describePageError(error: PageError, __1: DescribePageErrorOptions): SectionFailure"
+      },
+      "fontFaces": {
+        "declared": "function fontFaces(__0: FontFacesOptions): string"
+      },
+      "formatClock": {
+        "declared": "function formatClock(iso: null | string | undefined, opts?: ClockOptions): string"
+      },
+      "formatCompactCount": {
+        "declared": "function formatCompactCount(count: Count): string"
+      },
+      "formatCount": {
+        "declared": "function formatCount(count: Count): string"
+      },
+      "formatDate": {
+        "declared": "function formatDate(iso: null | string | undefined): string"
+      },
+      "formatDuration": {
+        "declared": "function formatDuration(ms: null | number | undefined): string"
+      },
+      "formatInstant": {
+        "declared": "function formatInstant(iso: null | string | undefined): string"
+      },
+      "formatNumber": {
+        "declared": "function formatNumber(value: null | number | undefined, options?: Intl.NumberFormatOptions): string"
+      },
+      "formatPercent": {
+        "declared": "function formatPercent(percent: null | number | undefined, options?: PercentFormatOptions): string"
+      },
+      "formatPercentPoints": {
+        "declared": "function formatPercentPoints(points: null | number | undefined, options?: PercentFormatOptions): string"
+      },
+      "formatPeriod": {
+        "declared": "function formatPeriod(period: null | string | undefined): string"
+      },
+      "formatRelativeTime": {
+        "declared": "function formatRelativeTime(iso: null | string | undefined, now?: Date): string"
+      },
+      "formatTime": {
+        "declared": "function formatTime(iso: null | string | undefined, opts?: TimeOptions): string"
+      },
+      "formatTimestamp": {
+        "declared": "function formatTimestamp(iso: null | string | undefined): string"
+      },
+      "getFormatLocale": {
+        "declared": "function getFormatLocale(): FormatLocale | undefined"
+      },
+      "getFormatTimeZone": {
+        "declared": "function getFormatTimeZone(): string"
+      },
+      "isToneVariant": {
+        "declared": "function isToneVariant(value: unknown): value is ToneVariant"
+      },
+      "rampSeriesFindings": {
+        "declared": "function rampSeriesFindings(series: readonly ChartSeries[], chart?: string): RampSeriesFinding[]"
+      },
+      "resolveTone": {
+        "declared": "function resolveTone(name: unknown, fallback?: ToneVariant): ToneVariant"
+      },
+      "resolveUiMessages": {
+        "declared": "function resolveUiMessages(locale: string | undefined, override?: UiMessagesOverride): UiMessages"
+      },
+      "rowSelection": {
+        "declared": "function rowSelection<Row>(selection: Omit<DataTableSelection<Row>, \"Box\">): DataTableSelection<Row>"
+      },
+      "setFormatLocale": {
+        "declared": "function setFormatLocale(next: FormatLocale | undefined): void"
+      },
+      "severityTone": {
+        "declared": "function severityTone(failedJobs: number, totalIncidents: number, instances: number): ToneVariant"
+      },
+      "shortId": {
+        "declared": "function shortId(id: string): string"
+      },
+      "subscribeFormatLocale": {
+        "declared": "function subscribeFormatLocale(listener: () => void): () => void"
+      },
+      "truncate": {
+        "declared": "function truncate(value: null | string | undefined, max: number): string"
+      },
+      "useColumnSizing": {
+        "declared": "function useColumnSizing(__0?: ColumnSizingOptions): ColumnSizing"
+      },
+      "useDebouncedValue": {
+        "declared": "function useDebouncedValue<T>(value: T, delayMs?: number): T"
+      },
+      "useLocale": {
+        "declared": "function useLocale(): string"
+      },
+      "usePortalContainer": {
+        "declared": "function usePortalContainer(): HTMLElement | null"
+      },
+      "useResetOnChange": {
+        "declared": "function useResetOnChange(key: unknown, reset: () => void): void"
+      },
+      "useToast": {
+        "declared": "function useToast(): ToastApi"
+      },
+      "useTranslate": {
+        "declared": "function useTranslate(): BoundTranslate"
+      },
+      "useUiMessages": {
+        "declared": "function useUiMessages(): UiMessages"
+      }
+    },
+    "@miragon/pulse-ui/format": {
+      "ChartNumberFormat": {
+        "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
+      },
+      "ChartPoint": {
+        "declared": "interface ChartPoint { key: string; label: string; description?: string; values: Readonly<Record<string, Count>>; }"
+      },
+      "ChartPointsOptions": {
+        "declared": "interface ChartPointsOptions<Row> { key: (row: Row, index: number) => string; label: (row: Row, index: number) => string; description?: (row: Row, index: number) => string | undefined; values: (row: Row, index: number) => Readonly<Record<string, unknown>>; }"
+      },
+      "ChartSeries": {
+        "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
+      },
+      "ChartUnit": {
+        "declared": "type ChartUnit = \"count\" | \"duration\" | \"percent\" | { number: ChartNumberFormat; }"
+      },
+      "ClockOptions": {
+        "declared": "interface ClockOptions extends TimeOptions { now?: Date; }"
+      },
+      "Count": {
+        "declared": "type Count = null | number | undefined | { atLeast: number; }"
+      },
+      "FormatLocale": {
+        "declared": "interface FormatLocale { language: string; locale: string; timeZone?: string; }"
+      },
+      "PercentFormatOptions": {
+        "declared": "interface PercentFormatOptions { maximumFractionDigits?: number; minimumFractionDigits?: number; signed?: boolean; }"
+      },
+      "RampSeriesFinding": {
+        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\"; message: string; }"
+      },
+      "TimeOptions": {
+        "declared": "interface TimeOptions { seconds?: boolean; milliseconds?: boolean; }"
+      },
+      "chartPointsOf": {
+        "declared": "function chartPointsOf<Row>(rows: readonly Row[], options: ChartPointsOptions<Row>): ChartPoint[]"
+      },
+      "chartValueOf": {
+        "declared": "function chartValueOf(value: unknown): Count"
+      },
+      "formatClock": {
+        "declared": "function formatClock(iso: null | string | undefined, opts?: ClockOptions): string"
+      },
+      "formatCompactCount": {
+        "declared": "function formatCompactCount(count: Count): string"
+      },
+      "formatCount": {
+        "declared": "function formatCount(count: Count): string"
+      },
+      "formatDate": {
+        "declared": "function formatDate(iso: null | string | undefined): string"
+      },
+      "formatDuration": {
+        "declared": "function formatDuration(ms: null | number | undefined): string"
+      },
+      "formatInstant": {
+        "declared": "function formatInstant(iso: null | string | undefined): string"
+      },
+      "formatNumber": {
+        "declared": "function formatNumber(value: null | number | undefined, options?: Intl.NumberFormatOptions): string"
+      },
+      "formatPercent": {
+        "declared": "function formatPercent(percent: null | number | undefined, options?: PercentFormatOptions): string"
+      },
+      "formatPercentPoints": {
+        "declared": "function formatPercentPoints(points: null | number | undefined, options?: PercentFormatOptions): string"
+      },
+      "formatPeriod": {
+        "declared": "function formatPeriod(period: null | string | undefined): string"
+      },
+      "formatRelativeTime": {
+        "declared": "function formatRelativeTime(iso: null | string | undefined, now?: Date): string"
+      },
+      "formatTime": {
+        "declared": "function formatTime(iso: null | string | undefined, opts?: TimeOptions): string"
+      },
+      "formatTimestamp": {
+        "declared": "function formatTimestamp(iso: null | string | undefined): string"
+      },
+      "getFormatLocale": {
+        "declared": "function getFormatLocale(): FormatLocale | undefined"
+      },
+      "getFormatTimeZone": {
+        "declared": "function getFormatTimeZone(): string"
+      },
+      "rampSeriesFindings": {
+        "declared": "function rampSeriesFindings(series: readonly ChartSeries[], chart?: string): RampSeriesFinding[]"
+      },
+      "setFormatLocale": {
+        "declared": "function setFormatLocale(next: FormatLocale | undefined): void"
+      },
+      "shortId": {
+        "declared": "function shortId(id: string): string"
+      },
+      "subscribeFormatLocale": {
+        "declared": "function subscribeFormatLocale(listener: () => void): () => void"
+      },
+      "truncate": {
+        "declared": "function truncate(value: null | string | undefined, max: number): string"
+      }
+    }
+  },
+  "reached": {
+    "CartesianChartProps": {
+      "declared": "interface CartesianChartProps { label: string; categoryLabel: string; series: readonly ChartSeries[]; points: readonly ChartPoint[]; unit?: ChartUnit; height?: number; className?: string; }"
+    },
+    "ColumnSizer": {
+      "declared": "interface ColumnSizer { min: number; widths: ColumnWidths | undefined; widthOf: (key: string) => number | undefined; resize: (cell: Element, key: string, width: number, persist: boolean) => void; fit: (cell: Element, key: string) => void; reset: () => void; persist: () => void; }"
+    },
+    "DIALOG_SIDE": {
+      "declared": "const DIALOG_SIDE: { readonly center: \"data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 top-[50%] left-[50%] grid w-full max-w-[min(560px,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] rounded-md border\"; readonly left: \"data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 flex w-[min(18rem,calc(100%-3rem))] flex-col border-r\"; }"
+    },
+    "ProgressName": {
+      "declared": "type ProgressName = { \"aria-label\": string; \"aria-labelledby\"?: never; } | { \"aria-labelledby\": string; \"aria-label\"?: never; }"
+    },
+    "TrendDirection": {
+      "declared": "type TrendDirection = \"down\" | \"flat\" | \"up\""
+    },
+    "UI_LOCALES": {
+      "declared": "const UI_LOCALES: readonly [ \"en\", \"de\" ]"
+    },
+    "ViewBarSlotParts": {
+      "declared": "interface ViewBarSlotParts { readonly lead?: ReactNode; readonly actions?: ReactNode; }"
+    },
+    "alertVariants": {
+      "declared": "const alertVariants: (props?: ({ variant?: \"danger\" | \"default\" | \"destructive\" | null | undefined; } & import(\"class-variance-authority/types\").ClassProp) | undefined) => string"
+    },
+    "buttonCva": {
+      "declared": "const buttonCva: (props?: ({ variant?: \"default\" | \"destructive\" | \"ghost\" | \"link\" | \"outline\" | \"secondary\" | \"toolbar\" | null | undefined; size?: \"default\" | \"icon\" | \"icon-lg\" | \"icon-sm\" | \"icon-xs\" | \"lg\" | \"sm\" | \"xs\" | null | undefined; } & import(\"class-variance-authority/types\").ClassProp) | undefined) => string"
+    },
+    "tabsListVariants": {
+      "declared": "const tabsListVariants: (props?: ({ variant?: \"default\" | \"line\" | null | undefined; } & import(\"class-variance-authority/types\").ClassProp) | undefined) => string"
+    }
+  }
+}

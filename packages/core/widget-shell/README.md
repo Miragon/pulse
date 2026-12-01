@@ -130,6 +130,29 @@ not read. The protected resource metadata names the oauth21
 authority and the full scope, and there is no copy of the server's metadata; the web sign-in goes
 through the v2.0 authority without a resource, its scopes at every grant.
 
+## The kit surface
+
+A page of your own builds on the kit surface: the page half of `./widgets` (`mountApp`, a page's
+reads and gate, the recordings, the query client a page's test hands to its mount, the hints of a
+page outside Pulse, and the types they name), `./claude-artifact`, `./testing`, and
+`VIEW_BUNDLE_DEDUPE` and `ModuleServer` of `./server`. The rest of `./server` boots a server and
+`./testing/oidc` tests its sign-in, so they stay Pulse's. The chat half of `./widgets` runs a view
+in a chat and changes with Pulse until the kit names what a view of your own server builds on.
+
+Below 1.0 the kit surface still changes, under two rules:
+
+- Every name of it is listed with its declared type in
+  `packages/core/widget-shell/test/__golden__/kit-surface.json`, so a changed type shows in
+  review.
+- A name leaves only after a release that marked it `@deprecated`. A renamed name stays exported
+  under its old name, marked deprecated, for one release. A breaking change still says so in its
+  commit (`!` and a `BREAKING CHANGE:` footer), so the release notes name it.
+
+To change it in this repository,
+`pnpm --fail-if-no-match --filter @miragon/pulse-widget-shell golden:update` writes the golden from
+the package's sources, and `pnpm lint:ratchets` fails a name that leaves too early.
+`scripts/kit-surface.mjs` lists the names and says why each entry is in or out.
+
 ## A view on a page outside a chat
 
 `mountPage(views, options)` mounts one view on a plain page, a web app's say, without the MCP Apps

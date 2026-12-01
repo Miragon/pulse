@@ -132,6 +132,15 @@
  *                                   model-visible surface budgets per toolset
  *                                   (tools/list plus the server instructions)
  *                                   shrink-only, never removed
+ *   <pkg>/test/__golden__/kit-surface.json
+ *                                   the kit surface (K1 of #768, scripts/
+ *                                   kit-surface.mjs): a name leaves an entry
+ *                                   only when the golden of the latest
+ *                                   release (the tag v<version> of the merge
+ *                                   base's .release-please-manifest.json)
+ *                                   marks it deprecated or never held it;
+ *                                   never removed. A type and a new name are
+ *                                   held by the package's golden test
  *   <pkg>/test/__golden__/bundle-budget.json
  *                                   bundle size ceilings shrink-only, never
  *                                   removed: the MCP server's widget bundle,
@@ -238,6 +247,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import ts from "typescript"
+import { isKitSurfaceGolden, releaseTagOf, surfaceDepartures } from "./kit-surface.mjs"
 import { MUTATION_PAUSED } from "./mutation-pause.mjs"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -2700,6 +2710,15 @@ function openRepo(root) {
         return false
       }
     },
+    /** Whether this clone holds the tag `name` (a release's: git fetch origin fetches them). */
+    hasTag(name) {
+      try {
+        git("rev-parse", "--verify", "--quiet", `refs/tags/${name}^{commit}`)
+        return true
+      } catch {
+        return false
+      }
+    },
   }
 }
 
@@ -2834,6 +2853,33 @@ const isComparedRatchet = (rel) => {
   return kind !== null && !(MUTATION_PAUSED && kind === "stryker")
 }
 
+/**
+ * The latest release as the merge base names it (release-please's manifest, tagged `v<version>`)
+ * and a file's text at its tag, read once and only when a kit surface name leaves.
+ */
+function latestRelease(repo, mergeBase) {
+  let tag
+  let found
+  return (rel) => {
+    if (found === undefined) {
+      tag = releaseTagOf(repo.read(mergeBase, ".release-please-manifest.json"))
+      found = tag !== undefined && repo.hasTag(tag)
+    }
+    return { tag, found, text: found ? repo.read(`refs/tags/${tag}`, rel) : null }
+  }
+}
+
+/**
+ * The kit surface goldens among `files` that `to` makes a name leave against the side `from(rel)`
+ * names, the latest release as `release` reads it.
+ */
+const kitSurfaceViolations = (repo, files, { from, to, release }) =>
+  files
+    .filter(isKitSurfaceGolden)
+    .flatMap((rel) =>
+      surfaceDepartures(rel, repo.read(from(rel), rel), repo.read(to, rel), () => release(rel)),
+    )
+
 /** The net comparison: every ratchet file and source, merge base -> working tree. */
 async function netViolations(repo, eslint, mergeBase) {
   const ratchets = (files) => files.filter((file) => ratchetKind(file) !== null)
@@ -2843,6 +2889,11 @@ async function netViolations(repo, eslint, mergeBase) {
     if (isComparedRatchet(rel))
       messages.push(...ratchetFileViolations(repo, rel, mergeBase, WORKTREE))
   }
+  const goldens = [...new Set([...repo.tree(mergeBase), ...repo.listed()])].sort()
+  const release = latestRelease(repo, mergeBase)
+  messages.push(
+    ...kitSurfaceViolations(repo, goldens, { from: () => mergeBase, to: WORKTREE, release }),
+  )
   messages.push(...suppressionViolations(repo, mergeBase, WORKTREE, repo.listed()))
   messages.push(...tsCheckViolations(repo, mergeBase, WORKTREE, repo.listed()))
   const violations = messages.map(plainViolation)
@@ -2883,6 +2934,9 @@ async function stepKeys(repo, eslint, from, to, { effectiveFiles, mergeBase }) {
     .flatMap((rel) =>
       ratchetFileViolations(repo, rel, stepSide(repo, rel, from, to, mergeBase), to),
     )
+  const side = (rel) => stepSide(repo, rel, from, to, mergeBase)
+  const release = latestRelease(repo, mergeBase)
+  messages.push(...kitSurfaceViolations(repo, changed, { from: side, to, release }))
   messages.push(...suppressionViolations(repo, from, to, changed, { scoped: true }))
   messages.push(...tsCheckViolations(repo, from, to, changed))
   const violations = messages.map(plainViolation)

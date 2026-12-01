@@ -8,6 +8,10 @@
         "$TURBO_ROOT$/docs/glossary.md",
         "$TURBO_ROOT$/scripts/third-party-licenses.mjs",
         "$TURBO_ROOT$/scripts/third-party-licenses.d.mts",
+        "$TURBO_ROOT$/scripts/kit-surface.mjs",
+        "$TURBO_ROOT$/scripts/kit-surface-reader.mjs",
+        "$TURBO_ROOT$/scripts/kit-surface-reader.d.mts",
+        "$TURBO_ROOT$/scripts/kit-surface-declarations.mjs",
         "$TURBO_ROOT$/LICENSE"
       ]
     }

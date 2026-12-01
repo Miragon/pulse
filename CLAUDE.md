@@ -705,6 +705,13 @@ for every workspace package.
   `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`; never hand-edit a
   golden. `__golden__/char-budgets.json` pins what the model reads (tools/list plus the server
   instructions), shrink-only: more text needs a `Ratchet-Exception:` trailer.
+- **The kit surface is a golden** (K1 of #768): the entries of pulse-ui and widget-shell a
+  customer's page builds on are listed once (`scripts/kit-surface.mjs`, which says why each entry
+  is in or out), each package's `test/__golden__/kit-surface.json` holds their names with their
+  declared types (only its `golden:update` writes it), and `pnpm lint:ratchets` lets a name leave
+  only after a release whose golden marks it `@deprecated`, so a rename keeps the old name as a
+  deprecated re-export for a release, and a breaking change still takes `!` and a
+  `BREAKING CHANGE:` footer.
 - **What an engine read gives and how it fails is a golden on every interface**, against
   loopback engines: the MCP server's `apps/mcp-server/test/engine-goldens/`, the CLI's
   `apps/cli/src/cli/goldens/` and one shared list of failure cases in every surface's error-path
