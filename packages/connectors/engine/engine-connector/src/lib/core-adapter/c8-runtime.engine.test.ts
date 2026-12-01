@@ -6,7 +6,7 @@
  * configuration, its secret in the ENGINE_SECRET_* variable `auth.passwordEnv` or
  * `auth.clientSecretEnv` names), against a local cluster in Testcontainers
  * (c8-cluster.test-support.ts: `PULSE_ENGINE_IMAGE` names the `camunda/camunda` image,
- * `PULSE_C8_STORAGE` and `PULSE_C8_SECURITY` the leg), seeded with the kit's world through
+ * `PULSE_C8_STORAGE`, `PULSE_C8_SECURITY` and `PULSE_C8_TENANCY` the leg), seeded with the kit's world through
  * c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/. The read laws hold here as on
  * the C8 adapter's wire, the unreachable cluster at 127.0.0.1:9 included; c8-core's recorded board
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
@@ -15,13 +15,16 @@
  * `engine_activity_counts` counts what the process screens draw, summed
  * (c8-activity-counts.test-support.ts); and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
- * with nothing sent.
+ * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
+ * world with its instances (c8-tenants.test-support.ts), as the server's lists of a process read
+ * the instance and incident filters by tenant (#767, B7).
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
  * (.github/workflows/engines-camunda8.yml: H2 with Basic for a pull request that concerns
- * Camunda 8, the camunda8 scope of scripts/ci-scopes.mjs, Elasticsearch without security and OIDC
- * nightly), and locally a leg runs one at a time:
+ * Camunda 8, the camunda8 scope of scripts/ci-scopes.mjs, then its tenant laws with Basic and
+ * multi-tenancy; Elasticsearch without security and OIDC nightly, the tenant laws with OIDC too),
+ * and locally a leg runs one at a time:
  * `PULSE_ENGINE_IMAGE=camunda/camunda:8.10.9 PULSE_C8_SECURITY=oidc pnpm --fail-if-no-match
  * --filter @miragon/pulse-engine-connector test:engines` (Docker).
  */
@@ -72,13 +75,16 @@ import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { fakeWorldBoard } from "./compared-boards.test-support.js"
 import {
+  C8_MULTI_TENANT,
   C8_SECURITY,
   C8_STORAGE,
+  C8_TENANCY,
   type C8Login,
   type RunningC8Cluster,
   seedEngineOf,
   startC8Cluster,
 } from "./c8-cluster.test-support.js"
+import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
@@ -199,13 +205,14 @@ const textOf = (result: { content: readonly unknown[] }) =>
 
 /** The started cluster, the server over it (alone, and beside a Camunda 7 engine) and the kit's harness. */
 interface Suite {
+  readonly cluster: RunningC8Cluster
   readonly server: ReturnType<typeof serverOf>
   readonly besideCamunda7: ReturnType<typeof serverOf>
   readonly harness: ConformanceHarness
 }
 
 describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
-  `c8-core's runtime over the MCP server's Camunda 8 wire against ${ENGINE_IMAGE.name}, ${C8_STORAGE}, security ${C8_SECURITY}`,
+  `c8-core's runtime over the MCP server's Camunda 8 wire against ${ENGINE_IMAGE.name}, ${C8_STORAGE}, security ${C8_SECURITY}, tenancy ${C8_TENANCY}`,
   () => {
     let boardsDir: string | undefined
     let starting: Promise<RunningC8Cluster> | undefined
@@ -215,6 +222,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       boardsDir = fs.mkdtempSync(path.join(os.tmpdir(), "pulse-c8-engine-"))
       starting = startC8Cluster(ENGINE_IMAGE.name)
       const cluster = await starting
+      if (C8_MULTI_TENANT) await openC8Tenants(cluster)
       const config = configurationOf(cluster, boardsDir)
       const registry = createConfiguredEngineRegistry(engineConfigSchema.parse(config))
       const harness = {
@@ -223,6 +231,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
         world: await seedWorld(cluster),
       }
       suite = {
+        cluster,
         server: serverOf(config),
         besideCamunda7: serverOf(configurationOf(cluster, boardsDir, true)),
         harness,
@@ -325,5 +334,13 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
         sent.mockRestore()
       }
     })
+
+    if (C8_MULTI_TENANT) {
+      new ConformanceKit(test).registerTenantLaws(async () => {
+        const { cluster, harness } = prepared()
+        const { runtime, world } = harness
+        return { runtime, world, tenantWorld: await seedC8TenantWorld(cluster) }
+      })
+    }
   },
 )

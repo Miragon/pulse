@@ -47,6 +47,12 @@ const STORAGE: Readonly<Record<string, Environment>> = {
   },
 }
 
+/** The cluster's tenancy: single, or multi-tenancy, which the tenant laws read (#767, B7). */
+const TENANCY: Readonly<Record<string, Environment>> = {
+  single: {},
+  multi: { CAMUNDA_SECURITY_MULTITENANCY_CHECKSENABLED: "true" },
+}
+
 const SECURITY: Readonly<Record<string, Environment>> = {
   none: {
     CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI: "true",
@@ -138,6 +144,7 @@ export const C8_STACK = {
     ES_JAVA_OPTS: "-Xms1g -Xmx1g",
   },
   storage: STORAGE,
+  tenancy: TENANCY,
   security: SECURITY,
   realm: KEYCLOAK_REALM,
 }
