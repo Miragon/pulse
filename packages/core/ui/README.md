@@ -301,7 +301,9 @@ keeps the labels that fit (the latest always) and writes its numbers through the
 formatters in the view's locale (`unit`: `"count"`, the default, `"duration"` in milliseconds or
 `"percent"`). Values are a `Count`: a lower bound `{ atLeast }` draws to its bound and says
 "at least", an unknown `null` draws nothing and is never a 0. You format the point labels
-(`formatDate`).
+(`formatDate`). The labels are laid out for the widest of Geist and the sans-serif fonts a page
+sets them in where Geist is not loaded (a Claude artifact sets them in the system's), each
+character by its kind, so none runs past the value axis' gutter or into its neighbour.
 
 A value below zero draws below a zero line, in its series' own colour: the axis spans the values
 in round steps with zero among its ticks, the zero line drawn on it (at the foot while no value
