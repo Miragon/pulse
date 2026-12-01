@@ -58,6 +58,7 @@ export function incident(key: string, extra: object = {}) {
     elementId: "Charge",
     errorType: "JOB_NO_RETRIES",
     errorMessage: "Card expired",
+    state: "ACTIVE",
     creationTime: STARTED_AT,
     elementInstanceKey: "300",
     jobKey: "400",

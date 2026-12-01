@@ -258,6 +258,8 @@ describe("the questions of the C8 runtime", () => {
       items: [],
     })
     expect(await runtime.getIncidentDetails(IncidentId("x"))).toBeUndefined()
+    expect(await runtime.countIncidents({ instanceId: InstanceId("x") })).toEqual({ count: 0 })
+    expect(await runtime.getIncident(IncidentId("x"))).toBeUndefined()
     expect(routesOf(camunda)).toEqual(["GET /topology"])
   })
 
@@ -270,6 +272,7 @@ describe("the questions of the C8 runtime", () => {
 
     expect(await runtime.getInstanceDetail(InstanceId("200"))).toBeUndefined()
     expect(await runtime.getIncidentDetails(IncidentId("500"))).toBeUndefined()
+    expect(await runtime.getIncident(IncidentId("500"))).toBeUndefined()
   })
 
   test("read an incident's details as its whole error message with the root cause", async () => {

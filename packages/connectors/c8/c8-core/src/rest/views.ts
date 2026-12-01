@@ -98,6 +98,7 @@ export type IncidentView = {
   readonly type: string
   readonly message: string
   readonly createdAt: string
+  readonly state: string
 } & PresentFields<{
   readonly elementInstanceKey: string | undefined
   readonly jobKey: string | undefined

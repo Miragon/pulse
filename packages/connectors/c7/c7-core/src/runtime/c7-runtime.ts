@@ -20,6 +20,7 @@ import {
   type ElementStatistics,
   type EngineInfo,
   type Incident,
+  type IncidentCount,
   type IncidentDetails,
   type IncidentFilter,
   type IncidentId,
@@ -42,20 +43,17 @@ import { CalledProcessReader } from "./called-process-reader.js"
 import { DefinitionReader } from "./definition-reader.js"
 import { type DiagramRead, diagramReadOf } from "./definition-rows.js"
 import {
-  type ElementIncident,
-  ElementIncidentSearch,
-  type ElementRef,
-} from "./element-incidents.js"
-import {
   ElementStatisticsReader,
   type ElementStatisticsWithFailedJobs,
 } from "./element-statistics-reader.js"
 import { EngineReader } from "./engine-reader.js"
 import { IncidentDetailsReader } from "./incident-details-reader.js"
+import { IncidentReader } from "./incident-reader.js"
 import { IncidentSearch } from "./incident-search.js"
 import { InstanceDetailReader, type InstanceDetailWithCauses } from "./instance-detail-reader.js"
 import { InstanceSearch } from "./instance-search.js"
 import { MigrationReader } from "./migration-reader.js"
+import type { IncidentWithRow } from "./root-incidents.js"
 import { RunningFinder, type RunningFinds } from "./running-finder.js"
 import { VariableNameReader } from "./variable-name-reader.js"
 import type { WithIncidentCounting } from "./with-incident-per-version.js"
@@ -101,7 +99,7 @@ interface C7Readers {
   readonly variableNames: VariableNameReader
   readonly instanceDetails: InstanceDetailReader
   readonly incidents: IncidentSearch
-  readonly elementIncidents: ElementIncidentSearch
+  readonly incident: IncidentReader
   readonly incidentDetails: IncidentDetailsReader
   readonly bulkOperations: BulkOperationReader
   readonly migrations: MigrationReader
@@ -129,7 +127,7 @@ export class C7Runtime implements ProcessRuntime {
         variableNames: new VariableNameReader(port),
         instanceDetails: new InstanceDetailReader(port),
         incidents: new IncidentSearch(port, definitions),
-        elementIncidents: new ElementIncidentSearch(port),
+        incident: new IncidentReader(port, definitions),
         incidentDetails: new IncidentDetailsReader(port),
         bulkOperations: new BulkOperationReader(port),
         migrations: new MigrationReader(port),
@@ -217,15 +215,28 @@ export class C7Runtime implements ProcessRuntime {
   }
 
   /**
-   * Beyond the contract: a page of the open root incidents at an element and its multi-instance
-   * body over every version of its process, newest first and then by id, each row as the engine
-   * answers it, for the MCP server's page of an activity's incidents.
+   * Beyond the contract: the page of `searchIncidents`, from the same reads, each incident with
+   * the engine's row it was read from (the timestamp as the engine wrote it, a multi-instance
+   * body's own id, the configuration a recovery names), for the MCP server's page of an
+   * activity's incidents; where `definitionIds` names the versions of one process (a key in one
+   * tenant whose key holds others), of those alone, each searched by its id as the filter's
+   * version, so the engine reads no other tenant's incidents, and the cursor names each version's
+   * places.
    */
-  searchElementRootIncidents(
-    element: ElementRef,
+  searchIncidentsWithRows(
+    filter: IncidentFilter,
     page: PageRequest,
-  ): Promise<Page<ElementIncident>> {
-    return this.answered(() => this.readers.elementIncidents.search(element, page))
+    definitionIds?: readonly string[],
+  ): Promise<Page<IncidentWithRow>> {
+    return this.answered(() => this.readers.incidents.searchWithRows(filter, page, definitionIds))
+  }
+
+  countIncidents(filter: IncidentFilter): Promise<IncidentCount> {
+    return this.answered(() => this.readers.incidents.count(filter))
+  }
+
+  getIncident(incidentId: IncidentId): Promise<Incident | undefined> {
+    return this.answered(() => this.readers.incident.read(incidentId))
   }
 
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined> {

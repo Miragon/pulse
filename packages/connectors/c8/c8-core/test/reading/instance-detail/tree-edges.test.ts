@@ -14,6 +14,7 @@ describe("the instance detail", () => {
       errorType: "JOB_NO_RETRIES",
       errorMessage: "card declined",
       creationTime: "2026-11-05T10:00:00.000Z",
+      state: "ACTIVE",
     }
     const { camunda, reader } = detailWith(
       aloneWaiting({

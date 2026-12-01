@@ -1,6 +1,6 @@
 import { RuntimeError } from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
-import { engineIdOf, isEngineId } from "./engine-ids.js"
+import { definitionIdOf, engineIdOf, isDefinitionId, isEngineId } from "./engine-ids.js"
 
 const ENGINE_IDS = [
   "a",
@@ -71,5 +71,65 @@ describe("engineIdOf", () => {
       failure: "misconfigured",
       message: '"../batch" as an identifier is not accepted',
     })
+  })
+})
+
+// A key or a version's id holds a BPMN id, whose letters may be of any script.
+const DEFINITION_IDS = [
+  ...ENGINE_IDS,
+  "antrag_prüfen",
+  "antrag_prüfen:1:1f2e3d4c-aaaa-bbbb-cccc-0123456789ab",
+  "é",
+  "Ärger",
+  "_ü",
+  "e\u0301",
+  "注文",
+  "заказ",
+  "٣",
+  "a٣",
+]
+
+const NO_DEFINITION_IDS = [
+  "",
+  "-ü",
+  ".ü",
+  ":ü",
+  "\u0301e",
+  "ü b",
+  "ü/b",
+  "ü,b",
+  "ü?b=1",
+  "ü#b",
+  "ü%2F",
+  "ü\n",
+  "\nü",
+  "ü+b",
+  "a€",
+  "a\u00a0b",
+]
+
+describe("isDefinitionId", () => {
+  it.each(DEFINITION_IDS)("accepts %j", (value) => {
+    expect(isDefinitionId(value)).toBe(true)
+  })
+
+  it.each(NO_DEFINITION_IDS)("refuses %j", (value) => {
+    expect(isDefinitionId(value)).toBe(false)
+  })
+})
+
+describe("definitionIdOf", () => {
+  it("is a key or a version's id as it is, its letters of any script", () => {
+    expect(definitionIdOf("antrag_prüfen:1:1f2")).toBe("antrag_prüfen:1:1f2")
+  })
+
+  it("fails a value that is none as misconfigured, in words that name it", () => {
+    expect(() => definitionIdOf("ü,b")).toThrow(
+      expect.objectContaining({
+        failure: "misconfigured",
+        message: '"ü,b" as an identifier is not accepted',
+      }),
+    )
+    expect(() => definitionIdOf("ü,b")).toThrow(RuntimeError)
   })
 })

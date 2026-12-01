@@ -65,14 +65,16 @@ const READS: readonly (readonly [string, string, Read])[] = [
   ],
   ["searchIncidents", "getIncidents", (runtime) => runtime.searchIncidents({}, { limit: 5 })],
   [
-    "searchElementRootIncidents",
+    "searchIncidentsWithRows",
     "getIncidents",
     (runtime) =>
-      runtime.searchElementRootIncidents(
+      runtime.searchIncidentsWithRows(
         { bpmnProcessId: BpmnProcessId("order"), elementId: ElementId("Task") },
         { limit: 5 },
       ),
   ],
+  ["countIncidents", "getIncidents", (runtime) => runtime.countIncidents({ type: "failedJob" })],
+  ["getIncident", "getIncident", (runtime) => runtime.getIncident(IncidentId("i1"))],
   ["getIncidentDetails", "getIncident", (runtime) => runtime.getIncidentDetails(IncidentId("i1"))],
   [
     "getBulkOperation",
