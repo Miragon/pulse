@@ -92,7 +92,12 @@ reads and gives one failure the same kind.
   a page before it fails in words (`PastTheCapError`): each refill that leaves a page short skips
   one at least, so a page costs at most 101 searches however its windows shrink, and 100 rows are
   as many as the largest page a surface asks for, the server's tools and its status's scan 100, a
-  board's list 50; the definitions and versions count
+  board's list 50; it asks for an element as `elementId` and a type as `errorType`
+  (`IncidentFilters`), none without a request for a type that is no word of the cluster's kind,
+  upper case, digits and underscores, which the cluster would refuse or read as another word; its
+  count is the search's total without a row, a lower bound past 10,000; an incident by its key
+  (`GET /incidents/{key}`, which answers resolved ones too) is the open one as the search names
+  it, none unless its `state` is `ACTIVE`; the definitions and versions count
   their open incidents, which the cluster never copies, with one incident search per process and
   per version that has an instance with incident, its total without a row, a lower bound,
   `incidentsAtLeast`, where the search stops counting; none for one without, which holds no
@@ -127,7 +132,8 @@ reads and gives one failure the same kind.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
   `src/reading/instance-filters.ts`, `src/reading/version-floor.ts` and `src/c8-failures.ts`
   against the package's own tests; owner decision 2026-11-17): how the cluster's answers map onto
-  the contract's read models, the contract's instance filters as the cluster's, the version floor
+  the contract's read models (the incident filters among them), the contract's instance filters
+  as the cluster's, the version floor
   and the kind of every failure, which the C8 adapter and the MCP server both run, so a surviving
   mutant is a wrong answer on every surface. The REST client, the readers and `src/testing` (the
   recorded board, the world and its seed) are not mutated.

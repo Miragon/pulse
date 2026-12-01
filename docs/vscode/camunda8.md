@@ -78,12 +78,12 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 65 read laws and with
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 69 read laws and with
 tenants its 5 tenant laws, the recorded board's and screens' numbers over the kit's world, the wait
 states and what each login reads. On 2026-11-29 every leg passed with the 57 read laws of that day,
-one at a time (the time includes starting the containers). The eight added since passed on
+one at a time (the time includes starting the containers). The twelve added since passed on
 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and so did the
-two tenant laws added later that day with Basic and tenants (81 of 81); the nightly legs run them
+two tenant laws added that day with Basic and tenants (85 of 85); the nightly legs run them
 from the merge on. The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |

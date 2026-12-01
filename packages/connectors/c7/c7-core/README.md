@@ -311,18 +311,29 @@ missing.
   after a window of 500 and pages at plain offsets, a rest of 500 rows or fewer it reads whole and
   orders by id. Where the database orders such a run anew between two requests, its incidents may
   repeat and about as many be missed, even within one page, up to most of the run; the incidents
-  raised before or after it never. Beyond the contract, `searchElementRootIncidents` pages the open
-  root incidents at one element over every version of a process (`{ bpmnProcessId, elementId }`),
-  for the MCP server's page of an activity's incidents: those raised at the element and at its
-  multi-instance body, which Camunda 7 lists under an id of its own, each list paged by `TiedPages`
-  from a place of its own and the two merged newest first and then by id, each row as the engine
-  answers it (`ElementIncident`), a copy a call activity holds no row. Its cursor names where each
-  list goes on, `<element>,<body>`, a cursor of `TiedPages` or `-` past the list's end, so each
-  incident of either list comes once, across pages too, with the bound above; a page ends before
-  the incidents of a list whose page stopped at its 10 requests, short or even empty, and the next
-  page reads on there. `TiedPages` hands each item of a page the cursor of a page that starts with
-  it (`cursoredPageOf`), which the merge goes on from. The readers stay inside the entry; beside
-  `C7Runtime` it exports the reads a surface's commands check before they write:
+  raised before or after it never. A type of the filter is `incidentType`, asked as it is. An
+  element of the filter (`elementId`) is the diagram's: the search asks for the incidents at the
+  element and at its multi-instance body, which Camunda 7 lists under an id of its own, each list
+  paged by `TiedPages` from a place of its own and the two merged newest first and then by id
+  (`ElementLists`), a copy a call activity holds no item. Its cursor names where each list goes on,
+  `<element>,<body>`, a cursor of `TiedPages` or `-` past the list's end, so each incident of
+  either list comes once, across pages too, with the bound above; a page ends before the incidents
+  of a list whose page stopped at its 10 requests, short or even empty, and the next page reads on
+  there. `TiedPages` hands each item of a page the cursor of a page that starts with it
+  (`cursoredPageOf`), which the merge goes on from. `countIncidents` walks the search, 500 a page
+  with each version read once for the walk, since `GET /incident/count` counts the copies too, and
+  stops after 10 pages, a lower bound (`atLeast`); `getIncident` reads `GET /incident/{id}` and
+  makes it the incident the search lists, none for a copy, one outside any process or one the
+  runtime no longer holds (resolved). Beyond the contract, `searchIncidentsWithRows` answers the
+  page of `searchIncidents` from the same reads with each incident's row as the engine answers it
+  (`IncidentWithRow`: its timestamp as the engine wrote it, a body's own id, the configuration its
+  recovery names), for the MCP server's page of an activity's incidents; given the versions of one
+  process (`definitionIds`, a key in one tenant whose key holds others), it reads those alone, each
+  by its id as the filter's version, so the engine reads no other tenant's incidents, the versions'
+  lists merged and its cursor `<id>=<places>` per version joined by `;`, the versions read 50 to
+  a request, usually once per page (all the searched versions once a row names one). The readers
+  stay inside the entry; beside `C7Runtime` it exports the reads a surface's commands check
+  before they write:
   `findActivityTree` (the activity instance tree of a running instance, its scopes and transition
   instances, a move's token among them; none for an instance that does not run or an id no engine
   assigns, without a request), `readHistoricInstances` (the history's instances a query finds, newest
@@ -347,7 +358,9 @@ missing.
   2^53) is a value, never an object. `isEngineId(value)` is the one id rule of the family (a letter,
   digit or underscore, then word characters, dots, colons and hyphens), so an id that would change a
   path or a query is refused before a request leaves; a read of the entry fails one as
-  `RuntimeError("misconfigured")` or reads it as none. `isOffsetCursor(cursor)` is the rule of the
+  `RuntimeError("misconfigured")` or reads it as none. A key or a version's id of the incident
+  search holds a BPMN id, whose letters, digits and marks may be of any script (`antrag_prüfen`),
+  which its rule admits beside them. `isOffsetCursor(cursor)` is the rule of the
   instance search's cursor, the offset of a row, which a surface checks a cursor a caller typed by
   before it reads: the search fails any other with a `RangeError` only once it asks for its window.
   `isIncidentCursor(cursor)` is the incident search's, a row's offset with its place within the

@@ -123,7 +123,7 @@ lists fail rather than show a part, with
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
-Testcontainers: its 65 read laws, with multi-tenancy its 5 tenant laws, the recorded board's numbers
+Testcontainers: its 69 read laws, with multi-tenancy its 5 tenant laws, the recorded board's numbers
 over the kit's world, the web app's screen feeds, the model's instance lists, search, incident
 lists, counts per element and a process's numbers, and that no tool or view of the Camunda 7 REST
 API reaches the cluster
@@ -132,7 +132,7 @@ API reaches the cluster
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request that
 concerns Camunda 8, then its tenant laws with Basic, the other legs nightly. On 2026-11-29 each leg
 passed the 57 read laws of that day, one at a time (the time includes starting the containers); the
-eight added since passed on H2 with Basic on both versions on 2026-12-01, the tenant laws with
+twelve added since passed on H2 with Basic on both versions on 2026-12-01, the tenant laws with
 multi-tenancy too, and the nightly legs run them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
