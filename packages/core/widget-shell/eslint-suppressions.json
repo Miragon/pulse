@@ -174,10 +174,5 @@
     "max-lines": {
       "count": 1
     }
-  },
-  "test/browser-page.test.ts": {
-    "max-lines": {
-      "count": 1
-    }
   }
 }
