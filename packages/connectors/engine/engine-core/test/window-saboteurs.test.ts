@@ -143,7 +143,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
   [
     "the incident search ignores its window",
     incidentsThrough((filter) => without(filter, RAISE_BOUNDS)),
-    [CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds],
+    [CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds, CASE.incidentsCounted],
   ],
   [
     "the after and before bounds of an incident window trade places",
@@ -154,7 +154,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         createdBefore: filter.createdAfter,
       }),
     ),
-    [CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds],
+    [CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds, CASE.incidentsCounted],
   ],
   [
     "an incident window's after bound holds only what was raised later",
@@ -168,7 +168,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
     incidentsThrough((filter) =>
       present<IncidentFilter>({ ...filter, createdBefore: shifted(filter.createdBefore, 1) }),
     ),
-    [CASE.incidentsWindowBounds],
+    [CASE.incidentsWindowBounds, CASE.incidentsCounted],
   ],
 ]
 

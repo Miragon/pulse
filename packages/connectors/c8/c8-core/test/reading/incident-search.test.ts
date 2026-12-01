@@ -15,6 +15,7 @@ const INCIDENT = {
   errorMessage:
     "java.lang.IllegalStateException: failed\n\tat a.B(B.java:1)\nCaused by: java.net.ConnectException: down\n\tat c.D(D.java:2)",
   creationTime: "2026-11-05T10:00:00.000Z",
+  state: "ACTIVE",
   jobKey: "70",
 }
 

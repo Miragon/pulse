@@ -189,6 +189,8 @@ describe("IncidentSearch.search", () => {
     ["a version", { definitionId: DefinitionId("order 1") }, "order 1"],
     ["a process", { bpmnProcessId: BpmnProcessId("order,label") }, "order,label"],
     ["an instance", { instanceId: InstanceId("p1&x=1") }, "p1&x=1"],
+    ["an instance by a letter beyond ASCII", { instanceId: InstanceId("pü") }, "pü"],
+    ["a process by a comma", { bpmnProcessId: BpmnProcessId("prüfen,label") }, "prüfen,label"],
   ])(
     "fails %s no engine assigns as misconfigured, before anything is asked for",
     async (_name, filter, id) => {

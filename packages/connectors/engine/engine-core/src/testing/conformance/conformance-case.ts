@@ -87,6 +87,13 @@ export const CASE = {
     "incidents: a window holds what was raised at its after bound, never what was raised at its before bound",
   incidentsShareTheirType:
     "incidents: the world's two incidents, one at each failing element, carry one and the same type",
+  incidentsByElement:
+    "incidents: filter by element, exactly the root incidents raised there, none at a call activity for an instance it called",
+  incidentsByType:
+    "incidents: filter by type, exactly those of the type asked for, none of a type no incident has",
+  incidentsCounted: "incidents: a count agrees with a walk of the search, exactly, in every scope",
+  incidentById:
+    "incidents: an incident by its id is the one the search lists, an unknown one undefined",
   verdictOfTheWorld:
     "verdict: the world's open root incidents judge it a warning by the default thresholds",
   verdictAtTheWorldsCounts:

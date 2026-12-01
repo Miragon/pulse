@@ -8,6 +8,7 @@ import type {
   TenantId,
 } from "../../model/ids.js"
 import type {
+  IncidentCount,
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
@@ -103,6 +104,14 @@ export class PatchedRuntime implements ProcessRuntime {
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
     return this.patch.searchIncidents?.(filter, page) ?? this.base.searchIncidents(filter, page)
+  }
+
+  countIncidents(filter: IncidentFilter): Promise<IncidentCount> {
+    return this.patch.countIncidents?.(filter) ?? this.base.countIncidents(filter)
+  }
+
+  getIncident(incidentId: IncidentId): Promise<Incident | undefined> {
+    return this.patch.getIncident?.(incidentId) ?? this.base.getIncident(incidentId)
   }
 
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined> {

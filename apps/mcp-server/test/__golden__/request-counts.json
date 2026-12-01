@@ -20,12 +20,12 @@
       "requests": {
         "prod-1": {
           "GET /incident": 3,
-          "GET /process-definition": 1,
+          "GET /process-definition": 2,
           "GET /process-definition/{id}/xml": 1,
           "GET /process-instance": 1
         }
       },
-      "total": 6
+      "total": 7
     },
     "engine_activity_statistics_data": {
       "requests": {

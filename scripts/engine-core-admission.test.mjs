@@ -79,6 +79,7 @@ const PROVEN = {
   IsoTimestamp: ["instances:", "incidents:"],
   PageCursor: ["instances:", "incidents:"],
   TenantId: ["tenants:"],
+  IncidentCount: ["incidents:"],
   IncidentFilter: ["incidents:", "tenants:"],
   InstanceCount: ["instances:"],
   InstanceFilter: ["instances:", "variables:", "tenants:"],
@@ -131,6 +132,8 @@ const PROVEN = {
   "ProcessRuntime.listVariableNames": ["variables:"],
   "ProcessRuntime.getInstanceDetail": ["detail:"],
   "ProcessRuntime.searchIncidents": ["incidents:"],
+  "ProcessRuntime.countIncidents": ["incidents:"],
+  "ProcessRuntime.getIncident": ["incidents:"],
   "ProcessRuntime.getIncidentDetails": ["incidents:"],
 }
 

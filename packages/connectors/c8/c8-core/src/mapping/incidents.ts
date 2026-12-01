@@ -9,7 +9,13 @@ import {
 import { type IncidentView, type JobView, Present } from "../rest/index.js"
 import { IncidentTexts } from "./incident-texts.js"
 
+const OPEN = "ACTIVE"
+
 export class Incidents {
+  static isOpen(view: IncidentView): boolean {
+    return view.state === OPEN
+  }
+
   static of(view: IncidentView, definition: DefinitionRef, job?: JobView): Incident {
     return {
       id: IncidentId(view.key),

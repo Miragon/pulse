@@ -118,6 +118,7 @@ export const DETAIL_ROUTES: readonly RestRoute[] = [
         errorType: "JOB_NO_RETRIES",
         errorMessage: "no paper",
         creationTime: "2026-11-05T10:00:00.000Z",
+        state: "ACTIVE",
         jobKey: "70",
       },
       {
@@ -128,6 +129,7 @@ export const DETAIL_ROUTES: readonly RestRoute[] = [
         errorType: "JOB_NO_RETRIES",
         errorMessage: "not in this tree",
         creationTime: "2026-11-05T10:00:00.000Z",
+        state: "ACTIVE",
       },
     ]),
   },

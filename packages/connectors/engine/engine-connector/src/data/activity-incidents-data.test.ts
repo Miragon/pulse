@@ -64,14 +64,19 @@ describe("buildActivityIncidentsData: a page of an activity's root incidents by 
       ]),
     )
     // No statistics, scan or count per page: the key's latest diagram (which names the element),
-    // the element's page and its body's, and the page's business keys, ONE read (#322 U13).
+    // the element's page and its body's, the versions the page's rows name and the page's business
+    // keys, ONE read each (#322 U13).
     expect(requests.map((r) => r.path).sort()).toEqual([
       "/incident",
       "/incident",
       "/process-definition",
+      "/process-definition",
       `/process-definition/${V2}/xml`,
       "/process-instance",
     ])
+    expect(queriesOf(requests, "/process-definition")).toContainEqual(
+      expect.objectContaining({ processDefinitionIdIn: V1 }),
+    )
     expect(data.incidents[0].activityName).toBe("Assess creditworthiness")
   })
 
@@ -308,7 +313,20 @@ describe("buildActivityIncidentsData: a page of an activity's root incidents by 
     // The CIB seven route by key; an unknown version is left out (latest).
     expect(url).toContain(`/process/${longKey}/pi-assess-0?tab=incidents`)
     expect(url).not.toContain(uuid)
-    // The key's latest diagram, read once by the key, never a definition lookup per row.
-    expect(requests.filter((r) => r.path.startsWith("/process-definition"))).toHaveLength(2)
+    // The key's latest diagram, read once by the key, and the versions the page's rows name, read
+    // once by their ids: never a definition lookup per row.
+    expect(requests.filter((r) => r.path.startsWith("/process-definition"))).toHaveLength(3)
+  })
+
+  it("pages the incidents of a key whose letters lie beyond ASCII, as a BPMN id's may", async () => {
+    const key = "antrag_prüfen"
+    const version = `${key}:2:d1`
+    const { data, requests } = await pageOn(
+      { ...latestDiagram(key, version), ...incidentsAt({ assess: [row(0, "assess", version)] }) },
+      { activityId: "assess", processDefinitionKey: key },
+    )
+
+    expect(data.incidents.map((incident) => incident.id)).toEqual(["inc-assess-0"])
+    expect(queriesOf(requests, "/incident")[0]).toMatchObject({ processDefinitionKeyIn: key })
   })
 })

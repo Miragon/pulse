@@ -50,6 +50,8 @@ const EVERY_INCIDENT_FIELD = {
   bpmnProcessId: [CASE.incidentsRaisedWithin],
   definitionId: [CASE.incidentsRaisedWithin],
   instanceId: [CASE.incidentsRaisedWithin],
+  elementId: [CASE.incidentsRaisedWithin],
+  type: [CASE.incidentsRaisedWithin],
 } as const satisfies Record<IncidentField, readonly CaseName[]>
 
 describe("the window laws hold a window to every other field of its filter", () => {

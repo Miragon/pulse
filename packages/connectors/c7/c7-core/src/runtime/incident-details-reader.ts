@@ -11,8 +11,7 @@ import { CAUSE_OPERATIONS } from "../inspect.js"
 import type { EnginePort } from "../port.js"
 import { isRootIncident } from "../root-incident.js"
 import { isEngineId } from "./engine-ids.js"
-import { findUnlessGone } from "./find-unless-gone.js"
-import { type IncidentRow, incidentRowOf, recoveryIdOf } from "./incident-rows.js"
+import { findIncidentRow, type IncidentRow, recoveryIdOf } from "./incident-rows.js"
 import { incidentDetailsOf } from "./incident-texts.js"
 
 /** Reads the details of an incident over the engine's port. */
@@ -21,7 +20,7 @@ export class IncidentDetailsReader {
 
   /** The details of the root incident `incidentId`; undefined when it has none. */
   async read(incidentId: IncidentId): Promise<IncidentDetails | undefined> {
-    const incident = await this.incident(incidentId)
+    const incident = await findIncidentRow(this.port, incidentId)
     if (incident === undefined || !isRootIncident(incident)) {
       return undefined
     }
@@ -33,14 +32,6 @@ export class IncidentDetailsReader {
     return message === undefined || message.trim() === ""
       ? undefined
       : incidentDetailsOf("errorMessage", message, false)
-  }
-
-  private incident(incidentId: string): Promise<IncidentRow | undefined> {
-    if (!isEngineId(incidentId)) {
-      return Promise.resolve(undefined)
-    }
-    const input = { pathArgs: [incidentId], query: {} }
-    return findUnlessGone(this.port, "getIncident", input, (answer) => incidentRowOf(answer))
   }
 
   private engineTextOf(incident: IncidentRow): Promise<string | undefined> {

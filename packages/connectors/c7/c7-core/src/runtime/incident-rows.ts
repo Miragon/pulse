@@ -8,8 +8,11 @@
  */
 
 import { incidentRecovery } from "../incident-recovery.js"
+import type { EnginePort } from "../port.js"
 import { compact } from "../util.js"
 import { JsonView } from "../json-view.js"
+import { isEngineId } from "./engine-ids.js"
+import { findUnlessGone } from "./find-unless-gone.js"
 
 /** An open incident of the runtime. */
 export interface IncidentRow {
@@ -44,6 +47,19 @@ function incidentOf(record: JsonView): IncidentRow {
 /** The incident the engine answered for one id. */
 export function incidentRowOf(answer: unknown): IncidentRow {
   return incidentOf(JsonView.of(answer, "incident"))
+}
+
+/**
+ * The open incident `incidentId` as the engine answers it: none for one that is gone, and none
+ * without a request for an id no engine assigns.
+ */
+export function findIncidentRow(
+  port: EnginePort,
+  incidentId: string,
+): Promise<IncidentRow | undefined> {
+  if (!isEngineId(incidentId)) return Promise.resolve(undefined)
+  const input = { pathArgs: [incidentId], query: {} }
+  return findUnlessGone(port, "getIncident", input, (answer) => incidentRowOf(answer))
 }
 
 /** The incidents of a list answer. */

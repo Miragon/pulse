@@ -1,20 +1,24 @@
-import type { Incident, IncidentFilter, Page, PageRequest } from "@miragon/pulse-engine-core"
-import { DateWindows } from "../mapping/date-windows.js"
+import type {
+  Incident,
+  IncidentCount,
+  IncidentFilter,
+  IncidentId,
+  Page,
+  PageRequest,
+} from "@miragon/pulse-engine-core"
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
 import { PageCursors } from "../mapping/page-cursors.js"
-import { Tenants } from "../mapping/tenants.js"
 import {
   PastTheCapError,
-  Present,
   type CamundaClient,
   type IncidentView,
-  type SearchFilter,
   type SearchPage,
   type Window,
 } from "../rest/index.js"
 import type { DefinitionRefsCache } from "./definition-refs-cache.js"
 import { FewAtOnce } from "./few-at-once.js"
+import { IncidentFilters } from "../mapping/incident-filters.js"
 
 const MOST_SKIPPED = 100
 
@@ -25,7 +29,7 @@ export class IncidentSearch {
   ) {}
 
   async search(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
-    const query = IncidentSearch.queryOf(filter)
+    const query = IncidentFilters.of(filter)
     if (query === undefined) {
       return { items: [] }
     }
@@ -49,6 +53,24 @@ export class IncidentSearch {
       IncidentSearch.refillable(skipped)
       window = { limit: page.limit - items.length, after }
     }
+  }
+
+  async count(filter: IncidentFilter): Promise<IncidentCount> {
+    const query = IncidentFilters.of(filter)
+    if (query === undefined) {
+      return { count: 0 }
+    }
+    const answer = await this.client.incidents(query, { limit: 0 })
+    return answer.capped ? { count: answer.total, atLeast: true } : { count: answer.total }
+  }
+
+  async get(incidentId: IncidentId): Promise<Incident | undefined> {
+    const view = Keys.isKey(incidentId) ? await this.client.incident(incidentId) : undefined
+    if (view === undefined || !Incidents.isOpen(view)) {
+      return undefined
+    }
+    const definition = await this.definitions.of(view.definitionKey)
+    return definition === undefined ? undefined : Incidents.of(view, definition)
   }
 
   private async incidentsOf(views: readonly IncidentView[]): Promise<Incident[]> {
@@ -77,19 +99,5 @@ export class IncidentSearch {
         `The cluster lists more than ${String(MOST_SKIPPED)} open incidents of versions it no longer answers before a page fills, more than Pulse skips for one page.`,
       )
     }
-  }
-
-  private static queryOf(filter: IncidentFilter): SearchFilter | undefined {
-    const keys = [filter.definitionId, filter.instanceId].filter((key) => key !== undefined)
-    if (!keys.every((key) => Keys.isKey(key))) {
-      return undefined
-    }
-    return Present.fields({
-      processDefinitionId: filter.bpmnProcessId,
-      processDefinitionKey: filter.definitionId,
-      processInstanceKey: filter.instanceId,
-      creationTime: DateWindows.of(filter.createdAfter, filter.createdBefore),
-      tenantId: Tenants.filterOf(filter.tenantId),
-    })
   }
 }

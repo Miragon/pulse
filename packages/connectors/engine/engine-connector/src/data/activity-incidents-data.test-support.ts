@@ -18,12 +18,42 @@ import {
 import type { ActivityIncidentsData } from "../view-models.js"
 import { buildActivityIncidentsData } from "./activity-incidents-data.js"
 import { buildProcessIncidentsData } from "./process-incidents-data.js"
-import { at, engines, KEY, newestFirst, V2 } from "./process-incidents-data.test-support.js"
+import { at, engines, KEY, newestFirst, V1, V2 } from "./process-incidents-data.test-support.js"
 
-/** The key's latest version and its diagram: `assess` a service task, `callCheck` a call activity. */
+/** The versions of the key the fakes answer by their ids, the latest `latest`. */
+function versionsOf(key: string, latest: string) {
+  return [
+    { id: V1, key, name: "Leasing", version: 1 },
+    { id: latest, key, name: "Leasing", version: 2 },
+  ]
+}
+
+/**
+ * The key's versions, v1 and its latest `definitionId`: the latest read by the key, the versions
+ * an incident search names read by their ids.
+ */
+export function keyVersions(key = KEY, definitionId = V2): FakeRoutes {
+  return {
+    "GET /process-definition": (r: RecordedRequest) => {
+      const named = r.query.processDefinitionIdIn?.split(",")
+      const versions = versionsOf(key, definitionId)
+      return {
+        body:
+          named === undefined
+            ? versions.slice(-1)
+            : versions.filter((version) => named.includes(version.id)),
+      }
+    },
+  }
+}
+
+/**
+ * The key's latest version and its diagram: `assess` a service task, `callCheck` a call activity;
+ * the versions an incident search names, read by their ids.
+ */
 export function latestDiagram(key = KEY, definitionId = V2): FakeRoutes {
   return {
-    "GET /process-definition": { body: [{ id: definitionId, key, name: "Leasing", version: 2 }] },
+    ...keyVersions(key, definitionId),
     [`GET /process-definition/${definitionId}/xml`]: {
       body: {
         id: definitionId,

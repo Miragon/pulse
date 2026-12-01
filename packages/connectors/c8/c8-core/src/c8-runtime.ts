@@ -9,6 +9,7 @@ import type {
   ElementStatistics,
   EngineInfo,
   Incident,
+  IncidentCount,
   IncidentDetails,
   IncidentFilter,
   IncidentId,
@@ -135,6 +136,14 @@ export class C8Runtime implements ProcessRuntime {
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
     return this.read(() => this.readers.incidents.search(filter, page))
+  }
+
+  countIncidents(filter: IncidentFilter): Promise<IncidentCount> {
+    return this.read(() => this.readers.incidents.count(filter))
+  }
+
+  getIncident(incidentId: IncidentId): Promise<Incident | undefined> {
+    return this.read(() => this.readers.incidents.get(incidentId))
   }
 
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined> {

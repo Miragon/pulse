@@ -186,11 +186,12 @@ describe("the rows of an instance", () => {
         type: "JOB_NO_RETRIES",
         message: "",
         createdAt: STARTED_AT,
+        state: "ACTIVE",
         elementInstanceKey: "300",
         jobKey: "400",
       },
     ])
-    expect(await client.incident("9")).toMatchObject({ message: "Card expired" })
+    expect(await client.incident("9")).toMatchObject({ message: "Card expired", state: "ACTIVE" })
     expect(searchOf(camunda.requests[0]?.body ?? "")).toEqual({
       filter: { processInstanceKey: "200", state: "ACTIVE" },
       sort: [

@@ -6,9 +6,9 @@
  * version calls, its instances and their count, a version's variable names, an instance's detail,
  * the open incidents and an incident's details, a bulk operation and its failures, a migration's
  * plan and its check), and beyond the contract the counts on a diagram with each element's jobs
- * without retries for the MCP server's process flow, the root incidents at an element, paged
- * by cursor, for its page of an activity's incidents, and the running instances by id or business
- * key from the runtime for the web app's search on an engine whose history misses them. Beside it the reads a surface's commands check before they write (the
+ * without retries for the MCP server's process flow, the page of the incident search with the
+ * engine's row of each incident for its page of an activity's incidents, and the running
+ * instances by id or business key from the runtime for the web app's search on an engine whose history misses them. Beside it the reads a surface's commands check before they write (the
  * activity instance tree a move cancels a token of, the history's instances a migration still
  * finds running, a batch's statistics and history for a Stop), `JsonView`, the checked reads of an
  * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, the one
@@ -29,10 +29,10 @@ export {
   readBatchStatistics,
 } from "./batches.js"
 export { C7Runtime, type C7RuntimeOptions } from "./c7-runtime.js"
-export type { ElementIncident, ElementRef } from "./element-incidents.js"
 export type { ElementStatisticsWithFailedJobs } from "./element-statistics-reader.js"
 export { isEngineId } from "./engine-ids.js"
 export { isIncidentCursor } from "./incident-search.js"
+export type { IncidentWithRow, RootIncidentRow } from "./root-incidents.js"
 export type { InstanceDetailWithCauses } from "./instance-detail-reader.js"
 export {
   type HistoricInstanceQuery,

@@ -152,6 +152,30 @@ describe("a process whose key holds others narrows its incidents at the engine",
     expect(read).toEqual(new Set([NORTH.id]))
   })
 
+  it("pages the incidents of the key's process without a tenant, however busy a tenant is at the element", async () => {
+    // GET /incident takes no withoutTenantId: a search of the key would read north's 3,000 newer
+    // incidents and spend its requests on them, so the page reads its version by its id alone.
+    const quietNone: Version = { ...NONE, incidents: 1, incidentsAgo: 100_000 }
+    const busyNorth: Version = { ...NORTH, incidents: 3000 }
+    const { client, engine, queriesOf } = await tenantWorld([quietNone, busyNorth])
+
+    const page = await buildActivityIncidentsData(client, {
+      baseUrl: engine.baseUrl,
+      provider: cibsevenProvider,
+      processDefinitionKey: KEY,
+      activityId: ELEMENT,
+    })
+
+    expect(page.incidents.map((incident) => incident.id)).toEqual(["inc-none-0"])
+    expect(page.totalCount).toBe(1)
+    expect(page.next).toBeNull()
+    const atElement = queriesOf("/incident").filter((query) => query.activityId !== undefined)
+    expect(atElement.map((query) => [query.processDefinitionId, query.maxResults])).toEqual([
+      [NONE.id, "12"],
+      [NONE.id, "12"],
+    ])
+  })
+
   it("keeps the busy tenant's own facts too", async () => {
     const { data } = await processView([quietNorth, busySouth], "south")
 

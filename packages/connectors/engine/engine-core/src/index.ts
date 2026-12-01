@@ -18,6 +18,7 @@ export type {
   MigrationProblem,
 } from "./model/migrations.js"
 export type {
+  IncidentCount,
   IncidentFilter,
   InstanceCount,
   InstanceFilter,

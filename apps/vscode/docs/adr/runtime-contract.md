@@ -1,7 +1,9 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-01, later (the tenant in the filters: instances and open incidents of one
+- Last reviewed: 2026-12-01, last (the open incidents by element and type, their count and one by
+  its id: `countIncidents` and `getIncident` stand in `ProcessRuntime`, held by four read laws on
+  both dialects: 69 read laws); 2026-12-01, later (the tenant in the filters: instances and open incidents of one
   tenant's processes, a process across its versions in its tenant, `null` for those of none, held
   by two tenant laws over the tenant world's instances on both dialects: 5 tenant laws);
   2026-12-01 (time windows: instances by when they started or ended, incidents by
@@ -75,7 +77,9 @@ engine question:
 | `countInstances`             | How many instances the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                |
 | `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, sorted and once each; a hint, not a complete list        |
 | `getInstanceDetail`          | Wait states (across called instances), root incidents, called instances, variables, the path (elements run, with start and end)      |
-| `searchIncidents`            | Root incidents by process, version, tenant, instance or the time they were raised; cursor paging                                     |
+| `searchIncidents`            | Root incidents by process, version, tenant, instance, element, type or the time they were raised; cursor paging                      |
+| `countIncidents`             | How many root incidents the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting           |
+| `getIncident`                | One open root incident by its id, as the search lists it; `undefined` for an unknown, resolved or copied one                         |
 | `getIncidentDetails`         | The complete stack trace or error message of one incident                                                                            |
 | `getBulkOperation`           | State and item counts of one bulk operation; `undefined` when the engine does not know it (any more)                                 |
 | `getBulkFailures`            | At most 100 reasons why items of a bulk operation failed, each naming its instance when the engine can; `[]` when none failed        |
@@ -338,6 +342,24 @@ for any workspace, and the conformance kit does not cover them
   incident query takes no `withoutTenantId`; Camunda 8 sends `tenantId`. Two tenant laws hold both
   dialects to it over the tenant world's instances, in a window and without an incident too, which
   run after the read laws or in an engine of their own, since every engine-wide read counts them.
+- **Incidents by element and type.** `elementId` of `IncidentFilter` narrows the open incidents to
+  those raised at one element of the diagram, `type` to those of one type in the engine's own word
+  (`failedJob` on the C7 family, `JOB_NO_RETRIES` on Camunda 8), each combined with the other
+  fields (AND); a call activity holds no incident for one in an instance it called. The C7 family
+  asks for the element and for its multi-instance body, which it names by an id of its own, and
+  pages both as one list with a cursor per list; Camunda 8 sends `elementId` and `errorType`, and
+  answers none without asking for a type that is no word of its kind (upper case, digits,
+  underscores). `countIncidents` counts what the search lists: the C7 family by a walk of its
+  search, since its incident count holds the copies at calling instances, a lower bound past 5,000
+  incidents; Camunda 8 by the search's total, a lower bound past 10,000, which also counts an open
+  incident of a version the cluster no longer answers, one its search leaves out (below).
+  `getIncident` answers an open root incident as the search lists it and `undefined` for an
+  unknown id, a copy or one resolved, which Camunda 8 still answers by its key. Four read laws
+  hold both dialects to it over the world: by element, by type (with `IO_MAPPING_ERROR`, a word
+  both take that no incident of the world has, so a cluster request that drops the type fails), a
+  count equal to a walk of the search in every scope, and an incident by its id; the copy and the
+  resolved case, which the world cannot name by an id, are pinned by each dialect's core over the
+  engine's answers.
 - **Instances by id.** `InstanceFilter.instanceIds` narrows `searchInstances` and
   `countInstances` to at most 1000 ids, combined with the other fields (version,
   lifecycle): ids of another version than `definitionId` are not found. An empty list
@@ -407,6 +429,12 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   exact only where the cluster's statistics give it (running instances of the engine, a process
   or a version) and `{ count: 10000, atLeast: true }` otherwise; a process's or a version's open
   incidents, which no statistic gives, then read `incidents: 10000, incidentsAtLeast: true`.
+- **An incident count beyond its search.** `countIncidents` is the incident search's total, which
+  counts an open incident of a version the cluster no longer answers, while `searchIncidents`
+  leaves it out, since the contract's incident names its version. Whether a cluster keeps such an
+  incident open is still unknown (A1 of #767) and the world holds none, so the count law holds;
+  slice C7 of #767, the first to show this count, settles it before it shows the count beside the
+  rows.
 - **Error messages.** `IncidentDetails` is the incident's error message as the worker or the
   engine wrote it (`kind: "errorMessage"`), with its root cause by `RootCauses`.
 - **Undivided rows.** A container's statistics row keeps the cluster's counts and is `undivided`
@@ -419,7 +447,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 65 read laws, 15 command laws]
+  kit[ConformanceKit: 69 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -427,7 +455,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 65 read laws and 15 command laws as executable cases, modelled on
+holds 69 read laws and 15 command laws as executable cases, modelled on
 `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
@@ -577,7 +605,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 147 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 164 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

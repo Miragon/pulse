@@ -24,6 +24,7 @@ function failure(incidentKey: string, elementId: string, errorMessage: string) {
     errorType: "JOB_NO_RETRIES",
     errorMessage,
     creationTime: "2026-11-05T10:00:00.000Z",
+    state: "ACTIVE",
     jobKey: `7${incidentKey}`,
   }
 }

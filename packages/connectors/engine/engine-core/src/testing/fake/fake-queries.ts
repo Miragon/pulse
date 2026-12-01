@@ -42,12 +42,7 @@ export class FakeQueries {
   incidents(filter: IncidentFilter): readonly Incident[] {
     return this.state.incidents
       .map(({ incident }) => incident)
-      .filter(
-        (incident) =>
-          FakeQueries.matchesProcess(incident.definition, filter) &&
-          (filter.instanceId === undefined || incident.instanceId === filter.instanceId) &&
-          FakeWindows.holdsIncident(incident, filter),
-      )
+      .filter((incident) => FakeQueries.matchesIncident(incident, filter))
       .sort((left, right) => FakeQueries.byCodePoint(right.createdAt, left.createdAt))
   }
 
@@ -90,6 +85,16 @@ export class FakeQueries {
     const definitionMatches = definitionId === undefined || ref.id === definitionId
     const tenantMatches = tenantId === undefined || ref.tenantId === tenantId
     return processMatches && definitionMatches && tenantMatches
+  }
+
+  private static matchesIncident(incident: Incident, filter: IncidentFilter): boolean {
+    return (
+      FakeQueries.matchesProcess(incident.definition, filter) &&
+      (filter.instanceId === undefined || incident.instanceId === filter.instanceId) &&
+      (filter.elementId === undefined || incident.elementId === filter.elementId) &&
+      (filter.type === undefined || incident.type === filter.type) &&
+      FakeWindows.holdsIncident(incident, filter)
+    )
   }
 
   private matchesLifecycle(summary: InstanceSummary, filter: InstanceFilter): boolean {

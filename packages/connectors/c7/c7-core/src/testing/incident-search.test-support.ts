@@ -33,11 +33,14 @@ function definitionsByIds(definitions: readonly { readonly id: string }[]): Rout
   }
 }
 
-/** A search over a port that answers the incidents by `incidents`, both versions by their ids. */
-export function searchOver(incidents: Route) {
+/**
+ * A search over a port that answers the incidents by `incidents`, both versions and `others` by
+ * their ids.
+ */
+export function searchOver(incidents: Route, others: readonly { readonly id: string }[] = []) {
   const port = fakePort({
     getIncidents: incidents,
-    getProcessDefinitions: definitionsByIds([ORDER_1, LABEL_1]),
+    getProcessDefinitions: definitionsByIds([ORDER_1, LABEL_1, ...others]),
   })
   return { port, search: new IncidentSearch(port, new DefinitionReader(port)) }
 }

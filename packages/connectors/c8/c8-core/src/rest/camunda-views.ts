@@ -138,6 +138,7 @@ export class CamundaViews {
       type: json.requiredString("errorType"),
       message: json.optionalString("errorMessage") ?? "",
       createdAt: json.requiredString("creationTime"),
+      state: json.requiredString("state"),
       ...Present.fields({
         elementInstanceKey: json.optionalString("elementInstanceKey"),
         jobKey: json.optionalString("jobKey"),

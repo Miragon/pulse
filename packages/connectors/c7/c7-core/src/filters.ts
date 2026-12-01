@@ -68,8 +68,9 @@ export function engineKeyList(...parts: (string | readonly string[] | undefined)
  * empty `tenantIdIn`, which the engine reads as no filter. A run's tenant is its version's, but
  * where Camunda 7's shared definitions run instances a tenant id provider gave a tenant: such a run
  * reads under that tenant, while the definition statistics count it under its version's. `GET
- * /incident` takes no `withoutTenantId` (it would read every tenant's), so a process's incidents
- * are read by its versions' ids instead (`ElementRef.definitionIds`).
+ * /incident` takes no `withoutTenantId` (it would read every tenant's), so the incident search
+ * keeps the rows whose version names the tenant asked for, and a read of a process's incidents
+ * whole goes by its versions' ids (the engine module's process route).
  */
 export type TenantQuery = { readonly tenantIdIn: string } | { readonly withoutTenantId: true }
 

@@ -31,7 +31,7 @@ import {
   type TenantProcessStatistics,
 } from "../definition-statistics.js"
 import type { EnginePort } from "../port.js"
-import { isEngineId } from "./engine-ids.js"
+import { isDefinitionId } from "./engine-ids.js"
 import { definitionRefOf } from "./definition-refs.js"
 import { type DiagramRead, diagramReadOf, readDefinitionRows } from "./definition-rows.js"
 import {
@@ -123,10 +123,11 @@ export class DefinitionReader {
 
   /**
    * The references to the versions `definitionIds` names, by their ids, read by those ids alone; a
-   * version the engine does not list has none, and an id no engine assigns none without a request.
+   * version the engine does not list has none, and an id no engine assigns none without a request
+   * (`isDefinitionId`, whose letters may be of any script, as a key's are).
    */
   async refsOf(definitionIds: readonly string[]): Promise<ReadonlyMap<string, DefinitionRef>> {
-    const ids = definitionIds.filter((id) => isEngineId(id))
+    const ids = definitionIds.filter((id) => isDefinitionId(id))
     const rows = await readDefinitionRows(this.port, "processDefinitionIdIn", ids)
     return new Map(rows.map((row) => [row.id, definitionRefOf(row)]))
   }

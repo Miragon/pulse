@@ -15,7 +15,8 @@
   later that day the runtime `C8Runtime` and the kind of each failure, `C8Failures`, in c8-core,
   the adapter a plug of its wire, its words and its BPMN dialect; 2026-11-29: the conformance
   kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question; 2026-11-30:
-  a container's row past the cap of its incident search says it stays undivided)
+  a container's row past the cap of its incident search says it stays undivided; 2026-12-01:
+  incidents by element and type, their count and one by its key)
 
 ## Context
 
@@ -196,7 +197,15 @@ adapter once per process.
     leaves it short skips one at least, so a page costs at most 101 searches, and 100 rows are
     as many as the largest page a surface asks for (the server's tools page at most 100 rows, a
     board's list holds 50). So every page but the last holds its limit, and the definitions and
-    versions count the open incidents the search lists. Its
+    versions count the open incidents the search lists. An element is the search's `elementId`, a
+    type its `errorType`; a type that is no word of the cluster's kind (upper case, digits and
+    underscores) finds and counts none without a request, since the cluster refuses a value outside
+    its list of types with a 400 and reads a lower-case one as the upper-case word, while a word of
+    that kind the cluster does not know (8.10's `SECRET_RESOLUTION_ERROR` on 8.9) it refuses as
+    ever. `countIncidents` is the search's total without a row, a lower bound past 10,000, and
+    counts a row the search leaves out for its missing version too. `getIncident` reads
+    `GET /incidents/{key}`, which answers a resolved incident too, and answers one only while its
+    `state` is `ACTIVE`, named as the search names it (2026-12-01, #767). Its
     details are its error message with the root cause by engine-core's `RootCauses`, the rule
     every dialect shares, instead of #543's copy of it.
   - A container's own incidents (a call activity, an embedded or event sub-process, an ad-hoc
@@ -239,7 +248,8 @@ adapter once per process.
   `gatewayVersion`. A count is a lower bound (`atLeast`) where the cluster stops counting and no
   statistics give the exact number. `refusedVariableConditions()` names `ordering` and `date`,
   which fail as `unsupported` before anything is sent. An incident's details are its whole error
-  message with its root cause, none for a key that cannot exist or a missing incident. The runtime
+  message with its root cause, none for a key that cannot exist or a missing incident; an incident
+  by its key is the open one the search lists, none once it is resolved. The runtime
   is read-only by absence (#543): `proposeMigration` and `checkMigration` do not exist, so the
   runtime view offers no migration, `getBulkOperation` answers `undefined` and `getBulkFailures`
   none, since no bulk operation starts.
