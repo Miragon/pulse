@@ -4,7 +4,9 @@
  * engine reads it (every integer beyond 2^53 in it digit for digit, a date in the engine's format,
  * `*` of a pattern as the engine's wildcard) and whose bounds of a start or end window it holds
  * inclusive (`time-windows.ts`), and the scope of the runtime's "with incident"
- * (`with-incident.ts`), which knows no window. Pure.
+ * (`with-incident.ts`), which knows no window. A tenant (`tenantId`) is the runs of one tenant as
+ * both read them (`tenantIdIn`, `withoutTenantId` for those of none, `filters.ts`), a filter
+ * without one sends neither. Pure.
  */
 
 import type {
@@ -13,6 +15,7 @@ import type {
   VariableCondition,
 } from "@miragon/pulse-engine-core"
 import { toEngineDate } from "../dates.js"
+import { tenantBody } from "../filters.js"
 import { compact } from "../util.js"
 import type { IncidentScope } from "../with-incident.js"
 import type { HistoricInstanceQuery, VariableQueryCondition } from "./historic-instances.js"
@@ -66,14 +69,19 @@ export function historicQueryOf(filter: InstanceFilter): HistoricInstanceQuery {
     startedBefore: started.before,
     finishedAfter: ended.after,
     finishedBefore: ended.before,
+    ...(filter.tenantId === undefined ? {} : tenantBody(filter.tenantId)),
   })
 }
 
-/** Where `filter` looks for instances with an open incident: its version, process and business key. */
+/**
+ * Where `filter` looks for instances with an open incident: its version, process, tenant and
+ * business key.
+ */
 export function incidentScopeOf(filter: InstanceFilter): IncidentScope {
   return compact({
     processDefinitionId: filter.definitionId,
     processDefinitionKey: filter.bpmnProcessId,
+    tenantId: filter.tenantId,
     businessKey: filter.businessKey,
   })
 }

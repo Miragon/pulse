@@ -180,6 +180,29 @@ export async function waitForIncidents(engine: C7SeedEngine, expected: number): 
   }
 }
 
+/**
+ * Polls the open incidents of each instance of `instanceIds` until each holds a root incident,
+ * waiting a second between two polls; fails once the waits passed two minutes.
+ */
+export async function waitForRootIncidentsOf(
+  engine: C7SeedEngine,
+  instanceIds: readonly string[],
+): Promise<void> {
+  let waited = 0
+  for (const instanceId of instanceIds) {
+    const path = `/incident?processInstanceId=${encodeURIComponent(instanceId)}`
+    while (!(await engineCall<IncidentAnswer[]>(engine, path)).some(isRootIncident)) {
+      if (waited > INCIDENT_TIMEOUT_MS) {
+        throw new Error(
+          `the instance ${instanceId} has no incident after ${INCIDENT_TIMEOUT_MS} ms`,
+        )
+      }
+      await engine.wait(POLL_INTERVAL_MS)
+      waited += POLL_INTERVAL_MS
+    }
+  }
+}
+
 /** Sets a local String variable on the task instance `instanceId` waits at; its answer unread. */
 export async function addLocalVariable(
   engine: C7SeedEngine,

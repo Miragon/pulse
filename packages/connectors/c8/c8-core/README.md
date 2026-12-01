@@ -65,7 +65,9 @@ reads and gives one failure the same kind.
   instance's lists say where a walk stopped (`truncated`), and a capped running count, which the
   statistics make exact, stays a lower bound where they hold more and where it has a time window,
   which the statistics know nothing of (a window is a range of `$gte` and `$lt` over `startDate`,
-  `endDate` or an incident's `creationTime`); every other walk, whose list in
+  `endDate` or an incident's `creationTime`; a filter's tenant is the searches' `tenantId`,
+  `<default>` for none, and a tenant's capped running count reads that tenant's rows of the
+  process statistics alone); every other walk, whose list in
   the contract carries no cut (the processes, a process's versions, the versions a call names, the
   statistics), fails past 10,000 rows as a `PastTheCapError` (`unexpectedResponse`), saying which
   rows, never a list that stops there. A search over keys asks for at most 1,000 at a time, as do
@@ -172,7 +174,10 @@ client, to it and to `<default>` (`PUT /tenants/{tenant}/users/{username}` or
 `/clients/{clientId}`), before the world is seeded, since a login reads only its tenants' data;
 `seed(engine, plan)` deploys engine-core's `WORLD_TENANT_DEPLOYMENTS` into their tenants, a second
 version of a tenant marked by its alias, waits until the secondary storage shows each version by
-its key, and answers the keys by alias. The C8 adapter's suite runs both on its legs with tenants
+its key, and answers the keys by alias; where the plan names instances
+(`WORLD_TENANT_INSTANCES`), it starts each in its version's tenant, fails each one's job and waits
+until the secondary storage shows each open incident, answering the instances' keys too. The C8
+adapter's suite and the MCP server's Camunda 8 wire run both on their legs with tenants
 (`PULSE_C8_TENANCY=multi`), the tenant world after every other check, and this package's test
 holds them to a fake port (`test/testing/seed-tenants.test.ts`).
 

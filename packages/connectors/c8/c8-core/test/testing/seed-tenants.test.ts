@@ -1,4 +1,8 @@
-import { WORLD_TENANT, WORLD_TENANT_DEPLOYMENTS } from "@miragon/pulse-engine-core/testing"
+import {
+  WORLD_TENANT,
+  WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
+} from "@miragon/pulse-engine-core/testing"
 import { describe, expect, test } from "vitest"
 import type { C8SeedAnswer, C8SeedEngine, C8SeedRequest } from "../../src/testing/c8-world.js"
 import { C8TenantSeed } from "../../src/testing/seed-tenants.js"
@@ -38,6 +42,7 @@ class TenantCluster implements C8SeedEngine {
   readonly url = ROOT
   readonly sent: { readonly line: string; readonly body: string }[] = []
   readonly waits: number[] = []
+  private readonly jobsOnce = ["job-1", "job-2", "job-3"]
   private clock = 0
 
   constructor(private exportedAfter = 0) {}
@@ -62,7 +67,24 @@ class TenantCluster implements C8SeedEngine {
       const exported = this.exportedAfter-- <= 0
       return Promise.resolve(answer(200, { items: exported ? [{}] : [] }))
     }
-    return Promise.resolve(answer(line === "POST /tenants" ? 201 : 204))
+    return Promise.resolve(this.runs(line, request.body))
+  }
+
+  private runs(line: string, body: string): C8SeedAnswer {
+    if (line === "POST /process-instances") {
+      const { businessId } = JSON.parse(body) as { businessId: string }
+      return answer(200, { processInstanceKey: `run-${businessId}` })
+    }
+    if (line === "POST /jobs/activation") {
+      const { type } = JSON.parse(body) as { type: string }
+      const jobs = type === "render-label" ? this.jobsOnce.splice(0, 2) : []
+      return answer(200, { jobs: jobs.map((jobKey) => ({ jobKey })) })
+    }
+    if (line === "POST /incidents/search" || line === "POST /process-instances/search") {
+      const { filter } = JSON.parse(body) as { filter: { processInstanceKey: { $in: string[] } } }
+      return answer(200, { items: filter.processInstanceKey.$in })
+    }
+    return answer(line === "POST /tenants" ? 201 : 204)
   }
 
   wait(ms: number): Promise<void> {
@@ -147,6 +169,72 @@ describe("C8TenantSeed.seed", () => {
       filter: { processDefinitionKey: "key-pulse-north/label@1" },
     })
     expect(cluster.waits).toStrictEqual([250, 250])
+  })
+
+  test("starts each instance in its version's tenant, fails its job, and waits for its incident", async () => {
+    const cluster = new TenantCluster()
+
+    const world = await C8TenantSeed.seed(cluster, { ...PLAN, instances: WORLD_TENANT_INSTANCES })
+
+    expect(world.instanceIds).toStrictEqual({
+      "LBL-N-1": "run-LBL-N-1",
+      "LBL-S-1": "run-LBL-S-1",
+      "LBL-S-2": "run-LBL-S-2",
+    })
+    const started = cluster.sent.filter(({ line }) => line === "POST /process-instances")
+    expect(started.map(({ body }) => JSON.parse(body) as unknown)).toStrictEqual([
+      {
+        processDefinitionKey: "key-pulse-north/label@1",
+        tenantId: "pulse-north",
+        businessId: "LBL-N-1",
+        variables: { orderId: "ORD-4001" },
+      },
+      {
+        processDefinitionKey: "key-pulse-south/label@1",
+        tenantId: "pulse-south",
+        businessId: "LBL-S-1",
+        variables: { orderId: "ORD-4002" },
+      },
+      {
+        processDefinitionKey: "key-pulse-south/south/label@2",
+        tenantId: "pulse-south",
+        businessId: "LBL-S-2",
+        variables: { orderId: "ORD-4003" },
+      },
+    ])
+    expect(cluster.lines.filter((line) => line.endsWith("/failure"))).toStrictEqual([
+      "POST /jobs/job-1/failure",
+      "POST /jobs/job-2/failure",
+      "POST /jobs/job-3/failure",
+    ])
+    const activation = cluster.sent.find(({ line }) => line === "POST /jobs/activation")
+    expect(JSON.parse(activation?.body ?? "") as unknown).toMatchObject({
+      tenantIds: ["pulse-north", "pulse-south"],
+    })
+    expect(cluster.lines.slice(-2)).toStrictEqual([
+      "POST /incidents/search",
+      "POST /process-instances/search",
+    ])
+  })
+
+  test("starts none and fails no job where the plan names no instance", async () => {
+    const cluster = new TenantCluster()
+
+    const world = await C8TenantSeed.seed(cluster, PLAN)
+
+    expect(world.instanceIds).toStrictEqual({})
+    expect(cluster.lines.filter((line) => line.startsWith("POST /jobs"))).toStrictEqual([])
+  })
+
+  test("fails on an instance of a deployment the plan lacks, before it starts one", async () => {
+    const cluster = new TenantCluster()
+    const stray = { businessKey: "LBL-X", deployment: "west/label@1", variables: {} }
+    const instances = [stray as unknown as (typeof WORLD_TENANT_INSTANCES)[number]]
+
+    await expect(C8TenantSeed.seed(cluster, { ...PLAN, instances })).rejects.toThrow(
+      "the tenant world has no deployment west/label@1",
+    )
+    expect(cluster.lines).not.toContain("POST /process-instances")
   })
 
   test("fails on a diagram the plan lacks", async () => {

@@ -1,5 +1,5 @@
 import { Tenants } from "../mapping/tenants.js"
-import type { C8SeedEngine } from "./c8-world.js"
+import { C8_WORLD, type C8SeedEngine, type C8WorldInstance } from "./c8-world.js"
 import { C8SeedCalls } from "./seed-calls.js"
 
 export interface C8TenantMember {
@@ -19,17 +19,23 @@ export interface C8TenantDeployment<Alias extends string = string> {
   readonly version: number
 }
 
-export interface C8TenantWorldPlan<Alias extends string> {
+export interface C8TenantWorldPlan<Alias extends string, Instance extends string = never> {
   readonly deployments: readonly C8TenantDeployment<Alias>[]
   readonly diagrams: Readonly<Record<string, string>>
+  readonly instances?: readonly C8WorldInstance<Instance, NoInfer<Alias>>[]
 }
 
-export interface C8SeededTenantWorld<Alias extends string> {
+export interface C8SeededTenantWorld<Alias extends string, Instance extends string = never> {
   readonly definitionIds: Readonly<Record<Alias, string>>
+  readonly instanceIds: Readonly<Record<Instance, string>>
 }
 
 interface Items {
   readonly items: readonly unknown[]
+}
+
+interface ActivatedJobs {
+  readonly jobs: readonly { readonly jobKey: string }[]
 }
 
 const MEMBER_PATHS = { user: "users", client: "clients" } as const
@@ -47,10 +53,10 @@ export class C8TenantSeed {
     }
   }
 
-  static async seed<Alias extends string>(
+  static async seed<Alias extends string, Instance extends string = never>(
     engine: C8SeedEngine,
-    plan: C8TenantWorldPlan<Alias>,
-  ): Promise<C8SeededTenantWorld<Alias>> {
+    plan: C8TenantWorldPlan<Alias, Instance>,
+  ): Promise<C8SeededTenantWorld<Alias, Instance>> {
     const seed = new C8TenantSeed(new C8SeedCalls(engine))
     const definitionIds: Partial<Record<Alias, string>> = {}
     for (const deployment of plan.deployments) {
@@ -58,7 +64,79 @@ export class C8TenantSeed {
     }
     const seeded = definitionIds as Record<Alias, string>
     await seed.untilExported(Object.values<string>(seeded))
-    return { definitionIds: seeded }
+    const instanceIds: Partial<Record<Instance, string>> = {}
+    for (const instance of plan.instances ?? []) {
+      const deployment = plan.deployments.find(({ alias }) => alias === instance.deployment)
+      instanceIds[instance.businessKey] = await seed.start(instance, seeded, deployment)
+    }
+    const started = Object.values<string>(instanceIds as Record<Instance, string>)
+    if (started.length > 0) {
+      const tenants = [...new Set(plan.deployments.map(({ tenantId }) => tenantId))]
+      await seed.failJobs(started.length, tenants)
+      await seed.untilFailed(started)
+    }
+    return { definitionIds: seeded, instanceIds: instanceIds as Record<Instance, string> }
+  }
+
+  private async start<Alias extends string>(
+    instance: C8WorldInstance<string, Alias>,
+    definitionIds: Readonly<Record<Alias, string>>,
+    deployment: C8TenantDeployment<Alias> | undefined,
+  ): Promise<string> {
+    if (deployment === undefined) {
+      throw new Error(`the tenant world has no deployment ${instance.deployment}`)
+    }
+    const started = await this.calls.post<{ readonly processInstanceKey: string }>(
+      "/process-instances",
+      {
+        processDefinitionKey: definitionIds[instance.deployment],
+        tenantId: deployment.tenantId,
+        businessId: instance.businessKey,
+        variables: instance.variables,
+      },
+    )
+    return started.processInstanceKey
+  }
+
+  private async failJobs(count: number, tenantIds: readonly string[]): Promise<void> {
+    let failed = 0
+    await this.calls.until(`${String(count)} failing jobs in the tenants`, async () => {
+      for (const type of C8_WORLD.failingJobTypes) {
+        const answer = await this.calls.post<ActivatedJobs>("/jobs/activation", {
+          type,
+          worker: "pulse-seed",
+          timeout: 60_000,
+          maxJobsToActivate: count,
+          tenantIds,
+        })
+        for (const { jobKey } of answer.jobs) {
+          await this.calls.post(`/jobs/${jobKey}/failure`, {
+            retries: 0,
+            errorMessage: C8_WORLD.workerError,
+          })
+          failed += 1
+        }
+      }
+      return failed >= count ? true : undefined
+    })
+  }
+
+  private async untilFailed(instanceKeys: readonly string[]): Promise<void> {
+    const processInstanceKey = { $in: instanceKeys }
+    await this.calls.until("the tenant world's incidents in its secondary storage", async () => {
+      const [incidents, instances] = await Promise.all([
+        this.calls.post<Items>("/incidents/search", {
+          filter: { processInstanceKey, state: "ACTIVE" },
+        }),
+        this.calls.post<Items>("/process-instances/search", {
+          filter: { processInstanceKey, hasIncident: true },
+        }),
+      ])
+      const exported = [incidents, instances].every(
+        ({ items }) => items.length === instanceKeys.length,
+      )
+      return exported ? true : undefined
+    })
   }
 
   private async assign(tenantId: string, members: readonly C8TenantMember[]): Promise<void> {

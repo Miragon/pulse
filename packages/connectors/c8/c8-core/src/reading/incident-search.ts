@@ -3,6 +3,7 @@ import { DateWindows } from "../mapping/date-windows.js"
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
 import { PageCursors } from "../mapping/page-cursors.js"
+import { Tenants } from "../mapping/tenants.js"
 import {
   PastTheCapError,
   Present,
@@ -88,6 +89,7 @@ export class IncidentSearch {
       processDefinitionKey: filter.definitionId,
       processInstanceKey: filter.instanceId,
       creationTime: DateWindows.of(filter.createdAfter, filter.createdBefore),
+      tenantId: Tenants.filterOf(filter.tenantId),
     })
   }
 }
