@@ -32,6 +32,8 @@ export interface ErrorLabels {
   unknownProcess: ErrorKindLabels
   invalidArguments: ErrorKindLabels
   otherConnector: ErrorKindLabels
+  /** An answer the page cannot show, its `source` the one that sent it (the subject of its title). */
+  unexpectedAnswer: ErrorKindLabels
   unreachable: ErrorKindLabels
   timeout: ErrorKindLabels
   notOnServer: ErrorKindLabels
@@ -110,6 +112,10 @@ const EN: ErrorLabels = {
     title: () => "This view reads only its own server",
     hint: () =>
       "The data it needs is on another server, which it can't reach from here. Ask whoever runs this server.",
+  },
+  unexpectedAnswer: {
+    title: ({ source }) => `${source} sent an unexpected answer`,
+    hint: () => "Ask in the chat about the data instead.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} is unreachable${status}`,
@@ -213,6 +219,10 @@ const DE: ErrorLabels = {
     title: () => "Diese Ansicht liest nur ihren eigenen Server",
     hint: () =>
       "Die Daten, die sie braucht, liegen auf einem anderen Server, den sie von hier aus nicht erreicht. Frag die Person, die diesen Server betreibt.",
+  },
+  unexpectedAnswer: {
+    title: ({ source }) => `${source} hat eine unerwartete Antwort geschickt`,
+    hint: () => "Frag stattdessen im Chat nach den Daten.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} ist nicht erreichbar${status}`,

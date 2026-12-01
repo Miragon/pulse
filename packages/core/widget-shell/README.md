@@ -323,6 +323,12 @@ The rules the reads hold, in the page's one query client:
   keeps its older read; one whose answers name none counts from when it finished, by the page's
   clock), never of a read its connection refuses as a whole: none while a page's one connection
   refuses, the time of the numbers still on screen while one of several does.
+- A section whose content throws on its read's answer fails alone (`state.renderFailure`): worded
+  by `describePageFailure` as an answer the page did not expect ("The data source sent an
+  unexpected answer", with the page's hint), the thrown text under "Details" only, and no Try
+  again, since a retry would read the same answer from the 30 s cache. The page's Refresh reads
+  past it: its answer (`state.answeredAt`, TanStack's `dataUpdatedAt`), an unchanged one
+  included, tries the content again, so content whose own state threw shows anew.
 - A refusal is a `PageCallError` the page's caller rejects with (its `code` one of pulse-ui's
   `PageErrorCode`, its `connector` the connection that refused), worded by `describePageFailure`:
   the refusals by pulse-ui's `describePageError` with the connection's name and the page's

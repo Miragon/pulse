@@ -13,10 +13,17 @@ import {
 import { SKELETON_DELAY_MS, useElapsed } from "../hooks/use-elapsed.js"
 import { cn } from "../lib/utils.js"
 import { useUiMessages } from "../locale/locale-provider.js"
+import type { SectionStateMessages } from "../locale/message-types.js"
 import type { SectionFailure } from "../locale/page-errors.js"
 import { Skeleton } from "../primitives/skeleton.js"
 import type { StateHeadingLevel } from "./EmptyState.js"
 import { ErrorState } from "./ErrorState.js"
+import {
+  renderFailureOf,
+  SectionBoundary,
+  type UnshownState,
+  useUnshown,
+} from "./SectionBoundary.js"
 
 /** A section's read as `SectionState` shows it. */
 export interface SectionStateValue<T> {
@@ -29,9 +36,25 @@ export interface SectionStateValue<T> {
   readonly error?: SectionFailure | null
   /**
    * The data of the last good read, kept while a later read runs or fails: `undefined` before
-   * the first good read, `null` for a read that found nothing.
+   * the first good read, `null` for a read that found nothing. Its identity keys a failure of the
+   * content: the same object fails the same way, so hand the same object while the data stays
+   * (`useSectionRead`'s does) and derive what the content shows inside `children`; a new object
+   * on every render tries the content again on every render.
    */
   readonly data?: T | null
+  /**
+   * When the read that brought `data` answered (milliseconds since the epoch; `useSectionRead`
+   * hands TanStack's `dataUpdatedAt`): a later answer tries content that threw again, an answer
+   * equal to the last included, since the content's own state may have thrown.
+   */
+  readonly answeredAt?: number
+  /**
+   * The words of a failure to show `data`: the section's content threw on it. Default: the kit's,
+   * the thrown text under Details. Permanent either way, since the same data fails the same way;
+   * other data or a later answer (`answeredAt`) tries the content again, the failure on screen till
+   * it shows. `useSectionRead` words it as an unexpected answer.
+   */
+  readonly renderFailure?: (error: unknown) => SectionFailure
 }
 
 export interface SectionStateProps<T> {
@@ -189,19 +212,24 @@ function isNothing(data: unknown): boolean {
 }
 
 /**
- * The wait for a first read: a skeleton in the content's geometry, shown only after
- * {@link SKELETON_DELAY_MS} and holding the content's room before it, so nothing jumps.
+ * The wait for a first read: "Loading…" for a screen reader, and a skeleton in the content's
+ * geometry (default a 96 px block), shown only after {@link SKELETON_DELAY_MS} and holding the
+ * content's room before it, so nothing jumps.
  */
-function SectionSkeleton({ children }: { readonly children: ReactNode }) {
+function SectionWaiting({ skeleton }: { readonly skeleton: ReactNode }) {
+  const { common } = useUiMessages()
   const shown = useElapsed(SKELETON_DELAY_MS)
   return (
-    <div
-      aria-hidden="true"
-      data-skeleton={shown}
-      className={cn("flex flex-col gap-3", !shown && "invisible")}
-    >
-      {children}
-    </div>
+    <>
+      <span className="sr-only">{common.loading}</span>
+      <div
+        aria-hidden="true"
+        data-skeleton={shown}
+        className={cn("flex flex-col gap-3", !shown && "invisible")}
+      >
+        {skeleton ?? <Skeleton className="h-24 w-full" />}
+      </div>
+    </>
   )
 }
 
@@ -211,8 +239,11 @@ function SectionSkeleton({ children }: { readonly children: ReactNode }) {
  * read that found nothing, and a failure in the kit's status box with the raw text under Details
  * and Try again unless it is `permanent`. A read that fails after a good one keeps its data on
  * screen with the failure inline above it; a read over data on screen marks the region busy and
- * keeps the data. Under a {@link SectionStateGroup} a failure several sections share is said once.
- * Every word comes from the kit's catalogs or from `state.error`.
+ * keeps the data. Content that throws on its data fails its section alone: the section says so
+ * in the content's place (`state.renderFailure`'s words, else the kit's), without Try again, until
+ * other data or a later answer brings content that shows; focus on a control of the content
+ * moves to the section's region. Under a {@link SectionStateGroup} a failure several sections
+ * share is said once. Every word comes from the kit's catalogs or from `state`.
  */
 export function SectionState<T>({
   state,
@@ -224,15 +255,15 @@ export function SectionState<T>({
   className,
   children,
 }: SectionStateProps<T>) {
-  const { common } = useUiMessages()
+  const { sectionState: words } = useUiMessages()
   const ref = useRef<HTMLDivElement>(null)
-  const failure = state.error ?? undefined
+  const unshown = useUnshown(state.data, state.answeredAt)
+  const { data, failure, threw } = shownOf(state, unshown, words)
   const said = useSaidOnce(ref, failure, onRetry)
-  const { repeated } = said
   const retry = useFocusKeptOnRetry(ref, said.retry)
-  const { data } = state
   const busy = state.loading === true || undefined
-  const root = (phase: string, content: ReactNode, waiting = false) => (
+  // The notice and the body keep their places, so a failure said across a try stays one element.
+  const root = (phase: string, notice: ReactNode, body: ReactNode, waiting = false) => (
     <div
       ref={ref}
       tabIndex={-1}
@@ -241,36 +272,84 @@ export function SectionState<T>({
       aria-busy={waiting || busy}
       className={cn("flex min-w-0 flex-col gap-3", className)}
     >
-      {content}
+      {notice}
+      {body}
     </div>
   )
   if (data === undefined && failure === undefined) {
-    return root(
-      "loading",
-      <>
-        <span className="sr-only">{common.loading}</span>
-        <SectionSkeleton>{skeleton ?? <Skeleton className="h-24 w-full" />}</SectionSkeleton>
-      </>,
-      true,
-    )
+    return root("loading", null, <SectionWaiting skeleton={skeleton} />, true)
   }
   const notice = failure !== undefined && (
     <FailureNotice
       failure={failure}
       kept={data !== undefined}
-      repeated={repeated}
+      repeated={said.repeated}
+      unshown={threw}
       retry={retry}
       titleAs={errorTitleAs}
     />
   )
-  if (data === undefined) return root("error", notice)
+  if (data === undefined) return root("error", notice, null)
   return root(
-    failure === undefined ? "ready" : "stale",
-    <>
-      {notice}
-      {contentOf(data, empty, isEmpty, children)}
-    </>,
+    phaseOf(failure, threw),
+    notice,
+    <SectionBoundary
+      key={unshown.tries}
+      region={ref}
+      onThrow={unshown.onThrow}
+      onShown={unshown.onShown}
+    >
+      <SectionContent data={data} empty={empty} isEmpty={isEmpty}>
+        {children}
+      </SectionContent>
+    </SectionBoundary>,
   )
+}
+
+/** What a section shows: its read's data and failure, or the failure of content that threw. */
+interface Shown<T> {
+  readonly data: T | null | undefined
+  readonly failure: SectionFailure | undefined
+  /** The failure is the content's, which threw on the data, not the read's. */
+  readonly threw: boolean
+}
+
+/**
+ * The read's data and failure; the content's failure in place of the data while it stands, and
+ * beside the data while the content is tried again on it, so the failure stays on screen till the
+ * content shows.
+ */
+function shownOf<T>(
+  state: SectionStateValue<T>,
+  { thrown, standing }: UnshownState,
+  words: SectionStateMessages,
+): Shown<T> {
+  if (thrown === undefined || (!standing && state.data === undefined)) {
+    return { data: state.data, failure: state.error ?? undefined, threw: false }
+  }
+  const failure = renderFailureOf(thrown, state.renderFailure, words)
+  return { data: standing ? undefined : state.data, failure, threw: true }
+}
+
+/** The section's phase over its data: the content's failure, the read's, or none. */
+function phaseOf(failure: SectionFailure | undefined, threw: boolean): string {
+  if (threw) return "error"
+  return failure === undefined ? "ready" : "stale"
+}
+
+/** Read data rendered inside the section's boundary, so whatever throws there fails it alone. */
+function SectionContent<T>({
+  data,
+  empty,
+  isEmpty,
+  children,
+}: {
+  readonly data: T | null
+  readonly empty: ReactNode
+  readonly isEmpty: (data: T) => boolean
+  readonly children: (data: T) => ReactNode
+}) {
+  return contentOf(data, empty, isEmpty, children)
 }
 
 /** Read data as the section shows it: the content, or `empty` for a read that found nothing. */
@@ -285,6 +364,12 @@ function contentOf<T>(
   return data === null ? null : children(data)
 }
 
+/** The quiet line of a section whose failure a section before it says. */
+function sameFailureLine(words: SectionStateMessages, kept: boolean, unshown: boolean): string {
+  if (unshown) return words.sameRenderFailure
+  return kept ? words.sameFailureKept : words.sameFailure
+}
+
 /**
  * A section's failure: the status box (a block in place of the content, inline above content it
  * keeps), or the quiet line of a failure a section before it says.
@@ -293,30 +378,33 @@ function FailureNotice({
   failure,
   kept,
   repeated,
+  unshown,
   retry,
   titleAs,
 }: {
   readonly failure: SectionFailure
-  /** The section keeps the data of its last good read below the notice. */
+  /** The section has data below the notice: its last good read, or the content tried again. */
   readonly kept: boolean
   readonly repeated: boolean
+  /** The failure is the content's, which threw on the data, not the read's: said as a block. */
+  readonly unshown: boolean
   readonly retry: () => void
   readonly titleAs: StateHeadingLevel
 }) {
   const { sectionState: words } = useUiMessages()
   if (repeated) {
     return (
-      <p className="text-dense text-muted-foreground">
-        {kept ? words.sameFailureKept : words.sameFailure}
-      </p>
+      <p className="text-dense text-muted-foreground">{sameFailureLine(words, kept, unshown)}</p>
     )
   }
+  // The content's failure stays the block it was while the content is tried again below it.
+  const inline = kept && !unshown
   return (
     <ErrorState
-      variant={kept ? "inline" : "block"}
+      variant={inline ? "inline" : "block"}
       titleAs={titleAs}
       title={failure.title}
-      description={kept ? [failure.hint, words.kept].filter(Boolean).join(" ") : failure.hint}
+      description={inline ? [failure.hint, words.kept].filter(Boolean).join(" ") : failure.hint}
       details={failure.details}
       onRetry={failure.permanent ? undefined : retry}
     />

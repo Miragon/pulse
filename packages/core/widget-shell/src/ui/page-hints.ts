@@ -32,6 +32,7 @@ export const PAGE_HINTS: PageHints = {
     unknownBoard: "Go to Pulse's start page, which shows this server's boards and engines.",
     invalidArguments:
       "You'll find the reason under Details. Open the view from Pulse's start page instead.",
+    unexpectedAnswer: "If a reload doesn't help, ask whoever runs this server.",
     notOnServer:
       "The module behind it isn't active here. Pulse's start page shows what this server offers.",
     failed: "You'll find the reason under Details. Try again, or ask whoever runs this server.",
@@ -43,6 +44,7 @@ export const PAGE_HINTS: PageHints = {
     unknownBoard: "Geh zur Startseite von Pulse. Sie zeigt die Boards und Engines dieses Servers.",
     invalidArguments:
       "Den Grund findest du unter Details. Öffne die Ansicht stattdessen von der Startseite von Pulse aus.",
+    unexpectedAnswer: "Hilft Neuladen nicht, frag die Person, die den Server betreibt.",
     notOnServer:
       "Das zuständige Modul ist hier nicht aktiv. Die Startseite von Pulse zeigt, was dieser Server bietet.",
     failed:
@@ -81,6 +83,7 @@ export const NEUTRAL_PAGE_HINTS: PageHints = {
     unknownProcess: "Whoever published the page can fix the process its reads name.",
     invalidArguments:
       "You'll find the reason under Details. Whoever published the page can fix the call.",
+    unexpectedAnswer: "Whoever published the page can fix it.",
     notOnServer: "This server doesn't offer the tool the page calls. Ask whoever runs the server.",
     failed: "You'll find the reason under Details. Try again, or ask whoever runs the server.",
     unknown: "Try again. If it fails again, reload the page.",
@@ -103,6 +106,7 @@ export const NEUTRAL_PAGE_HINTS: PageHints = {
       "Wer die Seite veröffentlicht hat, kann den Prozess korrigieren, den ihre Lesezugriffe nennen.",
     invalidArguments:
       "Den Grund findest du unter Details. Wer die Seite veröffentlicht hat, kann den Aufruf korrigieren.",
+    unexpectedAnswer: "Wer die Seite veröffentlicht hat, kann das korrigieren.",
     notOnServer:
       "Dieser Server bietet das Tool nicht an, das die Seite aufruft. Frag die Person, die den Server betreibt.",
     failed:
