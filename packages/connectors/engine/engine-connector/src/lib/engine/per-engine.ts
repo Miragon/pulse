@@ -81,6 +81,13 @@ export interface OwnerCacheOptions<T> extends CallerCacheOptions {
    * no.
    */
   ageFromAnswer?: boolean
+  /**
+   * Whether every caller shares the owner's entries, as one caller that keeps the owner's whole
+   * bound (`maxEntries` × `maxCallers`): for an engine every caller reads through the server's one
+   * client, a Camunda 8 cluster's (owner decision Q9 of #767), where each caller would read the
+   * same answer again. Default: no, each caller keeps its own.
+   */
+  shared?: boolean
 }
 
 /** Answers `id` of `owner` from the cache, or from `read`. */
@@ -225,7 +232,8 @@ function keepAnswer<T>(
 
 /**
  * Reads kept per owner (an engine client's interceptors, a board, whatever the reads belong to)
- * and per CALLER: under passthrough auth the engine decides per token what a caller may read.
+ * and per CALLER: under passthrough auth the engine decides per token what a caller may read (with
+ * `shared`, every caller as one, for an engine that answers every caller alike).
  * Each caller's entries have a bound of their own (`maxEntries`), and an owner keeps its
  * `maxCallers` most recently active callers, so one caller's reads never evict another's.
  * Concurrent calls share one read; a failed read is not kept, and neither is a value `keep`
@@ -246,14 +254,17 @@ export function createHeldCache<T>({
   readAt = () => Infinity,
   dropOnWrite = false,
   ageFromAnswer = false,
+  shared = false,
 }: OwnerCacheOptions<T>): HeldCache<T> {
   const caches = new WeakMap<object, OwnerEntries<T>>()
   if (dropOnWrite) droppedOnWrite.add(caches)
   const bounds = { entries: maxEntries, max: maxCallers }
   const answers = (entry: Entry<T> | undefined): entry is Entry<T> =>
     entry !== undefined && now() - entry.at < ttlMs
+  // The calls that name no caller share "" already, which keeps the owner's whole bound.
+  const callerOf = shared ? () => "" : callerCacheKey
   const held = (owner: object, id: string, read: () => Promise<T>): HeldRead<T> => {
-    const caller = callerCacheKey()
+    const caller = callerOf()
     const entries = entriesOf(caches, owner)
     const kept = entries.kept.get(caller)?.get(id)
     if (kept !== undefined) {
@@ -283,7 +294,7 @@ export function createHeldCache<T>({
     return { read: entry.read, release }
   }
   const peek = (owner: object, id: string): T | undefined => {
-    const kept = caches.get(owner)?.kept.get(callerCacheKey())?.get(id)
+    const kept = caches.get(owner)?.kept.get(callerOf())?.get(id)
     return answers(kept) ? kept.value : undefined
   }
   return Object.assign(held, { peek })

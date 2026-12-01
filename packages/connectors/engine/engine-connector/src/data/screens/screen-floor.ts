@@ -7,11 +7,13 @@
  * answer read before, its `asOf` that read's, so a Refresh within the floor reads nothing again and
  * a page's many readers cost the engine one read. It keeps per configured engine and per CALLER
  * (`createOwnerCache` over `callerCacheKey`: a renewed token reads anew, under passthrough auth the
- * engine decides per token what a caller may read), as a board's build does; a failed read is not
- * kept, and neither is an answer `keep` refuses (one an enrichment is missing from). A floor made
- * with `dropOnWrite` goes for every caller after a write tool answered on its engine, as the
- * statistics and the health do: the engine screen's processes and the incident list's first page,
- * which the model reads to check what its write did (`engine_get_screen`).
+ * engine decides per token what a caller may read), as a board's build does; a Camunda 8 cluster's
+ * per engine alone (`shared`, owner decision Q9 of #767), since every caller reads it through the
+ * server's one client and would read the same answer again. A failed read is not kept, and neither
+ * is an answer `keep` refuses (one an enrichment is missing from). A floor made with `dropOnWrite`
+ * goes for every caller after a write tool answered on its engine, as the statistics and the health
+ * do: the engine screen's processes and the incident list's first page, which the model reads to
+ * check what its write did (`engine_get_screen`).
  */
 
 import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
@@ -26,7 +28,8 @@ const SCREEN_FLOOR_ENTRIES = 8
 /**
  * Callers kept per engine and feed; past it the least recently active caller's answers go. A feed
  * keeps SCREEN_FLOOR_CALLERS × SCREEN_FLOOR_ENTRIES (256) answers per engine at most, as many as
- * it kept for every caller together before each caller had a bound of its own.
+ * it kept for every caller together before each caller had a bound of its own, and as many as a
+ * cluster's callers share.
  */
 const SCREEN_FLOOR_CALLERS = 32
 
@@ -45,18 +48,28 @@ export interface ScreenFloorOptions<T> {
   readonly dropOnWrite?: boolean
 }
 
-/** A floor for one feed's answers, kept as `options` say. */
+/**
+ * A floor for one feed's answers, kept as `options` say: per caller on a Camunda 7 engine, for
+ * every caller alike on a cluster.
+ */
 export function screenFloor<T>({
   keep = () => true,
   dropOnWrite = false,
 }: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
-  const cached = createOwnerCache<T>({
+  const options = {
     maxEntries: SCREEN_FLOOR_ENTRIES,
     maxCallers: SCREEN_FLOOR_CALLERS,
     ttlMs: SCREEN_FLOOR_MS,
     now: () => Date.now(),
     keep,
     dropOnWrite,
-  })
-  return (engine, args, read) => cached(runtimeEngineKey(engine), JSON.stringify(args), read)
+  }
+  const perCaller = createOwnerCache<T>(options)
+  const perEngine = createOwnerCache<T>({ ...options, shared: true })
+  return (engine, args, read) =>
+    ("client" in engine ? perCaller : perEngine)(
+      runtimeEngineKey(engine),
+      JSON.stringify(args),
+      read,
+    )
 }

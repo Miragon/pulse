@@ -17,6 +17,9 @@ packages/connectors/*/*-adapter/test/__golden__/
 # same way.
 packages/connectors/c7/c7-core/src/testing/status-engine.json
 packages/connectors/c7/c7-core/src/testing/status-screens.json
+# c8-core's recorded status engine, written byte-exact by its recording script the same way
+# (`record:c8-status` of the engine module).
+packages/connectors/c8/c8-core/src/testing/status-engine.json
 
 # Vite dev-server cache of the docs site (git-ignored via Vite's own nested
 # .gitignore, which Prettier does not read)

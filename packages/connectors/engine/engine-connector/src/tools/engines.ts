@@ -1,14 +1,21 @@
 import { engineStatusInput } from "../schemas/index.js"
 import type { BoardFiles } from "../board-files.js"
 import type { EngineToolRegistrar } from "../lib/engine/served-engines.js"
+import { clusterStatusForModel } from "../data/cluster-status.js"
 import { landingDataOf } from "../data/landing-data.js"
 import { engineStatusForModel } from "../lib/core-adapter/composites.js"
 import type { VerdictThresholds } from "@miragon/pulse-c7-core"
-import type { EngineRegistry, RefusedProfile } from "../lib/engine/resolve-engine.js"
-import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
+import {
+  type EngineCallContext,
+  type EngineRegistry,
+  type RefusedProfile,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
+import { contractToolError } from "../lib/engine/runtime-errors.js"
+import { engineParamShape } from "../lib/engine/with-engine.js"
 import { environmentOf, groupEnginesByEnvironment } from "../lib/shared/environments.js"
 import { providerForEntry } from "../providers/index.js"
-import { ENGINE_LIST_ENGINES } from "../tool-names.js"
+import { ENGINE_LIST_ENGINES, ENGINE_STATUS } from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
 
 /** A refused profile as the model reads it: its id, its environment and why, never a value. */
@@ -19,7 +26,9 @@ function refusedEntry({ id, environment, reason }: RefusedProfile) {
 /**
  * Reads: the engine list (so even a read-only multi-engine deployment can route, and with
  * ENGINE_BOARDS_DIR the boards) and the triage, judged by the thresholds the cockpit's overview
- * uses.
+ * uses: a Camunda 7 engine's by c7-core (`engineStatusForModel`), a Camunda 8 cluster's with the
+ * same keys over the engine contract (`clusterStatusForModel`, owner decision Q2 of #767), its
+ * failed read with the contract's failure as its code.
  */
 export function registerEngineTools(
   register: EngineToolRegistrar,
@@ -67,14 +76,21 @@ export function registerEngineTools(
   })
 
   register({
-    name: "engine_status",
+    name: ENGINE_STATUS,
     category: "engines",
     description: "Triage of one engine: findings by severity, overall status and counts.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-    dialects: ["c7"],
+    // Camunda 7's triage over c7-core, a cluster's over the engine contract (#767, Q2).
+    dialects: EVERY_DIALECT,
     inputSchema: { ...engineStatusInput.shape, ...engineParamShape },
-    handler: withEngine((client, args, { engineId }) =>
-      engineStatusForModel(client, args, engineId, thresholds),
-    ),
+    handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
+      const engine = resolveRuntimeEngine(args.engine, registry, call)
+      if ("client" in engine) {
+        return engineStatusForModel(engine.client, args, engine.engineId, thresholds)
+      }
+      return clusterStatusForModel(engine, args, thresholds).catch((error: unknown) => {
+        throw contractToolError(error)
+      })
+    },
   })
 }

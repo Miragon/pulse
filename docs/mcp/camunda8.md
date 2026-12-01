@@ -3,25 +3,26 @@
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API
 (`/v2`), and never writes. A [board](boards.md) shows a cluster's counts, lists and diagram beside
 the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
-app](../web/index.md); in the chat the model reads its screens and boards as JSON and its diagrams'
-XML too (a [Claude artifact](claude-artifacts.md) draws them), and every other tool, feed and view
-of the cockpit reads the Camunda 7 REST API. The web app reads a cluster whole on its screens
-(processes, instances, incidents), its incidents and jobs views Camunda 7's alone, as the editors do.
+app](../web/index.md); in the chat the model reads its screens and boards as JSON, its diagrams'
+XML (a [Claude artifact](claude-artifacts.md) draws them) and its status too, and every other tool,
+feed and view of the cockpit reads the Camunda 7 REST API. The web app reads a cluster whole on its
+screens (processes, instances, incidents), its incidents and jobs views Camunda 7's alone, as the
+editors do.
 
 ## What a server offers
 
-| Tool or feed                                                                                      | On a Camunda 8 cluster                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `engine_list_engines`                                                                             | Lists it with `dialect` `c8` and its `cockpitUrl`, and names the boards that read it                                                                                                                                                    |
-| `engine_open_cockpit` with `view` `board`                                                         | A board over it and the other engines the board names, with the numbers the editors show                                                                                                                                                |
-| `engine_open_cockpit` with `view` `landing`                                                       | The engines and boards to pick from; a cluster reads "Camunda 8, on boards", no health read (the web app shows its own start page)                                                                                                      |
-| `engine_board_data`, `engine_bpmn_xml_data`                                                       | The app-only feeds behind a board: its numbers, kept 30 s per caller, and its diagram                                                                                                                                                   |
-| `engine_screen_processes_data`                                                                    | The app-only feed of the web app's engine screen and start page: a cluster's processes, its Operate where the profile names `cockpitUrl`                                                                                                |
-| `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data` | The app-only feeds of the web app's process screen: a version, its instances, its variable names; greater, less and a date refused                                                                                                      |
-| `engine_screen_instance_data`, `engine_screen_incident_text_data`                                 | The app-only feeds of the web app's instance screen: an instance and an incident's text                                                                                                                                                 |
-| `engine_screen_find_data`                                                                         | The app-only feed of the web app's search: the instance with a key, those with an exact business id (a called instance has its caller's)                                                                                                |
-| `engine_screen_incidents_data`                                                                    | The app-only feed of the model's incident list: 50 open incidents a page, their processes' counts                                                                                                                                       |
-| `engine_get_screen`, `engine_get_board`, `engine_get_process_definition_xml`                      | The model's reads: its engine, process and instance screens, its instance lists (a version by its numeric key, a called instance marked) and incident lists, a search, a board as JSON with the form's version, a version's diagram XML |
+| Tool or feed                                                                                      | On a Camunda 8 cluster                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine_list_engines`                                                                             | Lists it with `dialect` `c8` and its `cockpitUrl`, and names the boards that read it                                                                                                                                                                |
+| `engine_open_cockpit` with `view` `board`                                                         | A board over it and the other engines the board names, with the numbers the editors show                                                                                                                                                            |
+| `engine_open_cockpit` with `view` `landing`                                                       | The engines and boards to pick from; a cluster reads "Camunda 8, on boards", no health read (the web app shows its own start page)                                                                                                                  |
+| `engine_board_data`, `engine_bpmn_xml_data`                                                       | The app-only feeds behind a board: its numbers, kept 30 s per caller, and its diagram                                                                                                                                                               |
+| `engine_screen_processes_data`                                                                    | The app-only feed of the web app's engine screen and start page: a cluster's processes, its Operate where the profile names `cockpitUrl`                                                                                                            |
+| `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data` | The app-only feeds of the web app's process screen: a version, its instances, its variable names; greater, less and a date refused                                                                                                                  |
+| `engine_screen_instance_data`, `engine_screen_incident_text_data`                                 | The app-only feeds of the web app's instance screen: an instance and an incident's text                                                                                                                                                             |
+| `engine_screen_find_data`                                                                         | The app-only feed of the web app's search: the instance with a key, those with an exact business id (a called instance has its caller's)                                                                                                            |
+| `engine_screen_incidents_data`                                                                    | The app-only feed of the model's incident list: 50 open incidents a page, their processes' counts                                                                                                                                                   |
+| `engine_get_screen`, `engine_get_board`, `engine_get_process_definition_xml`, `engine_status`     | The model's reads: its engine, process and instance screens, its instance lists (a version by its numeric key, a called instance marked) and incident lists, a search, a board as JSON with the form's version, a version's diagram XML, its triage |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
@@ -38,9 +39,19 @@ such a default. In the cockpit a cluster has no Overview, Incidents or Jobs tab 
 boards that show it, or that none does yet, and with `cockpitUrl` a link to Operate's start page,
 never to an instance in it. In the chat a board's tiles of a cluster open nothing, the cross-engine
 view names the clusters it leaves out, and a view of one engine refuses a cluster. In the web app
-the start page lists it with its figures and no verdict (the server decides none for a cluster),
-`/app/engines/<cluster>` shows its processes (incidents at their instances), a board's tiles open
-its screens, and its incidents and jobs pages refuse it.
+the start page lists it with its figures and no verdict, `/app/engines/<cluster>` shows its
+processes (incidents at their instances), a board's tiles open its screens, and its incidents and
+jobs pages refuse it.
+
+## Its status
+
+`engine_status` judges a cluster by the rule and thresholds of Camunda 7 (`ENGINE_HEALTH_*`): its
+processes' open incidents, a cluster copying none, and the newest 1,000 of them grouped by cause, a
+process counting at least those. It is the state as exported, since a cluster's searches lag
+behind it; a count past 10,000 is a lower bound (`atLeast`). Where the cluster lists no process to
+the server, there is no verdict and no total (`null`): it may hold none, or the client may not read
+them. Jobs, external tasks, user tasks and batches stay `null`, named in `unread`; no incident lies
+outside a process (`outsideAnyProcess` 0).
 
 ## A profile
 
@@ -81,7 +92,8 @@ the token endpoint, refuse the profile on its own: the server warns at startup, 
 
 The server signs in to a cluster as itself, with one token source per engine, built at startup.
 Everyone who asks in a chat or signs in to the web app reads what that client may read; no
-caller's token reaches a cluster. Give the server a client of its own with read rights only: with
+caller's token reaches a cluster, so a screen's read and the status's incident scan are kept 30
+seconds for everyone. Give the server a client of its own with read rights only: with
 authorizations on, `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and `READ_USER_TASK` on the
 resource `PROCESS_DEFINITION` with the id `*`, as the tests grant. Without them the cluster answers
 searches with empty lists, not an error. Where people may see different processes, run a server for

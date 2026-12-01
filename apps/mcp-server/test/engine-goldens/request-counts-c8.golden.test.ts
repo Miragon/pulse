@@ -105,6 +105,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_screen_process_data:outage", { process: "payment" }],
   ["engine_screen_processes_data", {}],
   ["engine_screen_variable_names_data", { definitionId: LATEST_KEY }],
+  ["engine_status", {}],
+  ["engine_status:keys", { processDefinitionKeyIn: [PROCESS, "payment"] }],
 ]
 
 const counter = (title: string, filter: Record<string, unknown>) => ({

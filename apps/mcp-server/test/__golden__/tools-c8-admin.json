@@ -659,5 +659,32 @@
     },
     "name": "engine_screen_variable_names_data",
     "title": "Variable names data (internal)"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Triage of one engine: findings by severity, overall status and counts.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKeyIn": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_status"
   }
 ]

@@ -635,7 +635,9 @@ const DOCS_BUDGETS = {
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
   "mcp/identity-providers.md": 4110,
-  "mcp/usage.md": 1690,
+  // The chat's use, its tools in their families (raised for a cluster's status beside Camunda 7's
+  // live verdict, #767 B6).
+  "mcp/usage.md": 1700,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors.
   "mcp/boards.md": 750,
   // What the server reads of a Camunda 8 cluster and offers per engine (the web app's screen feeds
@@ -645,8 +647,10 @@ const DOCS_BUDGETS = {
   // server's legs of the conformance matrix (raised for the model's instance lists and search on a
   // cluster, #767: the reads, a version by its numeric key and a called instance marked, and what
   // its leg proves; raised again for its incident lists and their feed, #767 A4: the feed's row and
-  // the reads; and for the legs that ran the read laws added with the verdict, #767 B5).
-  "mcp/camunda8.md": 1410,
+  // the reads; and for the legs that ran the read laws added with the verdict, #767 B5; raised for
+  // its status, #767 B6: the triage in the table, what its verdict judges as exported, what it
+  // counts and where it decides none, and the floors every caller shares).
+  "mcp/camunda8.md": 1530,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident

@@ -223,8 +223,8 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
     const refusal =
       '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine, and this tool or view ' +
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
-      "this server engine_get_screen, engine_get_board and engine_get_process_definition_xml " +
-      "read a Camunda 8 engine, " +
+      "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml and " +
+      "engine_status read a Camunda 8 engine, " +
       'engine_open_cockpit shows it (view board or landing); no board names "c8" yet, the ' +
       "server's operator adds one."
     const list = JSON.parse(await text(ENGINE_LIST_ENGINES)) as {
@@ -236,8 +236,8 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       ["c8", "c8"],
     ])
     expect(list.refused).toBeUndefined()
-    expect(await text("engine_status", { engine: "c8" })).toBe(refusal)
-    expect(await text("engine_status")).toBe(refusal)
+    expect(await text("engine_list_incidents", { engine: "c8" })).toBe(refusal)
+    expect(await text("engine_list_incidents")).toBe(refusal)
     expect(await text("engine_list_process_instances", { engine: "c8" })).toBe(refusal)
     expect(await text("engine_set_job_retries", { engine: "c8", jobId: "j", retries: 1 })).toBe(
       refusal,

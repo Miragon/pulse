@@ -94,10 +94,10 @@ Three axes decide where code goes, and they stay apart:
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
-  where a mark names it: the engine list, the boards, the web app's screens, their JSON and a
-  version's diagram XML for the model, of the chat's cockpit the board and the landing; the
-  instructions, the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what
-  a server of clusters alone lists,
+  where a mark names it: the engine list, the boards, the web app's screens, their JSON, a
+  version's diagram XML and `engine_status` for the model, of the chat's cockpit the board and the
+  landing; the instructions, the refusal, the boot's warning and the table of
+  `docs/mcp/camunda8.md` name what a server of clusters alone lists,
   `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
   `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example` files,
   the docs site's config, the module's texts, widget-shell's error words or the tools/list goldens
@@ -526,7 +526,10 @@ for every workspace package.
      (`apps/cli/src/cli/status-world.numbers.test.ts`,
      `packages/connectors/engine/engine-connector/src/data/health-data.numbers.test.ts` and its
      siblings), held to each other by
-     `packages/connectors/c7/c7-core/src/testing/status-engine.test.ts`.
+     `packages/connectors/c7/c7-core/src/testing/status-engine.test.ts`; a cluster's is
+     `C8_STATUS_ENGINE`, which `record:c8-status` of the engine module records and
+     `engine_status` builds exactly
+     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`
@@ -550,7 +553,9 @@ for every workspace package.
      board's build, the cockpit's element counts, the engine-wide definition statistics each view
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers
      of `engine_process_stats` and `engine_activity_counts` over the cockpit's builders) is kept
-     30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), never an
+     30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), a Camunda 8
+     cluster's screen reads and incident scan per engine and arguments for every caller, who all
+     read it through the server's one client (owner decision Q9 of #767, `shared`), never an
      answer that misses a part; the statistics, the health and `engine_process_stats` age from their
      oldest read and go for every caller after a write tool on their engine (`dropOnWrite`), and a
      view on the floored statistics names that read's time in its bar (the older of its reads). A
@@ -591,7 +596,8 @@ for every workspace package.
      incident mask and cause (`messageSignature`, `causeKeyOf`) and the ONE live verdict
      (`engineVerdict`, `ok | warning | critical` over open root incidents, `ENGINE_HEALTH_*`),
      which apply engine-core's `IncidentCauses` and `Verdicts`, the rules every dialect's verdict
-     takes (its `verdict:` laws), to Camunda 7's incidents with its own findings. The MCP side caps the
+     takes (its `verdict:` laws), to Camunda 7's incidents with its own findings; a cluster's status
+     applies them over the contract's reads (`data/cluster-status.ts`). The MCP side caps the
      lists c7-core leaves whole for the CLI and names each cut in `truncated`.
    - **The contract's reads** are c7-core's `C7Runtime`, which the C7 adapter runs over its wire
      and the connector over the server's (`runtimeOf`), held to engine-core's laws on real engines

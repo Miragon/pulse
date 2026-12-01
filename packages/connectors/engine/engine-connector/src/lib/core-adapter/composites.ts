@@ -58,11 +58,40 @@ export const FINDING_RULES: Readonly<
   UNKNOWN_KEY: { severity: "warning", says: "keys not deployed" },
 }
 
-function saying(severity: "critical" | "warning", thresholds: VerdictThresholds): string {
-  return Object.values(FINDING_RULES)
-    .filter((rule) => rule.severity === severity)
-    .map((rule) => (typeof rule.says === "string" ? rule.says : rule.says(thresholds)))
+function saying(
+  severity: "critical" | "warning",
+  thresholds: VerdictThresholds,
+  codes: readonly string[] = Object.keys(FINDING_RULES),
+): string {
+  return Object.entries(FINDING_RULES)
+    .filter(([code, rule]) => rule.severity === severity && codes.includes(code))
+    .map(([, rule]) => (typeof rule.says === "string" ? rule.says : rule.says(thresholds)))
     .join(", ")
+}
+
+/** The findings a Camunda 8 cluster's status raises: its incidents and the keys it lacks. */
+const CLUSTER_FINDING_CODES: readonly string[] = ["INCIDENTS_CRITICAL", "INCIDENTS", "UNKNOWN_KEY"]
+
+/**
+ * How a Camunda 8 cluster's status comes about (cluster-status.ts): the same verdict over its
+ * incidents alone, as exported, none where it lists no process to the server, and what its counts
+ * and nulls mean, `outsideAnyProcess` none since a cluster raises every incident in a process
+ * instance.
+ */
+export function clusterStatusRule(thresholds: VerdictThresholds): string {
+  const says = (severity: "critical" | "warning") =>
+    saying(severity, thresholds, CLUSTER_FINDING_CODES)
+  return (
+    `critical: ${says("critical")}; warning: ${says("warning")}; else ok; null where the ` +
+    "cluster lists no process to the server (none deployed, or a client without read rights), " +
+    "rootIncidentsTotal too, with no finding. As exported: a cluster's searches lag behind it, so " +
+    "a new incident may count on a later call only. rootIncidentsTotal counts the definitions' " +
+    "open root incidents, never fewer than the incidents loaded, at least that many where " +
+    "rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or " +
+    "more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident " +
+    "in a process instance; the incident groups count the newest incidents loaded; unread names " +
+    "what a cluster has no read for, each null."
+  )
 }
 
 /**

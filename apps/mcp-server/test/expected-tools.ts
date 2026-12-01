@@ -128,7 +128,8 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * cockpit (its board and landing), the board and XML feeds, the screen feeds (an engine's
  * processes, a process in one version, its instance list and its variable names, an instance, an
  * incident's text, what the search finds, an engine's open root incidents), the screens and boards
- * as JSON for the model (#666) and a version's diagram XML; no write, since none serves Camunda 8.
+ * as JSON for the model (#666), a version's diagram XML and the triage (#767); no write, since none
+ * serves Camunda 8.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_board_data",
@@ -146,4 +147,5 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_screen_process_data",
   "engine_screen_processes_data",
   "engine_screen_variable_names_data",
+  "engine_status",
 ]

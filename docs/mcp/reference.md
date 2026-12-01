@@ -15,7 +15,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 `jobs`, `history`, `migrations`, `batches`, `process-numbers`, `screens`. Highlights:
 
 - **Engines:** `list_engines` (each with its `dialect`), `engine_status` (one engine's triage:
-  findings, counts, definitions and incident groups per process, its verdict by `ENGINE_HEALTH_*`)
+  findings, counts, definitions and incident groups per process, its verdict by `ENGINE_HEALTH_*`;
+  every dialect)
 - **Process definitions:** `list_process_definitions`, `get_process_definition_xml` (every dialect)
 - **Process numbers**, every version of a key in every tenant (`tenants`) or one (`tenantId`):
   `engine_process_stats` (now: running, open root incidents, with incident, jobs without retries,
@@ -69,8 +70,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   with `text`; `incidents`, open root incidents, with `processDefinitionId` and `after`) and
   `engine_get_board` return a web app screen's or a board's JSON form, `{ formatVersion, data }`,
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
-  builders, kept 30 s per caller (the engine's processes and incidents until a write), an
-  instance's not
+  builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes and
+  incidents until a write), an instance's not
 
 ### Toolsets
 
