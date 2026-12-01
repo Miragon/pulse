@@ -61,7 +61,7 @@ export function countedVersions(
 }
 
 /** Tenants in the order of their ids, the versions of none first (null). */
-function byTenant(left: string | null, right: string | null): number {
+export function byTenant(left: string | null, right: string | null): number {
   if (left === right) return 0
   if (left === null || right === null) return left === null ? -1 : 1
   return left < right ? -1 : 1

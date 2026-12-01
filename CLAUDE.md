@@ -95,9 +95,9 @@ Three axes decide where code goes, and they stay apart:
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
-  JSON, a version's diagram XML and `engine_status` for the model, of the chat's cockpit the
-  board and the landing; the instructions, the refusal, the boot's warning and the table of
-  `docs/mcp/camunda8.md` name what a server of clusters alone lists,
+  JSON, a process's counts per element, a version's diagram XML and `engine_status` for the model,
+  of the chat's cockpit the board and the landing; the instructions, the refusal, the boot's
+  warning and the table of `docs/mcp/camunda8.md` name what a server of clusters alone lists,
   `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
   `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example` files,
   the docs site's config, the module's texts, widget-shell's error words or the tools/list goldens
@@ -557,11 +557,13 @@ for every workspace package.
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers
      of `engine_process_stats` and `engine_activity_counts` over the cockpit's builders) is kept
      30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), a Camunda 8
-     cluster's screen reads and incident scan per engine and arguments for every caller, who all
-     read it through the server's one client (owner decision Q9 of #767, `shared`), never an
-     answer that misses a part; the statistics, the health and `engine_process_stats` age from their
-     oldest read and go for every caller after a write tool on their engine (`dropOnWrite`), and a
-     view on the floored statistics names that read's time in its bar (the older of its reads). A
+     cluster's screen reads, incident scan and counts of `engine_activity_counts` per engine and
+     arguments for every caller, who all read it through the server's one client (owner decision Q9
+     of #767, `shared`), never an answer that misses a part; each answer of those counts reads anew
+     the statistics of the versions its version list counts running, kept with it alone; the
+     statistics, the health and `engine_process_stats` age from their oldest read and go for every
+     caller after a write tool on their engine (`dropOnWrite`), and a view on the floored statistics
+     names that read's time in its bar (the older of its reads). A
      floor bounds each caller's answers apart and keeps its most recently active callers, a caller
      counted once it holds an answer (`createHeldCache`, `maxEntries` × `maxCallers` per engine), so
      one caller never evicts another's while both are among the `maxCallers` most recently active.

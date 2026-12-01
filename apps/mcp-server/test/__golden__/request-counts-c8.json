@@ -1,6 +1,38 @@
 {
   "about": "Requests per call and operation against the medium Camunda 8 clusters of test/engine-goldens/medium-c8-world.ts; written by golden:update only.",
   "calls": {
+    "engine_activity_counts": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 17,
+          "GET /v2/process-definitions/{key}/xml": 17,
+          "GET /v2/topology": 2,
+          "POST /v2/incidents/search": 67,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/process-definitions/{key}/statistics/element-instances": 19,
+          "POST {token}": 1
+        }
+      },
+      "total": 127
+    },
+    "engine_activity_counts:outage": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 2,
+          "POST /v2/incidents/search": 35,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/process-definitions/{key}/statistics/element-instances": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 48
+    },
     "engine_board_data": {
       "requests": {
         "prod-1": {

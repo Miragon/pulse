@@ -3,11 +3,11 @@
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API
 (`/v2`), and never writes. A [board](boards.md) shows a cluster's counts, lists and diagram beside
 the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
-app](../web/index.md); in the chat the model reads its screens and boards as JSON, its diagrams'
-XML (a [Claude artifact](claude-artifacts.md) draws them) and its status too, and every other tool,
-feed and view of the cockpit reads the Camunda 7 REST API. The web app reads a cluster whole on its
-screens (processes, instances, incidents) with its verdict, its incidents and jobs views Camunda
-7's alone, as the editors do.
+app](../web/index.md); in the chat the model reads its screens, boards and counts per element as
+JSON, its diagrams' XML (a [Claude artifact](claude-artifacts.md) draws them) and its status too,
+and every other tool, feed and view of the cockpit reads the Camunda 7 REST API. The web app reads a
+cluster whole on its screens (processes, instances, incidents) with its verdict, its incidents and
+jobs views Camunda 7's alone, as the editors do.
 
 ## What a server offers
 
@@ -23,6 +23,7 @@ screens (processes, instances, incidents) with its verdict, its incidents and jo
 | `engine_screen_find_data`                                                                         | The app-only feed of the web app's search: the instance with a key, those with an exact business id (a called instance has its caller's)                                                                                                            |
 | `engine_screen_incidents_data`                                                                    | The app-only feed of the model's incident list: 50 open incidents a page, their processes' counts                                                                                                                                                   |
 | `engine_get_screen`, `engine_get_board`, `engine_get_process_definition_xml`, `engine_status`     | The model's reads: its engine, process and instance screens, its instance lists (a version by its numeric key, a called instance marked) and incident lists, a search, a board as JSON with the form's version, a version's diagram XML, its triage |
+| `engine_activity_counts`                                                                          | Per element, a process's versions summed as the process screen draws each; tasks, jobs, a called instance's latest incident and an `undivided` row's split `null`                                                                                   |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
@@ -122,8 +123,8 @@ lists fail rather than show a part, with
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
 Testcontainers: its 60 read laws, the recorded board's numbers over the kit's world, the web app's
-screen feeds, the model's instance lists, search and incident lists, and that no tool or view of
-the Camunda 7 REST API reaches the cluster
+screen feeds, the model's instance lists, search, incident lists and counts per element, and that
+no tool or view of the Camunda 7 REST API reaches the cluster
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
 `packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request

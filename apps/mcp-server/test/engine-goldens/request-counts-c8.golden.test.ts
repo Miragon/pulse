@@ -73,6 +73,8 @@ const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+  ["engine_activity_counts", { processDefinitionKey: PROCESS }],
+  ["engine_activity_counts:outage", { processDefinitionKey: "payment" }],
   ["engine_board_data", { board: "fleet" }],
   ["engine_bpmn_xml_data", { processDefinitionId: LATEST_KEY }],
   ["engine_get_board", { board: "fleet" }],

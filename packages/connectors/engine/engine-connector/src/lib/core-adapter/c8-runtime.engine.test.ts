@@ -11,9 +11,11 @@
  * the C8 adapter's wire, the unreachable cluster at 127.0.0.1:9 included; c8-core's recorded board
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
  * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
- * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does; and no tool
- * of the Camunda 7 REST API reaches the cluster: alone it registers none, beside a Camunda 7 engine
- * the call-time net refuses it as the default, with nothing sent.
+ * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does;
+ * `engine_activity_counts` counts what the process screens draw, summed
+ * (c8-activity-counts.test-support.ts); and no tool of the Camunda 7 REST API reaches the cluster:
+ * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
+ * with nothing sent.
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
@@ -67,6 +69,7 @@ import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import type { BoardStartData } from "../../view-models.board.js"
 import { runtimeOf } from "../engine/engine-runtime.js"
 import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
+import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { fakeWorldBoard } from "./compared-boards.test-support.js"
 import {
   C8_SECURITY,
@@ -283,6 +286,12 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       expect(statusFigures(status)).toEqual(statusFigures(expected.engineStatus))
       const verdict = feedPayload(await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: ENGINE }))
       expect(verdict).toEqual(expected.verdict)
+    })
+
+    // The model's counts per element on a cluster (#767, B2): the process screen's, summed.
+    test("numbers: engine_activity_counts sums each version's process screen badges, null what a cluster does not hold", () => {
+      const { server, harness } = prepared()
+      return clusterCountsPerElement(clusterReadOf(server.call, ENGINE), harness.runtime)
     })
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and

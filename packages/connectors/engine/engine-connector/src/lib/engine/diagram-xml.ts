@@ -5,17 +5,25 @@
  * dialect's through its runtime's `getDiagramXml`, kept under its configured engine.
  */
 
-import { DefinitionId } from "@miragon/pulse-engine-core"
+import { DefinitionId, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import { cachedDefinitionXml, fetchDefinitionXml } from "../bpmn/definition-xml.js"
 import { runtimeOf } from "./engine-runtime.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
 
-/** The XML of `definitionId` on `engine`, or `null` when the engine has none for it. */
-export function diagramXmlOf(engine: RuntimeEngine, definitionId: string): Promise<string | null> {
+/**
+ * The XML of `definitionId` on `engine`, or `null` when the engine has none for it; another
+ * dialect's read, on a miss, through `runtime` where the call holds one (so a diagram its other
+ * reads need is read once a call), else through a runtime of its own.
+ */
+export function diagramXmlOf(
+  engine: RuntimeEngine,
+  definitionId: string,
+  runtime?: ProcessRuntime,
+): Promise<string | null> {
   if ("client" in engine) return fetchDefinitionXml(engine.client, definitionId)
   return cachedDefinitionXml(
     engine.backend,
     definitionId,
-    async (id) => (await runtimeOf(engine).getDiagramXml(DefinitionId(id))) ?? null,
+    async (id) => (await (runtime ?? runtimeOf(engine)).getDiagramXml(DefinitionId(id))) ?? null,
   )
 }

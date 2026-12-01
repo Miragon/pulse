@@ -651,20 +651,26 @@ const DOCS_BUDGETS = {
   // the reads; and for the legs that ran the read laws added with the verdict, #767 B5; raised for
   // its status, #767 B6: the triage and the verdict feed in the table, what the verdict judges as
   // exported, what it counts and where it decides none, and the floors every caller shares; raised
-  // for its limits, which name the incidents an engine left undivided, #767 B1).
-  "mcp/camunda8.md": 1560,
+  // for its limits, which name the incidents an engine left undivided, #767 B1; raised for a
+  // process's counts per element on a cluster, #767 B2: the tool's row with what it leaves null,
+  // the reads and what its leg proves).
+  "mcp/camunda8.md": 1590,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
-  // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident
-  // list's arguments and the floors a write drops, #767 A4) and the common settings.
-  "mcp/reference.md": 1870,
+  // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
+  // arguments and the floors a write drops, #767 A4, for a cluster's status and its screens kept
+  // for every caller, #767 B6, and for the counts per activity on Camunda 8 with a link to what
+  // they leave null and their floor per engine, #767 B2) and the common settings.
+  "mcp/reference.md": 1890,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
-  // search a page reads on every engine (#767), and for the rule that picks a page without a
-  // build's version, the newest release at least 14 days old, the release it runs from, the
-  // template where no date can be read and the READMEs at that version's tag (#768).
-  "mcp/claude-artifacts.md": 630,
+  // search a page reads on every engine (#767), for the rule that picks a page without a build's
+  // version, the newest release at least 14 days old, the release it runs from, the template where
+  // no date can be read and the READMEs at that version's tag (#768), and for the counts per
+  // element a page reads on every engine while the dashboard's numbers per day stay Camunda 7's
+  // (#767 B2).
+  "mcp/claude-artifacts.md": 640,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

@@ -1,6 +1,6 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { elementOfActivity, isRootIncident } from "@miragon/pulse-c7-core"
-import { DiagramBadges } from "@miragon/pulse-board/builder"
+import { type DiagramBadge, DiagramBadges } from "@miragon/pulse-board/builder"
 import { ElementId } from "@miragon/pulse-engine-core"
 import {
   DiagramDecorations,
@@ -44,10 +44,13 @@ import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
  * with the oldest (a count per user task that holds a token). The decorations are the screens'
  * diagram form (`DiagramDecorations` over `DiagramBadges`, an incident inside a collapsed
  * subprocess on its shape too) without call links. No XML: the definition id names the diagram.
+ * This is Camunda 7's read; a Camunda 8 cluster answers in the same form through the engine
+ * contract (`contract/activity-counts.ts`), its counts the contract does not hold null, a container
+ * it left undivided marked so (`undivided`, engine-core's rule for such a row).
  */
 
 /** An incident's message and when it was raised. */
-interface IncidentNote {
+export interface IncidentNote {
   message: string | null
   at: string
 }
@@ -58,22 +61,49 @@ export interface ActivityCountsRow {
   name: string | null
   /** False where only another version has it; null where the diagram could not be read. */
   inDiagram: boolean | null
+  /** Tokens without those a root incident raised here holds; a lower bound where `undivided`. */
   running: number
-  openTasks: number
-  /** When its oldest open task was created; null without one. */
+  /** Null on a Camunda 8 cluster, whose user tasks the engine contract reads per instance alone. */
+  openTasks: number | null
+  /** When its oldest open task was created; null without one, and on a Camunda 8 cluster. */
   oldestOpenTask: string | null
-  /** Open root incidents raised here. */
+  /**
+   * Open root incidents raised here; where `undivided`, its own incidents together with those of
+   * the instances it called and, from each version that left it undivided, those inside it: a
+   * version that split it counts its inside incidents at the elements inside, and its instances
+   * waiting there in `running`.
+   */
   incidents: number
-  /** Open incidents of the instances it called: copies, counted in the called process. */
-  incidentsInCalledInstances: number
-  failedJobs: number
+  /**
+   * Open incidents of the instances it called: copies, counted in the called process; null where
+   * `undivided`, since how `incidents` splits is unknown there.
+   */
+  incidentsInCalledInstances: number | null
+  /** Null on a Camunda 8 cluster, whose jobs the engine contract does not count. */
+  failedJobs: number | null
   /**
    * The newest of its incidents of each kind; null where it holds none, or where its newest lies
    * past the newest 200 incidents of the process (`INCIDENT_SCAN_LIMIT`), as in the cockpit.
    */
   latestIncident: IncidentNote | null
-  /** Its message is the called instance's root incident's, which the copy stands for. */
+  /**
+   * Its message is the called instance's root incident's, which the copy stands for; null on a
+   * Camunda 8 cluster, whose search by process holds no incident of a called instance.
+   */
   latestIncidentInCalledInstances: IncidentNote | null
+  /**
+   * Set where a Camunda 8 cluster left the container undivided in a version counted (its search of
+   * the incidents raised there stopped counting): `incidents` holds them together, the split is
+   * unknown, `running` a lower bound (engine-core's rule for such a row). Camunda 7 never sets it.
+   */
+  undivided?: true
+  /** Where `undivided`, the root incidents known to be raised here (a version that split it). */
+  ownIncidentsAtLeast?: number
+}
+
+/** A row of Camunda 7's, every count of which the engine knows. */
+interface CountedRow extends ActivityCountsRow {
+  incidentsInCalledInstances: number
 }
 
 export type ActivityCountsData = ActivityCounts & TenantsCounted
@@ -216,35 +246,63 @@ async function scanOf(client: Client, counted: Counted) {
   return { ...scan, rows: scan.rows.filter((row) => ids.has(row.processDefinitionId)) }
 }
 
-/** The rows with the most running first, then root incidents, the called instances', the id. */
-function byLoad(a: ActivityCountsRow, b: ActivityCountsRow): number {
+/** Negative where `a` counts more than `b`: an unknown count (null) more than every known one. */
+function more(a: number | null, b: number | null): number {
+  if (a === b) return 0
+  if (a === null || b === null) return a === null ? -1 : 1
+  return b - a
+}
+
+/**
+ * The rows with the most running first, then incidents, the called instances', the id; an unknown
+ * split (an undivided container's on a Camunda 8 cluster) before every known one.
+ */
+export function byLoad(a: ActivityCountsRow, b: ActivityCountsRow): number {
   return (
     b.running - a.running ||
     b.incidents - a.incidents ||
-    b.incidentsInCalledInstances - a.incidentsInCalledInstances ||
+    more(a.incidentsInCalledInstances, b.incidentsInCalledInstances) ||
     a.activityId.localeCompare(b.activityId, "en")
   )
 }
 
-/** The rows on the diagram: the screens' badges, an incident in a collapsed subprocess on its shape. */
-function decorationsOf(
+/** A badge in the process screen's form: an undivided one's split unknown, null (`ProcessJson`). */
+function badgeOf(badge: DiagramBadge): ElementBadgeData {
+  const { elementId, active: running, incidents, incidentsInCalledInstances } = badge
+  if (badge.undivided === undefined) {
+    return { elementId, running, incidents, incidentsInCalledInstances }
+  }
+  const { ownIncidentsAtLeast } = badge
+  return {
+    elementId,
+    running,
+    incidents,
+    incidentsInCalledInstances: null,
+    undivided: true,
+    ...(ownIncidentsAtLeast === undefined ? {} : { ownIncidentsAtLeast }),
+  }
+}
+
+/**
+ * The counts on the diagram: the screens' badges, an incident in a collapsed subprocess on its
+ * shape, a container a Camunda 8 cluster left undivided with its incidents together and its running
+ * a lower bound, outlined only where root incidents are known to be raised in it.
+ */
+export function decorationsOf(
   xml: string | null,
-  activities: readonly ActivityCountsRow[],
+  statistics: readonly DiagramBadge[],
 ): ElementDecorationData[] {
-  const statistics = activities.map((row) => ({
-    elementId: ElementId(row.activityId),
-    active: row.running,
-    incidents: row.incidents,
-    incidentsInCalledInstances: row.incidentsInCalledInstances,
-  }))
-  const badges: ElementBadgeData[] = DiagramBadges.of(xml ?? "", statistics).map((badge) => ({
-    elementId: badge.elementId,
-    running: badge.active,
-    incidents: badge.incidents,
-    incidentsInCalledInstances: badge.incidentsInCalledInstances,
-  }))
+  const badges = DiagramBadges.of(xml ?? "", statistics).map(badgeOf)
   return DiagramDecorations.of({ badges, calls: [] })
 }
+
+/** A row's counts as the element statistics its badges are drawn from. */
+const statisticOf = (row: CountedRow): DiagramBadge => ({
+  elementId: ElementId(row.activityId),
+  active: row.running,
+  incidents: row.incidents,
+  incidentsInCalledInstances: row.incidentsInCalledInstances,
+})
 
 async function readActivityCounts(
   client: Client,
@@ -277,7 +335,7 @@ async function readActivityCounts(
   const copies = [...latestBy.values()].flatMap(({ called }) => (called ? [called] : []))
   const roots = copies.length === 0 ? null : await optional(fetchRootCauses(client, copies))
   const place = placeOnDiagram(xml)
-  const activities: ActivityCountsRow[] = held
+  const activities: CountedRow[] = held
     .map(([activityId, counts]) => {
       const { activityName, inDiagram } = place(activityId)
       const { own, called } = latestBy.get(activityId) ?? {}
@@ -304,7 +362,7 @@ async function readActivityCounts(
     definitionId: diagram.id,
     version: diagram.version,
     versionsCounted: counted.versions.length,
-    decorations: decorationsOf(xml, activities),
+    decorations: decorationsOf(xml, activities.map(statisticOf)),
     activities,
   }
 }

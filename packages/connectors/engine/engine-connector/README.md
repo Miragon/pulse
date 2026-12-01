@@ -115,13 +115,14 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `auth.clientSecretEnv` names, never over plain http beyond loopback. Boards read it (the board
   feed, the diagram XML feed), the web app's screen feeds read it, the model's `engine_get_screen`
   and `engine_get_board` read its screens and boards as JSON, `engine_get_process_definition_xml`
-  a version's diagram and `engine_status` its triage, `engine_list_engines` lists it with
-  `dialect` `c8`, and no other tool, feed
-  or cockpit view offers it: each names the dialects it serves, registers only where a configured
-  engine serves it and refuses another engine, a default without `engine` above all, with
-  `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of Camunda 8 engines alone lists
-  exactly those: the engine list, the cockpit (its board and landing), the two JSON tools, the XML
-  tool, the triage and the board, XML and screen feeds. The instructions, the refusal
+  a version's diagram, `engine_status` its triage and `engine_activity_counts` a process's counts
+  per element (on a floor per engine, every caller's), `engine_list_engines` lists it with
+  `dialect` `c8`, and no other tool, feed or cockpit view offers it: each names the dialects it
+  serves, registers only where a configured engine serves it and refuses another engine, a default
+  without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of
+  Camunda 8 engines alone lists exactly those: the engine list, the cockpit (its board and
+  landing), the two JSON tools, the XML tool, the triage, the counts per element and the board, XML
+  and screen feeds. The instructions, the refusal
   and the boot's warning name what reads it, the cockpit's model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
   `src/camunda8-scope.test.ts`
