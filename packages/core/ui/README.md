@@ -196,7 +196,7 @@ beside these modules the same way:
 | Charts                                | `BarChart`, `LineChart`, `Sparkline` and `MeterRows` in the Pulse look (see Charts below), and `chartSkeletonHeight` (the room a `BarChart` or `LineChart` takes once drawn, from the `series` and `height` it gets, for its section's skeleton)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Tone, type and focus                  | The tone model (`TONE_*`, `resolveTone`, `ToneVariant`, and the names of `./tones` below), the type scale (`TYPE_SCALE`, `MICRO_LABEL`, a field's text `FIELD_TEXT`), the focus ring (`FOCUS_RING`, `FOCUS_RING_INSET`; under forced colours an outline while focus is visible, none at rest) and `cn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Locale, toasts, formatters            | `LocaleProvider`, `useLocale`, `createUseT` and the kit's own catalogs in English and German; `ToastProvider`, `useToast`; the formatters of `./format` below, in the locale `setFormatLocale` sets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Formatters without React (`./format`) | Any runtime, no import: dates and times (`formatTimestamp`, `formatDate`, `formatTime`, `formatClock`, `formatInstant`, `formatRelativeTime`), the one duration form (`formatDuration`: `420ms`, `3m 7s`, `2d 3h`), numbers (`formatNumber`, `formatPercent`, `formatPercentPoints`, `formatPeriod`), counts that may be a lower bound or unknown (`formatCount`: `1,234`, `≥ 2,000`, `—`; `formatCompactCount`: `1.2k`, `10k+`), `shortId` and `truncate`, and the zone they render dates in (`getFormatTimeZone`, the zone a read counts days in), so the framework-free cores (the VS Code extension's core beside its React webview) show a date, a duration or a count as the MCP views do; a chart's data from rows the kit did not shape, its types (`ChartPoint`, `ChartSeries`, `ChartUnit`) and helpers (`chartValueOf`, `chartPointsOf`, `rampSeriesFindings`; see Charts below); the root entry exports the same names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Formatters without React (`./format`) | Any runtime, no import: dates and times (`formatTimestamp`, `formatDate`, `formatTime`, `formatClock`, `formatInstant`, `formatRelativeTime`), the one duration form (`formatDuration`: `420ms`, `3m 7s`, `2d 3h`), numbers (`formatNumber`, `formatPercent`, `formatPercentPoints`, `formatPeriod`), counts that may be a lower bound or unknown (`formatCount`: `1,234`, `≥ 2,000`, `—`; `formatCompactCount`: `1.2k`, `10k+`), `shortId` and `truncate`, and the zone they render dates in (`getFormatTimeZone`, the zone a read counts days in), so the framework-free cores (the VS Code extension's core beside its React webview) show a date, a duration or a count as the MCP views do; a chart's data from rows the kit did not shape, its types (`ChartPoint`, `ChartSeries`, `ChartUnit`, `ChartNumberFormat`) and helpers (`chartValueOf`, `chartPointsOf`, `rampSeriesFindings`; see Charts below); the root entry exports the same names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Tones without React (`./tones`)       | Any runtime, no import: the vocabulary (`ToneVariant`, `TONE_VARIANTS`, `resolveTone`, `isToneVariant`), `SITUATION_TONES` (the one tone per situation on an engine: an open incident, a job without retries, a running or suspended instance, a process that runs without a problem, which is never green), an engine's verdict (`VERDICT_TONES`) and a failed read of it (`READ_FAILURE_TONES`), and the count ladder (`countTone`, `severityTone`); the root entry exports the same names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Komet                                 | `KometMark`/`AppEmptyState` for app-level surfaces only: a landing, a first start, never in a widget                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Fonts and tokens                      | `fontFaces`, `GEIST_FONT_FILES`, `adoptHostFontVariables`, `BPMN_LABEL_STYLE` (bpmn-js's `textRenderer` config: the labels on a BPMN canvas in bpmn-js's own Arial at its sizes, as the modelers draw them), and the tokens as data (`CD_TOKENS`, `ROLE_TOKENS`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -298,12 +298,29 @@ crosshair), `Sparkline` (a KPI tile's trend) and `MeterRows` (labelled rows with
 percent and the figure right aligned, for funnels and shares). Each fills its container's width,
 measured with a `ResizeObserver`, and never runs past it, so it fits a 360 px view; the axis
 keeps the labels that fit (the latest always) and writes its numbers through the kit's
-formatters in the view's locale (`unit`: `"count"`, the default, `"duration"` in milliseconds or
-`"percent"`). Values are a `Count`: a lower bound `{ atLeast }` draws to its bound and says
-"at least", an unknown `null` draws nothing and is never a 0. You format the point labels
-(`formatDate`). The labels are laid out for the widest of Geist and the sans-serif fonts a page
-sets them in where Geist is not loaded (a Claude artifact sets them in the system's), each
-character by its kind, so none runs past the value axis' gutter or into its neighbour.
+formatters in the view's locale, in the chart's `unit` (below). Values are a `Count`: a lower
+bound `{ atLeast }` draws to its bound and says "at least", an unknown `null` draws nothing and
+is never a 0. You format the point labels (`formatDate`). The labels are laid out for the
+widest of Geist and the sans-serif fonts a page sets them in where Geist is not loaded (a Claude
+artifact sets them in the system's), each character by its kind, so none runs past the value
+axis' gutter or into its neighbour.
+
+The `unit` says what the values are: `"count"` (the default), `"duration"` in milliseconds,
+`"percent"` in percent units (3.7 is 3.7 %, written by `formatPercent`), or a number of the
+page's own, `{ number: { style, currency, unit, unitDisplay, maximumFractionDigits } }`
+(`ChartNumberFormat`): `"decimal"` by default, `"currency"` with an ISO 4217 code, or `"unit"`
+with a unit `Intl` knows (`"kilobyte"`, `"kilometer-per-hour"`), in the digits you give or the
+style's own. The axis, the tooltip, the table and a screen reader's words write the same figure
+through `formatNumber` (`€1,250.50`, German `1.250,50 €`): a lower bound `≥ €980.00`, said "at
+least €980.00", no value `—`, said "no value" (a count's "count unknown"), a value below zero
+with its sign, one that rounds to none as none. The axis steps no finer than the number is
+written (`€2,000` on an axis of whole thousands, `€0.10` on one of cents) and, where it reaches
+ten thousand either way, turns compact as an axis of counts does, its thousands grouped as the
+table's (`€15k`; German in full below a million, `15.000 €`, and `1,5 Mio. €` from it).
+`BarChart`, `LineChart` and `Sparkline` take every unit; `MeterRows` takes counts, durations or a
+number of the page's own and throws for `"percent"`, since its shares are percentages already.
+Intl's `percent` style, which reads 0.037 as 3.7 %, and a unit that is none of these throw too,
+so a page without types never writes a figure in the wrong unit.
 
 A value below zero draws below a zero line, in its series' own colour: the axis spans the values
 in round steps with zero among its ticks, the zero line drawn on it (at the foot while no value
@@ -313,8 +330,9 @@ read as one. A `Sparkline` that falls below zero draws its zero line; one of cou
 its foot and draws none. A lower bound of a negative value draws to its bound like any other, so
 the value lies at or above the end of its mark (`≥ -10`, "at least -10"), a duration below zero,
 a difference, reads with its sign (`-1m 30s`), and a negative zero reads 0. `MeterRows` shows
-parts of a whole and takes counts only: a row or a `total` below zero is no part of one, so that
-row shows its figure and no bar, and no row says a share, the bars comparing the rows.
+parts of a whole and takes values of zero or more: a row or a `total` below zero is no part of
+one, so that row shows its figure and no bar, and no row says a share, the bars comparing the
+rows.
 
 ```tsx
 import {
@@ -423,7 +441,15 @@ skeleton its section shows while the first read runs. The chart types and every 
 `chartSkeletonHeight` come framework-free from `./format` too.
 
 ```tsx
-import { BarChart, chartPointsOf, chartSkeletonHeight, formatDate, Skeleton } from "@miragon/pulse-ui"
+import {
+  BarChart,
+  chartPointsOf,
+  chartSkeletonHeight,
+  formatDate,
+  LineChart,
+  Skeleton,
+  type ChartUnit,
+} from "@miragon/pulse-ui"
 
 const series = [
   { key: "orders", label: "Orders" },
@@ -432,12 +458,21 @@ const series = [
 const points = chartPointsOf(answer.days, {
   key: (day) => day.date,
   label: (day) => formatDate(day.date),
-  values: (day) => ({ orders: day.orders, returns: day.returns }),
+  values: (day) => ({ orders: day.orders, returns: day.returns, revenue: day.revenue }),
 })
+const euros: ChartUnit = { number: { style: "currency", currency: "EUR" } }
 
 // While the first read runs, the chart's room; then the chart, an unknown day's count unknown.
 <Skeleton className="w-full" style={{ height: chartSkeletonHeight({ series }) }} />
 <BarChart label="Orders and returns per day" categoryLabel="Day" series={series} points={points} />
+// The revenue in euros: `€1,250.50` on the tooltip and in the table, an unknown day "no value".
+<LineChart
+  label="Revenue per day"
+  categoryLabel="Day"
+  unit={euros}
+  series={[{ key: "revenue", label: "Revenue" }]}
+  points={points}
+/>
 ```
 
 ## The BPMN diagram (`./bpmn`)

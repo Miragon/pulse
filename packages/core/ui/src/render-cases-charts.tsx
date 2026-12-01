@@ -22,7 +22,42 @@ const NET_DAYS: ChartPoint[] = [
 ]
 const NET = [{ key: "net", label: "Net change" }]
 
+/**
+ * A number of the page's own: money, a lower bound of it and an unknown value among it. Euros,
+ * since a symbol holds no letter the German scan would read as English where a test sets no
+ * format locale (a duration's `3m 7s` would).
+ */
+const EUR = { number: { style: "currency", currency: "EUR" } } as const
+
 export const CHART_RENDER_CASES: RenderCase[] = [
+  {
+    name: "BarChart in euros",
+    marker: "RC:BarChartEuros",
+    render: () => (
+      <BarChart
+        label="RC:BarChartEuros"
+        categoryLabel="Day"
+        unit={EUR}
+        series={NET}
+        points={NET_DAYS}
+      />
+    ),
+  },
+  {
+    name: "MeterRows in euros",
+    marker: "RC:MeterRowsEuros",
+    render: () => (
+      <MeterRows
+        label="Revenue per region"
+        unit={EUR}
+        rows={[
+          { key: "north", label: "RC:MeterRowsEuros", value: 1250.5 },
+          { key: "south", label: "South", value: { atLeast: 980 } },
+          { key: "west", label: "West", value: null },
+        ]}
+      />
+    ),
+  },
   {
     name: "BarChart",
     marker: "RC:BarChart",

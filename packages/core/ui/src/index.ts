@@ -312,6 +312,7 @@ export {
   getFormatLocale,
   getFormatTimeZone,
   subscribeFormatLocale,
+  type ChartNumberFormat,
   type ChartPoint,
   type ChartPointsOptions,
   type ChartSeries,
