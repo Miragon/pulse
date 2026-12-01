@@ -1,0 +1,261 @@
+{
+  "$comment": "The kit surface (K1 of #768): every name a customer's page builds on, with its declared type from the built declarations (scripts/kit-surface.mjs lists the entries, scripts/kit-surface-reader.mjs reads them). Written by the package's golden:update, never by hand; lint:ratchets lets a name leave only after a release whose golden marks it deprecated.",
+  "entries": {
+    "@miragon/pulse-widget-shell/claude-artifact": {
+      "ARTIFACT_PAGE_HINTS": {
+        "declared": "const ARTIFACT_PAGE_HINTS: PageHints"
+      },
+      "CLAUDE_RUNTIME_CODES": {
+        "declared": "const CLAUDE_RUNTIME_CODES: ReadonlyMap<string, PageErrorCode>"
+      },
+      "ClaudeCacheOptions": {
+        "declared": "interface ClaudeCacheOptions { readonly staleTime: number; readonly gcTime: number; readonly refresh?: boolean; }"
+      },
+      "ClaudeMcp": {
+        "declared": "interface ClaudeMcp { callTool(server: string, tool: string, args: Record<string, unknown>, options?: { readonly cache?: ClaudeCacheOptions; }): Promise<ClaudeMcpAnswer>; }"
+      },
+      "ClaudeMcpAnswer": {
+        "declared": "type ClaudeMcpAnswer = ToolResult & { readonly payload?: unknown; }"
+      },
+      "ClaudeRuntime": {
+        "declared": "interface ClaudeRuntime { use?(capability: \"mcp\"): Promise<ClaudeMcp | null | undefined>; }"
+      },
+      "ClaudeToolCallerOptions": {
+        "declared": "interface ClaudeToolCallerOptions { readonly connector: string; readonly runtime?: ClaudeRuntime; }"
+      },
+      "MountClaudeArtifactOptions": {
+        "declared": "interface MountClaudeArtifactOptions extends Omit<MountAppOptions, \"callTool\" | \"documentTheme\" | \"followUp\"> { readonly connector: string; readonly runtime?: ClaudeRuntime; readonly callTool?: ToolCaller; }"
+      },
+      "claudeToolCaller": {
+        "declared": "function claudeToolCaller(__0: ClaudeToolCallerOptions): ToolCaller"
+      },
+      "mountClaudeArtifact": {
+        "declared": "function mountClaudeArtifact(App: ComponentType, options: MountClaudeArtifactOptions): () => void"
+      }
+    },
+    "@miragon/pulse-widget-shell/server": {
+      "ModuleServer": {
+        "declared": "type ModuleServer = Pick<McpServer, \"registerPrompt\" | \"registerResource\" | \"registerTool\">"
+      },
+      "VIEW_BUNDLE_DEDUPE": {
+        "declared": "const VIEW_BUNDLE_DEDUPE: readonly [ \"react\", \"react-dom\", \"@tanstack/react-query\", \"@miragon/pulse-ui\", \"@miragon/pulse-widget-shell\", \"lucide-react\" ]"
+      }
+    },
+    "@miragon/pulse-widget-shell/testing": {
+      "RecordedConfig": {
+        "declared": "interface RecordedConfig { title?: string; description?: string; inputSchema?: unknown; outputSchema?: unknown; argsSchema?: unknown; annotations?: ToolAnnotations; _meta?: Record<string, unknown>; }"
+      },
+      "RecordedPromptResult": {
+        "declared": "interface RecordedPromptResult { messages: { role: string; content: { type: string; text: string; }; }[]; }"
+      },
+      "RecordedResource": {
+        "declared": "interface RecordedResource { name: string; uri: string; config: ResourceMetadata; read: (uri?: string, ctx?: ServerContext) => Promise<ReadResourceResult>; }"
+      },
+      "RecordedToolResult": {
+        "declared": "interface RecordedToolResult { content: { type: string; text: string; }[]; structuredContent?: Record<string, unknown>; isError?: boolean; _meta?: Record<string, unknown>; }"
+      },
+      "RecordingModuleServer": {
+        "declared": "interface RecordingModuleServer { server: ModuleServer; tools: ReadonlyMap<string, Registration<RecordedToolResult>>; prompts: ReadonlyMap<string, Registration<RecordedPromptResult>>; resources: ReadonlyMap<string, RecordedResource>; tool(name: string): Registration<RecordedToolResult>; resource(uri: string): RecordedResource; }"
+      },
+      "Registration": {
+        "declared": "interface Registration<TResult> { name: string; config: RecordedConfig; call: (args?: Record<string, unknown>, ctx?: ServerContext) => Promise<TResult>; }"
+      },
+      "recordingModuleServer": {
+        "declared": "function recordingModuleServer(): RecordingModuleServer"
+      },
+      "testServerContext": {
+        "declared": "function testServerContext(signal?: AbortSignal): ServerContext"
+      }
+    },
+    "@miragon/pulse-widget-shell/widgets": {
+      "AnswerPath": {
+        "declared": "type AnswerPath<T> = PathsAt<T, \"\">"
+      },
+      "AnswerShapeError": {
+        "declared": "class AnswerShapeError extends UnexpectedAnswerError { readonly tool: string; readonly issues: readonly StandardSchemaIssue[]; constructor(site: AnswerSite, issues: readonly StandardSchemaIssue[]); }"
+      },
+      "BrowserHostOptions": {
+        "declared": "interface BrowserHostOptions { callTool: ToolCaller; followUp?: Exclude<FollowUp, \"chat\">; startPage?: string; locale?: string; publicBase?: string; pageHints?: PageHints; timeZone?: string; documentTheme?: boolean; now?: () => Date; connector?: string; }"
+      },
+      "DescribePageFailureOptions": {
+        "declared": "interface DescribePageFailureOptions { readonly followUp?: FollowUp; readonly pageHints?: PageHints | undefined; }"
+      },
+      "FollowUp": {
+        "declared": "type FollowUp = \"chat\" | \"copy\" | \"none\""
+      },
+      "LackingPath": {
+        "declared": "interface LackingPath { readonly tool: string; readonly path: string; }"
+      },
+      "ListedTool": {
+        "declared": "interface ListedTool { readonly name: string; readonly annotations?: { readonly readOnlyHint?: boolean; }; }"
+      },
+      "MountAppOptions": {
+        "declared": "interface MountAppOptions extends Omit<BrowserHostOptions, \"callTool\"> { callTool?: ToolCaller; container?: HTMLElement; client?: QueryClient; }"
+      },
+      "NEUTRAL_PAGE_HINTS": {
+        "declared": "const NEUTRAL_PAGE_HINTS: PageHints"
+      },
+      "PageCallError": {
+        "declared": "class PageCallError extends Error { readonly code: PageErrorCode; readonly detail: string; readonly tool: string | undefined; readonly connector: string | undefined; constructor(code: PageErrorCode, detail: string, at?: PageCallSite); }"
+      },
+      "PageCallOptions": {
+        "declared": "interface PageCallOptions<T = unknown> { readonly connector?: string; readonly schema?: StandardSchemaV1<unknown, T>; readonly asOf?: (data: T) => Date | false | null | string | undefined; }"
+      },
+      "PageCallSite": {
+        "declared": "interface PageCallSite { readonly tool?: string; readonly connector?: string; }"
+      },
+      "PageGate": {
+        "declared": "function PageGate(__0: PageGateProps): import(\"react\").JSX.Element"
+      },
+      "PageGateProps": {
+        "declared": "interface PageGateProps { readonly connector?: string; readonly children: ReactNode; }"
+      },
+      "PageHints": {
+        "declared": "type PageHints = Readonly<Record<Locale, Readonly<Partial<Record<ErrorKind, string>>> & { readonly connectionPlace?: string; }>>"
+      },
+      "PageReader": {
+        "declared": "interface PageReader<TTool extends string = string> { call<T = unknown>(tool: TTool, args?: Record<string, unknown>, options?: PageCallOptions<T>): Promise<T>; readonly timeZone: string; now(): Date; }"
+      },
+      "PageReaderOptions": {
+        "declared": "interface PageReaderOptions { readonly client?: QueryClient; readonly timeZone?: string; readonly now?: () => Date; readonly connector?: string; }"
+      },
+      "PageReads": {
+        "declared": "interface PageReads { readonly refresh: () => void; readonly readAt: Date | undefined; readonly reading: boolean; readonly now: () => Date; }"
+      },
+      "PlayRecordingOptions": {
+        "declared": "interface PlayRecordingOptions { readonly fail?: readonly string[]; readonly delayMs?: number; readonly tools?: readonly string[]; readonly connector?: string; readonly onCall?: (call: PlayedCall) => void; }"
+      },
+      "PlayedCall": {
+        "declared": "interface PlayedCall { readonly tool: string; readonly args: Record<string, unknown>; readonly options: ToolCallOptions; }"
+      },
+      "PlayedRecording": {
+        "declared": "interface PlayedRecording { readonly callTool: ToolCaller; readonly timeZone: string; readonly now: () => Date; }"
+      },
+      "RecordToolCallsOptions": {
+        "declared": "interface RecordToolCallsOptions { readonly reads: Readonly<Record<string, RecordedRead>>; readonly keepText?: boolean; }"
+      },
+      "RecordedRead": {
+        "declared": "interface RecordedRead { readonly paths: readonly string[]; readonly text?: readonly string[]; readonly bpmn?: readonly string[]; }"
+      },
+      "RecordedReadOf": {
+        "declared": "interface RecordedReadOf<T> extends RecordedRead { readonly paths: readonly AnswerPath<T>[]; readonly text?: readonly AnswerPath<T>[]; readonly bpmn?: readonly AnswerPath<T>[]; }"
+      },
+      "RecordedToolCall": {
+        "declared": "interface RecordedToolCall { readonly tool: string; readonly arguments: Readonly<Record<string, unknown>>; readonly result: ToolResult; readonly connector?: string; }"
+      },
+      "SectionRead": {
+        "declared": "interface SectionRead<T> { readonly state: SectionStateValue<T>; readonly data: T | undefined; readonly error: Error | undefined; readonly at: Date | undefined; readonly loading: boolean; readonly retry: () => void; }"
+      },
+      "StandardSchemaIssue": {
+        "declared": "interface StandardSchemaIssue { readonly message: string; readonly path?: ReadonlyArray<PropertyKey | StandardSchemaPathSegment> | undefined; }"
+      },
+      "StandardSchemaPathSegment": {
+        "declared": "interface StandardSchemaPathSegment { readonly key: PropertyKey; }"
+      },
+      "StandardSchemaV1": {
+        "declared": "interface StandardSchemaV1<Input = unknown, Output = Input> { readonly \"~standard\": StandardSchemaProps<Input, Output>; }"
+      },
+      "ToolCallOptions": {
+        "declared": "interface ToolCallOptions { readonly refresh?: boolean; readonly connector?: string; readonly signal?: AbortSignal; }"
+      },
+      "ToolCallRecorder": {
+        "declared": "interface ToolCallRecorder { readonly callTool: ToolCaller; readonly calls: RecordedToolCall[]; readonly lacking: LackingPath[]; }"
+      },
+      "ToolCaller": {
+        "declared": "type ToolCaller = (name: string, args: Record<string, unknown>, options?: ToolCallOptions) => Promise<ToolResult>"
+      },
+      "ToolRecording": {
+        "declared": "interface ToolRecording { readonly asOf: string; readonly timeZone: string; readonly calls: readonly RecordedToolCall[]; }"
+      },
+      "ToolResult": {
+        "declared": "interface ToolResult { content?: ReadonlyArray<{ type: string; text?: string; }>; structuredContent?: unknown; isError?: boolean; }"
+      },
+      "createPageReader": {
+        "declared": "function createPageReader(callTool: ToolCaller, options?: PageReaderOptions): PageReader"
+      },
+      "createTestQueryClient": {
+        "declared": "function createTestQueryClient(): QueryClient"
+      },
+      "describePageFailure": {
+        "declared": "function describePageFailure(error: unknown, locale: string | undefined, __2?: DescribePageFailureOptions): SectionFailure"
+      },
+      "mountApp": {
+        "declared": "function mountApp(App: ComponentType, options?: MountAppOptions): () => void"
+      },
+      "pageToolRefusals": {
+        "declared": "function pageToolRefusals(pageTools: readonly string[], listed: readonly ListedTool[]): string[]"
+      },
+      "playRecording": {
+        "declared": "function playRecording(recording: ToolRecording, options?: PlayRecordingOptions): PlayedRecording"
+      },
+      "recordToolCalls": {
+        "declared": "function recordToolCalls(callTool: ToolCaller, __1: RecordToolCallsOptions): ToolCallRecorder"
+      },
+      "recordedRead": {
+        "declared": "function recordedRead<T>(): <const R extends RecordedReadOf<T>>(read: R & Covering<T, R[\"paths\"][number]>) => R"
+      },
+      "usePageReads": {
+        "declared": "function usePageReads(): PageReads"
+      },
+      "useSectionRead": {
+        "declared": "function useSectionRead<T>(key: readonly unknown[], read: (reader: PageReader) => Promise<T>): SectionRead<T>"
+      }
+    }
+  },
+  "reached": {
+    "AnswerSite": {
+      "declared": "interface AnswerSite { readonly tool: string; readonly connector?: string | undefined; }"
+    },
+    "Covering": {
+      "declared": "type Covering<T, P extends string> = [ Uncovered<T, P> ] extends [ never ] ? unknown : { readonly uncovered: Uncovered<T, P>; }"
+    },
+    "ERROR_KINDS": {
+      "declared": "const ERROR_KINDS: readonly [ \"profileRefused\", \"readOnly\", \"notServed\", \"signedOut\", \"unknownBoard\", \"boardRefused\", \"engineNotSelected\", \"unknownEngine\", \"unknownProcess\", \"invalidArguments\", \"otherConnector\", \"unexpectedAnswer\", \"unreachable\", \"timeout\", \"notOnServer\", \"unauthorized\", \"forbidden\", \"notFound\", \"failed\", \"unknown\" ]"
+    },
+    "ErrorKind": {
+      "declared": "type ErrorKind = (typeof ERROR_KINDS)[number]"
+    },
+    "Join": {
+      "declared": "type Join<P extends string, K extends string> = P extends \"\" ? K : `${P}.${K}`"
+    },
+    "LOCALES": {
+      "declared": "const LOCALES: readonly [ \"en\", \"de\" ]"
+    },
+    "LeavesAt": {
+      "declared": "type LeavesAt<T, P extends string> = T extends null | undefined ? never : T extends Scalar ? P : T extends readonly (infer E)[] ? LeavesAt<E, `${P}[]`> : string extends keyof T ? LeavesAt<T[keyof T], Join<P, \"*\">> : { [K in keyof T & string]-?: LeavesAt<T[K], Join<P, K>>; }[keyof T & string]"
+    },
+    "Locale": {
+      "declared": "type Locale = (typeof LOCALES)[number]"
+    },
+    "PathsAt": {
+      "declared": "type PathsAt<T, P extends string> = T extends Scalar ? never : T extends readonly (infer E)[] ? PathsAt<E, `${P}[]`> | `${P}[]` : string extends keyof T ? Join<P, \"*\"> | PathsAt<T[keyof T], Join<P, \"*\">> : { [K in keyof T & string]-?: Join<P, K> | PathsAt<T[K], Join<P, K>>; }[keyof T & string]"
+    },
+    "Scalar": {
+      "declared": "type Scalar = bigint | boolean | null | number | string | symbol | undefined"
+    },
+    "StandardSchemaFailure": {
+      "declared": "interface StandardSchemaFailure { readonly issues: ReadonlyArray<StandardSchemaIssue>; }"
+    },
+    "StandardSchemaOptions": {
+      "declared": "interface StandardSchemaOptions { readonly libraryOptions?: Record<string, unknown> | undefined; }"
+    },
+    "StandardSchemaProps": {
+      "declared": "interface StandardSchemaProps<Input = unknown, Output = Input> { readonly version: 1; readonly vendor: string; readonly validate: (value: unknown, options?: StandardSchemaOptions) => Promise<StandardSchemaResult<Output>> | StandardSchemaResult<Output>; readonly types?: StandardSchemaTypes<Input, Output> | undefined; }"
+    },
+    "StandardSchemaResult": {
+      "declared": "type StandardSchemaResult<Output> = StandardSchemaFailure | StandardSchemaSuccess<Output>"
+    },
+    "StandardSchemaSuccess": {
+      "declared": "interface StandardSchemaSuccess<Output> { readonly value: Output; readonly issues?: undefined; }"
+    },
+    "StandardSchemaTypes": {
+      "declared": "interface StandardSchemaTypes<Input = unknown, Output = Input> { readonly input: Input; readonly output: Output; }"
+    },
+    "Uncovered": {
+      "declared": "type Uncovered<T, P extends string> = Exclude<LeavesAt<T, \"\">, P | `${P}.${string}` | `${P}[]${string}`>"
+    },
+    "UnexpectedAnswerError": {
+      "declared": "class UnexpectedAnswerError extends Error { readonly connector: string | undefined; constructor(thrown: unknown, connector?: string); }"
+    }
+  }
+}

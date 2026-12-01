@@ -213,6 +213,27 @@ mounts a view in an MCP host and runs its tool calls is
 [`@miragon/pulse-widget-shell`](https://www.npmjs.com/package/@miragon/pulse-widget-shell), which
 builds on this kit.
 
+## The kit surface
+
+Your own page builds on the root entry and `./format`: the kit surface. `./tones` and `./glossary`
+hold the engine's words and `./testing` holds Pulse's brand gates, so they stay Pulse's and change
+with it. `./bpmn` is outside the kit surface for now: whether a drawing of your own may rely on it
+as on the root entry is still open, so a release may change it without marking a name deprecated
+first.
+
+Below 1.0 the kit surface still changes, under two rules:
+
+- Every name of it is listed with its declared type in
+  `packages/core/ui/test/__golden__/kit-surface.json`, so a changed type shows in review.
+- A name leaves only after a release that marked it `@deprecated`. A renamed name stays exported
+  under its old name, marked deprecated, for one release. A breaking change still says so in its
+  commit (`!` and a `BREAKING CHANGE:` footer), so the release notes name it.
+
+To change it in this repository, `pnpm --fail-if-no-match --filter @miragon/pulse-ui golden:update`
+writes the golden from the package's sources, and `pnpm lint:ratchets` fails a name that leaves too
+early. `scripts/kit-surface.mjs` lists the entries of both kit packages and says why each is in or
+out.
+
 ## The product's words
 
 `./glossary` holds the words every Pulse UI uses as data, so a page, an agent and the kit's own

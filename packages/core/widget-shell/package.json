@@ -66,6 +66,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.widgets.json && tsc -p tsconfig.test.json",
     "lint": "eslint src test",
     "lint:fix": "eslint src test --fix",
+    "golden:update": "turbo run build --filter=@miragon/pulse-widget-shell^... --output-logs=errors-only && GOLDEN_UPDATE=1 vitest run test/kit-surface.test.ts --coverage.enabled=false",
     "third-party-licenses": "THIRD_PARTY_LICENSES_UPDATE=1 vitest run test/third-party-licenses.test.ts --coverage.enabled=false"
   },
   "peerDependencies": {

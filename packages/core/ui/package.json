@@ -76,7 +76,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "lint": "eslint src test",
     "lint:fix": "eslint src test --fix",
-    "golden:update": "GOLDEN_UPDATE=1 vitest run src/glossary/glossary-page.test.ts --coverage.enabled=false",
+    "golden:update": "GOLDEN_UPDATE=1 vitest run src/glossary/glossary-page.test.ts test/kit-surface.test.ts --coverage.enabled=false",
     "third-party-licenses": "THIRD_PARTY_LICENSES_UPDATE=1 vitest run test/third-party-licenses.test.ts --coverage.enabled=false"
   },
   "peerDependencies": {
