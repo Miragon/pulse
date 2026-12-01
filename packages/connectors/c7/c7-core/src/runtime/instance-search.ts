@@ -17,12 +17,13 @@
  * listed, newest first, and where the listing stopped every page of it says it holds a part
  * (`part` of the contract's `Page`). A count the runtime gives whole stays exact (with incident
  * where the runtime knows the filter, one count); a count read from the listing says where the
- * stop bounds it (`atLeast` of the contract's `InstanceCount`): with incident at an element or by
- * a variable at least the history's count of those listed; without incident, where the runtime
- * counts more in the scope than its listing reads, at least the history's count of the filter
- * minus that runtime count, which none of the filter's instances can exceed, read without a
- * listing. Instances the filter names are flagged by their ids (`withIncidentAmong`), never looked
- * for in the listing, so its stop cuts none of them.
+ * stop bounds it (`atLeast` of the contract's `InstanceCount`): with incident at an element, by a
+ * variable or in a time window at least the history's count of those listed; without incident,
+ * where the runtime counts more in the scope than its listing reads, at least the history's count
+ * of the filter minus that runtime count, which none of the filter's instances can exceed, read
+ * without a listing. That runtime count is the whole scope's, so in a time window, which holds
+ * fewer, the bound may be `≥ 0`. Instances the filter names are flagged by their ids
+ * (`withIncidentAmong`), never looked for in the listing, so its stop cuts none of them.
  */
 
 import {

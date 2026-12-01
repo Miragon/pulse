@@ -53,6 +53,10 @@ export interface HistoricInstanceQuery {
   readonly finished?: true
   readonly activityIdIn?: readonly string[]
   readonly variables?: readonly VariableQueryCondition[]
+  readonly startedAfter?: string
+  readonly startedBefore?: string
+  readonly finishedAfter?: string
+  readonly finishedBefore?: string
 }
 
 function rowOf(record: JsonView): HistoricInstanceRow {
