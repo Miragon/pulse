@@ -1,6 +1,6 @@
 /**
  * A Camunda 8 cluster's newest open incidents, the one scan its status reads (#767, slice B6):
- * `engine_status`'s, for every surface that judges a cluster. The contract's
+ * `engine_status`, the web app's verdict feed and, later, the cockpit's health. The contract's
  * incident search, newest first, walked page by page on ONE runtime, so c8-core's cache of the
  * versions its rows name holds across the pages and a version is read once per scan, up to
  * `CLUSTER_SCAN_LIMIT`, lower than Camunda 7's 2,000 (`CLUSTER_SCAN_LIMIT` of cluster-scan.ts)

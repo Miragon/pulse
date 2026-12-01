@@ -13,7 +13,7 @@ import {
   ENGINE_SCREEN_VERDICT_DATA,
 } from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
-import { type ContractFeed, contractFeed, type DataFeed, dataFeed } from "./feeds.js"
+import { type ContractFeed, contractFeed } from "./feeds.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
 import { buildFindData } from "./screens/find-data.js"
 import { buildIncidentListData } from "./screens/incident-list-data.js"
@@ -28,18 +28,20 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * The feeds of the web app's own screens (D10): an engine's processes, a process in one version,
  * its instance list and the names of its variables, an instance and the text of one of its root
  * incidents, what the search finds on one engine, an engine's open root incidents (which no page
- * reads yet, the model's `engine_get_screen` does, #767), app-only reads of the engine contract in
- * every dialect, the one engine their `engine` parameter resolves to (`resolveRuntimeEngine`),
- * whose numbers the screens' builder makes; beside them a Camunda 7 engine's live verdict
- * (c7-core's), which the engine screen's bar and the start page show, a read of the Camunda 7 REST
- * API alone (`resolveEngine`). No view of the cockpit reads them, so they are no route's: a page's
+ * reads yet, the model's `engine_get_screen` does, #767), and an engine's live verdict, which the
+ * engine screen's bar and the start page show: app-only reads in every dialect, the one engine
+ * their `engine` parameter resolves to (`resolveRuntimeEngine`), whose numbers the screens' builder
+ * makes over the engine contract, the verdict by the contract's rule over the deployment's
+ * thresholds (a Camunda 7 engine's over the cockpit overview's scan of its incidents, a cluster's
+ * over its own scan, #767). No view of the cockpit reads them, so they are no route's: a page's
  * screen reads a screen feed, and it is never a second view. `widget-tools/data-feeds.ts` registers
  * them beside `DATA_FEEDS`, app-only and read-only, so the web app's forward admits a page's call
  * to them. The reads that load the engine's database (the engine's processes with their counts, a
  * version's element statistics, an instance list's search and history counts, a version's variable
  * names, a search, an incident list's search, the verdict's incident scan beside the engine
- * screen's own read) stand on a floor of 30 s per caller and arguments, as a board's build does
- * (`screens/screen-floor.ts`); an instance and an incident's text run none of them.
+ * screen's own read) stand on a floor of 30 s per caller and arguments, as a board's build does, a
+ * cluster's per engine and arguments for every caller (`screens/screen-floor.ts`); an instance and
+ * an incident's text run none of them.
  */
 
 const engineScreenFeed = contractFeed({
@@ -195,18 +197,19 @@ const incidentsFeed = contractFeed({
   read: ({ definitionId, after }, engine) => buildIncidentListData(engine, { definitionId, after }),
 })
 
-const verdictFeed = dataFeed({
+const verdictFeed = contractFeed({
   name: ENGINE_SCREEN_VERDICT_DATA,
   title: "Engine verdict data (internal)",
   description:
-    "Internal JSON feed (no UI) for the web app's engine screen and start page: a Camunda 7 engine's live verdict, ok, warning or critical, over its open root incidents.",
-  dialects: ["c7"],
+    "Internal JSON feed (no UI) for the web app's engine screen and start page: an engine's live verdict, ok, warning or critical, over its open root incidents; a cluster's as exported, null where it lists no process.",
+  dialects: EVERY_DIALECT,
   shape: {},
+  engines: "contract",
   read: (_, engine, { healthThresholds }) => buildEngineVerdictData(engine, healthThresholds),
 })
 
 /** Every feed of the web app's screens, in registration order. */
-export const SCREEN_FEEDS: readonly (ContractFeed | DataFeed)[] = [
+export const SCREEN_FEEDS: readonly ContractFeed[] = [
   engineScreenFeed,
   processScreenFeed,
   instancesFeed,

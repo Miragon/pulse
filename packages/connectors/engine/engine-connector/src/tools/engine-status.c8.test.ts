@@ -5,14 +5,14 @@
  * contract read, what only Camunda 7 reads `null` and named in `unread`, none outside any process;
  * the contract's verdict over the open root incidents of the processes and the newest incidents,
  * grouped by the contract's cause; none, no total and no finding where the cluster lists no process
- * to the server; lower bounds named; and its scan and the list of processes kept for 30 s for every
- * caller.
+ * to the server; lower bounds named; and the web app's verdict feed judges alike over the same scan,
+ * which a caller of either shares within 30 s.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DefinitionSummary, ProcessRuntime } from "@miragon/pulse-engine-core"
 import { clusterIncident, searchOf, worldRuntime } from "../data/cluster-incidents.test-support.js"
-import { ENGINE_STATUS } from "../tool-names.js"
+import { ENGINE_SCREEN_VERDICT_DATA, ENGINE_STATUS } from "../tool-names.js"
 import { clusterServer } from "./test-support/cluster-server.js"
 
 /** The kit's world, with the cluster's processes as `definitions` answers them, `patch` over it. */
@@ -97,6 +97,9 @@ describe("engine_status on a Camunda 8 cluster", () => {
     expect(status).toMatchObject({ status: null, definitions: [], rootIncidentsTotal: null })
     expect(status).not.toHaveProperty("rootIncidentsAtLeast")
     expect(status.unread).toEqual(expect.arrayContaining(["rootIncidentsTotal", "jobs"]))
+    expect(await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })).toEqual({
+      status: null,
+    })
     // A named key is not called "not deployed": the server may not read the cluster's processes.
     const named = await server.call(ENGINE_STATUS, { processDefinitionKeyIn: ["pulse-order"] })
     expect(named).toMatchObject({ status: null, rootIncidentsTotal: null, findings: [] })
@@ -170,14 +173,15 @@ describe("engine_status on a Camunda 8 cluster", () => {
     })
   })
 
-  it("reads its scan and its processes once in 30 s for every caller", async () => {
+  it("shares its scan and its processes with the web app's verdict, which judges alike", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T12:00:00Z") })
     const base = worldRuntime()
     const search = vi.spyOn(base, "searchIncidents")
     const processes = vi.spyOn(base, "listDefinitions")
     const server = clusterServer(() => base)
     const status = await server.call(ENGINE_STATUS)
-    expect(await server.call(ENGINE_STATUS)).toEqual(status)
+    const verdict = await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })
+    expect(verdict).toEqual({ status: status.status })
     expect(search).toHaveBeenCalledTimes(1)
     expect(processes).toHaveBeenCalledTimes(1)
   })

@@ -16,7 +16,8 @@ const ended = new WebApiError(401, { code: "signed_out", message: "No session." 
 const NONE = { count: 0, atLeast: false }
 
 const read = (
-  data: { status: "ok" | "warning" | "critical"; outsideAnyProcess?: typeof NONE } | undefined,
+  data:
+    { status: "ok" | "warning" | "critical" | null; outsideAnyProcess?: typeof NONE } | undefined,
   error: Error | null = null,
   failureReason: Error | null = null,
 ) => ({ data: data && { outsideAnyProcess: NONE, ...data }, error, failureReason })
@@ -31,6 +32,10 @@ describe("verdictOf", () => {
     expect(verdictOf(undefined, true)).toBe("loading")
     expect(verdictOf(read(undefined), true)).toBe("loading")
     expect(verdictOf(read({ status: "warning" }), true)).toBe("warning")
+  })
+
+  it("says the server could judge none where a cluster lists it no process, never ok", () => {
+    expect(verdictOf(read({ status: null }), true)).toBe("unjudged")
   })
 
   it("is the failure of the last read, never the verdict read before it", () => {
@@ -69,7 +74,7 @@ describe("outsideOf", () => {
 })
 
 describe("hasVerdict", () => {
-  it("is Camunda 7's alone, and no dialect's the list does not name", () => {
-    expect(["c7", "c8", undefined].map(hasVerdict)).toEqual([true, false, false])
+  it("is Camunda 7's and Camunda 8's, and no dialect's the list does not name", () => {
+    expect(["c7", "c8", "c9", undefined].map(hasVerdict)).toEqual([true, true, false, false])
   })
 })

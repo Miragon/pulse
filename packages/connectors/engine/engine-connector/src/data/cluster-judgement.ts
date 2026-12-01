@@ -1,8 +1,8 @@
 /**
- * The one judgement of a Camunda 8 cluster's state (#767, slice B6), `engine_status`'s, for every
- * surface that judges a cluster, so no two judge apart: from the engine screen's list of processes
- * and the newest incidents of the cluster's scan (cluster-incident-scan.ts), each on a floor of 30 s
- * of its own, so either may be the newer read. A process counts at least the
+ * The one judgement of a Camunda 8 cluster's state (#767, slice B6) that `engine_status` and the
+ * web app's verdict feed both answer, so the two never judge apart: from the engine screen's list
+ * of processes and the newest incidents of the cluster's scan (cluster-incident-scan.ts), each on a
+ * floor of 30 s of its own, so either may be the newer read. A process counts at least the
  * incidents the scan holds of it, a lower bound then (`incidentsAtLeast`), and a process the list
  * lacks yet adds the incidents scanned of it, a lower bound too, so the total never falls below the
  * incident groups beside it. From them the counts (cluster-verdict.ts), the incident groups
@@ -38,7 +38,7 @@ export interface ClusterJudgementInput {
   readonly thresholds: VerdictThresholds
 }
 
-/** A cluster's state as its status answers it. */
+/** A cluster's state as the status and the verdict feed answer it. */
 export interface ClusterJudgement {
   /** The contract's verdict; none where the cluster lists no process to the server. */
   readonly status: EngineVerdict | null
@@ -90,7 +90,7 @@ function unknownKeysOf({ definitions, incidents, keys }: ClusterJudgementInput) 
   return keys.filter((key) => !known.has(key))
 }
 
-/** The state of a cluster, judged once for every surface alike. */
+/** The state of a cluster, judged once for the status and the verdict feed alike. */
 export function judgeCluster(input: ClusterJudgementInput): ClusterJudgement {
   const { definitions, keys, incidents, thresholds } = input
   const scanned = scannedPerProcess(incidents)

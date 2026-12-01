@@ -6,8 +6,8 @@ the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and i
 app](../web/index.md); in the chat the model reads its screens and boards as JSON, its diagrams'
 XML (a [Claude artifact](claude-artifacts.md) draws them) and its status too, and every other tool,
 feed and view of the cockpit reads the Camunda 7 REST API. The web app reads a cluster whole on its
-screens (processes, instances, incidents), its incidents and jobs views Camunda 7's alone, as the
-editors do.
+screens (processes, instances, incidents) with its verdict, its incidents and jobs views Camunda
+7's alone, as the editors do.
 
 ## What a server offers
 
@@ -17,7 +17,7 @@ editors do.
 | `engine_open_cockpit` with `view` `board`                                                         | A board over it and the other engines the board names, with the numbers the editors show                                                                                                                                                            |
 | `engine_open_cockpit` with `view` `landing`                                                       | The engines and boards to pick from; a cluster reads "Camunda 8, on boards", no health read (the web app shows its own start page)                                                                                                                  |
 | `engine_board_data`, `engine_bpmn_xml_data`                                                       | The app-only feeds behind a board: its numbers, kept 30 s per caller, and its diagram                                                                                                                                                               |
-| `engine_screen_processes_data`                                                                    | The app-only feed of the web app's engine screen and start page: a cluster's processes, its Operate where the profile names `cockpitUrl`                                                                                                            |
+| `engine_screen_processes_data`, `engine_screen_verdict_data`                                      | The app-only feeds of the web app's engine screen and start page: a cluster's processes, its Operate where the profile names `cockpitUrl`, and its verdict                                                                                          |
 | `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data` | The app-only feeds of the web app's process screen: a version, its instances, its variable names; greater, less and a date refused                                                                                                                  |
 | `engine_screen_instance_data`, `engine_screen_incident_text_data`                                 | The app-only feeds of the web app's instance screen: an instance and an incident's text                                                                                                                                                             |
 | `engine_screen_find_data`                                                                         | The app-only feed of the web app's search: the instance with a key, those with an exact business id (a called instance has its caller's)                                                                                                            |
@@ -39,19 +39,19 @@ such a default. In the cockpit a cluster has no Overview, Incidents or Jobs tab 
 boards that show it, or that none does yet, and with `cockpitUrl` a link to Operate's start page,
 never to an instance in it. In the chat a board's tiles of a cluster open nothing, the cross-engine
 view names the clusters it leaves out, and a view of one engine refuses a cluster. In the web app
-the start page lists it with its figures and no verdict, `/app/engines/<cluster>` shows its
-processes (incidents at their instances), a board's tiles open its screens, and its incidents and
-jobs pages refuse it.
+the start page lists it with its figures and its verdict, `/app/engines/<cluster>` shows its
+processes (incidents at their instances) and its verdict, a board's tiles open its screens, and its
+incidents and jobs pages refuse it.
 
 ## Its status
 
-`engine_status` judges a cluster by the rule and thresholds of Camunda 7 (`ENGINE_HEALTH_*`): its
-processes' open incidents, a cluster copying none, and the newest 1,000 of them grouped by cause, a
-process counting at least those. It is the state as exported, since a cluster's searches lag
-behind it; a count past 10,000 is a lower bound (`atLeast`). Where the cluster lists no process to
-the server, there is no verdict and no total (`null`): it may hold none, or the client may not read
-them. Jobs, external tasks, user tasks and batches stay `null`, named in `unread`; no incident lies
-outside a process (`outsideAnyProcess` 0).
+`engine_status` and the web app's verdict feed judge a cluster by the rule and thresholds of
+Camunda 7 (`ENGINE_HEALTH_*`): its processes' open incidents, a cluster copying none, and the newest
+1,000 of them grouped by cause, a process counting at least those. It is the state as exported,
+since a cluster's searches lag behind it; a count past 10,000 is a lower bound (`atLeast`). Where
+the cluster lists no process to the server, there is no verdict and no total (`null`): it may hold
+none, or the client may not read them. Jobs, external tasks, user tasks and batches stay `null`,
+named in `unread`; no incident lies outside a process (`outsideAnyProcess` 0).
 
 ## A profile
 

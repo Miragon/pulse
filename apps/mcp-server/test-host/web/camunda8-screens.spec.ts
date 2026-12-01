@@ -58,7 +58,7 @@ const asked = (forget = false) => {
 }
 
 test.describe("the screens of a Camunda 8 engine", () => {
-  test("its processes, without incidents and jobs, where its incidents show, and the way into a process", async ({
+  test("its processes and verdict, without incidents and jobs, where its incidents show, and the way into a process", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -76,8 +76,8 @@ test.describe("the screens of a Camunda 8 engine", () => {
     ).toHaveText(/^1/)
     const hint = "Incidents and jobs show at their instances"
     await expect(page.getByText(hint)).toBeVisible()
-    // No verdict in its bar: the server decides none for Camunda 8.
-    await expect(page.locator("[data-part=engine-verdict]")).toHaveCount(0)
+    // Its verdict in its bar, the server's over its open incident as exported (#767).
+    await expect(page.locator("[data-part=engine-verdict]")).toHaveText("Degraded")
     await expect(hintDetail(page, hint)).toHaveText("Open a process, then an instance.")
     // The hint fits its one line on a laptop's width, with the navigation beside the screen.
     await page.setViewportSize({ width: 1024, height: 768 })
@@ -94,7 +94,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     // The screen, never the cockpit's gate of an engine shown on boards only.
     expect(calls.filter((call) => call.name === "engine_open_cockpit")).toEqual([])
     expect(calls.filter((call) => call.arguments?.engine === C8_ENGINE).map((c) => c.name)).toEqual(
-      ["engine_screen_processes_data"],
+      ["engine_screen_processes_data", "engine_screen_verdict_data"],
     )
     await rendered(page)
     expect(errors).toEqual([])

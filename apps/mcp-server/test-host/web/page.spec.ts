@@ -745,10 +745,14 @@ test.describe("the cockpit's pages on a Camunda 8 engine", () => {
     await expect(page.getByText(/Input validation error/)).toHaveCount(0)
     await expect(page).toHaveTitle(`${C8_ENGINE} · Pulse`)
     await expect(page.getByRole("navigation", { name: "Cockpit sections" })).toHaveCount(0)
+    // Its verdict once its processes show, the server's as exported (#767).
+    await expect(page.locator("[data-part=engine-verdict]")).toHaveText("Degraded", {
+      timeout: 15_000,
+    })
     // No call of the view tool: the page shows the place itself.
     expect(calls.filter((call) => call.name === "engine_open_cockpit")).toEqual([])
     expect(calls.filter((call) => call.arguments?.engine === C8_ENGINE).map((c) => c.name)).toEqual(
-      ["engine_screen_processes_data"],
+      ["engine_screen_processes_data", "engine_screen_verdict_data"],
     )
     const url = new URL(page.url())
     expect(`${url.pathname}${url.search}`).toBe(address)

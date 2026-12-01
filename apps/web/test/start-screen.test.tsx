@@ -15,8 +15,8 @@ import { StartScreen } from "../src/screens/start/start-screen.js"
  * packages/connectors/engine/engine-connector/src/data/screens/screen-data.numbers.test.ts) under
  * each engine's name: every engine side by side with its engine screen's figures, a Camunda 8
  * cluster that stopped counting, a failing engine and a refused profile keeping their rows, each
- * Camunda 7 engine's live state from the server's verdict (none for the cluster), what runs where,
- * the boards, one engine in the start page's place, the Refresh, the reader's return, German.
+ * engine's live state from the server's verdict (the cluster's too), what runs where, the boards,
+ * one engine in the start page's place, the Refresh, the reader's return, German.
  */
 
 afterEach(cleanup)
@@ -66,10 +66,11 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   "c8-eu": { ...CLUSTER, webApp: null },
 }
 
-/** The verdict feed's answers per Camunda 7 engine: the server's verdict, or its failure. */
+/** The verdict feed's answers per engine: the server's verdict, or its failure. */
 const VERDICTS: Readonly<Record<string, unknown>> = {
   "prod-a": { status: "warning" },
   down: refusal("[unreachable] connection to engine down failed (engine down)"),
+  "c8-eu": { status: "critical" },
 }
 
 /** An answer of a feed per engine: as it is, or what its function answers at each call. */
@@ -162,7 +163,7 @@ describe("the start page", () => {
       ["downnot read", ...Array<string>(6).fill("—not read")],
       [
         "c8-eu",
-        "—Pulse judges no state for this engine",
+        "Critical",
         "Camunda 8.10.9",
         "1",
         "12,000",
@@ -175,19 +176,22 @@ describe("the start page", () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
-  it("reads each Camunda 7 engine's verdict once its figures answered, never a failed one's, the cluster's or the refused profile's", async () => {
+  it("reads each engine's verdict once its figures answered, a cluster's too, never a failed one's or the refused profile's", async () => {
     const { verdictReads } = renderStart()
     await loaded()
-    await waitFor(() => expect(rowsOf("Engines")[0]?.[1]).toBe("Degraded"))
+    await waitFor(() => expect(rowsOf("Engines")[2]?.[1]).toBe("Critical"))
 
-    expect(verdictReads()).toEqual([{ engine: "prod-a" }])
+    expect(verdictReads()).toHaveLength(2)
+    expect(verdictReads()).toEqual(
+      expect.arrayContaining([{ engine: "prod-a" }, { engine: "c8-eu" }]),
+    )
     const state = (engine: string) =>
       screen
         .getByRole("row", { name: `Engine ${engine}` })
         .querySelector<HTMLElement>('[data-part="engine-verdict"]')
     expect(state("prod-a")?.getAttribute("data-state")).toBe("warning")
-    // The cluster shows none, honestly: the server decides no verdict for Camunda 8.
-    expect(state("c8-eu")?.getAttribute("data-state")).toBeNull()
+    // The cluster's, the server's over its processes' open incidents as exported (#767).
+    expect(state("c8-eu")?.getAttribute("data-state")).toBe("critical")
   })
 
   it("says a failed verdict read in the engine module's words beside the figures it keeps, never ok", async () => {
@@ -384,8 +388,9 @@ describe("the start page", () => {
         .map(({ engine }) => engine)
         .sort(),
     ).toEqual(["c8-eu", "c8-eu", "down", "down", "prod-a", "prod-a"].sort())
-    // Each Camunda 7 engine's verdict after its figures: prod-a's again, down's once they answered.
-    await waitFor(() => expect(verdictReads()).toHaveLength(3))
+    // Each engine's verdict after its figures: prod-a's and the cluster's again, down's once they
+    // answered.
+    await waitFor(() => expect(verdictReads()).toHaveLength(5))
     expect(lists()).toHaveLength(2)
   })
 

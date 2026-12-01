@@ -24,12 +24,14 @@ import { useEnginesWords } from "../../messages/engines-words.js"
 
 /**
  * An engine's live state where a surface shows it: the verdict the server decided (`ok`,
- * `warning`, `critical`: c7-core's one verdict over a Camunda 7 engine's open root incidents, which
- * a surface reads and never decides), why its read failed (the engine module's failed reads), still
- * reading, not read for a reason that is not the engine's (a page's ended session), or none where
- * the server decides no verdict (a Camunda 8 engine).
+ * `warning`, `critical`: the contract's one verdict over an engine's open root incidents, a
+ * Camunda 8 cluster's as exported, which a surface reads and never decides), why its read failed
+ * (the engine module's failed reads), still reading, not read for a reason that is not the
+ * engine's (a page's ended session), none where the server decides no verdict for the engine, or
+ * none it could decide (`unjudged`: a cluster that lists no process to the server, which may hold
+ * none or keep them from the server's client).
  */
-export type EngineVerdict = Verdict | ReadFailure | "loading" | "unread" | "none"
+export type EngineVerdict = Verdict | ReadFailure | "loading" | "unread" | "none" | "unjudged"
 
 /** The figures of the engine's screen the state reads beside its verdict: an empty engine's. */
 export interface EngineVerdictFigures {
@@ -40,16 +42,29 @@ export interface EngineVerdictFigures {
 /** What a state shows: a verdict, a failed read, or an engine with nothing deployed. */
 type Shown = Verdict | ReadFailure | "empty"
 
+/** The states that show no verdict: a table's cell says why with a dash, a bar shows nothing. */
+type WithoutVerdict = "loading" | "unread" | "none" | "unjudged"
+
+const WITHOUT_VERDICT: readonly EngineVerdict[] = [
+  "loading",
+  "unread",
+  "none",
+  "unjudged",
+] satisfies readonly WithoutVerdict[]
+
+const showsNone = (verdict: EngineVerdict): verdict is WithoutVerdict =>
+  WITHOUT_VERDICT.includes(verdict)
+
 /**
  * What `verdict` shows: an engine with nothing deployed and no open root incident whose verdict is
  * ok is Empty, neutral, never a check over an empty engine (as the chat's overview badge says);
- * nothing while it reads, where it was not read or where the server decides none.
+ * nothing while it reads, where it was not read or where the server decides or could decide none.
  */
 function shownOf(
   verdict: EngineVerdict,
   figures: EngineVerdictFigures | undefined,
 ): Shown | undefined {
-  if (verdict === "loading" || verdict === "unread" || verdict === "none") return undefined
+  if (showsNone(verdict)) return undefined
   const empty = figures !== undefined && figures.processes === 0 && figures.incidents === 0
   return verdict === "ok" && empty ? "empty" : verdict
 }

@@ -89,12 +89,15 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
   does, a page of 50 of an engine's or a version's open root incidents, newest first, and on the
   engine's first page the processes that hold them with their counts and sum (the processes on
-  the engine screen's floor, the first page on its own, both dropped by a write). Beside them, of Camunda 7 alone, `engine_screen_verdict_data` an engine's live verdict, c7-core's over its
-  open root incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine
-  screen's own read and its incident scan on a floor of 30 s per caller, and beside it the root
-  incidents outside any process it judged (`outsideAnyProcess`, a lower bound where the scan stops),
-  as the overview's health summary carries them, which no process counts. No view of the cockpit
-  reads them; the server's web app renders them.
+  the engine screen's floor, the first page on its own, both dropped by a write). Beside them,
+  `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
+  incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
+  read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
+  Camunda 7 the overview's scan, with the root incidents outside any process it judged
+  (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
+  carries them, which no process counts; on a Camunda 8 cluster its newest 1,000 incidents, which
+  `engine_status` shares, as exported, none (`null`) where the cluster lists no process to the
+  server. No view of the cockpit reads them; the server's web app renders them.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the

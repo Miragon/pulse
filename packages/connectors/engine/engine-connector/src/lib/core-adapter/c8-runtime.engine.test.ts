@@ -10,8 +10,8 @@
  * c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/. The read laws hold here as on
  * the C8 adapter's wire, the unreachable cluster at 127.0.0.1:9 included; c8-core's recorded board
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
- * the numbers the kit's fake world gives and its recording holds; `engine_status` judges it as
- * c8-core's recorded status engine (`C8_STATUS_ENGINE`) does; and no tool
+ * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
+ * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does; and no tool
  * of the Camunda 7 REST API reaches the cluster: alone it registers none, beside a Camunda 7 engine
  * the call-time net refuses it as the default, with nothing sent.
  *
@@ -60,6 +60,7 @@ import {
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_STATUS,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
@@ -274,12 +275,14 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       expect(part.hits).toEqual([])
     })
 
-    // A cluster's status (#767): the model's triage.
-    test("status: engine_status judges the kit world's cluster as c8-core's recorded status engine does", async () => {
+    // A cluster's status (#767): the model's triage and the web app's verdict over the same scan.
+    test("status: engine_status and the verdict feed judge the kit world's cluster as c8-core's recorded status engine does", async () => {
       const { server } = prepared()
       const status = feedPayload(await server.call(ENGINE_STATUS, { engine: ENGINE }))
       const { expected } = C8_STATUS_ENGINE
       expect(statusFigures(status)).toEqual(statusFigures(expected.engineStatus))
+      const verdict = feedPayload(await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: ENGINE }))
+      expect(verdict).toEqual(expected.verdict)
     })
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and

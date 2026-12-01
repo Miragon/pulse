@@ -648,9 +648,9 @@ const DOCS_BUDGETS = {
   // cluster, #767: the reads, a version by its numeric key and a called instance marked, and what
   // its leg proves; raised again for its incident lists and their feed, #767 A4: the feed's row and
   // the reads; and for the legs that ran the read laws added with the verdict, #767 B5; raised for
-  // its status, #767 B6: the triage in the table, what its verdict judges as exported, what it
-  // counts and where it decides none, and the floors every caller shares).
-  "mcp/camunda8.md": 1530,
+  // its status, #767 B6: the triage and the verdict feed in the table, what the verdict judges as
+  // exported, what it counts and where it decides none, and the floors every caller shares).
+  "mcp/camunda8.md": 1550,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident
@@ -706,7 +706,7 @@ const DOCS_BUDGETS = {
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
-  "vscode/parity.md": 5570,
+  "vscode/parity.md": 5580,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

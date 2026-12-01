@@ -5,10 +5,10 @@
  * as they are. Its reads: what the cluster says it is, timed; its list of processes, the engine
  * screen's on its floor (`readEngineProcesses`: each process's latest version, running instances
  * and open incidents over every version, `incidentsAtLeast` where a search stopped counting); and
- * the newest open incidents (`scanClusterIncidents`), of the whole cluster or, with
- * `processDefinitionKeyIn` (BPMN process ids on a cluster), of each named process. From them the
- * one judgement of a cluster (cluster-judgement.ts), so a process counts at least the incidents
- * scanned of it whichever read is the newer:
+ * the newest open incidents, the scan the web app's verdict shares (`scanClusterIncidents`), of the
+ * whole cluster or, with `processDefinitionKeyIn` (BPMN process ids on a cluster), of each named
+ * process. From them the one judgement the verdict feed answers too (cluster-judgement.ts), so a
+ * process counts at least the incidents scanned of it whichever read is the newer:
  *
  * - `definitions`: the processes with instances or incidents, the named ones whatever they hold,
  *   most incidents first, `incidentsAtLeast` where the count is a lower bound;

@@ -5,7 +5,8 @@
  * wire at the recording's instant. It asks only what the recording answers and gives exactly the
  * JSON the recording expects of the whole cluster and of the named processes, and the status it
  * expects at the two thresholds on the world's edge (critical from the open root incidents it
- * counts, then from one more), the counterpart of Camunda 7's engine-status.numbers.test.ts.
+ * counts, then from one more), beside which the web app's verdict feed gives its own
+ * (verdict-data-c8.numbers.test.ts), the counterpart of Camunda 7's engine-status.numbers.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"

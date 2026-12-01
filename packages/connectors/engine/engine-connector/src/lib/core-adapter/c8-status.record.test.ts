@@ -8,10 +8,10 @@
  * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/, waits until
  * the cluster exported its two open incidents, puts a recording proxy in front of it and reads,
  * with the clock held at one instant (`asOf`, the second after the export), what `engine_status`
- * of the whole cluster and of the named processes (`byKey`: one deployed, one not) gives of it,
- * through the module's own tool, by the default thresholds and at the two on the world's edge
- * (critical from the open root incidents the status counts, and from one more); then it writes the
- * cluster's answers and what the status gave. It fails where the
+ * of the whole cluster and of the named processes (`byKey`: one deployed, one not) and the web
+ * app's verdict feed give of it, through the module's own tools, by the default thresholds and at
+ * the two on the world's edge (critical from the open root incidents the status counts, and from
+ * one more); then it writes the cluster's answers and what each surface gave. It fails where the
  * recorded engine could not replay an answer (recording-proxy.test-support.ts).
  */
 
@@ -36,12 +36,13 @@ const ENGINE = "c8-conformance"
 const BY_KEY = ["pulse-order", "pulse-nowhere"]
 
 const ABOUT =
-  "The answers of one cluster of Camunda 8 to the reads of engine_status, under /v2, recorded by " +
-  "pnpm --filter @miragon/pulse-engine-connector record:c8-status from the world C8WorldSeed " +
-  "seeds on camunda/camunda:8.10.9 with H2 and no security, once it exported the world's two open " +
-  "incidents (pulse-order's charge, pulse-label's label): engine_status of the whole cluster and " +
-  "of byKey (a deployed process and one the cluster lacks) at asOf by the default thresholds, and " +
-  "what it judges critical from the open root incidents it counts and from one more."
+  "The answers of one cluster of Camunda 8 to the reads of engine_status and of the web app's " +
+  "verdict feed, under /v2, recorded by pnpm --filter @miragon/pulse-engine-connector " +
+  "record:c8-status from the world C8WorldSeed seeds on camunda/camunda:8.10.9 with H2 and no " +
+  "security, once it exported the world's two open incidents (pulse-order's charge, pulse-label's " +
+  "label): engine_status of the whole cluster and of byKey (a deployed process and one the cluster " +
+  "lacks) and the verdict feed at asOf by the default thresholds, and what the status and the " +
+  "verdict judge critical from the open root incidents the status counts and from one more."
 
 /** A world diagram, read from c8-core's world/ in the repository. */
 function worldDiagram(process: string): string {
@@ -82,7 +83,7 @@ async function untilExported(url: string): Promise<void> {
 }
 
 test.skipIf(!RECORDING_RUN)(
-  "records the cluster's answers to the status reads and what the status gives",
+  "records the cluster's answers to the status reads and what each surface gives",
   async () => {
     const { startC8Cluster } = await import("./c8-cluster.test-support.js")
     const { startRecordingProxy } = await import("./recording-proxy.test-support.js")

@@ -2,16 +2,16 @@
  * The live verdict of a Camunda 8 cluster (owner decision Q1 of #767, slice B6): the contract's one
  * verdict (`Verdicts` of @miragon/pulse-engine-core, Camunda 7's by the same rule) over the
  * cluster's open root incidents, by the deployment's thresholds (`ENGINE_HEALTH_*`), for
- * `engine_status`, over the one judgement of a cluster (cluster-judgement.ts). A cluster holds no
- * copy of an incident, so every open incident counts: the processes' from the list of processes
- * (`incidents` per process, at least that many where a search stopped counting or the scan holds
- * more, `incidentsAtLeast`) and those the scan holds of a process the list lacks, the largest cause
- * over the newest incidents of its scan (cluster-incident-scan.ts), a lower bound where the scan
- * stopped. A lower bound never raises a false critical. The verdict judges the cluster as exported:
- * its searches lag behind the engine, so an incident raised a moment ago may count only on the next
- * read. Where the cluster lists no process to the server there is no verdict (`null`): a client
- * without read rights gets empty lists, not an error (docs/mcp/camunda8.md), and an engine without
- * an incident would read ok.
+ * `engine_status` and the web app's verdict feed alike, over the one judgement of both
+ * (cluster-judgement.ts). A cluster holds no copy of an incident, so every open incident counts:
+ * the processes' from the list of processes (`incidents` per process, at least that many where a
+ * search stopped counting or the scan holds more, `incidentsAtLeast`) and those the scan holds of a
+ * process the list lacks, the largest cause over the newest incidents of its scan
+ * (cluster-incident-scan.ts), a lower bound where the scan stopped. A lower bound never raises a
+ * false critical. The verdict judges the cluster as exported: its searches lag behind the engine,
+ * so an incident raised a moment ago may count only on the next read. Where the cluster lists no
+ * process to the server there is no verdict (`null`): a client without read rights gets empty
+ * lists, not an error (docs/mcp/camunda8.md), and an engine without an incident would read ok.
  */
 
 import {

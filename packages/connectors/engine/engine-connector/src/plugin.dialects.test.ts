@@ -40,6 +40,7 @@ import {
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_VARIABLE_NAMES_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_STATUS,
   ENGINE_WIDGET_ACTIONS_DATA,
 } from "./tool-names.js"
@@ -126,6 +127,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENT_TEXT_DATA,
     ENGINE_SCREEN_FIND_DATA,
     ENGINE_SCREEN_INCIDENTS_DATA,
+    ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML and
@@ -158,6 +160,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_SCREEN_INCIDENT_TEXT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_FIND_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_INCIDENTS_DATA)).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_SCREEN_VERDICT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_STATUS)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
@@ -395,6 +398,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_SCREEN_INCIDENT_TEXT_DATA,
         ENGINE_SCREEN_FIND_DATA,
         ENGINE_SCREEN_INCIDENTS_DATA,
+        ENGINE_SCREEN_VERDICT_DATA,
         "engine_get_screen",
         "engine_get_board",
         "engine_get_process_definition_xml",

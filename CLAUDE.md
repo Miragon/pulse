@@ -94,9 +94,9 @@ Three axes decide where code goes, and they stay apart:
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
-  where a mark names it: the engine list, the boards, the web app's screens, their JSON, a
-  version's diagram XML and `engine_status` for the model, of the chat's cockpit the board and the
-  landing; the instructions, the refusal, the boot's warning and the table of
+  where a mark names it: the engine list, the boards, the web app's screens and verdict, their
+  JSON, a version's diagram XML and `engine_status` for the model, of the chat's cockpit the
+  board and the landing; the instructions, the refusal, the boot's warning and the table of
   `docs/mcp/camunda8.md` name what a server of clusters alone lists,
   `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
   `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example` files,
@@ -528,8 +528,9 @@ for every workspace package.
      siblings), held to each other by
      `packages/connectors/c7/c7-core/src/testing/status-engine.test.ts`; a cluster's is
      `C8_STATUS_ENGINE`, which `record:c8-status` of the engine module records and
-     `engine_status` builds exactly
-     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`).
+     `engine_status` and the verdict feed build exactly
+     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts` and
+     `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`

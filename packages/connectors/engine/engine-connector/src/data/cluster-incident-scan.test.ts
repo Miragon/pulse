@@ -1,8 +1,8 @@
 /**
- * A Camunda 8 cluster's one incident scan (#767, slice B6), which `engine_status` reads: newest
- * first through the contract's incident search, 100 a page (the page c8-core's skip cap is sized
- * to, so versions the cluster no longer answers never fail it), on ONE runtime per scan (so
- * c8-core's cache of the versions its rows name holds across its pages), at
+ * A Camunda 8 cluster's one incident scan (#767, slice B6), which `engine_status` and the web app's
+ * verdict feed share: newest first through the contract's incident search, 100 a page (the page
+ * c8-core's skip cap is sized to, so versions the cluster no longer answers never fail it), on ONE
+ * runtime per scan (so c8-core's cache of the versions its rows name holds across its pages), at
  * most 1,000 incidents with the cut named, and one scan per engine and process for every caller
  * within 30 s (owner decision Q9: every caller reads a cluster through the server's one client).
  */

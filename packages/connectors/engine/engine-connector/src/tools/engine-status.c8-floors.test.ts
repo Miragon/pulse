@@ -3,13 +3,18 @@
  * engine screen's list of processes, which a page reads first, and the newest incidents of the scan
  * `engine_status` reads after it. A process counts at least the incidents the scan holds of it and
  * a process the list lacks adds those it holds, each a lower bound, so the status never says fewer
- * open root incidents than its own groups.
+ * open root incidents than its own groups; and the web app's verdict feed judges from the same
+ * judgement, so the two never part.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DefinitionSummary, ProcessRuntime } from "@miragon/pulse-engine-core"
 import { worldRuntime } from "../data/cluster-incidents.test-support.js"
-import { ENGINE_SCREEN_PROCESSES_DATA, ENGINE_STATUS } from "../tool-names.js"
+import {
+  ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
+  ENGINE_STATUS,
+} from "../tool-names.js"
 import { clusterServer } from "./test-support/cluster-server.js"
 
 /** The kit's world before its incidents were raised: its processes listed with none. */
@@ -42,7 +47,7 @@ afterEach(() => {
 })
 
 describe("engine_status on a cluster whose list of processes is older than its scan", () => {
-  it("counts at least the incidents its scan holds, a lower bound, and judges from them", async () => {
+  it("counts at least the incidents its scan holds, a lower bound, and judges as the verdict feed", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T12:00:00Z") })
     const { server, raise } = clusterRaising(quiet((all) => all))
     // A page reads the engine screen first: the list of processes, then without an incident.
@@ -61,6 +66,8 @@ describe("engine_status on a cluster whose list of processes is older than its s
       expect.objectContaining({ incidents: 1, incidentsAtLeast: true }),
       expect.objectContaining({ incidents: 1, incidentsAtLeast: true }),
     ])
+    const verdict = await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })
+    expect(verdict).toEqual({ status: status.status })
   })
 
   it("adds the incidents of a process the list lacks yet, and calls no named key of them unknown", async () => {
@@ -76,5 +83,7 @@ describe("engine_status on a cluster whose list of processes is older than its s
     const named = await server.call(ENGINE_STATUS, { processDefinitionKeyIn: ["pulse-label"] })
     expect(named).toMatchObject({ rootIncidentsTotal: 1, rootIncidentsAtLeast: true })
     expect(named.findings).not.toContainEqual(expect.objectContaining({ code: "UNKNOWN_KEY" }))
+    const verdict = await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })
+    expect(verdict).toEqual({ status: status.status })
   })
 })

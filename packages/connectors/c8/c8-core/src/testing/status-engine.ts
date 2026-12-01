@@ -3,12 +3,14 @@ import recording from "./status-engine.json" with { type: "json" }
 
 export interface C8EdgeVerdict {
   readonly criticalIncidents: number
+  readonly verdict: unknown
   readonly engineStatus: string
 }
 
 export interface C8ExpectedStatus {
   readonly engineStatus: unknown
   readonly engineStatusByKey: unknown
+  readonly verdict: unknown
   readonly atEdges: readonly C8EdgeVerdict[]
 }
 

@@ -151,13 +151,13 @@ page and the image holds it, `docs/web/architecture.md`.
   processes, running instances, instances with incident and open root incidents, each the figure
   its engine screen shows, the incidents its rows' summed, a lower bound where a cluster stopped
   counting; under 40rem the engine, its state, with incident and incidents), Camunda 8's clusters
-  among them. The column State (`withVerdict`) is a Camunda 7 engine's live verdict as the server
-  decides it (c7-core's `engineVerdict` over its open root incidents by `ENGINE_HEALTH_*`, the
-  chat's overview's), read per Camunda 7 engine through the app-only feed
+  among them. The column State (`withVerdict`) is an engine's live verdict as the server decides
+  it (the contract's `Verdicts` over its open root incidents by `ENGINE_HEALTH_*`, the chat's
+  overview's, a Camunda 8 cluster's as exported, #767), read per engine through the app-only feed
   `engine_screen_verdict_data` (`src/screens/engine/verdict-feed.ts`: `hasVerdict` names the
-  dialects the server decides one for, which `test/nav-sections.test.tsx` holds to the feeds it
-  registers per dialect), once the engine screen's read answered and again after each new answer
-  of it, never started while the screen reads (a retry of it paused in a hidden tab included) nor
+  dialects the server decides one for, Camunda 7's and 8's, which `test/nav-sections.test.tsx`
+  holds to the feeds it registers per dialect), once the engine screen's read answered and again
+  after each new answer of it, never started while the screen reads (a retry of it paused in a hidden tab included) nor
   after a failed read of it (`judges` and `useVerdictsAfterScreens` in `start-reads.ts`,
   `test/start-verdicts.test.tsx`), so an engine that hangs holds one connection and the verdict
   reads its root incidents from the screen's list of processes on the server's floor, never a
@@ -169,10 +169,11 @@ page and the image holds it, `docs/web/architecture.md`.
   28rem of the table) and its word (Stable, Degraded, Critical, Empty for an ok engine with nothing
   deployed, as the chat's overview badge says it), a failed read's icon and word in the
   engine module's words and tones of a failed read (`healthFailureOf`, pulse-ui's
-  `READ_FAILURE_TONES`), never the verdict read before it, its figures kept; a Camunda 8 cluster's a
-  dash that says Pulse judges no state for it, since the server decides none; a page's ended session
-  a quiet dash. The page never decides a verdict; the root incidents outside any process a verdict
-  judged (the feed's `outsideAnyProcess`, `outsideOf`) show under the bar, one strip per engine
+  `READ_FAILURE_TONES`), never the verdict read before it, its figures kept; a cluster that lists
+  the server no process a dash that says there is no process to judge (the feed's `status` null,
+  the blocks' `unjudged`, `test/cluster-verdict.test.tsx`), never Stable or Empty; a page's ended
+  session a quiet dash. The page never decides a verdict; the root incidents outside any process a
+  verdict judged (the feed's `outsideAnyProcess`, `outsideOf`) show under the bar, one strip per engine
   named by it (the blocks' `OutsideAnyProcessNotice`, `src/screens/start/start-outside.tsx`),
   never summed into the table's incidents, which are its processes' and then say so (each row's
   `outside`, the column "Incidents in processes");
@@ -239,12 +240,13 @@ page and the image holds it, `docs/web/architecture.md`.
   read older than 60 s runs again when the reader comes back to the page, its window focused or its
   tab shown again (`src/screens/read-on-return.ts`, since TanStack's own refetch on focus follows
   the tab alone; a page of several reads decides per read), once for both, never for a refusal no
-  retry changes, and nothing polls. A Camunda 7 engine's bar shows its live
+  retry changes, and nothing polls. An engine's bar shows its live
   state as the header's badge (the blocks' `EngineVerdictBadge` over the verdict feed, the start
   page's column State in a badge: its read apart once the numbers show, so its failure never hides
   them and a first load that fails says so once, in the screen's state, read again with the
   screen's Refresh and on the reader's return), and under the bar the root incidents outside any
-  process that verdict judged (`OutsideAnyProcessNotice`); a Camunda 8 engine's shows none. It
+  process that verdict judged (`OutsideAnyProcessNotice`); a cluster's shows none where the server
+  could decide none. It
   writes nothing. Its states are invariant 6's, a refused profile and an engine whose dialect the
   server does not read among the refusals no retry changes, and a failed refresh over the numbers
   on screen a strip under the bar; a Camunda 8 cluster the screen
