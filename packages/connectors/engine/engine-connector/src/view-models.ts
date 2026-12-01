@@ -3,6 +3,7 @@ import type { IncidentRecovery } from "@miragon/pulse-c7-core"
 import type { IncidentsDashboardFilters } from "./feed-contracts.js"
 import type { BoardStartData, LandingStartData } from "./view-models.board.js"
 import type { ClusterDetailData, EngineHealthData } from "./view-models.health.js"
+import type { ProcessElementCounts } from "./view-models.flow.js"
 import type { JobPanelData } from "./view-models.jobs.js"
 import type {
   IncidentDetailExternalTask,
@@ -537,6 +538,8 @@ export interface IncidentsByProcess {
   tenantId?: string
   processDefinitionName: string | null
   incidentCount: number
+  /** `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting. */
+  incidentCountAtLeast?: true
 }
 
 export interface ProcessIncidentsActivity extends IncidentActivityFacts {
@@ -586,14 +589,37 @@ export interface ProcessIncidentsData extends EngineVendorInfo {
   runningInstances: number
   /** Open root incidents of the process (definition statistics, `rootIncidents=true`). */
   incidentCount: number
-  /** Jobs with no retries left, over every version of the process. */
-  failedJobs: number
+  /** `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
+  incidentCountAtLeast?: true
+  /**
+   * Jobs with no retries left, over every version of the process; null on a Camunda 8 cluster,
+   * whose jobs the engine contract does not count.
+   */
+  failedJobs: number | null
   /** Activities in the diagram; null when the diagram is unavailable. */
   totalActivityCount: number | null
-  /** Numerator of `totalActivityCount`; `activities` may hold more (only older versions have them). */
+  /**
+   * Numerator of `totalActivityCount`; `activities` may hold more (only older versions have them).
+   * Null when the diagram is unavailable, or on a cluster where a container left undivided may
+   * hold incidents of its own.
+   */
   affectedDiagramActivityCount: number | null
+  /**
+   * A Camunda 8 cluster's activities with an open root incident of the process over every version,
+   * as Camunda 7 lists them in `activities` (so it may exceed `affectedDiagramActivityCount`: only
+   * older versions have the rest), from its counts per element; null where those were not read or
+   * a container left undivided may hold incidents of its own. Camunda 7 leaves it out.
+   */
+  affectedActivityCount?: number | null
   latestIncident: string | null
-  activities: ProcessIncidentsActivity[]
+  /** Null on a Camunda 8 cluster, whose incidents this view lists per activity nowhere. */
+  activities: ProcessIncidentsActivity[] | null
+  /**
+   * A Camunda 8 cluster's counts per element (#767, slice C4), which its diagram and its "Running"
+   * draw; null where they were not read for the process alone. Absent on Camunda 7, whose flow
+   * reads them from engine_activity_statistics_data.
+   */
+  elements?: ProcessElementCounts | null
   /** Read only for the empty state, to jump to where incidents are; null when not read. */
   siblingsWithIncidents: IncidentsByProcess[] | null
   /** When the server read these numbers (ISO), for the view's "As of"; absent in an older payload. */

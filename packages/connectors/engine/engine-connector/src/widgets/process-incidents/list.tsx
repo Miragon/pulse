@@ -9,6 +9,23 @@ import { PagedIncidentTable } from "./paged-incident-table.js"
 import { EmptyStateWithSiblings } from "./empty-state.js"
 import { useT } from "../../messages/use-t.js"
 
+/**
+ * Where a Camunda 8 cluster's incidents show, which this view lists per activity nowhere: the
+ * process flow's counts per element where it draws them (its diagram, and under Running every
+ * element, those only older versions have too), else the incidents overview.
+ */
+function clusterNoteOf(data: ProcessIncidentsData) {
+  const counted = data.elements !== undefined && data.elements !== null
+  return counted && data.diagramDefinitionId !== null
+    ? "procIncList.clusterNote"
+    : "procIncList.clusterNoteUncounted"
+}
+
+/**
+ * The list without a group: a process without open incidents (neutral, its siblings in the
+ * incidents focus), or a Camunda 8 cluster's process with some (`activities` null), which says
+ * that this view lists them per activity nowhere and where they show (`clusterNoteOf`).
+ */
 function NoIncidentsState({
   data,
   emptyVariant,
@@ -20,6 +37,10 @@ function NoIncidentsState({
 }) {
   const t = useT()
   const processName = data.processDefinitionName ?? data.processDefinitionKey
+  // A Camunda 8 cluster's incidents, which this view lists per activity nowhere: where they are.
+  if (data.activities === null && (data.incidentCount > 0 || data.incidentCountAtLeast === true)) {
+    return <TableEmptyState>{t(clusterNoteOf(data))}</TableEmptyState>
+  }
   if (emptyVariant === "siblings") {
     return (
       <EmptyStateWithSiblings
@@ -87,15 +108,16 @@ export function ActivityIncidentList({
     })
   }
 
+  const { activities } = data
   return (
     <WidgetShell>
       <section>
         {/* One group per affected activity: their count is the KPI tile's, said once (D6). */}
         <SectionHeading as="h2" title={t("procIncList.groupedHeading")} />
-        {data.activities.length === 0 ? (
+        {activities === null || activities.length === 0 ? (
           <NoIncidentsState data={data} emptyVariant={emptyVariant} onJumpTo={jumpToProcess} />
         ) : (
-          data.activities.map((activity) => (
+          activities.map((activity) => (
             <GroupCard
               key={activity.activityId}
               as="h3"

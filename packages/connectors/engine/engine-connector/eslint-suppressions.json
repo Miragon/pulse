@@ -275,11 +275,6 @@
       "count": 1
     }
   },
-  "src/widgets/process-incidents/kpi.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/widgets/process-incidents/list.tsx": {
     "max-lines-per-function": {
       "count": 1

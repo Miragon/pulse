@@ -31,6 +31,7 @@ import { buildClusterDetailData } from "./cluster-detail-data.js"
 import { buildClusterHealthData } from "./contract/cluster-health.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
+import { buildClusterProcessData } from "./contract/cluster-process.js"
 import {
   buildCockpitDashboardData,
   buildJobPanelData,
@@ -52,9 +53,12 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * besides (`ReadContext`). A Camunda 7 engine it reads through today's builder over the engine's
  * client (`c7`), whose payload and failure stay what they were; an engine of another dialect
  * through a mapper over the shared screens' models (`contract`), where the route's mark
- * (`ROUTE_DIALECTS`) serves that dialect: the overview and the incidents serve a Camunda 8
- * cluster (#767, slice C2). A route without one refuses such an engine as the call-time net
- * refuses it before.
+ * (`ROUTE_DIALECTS`) serves that dialect, as for a Camunda 8 cluster (#767):
+ *
+ * - the overview and the incidents (slice C2);
+ * - the process (slice C4).
+ *
+ * A route without one refuses such an engine as the call-time net refuses it before.
  */
 
 /** A route's read of a Camunda 7 engine: today's builder over the client its call resolved. */
@@ -203,14 +207,17 @@ export const incidentsFeed = routeFeed({
 export const processIncidentsFeed = routeFeed({
   name: ENGINE_PROCESS_INCIDENTS_DATA,
   title: "Process incidents data (internal)",
+  // True of either dialect: a cluster's view counts no failed jobs and groups no incident by
+  // activity, which Camunda 7's does (#767, slice C4).
   description:
-    "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs (incl. failed jobs), BPMN overlays, activity-grouped incidents. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+    "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs, BPMN overlays. Prefer engine_open_cockpit.",
+  dialects: EVERY_DIALECT,
   shape: processScopeShape,
   c7: async (target, { client, engineId, ...urls }) => ({
     ...(await buildProcessIncidentsData(client, { ...urls, ...target })),
     engineId,
   }),
+  contract: (target, engine) => buildClusterProcessData(engine, target),
 })
 
 export const incidentDetailFeed = routeFeed({

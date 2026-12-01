@@ -119,6 +119,13 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],
   ["engine_open_cockpit:incidents", { view: "incidents" }],
+  ["engine_open_cockpit:process", { view: "process-detail", processDefinitionKey: PROCESS }],
+  [
+    "engine_open_cockpit:process:outage",
+    { view: "process-detail", processDefinitionKey: "payment" },
+  ],
+  ["engine_process_incidents_data", { processDefinitionKey: PROCESS }],
+  ["engine_process_incidents_data:outage", { processDefinitionKey: "payment" }],
   ["engine_process_stats", { processDefinitionKey: PROCESS, bucket: "day" }],
   ["engine_process_stats:outage", { processDefinitionKey: "payment", bucket: "hour" }],
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],

@@ -6,7 +6,11 @@ import { ProcessDetailHeader } from "./process-incidents/header.js"
 import { ProcessDefinitionKpi } from "./process-incidents/kpi.js"
 import { ActivityIncidentList } from "./process-incidents/list.js"
 import { diagramActivityFraction } from "./process-incidents/activity-scope.js"
-import type { ActivityIncidentsData, ProcessIncidentsData } from "../view-models.js"
+import type {
+  ActivityIncidentsData,
+  ProcessIncidentsActivity,
+  ProcessIncidentsData,
+} from "../view-models.js"
 import { ENGINE_ACTIVITY_INCIDENTS_DATA } from "../tool-names.js"
 import { NavProvider, type NavIntent } from "./navigation.js"
 import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
@@ -15,7 +19,7 @@ afterEach(cleanup)
 
 // #335 N60: `activities` spans every version, the diagram is the latest, so an older-only activity
 // must stay out of "X of Y".
-const DATA: ProcessIncidentsData = {
+const DATA: ProcessIncidentsData & { activities: ProcessIncidentsActivity[] } = {
   processDefinitionKey: "leasing",
   processDefinitionName: "Leasing",
   diagramVersion: 2,

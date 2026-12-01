@@ -210,7 +210,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     { idp: { flavor: "entra", accessTokenSeconds: SHORT_TOKEN_SECONDS } },
   )
   // Camunda 8 beside the stub: a board page over both, and the page's screens on a Camunda 8 engine,
-  // which the page reads whole (the chat its overview and incidents, its process and instances on
+  // which the page reads whole (the chat its overview, incidents and process, its instances on
   // boards only); the one no board names is the default, which a page without `engine` goes to.
   const c8 = await startC8HostEngine()
   const camunda8 = await deploy(

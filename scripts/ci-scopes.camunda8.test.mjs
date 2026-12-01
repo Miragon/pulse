@@ -93,6 +93,10 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/cockpit-start.ts`,
       `${CONNECTOR}/src/data/health-processes.ts`,
       `${CONNECTOR}/src/lib/shared/outside-facts.ts`,
+      // The process's read of a cluster, and what it reads besides (#767 C4).
+      `${CONNECTOR}/src/data/contract/cluster-process.ts`,
+      `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
+      `${CONNECTOR}/src/data/cluster-incident-scan.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

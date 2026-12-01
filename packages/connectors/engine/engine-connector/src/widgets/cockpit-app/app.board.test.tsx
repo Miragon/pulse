@@ -14,6 +14,7 @@ import {
   ENGINE_HEALTH_DATA,
   ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_LIST_ENGINES,
+  ENGINE_PROCESS_INCIDENTS_DATA,
 } from "../../tool-names.js"
 import type { CockpitAppData, CockpitView } from "../../view-models.js"
 import { BOARD, ENDED_INSTANCE, RUNNING_INSTANCE } from "../board/board.test-support.js"
@@ -134,10 +135,10 @@ describe("CockpitApp opens a board", () => {
     expect(within(trail()).getByText("Invoices").getAttribute("aria-current")).toBe("page")
   })
 
-  // The cockpit reads a Camunda 8 engine's overview and incidents (ROUTE_DIALECTS, #767 C2) and no
-  // other view of it, so a board offers no way into its process, its instances or an instance: its
-  // tiles' rows, counts, summary rows and diagram open nothing, its chip its overview.
-  it("a Camunda 8 engine: its tiles open nothing here, its chip its overview", async () => {
+  // The cockpit reads a Camunda 8 engine's overview, its incidents (ROUTE_DIALECTS, #767 C2) and its
+  // process (C4), so a board offers a way into its process alone: its tiles' instance rows, counts
+  // and summary rows open nothing, its process its process view, its chip its overview.
+  it("a Camunda 8 engine: its process opens here, its other tiles nothing, its chip its overview", async () => {
     const c8 = {
       id: "prod-a",
       environment: "default",
@@ -145,9 +146,9 @@ describe("CockpitApp opens a board", () => {
       boards: ["invoices"],
     }
     const { reads } = renderBoardCockpit([c8, { id: "prod-b", environment: "default" }])
-    // Every button left: the board's own (Refresh, the trail), a copy, the chip; no tile opens.
+    // Every button left: the board's own (Refresh, the trail), a copy, the chip, its process.
     const names = screen.getAllByRole("button").map((button) => button.textContent ?? "")
-    expect(names.filter((name) => /^Open/.test(name))).toEqual([])
+    expect(names.filter((name) => /^Open/.test(name))).toEqual(["Open process"])
     expect(names).toContain("Refresh")
     // A table whose rows open nothing has no column for their actions.
     const instances = screen.getByRole("region", { name: "Instances" })
@@ -158,6 +159,12 @@ describe("CockpitApp opens a board", () => {
     fireEvent.click(within(engines).getByRole("button", { name: /prod-a/ }))
     await waitFor(() => expect(activeEngine()).toBe("prod-a"))
     await waitFor(() => expect(reads(ENGINE_COCKPIT_OVERVIEW_DATA)).not.toEqual([]))
+    cleanup()
+    // Its process opens the cockpit's process of that engine (#767 C4).
+    const opened = renderBoardCockpit([c8, { id: "prod-b", environment: "default" }])
+    fireEvent.click(screen.getByRole("button", { name: /^Open process/ }))
+    await waitFor(() => expect(opened.reads(ENGINE_PROCESS_INCIDENTS_DATA)).not.toEqual([]))
+    expect(opened.reads(ENGINE_PROCESS_INCIDENTS_DATA)[0]).toMatchObject({ engine: "prod-a" })
   })
 
   // The web app's page shows a Camunda 8 engine's processes, a process, an instance and its history

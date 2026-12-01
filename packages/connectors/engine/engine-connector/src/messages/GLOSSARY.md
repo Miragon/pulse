@@ -114,8 +114,8 @@ das der Server nicht nutzt, mit demselben Ton (warning) und demselben Icon. Eine
 „ungültig“ und „fehlerhaft“ gibt es nicht: ein ungültiger Wert und ein fehlerhaftes Modell sind
 andere Sachen.
 
-(⁷) Eine Engine eines anderen Dialekts (Camunda 8) zeigt das Cockpit im Chat in ihrer Übersicht und
-ihren Incidents (das Modell liest ihre Screens als JSON, die Web-App sie ganz); ihren Prozess,
+(⁷) Eine Engine eines anderen Dialekts (Camunda 8) zeigt das Cockpit im Chat in ihrer Übersicht,
+ihren Incidents und ihrem Prozess (das Modell liest ihre Screens als JSON, die Web-App sie ganz);
 ihre Instanzen und eine Instanz zeigt es nur auf Boards. Jede Route des Cockpits, die sie nicht
 liest, zeigt für sie einen Zustand, der nichts liest (`BoardsOnlyEngineGate`): dass die Ansicht nur
 Camunda-7-Engines liest, die Abschnitte, die sie lesen, die Boards, die sie nennen, und Operate, wo

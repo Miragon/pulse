@@ -313,6 +313,15 @@ export const enSweep: MessageCatalog = {
   "procIncEmpty.otherProcessesHaveIncidents": "Other processes have open incidents:",
   "procIncEmpty.siblingsUnavailable":
     "Could not check other processes for open incidents. Look at the incidents overview.",
+  // A Camunda 8 cluster's counts per element: read on another version's diagram, or not at all.
+  // Their captions on another version's diagram than the latest name it without "latest".
+  "procIncFlow.countsDiagramVersion": "diagram v{version}",
+  "procIncFlow.countsOtherVersion":
+    "The counts are of version {version}: a version was deployed while this view read the process.",
+  "procIncFlow.countsRunningCaption": ({ version, count }) =>
+    `diagram v${String(version)} · running now, counts span ${countOf(count, "version", "versions")}`,
+  "procIncFlow.countsUnread":
+    "Pulse could not count this process's elements on their own, so the diagram shows no counts.",
   "procIncFlow.diagramVersion": "diagram v{version} (latest)",
   "procIncFlow.heatAria": "BPMN process diagram with the throughput as heat",
   "procIncFlow.heatRange": "{min} to {max}",
@@ -338,12 +347,17 @@ export const enSweep: MessageCatalog = {
     `diagram v${String(version)} (latest) · ${countOf(count, "instance", "instances")} started since ${String(date)}, ${String(time)}, on ${countOf(versions, "version", "versions")}`,
   "procIncFlow.throughputCapped": ({ days }) =>
     `The window covers only ${countOf(days, "day", "days")}: the engine keeps the history that long.`,
+  "procIncFlow.throughputCluster":
+    "Throughput needs what each element passed in 30 days, which Pulse does not read from a Camunda 8 cluster.",
   "procIncFlow.throughputLoadError": "Could not load the throughput.",
   "procIncFlow.throughputNote":
     "Read from the engine's history (history level activity or higher) at {time}, kept for an hour.",
   "procIncFlow.throughputUncounted": ({ count }) =>
     `Not counted: ${countOf(count, "instance", "instances")} started in the window on older or no longer deployed versions.`,
   "procIncFlow.title": "Process flow",
+  // A container a Camunda 8 cluster left undivided: its incidents together, the split unknown.
+  "procIncFlow.undividedTogether": ({ count }) =>
+    `${countOf(count, "incident", "incidents")} together, here, inside it and in called instances`,
   "procIncFlow.valuesColActivity": "Activity",
   "procIncFlow.valuesColCalledIncidents": "In called instances",
   "procIncFlow.valuesColCanceled": "Cancelled",
@@ -368,6 +382,10 @@ export const enSweep: MessageCatalog = {
   "procIncKpi.running": "Running",
   "procIncKpi.runningAria": "View running instances of {name}",
   "procIncKpi.failedJobsAria": "View jobs without retries of {name}",
+  "procIncList.clusterNote":
+    "This view lists no incidents by activity for a Camunda 8 cluster. The process flow above counts them per element, and Running lists every element, those only older versions have too.",
+  "procIncList.clusterNoteUncounted":
+    "This view lists no incidents by activity for a Camunda 8 cluster, and the process flow above shows no counts per element. Look at the incidents overview.",
   "procIncList.groupedHeading": "Incidents by activity",
   "procIncList.loading": "Loading…",
   "procIncList.noData": "No data available",

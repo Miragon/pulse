@@ -2475,13 +2475,14 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs (incl. failed jobs), BPMN overlays, activity-grouped incidents. Prefer engine_open_cockpit.",
+    "description": "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs, BPMN overlays. Prefer engine_open_cockpit.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

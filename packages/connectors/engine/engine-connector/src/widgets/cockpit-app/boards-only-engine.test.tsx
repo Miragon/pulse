@@ -22,9 +22,10 @@ import { healthOf } from "./app.test-support.js"
 afterEach(cleanup)
 
 /**
- * A Camunda 8 cluster in the chat's cockpit (#767, slice C2): its overview and its incidents read
- * it, every other route of it is ONE state that reads nothing and says what does (the head's
- * sections that read it, the boards that name it, its web app). The start data and the engine list
+ * A Camunda 8 cluster in the chat's cockpit (#767, slices C2 and C4): its overview, its incidents
+ * and its process read it, every other route of it (its instances, an instance) is ONE state that
+ * reads nothing and says what does (the head's sections that read it, the boards that name it, its
+ * web app). The start data and the engine list
  * name its dialect, its web app and the boards that name it. Its landing row reads its overview's
  * health, and the cross-engine view, which reads every engine's jobs, leaves it out and names it.
  */
@@ -168,7 +169,9 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     expect(readsOf("orders-c8")).toEqual([])
     // The views that read it (its marks'), and no refusal of the JSON the chat still reads.
     await waitFor(() =>
-      expect(contexts.at(-1)).toContain('cockpitViews=["overview","incidents","board","landing"]'),
+      expect(contexts.at(-1)).toContain(
+        'cockpitViews=["overview","incidents","process-detail","board","landing"]',
+      ),
     )
     expect(contexts.at(-1)).toContain('dialect="c8"')
     expect(contexts.at(-1)).toContain('boards=["invoices"]')
@@ -254,7 +257,9 @@ describe("a Camunda 8 cluster on the landing", () => {
   it("the model hears it among the engines some other view does not read, with the views that do", async () => {
     const { contexts } = renderCockpit({ engines: [C7, ON_BOARDS] })
     await waitFor(() => expect(contexts.at(-1)).toContain('camunda8Engines=["orders-c8"]'))
-    expect(contexts.at(-1)).toContain('camunda8Views=["overview","incidents","board","landing"]')
+    expect(contexts.at(-1)).toContain(
+      'camunda8Views=["overview","incidents","process-detail","board","landing"]',
+    )
   })
 })
 

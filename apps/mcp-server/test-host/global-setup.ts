@@ -177,8 +177,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   )
   // Camunda 8 beside the stub (camunda8.spec.ts, camunda8-cockpit.spec.ts): a cluster under two
   // profiles of the client credentials grant, one a board names with its Operate, one no board
-  // names; the cockpit reads each one's overview and incidents (#767 C2) and its boards, and the
-  // one state of its other views reads nothing of it.
+  // names; the cockpit reads each one's overview and incidents (#767 C2), its process (C4) and its
+  // boards, and the one state of its other views reads nothing of it.
   const camunda8 = await deploy({
     ENGINES_JSON: JSON.stringify({
       profiles: {

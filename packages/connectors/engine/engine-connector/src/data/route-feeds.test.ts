@@ -26,9 +26,9 @@ import {
 /**
  * The cockpit routes' feeds (#767, slices C1 and C2): each reads the engine its call resolved of
  * any dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. The
- * overview's two feeds and the incidents' read a Camunda 8 cluster through its runtime, a failure
- * in the contract's words; every other route's refuses such an engine as the call-time net does,
- * before anything is read or its runtime built.
+ * feeds of the routes whose mark serves a Camunda 8 cluster (`CLUSTER_FEEDS`) read it through its
+ * runtime, a failure in the contract's words; every other route's refuses such an engine as the
+ * call-time net does, before anything is read or its runtime built.
  */
 
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -64,14 +64,20 @@ const ROUTE_FEEDS: ReadonlyArray<ContractFeed> = [
   incidentDetailFeed,
 ]
 
-/** The feeds of the routes whose mark serves a cluster (#767 C2). */
-const CLUSTER_FEEDS: ReadonlyArray<ContractFeed> = [overviewFeed, healthFeed, incidentsFeed]
+/** The feeds of the routes whose mark serves a cluster (#767), each with the args it reads with. */
+const CLUSTER_FEEDS: ReadonlyArray<readonly [ContractFeed, Record<string, unknown>]> = [
+  [overviewFeed, {}],
+  [healthFeed, {}],
+  [incidentsFeed, {}],
+  [processIncidentsFeed, { processDefinitionKey: "pulse-order" }],
+]
+
+/** Whether `feed` is the feed of a route whose mark serves a cluster. */
+const servesClusters = (feed: ContractFeed) => CLUSTER_FEEDS.some(([served]) => served === feed)
 
 describe("a cockpit route's feed", () => {
   it.each(
-    ROUTE_FEEDS.filter((feed) => !CLUSTER_FEEDS.includes(feed)).map(
-      (feed) => [feed.name, feed] as const,
-    ),
+    ROUTE_FEEDS.filter((feed) => !servesClusters(feed)).map((feed) => [feed.name, feed] as const),
   )("%s refuses a Camunda 8 engine as the call-time net does, reading nothing", async (_, feed) => {
     const { runtime, cluster } = engines()
     expect(feed.dialects).toEqual(["c7"])
@@ -83,12 +89,12 @@ describe("a cockpit route's feed", () => {
     expect(runtime).not.toHaveBeenCalled()
   })
 
-  it.each(CLUSTER_FEEDS.map((feed) => [feed.name, feed] as const))(
+  it.each(CLUSTER_FEEDS.map(([feed, args]) => [feed.name, feed, args] as const))(
     "%s reads a Camunda 8 engine through its runtime, its mark every dialect",
-    async (_, feed) => {
+    async (_, feed, args) => {
       const { runtime, cluster } = engines()
       expect(feed.dialects).toEqual(["c7", "c8"])
-      await expect(feed.read({}, cluster, CTX)).resolves.toMatchObject({ engineId: "c8" })
+      await expect(feed.read(args, cluster, CTX)).resolves.toMatchObject({ engineId: "c8" })
       expect(runtime).toHaveBeenCalled()
     },
   )

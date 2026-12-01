@@ -318,6 +318,15 @@ export const deSweep: MessageCatalog = {
   "procIncEmpty.otherProcessesHaveIncidents": "Andere Prozesse haben offene Incidents:",
   "procIncEmpty.siblingsUnavailable":
     "Ob andere Prozesse offene Incidents haben, ließ sich nicht prüfen. Schau in die Incident-Übersicht.",
+  // Die Zahlen je Element eines Camunda-8-Clusters: zu einer anderen Version gelesen, oder gar nicht.
+  // Ihre Beschriftung auf dem Diagramm einer anderen als der neuesten Version nennt sie ohne „neueste“.
+  "procIncFlow.countsDiagramVersion": "Diagramm v{version}",
+  "procIncFlow.countsOtherVersion":
+    "Die Zahlen gehören zu Version {version}: Während diese Ansicht den Prozess las, wurde eine Version bereitgestellt.",
+  "procIncFlow.countsRunningCaption": ({ version, count }) =>
+    `Diagramm v${String(version)} · jetzt laufend, Zahlen über ${countOf(count, "Version", "Versionen")}`,
+  "procIncFlow.countsUnread":
+    "Pulse konnte die Elemente dieses Prozesses nicht für sich allein zählen, darum zeigt das Diagramm keine Zahlen.",
   "procIncFlow.diagramVersion": "Diagramm v{version} (neueste)",
   "procIncFlow.heatAria": "BPMN-Prozessdiagramm, eingefärbt nach Durchlauf",
   "procIncFlow.heatRange": "{min} bis {max}",
@@ -343,12 +352,17 @@ export const deSweep: MessageCatalog = {
     `Diagramm v${String(version)} (neueste) · ${countOf(count, "Instanz", "Instanzen")} seit ${String(date)}, ${String(time)} gestartet, auf ${countOf(versions, "Version", "Versionen")}`,
   "procIncFlow.throughputCapped": ({ days }) =>
     `Das Fenster umfasst nur ${countOf(days, "Tag", "Tage")}: so lange bewahrt die Engine die Historie auf.`,
+  "procIncFlow.throughputCluster":
+    "Der Durchlauf braucht, was jedes Element in 30 Tagen durchlaufen hat, und das liest Pulse aus einem Camunda-8-Cluster nicht.",
   "procIncFlow.throughputLoadError": "Der Durchlauf ließ sich nicht laden.",
   "procIncFlow.throughputNote":
     "Um {time} aus der Historie der Engine gelesen (History-Level activity oder höher), eine Stunde gehalten.",
   "procIncFlow.throughputUncounted": ({ count }) =>
     `Nicht gezählt: ${countOf(count, "Instanz", "Instanzen")}, im Fenster auf älteren oder nicht mehr bereitgestellten Versionen gestartet.`,
   "procIncFlow.title": "Prozessablauf",
+  // Ein Container, den ein Camunda-8-Cluster ungeteilt ließ: seine Incidents zusammen, die Teile unbekannt.
+  "procIncFlow.undividedTogether": ({ count }) =>
+    `${countOf(count, "Incident", "Incidents")} zusammen, hier, darin und in aufgerufenen Instanzen`,
   "procIncFlow.valuesColActivity": "Aktivität",
   "procIncFlow.valuesColCalledIncidents": "In aufgerufenen Instanzen",
   "procIncFlow.valuesColCanceled": "Abgebrochen",
@@ -374,6 +388,10 @@ export const deSweep: MessageCatalog = {
   "procIncKpi.running": "Laufend",
   "procIncKpi.runningAria": "Laufende Instanzen von {name} anzeigen",
   "procIncKpi.failedJobsAria": "Jobs ohne Versuche von {name} anzeigen",
+  "procIncList.clusterNote":
+    "Für einen Camunda-8-Cluster listet diese Ansicht keine Incidents nach Aktivität auf. Der Prozessablauf darüber zählt sie je Element, und „Laufend“ listet jedes Element, auch die, die nur ältere Versionen haben.",
+  "procIncList.clusterNoteUncounted":
+    "Für einen Camunda-8-Cluster listet diese Ansicht keine Incidents nach Aktivität auf, und der Prozessablauf darüber zeigt keine Zahlen je Element. Schau in die Incident-Übersicht.",
   "procIncList.groupedHeading": "Incidents nach Aktivität",
   "procIncList.loading": "Wird geladen…",
   "procIncList.noData": "Keine Daten verfügbar",

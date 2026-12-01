@@ -8,6 +8,7 @@ import {
   gate,
   hostLog,
   openCockpit,
+  type Scenario,
   screenCalls,
   systemColour,
   trail,
@@ -15,15 +16,18 @@ import {
 import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
 
 /**
- * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slice C2), over the
+ * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 and C4), over the
  * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
  * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
- * of its processes opens its process, which no route of the cockpit reads of a cluster yet: the
- * one state there (the gate), under the stack's crumbs, naming the sections that read it, the
- * boards that name it and its Operate, or the sections alone. None of it calls a screen feed of the
- * web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
+ * of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
+ * element, "Running" from them, "Throughput" saying why it has none, and its incidents by activity
+ * saying where they show. A drill from there into a view no route of the cockpit reads of a
+ * cluster yet (`UNSERVED_DRILL`, its running instances) is the one state there (the gate), under
+ * the stack's crumbs, naming the sections that read it, the boards that name it and its Operate, or
+ * the sections alone. None of it calls a screen feed of the web app's (`engine_screen_*`). Light
+ * and dark, German, forced colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -42,12 +46,31 @@ async function overviewOf(page: Page, engine: string, theme?: "light" | "dark") 
   return app
 }
 
-/** The cluster's overview, then the one state of the process its processes' row opens. */
-async function gateOf(page: Page, engine: string, locale?: string) {
-  const app = await openCockpit(page, locale === undefined ? {} : { locale })
+/** The cluster's overview, then the process its processes' row opens. */
+async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
+  const app = await openCockpit(page, scenario)
   await engineRow(app, new RegExp(`^${engine} , `)).click()
   // The process's row, by its name in either language: "Process", "Prozess".
   await app.getByRole("row", { name: /^(Process|Prozess) Order fulfillment/ }).click()
+  await expect(app.getByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeVisible({
+    timeout: 15_000,
+  })
+  return app
+}
+
+/**
+ * The drill from a cluster's process into a view no route of the cockpit reads of a cluster yet:
+ * its running instances, by the button's name in either language, and its crumb.
+ */
+const UNSERVED_DRILL = {
+  button: /^(View running instances|Laufende Instanzen anzeigen)$/,
+  crumb: "Instances",
+}
+
+/** The cluster's process, then the one state of the view its running instances' button opens. */
+async function gateOf(page: Page, engine: string, locale?: string) {
+  const app = await processOf(page, engine, locale === undefined ? {} : { locale })
+  await app.getByRole("button", { name: UNSERVED_DRILL.button }).click()
   return app
 }
 
@@ -96,16 +119,57 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       expect(await screenCalls(page)).toEqual([])
       await expectAxeClean(page, `incidents of ${C8_ENGINE} (${theme})`)
     })
+
+    test(`its process: its counts, failed jobs unknown, its flow from its counts per element (${theme})`, async ({
+      page,
+    }) => {
+      const app = await processOf(page, C8_ENGINE, { theme })
+      const kpis = app.getByRole("group", { name: "Process health" })
+      await expect(kpis).toContainText("Running3")
+      await expect(kpis).toContainText("Open incidents1")
+      await expect(kpis).toContainText("Jobs without retries—")
+      await expect(
+        app.getByText(
+          "This view lists no incidents by activity for a Camunda 8 cluster. The process flow above counts them per element, and Running lists every element, those only older versions have too.",
+        ),
+      ).toBeVisible()
+      const modes = app.getByRole("radiogroup", { name: "Process flow display" })
+      await modes.getByRole("radio", { name: "Running" }).click()
+      await app.getByText("Values per activity").click()
+      const values = app.getByRole("region", { name: "Values per activity" })
+      const charge = values.getByRole("row", { name: /Charge payment/ })
+      await expect(charge).toBeVisible()
+      if (theme === "dark") {
+        expect(await backgroundLuminance(charge.locator("xpath=ancestor::table[1]"))).toBeLessThan(
+          0.3,
+        )
+      }
+      await expectAxeClean(page, `process of ${C8_ENGINE}, running (${theme})`)
+      await modes.getByRole("radio", { name: /^Throughput/ }).click()
+      await expect(
+        app.getByText(
+          "Throughput needs what each element passed in 30 days, which Pulse does not read from a Camunda 8 cluster.",
+        ),
+      ).toBeVisible()
+      const calls = (await hostLog(page)).toolCalls.map(({ name }) => name)
+      expect(calls).toEqual(expect.arrayContaining(["engine_process_incidents_data"]))
+      expect(calls).not.toContain("engine_activity_statistics_data")
+      expect(await screenCalls(page)).toEqual([])
+    })
   }
 
-  test("a process row opens its process: the one state under the crumbs, its boards and Operate", async ({
+  test("a drill past its process into a view it does not read: the one state under the crumbs, its boards and Operate", async ({
     page,
   }) => {
     const app = await gateOf(page, C8_ENGINE)
     await expect(gate(app, C8_ENGINE)).toBeVisible()
-    // Inline, the drill's trail takes the head's row: the stack's crumbs, the process last.
-    await expect(trail(app).locator('[aria-current="page"]')).toHaveText("Order fulfillment")
-    await expect(trail(app).getByRole("button")).toHaveText(["All engines", "Overview"])
+    // Inline, the drill's trail takes the head's row: the stack's crumbs, the view last.
+    await expect(trail(app).locator('[aria-current="page"]')).toHaveText(UNSERVED_DRILL.crumb)
+    await expect(trail(app).getByRole("button")).toHaveText([
+      "All engines",
+      "Overview",
+      "Order fulfillment",
+    ])
     await expect(
       app.getByText(
         "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",

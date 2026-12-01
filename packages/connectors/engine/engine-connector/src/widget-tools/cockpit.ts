@@ -74,19 +74,39 @@ const acceptedBy = (view: CockpitSection): readonly StartParam[] => [
   ...COCKPIT_ROUTES[view].takes,
 ]
 
+/** The routes an id's description leads with ("process-detail (required), jobs"), and the rest. */
+const ROUTES_FIRST = /^([a-z-]+(?: \(required\))?(?:, [a-z-]+(?: \(required\))?)*)(.*)$/s
+
+/**
+ * An id's description naming only the served routes of `views` among those it leads with (a server
+ * of Camunda 8 clusters alone offers the process, never its jobs), so it names no view the enum
+ * lacks; where every route it names is served, as on a Camunda 7 engine, it stays as written.
+ */
+function servedDescription(schema: z.ZodType, views: readonly string[]): z.ZodType {
+  const routes = ROUTES_FIRST.exec(schema.description ?? "")
+  if (routes === null) return schema
+  const [, list = "", rest = ""] = routes
+  const named = list.split(", ")
+  const served = named.filter((item) => views.includes(item.replace(" (required)", "")))
+  return served.length === named.length ? schema : schema.describe(`${served.join(", ")}${rest}`)
+}
+
 /**
  * The input of the served routes (`cockpitOffer`): `view` names only those, an id only where one
  * of them takes it. Where a route of one engine is served, `engine` names every engine the cockpit
  * shows, of the dialects its served routes read: a route of one engine refuses an engine its mark
  * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as that route's one
  * state, never as arguments the tool does not take; without a view the picker opens. Without such
- * a route it takes no `engine`; a Camunda 8 cluster's overview and incidents are such routes.
+ * a route it takes no `engine`; a Camunda 8 cluster's overview, incidents and process are such
+ * routes. An id's description names only the served routes that take it (`servedDescription`).
  * Every field is optional, so the handler's types are the whole shape's, `engine` included.
  */
 function cockpitInput({ views, engines }: CockpitOffer) {
   const [first = "landing", ...rest] = views
   const taken = new Set(views.flatMap(acceptedBy))
-  const ids = Object.entries(startViewShape).filter(([key]) => taken.has(key as StartParam))
+  const ids = Object.entries(startViewShape)
+    .filter(([key]) => taken.has(key as StartParam))
+    .map(([key, schema]) => [key, servedDescription(schema, views)] as const)
   const engine = engines === null ? {} : engineParamShapeFor(engines)
   // `view` first, as a strict input's refusal names the valid keys in this order.
   return {

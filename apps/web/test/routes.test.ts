@@ -169,8 +169,9 @@ describe("every place of the cockpit at its address and back", () => {
   })
 
   it("names an engine without sections by the engine's own address, its overview", () => {
-    // The place the cockpit writes for an engine it shows as its one state (Camunda 8 on boards
-    // only, a refused profile): it opens that state from the engine's overview too.
+    // The place the cockpit writes for an engine it shows as its one state (a refused profile, or
+    // an engine of a dialect the page does not know): it opens that state from the engine's
+    // overview too.
     expect(urlOf({ engine: "c8" })).toBe("/app/engines/c8")
     expect(viewAt("/app/engines/c8").place).toEqual({ view: "overview", engine: "c8" })
     expect(placeKey({ engine: "c8" })).not.toBe(placeKey(viewAt("/app/engines/c8").place))
