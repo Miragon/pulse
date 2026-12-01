@@ -648,9 +648,12 @@ changes from outside. Its name, placeholder and clear button come from the kit's
 
 ## Help and feedback
 
-- **Documentation:** this README is the kit's reference. A server of your own on Pulse's modules
-  is explained in [Build your own server](https://miragon.github.io/pulse/mcp/build-your-own), a
-  page in claude.ai on the kit in [Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts).
+- **Documentation:** this README is the kit's reference. The docs site's
+  [UI kit](https://miragon.github.io/pulse/kit/) says which packages a page of your own takes, the
+  three paths to one and how its [charts](https://miragon.github.io/pulse/kit/charts) take data of
+  any MCP server; a page in claude.ai starts from
+  [Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts), a server of your own on
+  Pulse's modules from [Build your own server](https://miragon.github.io/pulse/mcp/build-your-own).
 - **Bugs and ideas:** found a bug or missing something? [Open an issue](https://github.com/Miragon/pulse/issues).
 
 ## Contributing

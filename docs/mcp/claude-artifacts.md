@@ -5,7 +5,8 @@ MCP server, which the viewer has added in claude.ai as a connector: it calls the
 calls, signed in as the viewer, writes nothing, and shows the numbers in the Pulse look, light or
 dark, English or German. Every page starts from the template `templates/claude-artifact`, which
 gets a process dashboard running on recorded answers in minutes, and the Claude Code plugin
-`pulse-artifact` starts Claude on a copy of it.
+`pulse-artifact` starts Claude on a copy of it. The kit it builds on, the other paths to a page
+of your own and its charts: [UI kit](../kit/index.md).
 
 ## Start from the template
 

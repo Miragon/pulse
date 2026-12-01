@@ -619,7 +619,8 @@ describe("identifiers in the skills and the nested agent files", () => {
  */
 const DOCS_BUDGETS = {
   "index.md": 20,
-  "README.md": 160,
+  // The index on GitHub: a row per client, and the UI kit's (#768).
+  "README.md": 170,
   "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
@@ -672,11 +673,12 @@ const DOCS_BUDGETS = {
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
   // search a page reads on every engine (#767), for the rule that picks a page without a build's
   // version, the newest release at least 14 days old, the release it runs from, the template where
-  // no date can be read and the READMEs at that version's tag (#768), and for the counts per
+  // no date can be read and the READMEs at that version's tag (#768), for the counts per
   // element a page reads on every engine while the dashboard's numbers per day stay Camunda 7's
-  // (#767 B2), and for those numbers on a cluster, what they leave null there and why a cluster
-  // still takes the process screen until their cost is measured (#767 B4).
-  "mcp/claude-artifacts.md": 650,
+  // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
+  // takes the process screen until their cost is measured (#767 B4), and for its pointer to the UI
+  // kit's pages (#768).
+  "mcp/claude-artifacts.md": 670,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
@@ -731,6 +733,14 @@ const DOCS_BUDGETS = {
   "orca/configuration.md": 550,
   "orca/usage.md": 430,
   "orca/architecture.md": 390,
+  // The UI kit's pages (docs/kit/, a group and no client, K10 of #768): the packages a page of
+  // your own takes, its three paths, what stays Pulse's, the voice rules for its words with the
+  // template's catalogs and an English fallback, the kit surface with what its page half lists and
+  // its two rules, the versions and when Claude Data fits better; the charts, their data from any
+  // MCP server and a day's label from an instant, a value exact, a lower bound or unknown, the
+  // units, the colours, the table behind a bar, line or sparkline and the gates a page's tests run.
+  "kit/index.md": 1200,
+  "kit/charts.md": 1100,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

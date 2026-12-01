@@ -691,7 +691,7 @@ its own. A widget in the bundle is the right choice unless you need that indepen
 
 ## Help and feedback
 
-- **Documentation:** composing a server, writing a module and running it are explained at [miragon.github.io/pulse](https://miragon.github.io/pulse/).
+- **Documentation:** composing a server, writing a module and running it are explained at [miragon.github.io/pulse](https://miragon.github.io/pulse/), a page of your own on the page reads on the [UI kit](https://miragon.github.io/pulse/kit/) pages.
 - **Bugs and ideas:** found a bug or missing something? [Open an issue](https://github.com/Miragon/pulse/issues).
 
 ## Contributing

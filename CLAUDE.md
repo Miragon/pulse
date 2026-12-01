@@ -19,13 +19,15 @@ nested agent files exist, each docs page keeps its budget of words, which counts
 `--fail-if-no-match` on a gate path (pnpm 10 exits 0 when a filter matches nothing).
 
 `docs/` is the docs site (VitePress on `@miragon/docs-starter`, skill `miragon-brand:docs-site`),
-a folder per interface. `.github/workflows/docs.yml` builds it on a pull request and publishes it
-to https://miragon.github.io/pulse/ only with a release (`pnpm lint:github`). A user-visible
-change (env vars, tools, ports, getting-started steps) updates the docs in the same PR. Below 1.0
-there is no upgrade page and no migration note: a breaking change says so in its commit (`!` plus
-a `BREAKING CHANGE:` footer). Headings get GitHub's anchors, so a `#anchor` link works on the site
-and on GitHub. The product page https://miragon.ai/tools/pulse/ lives in Miragon/miragon-ai-docs;
-a change it shows needs a PR there too.
+a folder per interface and `docs/kit/` for the UI kit, a group and no interface (K10 of #768),
+every page in a group of its sidebar (`scripts/docs-sidebar.test.mjs`). `.github/workflows/docs.yml`
+builds it on a pull request and publishes it to https://miragon.github.io/pulse/ only with a
+release (`pnpm lint:github`). A user-visible change (env vars, tools, ports, getting-started
+steps) updates the docs in the same PR. Below 1.0 there is no upgrade page and no migration
+note: a breaking change says so in its commit (`!` plus a `BREAKING CHANGE:` footer). Headings get
+GitHub's anchors, so a `#anchor` link works on the site and on GitHub. The product page
+https://miragon.ai/tools/pulse/ lives in Miragon/miragon-ai-docs; a change it shows needs a PR
+there too.
 
 ## What this repo is
 

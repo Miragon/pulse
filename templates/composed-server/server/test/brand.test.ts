@@ -53,6 +53,12 @@ function exampleOverrides(css: string): string {
   ].join("\n")
 }
 
+/** The roles brand.css's list of the roles your brand owns names on the entry `what` matches. */
+function listedRoles(css: string, what: RegExp): string[] {
+  const entry = css.split("\n").find((line) => /^ \*\s+--/.test(line) && what.test(line))
+  return entry?.match(/--[\w-]+/g) ?? []
+}
+
 /** The custom properties a stylesheet's rules declare (comments skipped). */
 function declaredVariables(...stylesheets: string[]): string[] {
   const theme = parseThemeVariables(...stylesheets)
@@ -79,6 +85,15 @@ describe("brand.css", () => {
       expect(contrastFindings(theme, ROLE_CONTRAST_PAIRS)).toEqual([])
     },
   )
+
+  // A chart's series are the ramp steps the pairs above hold to 3:1 on every surface; the steps
+  // after them are fills below it, so a brand that colours them as series ships a faint chart.
+  it("names as a chart's series the ramp steps the pairs above measure as one", () => {
+    const measured = ROLE_CONTRAST_PAIRS.filter(
+      (pair) => pair.label.startsWith("chart mark ") && pair.fg.startsWith("--chart-"),
+    ).map((pair) => pair.fg)
+    expect(listedRoles(brandCss, /a chart's series/)).toEqual([...new Set(measured)])
+  })
 
   it("builds on pulse-ui's Miragon theme", () => {
     expect(brandCss).toContain('@import "@miragon/pulse-ui/theme.css"')

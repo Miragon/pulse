@@ -30,7 +30,8 @@ export default miragonDocs({
     { text: "Orca", link: "/orca/" },
   ],
 
-  // One sidebar for the whole site, one group per client.
+  // One sidebar for the whole site, one group per client, and the UI kit's for pages of your own,
+  // a group and no client (K10 of #768).
   sidebar: [
     {
       text: "Pulse",
@@ -122,6 +123,14 @@ export default miragonDocs({
         { text: "Configuration", link: "/orca/configuration" },
         { text: "Usage", link: "/orca/usage" },
         { text: "Architecture", link: "/orca/architecture" },
+      ],
+    },
+    {
+      text: "UI kit",
+      collapsed: false,
+      items: [
+        { text: "Introduction", link: "/kit/" },
+        { text: "Charts", link: "/kit/charts" },
       ],
     },
   ],

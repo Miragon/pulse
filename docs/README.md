@@ -13,6 +13,7 @@ chat on boards and as JSON screens for the model.
 | [CLI](cli/index.md)        | Install, commands, configuration, authentication, AI agents      |
 | [VS Code](vscode/index.md) | Installation, configuration, usage, architecture (early version) |
 | [Orca](orca/index.md)      | Installation, configuration, usage (early version)               |
+| [UI kit](kit/index.md)     | Pages of your own in the Pulse look: packages, paths, charts     |
 
 The pages build into a VitePress site, published at
 [miragon.github.io/pulse](https://miragon.github.io/pulse/) with each release. Run
