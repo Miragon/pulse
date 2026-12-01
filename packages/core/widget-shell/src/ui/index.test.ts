@@ -20,6 +20,7 @@ describe("the /widgets entry", () => {
       "IdText",
       "ListRow",
       "ListTable",
+      "NEUTRAL_PAGE_HINTS",
       "OpenInCockpitLink",
       "PageCallError",
       "PageGate",

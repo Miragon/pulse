@@ -297,7 +297,14 @@ describe("usePagedViewData + PagedListFooter: a refusal's words follow the host"
     ]
     const tools = { test_list_data: () => answers.shift() ?? answers[0] }
     render(
-      <TestViewHost client={client} tools={tools} locale="en" followUp={followUp}>
+      <TestViewHost
+        client={client}
+        tools={tools}
+        locale="en"
+        followUp={followUp}
+        // A page of Pulse's has a start page, which its words lead to.
+        startPage={followUp === "chat" ? undefined : "/app"}
+      >
         <RefusedList />
       </TestViewHost>,
     )

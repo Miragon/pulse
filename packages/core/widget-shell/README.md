@@ -68,7 +68,7 @@ OS.
 | Tool authoring  | `./server`          | The registrar (`createToolRegistrar`, `withToolErrors`), `showToolBinding`, `OwnViewBinding`, `AppResourceCsp`, `appOnly`, `forViews`, `strictToolInput`, `buildViewResult`, `buildDataFeedResult`, `decodeToolResult`, `createTranslator`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Server helpers  | `./server`          | The BPMN-name readers (`readBpmnNames`, `parseBpmnNames`), the per-caller request info (`callerCacheKey`, `getMcpRequestInfo`, `runWithMcpRequestInfo`), `composedEnvVars`, `viewResourceUri`, `viewPrelude`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Bundle build    | `./server`          | `VIEW_BUNDLE_DEDUPE`, `viewBundleWatchPlugin`, and the served fonts (`installFontAssets`, `fontAssetsCsp`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| View runtime    | `./widgets`         | `mountViews`, `mountApp`, `PageView` and `mountPage` for a page outside a chat, the view host (`useViewHost`, `HostModelContext`), the query hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`), `TestViewHost` for tests, a page's reads (`useSectionRead`, `usePageReads`, `PageGate`, `describePageFailure`, `createPageReader`) and its recordings (`playRecording`, `recordToolCalls`, `recordedRead`, `pageToolRefusals`)                                                                                                                                                                                                                                                                                       |
+| View runtime    | `./widgets`         | `mountViews`, `mountApp`, `PageView` and `mountPage` for a page outside a chat (its words of what to do on a page outside Pulse: `NEUTRAL_PAGE_HINTS`), the view host (`useViewHost`, `HostModelContext`), the query hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`), `TestViewHost` for tests, a page's reads (`useSectionRead`, `usePageReads`, `PageGate`, `describePageFailure`, `createPageReader`) and its recordings (`playRecording`, `recordToolCalls`, `recordedRead`, `pageToolRefusals`)                                                                                                                                                                                                               |
 | Host-bound UI   | `./widgets`         | `WidgetShell` and `ListTable` (each with `fill`: on a page's screen it takes the height its flex column leaves it and scrolls in its own region; a chat's view never fills), `PagedRows` with `ListRow` (a row that opens on a click or Enter and copies its id, or what `copyLabel` names, which `ListTable`'s `copyHint` tells a screen reader; on a page a link to what it opens, `href`, a new tab with Ctrl or Cmd or a middle click), `IdCell`/`IdText`, `TextBlock` (engine text to scroll by keyboard and copy whole), `describeError`, `useActionFeedback`, `ConfirmDialog`, the hand-offs (`HAND_OFF_ACTIONS`, `AskAiButton` for one it does not list) and `useDiagramMaxHeight` (a chat card's budget for pulse-ui's BPMN diagram) |
 | Claude artifact | `./claude-artifact` | `mountClaudeArtifact` for a page in claude.ai, its caller over the artifact runtime (`claudeToolCaller`, `CLAUDE_RUNTIME_CODES`) and its words of what to do there (`ARTIFACT_PAGE_HINTS`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Browser bundle  | `dist/browser/`     | `claude-artifact.js`: a page's reads and the Claude artifact's entry as one ES module for a page without a build, on pulse-ui's browser bundle beside it on a CDN (below, Use in a page without a build)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -175,8 +175,14 @@ arguments start it anew (as does another React `key`), and it gives the view its
 app.
 
 A page elsewhere (an artifact in claude.ai, say) brings what its place needs through the same
-options. `pageHints` are its words of what to do after a failure (default `PAGE_HINTS`, which lead
-to Pulse's start page), with `connectionPlace`, where its viewer manages the page's connection.
+options. `pageHints` are its words of what to do after a failure, with `connectionPlace`, where its
+viewer manages the page's connection. By default a page with a `startPage` takes `PAGE_HINTS`, the
+words of Pulse's own pages, which lead to Pulse's start page (the web app), and a page without one
+`NEUTRAL_PAGE_HINTS`, which name the server and whoever runs it or published the page, never a
+chat or a place of Pulse's, and no `connectionPlace`: no page sends its reader to a start page it
+does not have. A page of your own with a start page passes `NEUTRAL_PAGE_HINTS` itself; where its
+connection has a place, it adds one (`{ en: { ...NEUTRAL_PAGE_HINTS.en, connectionPlace: "in …" },
+de: … }`), as `ARTIFACT_PAGE_HINTS`, which `mountClaudeArtifact` brings, adds claude.ai's settings.
 `timeZone` is the zone its dates and days are in (default, and for a zone the browser does not
 know: the browser's). `documentTheme: true` is for a document that states its theme itself on
 `<html>`'s `data-theme`, as claude.ai stamps it for an explicit choice and leaves it off to follow
@@ -187,16 +193,21 @@ also take `client`, the page's one query client, where a test hands in `createTe
 so a failing call fails at once. A view's call hands the page's caller a third argument where it
 names one (`ToolCallOptions`): `refresh` asks past every cache under the caller, `connector` names
 another connection than the caller's own. A caller that reaches one server refuses a call that
-names another, as `webToolCaller` does, so a page never reads the wrong server unseen. Every read
-hands its call `signal`, after TanStack Query's, which aborts once no reader waits for the read any
-more (the view unmounted, its arguments changed, a cancel): a caller never sends a call it gets
-aborted, aborts one under way (`webToolCaller` aborts its request) or, where its transport cannot,
-drops its answer, and the read shows no failure and is not retried. A read whose last reader left
-holds its call under way one macrotask before it aborts it: a read of the same key that starts
-meanwhile takes the call over, so a drill or Back into a screen that reads the same sends no second
-call; a read still observed (a refetch that starts over, a write's invalidation) aborts its call at
-once. A write takes none. In a chat the view host hands the signal to ext-apps' `callServerTool`,
-which tells the host.
+names another before anything is sent, so a page never reads the wrong server unseen, a refusal no
+retry changes that `describeError` words (`otherConnector`): `webToolCaller` refuses every one, and
+so does a chat's view host, since a view reads the server that shows it alone, never this server's
+tool of the same name. A view knows that server by no name unless its bundle gives it one,
+`mountViews({ views, connector: "Acme CRM" })`, the name a section moved from a page reads it
+under; a call that names it then reaches the host, as one that names none does.
+Every read hands its call `signal`, after TanStack Query's, which aborts once no reader waits for
+the read any more (the view unmounted, its arguments changed, a cancel): a caller never sends a
+call it gets aborted, aborts one under way (`webToolCaller` aborts its request) or, where its
+transport cannot, drops its answer, and the read shows no failure and is not retried. A read whose
+last reader left holds its call under way one macrotask before it aborts it: a read of the same
+key that starts meanwhile takes the call over, so a drill or Back into a screen that reads the same
+sends no second call; a read still observed (a refetch that starts over, a write's invalidation)
+aborts its call at once. A write takes none. In a chat the view host hands the signal to ext-apps'
+`callServerTool`, which tells the host.
 
 ```ts
 import { mountPage } from "@miragon/pulse-widget-shell/widgets"
@@ -320,7 +331,9 @@ The rules the reads hold, in the page's one query client:
   under a `SectionStateGroup`, with no Try again.
 - A read that calls a second connection names it (`reader.call(tool, args, { connector })`), and a
   page of several connections puts one `<PageGate connector="…">` around each connection's
-  sections; a refusal of a connection no gate covers stays in its sections.
+  sections; a refusal of a connection no gate covers stays in its sections. In a chat's view such a
+  read fails in its section, with no Try again, unless it names the view's own server as
+  `mountViews`' `connector` names it: a view reads the server that shows it alone.
 
 `createPageReader(callTool, options)` is the same reader without React, for a recorder or a test in
 Node. `recordToolCalls(callTool, { reads })` records the calls a run answers (a `ToolRecording`

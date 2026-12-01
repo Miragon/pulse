@@ -24,7 +24,8 @@ import { LucideProvider } from "lucide-react"
 import type { ToolResult } from "../protocol/tool-result.js"
 import { formatLocaleOf, isFormatLocale, usePublishedFormatLocale } from "./format-locale.js"
 import { HostContexts, type RequestDisplayMode } from "./host-contexts.js"
-import { PAGE_HINTS } from "./page-hints.js"
+import { chatRefusalOf } from "./other-connector.js"
+import { defaultPageHints } from "./page-hints.js"
 import type { ShellHost } from "./shell-host.js"
 import { createViewQueryClient } from "./tool-query.js"
 import type { FollowUp, HostChrome, ToolCallOptions, ViewHost, ViewLocation } from "./view-host.js"
@@ -44,7 +45,10 @@ export interface TestViewHostProps {
    * Fake tools by name. A function gets the args (may be async; a throw or reject is a transport
    * failure); a value with `structuredContent`/`content`/`isError` is returned as it is; any other
    * value is wrapped as `{ structuredContent: v, content: [{ type: "text", text }] }`. A missing
-   * tool rejects with `[TestViewHost] no fake for tool "<name>"`.
+   * tool rejects with `[TestViewHost] no fake for tool "<name>"`. In a chat (`followUp` `chat`) a
+   * call that names a connector other than `connector` is refused before any fake runs, as a
+   * chat's host refuses it (`describeError`'s `otherConnector`); off a chat the page's caller
+   * decides, so the fake answers it.
    */
   tools?: Readonly<Record<string, unknown>>
   /**
@@ -57,11 +61,20 @@ export interface TestViewHostProps {
   /** What a hand-off does here (`ViewHost.followUp`); default `chat`, as in a chat host. */
   followUp?: FollowUp
   /**
+   * In a chat, the view's own server by its connector name (`mountViews`' `connector`), which a
+   * call may name; default none, so a chat refuses every call that names a connector.
+   */
+  connector?: string
+  /**
    * Whether a view may write here (`ViewHost.writes`); default true, as in a chat host. False
    * renders a widget as a page outside a chat shows it, with no write control.
    */
   writes?: boolean
-  /** The page's start page (`ViewHost.startPage`); default none, as in a chat host. */
+  /**
+   * The page's start page (`ViewHost.startPage`); default none, as in a chat host. Off a chat it
+   * picks the page's words as `mountApp` does: Pulse's, which lead to it, with one, else the
+   * neutral ones (`NEUTRAL_PAGE_HINTS`).
+   */
   startPage?: string
   /** The page's address (`ViewHost.location`); default none, as in a chat host. */
   location?: ViewLocation
@@ -132,6 +145,7 @@ function FakeModelContext({ content, children }: { content: string; children?: R
 interface FakeHostOptions {
   record?: (action: HostAction) => void
   followUp?: FollowUp
+  connector?: string
   writes?: boolean
   startPage?: string
   location?: ViewLocation
@@ -143,6 +157,7 @@ function createFakeHost(
   {
     record = () => undefined,
     followUp = "chat",
+    connector,
     writes = true,
     startPage,
     location,
@@ -154,6 +169,9 @@ function createFakeHost(
       const callArgs = args as Record<string, unknown>
       const named = namedOptions(options)
       record({ type: "callTool", name, args: callArgs, ...(named && { options: named }) })
+      const refusal =
+        followUp === "chat" ? chatRefusalOf(name, options?.connector, connector) : undefined
+      if (refusal !== undefined) throw refusal
       if (!Object.hasOwn(tools, name)) throw new Error(`[TestViewHost] no fake for tool "${name}"`)
       const fake = tools[name]
       const value: unknown =
@@ -162,8 +180,9 @@ function createFakeHost(
     },
     sendFollowUp: (prompt) => record({ type: "sendFollowUp", prompt }),
     followUp,
-    // A page's host brings its words of what to do after a failure; a chat's none.
-    ...(followUp === "chat" ? {} : { pageHints: PAGE_HINTS }),
+    // A page's host brings its words of what to do after a failure, as `mountApp`'s default; a
+    // chat's none.
+    ...(followUp === "chat" ? {} : { pageHints: defaultPageHints(startPage) }),
     writes,
     startPage,
     ...(location === undefined ? {} : { location }),
@@ -178,6 +197,7 @@ export function TestViewHost({
   onHostAction,
   onModelContext,
   followUp,
+  connector,
   writes,
   startPage,
   location,
@@ -192,12 +212,13 @@ export function TestViewHost({
       createFakeHost(tools, {
         record: onHostAction,
         followUp,
+        connector,
         writes,
         startPage,
         location,
         chrome,
       }),
-    [tools, onHostAction, followUp, writes, startPage, location, chrome],
+    [tools, onHostAction, followUp, connector, writes, startPage, location, chrome],
   )
   const [ownClient] = useState(createTestQueryClient)
   const shell = useMemo<ShellHost>(() => ({ ...NO_HOST, ...host }), [host])

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { BrowserViewHost, type BrowserHostOptions } from "./browser-view-host.js"
 import { useDisplayModeControl } from "./display-mode-toggle.js"
 import { NO_INLINE_BUDGET, useInlineBudget } from "./inline-budget.js"
-import { PAGE_HINTS, type PageHints } from "./page-hints.js"
+import { NEUTRAL_PAGE_HINTS, PAGE_HINTS, type PageHints } from "./page-hints.js"
 import { useShellHost } from "./shell-host.js"
 import {
   HostModelContext,
@@ -195,7 +195,7 @@ describe("BrowserViewHost: what a widget asks the page", () => {
     expect(callTool.mock.calls.at(-1)).toEqual(["a_data", { id: "x" }])
   })
 
-  it("brings the page's words of a failure: Pulse's by default, the page's own where it has some", async () => {
+  it("brings the page's words of a failure: Pulse's with a start page, else the neutral ones, the page's own where it has some", async () => {
     const words: Array<ReturnType<typeof useErrorWords>> = []
     function WordsProbe() {
       const seenWords = useErrorWords()
@@ -204,8 +204,12 @@ describe("BrowserViewHost: what a widget asks the page", () => {
       })
       return null
     }
-    await render({}, <WordsProbe />)
+    // Pulse's words lead to the start page, so only a page that has one takes them by default.
+    await render({ startPage: "/app" }, <WordsProbe />)
     expect(words.at(-1)?.pageHints).toBe(PAGE_HINTS)
+    await act(async () => reactRoot?.unmount())
+    await render({}, <WordsProbe />)
+    expect(words.at(-1)?.pageHints).toBe(NEUTRAL_PAGE_HINTS)
     await act(async () => reactRoot?.unmount())
     const own: PageHints = {
       en: { failed: "Ask the shop.", connectionPlace: "in the shop's settings" },

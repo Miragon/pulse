@@ -36,6 +36,13 @@ variant's files stay in a copy, out of its build: `src/page.tsx` mounts the vari
   the page. Its contract, as a probe verified it, with its date, is in
   `node_modules/@miragon/pulse-widget-shell/src/ui/claude-artifact/claude-tool-caller.ts` (the
   package ships its sources), and widget-shell's README holds the page reads and the codes.
+- **Words of a failure.** `mountClaudeArtifact` brings `ARTIFACT_PAGE_HINTS`, which send the
+  viewer to claude.ai's settings for a connector. A page that mounts the sections outside claude.ai
+  (widget-shell's `mountApp` with a caller of its own) gets the same words without claude.ai's
+  place, `NEUTRAL_PAGE_HINTS`, where it names no `startPage`; one that names a start page passes
+  them as its `pageHints`, since that default leads to Pulse's start page. In a chat's view a
+  section's read that names a connector fails in its place unless the bundle names the view's own
+  server so (`mountViews`' `connector`).
 - **Capabilities.** After the first publish, declare
   `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }` from
   `src/page.config.ts`, with exactly the names of `PAGE_TOOLS`: the runtime refuses a call to a

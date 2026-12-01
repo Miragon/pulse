@@ -8,7 +8,7 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import type { ToolResult } from "../protocol/tool-result.js"
 import { HostContexts, type RequestDisplayMode } from "./host-contexts.js"
 import { hostThemeOf, type EffectiveTheme } from "./host-context.js"
-import { PAGE_HINTS, type PageHints } from "./page-hints.js"
+import { defaultPageHints, type PageHints } from "./page-hints.js"
 import type { ShellHost } from "./shell-host.js"
 import type { FollowUp, ToolCallOptions, ViewHost } from "./view-host.js"
 
@@ -47,9 +47,11 @@ export interface BrowserHostOptions {
    */
   publicBase?: string
   /**
-   * The page's words of what to do after a failure (`ViewHost.pageHints`); default `PAGE_HINTS`,
-   * which lead to Pulse's start page. A page elsewhere (an artifact) brings its own, with the place
-   * where its viewer manages its connection (`connectionPlace`).
+   * The page's words of what to do after a failure (`ViewHost.pageHints`). Default: with a
+   * `startPage`, `PAGE_HINTS`, Pulse's own pages' words, which lead to it (the web app); without
+   * one, `NEUTRAL_PAGE_HINTS`, which name no place of Pulse's (`defaultPageHints`). A page of your
+   * own with a start page passes `NEUTRAL_PAGE_HINTS`; a page elsewhere (an artifact) its own, with
+   * the place where its viewer manages its connection (`connectionPlace`).
    */
   pageHints?: PageHints
   /**
@@ -151,7 +153,7 @@ export function BrowserViewHost({
   children: ReactNode
 }) {
   const { callTool, followUp = "none", startPage, publicBase, timeZone, now } = options
-  const { pageHints = PAGE_HINTS, documentTheme = false, locale: given } = options
+  const { pageHints = defaultPageHints(startPage), documentTheme = false, locale: given } = options
   const source = documentTheme ? DOCUMENT_THEME : PAGE_THEME
   const theme = useSyncExternalStore(source.subscribe, source.read, () => undefined)
   const [locale] = useState(() => given ?? pageLocale())

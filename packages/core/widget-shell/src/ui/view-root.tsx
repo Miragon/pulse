@@ -17,10 +17,20 @@ export interface MountViewOptions {
   /** The view's name (= its show tool's name); the stripped-result recovery re-runs it. */
   name: string | undefined
   view: ViewComponent | undefined
+  /** The view's own server by its connector name (`MountViewsOptions.connector`). */
+  connector?: string
 }
 
 export interface MountViewsOptions {
   views: ViewMap
+  /**
+   * The view's own server, by the connector name its reads know it under (a section moved from a
+   * page, `reader.call(tool, args, { connector })`, as a Claude artifact's `connector` names it):
+   * a read that names it reaches the server that shows the view, as one that names none does. A
+   * view knows its server by no other name, so without it every read that names a connector is
+   * refused (`describeError`'s `otherConnector`).
+   */
+  connector?: string
 }
 
 /** One view, no map: the handlers sit on the `App` before it connects, so none misses a notification. */
@@ -37,10 +47,10 @@ export function mountView(options: MountViewOptions): void {
 }
 
 /** The view the document's prelude names; an unknown name renders the "can't show" state. */
-export function mountViews({ views }: MountViewsOptions): void {
+export function mountViews({ views, connector }: MountViewsOptions): void {
   const name = readViewName()
   const view = name !== undefined && Object.hasOwn(views, name) ? views[name] : undefined
-  mountView({ name, view })
+  mountView({ name, view, ...(connector === undefined ? {} : { connector }) })
 }
 
 function RootViewFrame({ name, view }: MountViewOptions) {
@@ -52,10 +62,15 @@ function RootViewFrame({ name, view }: MountViewOptions) {
  * providers every root shares (`ViewProviders`: ONE query client per document, the document layer,
  * the locale gate, the icon stroke and toasts).
  */
-export function ViewRoot({ name, view, runtime }: MountViewOptions & { runtime: ViewRuntime }) {
+export function ViewRoot({
+  name,
+  view,
+  connector,
+  runtime,
+}: MountViewOptions & { runtime: ViewRuntime }) {
   return (
     <StrictMode>
-      <ExtAppsViewHost runtime={runtime}>
+      <ExtAppsViewHost runtime={runtime} connector={connector}>
         <ViewProviders>
           <RootViewFrame name={name} view={view} />
         </ViewProviders>

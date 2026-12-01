@@ -69,7 +69,7 @@ export interface HostChrome {
 
 /**
  * How a view asks for one call, where its caller can tell (`mountApp`'s `callTool`). A chat's host
- * takes the `signal` alone, which it hands ext-apps' `callServerTool`.
+ * hands the `signal` to ext-apps' `callServerTool` and refuses a `connector` other than its own.
  */
 export interface ToolCallOptions {
   /**
@@ -79,7 +79,10 @@ export interface ToolCallOptions {
   readonly refresh?: boolean
   /**
    * The connection to call, by the name the page knows it under, where it is not the caller's own:
-   * a page that reads two servers names the second. A caller that reaches one server refuses it.
+   * a page that reads two servers names the second. A caller that reaches one server refuses it
+   * before anything is sent, a refusal no retry changes (`describeError`'s `otherConnector`): the
+   * web app's (`webToolCaller`), and a chat's host, whose view reads the server that shows it
+   * alone, unless it names that server as the bundle does (`mountViews`' `connector`).
    */
   readonly connector?: string
   /**
@@ -104,8 +107,9 @@ export interface ViewHost {
   /**
    * Calls any server tool by name. RESOLVES with the raw result, an `isError` result included
    * (`decodeToolResult` throws it); rejects only on a transport failure (no host, no
-   * `serverTools` capability, a JSON-RPC error such as an unknown tool). A page's caller reads
-   * every option, a chat's host the `signal` alone.
+   * `serverTools` capability, a JSON-RPC error such as an unknown tool, a chat's refusal of a
+   * `connector`). A page's caller reads every option, a chat's host the `signal` and the
+   * `connector`, which it refuses unless it names the view's own server.
    */
   callTool: (name: string, args?: object, options?: ToolCallOptions) => Promise<ToolResult>
   /** Posts a USER message into the chat (hand-offs, navigation). Fail-soft: never throws. */

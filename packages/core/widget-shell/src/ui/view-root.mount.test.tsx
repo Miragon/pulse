@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ReactElement } from "react"
 import { VIEW_NAME_GLOBAL } from "../protocol/view-name.js"
 import { SHELL_VIEW_CONFIG } from "./display-mode-toggle.js"
+import { ExtAppsViewHost } from "./ext-apps-host.js"
 import { mountViews, ViewRoot, type MountViewOptions } from "./view-root.js"
 import type { ViewRuntime } from "./view-runtime.js"
 import type { ViewComponent } from "./views.js"
@@ -47,6 +48,17 @@ describe("mountViews", () => {
     // @ts-expect-error: the root takes no host widget map
     mountViews({ views: { demo_show_rows: Rows }, hostWidgets: { "demo:panel": () => null } })
     expect(Object.keys(mounted().props).sort()).toEqual(["name", "runtime", "view"])
+  })
+
+  it("hands the view's own connector, where it names one, to the root's chat host", () => {
+    global[VIEW_NAME_GLOBAL] = "demo_show_rows"
+    mountViews({ views: { demo_show_rows: Rows }, connector: "Acme CRM" })
+    const root = mounted()
+    expect(root.props).toMatchObject({ name: "demo_show_rows", connector: "Acme CRM" })
+    const runtime = root.props.runtime
+    const strict = ViewRoot(root.props) as ReactElement<{ children: ReactElement }>
+    expect(strict.props.children.type).toBe(ExtAppsViewHost)
+    expect(strict.props.children.props).toMatchObject({ runtime, connector: "Acme CRM" })
   })
 
   it("mounts no view for a name the map lacks, or without a prelude; never an inherited key", () => {

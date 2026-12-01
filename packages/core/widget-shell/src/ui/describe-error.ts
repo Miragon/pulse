@@ -16,7 +16,10 @@ import type { FollowUp } from "./view-host.js"
  * (BOARD_REFUSED), `engineNotSelected` a call that names no engine on a server of several without
  * a default (ENGINE_NOT_SELECTED), `unknownEngine` one that names an engine the server does not
  * have (UNKNOWN_ENGINE), `unknownProcess` a process key no version of which is deployed on the
- * engine read, and `invalidArguments` a call whose arguments the tool's input schema refuses.
+ * engine read, `invalidArguments` a call whose arguments the tool's input schema refuses, and
+ * `otherConnector` a call that names another connector than the one server its caller reaches,
+ * which the caller refuses before anything is sent (a view in a chat, the web app's page:
+ * {@link OTHER_CONNECTOR_CODE}).
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -29,6 +32,7 @@ export const ERROR_KINDS = [
   "unknownEngine",
   "unknownProcess",
   "invalidArguments",
+  "otherConnector",
   "unreachable",
   "timeout",
   "notOnServer",
@@ -200,7 +204,16 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
   [/^\[forbidden\]/, "forbidden"],
 ]
 
-/** The web app's code on a page's refusal (`WebApiError.code`), which no text carries. */
+/**
+ * The code a caller that reaches one server sets on its refusal of a call that names another
+ * connector (`ToolCallOptions.connector`), before anything is sent (`otherConnectorRefusal`): a
+ * view in a chat reads the server that shows it alone (`ExtAppsViewHost`), the web app's page its
+ * own (`webToolCaller`). No text carries it, so no server's text that quotes the refusal's words
+ * reads as one.
+ */
+export const OTHER_CONNECTOR_CODE = "other_connector"
+
+/** The code a refusal carries (`WebApiError.code`, {@link OTHER_CONNECTOR_CODE}), no text. */
 function codeOf(error: unknown): unknown {
   return typeof error === "object" && error !== null
     ? (error as { code?: unknown }).code
@@ -222,13 +235,22 @@ function kindOf(text: string, status: number | undefined): ErrorKind {
  */
 const SESSION_GONE: ReadonlySet<unknown> = new Set([WEB_CODES.signedOut, WEB_CODES.sessionChanged])
 
-/** The wire carries text only, so the facts are read from it. Pure: no words, no locale. */
+/** The kind a refusal's code names, where its host set one; none for anything else. */
+function kindOfCode(code: unknown): ErrorKind | undefined {
+  if (SESSION_GONE.has(code)) return "signedOut"
+  return code === OTHER_CONNECTOR_CODE ? "otherConnector" : undefined
+}
+
+/**
+ * The wire carries text only, so the facts are read from it, past a code a host's own refusal
+ * carries. Pure: no words, no locale.
+ */
 export function classifyError(error: unknown): ErrorFacts {
   const raw = rawText(error)
   const text = raw ?? ""
   const status = statusOf(error, text)
   return {
-    kind: SESSION_GONE.has(codeOf(error)) ? "signedOut" : kindOf(text, status),
+    kind: kindOfCode(codeOf(error)) ?? kindOf(text, status),
     ...(status !== undefined ? { status } : {}),
     source: sourceOf(text),
     raw,
@@ -245,7 +267,8 @@ export function classifyError(error: unknown): ErrorFacts {
  * dialect fails alike on every try; a page whose session ended fails every call
  * until its user signs in again; a board the server does not show, a call that names no engine of
  * several or one the server does not have, a process no version of which is deployed there, and
- * arguments the tool does not take, fail the same call alike every time.
+ * arguments the tool does not take, fail the same call alike every time; and a call that names a
+ * connector its host does not reach is refused alike every time, before anything is sent.
  */
 const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "profileRefused",
@@ -258,6 +281,7 @@ const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "unknownEngine",
   "unknownProcess",
   "invalidArguments",
+  "otherConnector",
 ])
 
 /** A failure the view neither retries by itself nor offers Try again for: its hint says the way out. */

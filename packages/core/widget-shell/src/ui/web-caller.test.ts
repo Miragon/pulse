@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { classifyError } from "./describe-error.js"
+import { classifyError, describeError, isPermanentError } from "./describe-error.js"
 import { readWebSession, WebApiError, webToolCaller } from "./web-caller.js"
 
 const SESSION = { name: "Alice Adams", csrf: "csrf-secret", expiresAt: 1_800_000_000_000 }
@@ -96,13 +96,22 @@ describe("webToolCaller", () => {
     expect(onSignedOut).toHaveBeenCalledOnce()
   })
 
-  it("refuses a call that names another connection, and sends nothing", async () => {
+  it("refuses a call that names another connection, and sends nothing, a refusal no retry changes", async () => {
     const fetch = server(200, { result: { content: [] } })
     const callTool = webToolCaller(SESSION, { fetch })
-    await expect(
-      callTool("engine_jobs_data", { engine: "prod" }, { connector: "Shop" }),
-    ).rejects.toThrow("The web app calls its own server only, not Shop.")
+    const refusal: unknown = await callTool(
+      "engine_jobs_data",
+      { engine: "prod" },
+      { connector: "Shop" },
+    ).catch((error: unknown) => error)
     expect(fetch).not.toHaveBeenCalled()
+    // Worded as a chat's host words its refusal, never "Something went wrong" and retried.
+    expect(isPermanentError(refusal)).toBe(true)
+    expect(describeError(refusal, "en", { followUp: "none" })).toMatchObject({
+      kind: "otherConnector",
+      title: "This view reads only its own server",
+      details: "The web app calls its own server only, not Shop.",
+    })
   })
 
   it("asks as always on a refresh: the API keeps no answers of its own", async () => {

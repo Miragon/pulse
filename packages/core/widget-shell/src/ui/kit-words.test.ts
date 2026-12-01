@@ -10,7 +10,7 @@ import { ARTIFACT_PAGE_HINTS } from "./claude-artifact/artifact-hints.js"
 import { ERROR_KINDS } from "./describe-error.js"
 import { ERROR_LABELS, type ErrorLabels, type ErrorSource } from "./error-labels.js"
 import { KIT_LABELS } from "./kit-labels.js"
-import { PAGE_HINTS } from "./page-hints.js"
+import { NEUTRAL_PAGE_HINTS, PAGE_HINTS } from "./page-hints.js"
 
 // The kit's words: the catalog text and glossary half of the brand gates, next to the catalogs
 // it reads. The scans of the kit's code read sources from disk, which the browser-only
@@ -61,6 +61,12 @@ const ARTIFACT_WORDS = {
   en: renderedErrorWords(ERROR_LABELS.en, ARTIFACT_PAGE_HINTS.en),
 }
 
+/** What a page outside Pulse shows: the same words with the neutral hints. */
+const NEUTRAL_WORDS = {
+  de: renderedErrorWords(ERROR_LABELS.de, NEUTRAL_PAGE_HINTS.de),
+  en: renderedErrorWords(ERROR_LABELS.en, NEUTRAL_PAGE_HINTS.en),
+}
+
 describe("the error words are rendered branch by branch", () => {
   it.each(["de", "en"] as const)("%s: the engine and fallback branches differ", (l) => {
     const words = ERROR_WORDS[l]
@@ -83,6 +89,8 @@ describe("kit copy follows the voice rules", () => {
     ["error words (en)", ERROR_WORDS.en, "en"],
     ["an artifact's error words (de)", ARTIFACT_WORDS.de, "de"],
     ["an artifact's error words (en)", ARTIFACT_WORDS.en, "en"],
+    ["a page outside Pulse's error words (de)", NEUTRAL_WORDS.de, "de"],
+    ["a page outside Pulse's error words (en)", NEUTRAL_WORDS.en, "en"],
   ] as const)("%s", (_, catalog, language) => {
     expect(catalogTextFindings(catalog, { language })).toEqual([])
   })
@@ -104,6 +112,8 @@ describe("the frame's words for a page", () => {
     ["en", "PAGE_HINTS", ERROR_WORDS, /chat/i],
     ["de", "ARTIFACT_PAGE_HINTS", ARTIFACT_WORDS, /Chat/],
     ["en", "ARTIFACT_PAGE_HINTS", ARTIFACT_WORDS, /chat/i],
+    ["de", "NEUTRAL_PAGE_HINTS", NEUTRAL_WORDS, /Chat/],
+    ["en", "NEUTRAL_PAGE_HINTS", NEUTRAL_WORDS, /chat/i],
   ] as const)(
     "%s: the error words for a page with %s never send the reader to a chat",
     (language, _, catalog, chat) => {
@@ -150,6 +160,10 @@ describe("kit copy uses the product glossary", () => {
 
   it.each(["de", "en"] as const)("an artifact's error words (%s)", (language) => {
     expect(glossaryFindings(ARTIFACT_WORDS[language], rules[language])).toEqual([])
+  })
+
+  it.each(["de", "en"] as const)("a page outside Pulse's error words (%s)", (language) => {
+    expect(glossaryFindings(NEUTRAL_WORDS[language], rules[language])).toEqual([])
   })
 })
 
