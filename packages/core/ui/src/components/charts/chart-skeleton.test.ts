@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { chartSkeletonHeight, type ChartSeries } from "../../index.js"
-import { PLOT_TOP, POINT_AXIS } from "./chart-parts.js"
+import { PLOT_TOP } from "./chart-layout.js"
+import { POINT_AXIS } from "./chart-parts.js"
 
 const STARTED: ChartSeries = { key: "started", label: "Started" }
 const ENDED: ChartSeries = { key: "ended", label: "Ended" }

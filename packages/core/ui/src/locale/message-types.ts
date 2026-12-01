@@ -169,6 +169,18 @@ export interface CountMessages {
 }
 
 /**
+ * The words of a `BarChart`'s or a `LineChart`'s reference line (a target, a limit): on the plot
+ * beside the line and in the row of the chart's table that names it.
+ */
+export interface ChartMessages {
+  /**
+   * The page's label of the line and its value, e.g. "Target: 500". The value arrives formatted
+   * in the chart's unit, the label as the page wrote it (cut short on a narrow plot).
+   */
+  reference: (params: { label: string; value: string }) => string
+}
+
+/**
  * The words of the BPMN diagram (`@miragon/pulse-ui/bpmn`): its zoom bar, its failure, what each
  * count on an element says and the legend of the counts. A count reaches an entry formatted, and
  * the entry puts the noun in the number it asks for.
@@ -214,6 +226,7 @@ export interface UiMessages {
   conditionChip: ConditionChipMessages
   stateLabel: StateLabelMessages
   count: CountMessages
+  chart: ChartMessages
   freshness: FreshnessMessages
   sectionState: SectionStateMessages
   pageError: PageErrorMessages

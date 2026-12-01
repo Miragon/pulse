@@ -5,8 +5,33 @@
  * a browser.
  */
 
-/** The axis labels' size: the type scale's small step. */
-const LABEL_PX = 13
+/** The axis labels' size: the type scale's small step, 13 px at the browser's 16 px root. */
+export const LABEL_PX = 13
+/** The small step in rem (`--text-small`), so a reader's font-size setting scales the labels. */
+const LABEL_REM = 0.8125
+
+/**
+ * The labels' size in px under the root's font size `rootPx` (a reader's setting, 20 px for
+ * Chrome's "Large"), 13 px where the root's is not a size.
+ */
+export function labelPxOf(rootPx: number): number {
+  return Number.isFinite(rootPx) && rootPx > 0 ? rootPx * LABEL_REM : LABEL_PX
+}
+
+/**
+ * Room above the plot at the labels' 13 px: for the top tick's label, which sits centred on its
+ * grid line, and a reference's words on a line at the axis' top, which rise as far.
+ */
+export const PLOT_TOP = 10
+
+/**
+ * The room above the plot at the labels' size `px`: {@link PLOT_TOP} grown with them (13 px at
+ * a 20 px root), so the words on a line at the axis' top still fit inside the drawing under a
+ * reader's larger font setting.
+ */
+export function plotTop(px: number): number {
+  return Math.ceil((PLOT_TOP * px) / LABEL_PX)
+}
 /**
  * A character's widest advance in em, by its kind, among Geist and the sans-serif fonts a page
  * sets its labels in where Geist is not loaded (a Claude artifact: the system's, such as DejaVu
@@ -32,16 +57,17 @@ const GUTTER_GAP = 8
 const emOf = (char: string): number => CHAR_EM.find(([kind]) => kind.test(char))?.[1] ?? WIDE_EM
 
 /**
- * The widest `text` sets at the labels' size in any of those fonts, never less: each character
- * by its kind, so a label of digits keeps a tight gutter and one of `%` or `m` gets its room.
+ * The widest `text` sets at `px` (the labels' size, 13 px by default) in any of those fonts,
+ * never less: each character by its kind, so a label of digits keeps a tight gutter and one of
+ * `%` or `m` gets its room.
  */
-export function textWidth(text: string): number {
-  return Math.ceil([...text].reduce((em, char) => em + emOf(char), 0) * LABEL_PX)
+export function textWidth(text: string, px = LABEL_PX): number {
+  return Math.ceil([...text].reduce((em, char) => em + emOf(char), 0) * px)
 }
 
 /** The width the value axis takes on the left: its widest label and the gap to the plot. */
 export function gutterWidth(labels: readonly string[]): number {
-  return Math.max(0, ...labels.map(textWidth)) + GUTTER_GAP
+  return Math.max(0, ...labels.map((label) => textWidth(label))) + GUTTER_GAP
 }
 
 /** The plot's horizontal layout: `count` even slots from `left` to `right`. */
@@ -126,7 +152,7 @@ export function placeLabels(
   right: number,
 ): PlacedLabel[] {
   const axis = { labels, center, left, right }
-  const widest = Math.max(0, ...labels.map(textWidth))
+  const widest = Math.max(0, ...labels.map((label) => textWidth(label)))
   let every = Math.max(1, Math.ceil((widest + LABEL_GAP) / Math.max(step, 1)))
   let result = everyNth(axis, every)
   while (result.dropped && every < labels.length) {
@@ -207,21 +233,36 @@ export function barFromZero(
   return barPath(x, width, Math.min(y(value), edge - BAR_MIN), edge)
 }
 
-/** The surface the crosshair keeps on either side of the zero line. */
-const CROSSHAIR_GAP = 2
+/** The surface the crosshair keeps on either side of what it leaves room to. */
+export const CROSSHAIR_GAP = 2
+
+/** A stretch of the plot from `top` down to `bottom`, in px. */
+export interface Stretch {
+  top: number
+  bottom: number
+}
+
+/** The stretch the crosshair leaves to the zero line at `zero`: its row, 2 px either side. */
+export function zeroGap(zero: number): Stretch {
+  const line = crisp(zero)
+  return { top: line - 0.5 - CROSSHAIR_GAP, bottom: line + 0.5 + CROSSHAIR_GAP }
+}
 
 /**
- * The crosshair at `x` from the plot's `top` to its `foot`, broken around the zero line at `zero`
- * with 2 px of the surface on either side: the two hairlines take the same stroke, so the zero
- * line stands apart by reading unbroken across the plot.
+ * The crosshair at `x` down the plot's `span`, broken where a gap lies: around the zero line with
+ * 2 px of the surface on either side ({@link zeroGap}), since the two hairlines take the same
+ * stroke and the zero line stands apart by reading unbroken across the plot, and around a
+ * reference line's words it would cross, so it never runs through them.
  */
-export function crosshairPath(x: number, top: number, foot: number, zero: number): string {
-  const line = crisp(zero)
-  const above = line - 0.5 - CROSSHAIR_GAP
-  const below = line + 0.5 + CROSSHAIR_GAP
+export function crosshairPath(x: number, span: Stretch, gaps: readonly Stretch[]): string {
   const parts: string[] = []
-  if (above > top) parts.push(`M${String(x)} ${String(top)} V${String(above)}`)
-  if (below < foot) parts.push(`M${String(x)} ${String(below)} V${String(foot)}`)
+  let from = span.top
+  for (const gap of [...gaps].sort((a, b) => a.top - b.top)) {
+    const to = Math.min(gap.top, span.bottom)
+    if (to > from) parts.push(`M${String(x)} ${String(from)} V${String(to)}`)
+    from = Math.max(from, gap.bottom)
+  }
+  if (span.bottom > from) parts.push(`M${String(x)} ${String(from)} V${String(span.bottom)}`)
   return parts.join(" ")
 }
 

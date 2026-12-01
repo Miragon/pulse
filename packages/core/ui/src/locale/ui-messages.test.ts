@@ -28,6 +28,7 @@ const SAMPLES: Record<string, unknown[]> = {
   remove: [{ label: "amount > 100" }],
   atLeast: [{ count: "2,000" }],
   asOf: [{ time: "14:32" }],
+  reference: [{ label: "SLA", value: "500" }],
   ...Object.fromEntries(
     [
       "needsReauth",
@@ -144,7 +145,8 @@ describe("kit catalogs", () => {
     const identical = flatten(UI_MESSAGES.de)
       .filter(([path, text]) => en.get(path) === text)
       .map(([, text]) => text)
-    expect([...new Set(identical)].sort()).toEqual(["Details", "Incident"])
+    // A reference line's words are the page's label and a figure: no word of the kit's own.
+    expect([...new Set(identical)].sort()).toEqual(["Details", "Incident", "SLA: 500"])
   })
 
   it("renders counts and names into the parametrised messages", () => {
@@ -173,6 +175,9 @@ describe("kit catalogs", () => {
     // A capped count in words, where the screen shows "≥ 2,000".
     expect(en.count.atLeast({ count: "2,000" })).toBe("at least 2,000")
     expect(de.count.atLeast({ count: "2.000" })).toBe("mindestens 2.000")
+    // A reference line's label and its value, on the plot and in the chart's table.
+    expect(en.chart.reference({ label: "Target", value: "500" })).toBe("Target: 500")
+    expect(de.chart.reference({ label: "Ziel", value: "1.500" })).toBe("Ziel: 1.500")
   })
 })
 

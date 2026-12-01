@@ -1,5 +1,5 @@
 import { cn } from "../../lib/utils.js"
-import { crosshairPath, linePath, scaleY, type Slots } from "./chart-layout.js"
+import { crosshairPath, linePath, scaleY, zeroGap, type Slots } from "./chart-layout.js"
 import {
   axisSpan,
   CartesianChart,
@@ -7,7 +7,8 @@ import {
   type CartesianChartProps,
   type PlotProps,
 } from "./chart-frame.js"
-import { PLOT_TOP, PointAxis, ValueAxis } from "./chart-parts.js"
+import { PointAxis, ValueAxis } from "./chart-parts.js"
+import { ReferenceMarks, usePlacedReferences } from "./chart-references.js"
 import {
   DOT_FILL,
   LINE_DASH,
@@ -18,6 +19,8 @@ import {
 } from "./chart-series.js"
 import type { ChartPoint } from "../../format/chart-types.js"
 import { boundOf } from "./chart-values.js"
+import { wordGaps } from "./reference-layout.js"
+import { lineMarks } from "./reference-marks.js"
 
 export interface LineChartProps extends CartesianChartProps {
   /**
@@ -86,11 +89,14 @@ function SeriesLine({
 
 /**
  * The drawing: the grid, the crosshair at the hovered point (broken around the zero line, which
- * takes the same stroke), the lines, the point labels.
+ * takes the same stroke, and around a reference line's words), the lines, the reference lines
+ * over them with their words, the point labels.
  */
 function LinePlot(props: PlotProps) {
   const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
   const y = scaleY(axisSpan(ticks), foot, height)
+  const lines = props.series.map((s) => positions(s, props.points, geometry, y))
+  const placed = usePlacedReferences(props, y, lineMarks(lines))
   const crosshair = active === null ? null : Math.round(geometry.center(active)) + 0.5
   return (
     <PlotSvg width={width} total={total}>
@@ -98,18 +104,17 @@ function LinePlot(props: PlotProps) {
       {crosshair !== null && (
         <path
           data-slot="chart-crosshair"
-          d={crosshairPath(crosshair, PLOT_TOP, foot, y(0))}
+          d={crosshairPath(crosshair, { top: foot - height, bottom: foot }, [
+            zeroGap(y(0)),
+            ...wordGaps(placed, crosshair),
+          ])}
           className={PLOT.crosshair}
         />
       )}
-      {props.series.map((s) => (
-        <SeriesLine
-          key={s.key}
-          series={s}
-          at={positions(s, props.points, geometry, y)}
-          active={active}
-        />
+      {props.series.map((s, i) => (
+        <SeriesLine key={s.key} series={s} at={lines[i] ?? []} active={active} />
       ))}
+      <ReferenceMarks placed={placed} left={geometry.left} right={width} />
       <PointAxis placed={props.placed} points={props.points} y={total - 6} />
     </PlotSvg>
   )

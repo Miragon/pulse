@@ -6,10 +6,12 @@ import { compiled } from "../bar-css.test-support.js"
 import {
   BAR_FILL,
   DOT_FILL,
+  LINE_DASH,
   LINE_STROKE,
   LINE_WIDTH,
   METER_FILL,
   PLOT,
+  REFERENCE_DASH,
   slotSeries,
 } from "./chart-series.js"
 
@@ -93,6 +95,25 @@ describe("the hovered bars' band", () => {
       .filter((pair) => ["--chart-1", "--chart-2", "--danger"].includes(pair.fg))
       .map((pair) => pair.bg)
     expect(surfaces.filter((bg) => bg === `--${String(role)}`)).toHaveLength(3)
+  })
+})
+
+describe("a reference line", () => {
+  it("takes a dash no series takes, on the zero line's neutral hairline", () => {
+    expect(Object.values(LINE_DASH)).not.toContain(REFERENCE_DASH)
+    expect(REFERENCE_DASH).toMatch(/^\d+ \d+$/)
+    // The muted foreground, CanvasText under forced colours: no ramp step, no tone, no red.
+    expect(PLOT.reference).toBe(PLOT.zero)
+    expect(PLOT.reference).not.toMatch(/chart-|danger|warning|success|info|Highlight/)
+  })
+
+  it("lies on a ground of the surface its own pixel row high, in classes the plot has", () => {
+    // The ring's surface one row high, as the line: the row beside it, the zero line's too, keeps
+    // its ink, and no class is new to the stylesheet.
+    const ground = PLOT.ground.split(" ")
+    expect(ground).toEqual(["stroke-card", "stroke-1", "forced-colors:stroke-[Canvas]"])
+    const known = new Set(`${PLOT.ring} ${PLOT.grid}`.split(" "))
+    expect(ground.filter((name) => !known.has(name))).toEqual([])
   })
 })
 

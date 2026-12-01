@@ -6,7 +6,9 @@ import {
   type CartesianChartProps,
   type PlotProps,
 } from "./chart-frame.js"
-import { PLOT_TOP, PointAxis, ValueAxis } from "./chart-parts.js"
+import { PointAxis, ValueAxis } from "./chart-parts.js"
+import { ReferenceMarks, usePlacedReferences } from "./chart-references.js"
+import { barBoxes, barMarks } from "./reference-marks.js"
 import { BAR_FILL, PLOT, type SlottedSeries } from "./chart-series.js"
 import type { ChartPoint } from "../../format/chart-types.js"
 import { boundOf } from "./chart-values.js"
@@ -57,17 +59,22 @@ function BarGroup({
   )
 }
 
-/** The drawing: the hovered group's band, the grid, the bars, the point labels. */
+/**
+ * The drawing: the hovered group's band, the grid, the bars, the reference lines over them with
+ * their words, the point labels.
+ */
 function BarPlot(props: PlotProps) {
   const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
   const y = scaleY(axisSpan(ticks), foot, height)
+  const bars = barMarks(barBoxes(props.points, props.series, geometry, y))
+  const placed = usePlacedReferences(props, y, bars)
   return (
     <PlotSvg width={width} total={total}>
       {active !== null && (
         <rect
           data-slot="chart-band"
           x={geometry.left + active * geometry.step}
-          y={PLOT_TOP}
+          y={foot - height}
           width={geometry.step}
           height={height}
           className={PLOT.band}
@@ -84,6 +91,7 @@ function BarPlot(props: PlotProps) {
           y={y}
         />
       ))}
+      <ReferenceMarks placed={placed} left={geometry.left} right={width} />
       <PointAxis placed={props.placed} points={props.points} y={total - 6} />
     </PlotSvg>
   )

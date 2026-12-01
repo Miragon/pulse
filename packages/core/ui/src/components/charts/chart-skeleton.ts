@@ -1,5 +1,6 @@
 import type { ChartSeries } from "../../format/chart-types.js"
-import { PLOT_TOP, POINT_AXIS } from "./chart-parts.js"
+import { PLOT_TOP } from "./chart-layout.js"
+import { POINT_AXIS } from "./chart-parts.js"
 
 /** The plot's height in px where a `BarChart` or a `LineChart` names none. */
 export const PLOT_HEIGHT = 160
@@ -22,6 +23,8 @@ export interface ChartSkeletonOptions {
  * has two series or more, the plot with the room above it for the top label, and the point axis
  * under it. A section's skeleton holds this height while the first read runs, so nothing jumps
  * once the chart draws. The legend counts as one line; where a narrow view wraps it, it adds one.
+ * The room is the browser's default 16 px root's: a reader's larger font setting grows the
+ * labels, and with them the legend's line and the room above the plot.
  */
 export function chartSkeletonHeight({
   series,

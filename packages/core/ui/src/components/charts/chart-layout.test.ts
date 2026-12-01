@@ -11,6 +11,7 @@ import {
   scaleY,
   slots,
   textWidth,
+  zeroGap,
 } from "./chart-layout.js"
 
 /** The widths the acceptance names: a phone, a tablet column, a wide page. */
@@ -158,13 +159,16 @@ describe("lines", () => {
 })
 
 describe("the crosshair", () => {
+  /** The plot's span: from its top grid line at 10 to its foot at 170. */
+  const PLOT = { top: 10, bottom: 170 }
+
   it("runs from the top to the foot, broken around a zero line inside the plot by 2 px each side", () => {
     // The zero line on the row from 90 to 91.
-    expect(crosshairPath(40.5, 10, 170, 90)).toBe("M40.5 10 V88 M40.5 93 V170")
+    expect(crosshairPath(40.5, PLOT, [zeroGap(90)])).toBe("M40.5 10 V88 M40.5 93 V170")
   })
 
   it("stops 2 px short of a zero line at the foot or at the top", () => {
-    expect(crosshairPath(40.5, 10, 170, 170)).toBe("M40.5 10 V168")
-    expect(crosshairPath(40.5, 10, 170, 10)).toBe("M40.5 13 V170")
+    expect(crosshairPath(40.5, PLOT, [zeroGap(170)])).toBe("M40.5 10 V168")
+    expect(crosshairPath(40.5, PLOT, [zeroGap(10)])).toBe("M40.5 13 V170")
   })
 })
