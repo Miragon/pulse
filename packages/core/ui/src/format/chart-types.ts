@@ -67,3 +67,21 @@ export interface ChartPoint {
   /** One value per series key; a missing key is an unknown value (`null`), never a 0. */
   values: Readonly<Record<string, Count>>
 }
+
+/**
+ * One column of a `HeatGrid`: an hour of the day, a weekday, a version. The grid's rows are
+ * `ChartPoint`s whose `values` hold one value per column key (`chartPointsOf` builds them from a
+ * tool's answer), so a cell is the value of a row at a column.
+ */
+export interface HeatGridColumn {
+  /** The key of this column's value in each row's `values`. */
+  key: string
+  /**
+   * Its label under the grid, short and formatted by you through the kit's formatters
+   * (`formatTime`). Labels that would collide are left out, the last one always kept; the tooltip
+   * and the table name every column.
+   */
+  label: string
+  /** The column in full, for a cell's tooltip and its column's head in the table; default its label. */
+  description?: string
+}

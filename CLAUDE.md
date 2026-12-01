@@ -256,7 +256,11 @@ nur hier dokumentiert):
   `--cd-blau`, aufgehellt. Die Reihen eines Diagramms unterscheiden sich in der Helligkeit,
   `--chart-1` vor `--chart-2` (die Reihenfolge steht an den Tokens in `theme.css`); nur diese
   beiden halten 3:1 auf jeder Fläche, darum zeichnen die Diagramme des Kits höchstens zwei Reihen
-  auf der Rampe (`packages/core/ui/src/theme/chart-ramp.test.ts`).
+  auf der Rampe (`packages/core/ui/src/theme/chart-ramp.test.ts`). Die rote Rampe für
+  Incident-Anzahlen in einem `HeatGrid` ist eine getönte Fläche, als Ausnahme durch
+  Owner-Entscheidung (K7, 2026-11-30): fünf Stufen, aus den Rollen `--danger` und `--card`
+  gemischt, damit sie einer Marke folgen (`--chart-danger-1` bis `--chart-danger-5`,
+  `packages/core/ui/src/theme/heat-ramp.test.ts`).
 - Komet nur auf App-Ebene (Landing, Erststart, „keine Engines“: `KometMark`/`AppEmptyState`); eine
   Kundenmarke blendet ihn mit `--brand-mark-display: none` aus.
 - BPMN-Zoom-Leiste oben rechts, weil unten rechts das bpmn.io-Logo liegt (Lizenzpflicht).

@@ -87,6 +87,12 @@ export const ROLE_TOKENS = [
   "--chart-3",
   "--chart-4",
   "--chart-5",
+  // A heat grid's red bands for open incidents, from --danger toward the card (K7 of #768).
+  "--chart-danger-1",
+  "--chart-danger-2",
+  "--chart-danger-3",
+  "--chart-danger-4",
+  "--chart-danger-5",
   "--radius-sm",
   "--radius-md",
   "--radius-lg",

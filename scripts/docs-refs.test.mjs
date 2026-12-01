@@ -764,13 +764,17 @@ const DOCS_BUDGETS = {
   // MCP server and a day's label from an instant, a value exact, a lower bound or unknown, the
   // units, the colours, the table behind a bar, line or sparkline and the gates a page's tests run;
   // 1290 since a bar or line chart marks targets and limits with their words, at least two dashes
-  // of a line showing beside them, one on the zero line naming it (#768, slice 14); the index
-  // 1190 since the template's connector page holds the English fallback its words described.
+  // of a line showing beside them, one on the zero line naming it (#768, slice 14); 1570 since the
+  // heat grid takes its row of the table and a section, its bands with their bounds' words, a
+  // duration's band by its figure, the hatch of an unknown value, a lower bound's open top band,
+  // its keys, its dense cells, its skeleton's room and the red bands of a grid of incidents, mixed
+  // from --danger, with their forced colours' mark (#768, K7); the index 1190 since the template's
+  // connector page holds the English fallback its words described.
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
   // declaration with the read's schema, and a pointer to when Claude Data fits better.
   "kit/index.md": 1190,
-  "kit/charts.md": 1290,
+  "kit/charts.md": 1570,
   "kit/connectors.md": 500,
 }
 

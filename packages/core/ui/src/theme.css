@@ -459,6 +459,21 @@
   --chart-3: color-mix(in srgb, var(--cd-blau) 48%, var(--cd-info-soft));
   --chart-4: color-mix(in srgb, var(--cd-blau) 24%, var(--cd-info-soft));
   --chart-5: var(--cd-info-soft);
+  /* The red bands of a heat grid of open incidents (owner decision K7 of
+     #768, 2026-11-30): the one tinted surface red takes, five steps from
+     --danger toward --card, in the ramp's order, --chart-danger-1 the
+     highest counts. Mixed from the two roles themselves, so a brand's
+     --danger and a host's card carry over; each scope that sets the roles
+     sets the bands again, since a custom property inherits the colour its
+     own scope resolved. Neighbours 6 or more apart in OKLab lightness and
+     distance under protan, deutan and tritan vision too, the first 3:1 on
+     the card, the last apart from it (heat-ramp.test.ts). Never a series,
+     never a status surface. */
+  --chart-danger-1: var(--danger);
+  --chart-danger-2: color-mix(in srgb, var(--danger) 70%, var(--card));
+  --chart-danger-3: color-mix(in srgb, var(--danger) 46%, var(--card));
+  --chart-danger-4: color-mix(in srgb, var(--danger) 26%, var(--card));
+  --chart-danger-5: color-mix(in srgb, var(--danger) 10%, var(--card));
   --sidebar: var(--cd-weiss);
   --sidebar-foreground: var(--cd-schwarz);
   --sidebar-primary: var(--cd-blau);
@@ -531,12 +546,19 @@
      card, so the two series steps are lifted toward --cd-info-soft (the
      first lighter, standing off the ground most), and --chart-3 to
      --chart-5 step on toward the ground, from --cd-blau to --cd-schwarz as
-     the heat on the dark BPMN paper does. */
+     the heat on the dark BPMN paper does. The red bands step from
+     --danger (--cd-danger-hell here) toward the card, a little more of it
+     each step than on light. */
   --chart-1: color-mix(in srgb, var(--cd-blau) 60%, var(--cd-info-soft));
   --chart-2: color-mix(in srgb, var(--cd-blau) 85%, var(--cd-info-soft));
   --chart-3: var(--cd-blau);
   --chart-4: color-mix(in srgb, var(--cd-blau) 60%, var(--cd-schwarz));
   --chart-5: color-mix(in srgb, var(--cd-blau) 30%, var(--cd-schwarz));
+  --chart-danger-1: var(--danger);
+  --chart-danger-2: color-mix(in srgb, var(--danger) 74%, var(--card));
+  --chart-danger-3: color-mix(in srgb, var(--danger) 52%, var(--card));
+  --chart-danger-4: color-mix(in srgb, var(--danger) 33%, var(--card));
+  --chart-danger-5: color-mix(in srgb, var(--danger) 16%, var(--card));
   --sidebar: color-mix(in srgb, var(--cd-weiss) 5%, var(--cd-schwarz));
   --sidebar-foreground: var(--cd-weiss);
   --sidebar-primary: var(--cd-blau);
@@ -640,6 +662,11 @@
     --chart-3: var(--cd-blau);
     --chart-4: color-mix(in srgb, var(--cd-blau) 60%, var(--cd-schwarz));
     --chart-5: color-mix(in srgb, var(--cd-blau) 30%, var(--cd-schwarz));
+    --chart-danger-1: var(--danger);
+    --chart-danger-2: color-mix(in srgb, var(--danger) 74%, var(--card));
+    --chart-danger-3: color-mix(in srgb, var(--danger) 52%, var(--card));
+    --chart-danger-4: color-mix(in srgb, var(--danger) 33%, var(--card));
+    --chart-danger-5: color-mix(in srgb, var(--danger) 16%, var(--card));
     --sidebar: color-mix(in srgb, var(--cd-weiss) 5%, var(--cd-schwarz));
     --sidebar-foreground: var(--cd-weiss);
     --sidebar-primary: var(--cd-blau);
@@ -697,6 +724,11 @@
     --chart-3: color-mix(in srgb, var(--cd-blau) 48%, var(--cd-info-soft));
     --chart-4: color-mix(in srgb, var(--cd-blau) 24%, var(--cd-info-soft));
     --chart-5: var(--cd-info-soft);
+    --chart-danger-1: var(--danger);
+    --chart-danger-2: color-mix(in srgb, var(--danger) 70%, var(--card));
+    --chart-danger-3: color-mix(in srgb, var(--danger) 46%, var(--card));
+    --chart-danger-4: color-mix(in srgb, var(--danger) 26%, var(--card));
+    --chart-danger-5: color-mix(in srgb, var(--danger) 10%, var(--card));
     --sidebar: var(--cd-weiss);
     --sidebar-foreground: var(--cd-schwarz);
     --sidebar-primary: var(--cd-blau);

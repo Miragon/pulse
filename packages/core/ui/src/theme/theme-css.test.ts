@@ -30,6 +30,7 @@ import {
   painted,
   read,
   role,
+  roleValue,
   ROOT,
   rules,
   stripComments,
@@ -40,12 +41,19 @@ import {
 
 /**
  * The role-token layer (`theme.css`) against its contract: every role defined in light
- * and, for colours, dark, pointing only at the vendored `--cd-*` tokens; the utilities,
+ * and, for colours, dark, pointing only at the vendored `--cd-*` tokens (the red bands alone
+ * at `--danger` and `--card`); the utilities,
  * the type scale and the mode scopes. The contrast over the roles is
  * `theme-contrast.test.ts`.
  */
 
 const COLOUR_ROLES = ROLE_TOKENS.filter((name) => name in LIGHT)
+/**
+ * The one role derived from others: a heat grid's red bands, --danger toward --card (owner
+ * decision K7 of #768), so a brand's --danger and a host's card carry over; heat-ramp.test.ts
+ * holds them to their grammar.
+ */
+const DERIVED_ROLES = /^--chart-danger-[1-5]$/
 
 describe("theme.css: the role-token contract", () => {
   it("defines every contract role, each named once", () => {
@@ -62,13 +70,16 @@ describe("theme.css: the role-token contract", () => {
     }
   })
 
-  it("points every role at --cd-* tokens only (never at another role; fonts also at the host's font)", () => {
+  it("points every role at --cd-* tokens only (never at another role but the red bands' --danger and --card; fonts also at the host's font)", () => {
     const hostSlots = new Set<string>(Object.values(HOST_FONT_VARIABLES))
     for (const decls of [ROOT, LIGHT, DARK, KONTRAST, DARK_KONTRAST, COARSE, COMFORTABLE]) {
       for (const [name, value] of Object.entries(decls)) {
         for (const ref of value.matchAll(/var\((--[a-z0-9-]+)/g)) {
           const target = ref[1]
-          if (hostSlots.has(target)) {
+          if (DERIVED_ROLES.test(name)) {
+            // The red bands alone are mixed from roles: --danger toward --card (K7 of #768).
+            expect(["--danger", "--card"], `${name}: ${value}`).toContain(target)
+          } else if (hostSlots.has(target)) {
             // Only the font role may name the host's font, and only its own slot.
             expect(HOST_FONT_VARIABLES[name as keyof typeof HOST_FONT_VARIABLES], name).toBe(target)
           } else {
@@ -82,7 +93,7 @@ describe("theme.css: the role-token contract", () => {
   it("resolves every colour role to a colour from the vendored tokens", () => {
     for (const mode of MODES) {
       for (const name of COLOUR_ROLES) {
-        expect(() => colour(role(name, mode)), `${name} (${mode})`).not.toThrow()
+        expect(() => colour(roleValue(name, mode)), `${name} (${mode})`).not.toThrow()
       }
     }
   })

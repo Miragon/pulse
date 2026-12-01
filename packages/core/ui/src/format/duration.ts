@@ -24,3 +24,25 @@ export function formatDuration(ms: number | null | undefined): string {
   if (h < 24) return `${part(h, units.h)} ${part(m % 60, units.min)}`
   return `${part(Math.floor(h / 24), units.d)} ${part(h % 24, units.h)}`
 }
+
+/**
+ * The finest step {@link formatDuration} writes `total` whole milliseconds in, by its two largest
+ * units: a millisecond under a second, a second under an hour, a minute under a day, an hour then.
+ * Literals, never module constants, so a bundle that leaves this out keeps nothing of it.
+ */
+function writtenStep(total: number): number {
+  if (total < 1000) return 1
+  if (total < 3_600_000) return 1000
+  return total < 86_400_000 ? 60_000 : 3_600_000
+}
+
+/**
+ * The milliseconds {@link formatDuration} writes for `ms` of zero or more: rounded to a whole
+ * millisecond, then down to the finest step it writes at that size (1,700 ms is written `1s`, so
+ * 1,000), the number a reader takes from its words.
+ */
+export function durationWritten(ms: number): number {
+  const total = Math.round(ms)
+  const step = writtenStep(total)
+  return Math.floor(total / step) * step
+}

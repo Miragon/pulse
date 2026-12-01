@@ -16,7 +16,7 @@ import {
 import type { ChartPoint, ChartReference, ChartUnit } from "../../format/chart-types.js"
 import { crisp, LABEL_PX, labelPxOf, type PlacedLabel } from "./chart-layout.js"
 import { ReferenceRows } from "./chart-references.js"
-import { valueText } from "./chart-values.js"
+import { valueText, valueTextAt } from "./chart-values.js"
 
 /** The band under the plot for the point labels (13 px on its line and the gap above it). */
 export const POINT_AXIS = 24
@@ -199,8 +199,8 @@ function TooltipBody({
   )
 }
 
-/** The tooltip's surface: a popover's, 13 px, never catching the pointer. */
-const TOOLTIP =
+/** The tooltip's surface: a popover's, 13 px, never catching the pointer; a heat grid's too. */
+export const TOOLTIP =
   "bg-popover text-popover-foreground border-border dark:border-input shadow-2 text-small pointer-events-none absolute z-10 flex w-max flex-col gap-1 rounded-md border px-2 py-1.5"
 
 /**
@@ -337,18 +337,21 @@ export function ChartTable({
   unit,
   references,
   hidden,
+  digits,
 }: {
   label: string
   categoryLabel: string
-  series: readonly SlottedSeries[]
+  series: readonly { key: string; label: string }[]
   points: readonly ChartPoint[]
   unit: ChartUnit
   references?: readonly ChartReference[]
   /** Left out entirely (inside a button, whose name it would join). */
   hidden?: boolean
+  /** The fraction digits a percentage takes, one but on a heat grid of finer bands. */
+  digits?: number
 }) {
   const words = useUiMessages()
-  const locale = useUiLocale()
+  const at = { locale: useUiLocale(), digits: digits ?? 1 }
   return (
     <span data-slot="chart-table" className="sr-only" hidden={hidden}>
       <table>
@@ -369,7 +372,7 @@ export function ChartTable({
               <th scope="row">{point.description ?? point.label}</th>
               {series.map((s) => (
                 <td key={s.key}>
-                  {valueText(point.values[s.key] ?? null, unit, words, locale).spoken}
+                  {valueTextAt(point.values[s.key] ?? null, unit, words, at).spoken}
                 </td>
               ))}
             </tr>
@@ -418,14 +421,14 @@ export function ValueAxis({
   )
 }
 
-/** The point axis' labels the layout kept, on their line under the plot. */
+/** The point axis' labels the layout kept, on their line under the plot; a heat grid's too. */
 export function PointAxis({
   placed,
   points,
   y,
 }: {
   placed: readonly PlacedLabel[]
-  points: readonly ChartPoint[]
+  points: readonly Pick<ChartPoint, "key" | "label">[]
   y: number
 }) {
   return (

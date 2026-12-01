@@ -1,6 +1,6 @@
 # Charts
 
-Four charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with no chart library:
+Five charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with no chart library:
 
 | Chart       | What it shows                                                                 |
 | ----------- | ----------------------------------------------------------------------------- |
@@ -8,6 +8,7 @@ Four charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with 
 | `LineChart` | Series over time, with a crosshair                                            |
 | `Sparkline` | A KPI tile's trend                                                            |
 | `MeterRows` | Labelled rows with a bar and the figure right aligned, for funnels and shares |
+| `HeatGrid`  | Rows by columns of cells, each in one of five bands                           |
 
 Each stays inside its container's width, so it fits a 360 px view; a `Sparkline` is 112 px wide
 unless its `className` says `w-full`. The axis, the tooltip, the table and a screen reader's words
@@ -141,6 +142,27 @@ names each, whatever order you list them in.
 
 A reference is a finite number: a chart throws on a lower bound or an unknown value, which fails
 its section alone, so leave an unknown target out. `Sparkline` and `MeterRows` take none.
+
+## Heat grids
+
+A `HeatGrid` takes `columns`, each a `HeatGridColumn` `{ key, label, description }`, and `rows`,
+`ChartPoint`s with one value per column key, which `chartPointsOf` builds. Each cell takes one of at
+most five bands from zero to the highest value, the highest on the strongest step of the ramp,
+`--chart-1` to `--chart-5`. A legend names each band's bounds: whole counts to the last count
+before the next (`0–4`, `5–9`, `10–12`), other units to where the next starts (`20%–< 40%`), a
+percentage in the digits its step needs (`0.05%`), in the tooltip and the table too. A duration
+takes the band its figure names, since the kit writes it whole (1,700 ms reads `1s`), between
+bounds it writes as they are (`0–< 1s`, `1s–2s`). The exact value stands in the table and in the
+tooltip of the cell you hover or reach with the arrow keys, Home and End on the grid, one tab stop
+(with Ctrl or Cmd, its first and last cell). An unknown value is hatched, never the lightest band;
+a lower bound takes its bound's band, and the top band then names no end (`≥ 10`). Cells too
+narrow for an edge, a year of days on a phone, draw edge to edge in a frame per row. While the
+first read runs, `heatGridSkeletonHeight({ rows })` holds the grid's room.
+
+`kind: "incident"` on a grid of counts takes the red bands, `--chart-danger-1` to
+`--chart-danger-5`, mixed from `--danger` toward `--card`, so your brand's `--danger` carries over:
+a tinted surface for open incidents only, by owner decision. Under forced colours a mark filling
+each cell from its foot says its band.
 
 ## Colours
 

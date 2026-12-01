@@ -169,8 +169,9 @@ export interface CountMessages {
 }
 
 /**
- * The words of a `BarChart`'s or a `LineChart`'s reference line (a target, a limit): on the plot
- * beside the line and in the row of the chart's table that names it.
+ * The words of the charts beyond their figures: a `BarChart`'s or a `LineChart`'s reference line
+ * (a target, a limit), on the plot beside the line and in the row of the chart's table that names
+ * it, and a `HeatGrid`'s legend.
  */
 export interface ChartMessages {
   /**
@@ -178,6 +179,8 @@ export interface ChartMessages {
    * in the chart's unit, the label as the page wrote it (cut short on a narrow plot).
    */
   reference: (params: { label: string; value: string }) => string
+  /** A `HeatGrid`'s hatched cells in its legend, "Unknown": values no read gave. */
+  unknown: string
 }
 
 /**
