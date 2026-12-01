@@ -3,11 +3,13 @@
  * then by id, as its group on the process route counts them (owner decision D2, amended on
  * 2026-11-19): the incidents raised at the element and at its multi-instance body, which Camunda 7
  * names by an id of its own, a call activity's copy of a called instance's incident no row of it.
- * The rows are c7-core's (`searchElementRootIncidents` of `C7Runtime` over the connector's port):
- * each list paged by its own cursor over the runs of incidents raised at one instant and the two
- * merged, so a page goes on by the cursor of the page before (`after`, its `next`) and no incident
- * repeats or goes missing where the engine orders those runs anew (#690). Rows are read on every
- * call, so a write's invalidation reads them anew.
+ * The rows are the engine contract's search by element (`searchIncidents` with `elementId`, read
+ * with each incident's engine row through `searchIncidentsWithRows` of c7-core's `C7Runtime` over
+ * the connector's port, so a row keeps the engine's timestamp, the body's own id and the
+ * configuration its recovery names): each list paged by its own cursor over the runs of incidents
+ * raised at one instant and the two merged, so a page goes on by the cursor of the page before
+ * (`after`, its `next`) and no incident repeats or goes missing where the engine orders those runs
+ * anew (#690). Rows are read on every call, so a write's invalidation reads them anew.
  *
  * The total is honest (invariant 7) and the first page's alone, since a list's total is its first
  * page's: a later page reads none. A first page read whole totals its rows, root incidents alone
@@ -15,18 +17,25 @@
  * (`activityIncidentCounts`): the process's scan where it holds every incident of the process,
  * else the element counts of the versions that hold a root incident, on their floor of 30 s per
  * caller; and never fewer than the rows read and one more, so no total the page disproves. Each row
- * links to its OWN definition version, so no definition lookup runs per page (N67). The page is one
+ * links to its OWN definition version, the version the search names it by (N67). The page is one
  * process's, a key in one tenant (`readCockpitProcess`): where the key is deployed in other tenants
  * too, the rows and the scan are read by the ids of the process's versions that hold a root
- * incident (the floored statistics name them), so another tenant's incidents are never read, and
- * the counts are its versions'. An unknown key or tenant is a not-found error, and a cursor of
- * another paging fails the call.
+ * incident (the floored statistics name them; `searchIncidentsWithRows` with `definitionIds`, its
+ * cursor naming each version's places), so another tenant's incidents are never read, and the
+ * counts are its versions'. An unknown key or tenant is a not-found error, and a cursor of another
+ * paging fails the call.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { isRootIncident } from "@miragon/pulse-c7-core"
-import type { ElementIncident } from "@miragon/pulse-c7-core/runtime"
-import { BpmnProcessId, ElementId, type Page, PageCursor } from "@miragon/pulse-engine-core"
+import type { IncidentWithRow } from "@miragon/pulse-c7-core/runtime"
+import {
+  BpmnProcessId,
+  ElementId,
+  type IncidentFilter,
+  type Page,
+  PageCursor,
+} from "@miragon/pulse-engine-core"
 import { readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import type { ActivityIncidentsData } from "../view-models.js"
 import type { ActivityIncidentsPageArgs } from "../feed-contracts.js"
@@ -85,7 +94,7 @@ async function rootsAsGrouped(client: Client, activity: ActivityRef): Promise<nu
 async function totalOf(
   client: Client,
   activity: ActivityRef,
-  read: { readonly after: string | undefined; readonly page: Page<ElementIncident> },
+  read: { readonly after: string | undefined; readonly page: Page<IncidentWithRow> },
 ): Promise<number | null> {
   const { after, page } = read
   if (after !== undefined) return null
@@ -94,24 +103,24 @@ async function totalOf(
 }
 
 /**
- * The page of root incidents `options` asks for, by c7-core's paging of the element's two lists:
- * the key's, or, where its key holds other processes, those of the process's versions that hold a
- * root incident, each by its id.
+ * The page of root incidents `options` asks for, by the contract's search of the element: the
+ * key's, or, where its key holds other processes, those of the process's versions that hold a root
+ * incident, each by its id.
  */
 function rootsPage(
   client: Client,
   options: ActivityIncidentsOptions,
   activity: ActivityRef,
-): Promise<Page<ElementIncident>> {
+): Promise<Page<IncidentWithRow>> {
   const definitionIds = incidentVersionsOf(activity.process, activity.stats)
-  const element = {
-    bpmnProcessId: BpmnProcessId(options.processDefinitionKey),
-    elementId: ElementId(options.activityId),
-    ...(definitionIds === undefined ? {} : { definitionIds }),
-  }
+  const elementId = ElementId(options.activityId)
+  const filter: IncidentFilter =
+    definitionIds === undefined
+      ? { bpmnProcessId: BpmnProcessId(options.processDefinitionKey), elementId }
+      : { elementId }
   const limit = options.maxResults ?? ACTIVITY_INCIDENTS_PAGE
   const page = options.after === undefined ? { limit } : { limit, after: PageCursor(options.after) }
-  return c7RuntimeOf(client).searchElementRootIncidents(element, page)
+  return c7RuntimeOf(client).searchIncidentsWithRows(filter, page, definitionIds)
 }
 
 /**
@@ -126,18 +135,18 @@ async function statsRead(
   return needed ? statsOfProcess((await readStatistics(client)).rows, process) : undefined
 }
 
-/** A root incident as the connector's incident views read a row. */
-function rowOf(incident: ElementIncident): IncidentRow {
+/** A root incident as the connector's incident views read a row: the engine's row it was read from. */
+function rowOf({ row }: IncidentWithRow): IncidentRow {
   return {
-    id: incident.id,
-    processDefinitionId: incident.processDefinitionId,
-    processInstanceId: incident.processInstanceId,
-    incidentType: incident.incidentType,
-    activityId: incident.activityId,
-    incidentMessage: incident.incidentMessage ?? null,
-    incidentTimestamp: incident.incidentTimestamp,
-    configuration: incident.configuration ?? null,
-    rootCauseIncidentId: incident.rootCauseIncidentId ?? null,
+    id: row.id,
+    processDefinitionId: row.processDefinitionId,
+    processInstanceId: row.processInstanceId,
+    incidentType: row.incidentType,
+    activityId: row.activityId,
+    incidentMessage: row.incidentMessage ?? null,
+    incidentTimestamp: row.incidentTimestamp,
+    configuration: row.configuration ?? null,
+    rootCauseIncidentId: row.rootCauseIncidentId ?? null,
   }
 }
 

@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { pageOn } from "./activity-incidents-data.test-support.js"
+import { keyVersions, pageOn } from "./activity-incidents-data.test-support.js"
 import {
   build,
   closeEnginesAfterEach,
   definitionRoutes,
   incidentsAt,
-  KEY,
   row,
   V1,
   V2,
@@ -55,9 +54,7 @@ describe("buildActivityIncidentsData: a call activity's copies are no row of its
     const diagram = (id: string) => ({ body: { id, bpmn20Xml: CALLER_XML } })
     return pageOn(
       {
-        "GET /process-definition": {
-          body: [{ id: V2, key: KEY, name: "Leasing", version: 2 }],
-        },
+        ...keyVersions(),
         [`GET /process-definition/${V2}/xml`]: diagram(V2),
         [`GET /process-definition/${V1}/xml`]: diagram(V1),
         ...incidentsAt({ callCheck: atCallCheck }),
