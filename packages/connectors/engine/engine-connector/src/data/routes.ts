@@ -4,6 +4,7 @@ import {
   type CockpitSection,
   type CockpitStartData,
   type CockpitView,
+  type EngineHealthData,
 } from "../view-models.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { outsideFacts } from "../lib/shared/outside-facts.js"
@@ -112,6 +113,18 @@ function clip(text: string | null, max: number): string | null {
   return flat.length > max ? `${flat.slice(0, max)}…` : flat
 }
 
+/**
+ * A count the health says is a lower bound (a Camunda 8 cluster's, its `atLeast`), as a fact of
+ * its own beside it; none where it is exact, as every Camunda 7 count is.
+ */
+function atLeastFact(
+  atLeast: EngineHealthData["summary"]["atLeast"],
+  count: NonNullable<EngineHealthData["summary"]["atLeast"]>[number],
+  fact: string,
+): Facts {
+  return atLeast?.includes(count) === true ? { [fact]: true } : {}
+}
+
 function instanceState(instance: { ended: boolean; suspended: boolean }): string {
   if (instance.ended) return "ended"
   return instance.suspended ? "suspended" : "running"
@@ -140,6 +153,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         status: health.status,
         statusRule: health.statusRule,
         openRootIncidents: s.totalIncidents,
+        ...atLeastFact(s.atLeast, "totalIncidents", "openRootIncidentsAtLeast"),
         ...outsideFacts(s.outsideAnyProcess),
         rootIncidentsLastHour: s.lastHourIncidents,
         affectedActivities: s.affectedActivities,
@@ -147,7 +161,9 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         runningInstances: s.runningInstances,
         totalDefinitions: s.totalDefinitions,
         started24h: s.started24h,
+        ...atLeastFact(s.atLeast, "started24h", "started24hAtLeast"),
         completed24h: s.completed24h,
+        ...atLeastFact(s.atLeast, "completed24h", "completed24hAtLeast"),
         historyRecorded: s.historyRecorded,
         totalFailedJobs: definitions.summary.totalFailedJobs,
         topCluster: top
@@ -171,6 +187,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     start: (_, engine, ctx) => incidentsFeed.read({}, engine, ctx),
     facts: (_, data) => ({
       openRootIncidents: data.totalCount,
+      ...(data.totalCountAtLeast === true ? { openRootIncidentsAtLeast: true } : {}),
       processCount: data.processCount,
       affectedActivityCount: data.affectedActivityCount,
       latestIncident: data.latestIncident,

@@ -1,8 +1,11 @@
 // @ts-check
 /**
  * What the hand-written texts say of the Camunda 8 scope, held to what a server of Camunda 8
- * engines alone lists (#694, F76). The generated texts (the module instructions' Camunda 8 line,
- * the refusal ENGINE_DIALECT_NOT_SERVED, the boot's warning) and the table of docs/mcp/camunda8.md
+ * engines alone lists (#694, F76): since the chat's cockpit shows a cluster's overview and
+ * incidents (#767 C2), a sentence may say that the rest of a cluster (its process, its instances)
+ * stays on boards, or that the cockpit shows it no such view, by naming that rest, and never says
+ * so of the whole cluster or of a view the cockpit shows it in. The generated texts (the module
+ * instructions' Camunda 8 line, the refusal ENGINE_DIALECT_NOT_SERVED, the boot's warning) and the table of docs/mcp/camunda8.md
  * name the tools and views themselves, held by the engine module's camunda8-scope.test.ts; every
  * other sentence that states the scope is read here, from the tracked Markdown, the `.env.example`
  * files, the docs site's config, the engine module's texts (its instructions, tool descriptions,
@@ -40,7 +43,7 @@ const CAMUNDA_8 =
  * A clause that speaks of the chat's cockpit, whose views are the scope's `views`, and not of the
  * server, which reads a cluster beyond them.
  */
-const COCKPIT = /\bcockpit|\bhere\b|\bhier\b/i
+const COCKPIT = /\bcockpit|\bchat\b|\bhere\b|\bhier\b/i
 const SERVER = /\bserver\b/i
 
 /**
@@ -49,6 +52,38 @@ const SERVER = /\bserver\b/i
  */
 const BOARDS_ONLY =
   /(?<![\w-])(?:boards only|only on boards|boards alone|read for boards|boards for Camunda 8|nur auf Boards)\b/i
+
+/**
+ * The phrases that say the chat's cockpit shows a Camunda 8 engine in no view of its own: no view,
+ * no tab, a view or a tile that opens nothing or refuses it.
+ */
+const NO_VIEW =
+  /\b(?:opens? no (?:view|tab)|no view of|opens? nothing|refuses? (?:a|the) cluster|has no (?:[A-Z]\w+(?:, | or ))*[A-Z]\w+ tab|keine Ansicht|öffnet nichts)\b/i
+
+/**
+ * The cockpit's views of one engine, each by the words a clause names it with, in English and in
+ * German: what a clause says a Camunda 8 engine has or has not in the chat's cockpit. Its
+ * processes (the plural) are the overview's table, its process (the singular) a view of its own.
+ * @type {ReadonlyArray<readonly [string, RegExp]>}
+ */
+const VIEW_NAMES = [
+  ["overview", /\b(?:overviews?|Übersicht|processes|Prozessen?)\b/i],
+  ["incidents", /\bincidents\b/i],
+  ["cluster-detail", /\b(?:causes?|Ursachen?)\b/i],
+  ["process-detail", /\b(?:process|Prozess(?:es)?)\b/i],
+  ["process-instances", /\b(?:instances|Instanzen)\b/i],
+  ["instance-detail", /\b(?:instance|Instanz)\b/i],
+  ["incident-detail", /\bincident\b/i],
+  ["jobs", /\bjobs\b/i],
+  ["history", /\b(?:history|Verlauf)\b/i],
+]
+
+/**
+ * The views of one engine `clause` names (`VIEW_NAMES`).
+ * @param {string} clause
+ */
+const namedViews = (clause) =>
+  VIEW_NAMES.filter(([, words]) => words.test(clause)).map(([view]) => view)
 
 /** The phrases that say the chat reads it as JSON. */
 const AS_JSON = /\b(?:as|als) JSON\b/i
@@ -76,23 +111,53 @@ export function goldenScope() {
 }
 
 /**
+ * Why a clause that says what of a Camunda 8 engine stays on boards, or what the chat's cockpit
+ * does not show of it, is not borne out: it names no view of one engine while the cockpit shows a
+ * cluster in some (so it says the whole engine stays there), or names one the cockpit shows a
+ * cluster in. A clause that names only views the cockpit does not show a cluster in (its process,
+ * its instances) holds, and so does any while the cockpit shows a cluster in none.
+ * @param {string} clause
+ * @param {Camunda8Scope} scope
+ */
+function viewsUnborne(clause, scope) {
+  const shown = scope.views.filter((view) => !APP_VIEWS.includes(view))
+  if (shown.length === 0) return undefined
+  const named = namedViews(clause)
+  if (named.length === 0) return `the cockpit shows it in ${scope.views.join(", ")}`
+  const served = named.filter((view) => shown.includes(view))
+  return served.length === 0 ? undefined : `the cockpit shows it in ${served.join(", ")}`
+}
+
+/**
  * A clause that says Camunda 8 is on boards alone, and why the scope does not bear it out: in the
- * chat's cockpit (or a view's own word) its views are the board and the landing; of the server, or
- * anywhere else, no tool reads it beyond the cockpit's. Such a clause names Camunda 8 and its
- * subject itself.
+ * chat's cockpit (or a view's own word) only of the views the cockpit does not show a cluster in
+ * (`viewsUnborne`); of the server, or anywhere else, no tool reads it beyond the cockpit's. Such
+ * a clause names Camunda 8 and its subject itself.
  * @param {string} clause
  * @param {boolean} ui whether it is a view's own word
  * @param {Camunda8Scope} scope
  */
 function boardsOnlyUnborne(clause, ui, scope) {
   if (!BOARDS_ONLY.test(clause) || !(ui || CAMUNDA_8.test(clause))) return undefined
-  if (!scope.views.every((view) => APP_VIEWS.includes(view))) {
-    return `the cockpit shows it in ${scope.views.join(", ")}`
-  }
+  const inViews = viewsUnborne(clause, scope)
+  if (inViews !== undefined) return inViews
   const reading = jsonTools(scope)
   const ofTheCockpit = (ui || COCKPIT.test(clause)) && !SERVER.test(clause)
   if (ofTheCockpit || reading.length === 0) return undefined
   return `${listed(reading)} read it too: name the chat's cockpit, or say so`
+}
+
+/**
+ * A clause that says the chat's cockpit shows a Camunda 8 engine in no view of its own (`NO_VIEW`),
+ * and why the scope does not bear it out (`viewsUnborne`). Such a clause names Camunda 8 and the
+ * cockpit or the chat itself, unless it is a view's own word.
+ * @param {string} clause
+ * @param {boolean} ui whether it is a view's own word
+ * @param {Camunda8Scope} scope
+ */
+function noViewUnborne(clause, ui, scope) {
+  const speaks = ui || (CAMUNDA_8.test(clause) && COCKPIT.test(clause))
+  return NO_VIEW.test(clause) && speaks ? viewsUnborne(clause, scope) : undefined
 }
 
 /**
@@ -110,15 +175,16 @@ const jsonTools = (scope) => scope.tools.filter((tool) => !SHOWING.includes(tool
 
 /**
  * Why the scope does not bear `clause` out, if it does not: on boards alone
- * (`boardsOnlyUnborne`), or as JSON, which a tool the model sees besides the cockpit's must read;
- * an "as JSON" clause may name Camunda 8 in its paragraph.
+ * (`boardsOnlyUnborne`), in no view of the cockpit (`noViewUnborne`), or as JSON, which a tool
+ * the model sees besides the cockpit's must read; an "as JSON" clause may name Camunda 8 in its
+ * paragraph.
  * @param {string} clause
  * @param {{ unit: string, ui: boolean }} where its paragraph, and whether it is a view's own word
  * @param {Camunda8Scope} scope
  * @returns {string | undefined}
  */
 function unborne(clause, { unit, ui }, scope) {
-  const onBoards = boardsOnlyUnborne(clause, ui, scope)
+  const onBoards = boardsOnlyUnborne(clause, ui, scope) ?? noViewUnborne(clause, ui, scope)
   if (onBoards !== undefined) return onBoards
   const json = AS_JSON.test(clause) && (ui || CAMUNDA_8.test(unit))
   return json && jsonTools(scope).length === 0

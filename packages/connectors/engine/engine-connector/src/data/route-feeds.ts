@@ -6,7 +6,12 @@ import {
   processInstancesFeedShape,
   processScopeShape,
 } from "../feed-contracts.js"
-import { EngineDialectNotServedError, type ResolvedEngine } from "../lib/engine/resolve-engine.js"
+import {
+  EngineDialectNotServedError,
+  type ResolvedContractEngine,
+  type ResolvedEngine,
+} from "../lib/engine/resolve-engine.js"
+import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { pagingShape } from "../schemas/index.js"
 import {
   ENGINE_CLUSTER_DETAIL_DATA,
@@ -21,7 +26,11 @@ import {
   ENGINE_PROCESS_INSTANCES_DATA,
 } from "../tool-names.js"
 import { HISTORY_PAGE_SIZE } from "../view-models.js"
+import { EVERY_DIALECT } from "../view-models.dialects.js"
 import { buildClusterDetailData } from "./cluster-detail-data.js"
+import { buildClusterHealthData } from "./contract/cluster-health.js"
+import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
+import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import {
   buildCockpitDashboardData,
   buildJobPanelData,
@@ -42,9 +51,10 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * the engine its call resolved, of any dialect (`resolveRuntimeEngine`), with what a read needs
  * besides (`ReadContext`). A Camunda 7 engine it reads through today's builder over the engine's
  * client (`c7`), whose payload and failure stay what they were; an engine of another dialect
- * through a mapper over the shared screens' models, which a route gains once its mark
- * (`ROUTE_DIALECTS`) serves that dialect. None does yet, so such an engine is refused here as the
- * call-time net refuses it before.
+ * through a mapper over the shared screens' models (`contract`), where the route's mark
+ * (`ROUTE_DIALECTS`) serves that dialect: the overview and the incidents serve a Camunda 8
+ * cluster (#767, slice C2). A route without one refuses such an engine as the call-time net
+ * refuses it before.
  */
 
 /** A route's read of a Camunda 7 engine: today's builder over the client its call resolved. */
@@ -54,31 +64,46 @@ type C7Read<TShape extends z.ZodRawShape, TData> = (
   ctx: ReadContext,
 ) => Promise<TData>
 
+/** A route's read of an engine of another dialect: a mapper over the shared screens' models. */
+type ContractRead<TShape extends z.ZodRawShape, TData> = (
+  input: FeedInput<TShape>,
+  engine: ResolvedContractEngine,
+  ctx: ReadContext,
+) => Promise<TData>
+
 /** A route's feed as `routeFeed` takes it: a contract feed's parts, its read by dialect. */
 type RouteFeedParts<TShape extends z.ZodRawShape, TData> = Omit<
   ContractFeed<TShape, TData>,
   "engines" | "read"
-> & { c7: C7Read<TShape, TData> }
+> & { c7: C7Read<TShape, TData>; contract?: ContractRead<TShape, TData> }
 
 /**
- * A route's feed over its Camunda 7 builder: its read dispatches on the engine the call resolved,
- * and says a failure as the branch threw it, so a Camunda 7 engine's failure text stays its
- * builder's. An engine of another dialect, which no route's mark serves yet, it refuses as the
- * call-time net does (ENGINE_DIALECT_NOT_SERVED), reading nothing.
+ * A route's feed over its Camunda 7 builder and, where its mark serves another dialect, its mapper:
+ * its read dispatches on the engine the call resolved. A Camunda 7 engine's failure it says as the
+ * builder threw it, so its text stays the builder's; another dialect's as the contract's
+ * (`contractToolError`: its failure as its code, the hint after its message), as the screen feeds
+ * say it, so `engine_open_cockpit` and the feed say it alike. An engine of another dialect without
+ * a mapper it refuses as the call-time net does (ENGINE_DIALECT_NOT_SERVED), reading nothing.
  */
 export function routeFeed<TShape extends z.ZodRawShape, TData extends object>({
   c7,
+  contract,
   ...feed
 }: RouteFeedParts<TShape, TData>): ContractFeed<TShape, TData> {
   return {
     ...feed,
     engines: "contract",
-    read: (input, engine, ctx) =>
-      "client" in engine
-        ? c7(input, engine, ctx)
-        : Promise.reject(
-            new EngineDialectNotServedError(engine.engineId, engine.backend, feed.dialects),
-          ),
+    read: (input, engine, ctx) => {
+      if ("client" in engine) return c7(input, engine, ctx)
+      if (contract === undefined) {
+        return Promise.reject(
+          new EngineDialectNotServedError(engine.engineId, engine.backend, feed.dialects),
+        )
+      }
+      return contract(input, engine, ctx).catch((error: unknown) => {
+        throw contractToolError(error)
+      })
+    },
   }
 }
 
@@ -87,9 +112,10 @@ export const overviewFeed = routeFeed({
   title: "Cockpit overview data (internal)",
   description:
     "Internal JSON feed (no UI) for the cockpit overview: per-definition stats. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: {},
   c7: (_, { client, engineId }) => buildCockpitDashboardData(client, engineId),
+  contract: (_, engine, { healthThresholds }) => buildClusterOverviewData(engine, healthThresholds),
 })
 
 export const healthFeed = routeFeed({
@@ -97,10 +123,11 @@ export const healthFeed = routeFeed({
   title: "Engine health data (internal)",
   description:
     "Internal JSON feed (no UI) for the engine health verdict + incident clusters. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: {},
   c7: (_, { client, engineId }, { healthThresholds }) =>
     cachedEngineHealthData(client, engineId, healthThresholds),
+  contract: (_, engine, { healthThresholds }) => buildClusterHealthData(engine, healthThresholds),
 })
 
 export const clusterDetailFeed = routeFeed({
@@ -164,12 +191,13 @@ export const incidentsFeed = routeFeed({
   title: "Incidents dashboard data (internal)",
   description:
     "Internal JSON feed (no UI) for the incidents dashboard: open incidents grouped by process. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: incidentsDashboardFilterShape,
   c7: async (filters, { client, engineId, ...urls }) => ({
     ...(await buildIncidentsDashboardData(client, { ...urls, ...filters })),
     engineId,
   }),
+  contract: (filters, engine) => buildClusterIncidentsData(engine, filters),
 })
 
 export const processIncidentsFeed = routeFeed({

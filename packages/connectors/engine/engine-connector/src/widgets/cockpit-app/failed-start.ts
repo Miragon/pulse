@@ -15,7 +15,7 @@ function isEngineSection(view: unknown): view is CockpitSection {
  * not answer, it fails, it is slow): that engine and its view without data, so the cockpit keeps
  * its head over the route, which reads the engine itself and says the failure in its place, as when
  * the engine is opened from the start page. Null leaves the failure to the page's frame: a refusal
- * no retry changes (a refused profile, a view of an engine shown on boards only, arguments the tool
+ * no retry changes (a refused profile, a view that does not read the engine, arguments the tool
  * does not take, an ended session) and a start that names no engine, whose default the page does
  * not know. `args` are the view tool's, as the page called it.
  */

@@ -22,6 +22,8 @@ export type EngineStatusKind =
   | "notLoaded"
   | HealthFailure
   | "empty"
+  /** A Camunda 8 cluster that lists no process to the server: none deployed, or none it may read. */
+  | "unjudged"
   | "incidents"
   /** No process holds an open root incident, yet the verdict judged some outside any (`engineRowKind`). */
   | "outside"
@@ -36,19 +38,25 @@ export type EngineStatusKind =
  * session ended asked no engine: the row keeps what it last read, and says it read nothing where
  * it read nothing yet (`notLoaded`, no tone); the page's frame says the session ended. An engine
  * with nothing deployed is empty unless its verdict, once read, is no ok (a root incident outside
- * any process), whose dot then shows beside what it runs, as the overview's badge says it.
+ * any process), whose dot then shows beside what it runs, as the overview's badge says it. A
+ * cluster whose list of processes says nothing (its totals null) is not judged, never empty.
  */
 export function engineStatusKind(health: {
   /** The read's failure, from its first failed attempt (`useEngineHealth`); null without one. */
   failure: Error | null
-  /** The engine's verdict once read (the health feed's `status`); none before. */
-  status?: EngineHealthStatus | undefined
+  /**
+   * The engine's verdict once read (the health feed's `status`); none before, nor where a cluster
+   * lists no process to the server.
+   */
+  status?: EngineHealthStatus | null | undefined
   summary:
     | {
-        totalDefinitions: number
-        totalRunningInstances: number
-        totalFailedJobs: number
-        totalIncidents: number
+        /** Null where a cluster lists no process to the server, as its other totals. */
+        totalDefinitions: number | null
+        totalRunningInstances: number | null
+        /** Null where the engine has none to read (a Camunda 8 cluster). */
+        totalFailedJobs: number | null
+        totalIncidents: number | null
       }
     | undefined
 }): EngineStatusKind {
@@ -56,9 +64,10 @@ export function engineStatusKind(health: {
   if (failure) return failure
   const s = health.summary
   if (!s) return health.failure ? "notLoaded" : "loading"
+  if (s.totalDefinitions === null) return "unjudged"
   if (s.totalDefinitions === 0 && (health.status ?? "ok") === "ok") return "empty"
-  if (s.totalIncidents > 0) return "incidents"
-  if (s.totalFailedJobs > 0) return "failedJobs"
+  if ((s.totalIncidents ?? 0) > 0) return "incidents"
+  if ((s.totalFailedJobs ?? 0) > 0) return "failedJobs"
   if (s.totalRunningInstances === 0) return "idle"
   return "healthy"
 }
@@ -83,7 +92,9 @@ export function StatusMark({ kind, tone }: { kind: EngineStatusKind; tone: ToneV
   if (isHealthFailure(kind)) {
     return <Icon icon={FAILURE_ICON[kind]} className={TONE_ICON[HEALTH_FAILURE_TONE[kind]]} />
   }
-  if (kind === "empty") return <Icon icon={CircleDashed} className="text-muted-foreground" />
+  if (kind === "empty" || kind === "unjudged") {
+    return <Icon icon={CircleDashed} className="text-muted-foreground" />
+  }
   if (kind === "notLoaded") return <Icon icon={Minus} className="text-muted-foreground" />
   return (
     <span className="inline-flex size-4 shrink-0 items-center justify-center" aria-hidden="true">

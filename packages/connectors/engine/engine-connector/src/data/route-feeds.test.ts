@@ -24,10 +24,11 @@ import {
 } from "./route-feeds.js"
 
 /**
- * The cockpit routes' feeds (#767, slice C1): each reads the engine its call resolved of any
- * dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. No
- * route's mark serves another dialect yet, so each refuses such an engine as the call-time net
- * does, before anything is read or its runtime built.
+ * The cockpit routes' feeds (#767, slices C1 and C2): each reads the engine its call resolved of
+ * any dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. The
+ * overview's two feeds and the incidents' read a Camunda 8 cluster through its runtime, a failure
+ * in the contract's words; every other route's refuses such an engine as the call-time net does,
+ * before anything is read or its runtime built.
  */
 
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -63,20 +64,54 @@ const ROUTE_FEEDS: ReadonlyArray<ContractFeed> = [
   incidentDetailFeed,
 ]
 
+/** The feeds of the routes whose mark serves a cluster (#767 C2). */
+const CLUSTER_FEEDS: ReadonlyArray<ContractFeed> = [overviewFeed, healthFeed, incidentsFeed]
+
 describe("a cockpit route's feed", () => {
-  it.each(ROUTE_FEEDS.map((feed) => [feed.name, feed] as const))(
-    "%s refuses a Camunda 8 engine as the call-time net does, reading nothing",
+  it.each(
+    ROUTE_FEEDS.filter((feed) => !CLUSTER_FEEDS.includes(feed)).map(
+      (feed) => [feed.name, feed] as const,
+    ),
+  )("%s refuses a Camunda 8 engine as the call-time net does, reading nothing", async (_, feed) => {
+    const { runtime, cluster } = engines()
+    expect(feed.dialects).toEqual(["c7"])
+    const read = feed.read({}, cluster, CTX)
+    await expect(read).rejects.toMatchObject({ code: "ENGINE_DIALECT_NOT_SERVED" })
+    await expect(read).rejects.toThrow(
+      /^Engine "c8" is a Camunda 8 engine, and this tool or view reads the Camunda 7 REST API/,
+    )
+    expect(runtime).not.toHaveBeenCalled()
+  })
+
+  it.each(CLUSTER_FEEDS.map((feed) => [feed.name, feed] as const))(
+    "%s reads a Camunda 8 engine through its runtime, its mark every dialect",
     async (_, feed) => {
       const { runtime, cluster } = engines()
-      expect(feed.dialects).toEqual(["c7"])
-      const read = feed.read({}, cluster, CTX)
-      await expect(read).rejects.toMatchObject({ code: "ENGINE_DIALECT_NOT_SERVED" })
-      await expect(read).rejects.toThrow(
-        /^Engine "c8" is a Camunda 8 engine, and this tool or view reads the Camunda 7 REST API/,
-      )
-      expect(runtime).not.toHaveBeenCalled()
+      expect(feed.dialects).toEqual(["c7", "c8"])
+      await expect(feed.read({}, cluster, CTX)).resolves.toMatchObject({ engineId: "c8" })
+      expect(runtime).toHaveBeenCalled()
     },
   )
+
+  it("says a cluster's failure in the contract's words: its failure as its code, the hint after", async () => {
+    const { cluster } = engines()
+    const failure = new RuntimeError("misconfigured", "[404] No such path (engine c8)", {
+      hint: "The url must end in /v2.",
+    })
+    const route = routeFeed({
+      name: "x_data",
+      title: "X",
+      description: "X.",
+      dialects: ["c7", "c8"],
+      shape: {},
+      c7: () => Promise.reject(new Error("never")),
+      contract: () => Promise.reject(failure),
+    })
+    await expect(route.read({}, cluster, CTX)).rejects.toMatchObject({
+      code: "misconfigured",
+      message: "[404] No such path (engine c8) The url must end in /v2.",
+    })
+  })
 
   it("says a Camunda 7 failure as its builder threw it, never in the contract's words", async () => {
     const { shop } = engines()

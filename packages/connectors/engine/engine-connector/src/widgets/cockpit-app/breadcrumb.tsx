@@ -10,7 +10,7 @@ const CRUMB = cn("hover:text-foreground min-h-control inline-flex items-center r
 /**
  * Every crumb pops back to the view it names, so back never re-drills from the top.
  * `rootLabel` adds a leading crumb that leaves the trail via `onPop(-1)`. `current` names the one
- * view of an engine shown on boards only in place of the stack's: its one state, no route's.
+ * view of an engine without any section in place of the stack's: its one state, no route's.
  * `nameOf` names a view the page shows itself by the page's word (`ViewLocation.nameOf`).
  */
 export function NavBreadcrumb({

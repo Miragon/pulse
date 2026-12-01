@@ -21,7 +21,7 @@ import {
   type ViewDataResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import { RefreshCw, TriangleAlert } from "lucide-react"
-import type { EngineHealthData, EngineHealthStatus } from "../view-models.js"
+import type { EngineDialect, EngineHealthData, EngineHealthStatus } from "../view-models.js"
 import { useNav, type OnNavigate } from "./navigation.js"
 import { ENGINE_HEALTH_DATA } from "../tool-names.js"
 import { useHandOff, useHandOffsShown, type HandOff, type ViewContext } from "./lib/hand-off.js"
@@ -42,14 +42,26 @@ const STATUS_LABEL: Record<EngineHealthStatus, string> = {
  * An ok engine with nothing deployed is neutral, never a green check over an empty engine (#322
  * U14); one the verdict judges degraded or critical (a root incident outside any process: a
  * batch's, the history cleanup's) shows its verdict, as the web app's badge does, so one engine
- * never shows two states.
+ * never shows two states. None where the server decided none (a Camunda 8 cluster that lists no
+ * process to it): the bar shows no badge, as the web app's, and the strip under it says why.
  */
-function verdictBadge(data: EngineHealthData): { tone: ToneVariant; labelKey: string } {
+function verdictBadge(data: EngineHealthData): { tone: ToneVariant; labelKey: string } | null {
+  if (data.status === null) return null
   const empty = data.summary.totalDefinitions === 0 && data.summary.totalIncidents === 0
   if (data.status === "ok" && empty) {
     return { tone: "neutral", labelKey: "engineHealth.statusNothingDeployed" }
   }
   return { tone: VERDICT_TONE[data.status], labelKey: STATUS_LABEL[data.status] }
+}
+
+/** The summary's lower bounds as facts of their own (a Camunda 8 cluster's); none where exact. */
+function atLeastFacts(summary: EngineHealthData["summary"]) {
+  const { atLeast = [] } = summary
+  return {
+    openRootIncidentsAtLeast: atLeast.includes("totalIncidents") || undefined,
+    started24hAtLeast: atLeast.includes("started24h") || undefined,
+    completed24hAtLeast: atLeast.includes("completed24h") || undefined,
+  }
 }
 
 function clusterActivities(data: EngineHealthData): string[] {
@@ -66,6 +78,7 @@ function describeHealth(data: EngineHealthData, engine: string): ViewContext {
     facts: {
       verdict: status,
       openRootIncidents: summary.totalIncidents,
+      ...atLeastFacts(summary),
       ...outsideFacts(summary.outsideAnyProcess),
       rootIncidentsLastHour: summary.lastHourIncidents,
       affectedActivities: summary.affectedActivities,
@@ -91,6 +104,7 @@ function triageHandOff(data: EngineHealthData, engine: string): HandOff {
     ids: { engine },
     facts: {
       openRootIncidents: summary.totalIncidents,
+      openRootIncidentsAtLeast: atLeastFacts(summary).openRootIncidentsAtLeast,
       ...outsideFacts(summary.outsideAnyProcess),
       rootIncidentsLastHour: summary.lastHourIncidents,
       affectedActivities: summary.affectedActivities,
@@ -171,7 +185,7 @@ function HealthActions({
   const { ask } = useHandOff()
   return (
     <>
-      {data.summary.totalIncidents > 0 && (
+      {(data.summary.totalIncidents ?? 0) > 0 && (
         <Button type="button" variant="toolbar" size="sm" onClick={() => go({ type: "incidents" })}>
           <Icon icon={TriangleAlert} />
           {t("engineHealth.openIncidents")}
@@ -224,11 +238,11 @@ function HealthBar({
   const handOffs = useHandOffsShown()
   const badge = verdictBadge(data)
   // No open incident to look at and a hand-off the host hides: the bar has no action group.
-  const hasActions = data.summary.totalIncidents > 0 || handOffs
+  const hasActions = (data.summary.totalIncidents ?? 0) > 0 || handOffs
   return (
     <>
       <WidgetHeader
-        badge={<StatusBadge tone={badge.tone}>{t(badge.labelKey)}</StatusBadge>}
+        badge={badge && <StatusBadge tone={badge.tone}>{t(badge.labelKey)}</StatusBadge>}
         // The engine in the title (#322 U4): prod-leasing and test-leasing
         // never share a heading.
         title={title}
@@ -238,6 +252,7 @@ function HealthBar({
         actions={hasActions && <HealthActions data={data} engine={engine} go={go} />}
       />
       <RefreshFailedStrip view={view} />
+      {data.status === null && <StatusStrip tone="info" title={t("engineHealth.unjudged")} />}
       <OutsideAnyProcessNotice outside={data.summary.outsideAnyProcess} />
     </>
   )
@@ -247,9 +262,12 @@ function HealthBar({
 export function EngineHealthView({
   data: initialData = null,
   engine,
+  dialect,
 }: {
   data?: EngineHealthData | null
   engine: string
+  /** The engine's dialect, which decides where a cause opens; Camunda 7's where unknown. */
+  dialect?: EngineDialect | undefined
 }) {
   const t = useT()
   const go = useNav()
@@ -284,7 +302,7 @@ export function EngineHealthView({
 
       <Throughput24h summary={data.summary} />
 
-      <ClustersSection clusters={data.clusters} engine={engine} go={go} />
+      <ClustersSection clusters={data.clusters} engine={engine} dialect={dialect} go={go} />
     </WidgetShell>
   )
 }
@@ -293,9 +311,11 @@ export function EngineHealthView({
 export function EngineHealthVerdict({
   data,
   engine,
+  dialect,
 }: {
   data: EngineHealthData | null
   engine: string
+  dialect?: EngineDialect | undefined
 }) {
-  return <EngineHealthView data={data} engine={engine} />
+  return <EngineHealthView data={data} engine={engine} dialect={dialect} />
 }

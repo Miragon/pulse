@@ -12,7 +12,7 @@ import {
   type ProcessGone,
 } from "./cockpit-state.js"
 import { CockpitHead, CockpitTrailBar, EngineSwitch } from "./head.js"
-import { boardsOnlyAt, type CockpitEngine } from "./boards-only.js"
+import { boardsOnlyAt, type CockpitEngine, withoutSections } from "./boards-only.js"
 import { engineViewArgs } from "./place.js"
 import { CockpitRefreshButton } from "./refresh-button.js"
 
@@ -78,10 +78,11 @@ function trailPlaces({
 }
 
 /**
- * The bar of an engine without sections on a page with chrome of its own: the engine's name as the
- * view's title (h1, its one state's title the heading under it), the page's menu first
- * (`ViewBarSlots`) and the cockpit's Refresh, which the head offered it, as its one action: it
- * reads the engine list again, which gives a profile the server no longer refuses its view back.
+ * The bar of a route that shows its one state on a page with chrome of its own (a refused profile,
+ * a route that does not read the engine's dialect): the engine's name as the view's title (h1, its
+ * one state's title the heading under it), the page's menu first (`ViewBarSlots`) and the
+ * cockpit's Refresh, which the head offered it, as its one action: it reads the engine list again,
+ * which gives a profile the server no longer refuses its view back.
  */
 function SectionlessBar({ engineId }: { engineId: string }) {
   return <WidgetHeader title={engineId} actions={<CockpitRefreshButton bar />} />
@@ -91,14 +92,16 @@ function SectionlessBar({ engineId }: { engineId: string }) {
  * An engine's bars, from edge to edge above its route: the head (the sections its dialect is
  * served by, inline a drilled view's trail in their place), the trail where `trailPlaces` puts
  * it, and the notices of an engine that went away or a process the engine switched to lacks. An
- * engine its route shows on boards only (`boardsOnlyAt`), or whose profile the server refused, has
- * no section there: its trail, the way back and its name, takes their place in the head, never a
- * crumb of a route it has not.
+ * engine without any section (`withoutSections`: its profile refused, or a dialect no head section
+ * reads) has its trail, the way back and its name, in the head's place, never a crumb of a route
+ * it has not. An engine some head section reads keeps its sections and its stack's crumbs on a
+ * route that does not read it (a drill of a Camunda 8 cluster's overview into its process, #767
+ * C2), whose one state shows under them: the way back is a crumb or a tab, as on any route.
  * It is the trail row's container, which a page's narrow cockpit hides the row by. On a page with
  * chrome of its own (`chrome`) the page's navigation holds the head's sections, its engine switch
  * and the way across engines, and the route's bar its Refresh: no head shows, a drill's trail
- * keeps its row at every width, and an engine without sections shows a bar of its own over its
- * one state, its name the title, the menu first and the Refresh its action (`SectionlessBar`).
+ * keeps its row at every width, and a route that shows its one state has a bar of its own over it,
+ * the engine's name the title, the menu first and the Refresh its action (`SectionlessBar`).
  */
 export function EngineBars({
   engineId,
@@ -134,7 +137,9 @@ export function EngineBars({
   const pageName = useHostLocation()?.nameOf
   const { stack, goneEngineId, processGone, fromBoard } = state
   const engine = engines.find(({ id }) => id === engineId)
-  const sectionless = refused || boardsOnlyAt(engine, stack[stack.length - 1].section) !== null
+  const sectionless = withoutSections(engine, refused)
+  // The route shows its one state: its profile refused, or its mark does not read the dialect.
+  const gated = refused || boardsOnlyAt(engine, stack[stack.length - 1].section) !== null
   const rootLabel = rootCrumb(fromBoard, chooser, locale)
   const leave = fromBoard ? ({ type: "to-board" } as const) : ({ type: "to-landing" } as const)
   const trail = (
@@ -162,10 +167,11 @@ export function EngineBars({
     </>
   )
   if (chrome) {
+    // A drill's trail above the route's bar, as over a route that reads the engine.
     return (
       <div>
-        {sectionless && <SectionlessBar engineId={engineId} />}
         {onRow && <CockpitTrailBar>{trail}</CockpitTrailBar>}
+        {gated && <SectionlessBar engineId={engineId} />}
         {notices}
       </div>
     )

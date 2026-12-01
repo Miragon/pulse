@@ -35,21 +35,21 @@ export function camunda8Views(): readonly CockpitSection[] {
   )
 }
 
-/** "a and b", "a, b and c". */
-function listed(words: readonly string[]): string {
+/** "a and b", "a, b and c"; with `or`, "a or b", "a, b or c". */
+function listed(words: readonly string[], conjunction = "and"): string {
   return words.length < 2
     ? words.join("")
-    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`
+    : `${words.slice(0, -1).join(", ")} ${conjunction} ${words[words.length - 1] ?? ""}`
 }
 
 /**
  * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board,
  * engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats
- * read them, engine_open_cockpit shows them (view board or landing)".
+ * read them, engine_open_cockpit shows them (view overview, incidents, board or landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (
     `${listed(CAMUNDA_8_TOOLS)} read ${engine}, ${ENGINE_OPEN_COCKPIT} shows ${pronoun} ` +
-    `(view ${camunda8Views().join(" or ")})`
+    `(view ${listed(camunda8Views(), "or")})`
   )
 }

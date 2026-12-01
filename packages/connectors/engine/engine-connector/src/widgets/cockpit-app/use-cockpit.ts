@@ -9,11 +9,11 @@ import { useAddressStart, usePlaceOnAddress } from "./place.js"
 import type { ServerBoards } from "./landing.js"
 import { useProfileRefusal } from "./refused-engine.js"
 import {
-  boardsOnlyAt,
   type CockpitEngine,
   dialectFactsOf,
   type ListedEngineFacts,
   readsWhole,
+  withoutSections,
 } from "./boards-only.js"
 
 interface EnginesResult extends Partial<ServerBoards> {
@@ -27,7 +27,7 @@ interface EnginesResult extends Partial<ServerBoards> {
  * Every configured engine the list names, the refused ones too, in the order the start data gave
  * them (the profiles'), so no row moves when the list answers; one the start data does not name
  * comes last. Each with what the list says of its dialect, so a cockpit without start data shows
- * an engine of another dialect on boards only too.
+ * an engine of another dialect in the sections that read it too.
  */
 function listedEngines(result: EnginesResult, order: readonly CockpitEngine[]): CockpitEngine[] {
   const boards = result.boards ?? []
@@ -68,19 +68,19 @@ function landingSeed(data: CockpitAppData | null): LandingStartData | undefined 
 }
 
 /**
- * The engine the cockpit shows without a section, on boards only on its route (`boardsOnlyAt`) or
- * as its refused profile: its one state names it, never the view its stack holds.
+ * The engine the cockpit shows without any section (`withoutSections`: its refused profile, or a
+ * dialect no head section reads): its one state names it, never the view its stack holds. An
+ * engine some head section reads names the view its stack holds, a route that does not read it
+ * too (whose one state shows there), so the page's address says where the reader is.
  */
 function sectionlessEngineIn(
-  { scope, stack }: CockpitState,
+  { scope }: CockpitState,
   engines: readonly CockpitEngine[],
   refused: boolean,
 ): string | undefined {
   if (scope.kind !== "engine") return undefined
   const engine = engines.find(({ id }) => id === scope.engineId)
-  return refused || boardsOnlyAt(engine, stack[stack.length - 1].section) !== null
-    ? scope.engineId
-    : undefined
+  return withoutSections(engine, refused) ? scope.engineId : undefined
 }
 
 /** The cockpit's moves its scopes offer, each one action of its state. */
@@ -97,7 +97,7 @@ function cockpitMoves(
   dispatch: Dispatch<CockpitAction>,
 ): CockpitMoves {
   // The cross-engine view reads every engine itself, so two it reads whole are all it needs; one
-  // the chat's cockpit shows on boards only it names and leaves out.
+  // some route does not read (a Camunda 8 cluster's jobs) it names and leaves out.
   const offerFleet = engines.filter(readsWhole).length > 1
   return {
     enterEngine: (id) => dispatch({ type: "enter-engine", id }),

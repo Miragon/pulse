@@ -14,17 +14,19 @@ import {
   formatNumber,
 } from "@miragon/pulse-ui"
 import type {
+  EngineDialect,
   IncidentsDashboardActivity,
   IncidentsDashboardData,
   IncidentsDashboardProcess,
 } from "../../view-models.js"
 
-import { type NavIntent, useNav } from "../navigation.js"
+import { useNav } from "../navigation.js"
 import { ENGINE_INCIDENTS_DATA } from "../../tool-names.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 import { MoreActions } from "../lib/more-actions.js"
-import { useT } from "../../messages/use-t.js"
+import { useT, type T } from "../../messages/use-t.js"
 import { ActivityTable } from "./activity-table.js"
+import { activityIntentOf, incidentCountOf, processIncidentsOf } from "./drills.js"
 import { processNameInTenant } from "../lib/process-name.js"
 import { cardIdOf, filterProcesses } from "./process-search.js"
 import { ProcessTitle } from "./process-title.js"
@@ -61,6 +63,7 @@ export function processRootCauseHandOff(
       latestVersion: process.latestVersion,
       openRootIncidents: incidentType ? undefined : process.incidentCount,
       matchingRootIncidents: incidentType ? process.incidentCount : undefined,
+      rootIncidentsAtLeast: process.incidentCountAtLeast,
       affectedActivities: process.affectedActivityCount,
       latestIncident: process.latestIncident,
       runningInstances: process.runningInstances,
@@ -94,11 +97,13 @@ function ProcessSummary({
   const handOffs = useHandOffsShown()
   const cockpitUrl = process.cockpitUrl
   const name = processNameInTenant(process, t)
+  const incidents = incidentCountOf(process)
   const facts = [
     process.affectedActivityCount === null
       ? `${formatCount(null)} ${t("incidentsList.activitiesLabel")}`
       : t("incidentsList.activities", { count: formatNumber(process.affectedActivityCount) }),
-    t("incidentsList.instancesCount", { count: formatNumber(process.runningInstances) }),
+    // Unknown where the list of processes lacks it (a cluster's, lagging): "—", never a 0.
+    t("incidentsList.instancesCount", { count: formatCount(process.runningInstances) }),
   ]
 
   return (
@@ -107,9 +112,9 @@ function ProcessSummary({
         <div className="min-w-0 flex-1">{toggle}</div>
         {/* A neutral count with the incident's icon, never a coloured number (invariant 6). */}
         <CountBadge
-          count={process.incidentCount}
+          count={incidents}
           situation={process.incidentCount > 0 ? "openIncident" : undefined}
-          label={t("procIncHeader.openIncidents", { count: formatNumber(process.incidentCount) })}
+          label={t("procIncHeader.openIncidents", { count: formatCount(incidents) })}
         />
       </div>
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", GROUP_CARD_INSET)}>
@@ -164,11 +169,12 @@ function ActivityList({
   const t = useT()
   return (
     <div className="bg-muted ps-gutter [--table-surface:var(--muted)]">
-      {process.scannedIncidentCount < process.incidentCount && (
+      {(process.scannedIncidentCount < process.incidentCount ||
+        process.incidentCountAtLeast === true) && (
         <p className="text-muted-foreground border-border text-small px-cell py-cell border-b">
           {t("incidentsList.breakdownPartial", {
             scanned: formatNumber(process.scannedIncidentCount),
-            total: formatNumber(process.incidentCount),
+            total: formatCount(incidentCountOf(process)),
           })}
         </p>
       )}
@@ -181,23 +187,26 @@ function ActivityList({
   )
 }
 
-/** What a card opens: its process, its key in its tenant, its incidents in focus. */
-function processIncidentsOf(process: IncidentsDashboardProcess): NavIntent {
-  return {
-    type: "process-incidents",
-    processDefinitionKey: process.processDefinitionKey,
-    ...(process.tenantId === undefined ? {} : { tenantId: process.tenantId }),
-    label: process.processDefinitionName ?? undefined,
-  }
+/**
+ * Why the list shows no card: the search matches none, the engine holds no open incident, or a
+ * cluster lists no process to the server (none deployed, or none it may read), which counts none.
+ */
+function emptyText(data: IncidentsDashboardData, t: T): string {
+  if (data.totalCount === null) return t("incidentsList.unjudged")
+  return data.processes.length === 0
+    ? t("incidentsList.noOpenIncidents")
+    : t("incidentsList.noMatch")
 }
 
 /** One widget so the search stays with the list. */
 function IncidentProcessListView({
   view,
   engine,
+  dialect,
 }: {
   view: ViewDataResult<IncidentsDashboardData>
   engine: string
+  dialect: EngineDialect | undefined
 }) {
   const go = useNav()
   const t = useT()
@@ -254,11 +263,7 @@ function IncidentProcessListView({
         <SectionHeading as="h2" title={t("incidentsList.groupedByProcess")} />
 
         {filteredProcesses.length === 0 ? (
-          <TableEmptyState>
-            {data.processes.length === 0
-              ? t("incidentsList.noOpenIncidents")
-              : t("incidentsList.noMatch")}
-          </TableEmptyState>
+          <TableEmptyState>{emptyText(data, t)}</TableEmptyState>
         ) : (
           filteredProcesses.map((p) => (
             <GroupCard
@@ -280,14 +285,7 @@ function IncidentProcessListView({
             >
               <ActivityList
                 process={p}
-                onOpen={(activity) =>
-                  go({
-                    type: "cluster-detail",
-                    activityId: activity.activityId,
-                    incidentType: activity.incidentType,
-                    label: activity.activityName ?? undefined,
-                  })
-                }
+                onOpen={(activity) => go(activityIntentOf(p, activity, dialect))}
               />
             </GroupCard>
           ))
@@ -304,9 +302,12 @@ function IncidentProcessListView({
 export function IncidentProcessList({
   data,
   engine,
+  dialect,
 }: {
   data: IncidentsDashboardData | null
   engine: string
+  /** The engine's dialect, which decides where an activity row opens; Camunda 7's where unknown. */
+  dialect?: EngineDialect | undefined
 }) {
   const feed = incidentsFeed(engine)
   const view = useViewData<IncidentsDashboardData>(
@@ -317,5 +318,5 @@ export function IncidentProcessList({
     true,
   )
   if (!view.data && view.error) return null
-  return <IncidentProcessListView view={view} engine={engine} />
+  return <IncidentProcessListView view={view} engine={engine} dialect={dialect} />
 }

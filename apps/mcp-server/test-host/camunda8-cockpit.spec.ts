@@ -1,0 +1,167 @@
+import { expect, test, type FrameLocator, type Page } from "@playwright/test"
+import {
+  asked,
+  backgroundLuminance,
+  coloursOf,
+  engineRow,
+  expectAxeClean,
+  gate,
+  hostLog,
+  openCockpit,
+  screenCalls,
+  systemColour,
+  trail,
+} from "./c8-host.js"
+import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
+
+/**
+ * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slice C2), over the
+ * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
+ * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
+ * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
+ * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
+ * of its processes opens its process, which no route of the cockpit reads of a cluster yet: the
+ * one state there (the gate), under the stack's crumbs, naming the sections that read it, the
+ * boards that name it and its Operate, or the sections alone. None of it calls a screen feed of the
+ * web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
+ */
+
+test.describe.configure({ mode: "default" })
+
+const overview = (app: FrameLocator, engine: string) =>
+  app.getByRole("heading", { level: 1, name: `${engine} · Overview` })
+const incidents = (app: FrameLocator, engine: string) =>
+  app.getByRole("heading", { level: 1, name: `${engine} · Incidents` })
+const sections = (app: FrameLocator) => app.getByRole("navigation", { name: "Cockpit sections" })
+
+/** The landing, then the cluster's overview from its row. */
+async function overviewOf(page: Page, engine: string, theme?: "light" | "dark") {
+  const app = await openCockpit(page, theme === undefined ? {} : { theme })
+  await engineRow(app, new RegExp(`^${engine} , `)).click()
+  await expect(overview(app, engine)).toBeVisible({ timeout: 15_000 })
+  return app
+}
+
+/** The cluster's overview, then the one state of the process its processes' row opens. */
+async function gateOf(page: Page, engine: string, locale?: string) {
+  const app = await openCockpit(page, locale === undefined ? {} : { locale })
+  await engineRow(app, new RegExp(`^${engine} , `)).click()
+  // The process's row, by its name in either language: "Process", "Prozess".
+  await app.getByRole("row", { name: /^(Process|Prozess) Order fulfillment/ }).click()
+  return app
+}
+
+test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
+  test("the landing reads each cluster's overview, and its row says its state", async ({
+    page,
+  }) => {
+    await asked(true)
+    const app = await openCockpit(page)
+    for (const engine of [C8_ENGINE, C8_UNBOARDED_ENGINE]) {
+      const row = engineRow(app, new RegExp(`^${engine} , `))
+      await expect(row).not.toHaveAttribute("aria-busy", "true", { timeout: 15_000 })
+      await expect(row).not.toHaveAttribute("data-status", "boardsOnly")
+    }
+    expect(await asked()).toEqual(expect.arrayContaining(["POST /v2/incidents/search"]))
+    expect(await screenCalls(page)).toEqual([])
+  })
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`its overview: the verdict, the processes and the head's two sections (${theme})`, async ({
+      page,
+    }) => {
+      const app = await overviewOf(page, C8_ENGINE, theme)
+      await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents"])
+      const row = app.getByRole("row", { name: /^Process Order fulfillment/ })
+      await expect(row).toBeVisible()
+      // Failed jobs unknown on a cluster: a dash, never a 0.
+      await expect(row.getByText("—")).toBeVisible()
+      expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(["engine_health_data", "engine_cockpit_overview_data"]),
+      )
+      expect(await screenCalls(page)).toEqual([])
+      const dark = await app.locator("html").evaluate((html) => html.classList.contains("dark"))
+      expect(dark).toBe(theme === "dark")
+      if (theme === "dark") {
+        expect(await backgroundLuminance(row.locator("xpath=ancestor::table[1]"))).toBeLessThan(0.3)
+      }
+      await expectAxeClean(page, `overview of ${C8_ENGINE} (${theme})`)
+    })
+
+    test(`its incidents: a card per process with open incidents (${theme})`, async ({ page }) => {
+      const app = await overviewOf(page, C8_ENGINE, theme)
+      await sections(app).getByRole("button", { name: "Incidents" }).click()
+      await expect(incidents(app, C8_ENGINE)).toBeVisible({ timeout: 15_000 })
+      await expect(app.getByRole("button", { name: /^Order fulfillment/ }).first()).toBeVisible()
+      expect(await screenCalls(page)).toEqual([])
+      await expectAxeClean(page, `incidents of ${C8_ENGINE} (${theme})`)
+    })
+  }
+
+  test("a process row opens its process: the one state under the crumbs, its boards and Operate", async ({
+    page,
+  }) => {
+    const app = await gateOf(page, C8_ENGINE)
+    await expect(gate(app, C8_ENGINE)).toBeVisible()
+    // Inline, the drill's trail takes the head's row: the stack's crumbs, the process last.
+    await expect(trail(app).locator('[aria-current="page"]')).toHaveText("Order fulfillment")
+    await expect(trail(app).getByRole("button")).toHaveText(["All engines", "Overview"])
+    await expect(
+      app.getByText(
+        "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
+      ),
+    ).toBeVisible()
+    const boards = app.getByRole("list", { name: `Boards that name ${C8_ENGINE}` })
+    await expect(boards.getByRole("button")).toHaveCount(1)
+    const operate = app.getByRole("link", { name: "Open in Operate (opens in a new tab)" })
+    await expect(operate).toHaveAttribute("href", C8_OPERATE)
+    await expectAxeClean(page, `gate of ${C8_ENGINE}`)
+    await trail(app).getByRole("button", { name: "Overview" }).click()
+    await expect(overview(app, C8_ENGINE)).toBeVisible()
+  })
+
+  test("a cluster no board names: the one state names its sections alone, no Operate", async ({
+    page,
+  }) => {
+    const app = await gateOf(page, C8_UNBOARDED_ENGINE)
+    await expect(gate(app, C8_UNBOARDED_ENGINE)).toBeVisible()
+    await expect(
+      app.getByText("This view reads Camunda 7 engines only. Open Overview or Incidents instead."),
+    ).toBeVisible()
+    await expect(app.getByRole("list", { name: /^Boards that name/ })).toHaveCount(0)
+    await expect(app.getByRole("link", { name: /Operate/ })).toHaveCount(0)
+  })
+
+  test("in German: the one state's title and its words", async ({ page }) => {
+    const app = await gateOf(page, C8_ENGINE, "de-DE")
+    await expect(
+      app.getByRole("heading", { level: 1, name: `${C8_ENGINE} läuft auf Camunda 8` }),
+    ).toBeVisible()
+    await expect(
+      app.getByText(
+        "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents, oder ein Board, das sie nennt.",
+      ),
+    ).toBeVisible()
+  })
+
+  test("forced colours: the one state's board list keeps its edge, its marks their colour", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" })
+    const app = await gateOf(page, C8_ENGINE)
+    const boards = app.getByRole("list", { name: `Boards that name ${C8_ENGINE}` })
+    await expect(boards).toBeVisible()
+    const canvasText = await systemColour(boards, "CanvasText")
+    const edge = await boards.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { style: style.borderTopStyle, colour: style.borderTopColor }
+    })
+    expect(edge).toEqual({ style: "solid", colour: canvasText })
+    const state = app.locator("[data-slot=boards-only-engine]")
+    const buttonText = await systemColour(boards, "ButtonText")
+    const linkText = await systemColour(boards, "LinkText")
+    expect(await coloursOf(state.locator("[data-slot=empty-state] svg"))).toEqual([canvasText])
+    expect(await coloursOf(boards.locator("svg"))).toEqual([buttonText, buttonText])
+    expect(await coloursOf(state.getByRole("link").locator("svg"))).toEqual([linkText])
+  })
+})

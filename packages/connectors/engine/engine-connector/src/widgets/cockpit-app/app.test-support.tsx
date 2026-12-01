@@ -269,7 +269,10 @@ export function historyOf(reports: readonly Report[]): Array<Readonly<Record<str
   )
 }
 
-/** An engine the chat's cockpit shows on boards only (Camunda 8), as the start data and list name it. */
+/**
+ * A Camunda 8 engine, whose overview and incidents the chat's cockpit reads and its other views
+ * show on boards only, as the start data and list name it.
+ */
 export const ON_BOARDS: CockpitEngineInfo = {
   id: "orders-c8",
   environment: "default",

@@ -5,11 +5,13 @@
  * floor of 30 s of its own, so either may be the newer read. A process counts at least the
  * incidents the scan holds of it, a lower bound then (`incidentsAtLeast`), and a process the list
  * lacks yet adds the incidents scanned of it, a lower bound too, so the total never falls below the
- * incident groups beside it. From them the counts (cluster-verdict.ts), the incident groups
+ * incident groups beside it; the cockpit overview's processes count by it (cluster-overview.ts)
+ * and the cockpit's incidents their cards by the same rule (`countingScanned`,
+ * `unlistedIncidents`). From them the counts (cluster-verdict.ts), the incident groups
  * (cluster-incident-groups.ts), the findings (cluster-findings.ts) and the contract's verdict over
- * all of them. Where the cluster lists no process to the server there is no verdict, no finding
- * and no total: a client without read rights gets empty lists, not an error, so an empty list says
- * nothing, and no named key is called not deployed.
+ * all of them. Where the cluster lists no process to the server there is no verdict,
+ * no finding and no total: a client without read rights gets empty lists, not an error, so an empty
+ * list says nothing, and no named key is called not deployed.
  */
 
 import type {
@@ -73,6 +75,29 @@ function atLeastScanned(process: DefinitionSummary, scanned: number): Definition
     : process
 }
 
+/**
+ * `definitions`, each counting at least the incidents of `incidents` scanned of it: the overview's
+ * health and the incidents' cards count a process so, never below the causes beside them.
+ */
+export function countingScanned(
+  definitions: readonly DefinitionSummary[],
+  incidents: readonly Incident[],
+): DefinitionSummary[] {
+  const scanned = scannedPerProcess(incidents)
+  return definitions.map((process) =>
+    atLeastScanned(process, scanned.get(processOf(process.latest)) ?? 0),
+  )
+}
+
+/** The incidents of `incidents` of a process `definitions` does not list (its list lags). */
+export function unlistedIncidents(
+  definitions: readonly DefinitionSummary[],
+  incidents: readonly Incident[],
+): Incident[] {
+  const listed = new Set(definitions.map(({ latest }) => processOf(latest)))
+  return incidents.filter(({ definition }) => !listed.has(processOf(definition)))
+}
+
 /** The processes of `definitions` that `keys` name; every one without a key. */
 function scopeOf(definitions: readonly DefinitionSummary[], keys: readonly string[]) {
   const named = new Set(keys)
@@ -93,12 +118,8 @@ function unknownKeysOf({ definitions, incidents, keys }: ClusterJudgementInput) 
 /** The state of a cluster, judged once for the status and the verdict feed alike. */
 export function judgeCluster(input: ClusterJudgementInput): ClusterJudgement {
   const { definitions, keys, incidents, thresholds } = input
-  const scanned = scannedPerProcess(incidents)
-  const inScope = scopeOf(definitions, keys).map((process) =>
-    atLeastScanned(process, scanned.get(processOf(process.latest)) ?? 0),
-  )
-  const listed = new Set(definitions.map(({ latest }) => processOf(latest)))
-  const unlisted = incidents.filter(({ definition }) => !listed.has(processOf(definition)))
+  const inScope = countingScanned(scopeOf(definitions, keys), incidents)
+  const unlisted = unlistedIncidents(definitions, incidents)
   const counts = clusterIncidentCounts(inScope, incidents, unlisted.length)
   const groups = incidentGroups(incidents)
   const listsProcesses = definitions.length > 0

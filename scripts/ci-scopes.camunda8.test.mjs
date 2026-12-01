@@ -86,6 +86,13 @@ describe("the camunda8 scope", () => {
       // The cockpit's offer by the routes' marks and its routes' feeds (#767 C1).
       `${CONNECTOR}/src/widget-tools/cockpit-offer.ts`,
       `${CONNECTOR}/src/data/route-feeds.ts`,
+      // The overview's and the incidents' read of a cluster, and what opens them (#767 C2).
+      `${CONNECTOR}/src/data/contract/cluster-health.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-incidents.ts`,
+      `${CONNECTOR}/src/data/routes.ts`,
+      `${CONNECTOR}/src/data/cockpit-start.ts`,
+      `${CONNECTOR}/src/data/health-processes.ts`,
+      `${CONNECTOR}/src/lib/shared/outside-facts.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

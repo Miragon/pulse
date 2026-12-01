@@ -78,10 +78,10 @@ const acceptedBy = (view: CockpitSection): readonly StartParam[] => [
  * The input of the served routes (`cockpitOffer`): `view` names only those, an id only where one
  * of them takes it. Where a route of one engine is served, `engine` names every engine the cockpit
  * shows, of the dialects its served routes read: a route of one engine refuses an engine its mark
- * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as a view of an engine
- * shown on boards only, never as arguments the tool does not take; without a view the picker
- * opens. Without such a route (Camunda 8 alone, today) it takes no `engine`. Every field is
- * optional, so the handler's types are the whole shape's, `engine` included.
+ * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as that route's one
+ * state, never as arguments the tool does not take; without a view the picker opens. Without such
+ * a route it takes no `engine`; a Camunda 8 cluster's overview and incidents are such routes.
+ * Every field is optional, so the handler's types are the whole shape's, `engine` included.
  */
 function cockpitInput({ views, engines }: CockpitOffer) {
   const [first = "landing", ...rest] = views
@@ -142,8 +142,8 @@ function toStartView(section: CockpitSection, ids: StartIds): CockpitView {
 
 /**
  * What the widgets need of an engine's dialect: a Camunda 7 engine its dialect alone; another
- * dialect's, which the cockpit shows on boards only, its web app's address as the profile writes
- * it (http(s) only, never derived) and the boards that name it. A refused profile's none.
+ * dialect's, which some route of the cockpit does not read, its web app's address as the profile
+ * writes it (http(s) only, never derived) and the boards that name it. A refused profile's none.
  */
 function dialectOf(
   backend: EngineBackend | undefined,

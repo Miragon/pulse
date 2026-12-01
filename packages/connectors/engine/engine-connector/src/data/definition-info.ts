@@ -12,7 +12,11 @@ import {
   readBpmnNames,
   type BpmnModelNames,
 } from "@miragon/pulse-widget-shell/server"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { fetchDefinitionXml } from "../lib/bpmn/definition-xml.js"
+import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
+import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
+import { enrichment, type Missed } from "./contract/enrichment.js"
 import { optional, rowsOf } from "./engine-reads.js"
 import { readStatistics } from "./statistics-floor.js"
 
@@ -182,6 +186,32 @@ export async function fetchNamesByDefinition(
   const read = await Promise.all(
     ids.map(async (id) => {
       const xml = await optional(fetchDefinitionXml(client, id), client)
+      return xml ? ([id, readBpmnNames(xml)] as const) : null
+    }),
+  )
+  return new Map(read.filter((entry) => entry !== null))
+}
+
+/**
+ * ENRICHMENT on an engine of any dialect, read through the engine contract (a Camunda 8 cluster,
+ * #767): the names each version's diagram gives, by its id, through the one XML cache
+ * (`diagramXmlOf`, on `runtime`, the call's), as `fetchNamesByDefinition` reads Camunda 7's. A
+ * version past the cap or one the engine has no diagram of leaves its names null; a failed read
+ * too, and marks the answer as missing a part (`missed`).
+ */
+export async function namesOfVersions(
+  engine: RuntimeEngine,
+  runtime: ProcessRuntime,
+  definitionIds: Iterable<string | null | undefined>,
+  missed: Missed,
+): Promise<NamesByDefinition> {
+  const ids = [...new Set([...definitionIds].filter((id): id is string => !!id))].slice(
+    0,
+    NAMED_DEFINITIONS_LIMIT,
+  )
+  const read = await Promise.all(
+    ids.map(async (id) => {
+      const xml = await enrichment(diagramXmlOf(engine, id, runtime), missed)
       return xml ? ([id, readBpmnNames(xml)] as const) : null
     }),
   )

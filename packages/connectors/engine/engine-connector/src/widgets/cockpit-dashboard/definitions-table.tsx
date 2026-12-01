@@ -43,6 +43,12 @@ function tableRowOf(row: ReturnType<typeof buildRows>[number]): ProcessDefinitio
   }
 }
 
+/** The words of an empty table: no match, a list that says nothing, or none deployed yet. */
+function emptyKey(searched: boolean, unjudged: boolean): string {
+  if (searched) return "cockpitDefs.noMatch"
+  return unjudged ? "cockpitDefs.unjudged" : "cockpitDefs.emptyState"
+}
+
 /**
  * Client-side search and paging on purpose: `/process-definition/statistics` is uncapped, has
  * no filter/offset params, and engine-side paging would lose the issue-first sort.
@@ -82,6 +88,9 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
       )
     : allRows
   const rows = filtered.slice(0, limit)
+  // A cluster that lists no process to the server says nothing of them (its totals null): no
+  // count of deployed processes, and why the table is empty in place of "none deployed yet".
+  const unjudged = data.summary.totalDefinitions === null
 
   return (
     // A real heading on the same step as the failure clusters above it (#322 U27): the compact
@@ -91,7 +100,11 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
         as="h2"
         id={headingId}
         title={t("cockpitDefs.heading")}
-        hint={t("cockpitDefs.deployedHint", { count: formatNumber(allRows.length) })}
+        hint={
+          unjudged
+            ? undefined
+            : t("cockpitDefs.deployedHint", { count: formatNumber(allRows.length) })
+        }
         className="mb-2"
       />
       <FilterBar
@@ -107,7 +120,7 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
       <ProcessDefinitionsTableView
         rows={rows}
         ariaLabel={t("cockpitDefs.tableAria")}
-        emptyText={debouncedSearch ? t("cockpitDefs.noMatch") : t("cockpitDefs.emptyState")}
+        emptyText={t(emptyKey(debouncedSearch !== "", unjudged))}
         // The row opens its process, its key in its tenant; its instances are the one further
         // action at its end: its key's, narrowed to its tenant (none for a row without one) only
         // where the key holds other processes, as the row's counts are.

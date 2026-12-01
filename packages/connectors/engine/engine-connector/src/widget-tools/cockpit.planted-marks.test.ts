@@ -8,14 +8,15 @@ import { type ContractRuntime, createEngineRegistry } from "../lib/engine/resolv
 import type { CockpitSection, EngineDialect } from "../view-models.js"
 import type * as Dialects from "../view-models.dialects.js"
 import { registerCockpitWidgetTools } from "./cockpit.js"
-import { cockpitOf, dataOf, textOf } from "./cockpit.test-support.js"
+import { cockpitOf, dataOf } from "./cockpit.test-support.js"
 
 /**
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
- * takes `engine`. No route of one engine serves a cluster yet, so this file plants marks in
- * `ROUTE_DIALECTS` as the slices that serve a cluster's route will (C2 the overview first), each
- * test on today's table with the routes it names serving Camunda 8 too.
+ * takes `engine`. Today's table serves a cluster's overview and incidents (C2); this file plants
+ * marks in `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7
+ * alone, as each slice that serves a cluster's route does, the routes a test names serving
+ * Camunda 8 too.
  */
 
 /** Today's marks as the module has them, and the table the mock hands out, which a test plants. */
@@ -38,9 +39,19 @@ vi.mock("../view-models.dialects.js", async (importOriginal) => {
   }
 })
 
-/** Today's marks, the routes of `sections` serving Camunda 8 besides. */
-function plant(...sections: CockpitSection[]) {
+/** Today's marks as they are. */
+function today() {
   Object.assign(marks.table, marks.real)
+}
+
+/**
+ * The marks before C2, every route of one engine Camunda 7's alone, the routes of `sections`
+ * serving Camunda 8 besides.
+ */
+function plant(...sections: CockpitSection[]) {
+  for (const [section, dialects] of Object.entries(marks.real)) {
+    marks.table[section] = section === "board" || section === "landing" ? dialects : ["c7"]
+  }
   for (const section of sections) marks.table[section] = ["c7", "c8"]
 }
 
@@ -69,7 +80,21 @@ function cockpitOnCluster() {
 }
 
 describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
-  it("today's marks: it opens the landing and takes no `engine`", async () => {
+  it("today's marks: it opens the overview, which reads the cluster, and takes `engine`", async () => {
+    today()
+    const { runtime, handler, input, description, enumOf } = cockpitOnCluster()
+    expect(enumOf("view")).toEqual(["overview", "incidents", "board", "landing"])
+    expect(enumOf("engine")).toEqual(["c8"])
+    expect(description).toContain("by default the overview")
+    expect(input.safeParse({ engine: "c8" }).success).toBe(true)
+    expect(dataOf(await handler({}))).toMatchObject({
+      engineId: "c8",
+      start: { view: { section: "overview" } },
+    })
+    expect(runtime).toHaveBeenCalled()
+  })
+
+  it("the marks before C2: it opens the landing and takes no `engine`", async () => {
     plant()
     const { handler, input, description, enumOf } = cockpitOnCluster()
     expect(enumOf("view")).toEqual(["board", "landing"])
@@ -78,20 +103,16 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
     expect(dataOf(await handler({}))).toMatchObject({ start: { view: { section: "landing" } } })
   })
 
-  it("the overview serving them: it opens there, takes `engine`, and names no view it lacks", async () => {
+  it("the overview alone serving them: it opens there, takes `engine`, and names no view it lacks", async () => {
     plant("overview")
-    const { runtime, handler, input, description, enumOf } = cockpitOnCluster()
+    const { handler, input, description, enumOf } = cockpitOnCluster()
     expect(enumOf("view")).toEqual(["overview", "board", "landing"])
     expect(enumOf("engine")).toEqual(["c8"])
     expect(description).toContain("by default the overview")
     expect(description).not.toMatch(/instance-detail|history/)
     // Without `view` the overview takes `engine`, which the landing would refuse.
     expect(input.safeParse({ engine: "c8" }).success).toBe(true)
-    // Its feed reads no cluster until the slice that serves it: refused, nothing read.
-    const opened = await handler({})
-    expect(opened.isError).toBe(true)
-    expect(textOf(opened)).toMatch(/^\[ENGINE_DIALECT_NOT_SERVED\] Engine "c8" is a Camunda 8/)
-    expect(runtime).not.toHaveBeenCalled()
+    expect(dataOf(await handler({}))).toMatchObject({ start: { view: { section: "overview" } } })
   })
 
   it("an instance and its history serving them, not the overview: the landing stays the default", async () => {

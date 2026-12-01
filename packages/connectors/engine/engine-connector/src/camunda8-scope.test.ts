@@ -70,10 +70,10 @@ function servedOnCamunda8() {
 
 const namesIn = (text: string) => [...new Set(text.match(/\bengine_[a-z_]+/g))].sort()
 
-/** The views a text names after "(view": "board or landing". */
+/** The views a text names after "(view": "board or landing", "overview, board or landing". */
 function viewsIn(text: string): string[] {
-  const named = /\(view ([a-z-]+(?: or [a-z-]+)*)\)/.exec(text)?.[1]
-  return named === undefined ? [] : named.split(" or ")
+  const named = /\(view ([a-z-]+(?:(?:, | or )[a-z-]+)*)\)/.exec(text)?.[1]
+  return named === undefined ? [] : named.split(/, | or /)
 }
 
 /** The one line of `instructions` that starts with `head`. */

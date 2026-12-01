@@ -329,7 +329,8 @@
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         }
@@ -1201,7 +1202,8 @@
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         }
@@ -1305,7 +1307,8 @@
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

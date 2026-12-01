@@ -8,6 +8,9 @@ import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
 import { createPlugin, type EnginePluginConfig } from "../plugin.js"
 import { providerForEntry } from "../providers/index.js"
 import {
+  ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_HEALTH_DATA,
+  ENGINE_INCIDENTS_DATA,
   ENGINE_OPEN_COCKPIT,
   ENGINE_PROCESS_INCIDENTS_DATA,
   ENGINE_SCREEN_FIND_DATA,
@@ -119,6 +122,23 @@ describe("a registered feed's failed read", () => {
     )
     expect(processIncidents).toHaveBeenCalledTimes(2)
   })
+
+  // A route's feed that reads a cluster (#767 C2), and the cockpit's start over it, say a failure
+  // as the screen feeds do: the chat's view and the page's refresh word it alike.
+  it.each([
+    [ENGINE_COCKPIT_OVERVIEW_DATA, {}],
+    [ENGINE_HEALTH_DATA, {}],
+    [ENGINE_INCIDENTS_DATA, {}],
+    [ENGINE_OPEN_COCKPIT, { view: "overview" }],
+    [ENGINE_OPEN_COCKPIT, { view: "incidents" }],
+  ] as const)(
+    "%s on a cluster says the contract's failure as its code and the hint after its message (%j)",
+    async (name, args) => {
+      expect(await boot()(name, { engine: "c8", ...args })).toBe(
+        "[misconfigured] [404 NOT_FOUND] No such path (engine c8) The url must end in /v2.",
+      )
+    },
+  )
 
   it.each(SCREEN_FEEDS.map(({ name }) => [name] as const))(
     "%s says the contract's failure as its code and the hint after its message",

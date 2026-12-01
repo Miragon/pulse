@@ -42,6 +42,8 @@ export const enSweep: MessageCatalog = {
   "cockpitDefs.deployedHint": "{count} deployed · counts span all versions",
   "cockpitDefs.emptyState":
     "No process deployed yet. Once you deploy a BPMN model, it shows up here.",
+  // A Camunda 8 cluster that lists no process to the server, whose list then says nothing.
+  "cockpitDefs.unjudged": "No process to show: none deployed, or Pulse may not read them.",
   "cockpitDefs.footerNoun": ({ count }) => (isOne(count) ? "process" : "processes"),
   "cockpitDefs.heading": "All processes",
   "cockpitDefs.instancesAction": "Instances",
@@ -188,6 +190,7 @@ export const enSweep: MessageCatalog = {
     `${String(count)} open in ${countOf(processes, "process", "processes")}`,
   "incidentsKpi.openSummaryActivities": ({ count, processes, activities }) =>
     `${String(count)} open in ${countOf(processes, "process", "processes")}, ${countOf(activities, "activity", "activities")}`,
+  "incidentsKpi.unjudged": "No process to count: none deployed, or Pulse may not read them",
   "incidentsList.activities": ({ count }) => countOf(count, "activity", "activities"),
   "incidentsList.activitiesLabel": "activities",
   "incidentsList.breakdownPartial": ({ scanned, total }) =>
@@ -205,6 +208,8 @@ export const enSweep: MessageCatalog = {
   "incidentsList.openDetailAria": "Open {name}",
   "incidentsList.searchLabel": "Filter incidents by process, activity or error message",
   "incidentsList.searchPlaceholder": "Filter incidents…",
+  "incidentsList.unjudged":
+    "No incidents to show: no process is deployed, or Pulse may not read the processes.",
   "instanceDetail.activate": "Activate",
   "instanceDetail.assignee": "assigned to {name}",
   "instanceDetail.cancelInstance": "Cancel instance",
@@ -417,6 +422,8 @@ export const enSweep: MessageCatalog = {
   "confirmDialog.environment": "Environment",
   "engineHealth.titleFor": ({ engine }) => `${String(engine)} · Overview`,
   "engineHealth.statusNothingDeployed": "Empty",
+  // A Camunda 8 cluster that lists no process to the server: no verdict, as the web app says it.
+  "engineHealth.unjudged": "No process to judge: none deployed, or Pulse may not read them",
   "engineHealth.openIncidents": "View incidents",
   "engineHealth.refreshFailedTitle": "This overview is not current",
   "engineHealth.refreshFailedHint": "It shows the last state that could be read. Try again.",

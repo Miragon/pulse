@@ -1,7 +1,7 @@
 import { camunda8Views } from "../../lib/shared/camunda8-scope.js"
 import { enginesByEnvironment } from "../../lib/shared/environments.js"
 import type { ViewContext } from "../lib/hand-off.js"
-import type { CockpitView } from "../../view-models.js"
+import type { CockpitView, EngineDialect } from "../../view-models.js"
 import type { BoardStartData } from "../../view-models.board.js"
 import { selectedEntity } from "../nav-core.js"
 import type { BoardsOnlyEngine } from "./boards-only.js"
@@ -10,14 +10,24 @@ import type { ServerBoards } from "./landing.js"
 /**
  * The view was navigated client-side: no chat turn tells the model. A list narrowed to a tenant
  * names it (`onlyTenant`), the runs in none as `withoutTenantId`, since an absent id names nothing.
+ * A Camunda 8 cluster (`dialect` c8) is read-only: the model is offered analysis and a ticket
+ * draft, never a plan that changes it, and hears the views that read it (`camunda8Views`).
  */
-export function cockpitContext(engineId: string, current: CockpitView): ViewContext {
+export function cockpitContext(
+  engineId: string,
+  current: CockpitView,
+  dialect?: EngineDialect,
+): ViewContext {
   const selected = selectedEntity(current)
+  const cluster = dialect === "c8"
   return {
-    summary:
-      "The operator is in the consolidated engine cockpit; navigation is client-side " +
-      "(definitions → instances → instance). Offer analysis, a modification or migration plan, " +
-      "or a ticket draft when relevant.",
+    summary: cluster
+      ? "The operator is in the consolidated engine cockpit on a Camunda 8 cluster, which Pulse " +
+        "reads and never changes; navigation is client-side. Offer analysis or a ticket draft " +
+        "when relevant."
+      : "The operator is in the consolidated engine cockpit; navigation is client-side " +
+        "(definitions → instances → instance). Offer analysis, a modification or migration plan, " +
+        "or a ticket draft when relevant.",
     ids: {
       engine: engineId,
       incidentId: selected.incidentId,
@@ -29,6 +39,7 @@ export function cockpitContext(engineId: string, current: CockpitView): ViewCont
     facts: {
       view: current.section,
       ...(selected.onlyTenant === null ? { withoutTenantId: true } : {}),
+      ...(cluster ? { dialect, readOnly: true, cockpitViews: camunda8Views() } : {}),
     },
   }
 }
@@ -50,19 +61,19 @@ export function refusedEngineContext(engineId: string): ViewContext {
 }
 
 /**
- * The open engine speaks another dialect, which the chat's cockpit shows on boards only
- * (`BoardsOnlyEngineGate`): the view reads nothing of it and names the boards that show it, by
- * their ids. The server still reads its screens and boards as JSON for the chat, by the tools the
- * module instructions name (a model context names none, scripts/hand-off-refs.test.mjs), so the
- * model is not told to refuse them; the views that show it here are its marks'
- * (`camunda8Views`), as the instructions name them.
+ * The open engine speaks another dialect, which the route on screen does not read
+ * (`BoardsOnlyEngineGate`): the view reads nothing of it and names the cockpit's views that do and
+ * the boards that show it, by their ids. The server still reads its screens and boards as JSON for
+ * the chat, by the tools the module instructions name (a model context names none,
+ * scripts/hand-off-refs.test.mjs), so the model is not told to refuse them; the views that show it
+ * here are its marks' (`camunda8Views`), as the instructions name them.
  */
 export function boardsOnlyEngineContext(engineId: string, engine: BoardsOnlyEngine): ViewContext {
   return {
     summary:
-      "The operator opened an engine in the engine cockpit that speaks another engine API: the " +
-      "cockpit shows it on boards only and lists the boards that name it. Its screens and " +
-      "boards still reach the chat as JSON.",
+      "The operator opened a view of the engine cockpit that does not read this engine, which " +
+      "speaks another engine API: the view shows the cockpit's views that read it (cockpitViews) " +
+      "and the boards that name it. Its screens and boards still reach the chat as JSON.",
     ids: { engine: engineId },
     facts: {
       cockpitViews: camunda8Views(),
@@ -81,7 +92,7 @@ export function boardsOnlyEngineContext(engineId: string, engine: BoardsOnlyEngi
 export function landingContext(
   engineGroups: Array<{ id: string; engines: Array<{ id: string }> }>,
   boards: ServerBoards | null = null,
-  boardsOnly: readonly string[] = [],
+  partlyRead: readonly string[] = [],
 ): ViewContext {
   return {
     summary:
@@ -96,8 +107,11 @@ export function landingContext(
         boards: boards.boards.map((board) => board.id),
         refusedBoards: boards.refusedBoards.map((board) => board.id),
       }),
-      // The engines the chat's cockpit shows on boards only: another view's call to one is refused.
-      ...(boardsOnly.length > 0 ? { boardsOnlyEngines: [...boardsOnly] } : {}),
+      // The engines some view of the cockpit does not read (Camunda 8 clusters), and the views that
+      // read them: another view's call to one is refused.
+      ...(partlyRead.length > 0
+        ? { camunda8Engines: [...partlyRead], camunda8Views: camunda8Views() }
+        : {}),
     },
   }
 }

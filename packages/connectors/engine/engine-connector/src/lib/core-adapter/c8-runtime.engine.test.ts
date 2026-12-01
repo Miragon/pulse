@@ -14,8 +14,9 @@
  * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does;
  * `engine_activity_counts` counts what the process screens draw, summed
  * (c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
- * starts and ends in their windows (c8-process-stats.test-support.ts); and no tool of the Camunda 7
- * REST API reaches the cluster:
+ * starts and ends in their windows (c8-process-stats.test-support.ts); the cockpit's overview and
+ * incidents judge and count it as `engine_status` and the screens do (c8-routes.test-support.ts);
+ * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
  * world with its instances (c8-tenants.test-support.ts), as the server's lists of a process read
@@ -76,6 +77,7 @@ import { runtimeOf } from "../engine/engine-runtime.js"
 import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
+import { incidentsOfCluster, overviewOfCluster } from "./c8-routes.test-support.js"
 import { fakeWorldBoard } from "./compared-boards.test-support.js"
 import {
   C8_MULTI_TENANT,
@@ -310,6 +312,14 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     test("numbers: engine_process_stats counts what the process screen shows and the world's starts and ends, null what a cluster does not hold", () =>
       clusterProcessNumbers(clusterReadOf(prepared().server.call, ENGINE)))
 
+    // The cockpit's overview and incidents on a cluster (#767, C2): engine_status's verdict and
+    // the screens' counts.
+    test("routes: the cockpit's overview judges and counts the kit world's cluster as engine_status and the engine screen do", () =>
+      overviewOfCluster(clusterReadOf(prepared().server.call, ENGINE)))
+
+    test("routes: the cockpit's incidents count the kit world's cluster as the model's incident list does", () =>
+      incidentsOfCluster(clusterReadOf(prepared().server.call, ENGINE)))
+
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and
     // incidents.
     for (const [name, check] of SCREEN_LIST_CHECKS) {
@@ -330,7 +340,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const sent = vi.spyOn(globalThis, "fetch")
       try {
         const tool = await besideCamunda7.call("engine_list_process_instances", {})
-        const view = await besideCamunda7.call(ENGINE_OPEN_COCKPIT, { view: "incidents" })
+        const view = await besideCamunda7.call(ENGINE_OPEN_COCKPIT, { view: "jobs" })
         for (const refusal of [tool, view]) {
           expect(textOf(refusal)).toMatch(
             new RegExp(`^\\[ENGINE_DIALECT_NOT_SERVED\\] Engine "${ENGINE}" is a Camunda 8 engine`),

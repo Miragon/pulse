@@ -7,7 +7,6 @@ import { ENGINE_COCKPIT_OVERVIEW_DATA, ENGINE_LIST_ENGINES } from "../../tool-na
 import {
   activeEngine,
   boot,
-  BOARDS_ONLY_TITLE,
   ENGINES,
   type EngineList,
   fakeAddress,
@@ -106,10 +105,23 @@ describe("an engine switch keeps the process where the engine deploys it (N7)", 
     ])
   })
 
-  it.each([
-    ["shown on boards only", ON_BOARDS.id, BOARDS_ONLY_TITLE],
-    ["whose profile is refused", REFUSED.id, REFUSED_TITLE],
-  ])(
+  // A Camunda 8 cluster's overview reads it (#767 C2): it is asked as every engine is, and a
+  // process it does not deploy falls back to its overview, whose processes said so.
+  it("asks a Camunda 8 cluster through its overview, and falls back there where it lacks the process", async () => {
+    const listed = [...ENGINES, ON_BOARDS]
+    const { reads } = renderPage(boot("prod-a", listed, { ...PROCESS, label: "Invoice" }), {
+      engines: listed,
+    })
+    await waitFor(() => expect(activeEngine()).toBe("prod-a"))
+    selectEngine(ON_BOARDS.id)
+    expect(await screen.findByText("Invoice isn't deployed on orders-c8.")).toBeTruthy()
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
+    ).toBeTruthy()
+    expect(reads(ENGINE_COCKPIT_OVERVIEW_DATA).map(({ engine }) => engine)).toContain("orders-c8")
+  })
+
+  it.each([["whose profile is refused", REFUSED.id, REFUSED_TITLE]])(
     "asks an engine %s nothing, and checks the next engine that every route reads",
     async (_, id, title) => {
       const listed = [...ENGINES, ON_BOARDS]
