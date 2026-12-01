@@ -326,8 +326,9 @@ page and the image holds it, `docs/web/architecture.md`.
   incident's address under its instance, the incident in focus; its count with incident names the
   engine's overview with the incidents in focus (`focus`), written to the engine's own address at
   `?scope=incident`; both read back as the places those addresses always named
-  (`test/board-drills.test.ts`). A chat opens neither the instance nor the incident, which no route
-  of the cockpit reads of such an engine; the count opens the cluster's overview there (#767 C2).
+  (`test/board-drills.test.ts`). A chat opens both in the cockpit's own instance view, which reads
+  a cluster (#767 C5), the incident in focus; the count opens the cluster's overview there (#767
+  C2).
 - The process screen (`src/screens/process`), at a process's own address: the process in one version
   (the address's `version`, else the latest) from the process screen's feed
   (`engine_screen_process_data`, an app-only read of the engine contract in every dialect, the

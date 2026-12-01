@@ -16,7 +16,8 @@
  * (c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
  * starts and ends in their windows (c8-process-stats.test-support.ts); the cockpit's overview,
  * incidents and process judge and count it as `engine_status`, the screens and
- * `engine_activity_counts` do (c8-routes.test-support.ts);
+ * `engine_activity_counts` do, and its instance and history read an instance as the web app's
+ * instance screen does (c8-routes.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
@@ -80,6 +81,7 @@ import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.tes
 import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
 import {
   incidentsOfCluster,
+  instanceOfCluster,
   overviewOfCluster,
   processOfCluster,
 } from "./c8-routes.test-support.js"
@@ -328,6 +330,13 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     // The cockpit's process on a cluster (#767, C4): the process screen's, the counts per element.
     test("routes: the cockpit's process counts the kit world's cluster as the process screen and engine_activity_counts do", () =>
       processOfCluster(clusterReadOf(prepared().server.call, ENGINE)))
+
+    // An instance and its history on a cluster (#767, C5): the web app's instance screen's.
+    test("routes: the cockpit's instance and its history read DSP-3001 as the web app's instance screen does", () => {
+      const { server, harness } = prepared()
+      const instance = harness.world.instanceIds["DSP-3001"]
+      return instanceOfCluster(clusterReadOf(server.call, ENGINE), instance)
+    })
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and
     // incidents.

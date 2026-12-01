@@ -24,11 +24,11 @@ import {
 } from "./route-feeds.js"
 
 /**
- * The cockpit routes' feeds (#767, slices C1 and C2): each reads the engine its call resolved of
- * any dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. The
- * feeds of the routes whose mark serves a Camunda 8 cluster (`CLUSTER_FEEDS`) read it through its
- * runtime, a failure in the contract's words; every other route's refuses such an engine as the
- * call-time net does, before anything is read or its runtime built.
+ * The cockpit routes' feeds (#767, slices C1, C2, C4 and C5): each reads the engine its call
+ * resolved of any dialect, a Camunda 7 engine through today's builder, whose failure stays as it
+ * threw it. The feeds of the routes whose mark serves a Camunda 8 cluster (`CLUSTER_FEEDS`) read it
+ * through its runtime, a failure in the contract's words; every other route's refuses such an
+ * engine as the call-time net does, before anything is read or its runtime built.
  */
 
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -64,12 +64,17 @@ const ROUTE_FEEDS: ReadonlyArray<ContractFeed> = [
   incidentDetailFeed,
 ]
 
+/** An instance of the kit's world, which an instance's feeds read. */
+const INSTANCE = { processInstanceId: "fake-DSP-3001" }
+
 /** The feeds of the routes whose mark serves a cluster (#767), each with the args it reads with. */
 const CLUSTER_FEEDS: ReadonlyArray<readonly [ContractFeed, Record<string, unknown>]> = [
   [overviewFeed, {}],
   [healthFeed, {}],
   [incidentsFeed, {}],
   [processIncidentsFeed, { processDefinitionKey: "pulse-order" }],
+  [instanceDetailFeed, INSTANCE],
+  [historyTimelineFeed, INSTANCE],
 ]
 
 /** Whether `feed` is the feed of a route whose mark serves a cluster. */

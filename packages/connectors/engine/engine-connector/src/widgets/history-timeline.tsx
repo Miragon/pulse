@@ -24,16 +24,23 @@ import { useHandOff, useHandOffsShown, type HandOff, type ViewContext } from "./
 import { durationOutliers } from "./lib/duration-outliers.js"
 import { instanceName } from "./lib/write-feedback.js"
 import { useT } from "../messages/use-t.js"
+import { NewestStepsNote } from "./history-newest.js"
 import { HistoryTable, instanceStateLabel, type HistoryEntry } from "./history-steps.js"
+import { isUnknownInstance, UnknownInstanceState } from "./instance-detail/unknown-instance.js"
 
 export type { HistoryTimelineData }
 
 type TimelineInstance = NonNullable<HistoryTimelineData["processInstance"]>
 
+/**
+ * Explain one instance's timeline; `activityCountAtLeast` where its count is a lower bound (a
+ * Camunda 8 cluster cut the path), so the model never reads it as exact.
+ */
 export function explainInstanceHandOff(
   instance: TimelineInstance,
   engineId: string | undefined,
   activityCount: number,
+  atLeast = false,
 ): HandOff {
   return {
     intent: "askAi.history.explainInstance",
@@ -42,7 +49,12 @@ export function explainInstanceHandOff(
       processInstanceId: instance.id,
       processDefinitionKey: instance.processDefinitionKey,
     },
-    facts: { durationMs: instance.durationInMillis, state: instance.state, activityCount },
+    facts: {
+      durationMs: instance.durationInMillis,
+      state: instance.state,
+      activityCount,
+      ...(atLeast ? { activityCountAtLeast: true } : {}),
+    },
     untrusted: [{ label: "processName", text: instance.processDefinitionName }],
   }
 }
@@ -196,7 +208,22 @@ export function PagedHistoryView({
   )
 }
 
-/** The feed returns one capped page; the rest is a "Load more" away on the same engine, never silently cut. */
+/**
+ * What a Camunda 8 cluster's history adds to its count: a lower bound where the cluster cut the
+ * path (`activitiesAtLeast`), never an exact one, and how many of its newest steps the table shows
+ * (`newestSteps`), which no page extends. Camunda 7's history adds none.
+ */
+function clusterCountFacts(data: HistoryTimelineData) {
+  return {
+    ...(data.totalActivitiesAtLeast === true ? { activitiesAtLeast: true } : {}),
+    ...(data.newestSteps === true ? { newestActivitiesShown: data.activities.length } : {}),
+  }
+}
+
+/**
+ * The feed returns one capped page; the rest is a "Load more" away on the same engine, never
+ * silently cut; a cluster's newest steps say so (`clusterCountFacts`).
+ */
 function describeHistoryTimeline(data: HistoryTimelineData): ViewContext {
   const pi = data.processInstance
   return {
@@ -211,6 +238,7 @@ function describeHistoryTimeline(data: HistoryTimelineData): ViewContext {
     facts: {
       state: pi?.state,
       activities: data.totalActivities,
+      ...clusterCountFacts(data),
       startTime: pi?.startTime,
       endTime: pi?.endTime,
       stillRunning: pi ? pi.endTime === null : undefined,
@@ -247,6 +275,8 @@ export function HistoryTimelineWidget({
     ENGINE_HISTORY_TIMELINE_DATA,
     { processInstanceId, engine },
     true,
+    // An instance the cluster does not know: the route's one state at once, never a retry.
+    { isRefusal: isUnknownInstance },
   )
   const data = view.data
   // Stable identity per payload: the paged hook resets on a new page 0.
@@ -255,6 +285,9 @@ export function HistoryTimelineWidget({
     [data],
   )
   const routeBar = title && <WidgetHeader title={title} />
+  if (!data && isUnknownInstance(view.error)) {
+    return <UnknownInstanceState instanceId={processInstanceId} engine={engine} title={title} />
+  }
   if (!data) {
     return (
       <WidgetShell header={routeBar}>
@@ -280,6 +313,7 @@ export function HistoryTimelineWidget({
             instance={instance}
             engineId={engine}
             total={data.totalActivities}
+            totalAtLeast={data.totalActivitiesAtLeast === true}
             freshness={freshness}
           />
         ) : (
@@ -288,23 +322,65 @@ export function HistoryTimelineWidget({
       }
     >
       <HistoryModelContext data={data} />
-      {instance ? (
-        <PagedHistoryView
-          processInstanceId={instance.id}
-          engine={engine}
-          initialPage={initialPage}
-          processDefinitionKey={instance.processDefinitionKey}
-          incidentActivityIds={data.incidentActivityIds}
-        />
-      ) : (
-        // Unknown to history: nothing to page (and no id to scope a page by).
-        <HistorySteps
-          activities={data.activities}
-          engineId={engine}
-          incidentActivityIds={data.incidentActivityIds}
-        />
-      )}
+      <HistoryBody data={data} engine={engine} initialPage={initialPage} />
     </WidgetShell>
+  )
+}
+
+/**
+ * The history route's steps: a Camunda 8 cluster's newest (`newestSteps`), else Camunda 7's in
+ * pages, or the rows of an instance its history does not know, which has nothing to page.
+ */
+function HistoryBody({
+  data,
+  engine,
+  initialPage,
+}: {
+  data: HistoryTimelineData
+  engine: string
+  initialPage: HistoryPage | null
+}) {
+  const instance = data.processInstance
+  if (data.newestSteps === true) return <NewestSteps data={data} engine={engine} />
+  return instance ? (
+    <PagedHistoryView
+      processInstanceId={instance.id}
+      engine={engine}
+      initialPage={initialPage}
+      processDefinitionKey={instance.processDefinitionKey}
+      incidentActivityIds={data.incidentActivityIds}
+    />
+  ) : (
+    // Unknown to history: nothing to page (and no id to scope a page by).
+    <HistorySteps
+      activities={data.activities}
+      engineId={engine}
+      incidentActivityIds={data.incidentActivityIds}
+    />
+  )
+}
+
+/**
+ * A Camunda 8 cluster's newest steps of an instance (`newestSteps`), on the history route and its
+ * instance's History tab alike: the one steps table and how many of the path it shows, which no
+ * page extends, since the history query that pages a Camunda 7 engine's reads that engine alone.
+ */
+export function NewestSteps({ data, engine }: { data: HistoryTimelineData; engine: string }) {
+  const instance = data.processInstance
+  return (
+    <div className="flex flex-col gap-2">
+      <HistorySteps
+        activities={data.activities}
+        {...(instance === null
+          ? {}
+          : {
+              instanceRef: { id: instance.id, processDefinitionKey: instance.processDefinitionKey },
+            })}
+        engineId={engine}
+        incidentActivityIds={data.incidentActivityIds}
+      />
+      <NewestStepsNote data={data} />
+    </div>
   )
 }
 
@@ -317,11 +393,14 @@ function HistoryHeader({
   instance,
   engineId,
   total,
+  totalAtLeast,
   freshness,
 }: {
   instance: TimelineInstance
   engineId: string
   total: number
+  /** `total` is a lower bound: a Camunda 8 cluster cut the path. */
+  totalAtLeast: boolean
   freshness: ReactNode
 }) {
   const t = useT()
@@ -337,9 +416,11 @@ function HistoryHeader({
       sub={
         <>
           <span>{instance.processDefinitionName ?? instance.processDefinitionKey}</span>
-          <time dateTime={instance.startTime} title={formatInstant(instance.startTime)}>
-            {t("historyTimeline.started", { time: formatClock(instance.startTime) })}
-          </time>
+          {instance.startTime !== null && (
+            <time dateTime={instance.startTime} title={formatInstant(instance.startTime)}>
+              {t("historyTimeline.started", { time: formatClock(instance.startTime) })}
+            </time>
+          )}
           {instance.durationInMillis != null && (
             <span>
               {t("historyTimeline.duration", {
@@ -354,7 +435,7 @@ function HistoryHeader({
           <HandOffButton
             action="explainTimeline"
             variant="toolbar"
-            prompt={ask(explainInstanceHandOff(instance, engineId, total))}
+            prompt={ask(explainInstanceHandOff(instance, engineId, total, totalAtLeast))}
           />
         )
       }

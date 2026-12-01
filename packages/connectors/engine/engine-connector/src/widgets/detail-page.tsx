@@ -1,13 +1,16 @@
 import type { ReactNode } from "react"
-import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "@miragon/pulse-ui"
+import { type Count, TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "@miragon/pulse-ui"
 import { WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 
 /** Tabs mount on first activation, so lazy tabs do not query early; `keepMounted` keeps half-filled input. */
 export interface DetailPageTab {
   id: string
   label: string
-  /** A count the page already holds (its data on screen), never one read for the tab. */
-  count?: number
+  /**
+   * A count the page already holds (its data on screen), never one read for the tab; a lower bound
+   * (`{ atLeast }`) where the engine cut the list.
+   */
+  count?: Count
   content: ReactNode
   keepMounted?: boolean
 }

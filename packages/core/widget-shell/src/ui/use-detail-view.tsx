@@ -32,6 +32,12 @@ export function useDetailView<TData>(opts: {
   refreshErrorTitle?: string
   /** The view's title in the guard's bar, what is known before its data: none without it. */
   title?: string
+  /**
+   * A refusal of the view's own that no retry changes (`ViewDataOptions.isRefusal`): never
+   * retried, and its notice offers no Try again; the view renders its own state for it where the
+   * guard would stand.
+   */
+  isRefusal?: (error: unknown) => boolean
 }): {
   data: TData | null
   guard: ReactElement | null
@@ -40,10 +46,11 @@ export function useDetailView<TData>(opts: {
   loadError: unknown
 } {
   const locale = useLocale()
-  const defaults = kitLabels(locale)
   const { initialData, key, tool, args, ready, emptyText, loadingText, skeleton, retryText } = opts
+  const { isRefusal } = opts
   // The handed-in result SEEDS the feed: a write's invalidation or a Retry re-reads the view.
-  const view = useViewData<TData>(initialData, key, tool, args, ready)
+  const options = isRefusal === undefined ? {} : { isRefusal }
+  const view = useViewData<TData>(initialData, key, tool, args, ready, options)
   const { data, loading, error, refetch } = view
   const retry = () => void refetch()
   const { refreshError } = viewRefreshState(view)
@@ -60,24 +67,42 @@ export function useDetailView<TData>(opts: {
       />
     </WidgetShell>
   )
-  let notice: ReactElement | null = null
   // A page's ended session is its frame's to say, once: the view keeps what it showed, silently.
-  if (refreshError && !isSessionEnded(refreshError)) {
-    const described = describeError(refreshError, locale)
-    notice = (
-      <StatusStrip
-        tone="warning"
-        title={opts.refreshErrorTitle ?? defaults.refreshFailed}
-        detail={`${described.title}. ${defaults.refreshStale}`}
-        details={described.details ?? undefined}
-        // A refusal no retry changes (`isPermanentError`) offers none here either.
-        actions={
-          isPermanentError(refreshError)
-            ? []
-            : [{ label: retryText ?? defaults.retry, icon: RefreshCw, onClick: retry }]
-        }
-      />
-    )
-  }
+  const notice =
+    refreshError && !isSessionEnded(refreshError)
+      ? refreshNotice(refreshError, locale, { ...opts, retry })
+      : null
   return { data, guard, notice, refreshError, loadError: data ? null : (error ?? null) }
+}
+
+/**
+ * The strip of a failed refetch over shown data in the kit's words, with Try again unless the
+ * failure is a refusal no retry changes (`isPermanentError`, or the view's own `isRefusal`).
+ */
+function refreshNotice(
+  refreshError: Error,
+  locale: string,
+  opts: {
+    retry: () => void
+    retryText?: string
+    refreshErrorTitle?: string
+    isRefusal?: (error: unknown) => boolean
+  },
+): ReactElement {
+  const defaults = kitLabels(locale)
+  const described = describeError(refreshError, locale)
+  const refused = isPermanentError(refreshError) || opts.isRefusal?.(refreshError) === true
+  return (
+    <StatusStrip
+      tone="warning"
+      title={opts.refreshErrorTitle ?? defaults.refreshFailed}
+      detail={`${described.title}. ${defaults.refreshStale}`}
+      details={described.details ?? undefined}
+      actions={
+        refused
+          ? []
+          : [{ label: opts.retryText ?? defaults.retry, icon: RefreshCw, onClick: opts.retry }]
+      }
+    />
+  )
 }

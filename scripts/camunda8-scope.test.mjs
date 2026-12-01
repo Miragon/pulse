@@ -14,13 +14,13 @@ import {
 /**
  * The hand-written sentences that state the Camunda 8 scope say what a server of Camunda 8 engines
  * alone lists (#694, F76). Since the chat's cockpit shows a cluster's overview and incidents (#767
- * C2) and its process (C4), one that keeps a cluster on boards, or says the cockpit shows it no
- * view, holds only of the views it names that the cockpit does not show a cluster in (its
- * instances), never of the whole cluster or of a view the cockpit shows it in; one that says it beyond the chat's
- * cockpit fails once a tool the model sees reads a cluster, and one that says the chat reads it as
- * JSON fails once no tool does. The scope is the tools/list goldens', which the boot writes from
- * every mark (golden:update), so a mark that widens fails the goldens first and then every
- * sentence here it makes untrue.
+ * C2), its process (C4), an instance and its history (C5), one that keeps a cluster on boards, or
+ * says the cockpit shows it no view, holds only of the views it names that the cockpit does not
+ * show a cluster in (its instances), never of the whole cluster or of a view the cockpit shows it
+ * in; one that says it beyond the chat's cockpit fails once a tool the model sees reads a cluster,
+ * and one that says the chat reads it as JSON fails once no tool does. The scope is the tools/list
+ * goldens', which the boot writes from every mark (golden:update), so a mark that widens fails the
+ * goldens first and then every sentence here it makes untrue.
  */
 
 const SCOPE = goldenScope()
@@ -28,7 +28,7 @@ const SCOPE = goldenScope()
 /** The cockpit as it first read a cluster (#767 C2): its overview and incidents, a board, the landing. */
 const FIRST = { ...SCOPE, views: ["overview", "incidents", "board", "landing"] }
 
-/** A cockpit that shows a cluster's process, its instances and an instance too. */
+/** A cockpit that shows a cluster's instances too, besides its process and an instance. */
 const WIDER = {
   ...SCOPE,
   views: [...new Set([...SCOPE.views, "process-detail", "process-instances", "instance-detail"])],
@@ -50,10 +50,12 @@ const texts = (text, ui = false) => [{ at: "x", text, ...(ui ? { ui } : {}) }]
 const findings = (text, scope) => scopeFindings(texts(text), scope)
 
 describe("the Camunda 8 scope of the hand-written texts", () => {
-  it("reads the scope from the goldens: the cockpit's overview, incidents, process, board and landing, the JSON tools", () => {
+  it("reads the scope from the goldens: the cockpit's overview, incidents, process, an instance, its history, board and landing, the JSON tools", () => {
     assert.deepEqual([...SCOPE.views].sort(), [
       "board",
+      "history",
       "incidents",
+      "instance-detail",
       "landing",
       "overview",
       "process-detail",
@@ -66,8 +68,9 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     const all = [...trackedTexts(), ...goldenTexts()]
     assert.ok(all.length > 10000, `${all.length} texts`)
     // The scanner is not blind: the sentences a wider cockpit and a narrower chat make untrue (since
-    // the cockpit shows a cluster's process, C4, those of its instances and an instance).
-    assert.ok(scopeFindings(all, WIDER).length >= 3, "what stays on boards")
+    // the cockpit shows a cluster's process, C4, and an instance, C5, those of its instances: the
+    // Camunda 8 row of docs/vscode/parity.md and the error-path goldens' README).
+    assert.ok(scopeFindings(all, WIDER).length >= 2, "what stays on boards")
     assert.ok(scopeFindings(all, NARROWER).length >= 8, "the chat's JSON sentences")
     assert.deepEqual(scopeFindings(all, SCOPE), [])
   })
@@ -151,6 +154,12 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     const singular = "In the chat's cockpit a Camunda 8 cluster's process stays on boards only."
     assert.deepEqual(findings(singular, FIRST), [])
     assert.match(findings(singular, SCOPE)[0] ?? "", /the cockpit shows it in process-detail\)$/)
+    // Its instances (the plural) are the instance list, its instance (the singular) a view (C5).
+    const instance = "In the chat's cockpit a Camunda 8 cluster's instance stays on boards only."
+    assert.deepEqual(findings(instance, FIRST), [])
+    assert.match(findings(instance, SCOPE)[0] ?? "", /the cockpit shows it in instance-detail\)$/)
+    const instances = "In the chat's cockpit a Camunda 8 cluster's instances stay on boards only."
+    assert.deepEqual(findings(instances, SCOPE), [])
   })
 
   it("holds a sentence that the chat's cockpit shows a cluster no view to the views it names", () => {

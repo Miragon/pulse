@@ -9,10 +9,10 @@ import { cockpitOffer, type RouteMarks } from "./cockpit-offer.js"
 /**
  * What `engine_open_cockpit` offers follows the routes' marks (#767, slice C1): the views, the
  * `engine` values, where it opens without `view` and what its description says. Today's table
- * (`ROUTE_DIALECTS`, whose overview and incidents serve Camunda 8 since C2, its process since C4)
- * offers what the tools/list goldens hold on every server, a server of clusters alone opening at
- * the overview by that mark alone; a table planted over the one before C2, whose routes of one
- * engine served Camunda 7 alone, holds the rest of the derivation.
+ * (`ROUTE_DIALECTS`, whose overview and incidents serve Camunda 8 since C2, its process since C4,
+ * an instance and its history since C5) offers what the tools/list goldens hold on every server, a
+ * server of clusters alone opening at the overview by that mark alone; a table planted over the one
+ * before C2, whose routes of one engine served Camunda 7 alone, holds the rest of the derivation.
  */
 
 const C7: EngineEntry = { id: "shop", baseUrl: "http://shop.invalid/engine-rest" }
@@ -37,6 +37,13 @@ const APP_ROUTES_TEXT =
 const OVERVIEW_TEXT =
   "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON."
 
+/**
+ * What a server of clusters alone says (#767 C5): its instance view reads an ended instance too, as
+ * a cluster keeps it, and its history shows the newest activities.
+ */
+const CLUSTER_TEXT =
+  "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail shows a running or ended instance; history shows its newest activities; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON."
+
 const EVERY_VIEW = Object.keys(ROUTE_DIALECTS)
 
 describe("cockpitOffer over today's marks", () => {
@@ -58,12 +65,20 @@ describe("cockpitOffer over today's marks", () => {
     })
   })
 
-  it("on clusters alone it offers the overview, the incidents, the process, the board and the landing, opens the overview and takes `engine`", () => {
+  it("on clusters alone it offers the overview, the incidents, the process, an instance and its history, the board and the landing, opens the overview and takes `engine`", () => {
     expect(cockpitOffer(registryOf([C8]))).toEqual({
-      views: ["overview", "incidents", "process-detail", "board", "landing"],
+      views: [
+        "overview",
+        "incidents",
+        "process-detail",
+        "instance-detail",
+        "history",
+        "board",
+        "landing",
+      ],
       engines: ["c8"],
       defaultView: "overview",
-      description: OVERVIEW_TEXT,
+      description: CLUSTER_TEXT,
     })
   })
 })
@@ -107,19 +122,23 @@ describe("cockpitOffer over a table whose routes come to serve Camunda 8", () =>
       engines: ["c8"],
       defaultView: "landing",
       description:
-        "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens: instance-detail needs a running instance; history shows ended ones too; board shows a board across the engines it names, landing (the default) the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
+        "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens: instance-detail shows a running or ended instance; history shows its newest activities; board shows a board across the engines it names, landing (the default) the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
     })
   })
 
-  // History's "ended ones" are instance-detail's running instances: without it, its note names them.
+  // History's "ended ones" are instance-detail's running instances: without it, its note names
+  // them; a cluster's history, its newest activities, needs neither.
   it.each([[["history"]], [["overview", "history"]]] as const)(
     "history serving it without instance-detail (%j): its note names the instances itself",
     (sections) => {
-      const { description } = cockpitOffer(registryOf([C8]), serving(...sections))
+      const marks = { ...serving(...sections), "instance-detail": [] }
+      const { description } = cockpitOffer(registryOf([C7, C8]), marks)
       expect(description).toContain(
         "history shows an instance's activities, ended instances too; board shows",
       )
       expect(description).not.toContain("ended ones")
+      const alone = cockpitOffer(registryOf([C8]), serving(...sections)).description
+      expect(alone).toContain("history shows its newest activities; board shows")
     },
   )
 

@@ -129,11 +129,6 @@
       "count": 1
     }
   },
-  "src/ui/use-detail-view.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/view-call.ts": {
     "complexity": {
       "count": 1

@@ -97,6 +97,13 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/contract/cluster-process.ts`,
       `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
       `${CONNECTOR}/src/data/cluster-incident-scan.ts`,
+      // An instance's and its history's read of a cluster, over the web app's instance screen
+      // (#767 C5).
+      `${CONNECTOR}/src/data/contract/cluster-instance.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-instance-read.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-history.ts`,
+      `${CONNECTOR}/src/data/screens/instance-screen-data.ts`,
+      "packages/core/screens/src/builder/instance-screen.ts",
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

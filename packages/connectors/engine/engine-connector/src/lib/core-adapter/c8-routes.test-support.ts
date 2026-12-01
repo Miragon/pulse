@@ -5,11 +5,18 @@
  * web app's engine screen's (D2), its causes the world's two incidents (pulse-order's charge,
  * pulse-label's label), each exact since the scan holds both; the incidents' cards and their sum
  * are the model's incident list's, each card's breakdown its one incident. Failed jobs and
- * incidents by type stay null, as a cluster counts neither. The suite reads, never writes, so the
- * reads it compares are of the same world, read one after the other.
+ * incidents by type stay null, as a cluster counts neither. An instance and its history (#767,
+ * slice C5) are the web app's instance screen's of the same instance: DSP-3001's root incident in
+ * the instance it called at its call activity, its path counted whole. The suite reads, never
+ * writes, so the reads it compares are of the same world, read one after the other.
  */
 
-import type { EngineScreenData, IncidentListData, ProcessScreenData } from "@miragon/pulse-screens"
+import type {
+  EngineScreenData,
+  IncidentListData,
+  InstanceScreenData,
+  ProcessScreenData,
+} from "@miragon/pulse-screens"
 import { expect } from "vitest"
 import type { ActivityCountsData } from "../../data/activity-counts-data.js"
 import type { ScreenFormData } from "../../data/json-forms.js"
@@ -17,6 +24,7 @@ import {
   ENGINE_ACTIVITY_COUNTS,
   ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
+  ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_STATUS,
@@ -25,15 +33,21 @@ import type {
   CockpitAppData,
   CockpitDashboardData,
   EngineHealthData,
+  HistoryTimelineData,
   IncidentsDashboardData,
+  InstanceDetailData,
   ProcessElementRow,
   ProcessIncidentsData,
 } from "../../view-models.js"
 import type { ClusterRead } from "./c8-activity-counts.test-support.js"
 
-/** The start data of `engine_open_cockpit` at `view` on the cluster. */
-async function opened<Data>(read: ClusterRead, view: string): Promise<Data> {
-  const app = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, { view })
+/** The start data of `engine_open_cockpit` at `view` on the cluster, with `ids`. */
+async function opened<Data>(
+  read: ClusterRead,
+  view: string,
+  ids: Record<string, unknown> = {},
+): Promise<Data> {
+  const app = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, { view, ...ids })
   expect(app.start?.view.section).toBe(view)
   return app.start?.data as Data
 }
@@ -144,4 +158,34 @@ export async function incidentsOfCluster(read: ClusterRead): Promise<void> {
     ["pulse-order", 1, 1],
   ])
   expect(incidents.affectedActivityCount).toBe(2)
+}
+
+/**
+ * The instance `instanceId` (DSP-3001) and its history, held to the web app's instance screen of
+ * it: its root incident in the instance it called, shaped as Camunda 7's copy at the call activity
+ * that called it, its waits, its path counted whole.
+ */
+export async function instanceOfCluster(read: ClusterRead, instanceId: string): Promise<void> {
+  const ids = { processInstanceId: instanceId }
+  const instance = await opened<InstanceDetailData>(read, "instance-detail", ids)
+  const screen = await read<InstanceScreenData>(ENGINE_SCREEN_INSTANCE_DATA, {
+    instance: instanceId,
+  })
+  expect(instance.incidentCount).toBe(screen.incidents.length)
+  const [card] = screen.incidents
+  expect(instance.incidents).toEqual([
+    expect.objectContaining({
+      id: card?.rootIncident.id,
+      activityId: screen.calls[0]?.elementId,
+      recovery: null,
+      rootCause: expect.objectContaining({
+        activityId: card?.elementId,
+        processInstanceId: card?.liesIn?.instanceId,
+      }) as unknown,
+    }),
+  ])
+  expect(instance.waits).toHaveLength(screen.waits.length)
+  expect(instance.activityTree).toBeNull()
+  const history = await opened<HistoryTimelineData>(read, "history", ids)
+  expect(history).toMatchObject({ totalActivities: screen.path.length, newestSteps: true })
 }

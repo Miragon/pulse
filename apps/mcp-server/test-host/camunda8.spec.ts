@@ -16,16 +16,18 @@ import {
 import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
 
 /**
- * Camunda 8 on the landing and on a board in the BUILT bundle; its overview, incidents and process
- * in the cockpit, and the one state of its other views, camunda8-cockpit.spec.ts. The deployment
+ * Camunda 8 on the landing and on a board in the BUILT bundle; its overview, incidents, process, an
+ * instance and its history in the cockpit, and the one state of its other views,
+ * camunda8-cockpit.spec.ts. The deployment
  * (global-setup.ts) sets the stub engine beside a loopback Camunda 8 cluster (c8-engine.ts) under
  * two profiles of the client credentials grant: `c8-orders`, which the board `orders` names and
  * whose profile names its Operate, and `c8-billing`, which no board names. The landing's rows fit a
  * phone's width. The board shows the cluster's numbers, its instances by keys of 16 to 19 digits
- * and its Zeebe diagram; no view of the cockpit reads a Camunda 8 engine's instances or an
- * instance (#767 C2), so its tiles' rows and counts open nothing, its diagram's process opens its
- * process (C4), and its chip opens its overview. None of it calls a screen feed of the web app's
- * (`engine_screen_*`), which would show the engine whole. Dark, forced colours, axe.
+ * and its Zeebe diagram; no view of the cockpit reads a Camunda 8 engine's instances (#767), so
+ * its tiles' counts of instances open nothing, while its diagram's process and a count of a process
+ * open its process (C4), a row of its instances or its incidents opens that instance (C5,
+ * camunda8-cockpit.spec.ts), and its chip opens its overview (C2). None of it calls a screen feed of
+ * the web app's (`engine_screen_*`), which would show the engine whole. Dark, forced colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -125,11 +127,12 @@ test.describe("Camunda 8 on a board", () => {
     ])
   })
 
-  // No view of the cockpit reads a Camunda 8 engine's instances or an instance (ROUTE_DIALECTS), so
-  // the board offers no way into them: no row or summary row that opens. Its count and diagram of
+  // No view of the cockpit reads a Camunda 8 engine's instances (ROUTE_DIALECTS), so the board
+  // offers no way into them: no count of them or summary row that opens. Its count and diagram of
   // a process open its process (#767 C4), its chip its overview (C2), as the stub's do, and so
-  // does its count with incident, which names the engine's processes with one.
-  test("a Camunda 8 engine's tiles open nothing but its process and its count with incident, its chip its overview", async ({
+  // does its count with incident, which names the engine's processes with one; a row of its
+  // instances or incidents opens that instance (C5).
+  test("a Camunda 8 engine's tiles open its process, its count with incident and its rows' instances, its chip its overview", async ({
     page,
   }) => {
     const app = await openCockpit(page, { args: BOARD_ARGS })
@@ -145,9 +148,12 @@ test.describe("Camunda 8 on a board", () => {
       await expect(tile(app, name).getByRole("button", { name: /^Open\b|c8-orders/ })).toHaveCount(
         count,
       )
-      // Its rows are plain rows: no name of what they would open, no tab stop.
-      await expect(tile(app, name).getByRole("row", { name: /^Instance / })).toHaveCount(0)
-      await expect(tile(app, name).locator("tbody tr[tabindex]")).toHaveCount(0)
+    }
+    // A count's tile has no row that opens; its instances' and incidents' rows open the instance:
+    // a name of it, a tab stop each.
+    await expect(tile(app, "Orders in flight").locator("tbody tr[tabindex]")).toHaveCount(0)
+    for (const name of ["Running instances of pulse-order", "Open incidents"]) {
+      await expect(tile(app, name).locator("tbody tr[tabindex]").first()).toBeVisible()
     }
     await expect(
       tile(app, "Order fulfillment").getByRole("button", { name: "Open process" }),

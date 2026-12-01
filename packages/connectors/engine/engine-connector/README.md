@@ -118,16 +118,17 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   a version's diagram, `engine_status` its triage, `engine_activity_counts` a process's counts
   per element and `engine_process_stats` its numbers, now and per day or hour, each window the
   contract's count, what the contract does not hold `null` and named in `unread` (both on a floor
-  per engine, every caller's), the chat's cockpit shows its overview, incidents and process
-  (`engine_cockpit_overview_data`, `engine_health_data`, `engine_incidents_data` and
-  `engine_process_incidents_data` read them), `engine_list_engines` lists it with `dialect` `c8`,
+  per engine, every caller's), the chat's cockpit shows its overview, incidents, process, an
+  instance and its history (`engine_cockpit_overview_data`, `engine_health_data`,
+  `engine_incidents_data`, `engine_process_incidents_data`, `engine_instance_detail_data` and
+  `engine_history_timeline_data` read them), `engine_list_engines` lists it with `dialect` `c8`,
   and no other tool, feed or cockpit view offers it: each names the dialects it serves, registers
   only where a configured engine serves it and refuses another engine, a default without `engine`
   above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of Camunda 8
   engines alone lists exactly those: the engine list, the cockpit (its overview, incidents,
-  process, board and landing), the two JSON tools, the XML tool, the triage, the counts per
-  element, a process's numbers and the feeds of the board, the XML, the screens and those three
-  views. The instructions, the refusal
+  process, an instance, its history, board and landing), the two JSON tools, the XML tool, the
+  triage, the counts per element, a process's numbers and the feeds of the board, the XML, the
+  screens and those five views. The instructions, the refusal
   and the boot's warning name what reads it, the cockpit's model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
   `src/camunda8-scope.test.ts`

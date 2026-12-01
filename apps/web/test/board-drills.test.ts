@@ -3,10 +3,11 @@ import { createPageRouter, type RouterEnv } from "../src/router/router.js"
 import { urlOf, viewRouteOf } from "../src/router/routes.js"
 
 /**
- * A board's drills onto a Camunda 8 engine, which no view of the cockpit reads, as the page takes
- * them over (step 23 of #670): an incident row opens the instance that holds it with the incident
- * in focus, an engine's count with incident the engine's processes with one. The board's side,
- * which places it drills to, is the engine module's `board-targets.test.ts`; a chat opens neither.
+ * A board's drills onto a Camunda 8 engine as the page takes them over (step 23 of #670): an
+ * incident row opens the instance that holds it with the incident in focus, an engine's count with
+ * incident the engine's processes with one. The board's side, which places it drills to, is the
+ * engine module's `board-targets.test.ts`; a chat opens the instance in the cockpit's own instance
+ * view (#767 C5) and the count the engine's overview (C2).
  */
 
 /** A browser at `url` as the router uses it, recording its pushes. */

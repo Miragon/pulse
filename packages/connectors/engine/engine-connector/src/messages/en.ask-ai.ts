@@ -40,6 +40,10 @@ export const enAskAi = {
     "Explain and check this instance's variables: flag values that look missing, malformed or contradictory and could explain its incidents. Propose corrections and set nothing without my confirmation.",
   "askAi.instance.diagnose":
     "Find out why this process instance is stuck: the root cause of each open incident, whether other instances fail the same way, and the best fix. Show me the plan and run nothing.",
+  "askAi.instance.checkVariablesReadOnly":
+    "Explain and check this instance's variables: flag values that look missing, malformed or contradictory and could explain its incidents. This connection cannot change the engine.",
+  "askAi.instance.diagnoseReadOnly":
+    "Find out why this process instance is stuck: the root cause of each open incident and whether other instances fail the same way. This connection cannot change the engine, so draft a ticket if it needs a fix.",
   "askAi.incident.diagnose":
     "Find the root cause of this incident: the likely cause, whether a plain retry will succeed, and the fix you recommend (retry, data correction, instance modification or escalation).",
   "askAi.incident.explainError":

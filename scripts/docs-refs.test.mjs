@@ -641,7 +641,8 @@ const DOCS_BUDGETS = {
   // live verdict, #767 B6).
   "mcp/usage.md": 1700,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
-  // (760 since a cluster's process opens from its tiles in the chat, #767 C4).
+  // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
+  // instance there, C5).
   "mcp/boards.md": 760,
   // What the server reads of a Camunda 8 cluster and offers per engine (the web app's screen feeds
   // and the screens and boards as JSON among it), its profile and client, its failures (the
@@ -668,8 +669,11 @@ const DOCS_BUDGETS = {
   // scanned incidents, as the overview does, and their counts null where the cluster lists no
   // process and its scan holds none; raised for the cockpit's process on a cluster, #767 C4: its
   // row with what it leaves null, its feed, where a row and a board's process tile open it and
+  // what its leg proves; raised for the cockpit's instance and history on a cluster, #767 C5: their
+  // rows and their feeds' with what they leave null and the newest steps, an instance without a
+  // write whose View process opens the process, a board's instance and incident rows that open it,
   // what its leg proves).
-  "mcp/camunda8.md": 1850,
+  "mcp/camunda8.md": 1940,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -740,8 +744,9 @@ const DOCS_BUDGETS = {
   // and the badge scheme names the incidents an engine left undivided (#767, B1); 5620 since the
   // chat's overview reads a cluster and what of it stays on boards (#767, C2), 5640 since its
   // incidents and the web app's incidents page do too, 5680 since its process does, with a row of
-  // what a cluster's process shows and leaves out (#767, C4).
-  "vscode/parity.md": 5680,
+  // what a cluster's process shows and leaves out (#767, C4), 5730 since a cluster's instance and
+  // its history do, its waits and its newest steps in their rows (#767, C5).
+  "vscode/parity.md": 5730,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

@@ -13,10 +13,10 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
 /**
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
- * takes `engine`. Today's table serves a cluster's overview and incidents (C2) and its process
- * (C4); this file plants marks in `ROUTE_DIALECTS` over the table before C2, whose routes of one
- * engine served Camunda 7 alone, as each slice that serves a cluster's route does, the routes a
- * test names serving Camunda 8 too.
+ * takes `engine`. Today's table serves a cluster's overview and incidents (C2), its process (C4),
+ * an instance and its history (C5); this file plants marks in `ROUTE_DIALECTS` over the table before
+ * C2, whose routes of one engine served Camunda 7 alone, as each slice that serves a cluster's route
+ * does, the routes a test names serving Camunda 8 too.
  */
 
 /** Today's marks as the module has them, and the table the mock hands out, which a test plants. */
@@ -83,7 +83,15 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
   it("today's marks: it opens the overview, which reads the cluster, and takes `engine`", async () => {
     today()
     const { runtime, handler, input, description, enumOf } = cockpitOnCluster()
-    expect(enumOf("view")).toEqual(["overview", "incidents", "process-detail", "board", "landing"])
+    expect(enumOf("view")).toEqual([
+      "overview",
+      "incidents",
+      "process-detail",
+      "instance-detail",
+      "history",
+      "board",
+      "landing",
+    ])
     expect(enumOf("engine")).toEqual(["c8"])
     expect(description).toContain("by default the overview")
     expect(input.safeParse({ engine: "c8" }).success).toBe(true)
@@ -121,7 +129,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
     expect(enumOf("view")).toEqual(["instance-detail", "history", "board", "landing"])
     expect(enumOf("engine")).toEqual(["c8"])
     expect(description).toContain("landing (the default)")
-    expect(description).toContain("instance-detail needs a running instance")
+    expect(description).toContain("instance-detail shows a running or ended instance")
     expect(description).not.toContain("overview")
     const refused = input.safeParse({ engine: "c8" })
     expect(refused.error?.issues.map((issue) => issue.message)).toEqual([

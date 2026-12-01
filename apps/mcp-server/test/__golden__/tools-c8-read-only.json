@@ -321,6 +321,43 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
+    "description": "Internal JSON feed (no UI) for one process instance's activity history, ended instances included. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "The process instance ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_history_timeline_data",
+    "title": "History timeline data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
     "description": "Internal JSON feed (no UI) for the incidents dashboard: open incidents grouped by process. Prefer engine_open_cockpit.",
     "inputSchema": {
       "additionalProperties": false,
@@ -342,6 +379,43 @@
     },
     "name": "engine_incidents_data",
     "title": "Incidents dashboard data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a single process instance. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "The process instance ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_instance_detail_data",
+    "title": "Instance detail data (internal)"
   },
   {
     "_meta": {
@@ -383,7 +457,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
+    "description": "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail shows a running or ended instance; history shows its newest activities; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -409,6 +483,10 @@
           "description": "process-detail (required).",
           "type": "string"
         },
+        "processInstanceId": {
+          "description": "instance-detail, history (required).",
+          "type": "string"
+        },
         "tenantId": {
           "description": "process-detail.",
           "minLength": 1,
@@ -419,6 +497,8 @@
             "overview",
             "incidents",
             "process-detail",
+            "instance-detail",
+            "history",
             "board",
             "landing"
           ],

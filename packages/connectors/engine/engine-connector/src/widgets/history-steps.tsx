@@ -14,10 +14,12 @@ import { useT, type T } from "../messages/use-t.js"
 
 /** Raw `ActivityData` rows satisfy it structurally, so either source renders without mapping. */
 export interface HistoryEntry {
-  id: string
+  /** The engine's activity instance; null where it names none (a Camunda 8 cluster's path). */
+  id: string | null
   activityId: string
   activityName: string | null
-  activityType: string
+  /** The engine's type; null where it names none (a cluster's path), whose duration then shows. */
+  activityType: string | null
   startTime: string
   endTime: string | null
   durationInMillis: number | null
@@ -65,8 +67,10 @@ export function instanceStateLabel(t: T, state: string): { label: string; tone: 
       return { label: t("historyTimeline.state.suspended"), tone: SITUATION_TONES.suspended }
     case "COMPLETED":
       return { label: t("historyTimeline.state.completed"), tone: SITUATION_TONES.ended }
+    // TERMINATED is a Camunda 8 cluster's word, which says not who ended it.
     case "EXTERNALLY_TERMINATED":
     case "INTERNALLY_TERMINATED":
+    case "TERMINATED":
       return { label: t("historyTimeline.state.terminated"), tone: SITUATION_TONES.ended }
     default:
       return { label: state, tone: "neutral" }
@@ -85,7 +89,8 @@ const START_OR_END_EVENT = /(?:start|end)Event$|^startTimerEvent$/i
  * duration of their own: their row leaves the cell empty, never "0ms". A catching event waits, so
  * its duration stays (a timer's two hours).
  */
-function isInstantEvent(activityType: string): boolean {
+function isInstantEvent(activityType: string | null): boolean {
+  if (activityType === null) return false
   return (
     START_OR_END_EVENT.test(activityType) ||
     /throw/i.test(activityType) ||
@@ -137,11 +142,12 @@ export function HistoryTable({
   ]
   return (
     <ListTable ariaLabel={t("incidentHistory.tableAriaLabel")} columns={columns}>
-      {entries.map((entry) => {
+      {entries.map((entry, index) => {
         const open = isOpen(entry)
         const started = formatClock(entry.startTime)
         return (
-          <tr key={entry.id}>
+          // A cluster's step names no activity instance: its place in the path keeps it apart.
+          <tr key={entry.id ?? `${entry.activityId}:${String(index)}`}>
             <Td className="w-full max-w-0">
               <div className="flex min-w-0 items-baseline gap-2">
                 <span className="text-foreground min-w-0 truncate" title={entry.activityId}>

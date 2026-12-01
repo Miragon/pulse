@@ -13,7 +13,9 @@ import {
   ENGINE_BPMN_XML_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_HISTORY_TIMELINE_DATA,
   ENGINE_INCIDENTS_DATA,
+  ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_PROCESS_INCIDENTS_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_OPEN_COCKPIT,
@@ -247,8 +249,8 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
       "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
       "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
-      "engine_open_cockpit shows it (view overview, incidents, process-detail, board or " +
-      `landing); no board names "c8" yet, the server's operator adds one.`
+      "engine_open_cockpit shows it (view overview, incidents, process-detail, instance-detail, " +
+      `history, board or landing); no board names "c8" yet, the server's operator adds one.`
     const list = JSON.parse(await text(ENGINE_LIST_ENGINES)) as {
       engines: Array<{ id: string; dialect: string }>
       refused?: unknown
@@ -313,6 +315,8 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_HEALTH_DATA,
         ENGINE_INCIDENTS_DATA,
         ENGINE_PROCESS_INCIDENTS_DATA,
+        ENGINE_INSTANCE_DETAIL_DATA,
+        ENGINE_HISTORY_TIMELINE_DATA,
         ENGINE_BPMN_XML_DATA,
         ENGINE_BOARD_DATA,
         ENGINE_SCREEN_PROCESSES_DATA,
@@ -340,6 +344,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
       "engine",
       "focus",
       "processDefinitionKey",
+      "processInstanceId",
       "tenantId",
       "view",
     ])
@@ -347,6 +352,8 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
       "overview",
       "incidents",
       "process-detail",
+      "instance-detail",
+      "history",
       "board",
       "landing",
     ])
@@ -367,7 +374,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, process-detail, board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, process-detail, instance-detail, history, board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',

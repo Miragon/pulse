@@ -27,7 +27,8 @@ export function useOpenTasks(
   const visibleTasks = useMemo<OpenUserTask[]>(
     () =>
       (openTasks ?? []).filter((task) => {
-        const completion = done.get(task.id)
+        // A task without an id (a Camunda 8 cluster's) completes nowhere here, so it stays.
+        const completion = task.id === null ? undefined : done.get(task.id)
         return completion === undefined || completion.result?.outcome === "resolved"
       }),
     [openTasks, done],
@@ -82,6 +83,8 @@ function OpenTaskCard({
   onCompleted: () => void
 }) {
   const t = useT()
+  // A task without an id (a Camunda 8 cluster's) completes nowhere here, so it offers no form.
+  const taskId = canComplete ? task.id : null
   return (
     // An item of the open tasks: after a completion, focus goes to the next one's (`write-focus.ts`).
     <Card data-write-item="" className="gap-0 py-0 shadow-none">
@@ -95,7 +98,7 @@ function OpenTaskCard({
               {!task.assignee && <> · {t("instanceDetail.unassigned")}</>}
             </div>
           </div>
-          {canComplete && (
+          {taskId !== null && (
             <TaskToggle
               task={task.name ?? task.taskDefinitionKey}
               expanded={expanded}
@@ -103,11 +106,11 @@ function OpenTaskCard({
             />
           )}
         </div>
-        {canComplete && expanded && (
+        {taskId !== null && expanded && (
           <div className="mt-gutter pt-gutter border-t">
             <TaskCompleteForm
-              taskId={task.id}
-              taskName={task.name ?? task.id}
+              taskId={taskId}
+              taskName={task.name ?? taskId}
               engine={engine}
               formSchema={task.formSchema}
               action={complete}
@@ -151,15 +154,18 @@ export function OpenTasksTab({
   }
   return (
     <div className="flex flex-col gap-2">
-      {visibleTasks.map((task) => (
+      {visibleTasks.map((task, index) => (
         <OpenTaskCard
-          key={task.id}
+          // A cluster's task names no id: its element and place keep it apart.
+          key={task.id ?? `${task.taskDefinitionKey}:${String(index)}`}
           task={task}
           engine={engineId}
           complete={complete}
           canComplete={canComplete}
-          expanded={activeTaskId === task.id}
-          onToggle={() => onToggleTask(task.id)}
+          expanded={task.id !== null && activeTaskId === task.id}
+          onToggle={() => {
+            if (task.id !== null) onToggleTask(task.id)
+          }}
           onCompleted={onTaskCompleted}
         />
       ))}

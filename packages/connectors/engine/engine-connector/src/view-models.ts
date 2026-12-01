@@ -113,8 +113,19 @@ export interface TaskFormSchema {
   formRef?: string
 }
 
-export interface OpenUserTask extends TaskData {
-  /** Null when the BPMN was unreadable: the form loads via `engine_get_task_form`, never as "no form". */
+/**
+ * An open user task of the instance: Camunda 7's task row, or a Camunda 8 cluster's user task as
+ * its instance waits at it, which names no task id, start or priority where the cluster gives none
+ * (null) and which no write here completes.
+ */
+export interface OpenUserTask extends Omit<TaskData, "id" | "created" | "priority"> {
+  id: string | null
+  created: string | null
+  priority: number | null
+  /**
+   * Null when the BPMN was unreadable: the form loads via `engine_get_task_form`, never as "no
+   * form"; a cluster's task has none to read.
+   */
   formSchema: TaskFormSchema | null
 }
 
@@ -203,9 +214,9 @@ export type CockpitView =
       processInstanceId: string
       /**
        * The root incident in focus, which only a board's drill onto an incident of a Camunda 8
-       * engine opens (the cockpit's incident view reads Camunda 7 alone), at a place the web app's
-       * instance screen claims: the instance holds the incident, which a Camunda 8 cluster never
-       * copies to a caller.
+       * engine opens (the cockpit's incident view reads Camunda 7 alone): the instance holds the
+       * incident, which a Camunda 8 cluster never copies to a caller, and opens on its incidents
+       * with that one first (#767 C5); in the web app its instance screen claims the place.
        */
       incidentId?: string
       label?: string
@@ -327,6 +338,11 @@ export interface VariableValue {
   value: unknown
   type?: string
   valueInfo?: Record<string, unknown>
+  /**
+   * The engine cut the value off, so `value` is its start (a Camunda 8 cluster's preview of a long
+   * value). Camunda 7's leaves it out.
+   */
+  truncated?: true
 }
 
 /** c7-core's `incidentRecovery`; `none`: propagated from a called instance, cleared at its root cause. */
@@ -347,7 +363,8 @@ export interface IncidentInstance {
    * incident page leaves it null: its group names the activity).
    */
   activityName: string | null
-  recovery: IncidentRecovery
+  /** Null where the engine offers no remedy to read: a Camunda 8 cluster, which nothing here writes. */
+  recovery: IncidentRecovery | null
   /** Null without cockpitUrl or when scheme validation rejected it. */
   cockpitInstanceUrl: string | null
   /**
@@ -387,8 +404,17 @@ export interface InstanceDetailData {
    * process is the key in that tenant.
    */
   tenantId?: string
+  /**
+   * The version it runs on, where its id names none: a Camunda 8 cluster's bare key (#767 C5).
+   * Camunda 7's leaves it out, as its id names it (`definitionVersionOf`).
+   */
+  definitionVersion?: number
+  /** Null unread, and on a Camunda 8 cluster, which keeps no activity instances (`waits` instead). */
   activityTree: ActivityTree | null
+  /** The variables of the instance's own scope, as Camunda 7 reads a process instance's. */
   variables: Record<string, VariableValue>
+  /** The engine read fewer variables than the instance holds (a cluster's 1,000). Camunda 7's leaves it out. */
+  variablesCut?: true
   /**
    * The instance that called this one at a call activity, from the history (as the webview reads
    * it); null for an instance nothing called, and unread (history level none, a failed read).
@@ -399,7 +425,8 @@ export interface InstanceDetailData {
   /**
    * The instance's open incidents (capped list; the total is `incidentCount`): its own root
    * incidents and, at a call activity, a copy for each root incident of the instances it called,
-   * which leads on to that root (`rootCause`).
+   * which leads on to that root (`rootCause`); on a cluster, which copies none, such a root
+   * incident itself, shaped as that copy.
    */
   incidents: IncidentInstance[]
   /**
@@ -407,28 +434,72 @@ export interface InstanceDetailData {
    * own and those of the instances it called), so the root incidents of its tree.
    */
   incidentCount: number
+  /** `incidentCount` is a lower bound: the cluster cut the incidents of the tree. Camunda 7's leaves it out. */
+  incidentCountAtLeast?: true
   /** Null when unreadable; `BpmnDiagram` reads the XML by this id from `engine_bpmn_xml_data`. */
   diagramDefinitionId: string | null
+  /**
+   * The version's diagram could not be read (a version the cluster no longer answers): its view
+   * says so. Camunda 7's leaves it out.
+   */
+  diagramUnread?: true
   activeActivityIds: string[]
   incidentActivityIds: string[]
   /** The instance's open user tasks (capped list; the total is `openTaskCount`). */
   openTasks: OpenUserTask[]
   openTaskCount: number
+  /** `openTaskCount` is a lower bound: the cluster cut the waits. Camunda 7's leaves it out. */
+  openTaskCountAtLeast?: true
+  /**
+   * Where a Camunda 8 cluster's instance and the instances it called wait, in the web app's words
+   * (its instance screen's waits). Camunda 7's leaves it out: its activity tree shows its tokens.
+   */
+  waits?: InstanceWait[]
   /** When the server read the instance (ISO), for its bar's "As of"; absent in an older payload. */
   fetchedAt?: string
   engineId?: string
 }
 
+/** What a wait of a Camunda 8 cluster's instance waits for, in the web app's codes. */
+type InstanceWaitKind =
+  "userTask" | "workerTask" | "asyncContinuation" | "timer" | "message" | "signal" | "other"
+
+/** Where an instance waits on a Camunda 8 cluster: its element, what for and since when. */
+export interface InstanceWait {
+  elementId: string
+  /** The element's name, the instance's diagram's where the cluster names none; null without one. */
+  elementName: string | null
+  kind: InstanceWaitKind
+  since: string | null
+  /** A timer's or a user task's due date; null without one. */
+  dueAt: string | null
+  /** A user task's assignee; null unassigned or for another kind. */
+  assignee: string | null
+  /**
+   * What it waits for, as the engine names it: a worker task's type, a message's or a signal's
+   * name, another wait's words; null without one.
+   */
+  detail: string | null
+  /** A worker task's or an async continuation's retries left; null unread or for another kind. */
+  retriesLeft: number | null
+  /** The called instance it waits in; null where it waits in this instance. */
+  calledInstanceId: string | null
+}
+
 interface ActivityData {
-  id: string
+  /** The engine's activity instance; null where it names none (a cluster's path). */
+  id: string | null
   activityId: string
   activityName: string | null
-  activityType: string
+  /** The engine's activity type; null where it names none (a cluster's path). */
+  activityType: string | null
   startTime: string
   endTime: string | null
   durationInMillis: number | null
   assignee: string | null
   taskId: string | null
+  /** The step ended without completing; the engine's row carries it. */
+  canceled?: boolean
 }
 
 interface HistoricProcessInstance {
@@ -437,9 +508,14 @@ interface HistoricProcessInstance {
   businessKey?: string | null
   processDefinitionKey: string
   processDefinitionName: string | null
-  startTime: string
+  /** Null where the engine names none (a cluster's instance without a start date). */
+  startTime: string | null
   endTime: string | null
   durationInMillis: number | null
+  /**
+   * The engine's state: Camunda 7's (`ACTIVE`, `COMPLETED`, `EXTERNALLY_TERMINATED` …); a Camunda 8
+   * cluster's `ACTIVE`, `SUSPENDED`, `COMPLETED` or `TERMINATED`.
+   */
   state: string
 }
 
@@ -447,6 +523,15 @@ export interface HistoryTimelineData {
   processInstance: HistoricProcessInstance | null
   activities: ActivityData[]
   totalActivities: number
+  /** `totalActivities` is a lower bound: the cluster cut the path. Camunda 7's leaves it out. */
+  totalActivitiesAtLeast?: true
+  /**
+   * A Camunda 8 cluster's: `activities` are the newest steps of its path, at most a page
+   * (`HISTORY_PAGE_SIZE`), in start order, so the view pages none (the history query that pages a
+   * Camunda 7 engine's reads that engine alone) and says how many of `totalActivities` it shows.
+   * Camunda 7's, a first page, leaves it out.
+   */
+  newestSteps?: true
   /** Activities with an open incident on this instance, which the timeline marks; null when unread. */
   incidentActivityIds: string[] | null
   /** When the server read the history (ISO), for its bar's "As of"; absent in an older payload. */

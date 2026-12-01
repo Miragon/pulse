@@ -1,14 +1,17 @@
+import type { Count } from "@miragon/pulse-ui"
 import { useDetailView } from "@miragon/pulse-widget-shell/widgets"
 
-import type { InstanceDetailData } from "../view-models.js"
+import type { EngineDialect, InstanceDetailData } from "../view-models.js"
 import { ENGINE_INSTANCE_DETAIL_DATA } from "../tool-names.js"
+import { pagesHistory, routeServes } from "../view-models.dialects.js"
 import { DetailPage, type DetailPageTab } from "./detail-page.js"
 import { InstanceActionDialogs } from "./instance-detail/dialogs.js"
 import { InstanceDiagramSection } from "./instance-detail/diagram.js"
 import { InstanceHeader, instanceStatus } from "./instance-detail/header.js"
 import { HistoryTab } from "./instance-detail/history-tab.js"
-import { IncidentsTab } from "./instance-detail/incidents-tab.js"
+import { holdsFocus, IncidentsTab } from "./instance-detail/incidents-tab.js"
 import { InstanceModelContext } from "./instance-detail/model-context.js"
+import { isUnknownInstance, UnknownInstanceState } from "./instance-detail/unknown-instance.js"
 import { useNav } from "./navigation.js"
 import { OpenTasksTab, useOpenTasks } from "./instance-detail/open-tasks.js"
 import { type InstanceActions, useInstanceActions } from "./instance-detail/use-instance-actions.js"
@@ -36,6 +39,8 @@ function useInstanceDetail({
     emptyText: t("instanceDetail.noData"),
     retryText: t("viewState.retry"),
     title,
+    // An instance the cluster does not know: the route's one state at once, never a retry.
+    isRefusal: isUnknownInstance,
   })
   const actions = useInstanceActions({
     engine,
@@ -53,6 +58,10 @@ interface InstanceParts {
   tasks: ReturnType<typeof useOpenTasks>
 }
 
+/** A count a cluster may have cut (`atLeast`) as the tab shows it: a lower bound then. */
+const countOf = (count: number, atLeast: true | undefined): Count =>
+  atLeast === true ? { atLeast: count } : count
+
 /** The lists are capped: exact engine totals minus what this view resolved, never a list length. */
 function instanceCounts({ data, actions, tasks }: InstanceParts) {
   const activeIncidents = data.incidents.filter((i) => !actions.recovery.isDone(i)).length
@@ -65,15 +74,30 @@ function instanceCounts({ data, actions, tasks }: InstanceParts) {
 
 type InstanceCounts = ReturnType<typeof instanceCounts>
 
+/** How the view reads the engine's dialect: where an incident row and its history lead. */
+interface DialectReads {
+  /** A row opens its incident: the cockpit's incident view reads the engine. */
+  opensIncidents: boolean
+  /** Its history pages the history query (Camunda 7's), else a cluster's newest steps. */
+  pagesHistory: boolean
+  /** The root incident in focus, a board's drill names it: the incidents first, that one first. */
+  focus?: string
+}
+
 /** The instance's tabs: its open tasks, its incidents, its variables and its history. */
-function instanceTabs(t: T, { data, actions, tasks }: InstanceParts, counts: InstanceCounts) {
+function instanceTabs(
+  t: T,
+  { data, actions, tasks }: InstanceParts,
+  counts: InstanceCounts,
+  reads: DialectReads,
+) {
   const { instance, variables } = data
   const { engineId } = actions
   const tabs: DetailPageTab[] = [
     {
       id: "tasks",
       label: t("instanceDetail.tabTasks"),
-      count: counts.openTaskCount,
+      count: countOf(counts.openTaskCount, data.openTaskCountAtLeast),
       // In-progress task-form input must survive a tab switch.
       keepMounted: true,
       content: <OpenTasksTab openTasks={data.openTasks} engineId={engineId} {...tasks} />,
@@ -81,15 +105,21 @@ function instanceTabs(t: T, { data, actions, tasks }: InstanceParts, counts: Ins
     {
       id: "incidents",
       label: t("instanceDetail.tabIncidents"),
-      count: counts.openIncidentCount,
+      count: countOf(counts.openIncidentCount, data.incidentCountAtLeast),
       content: (
-        <IncidentsTab incidents={data.incidents} recovery={actions.recovery} engine={engineId} />
+        <IncidentsTab
+          incidents={data.incidents}
+          recovery={actions.recovery}
+          engine={engineId}
+          focus={reads.focus}
+          opens={reads.opensIncidents}
+        />
       ),
     },
     {
       id: "variables",
       label: t("instanceDetail.tabVariables"),
-      count: Object.entries(variables).length,
+      count: countOf(Object.entries(variables).length, data.variablesCut),
       // An open variable-edit row must survive a tab switch.
       keepMounted: true,
       content: (
@@ -102,21 +132,33 @@ function instanceTabs(t: T, { data, actions, tasks }: InstanceParts, counts: Ins
         />
       ),
     },
-    {
-      id: "history",
-      label: t("instanceDetail.tabHistory"),
-      content: (
-        <HistoryTab
-          instanceId={instance.id}
-          definitionId={instance.definitionId}
-          definitionKey={data.definitionKey}
-          engineId={engineId}
-          incidentActivityIds={data.incidentActivityIds}
-        />
-      ),
-    },
+    historyTab(t, data, engineId, reads.pagesHistory),
   ]
   return tabs
+}
+
+/** The instance's history tab, which reads its steps when it first opens. */
+function historyTab(
+  t: T,
+  data: InstanceDetailData,
+  engineId: string,
+  pages: boolean,
+): DetailPageTab {
+  const { instance } = data
+  return {
+    id: "history",
+    label: t("instanceDetail.tabHistory"),
+    content: (
+      <HistoryTab
+        instanceId={instance.id}
+        definitionId={instance.definitionId}
+        definitionKey={data.definitionKey}
+        engineId={engineId}
+        incidentActivityIds={data.incidentActivityIds}
+        pages={pages}
+      />
+    ),
+  }
 }
 
 /**
@@ -140,7 +182,9 @@ function InstanceBar({
       processName={data.processDefinitionName}
       status={instanceStatus(t, { cancelled, ended: instance.ended, isSuspended })}
       openIncidentCount={openIncidentCount}
+      openIncidentCountAtLeast={data.incidentCountAtLeast === true}
       startTime={data.startTime}
+      definitionVersion={data.definitionVersion}
       fetchedAt={data.fetchedAt}
       callerInstanceId={callerId}
       engineId={actions.engineId}
@@ -169,24 +213,46 @@ function InstanceBar({
   )
 }
 
+/** The tab it opens on: the incident in focus's, else open tasks, open incidents, its variables. */
+function defaultTabOf(parts: InstanceParts, counts: InstanceCounts, focus: string | undefined) {
+  if (holdsFocus(parts.data.incidents, focus)) return "incidents"
+  if (parts.tasks.visibleTasks.length > 0) return "tasks"
+  return counts.activeIncidents > 0 ? "incidents" : "variables"
+}
+
 export function InstanceDetailWidget(props: {
   data?: InstanceDetailData | null
   processInstanceId: string
   engine: string
   /** The route's title, which its bar keeps while the instance loads or fails to. */
   title?: string
+  /**
+   * The engine's dialect, which decides where an incident row and the history lead; Camunda 7's
+   * where unknown. A Camunda 8 cluster's view is read-only, and its model context says so.
+   */
+  dialect?: EngineDialect | undefined
+  /** The root incident in focus (a board's drill onto a cluster's incident). */
+  incidentId?: string
 }) {
   const t = useT()
-  const { data, guard, notice, refreshError, actions, tasks } = useInstanceDetail(props)
+  const { data, guard, notice, refreshError, loadError, actions, tasks } = useInstanceDetail(props)
+  const { dialect, incidentId: focus } = props
 
+  if (!data && isUnknownInstance(loadError)) {
+    const { processInstanceId, engine, title } = props
+    return <UnknownInstanceState instanceId={processInstanceId} engine={engine} title={title} />
+  }
   if (!data) return guard
 
-  const { instance, activityTree, diagramDefinitionId } = data
+  const { instance } = data
   const { engineId } = actions
   const parts = { data, actions, tasks }
   const counts = instanceCounts(parts)
-  const defaultTab =
-    tasks.visibleTasks.length > 0 ? "tasks" : counts.activeIncidents > 0 ? "incidents" : "variables"
+  const reads: DialectReads = {
+    opensIncidents: routeServes("incident-detail", dialect),
+    pagesHistory: pagesHistory(dialect),
+    ...(focus === undefined ? {} : { focus }),
+  }
 
   return (
     <DetailPage
@@ -196,17 +262,10 @@ export function InstanceDetailWidget(props: {
       notice={notice}
       // No facts block: the bar holds the state and the open incidents, the tabs count the rest.
       diagram={
-        <InstanceDiagramSection
-          diagramDefinitionId={diagramDefinitionId}
-          engineId={engineId}
-          activityTree={activityTree}
-          activeActivityIds={data.activeActivityIds}
-          incidentActivityIds={data.incidentActivityIds}
-          visibleTasks={tasks.visibleTasks}
-        />
+        <InstanceDiagramSection data={data} engineId={engineId} visibleTasks={tasks.visibleTasks} />
       }
-      tabs={instanceTabs(t, parts, counts)}
-      defaultTab={defaultTab}
+      tabs={instanceTabs(t, parts, counts, reads)}
+      defaultTab={defaultTabOf(parts, counts, focus)}
     >
       <InstanceModelContext
         instance={instance}
@@ -216,6 +275,8 @@ export function InstanceDetailWidget(props: {
         isSuspended={actions.isSuspended}
         openIncidentCount={counts.openIncidentCount}
         callerInstanceId={data.callerInstanceId}
+        dialect={dialect}
+        atLeast={data.incidentCountAtLeast === true}
       />
       <InstanceActionDialogs actions={actions} />
     </DetailPage>

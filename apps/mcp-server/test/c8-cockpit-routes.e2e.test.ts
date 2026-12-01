@@ -6,15 +6,16 @@ import { type ClusterOperation, clusterAnswer } from "./engine-goldens/medium-c8
 import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
 
 /**
- * The chat's cockpit on a Camunda 8 cluster (#767, slices C2 and C4), over the real boot with a
+ * The chat's cockpit on a Camunda 8 cluster (#767, slices C2, C4 and C5), over the real boot with a
  * camunda8 profile of the client credentials grant against a loopback cluster of the medium world
  * (four of its processes, payment's outage past 10,000 incidents) and its token endpoint: a server
- * of the cluster alone opens its overview by default, its incidents and a process, through the
- * cluster's search API. The overview's processes are the web app's engine screen's (D2), its
- * verdict and its total the ones `engine_status` judges, the incidents' cards the model's incident
- * list's, a process's running instances its process screen's and its counts per element
- * `engine_activity_counts`', each lower bound said as one. What every other view of the cockpit
- * does with such an engine, dialect-refusal.e2e.test.ts holds.
+ * of the cluster alone opens its overview by default, its incidents, a process, an instance and its
+ * history, through the cluster's search API. The overview's processes are the web app's engine
+ * screen's (D2), its verdict and its total the ones `engine_status` judges, the incidents' cards
+ * the model's incident list's, a process's running instances its process screen's and its counts
+ * per element `engine_activity_counts`', each lower bound said as one; an instance and its history
+ * are the model's instance screen's: its root incidents, its path counted whole. What every other
+ * view of the cockpit does with such an engine, dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -27,7 +28,8 @@ const textOf = (result: unknown): string =>
 
 type Data = Record<string, unknown>
 
-describe("the cockpit's overview, incidents and process on a Camunda 8 cluster", () => {
+describe("the cockpit's overview, incidents, process and instance on a Camunda 8 cluster", () => {
+  const cluster = new MediumCluster({ keys: 4, outage: true })
   let c8: FakeC8Cluster
   let server: BootedServer
   const sent: ClusterOperation[] = []
@@ -44,7 +46,6 @@ describe("the cockpit's overview, incidents and process on a Camunda 8 cluster",
       vi.spyOn(console, level).mockImplementation(() => {})
     }
     vi.useFakeTimers({ toFake: ["Date"], now: NOW })
-    const cluster = new MediumCluster({ keys: 4, outage: true })
     c8 = await startC8Cluster(clusterAnswer(cluster, ENGINE, sent))
     server = await bootServer({
       env: {
@@ -155,6 +156,42 @@ describe("the cockpit's overview, incidents and process on a Camunda 8 cluster",
       rootIncidentCount: data.incidentCount,
       rootIncidentCountAtLeast: true,
       failedJobs: null,
+    })
+  })
+
+  it("opens an instance and its history: the model's instance screen, its path counted whole", async () => {
+    const [version] = cluster.versionsOf("payment")
+    const key = cluster.keyOf({ version, n: 0, ended: false })
+    const screen = await call("engine_get_screen", {
+      engine: ENGINE,
+      screen: "instance",
+      processInstanceId: key,
+    })
+    const { data } = screen.structuredContent as {
+      data: { incidents: unknown[]; path: unknown[]; cut?: string[] }
+    }
+    const instance = await call("engine_open_cockpit", {
+      view: "instance-detail",
+      processInstanceId: key,
+    })
+    const { start } = instance.structuredContent as {
+      start: { view: { section: string }; data: Data }
+    }
+    expect(start.view.section).toBe("instance-detail")
+    expect(start.data).toMatchObject({
+      instance: { id: key },
+      incidentCount: data.incidents.length,
+      activityTree: null,
+      engineId: ENGINE,
+    })
+    expect(JSON.parse(textOf(instance))).toMatchObject({
+      view: "instance-detail",
+      rootIncidentCount: data.incidents.length,
+    })
+    const history = await call("engine_open_cockpit", { view: "history", processInstanceId: key })
+    expect((history.structuredContent as { start: { data: Data } }).start.data).toMatchObject({
+      totalActivities: data.path.length,
+      newestSteps: true,
     })
   })
 })

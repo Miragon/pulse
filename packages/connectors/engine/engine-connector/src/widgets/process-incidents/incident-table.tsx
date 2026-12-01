@@ -28,7 +28,7 @@ import { DoneMark } from "../lib/done-mark.js"
 import { MoreActions } from "../lib/more-actions.js"
 import { WriteError } from "../lib/write-error.js"
 import { instanceName } from "../lib/write-feedback.js"
-import { useNav } from "../navigation.js"
+import { CalledInstanceLink } from "../lib/called-instance-link.js"
 
 /** What a row opens: its incident (a copy's root, `targetOf`) and the element the crumb names. */
 export interface IncidentTarget {
@@ -49,6 +49,19 @@ function targetOf(incident: IncidentInstance): IncidentTarget {
   const cause = incident.rootCause ?? null
   return { incidentId: rootId, label: cause ? (cause.activityName ?? cause.activityId) : null }
 }
+
+/** A row's click: its incident (`targetOf`); nothing once done, or where no view reads it. */
+function openOf(
+  incident: IncidentInstance,
+  done: boolean,
+  open: ((target: IncidentTarget) => void) | undefined,
+): (() => void) | undefined {
+  return done || open === undefined ? undefined : () => open(targetOf(incident))
+}
+
+/** A done row's words: resolved where its remedy resolved it, else retried. */
+const doneWords = (t: T, incident: IncidentInstance) =>
+  incident.recovery?.action === "resolve" ? t("procIncTable.resolved") : t("procIncTable.retried")
 
 /**
  * Its message is engine text, quoted. It names the incident the row opens: a copy's root, in the
@@ -115,27 +128,14 @@ function IncidentElement({ incident }: { incident: IncidentInstance }) {
   )
 }
 
-/**
- * Where a copy's failure is: its root incident's element and its called instance's short id, a
- * quiet link that opens that instance (a control of its own, so the row does not open too).
- */
-function CalledInstanceLink({ cause }: { cause: IncidentRootCause }) {
+/** Where a copy's failure is: its root incident's element and its called instance's short id. */
+function CauseLink({ cause }: { cause: IncidentRootCause }) {
   const t = useT()
-  const go = useNav()
-  const id = shortId(cause.processInstanceId)
+  const activity = cause.activityName ?? cause.activityId
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="xs"
-      title={t("procIncTable.openCalledInstance", { id: cause.processInstanceId })}
-      onClick={() =>
-        go({ type: "instance-detail", processInstanceId: cause.processInstanceId, label: id })
-      }
-      className="text-muted-foreground hover:text-foreground shrink-0 px-0 font-normal underline decoration-1 underline-offset-3"
-    >
-      {t("procIncTable.inCalledInstance", { activity: cause.activityName ?? cause.activityId, id })}
-    </Button>
+    <CalledInstanceLink instanceId={cause.processInstanceId}>
+      {t("procIncTable.inCalledInstance", { activity, id: shortId(cause.processInstanceId) })}
+    </CalledInstanceLink>
   )
 }
 
@@ -159,7 +159,7 @@ function IncidentMessage({ incident }: { incident: IncidentInstance }) {
       </StateLabel>
       <div data-incident-message="" className="flex min-w-0 items-center gap-2">
         <LogText kind="message" text={message} line className="min-w-0" />
-        {cause && <CalledInstanceLink cause={cause} />}
+        {cause && <CauseLink cause={cause} />}
       </div>
     </div>
   )
@@ -251,7 +251,8 @@ export function IncidentTable({
 }: {
   incidents: IncidentInstance[]
   recovery: IncidentRecoveryState
-  onAnalyze: (target: IncidentTarget) => void
+  /** Opens a row's incident; without it a row opens nothing (no view reads the engine's incident). */
+  onAnalyze?: (target: IncidentTarget) => void
   /** The first column: each row's instance (an activity's incidents) or its element (an instance's). */
   subject?: "instance" | "element"
   engine?: string
@@ -312,13 +313,12 @@ export function IncidentTable({
       {incidents.map((incident) => {
         const done = recovery.isDone(incident)
         const error = recovery.errorOf(incident)
-        const retried = incident.recovery.action !== "resolve"
         const instanceUrl = incident.cockpitInstanceUrl
         return (
           <Fragment key={incident.id}>
             <ListRow
               label={rowLabel(t, incident, byInstance)}
-              onOpen={done ? undefined : () => onAnalyze(targetOf(incident))}
+              onOpen={openOf(incident, done, onAnalyze)}
               copy={targetOf(incident).incidentId}
             >
               <Td>
@@ -342,9 +342,7 @@ export function IncidentTable({
                 <Td align="right">
                   {done ? (
                     // Done in words, never a dimmed row that reads as disabled (#322 U11).
-                    <DoneMark>
-                      {retried ? t("procIncTable.retried") : t("procIncTable.resolved")}
-                    </DoneMark>
+                    <DoneMark>{doneWords(t, incident)}</DoneMark>
                   ) : (
                     <IncidentRowActions
                       incident={incident}

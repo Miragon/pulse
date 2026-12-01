@@ -500,4 +500,37 @@ export const deSweep: MessageCatalog = {
   "countAlarm.noRetriesLeft": "Keine Versuche mehr",
   "countAlarm.retriesLeft": "Fehlgeschlagen, die Engine versucht es erneut",
   "processInstances.scopeLabel": "Instanzen zeigen",
+  // Instanz und Verlauf auf einem Camunda-8-Cluster (#767 C5).
+  "instanceDetail.unknownTitle": ({ id, engine }) =>
+    `Instanz ${String(id)} gibt es auf ${String(engine)} nicht`,
+  "instanceDetail.unknownHint":
+    "Die Engine kennt keine Instanz mit dieser ID, weder laufend noch beendet. Prüf die ID.",
+  "instanceDetail.diagramUnread":
+    "Die Engine hat das Diagramm dieser Version nicht geliefert. Vielleicht hat sie die Version nicht mehr.",
+  "instanceSections.cutOff": "gekürzt",
+  "historyTimeline.allSteps": ({ count }) => countOf(count, "Aktivität", "Aktivitäten"),
+  "historyTimeline.newestSteps": ({ shown, total }) =>
+    `Die neuesten ${String(shown)} von ${countOf(total, "Aktivität", "Aktivitäten")}`,
+  // Wo die Instanz eines Clusters wartet, in den Worten der Wartetabelle der Web-App.
+  "instanceWaits.title": "Wartet an",
+  "instanceWaits.tableLabel": "Wo die Instanz wartet",
+  "instanceWaits.columnElement": "Element",
+  "instanceWaits.columnKind": "Art",
+  "instanceWaits.columnDetail": "Detail",
+  "instanceWaits.columnSince": "Seit",
+  "instanceWaits.empty": "Diese Instanz wartet nirgends.",
+  "instanceWaits.kind.userTask": "Benutzeraufgabe",
+  "instanceWaits.kind.workerTask": "Worker-Aufgabe",
+  "instanceWaits.kind.asyncContinuation": "Asynchroner Job",
+  "instanceWaits.kind.timer": "Timer",
+  "instanceWaits.kind.message": "Nachricht",
+  "instanceWaits.kind.signal": "Signal",
+  "instanceWaits.kind.other": "Wartet",
+  "instanceWaits.assignedTo": "Zugewiesen an {assignee}",
+  "instanceWaits.unassigned": "Nicht zugewiesen",
+  "instanceWaits.taskType": "Aufgabentyp {taskType}",
+  "instanceWaits.retriesLeft": ({ count }) =>
+    `${String(count)} ${isOne(count) ? "Versuch" : "Versuche"} übrig`,
+  "instanceWaits.due": "fällig {time}",
+  "instanceWaits.inCalledInstance": "in aufgerufener Instanz {id}",
 }
