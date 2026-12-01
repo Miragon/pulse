@@ -65,7 +65,7 @@
     "@miragon/pulse-migration-plan": "workspace:*",
     "@miragon/pulse-profile": "workspace:*",
     "@types/node": "22.20.7",
-    "fast-check": "4.10.3",
+    "fast-check": "4.11.0",
     "postject": "1.0.0-alpha.6",
     "prettier": "3.10.1",
     "testcontainers": "12.2.2",
