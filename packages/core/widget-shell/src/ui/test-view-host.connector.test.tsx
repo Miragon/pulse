@@ -12,7 +12,8 @@ import { useViewHost } from "./view-host.js"
  * The test host refuses a read that names another connector where a chat's host does: in a chat
  * (its default) before any fake runs, so a widget test fails as the view would in a chat, never
  * showing the fake of a tool of the same name. Off a chat the page's caller decides, so the fake
- * answers and the call's options are logged.
+ * answers and the call's options are logged, and its `connector` is the page's own, which a
+ * failure's words name as on the mounted page.
  */
 
 afterEach(cleanup)
@@ -103,5 +104,30 @@ describe("TestViewHost and a call that names a connector", () => {
     expect(await screen.findByText("This view reads only its own server")).toBeTruthy()
     expect(screen.queryByText('{"running":3}')).toBeNull()
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+  })
+
+  it("off a chat carries the page's own connector, which a chat's host leaves out", () => {
+    expect(hostWith({ followUp: "none", connector: "Acme CRM" }).connector).toBe("Acme CRM")
+    expect(hostWith({ followUp: "copy", connector: "Acme CRM" }).connector).toBe("Acme CRM")
+    expect(hostWith({ connector: "Acme CRM" }).connector).toBeUndefined()
+    expect(hostWith({ followUp: "none" })).not.toHaveProperty("connector")
+  })
+
+  it("off a chat names the page's own connector in a server's error, as the mounted page does", async () => {
+    function Accounts() {
+      const section = useSectionRead(["accounts"], (reader) => reader.call("crm_accounts"))
+      return (
+        <SectionState state={section.state} onRetry={section.retry}>
+          {(data) => <output>{JSON.stringify(data)}</output>}
+        </SectionState>
+      )
+    }
+    const down = { isError: true, content: [{ type: "text", text: "[503] down" }] }
+    render(
+      <TestViewHost followUp="none" connector="Acme CRM" tools={{ crm_accounts: down }}>
+        <Accounts />
+      </TestViewHost>,
+    )
+    expect(await screen.findByText("Acme CRM is unreachable (HTTP 503)")).toBeTruthy()
   })
 })

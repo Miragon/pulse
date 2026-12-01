@@ -14,6 +14,10 @@ Works of others in the browser bundle:
   @tanstack/query-core 5.108.4    MIT   dist/browser/claude-artifact.js
   @tanstack/react-query 5.108.4   MIT   dist/browser/claude-artifact.js
 
+Its modules also hold the Standard Schema interface (src/ui/page-reads/standard-schema.ts and
+its declaration in dist/ui/page-reads/), copied from @standard-schema/spec 1.1.0 as that spec
+offers, under the MIT licence, Copyright (c) 2024 Colin McDonnell, whose notice both carry.
+
 ================================================================================
 @tanstack/query-core 5.108.4
 Licence: MIT

@@ -166,10 +166,13 @@ const wordsOf = (error: unknown) =>
 const refusal = (code: PageErrorCode) =>
   wordsOf(new PageCallError(code, `[${code}] raw`, { connector: CONNECTOR_NAME }))
 
-/** How the page words the recording's failure of `tool` under `fail` (`?fail=`). */
+/**
+ * How the page words the recording's failure of `tool` under `fail` (`?fail=`), a reader on the
+ * page's connector, which the words of a server's error name.
+ */
 async function failureOf(fail: string[], tool: ToolName): Promise<SectionFailure> {
   const { callTool } = playRecording(fixture, { fail, tools: PAGE_TOOLS })
-  const error: unknown = await createPageReader(callTool)
+  const error: unknown = await createPageReader(callTool, { connector: CONNECTOR_NAME })
     .call(tool)
     .then(
       () => undefined,

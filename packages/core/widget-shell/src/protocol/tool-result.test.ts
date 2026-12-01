@@ -58,4 +58,14 @@ describe("decodeToolResult (structuredContent first)", () => {
   it("throws a generic message on an isError result without text", () => {
     expect(() => decodeToolResult({ isError: true })).toThrowError("Tool call failed")
   })
+
+  it("names the call's site on a tool's error where it is told, none where it is not", () => {
+    const result = { isError: true, content: [{ type: "text", text: "boom" }] }
+    const site = { tool: "crm_accounts", connector: "Acme CRM" }
+    expect(() => decodeToolResult(result, site)).toThrowError(
+      expect.objectContaining({ ...site, message: "boom", result }),
+    )
+    const unnamed = new ToolResultError(result)
+    expect([unnamed.tool, unnamed.connector]).toEqual([undefined, undefined])
+  })
 })

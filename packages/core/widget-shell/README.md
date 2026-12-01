@@ -188,7 +188,12 @@ know: the browser's). `documentTheme: true` is for a document that states its th
 `<html>`'s `data-theme`, as claude.ai stamps it for an explicit choice and leaves it off to follow
 the system: the view reads it and writes no theme onto the document, so the kit's stylesheet
 follows that attribute, else the OS. `now` is the page's clock where its numbers are not read now
-(a recording's `asOf`), which a widget reads as `useViewHost().now`. `mountApp` and `mountPage`
+(a recording's `asOf`), which a widget reads as `useViewHost().now`. `connector` is the caller's
+own connection by the name the page's viewer knows it under (`mountClaudeArtifact` passes its
+own, and `TestViewHost` takes it off a chat): the words of a failure of a page's read that names
+no connection name it ("Acme CRM is unreachable") where its text names no engine by its id;
+without one they name the engine a text names, else the data source, as a chat's view does.
+`mountApp` and `mountPage`
 also take `client`, the page's one query client, where a test hands in `createTestQueryClient()`
 so a failing call fails at once. A view's call hands the page's caller a third argument where it
 names one (`ToolCallOptions`): `refresh` asks past every cache under the caller, `connector` names
@@ -231,7 +236,7 @@ of a bundle that mounts with `mountViews`.
 A page of its own outside a chat (a dashboard as an artifact, say) reads its sections through the
 page reads of `./widgets` under `mountApp`, so each section loads, shows and fails on its own and
 the page holds the same rules as a view. `useSectionRead(key, read)` is one section's read: `read`
-makes its calls through a `PageReader` (`reader.call(tool, args)`, `reader.timeZone`,
+makes its calls through a `PageReader` (`reader.call(tool, args, options)`, `reader.timeZone`,
 `reader.now()`) and its result goes straight to pulse-ui's `SectionState` (`state`, `retry` as its
 `onRetry`). `key` names everything `read` depends on besides the reader, since sections with the
 same key share one read. `usePageReads()` gives the bar its `refresh`, its `readAt` (pulse-ui's
@@ -317,15 +322,30 @@ The rules the reads hold, in the page's one query client:
 - A section's read no section waits for any more (they unmounted, a Try again) leaves its calls at
   once: a call no other read waits for is cancelled, its `signal` aborted, and the next read of it
   is sent anew rather than waiting for it.
+- A read checks its answer with `schema`, a Standard Schema validator (zod's, Valibot's,
+  ArkType's …; the package copies the spec's interface, `StandardSchemaV1`, and depends on none):
+  the call resolves the check's output, typed by it, so the page describes an answer once,
+  `reader.call("crm_accounts", {}, { connector: "Acme CRM", schema: z.object({ total: z.number() }) })`.
+  An answer it refuses fails its section as an `AnswerShapeError` (`tool`, `connector`, `issues`),
+  an answer the page did not expect (below), its issues with their paths under "Details" only. The
+  call keeps the answer as the server sent it, so another read checks it its own way. A tool that
+  answers in text only is checked on its text's JSON, else on the text itself, so a text that is no
+  JSON fails a check that expects anything but a string.
 - `readAt` is the oldest `asOf` of the answers the mounted sections show (a screen's form,
   `{ formatVersion, data: { asOf } }` of `engine_get_screen`, by its form's, never later than the
   call's end, so a form the server kept shows when it was read; a section whose refresh failed
   keeps its older read; one whose answers name none counts from when it finished, by the page's
   clock), never of a read its connection refuses as a whole: none while a page's one connection
-  refuses, the time of the numbers still on screen while one of several does.
+  refuses, the time of the numbers still on screen while one of several does. A read of another
+  server names its answer's time itself, `asOf: (data) => data.readAt`, from the check's output: a
+  `Date` or an ISO time, never later than the call's end, or `false` where its `asOf` is no read's
+  time (a report's date), so the section counts from when it finished, as for a field the answer
+  leaves out or sends as `null`. It takes no number, since
+  seconds and milliseconds read alike: the page makes its `Date`.
 - A section whose content throws on its read's answer fails alone (`state.renderFailure`): worded
-  by `describePageFailure` as an answer the page did not expect ("The data source sent an
-  unexpected answer", with the page's hint), the thrown text under "Details" only, and no Try
+  by `describePageFailure` as an answer the page did not expect ("Acme CRM sent an unexpected
+  answer", the connection its answers came from, or "The data source" where the page names none or
+  they came from several, with the page's hint), the thrown text under "Details" only, and no Try
   again, since a retry would read the same answer from the 30 s cache. The page's Refresh reads
   past it: its answer (`state.answeredAt`, TanStack's `dataUpdatedAt`), an unchanged one
   included, tries the content again, so content whose own state threw shows anew.
@@ -333,8 +353,10 @@ The rules the reads hold, in the page's one query client:
   `PageErrorCode`, its `connector` the connection that refused), worded by `describePageFailure`:
   the refusals by pulse-ui's `describePageError` with the connection's name and the page's
   `connectionPlace`, a server's errors by `describeError` with the page's `pageHints`, the raw text
-  under "Details" only. A refusal of one tool (`not_allowed`) stays in its sections, said once
-  under a `SectionStateGroup`, with no Try again.
+  under "Details" only. A server's error names its connection, the one the call names or the
+  page's own (`mountApp`'s `connector`), where its text names no engine by its id. A refusal of one
+  tool (`not_allowed`) stays in its sections, said once under a `SectionStateGroup`, with no Try
+  again.
 - A read that calls a second connection names it (`reader.call(tool, args, { connector })`), and a
   page of several connections puts one `<PageGate connector="…">` around each connection's
   sections; a refusal of a connection no gate covers stays in its sections. In a chat's view such a
@@ -342,7 +364,7 @@ The rules the reads hold, in the page's one query client:
   `mountViews`' `connector` names it: a view reads the server that shows it alone.
 
 `createPageReader(callTool, options)` is the same reader without React, for a recorder or a test in
-Node. `recordToolCalls(callTool, { reads })` records the calls a run answers (a `ToolRecording`
+Node, `options.connector` the caller's own connection, which its failures name. `recordToolCalls(callTool, { reads })` records the calls a run answers (a `ToolRecording`
 holds them with its `asOf` and zone), each answer kept as the read of its tool in `reads` says:
 only the paths the page reads (`now.running`, `buckets[].start`, `buckets[].endedAt.*`, each
 keeping all below it), the free text among them (`text`, an engine's message, every string below
@@ -366,7 +388,8 @@ shows the skeletons. A call it holds no answer for answers a tool error that nam
 `@miragon/pulse-widget-shell/claude-artifact` mounts a page of its own as a Claude artifact, a page
 in claude.ai that reads an MCP server through the viewer's own connector to it.
 `mountClaudeArtifact(App, { connector })` is `mountApp` with the artifact runtime's caller on the
-connector the runtime knows by that name (`claudeToolCaller`), the theme claude.ai stamps on the
+connector the runtime knows by that name (`claudeToolCaller`), which the words of a failure on it
+name (`mountApp`'s `connector`), the theme claude.ai stamps on the
 document read and never written (`documentTheme`), no hand-off, the artifact's words of what to do
 (`ARTIFACT_PAGE_HINTS`, with claude.ai's settings as the place of a connector) and the browser's
 language, since the artifact's frame names none of the viewer's. Every other option of `mountApp`
@@ -393,7 +416,8 @@ the page asks fresh. Its options as probed hold `cache` alone, and no member of 
 cancels a call, so a read the page left is dropped: the caller rejects it at once and never
 resolves its answer, while the runtime's call runs on. Every other outcome rejects with a plain object `{ code, message, server }`:
 a tool's own error (`tool_error`) the caller resolves as the `isError` answer it is, so
-`describeError` words the server's text as in a chat, and a refusal of the runtime rejects as a
+`describeError` words the server's text as in a chat, naming the connector where the text names no
+engine by its id ("Acme CRM reported an error"), and a refusal of the runtime rejects as a
 `PageCallError` in pulse-ui's codes, its raw code and message under "Details":
 
 | The runtime's code                     | The page's code      | What the viewer is told                                            |
@@ -480,7 +504,8 @@ file of its own:
 ```
 
 - **`claude-artifact.js`** holds the page reads (`useSectionRead`, `usePageReads`, `PageGate`,
-  `PageCallError`, `describePageFailure`, `createPageReader`) and the Claude artifact's entry
+  `PageCallError`, `AnswerShapeError`, `describePageFailure`, `createPageReader`) and the Claude
+  artifact's entry
   (`mountClaudeArtifact`, `claudeToolCaller`, `CLAUDE_RUNTIME_CODES`, `ARTIFACT_PAGE_HINTS`), with
   TanStack Query and the part of the view runtime `mountApp` mounts. It holds no React, no kit and
   no icon context: it imports them from pulse-ui's `pulse-ui.js` of the same version beside it on

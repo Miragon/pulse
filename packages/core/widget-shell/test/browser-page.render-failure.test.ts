@@ -12,9 +12,10 @@ import {
 /**
  * A section whose content throws on its read's answer, on a page without a build in a Claude
  * artifact (the bench: browser-page.test-support.ts): the section fails alone, worded as an
- * answer the page did not expect, in the artifact's words and the viewer's language, the thrown
- * text only under Details and no Try again, while the section beside it on the same read and the
- * second connector's show their figures, and no call runs again.
+ * answer the page did not expect of the connector its read called (the page's own, Pulse), in the
+ * artifact's words and the viewer's language, the thrown text only under Details and no Try
+ * again, while the section beside it on the same read and the second connector's show their
+ * figures, and no call runs again.
  */
 
 setUpArtifactPages(chromium)
@@ -36,7 +37,7 @@ describe("a section whose content throws on its answer, in a Claude artifact", (
       locale: "en-US",
       os: "light",
       frame: "published",
-      title: "The data source sent an unexpected answer",
+      title: "Pulse sent an unexpected answer",
       hint: "Whoever published the page can fix it.",
       retry: "Try again",
       figures: ["1,284", "42"],
@@ -45,7 +46,7 @@ describe("a section whose content throws on its answer, in a Claude artifact", (
       locale: "de-DE",
       os: "dark",
       frame: "chat",
-      title: "Die Datenquelle hat eine unerwartete Antwort geschickt",
+      title: "Pulse hat eine unerwartete Antwort geschickt",
       hint: "Wer die Seite veröffentlicht hat, kann das korrigieren.",
       retry: "Erneut versuchen",
       figures: ["1.284", "42"],

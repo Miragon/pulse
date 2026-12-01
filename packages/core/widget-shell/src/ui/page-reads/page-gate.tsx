@@ -20,10 +20,14 @@ import { describePageFailure } from "./describe-page-failure.js"
 import { isPageWideRefusal, type PageCallError } from "./page-call-error.js"
 import { PAGE_READS, refreshPageReads, SECTION_READS } from "./page-reader.js"
 
-/** What a section's read keeps: its data and when the server read it, in ms. */
+/**
+ * What a section's read keeps: its data, when the server read it, in ms, and the connection its
+ * answers came from where they all came from one the page names.
+ */
 export interface SectionAnswer<T> {
   readonly data: T
   readonly at: number
+  readonly connector?: string | undefined
 }
 
 /**

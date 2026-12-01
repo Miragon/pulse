@@ -16,10 +16,14 @@ import { NEUTRAL_PAGE_HINTS, PAGE_HINTS } from "./page-hints.js"
 // it reads. The scans of the kit's code read sources from disk, which the browser-only
 // tsconfig.widgets.json does not type: ../brand-gates.test.ts.
 
-/** Every source the words branch on, with a key for the rendered entry. */
+/**
+ * Every source the words branch on, with a key for the rendered entry: a page's connection by a
+ * name of a customer's own, which leads its titles as it is.
+ */
 const ERROR_SOURCES: ReadonlyArray<[key: string, source: ErrorSource]> = [
   ["engineWithId", { type: "engine", id: "prod" }],
   ["engine", { type: "engine" }],
+  ["connector", { type: "connector", name: "Acme CRM" }],
   ["unknown", { type: "unknown" }],
 ]
 
@@ -72,9 +76,12 @@ describe("the error words are rendered branch by branch", () => {
     const words = ERROR_WORDS[l]
     const hints = ["engine", "unknown"].map((s) => words[`unreachable.hint.${s}`])
     expect(new Set(hints).size).toBe(2)
+    // A connection's hint is any server's, never an engine's.
+    expect(words["unreachable.hint.connector"]).toBe(words["unreachable.hint.unknown"])
     const subjects = ERROR_SOURCES.map(([key]) => words[`source.${key}`])
-    expect(new Set(subjects).size).toBe(3)
+    expect(new Set(subjects).size).toBe(ERROR_SOURCES.length)
     expect(words["source.engineWithId"]).toContain("prod")
+    expect(words["source.connector"]).toBe("Acme CRM")
   })
 })
 
@@ -120,7 +127,7 @@ describe("the frame's words for a page", () => {
       const words: Readonly<Record<string, string | undefined>> = catalog[language]
       // What a page shows: its host's hint where it brings one, else the kind's one hint.
       for (const kind of ERROR_KINDS) {
-        for (const source of ["engine", "unknown"]) {
+        for (const source of ["engine", "connector", "unknown"]) {
           const text = words[`${kind}.pageHint`] ?? words[`${kind}.hint.${source}`]
           expect(text, `${kind} (${source})`).not.toMatch(chat)
         }

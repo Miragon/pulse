@@ -62,7 +62,9 @@ export interface TestViewHostProps {
   followUp?: FollowUp
   /**
    * In a chat, the view's own server by its connector name (`mountViews`' `connector`), which a
-   * call may name; default none, so a chat refuses every call that names a connector.
+   * call may name; default none, so a chat refuses every call that names a connector. Off a chat,
+   * the page's own connection (`ViewHost.connector`, `mountApp`'s `connector`): the words of a
+   * failure of a read that names no connection name it, as on the mounted page.
    */
   connector?: string
   /**
@@ -185,6 +187,8 @@ function createFakeHost(
     ...(followUp === "chat" ? {} : { pageHints: defaultPageHints(startPage) }),
     writes,
     startPage,
+    // A page's own connection, which a chat's host leaves to `mountViews`: its words name it.
+    ...(followUp === "chat" || connector === undefined ? {} : { connector }),
     ...(location === undefined ? {} : { location }),
     ...(chrome === undefined ? {} : { chrome }),
     openExternal: (url) => record({ type: "openExternal", url }),

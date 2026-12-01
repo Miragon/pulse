@@ -58,6 +58,7 @@ describe("claude-artifact.js", () => {
     // breaking change: either is a decision made in review.
     expect([...output().exports].sort()).toEqual([
       "ARTIFACT_PAGE_HINTS",
+      "AnswerShapeError",
       "CLAUDE_RUNTIME_CODES",
       "PageCallError",
       "PageGate",

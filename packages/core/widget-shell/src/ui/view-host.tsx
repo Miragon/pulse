@@ -149,6 +149,12 @@ export interface ViewHost {
    * count from (`mountApp`'s `now`). A chat has none, and neither has a page that reads live.
    */
   now?: () => Date
+  /**
+   * The page's own connection, by the name its viewer knows it under (`mountApp`'s `connector`,
+   * a Claude artifact's): the words of a failure of a page's read that names no connection name
+   * it. A chat has none, so its words stay the engine's or the data source's.
+   */
+  connector?: string
   /** Opens a URL outside the frame. Fail-soft. */
   openExternal: (url: string) => void
   /** One node of the view's model-context tree; nested nodes join into one context. */
