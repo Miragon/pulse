@@ -149,13 +149,16 @@ const CAMUNDA_8_WORDS =
   "atLeast a lower bound"
 
 /**
- * Where a Camunda 8 engine is: what a diagram badge the engine left undivided holds (engine-core's
- * rule for such a row), since its `incidents` would read as the element's own (#767).
+ * Where a Camunda 8 engine is: what a diagram badge or a row of the counts per element the engine
+ * left undivided holds (engine-core's rule for such a row), since its `incidents` would read as the
+ * element's own (#767).
  */
 const UNDIVIDED_RULE =
-  "A diagram badge with undivided: true counts in incidents the element's own incidents together " +
-  "with those inside it and in called instances: incidentsInCalledInstances is null, running or " +
-  "active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it."
+  "A diagram badge or engine_activity_counts row with undivided: true counts in incidents the " +
+  "element's own incidents together with those inside it and in called instances (over several " +
+  "versions, those inside only from the versions that left it undivided): " +
+  "incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the " +
+  "root incidents known to be raised in it."
 
 /**
  * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks

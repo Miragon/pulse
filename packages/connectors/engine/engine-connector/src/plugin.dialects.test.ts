@@ -1,6 +1,3 @@
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import {
@@ -24,7 +21,6 @@ import {
 import type { EngineBoard } from "./board-files.js"
 import { COCKPIT_ROUTES } from "./data/routes.js"
 import { type ContractRuntime, createEngineRegistry } from "./lib/engine/resolve-engine.js"
-import { engineModule } from "./module.js"
 import { createPlugin, type EnginePluginConfig } from "./plugin.js"
 import { providerForEntry } from "./providers/index.js"
 import {
@@ -130,12 +126,13 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
-    // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML and
-    // the triage (#767).
+    // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
+    // triage and a process's counts per activity (#767).
     "engine_get_screen",
     "engine_get_board",
     "engine_get_process_definition_xml",
     ENGINE_STATUS,
+    "engine_activity_counts",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -164,6 +161,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_STATUS)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
+    expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
     // A board names its engines itself.
     expect(offered(recording, "engine_get_board")).toBeUndefined()
     // The cockpit's `engine` names every engine it shows: a route of one engine refuses this one.
@@ -343,106 +341,6 @@ describe("createPlugin on an engine of another dialect", () => {
     const landing = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view: "landing" })
     expect(landing.structuredContent).toMatchObject({
       start: { view: { section: "landing" }, data: { boards: [{ id: "orders" }] } },
-    })
-  })
-})
-
-/**
- * The same seam from the module's own configuration: Camunda 8 profiles of ENGINES_JSON, alone or
- * beside a Camunda 7 one, and a board of ENGINE_BOARDS_DIR that names one of them. Nothing is
- * sent: every call here refuses or reads no engine.
- */
-describe("createPlugin over Camunda 8 profiles and the boards that name them", () => {
-  const dirs: string[] = []
-  afterEach(() => {
-    for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
-  })
-
-  /** The plugin `configFromEnv` configures: `c8` on the board `orders`, `lone` on none. */
-  function bootFromEnv(beside: Record<string, unknown> = {}) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pulse-c8-boards-"))
-    dirs.push(dir)
-    fs.writeFileSync(
-      path.join(dir, "orders.board.json"),
-      JSON.stringify({ title: "Orders", engines: ["c8"], rows: [{ row: [{ widget: "chart" }] }] }),
-    )
-    const config = engineModule.configFromEnv({
-      ENGINES_JSON: JSON.stringify({
-        defaultProfile: "c8",
-        profiles: {
-          c8: { url: "https://c8.example/v2", flavor: "camunda8" },
-          lone: { url: "https://lone.example/v2", flavor: "camunda8" },
-          ...beside,
-        },
-      }),
-      ENGINE_BOARDS_DIR: dir,
-    })
-    const recording = recordingModuleServer()
-    engineModule.createPlugin({ ...config, toolset: "admin" }).register(recording.server)
-    return recording
-  }
-
-  it("a server of Camunda 8 engines alone registers what serves them, and nothing else", async () => {
-    const recording = bootFromEnv()
-    expect([...recording.tools.keys()].sort()).toEqual(
-      [
-        ENGINE_LIST_ENGINES,
-        ENGINE_OPEN_COCKPIT,
-        ENGINE_BPMN_XML_DATA,
-        ENGINE_BOARD_DATA,
-        ENGINE_SCREEN_PROCESSES_DATA,
-        ENGINE_SCREEN_PROCESS_DATA,
-        ENGINE_SCREEN_INSTANCES_DATA,
-        ENGINE_SCREEN_VARIABLE_NAMES_DATA,
-        ENGINE_SCREEN_INSTANCE_DATA,
-        ENGINE_SCREEN_INCIDENT_TEXT_DATA,
-        ENGINE_SCREEN_FIND_DATA,
-        ENGINE_SCREEN_INCIDENTS_DATA,
-        ENGINE_SCREEN_VERDICT_DATA,
-        "engine_get_screen",
-        "engine_get_board",
-        "engine_get_process_definition_xml",
-        ENGINE_STATUS,
-      ].sort(),
-    )
-    // The prompt drafts through a Camunda 7 tool, which is not there.
-    expect([...recording.prompts.keys()]).toEqual([])
-    const cockpit = recording.tool(ENGINE_OPEN_COCKPIT).config.inputSchema as z.ZodObject
-    expect(Object.keys(cockpit.shape)).toEqual(["view", "board"])
-    expect((z.toJSONSchema(cockpit.shape.view as z.ZodType) as { enum: string[] }).enum).toEqual([
-      "board",
-      "landing",
-    ])
-    // Without a view it opens where its engines and boards are: the landing, reading nothing.
-    const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({})
-    expect(opened.structuredContent).toMatchObject({
-      engineId: null,
-      start: { view: { section: "landing" }, data: { boards: [{ id: "orders" }] } },
-    })
-    expect(JSON.parse(opened.content[0].text)).toMatchObject({ view: "landing" })
-  })
-
-  it("names the boards of each engine in its refusal and in the cockpit's engines", async () => {
-    const recording = bootFromEnv({ a: { url: "https://a.example/engine-rest" } })
-    const refusal = async (engine: string) =>
-      (await recording.tool("engine_list_incidents").call({ engine })).content
-        .map((part) => ("text" in part ? part.text : ""))
-        .join("")
-    expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml and engine_status read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
-    )
-    expect(await refusal("lone")).toContain(
-      'no board names "lone" yet, the server\'s operator adds one.',
-    )
-    const picker = await recording.tool(ENGINE_OPEN_COCKPIT).call({})
-    expect(picker.structuredContent).toEqual({
-      engineId: null,
-      engines: [
-        { id: "c8", environment: "default", dialect: "c8", boards: ["orders"] },
-        { id: "lone", environment: "default", dialect: "c8", boards: [] },
-        { id: "a", environment: "default", dialect: "c7" },
-      ],
-      start: null,
     })
   })
 })

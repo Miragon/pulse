@@ -48,8 +48,11 @@ in `VARIANT_TOOLS` (`src/page.config.ts`) first.
 
 ## On a Camunda 8 cluster
 
-The dashboard's first two tools read the Camunda 7 REST API (Operaton, CIB seven, Camunda 7), and
-the server serves them for such engines alone, so on a Camunda 8 cluster their calls fail. The
+The dashboard's first tool, `engine_process_stats`, reads the Camunda 7 REST API (Operaton, CIB
+seven, Camunda 7), and the server serves it for such engines alone, so on a Camunda 8 cluster its
+call fails; `engine_activity_counts` reads a cluster too, every version's counts per element
+summed, its open tasks, jobs without retries and a called instance's latest incident `null`, an
+`undivided` row's split too (its incidents together, its running a lower bound). The
 template's other variant reads a cluster: set `VARIANT = "camunda8"` in `src/page.config.ts` and
 `PROCESS_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
 of the web app's process screen (`engine_get_screen`, `screen` `process`, its `formatVersion`
@@ -64,7 +67,8 @@ instance, an instance list, a search or the open incidents, or a board reads `en
 (`screen` `engine`, `instance`, `instances` with its `scope`, one version's `processDefinitionId`
 (the process screen's `data.selected.id`) or none for the whole engine, `find` with its `text`, or
 `incidents`, one version's or the whole engine's beside the processes that hold them) or
-`engine_get_board` the same way: the tool joins its variant's list in `VARIANT_TOOLS` and
+`engine_get_board` the same way, and every version's counts per element of a process read
+`engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and
 `src/data/recorded-reads.ts` first.
 
 ## Then read the copy

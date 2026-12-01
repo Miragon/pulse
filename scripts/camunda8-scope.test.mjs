@@ -50,10 +50,13 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
   it("fails on a sentence that reads a cluster on boards only beyond the chat's cockpit", () => {
     const docs = markdownTexts("d.md", "The server reads a Camunda 8\ncluster on boards only.\n")
     assert.deepEqual(scopeFindings(docs, SCOPE), [
-      'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_get_board and ' +
-        "engine_get_process_definition_xml and engine_get_screen and engine_status read it too: " +
-        "name the chat's cockpit, or say so)",
+      'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_activity_counts, ' +
+        "engine_get_board, engine_get_process_definition_xml, engine_get_screen and engine_status " +
+        "read it too: name the chat's cockpit, or say so)",
     ])
+    // One tool alone is named as it is.
+    const alone = { ...SCOPE, tools: ["engine_list_engines", "engine_get_board"] }
+    assert.match(scopeFindings(docs, alone)[0] ?? "", /\(engine_get_board read it too: /)
     const cell = markdownTexts("t.md", "| Camunda 8 | A cluster's REST API, read for boards. |\n")
     assert.equal(scopeFindings(cell, SCOPE).length, 1)
     const env = envExampleTexts(

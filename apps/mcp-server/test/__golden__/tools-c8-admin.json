@@ -1,5 +1,42 @@
 [
   {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Per activity, over every version: running tokens, open user tasks (and the oldest), open root incidents, incidents of called instances, jobs without retries, each kind's latest incident; plus the diagram's decorations. null is unknown, on Camunda 8: tasks, jobs, a called instance's latest. definitionId names the diagram counted on (XML: engine_get_process_definition_xml).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "description": "One version on its own diagram; default: every version on the latest",
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "processDefinitionKey"
+      ],
+      "type": "object"
+    },
+    "name": "engine_activity_counts"
+  },
+  {
     "_meta": {
       "openai/widgetAccessible": true,
       "ui": {

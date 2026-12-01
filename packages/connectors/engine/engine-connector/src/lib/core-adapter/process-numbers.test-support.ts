@@ -26,13 +26,16 @@ interface HistoricRow {
   readonly durationInMillis: number | null
 }
 
-/** An activity's figures as the cockpit's "Running" and `engine_activity_counts` give them. */
+/**
+ * An activity's figures as the cockpit's "Running" and `engine_activity_counts` give them; a count
+ * the latter may say is unknown on a Camunda 8 cluster, never here.
+ */
 interface ElementFigures {
   readonly activityId: string
   readonly running: number
-  readonly incidents: number
-  readonly incidentsInCalledInstances: number
-  readonly failedJobs: number
+  readonly incidents: number | null
+  readonly incidentsInCalledInstances: number | null
+  readonly failedJobs: number | null
 }
 
 /** The JSON answer of a read the check sends itself, over the REST API without the SDK. */
@@ -123,7 +126,7 @@ async function countsAreTheCockpits(url: string, engine: ResolvedEngine): Promis
     for (const { taskDefinitionKey } of tasks) {
       byTask.set(taskDefinitionKey, (byTask.get(taskDefinitionKey) ?? 0) + 1)
     }
-    const counted = counts.activities.filter((row) => row.openTasks > 0)
+    const counted = counts.activities.filter((row) => row.openTasks !== null && row.openTasks > 0)
     expect(new Map(counted.map((row) => [row.activityId, row.openTasks])), key).toEqual(byTask)
   }
   // The dispatch waits at the label it called: Camunda 7 copies the label's incident there.

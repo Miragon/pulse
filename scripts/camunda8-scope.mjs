@@ -92,7 +92,17 @@ function boardsOnlyUnborne(clause, ui, scope) {
   const reading = jsonTools(scope)
   const ofTheCockpit = (ui || COCKPIT.test(clause)) && !SERVER.test(clause)
   if (ofTheCockpit || reading.length === 0) return undefined
-  return `${reading.join(" and ")} read it too: name the chat's cockpit, or say so`
+  return `${listed(reading)} read it too: name the chat's cockpit, or say so`
+}
+
+/**
+ * "a", "a and b", "a, b and c": the list of tools a finding names, which grows with each tool that
+ * comes to read a cluster.
+ * @param {readonly string[]} words
+ */
+function listed(words) {
+  const last = words.at(-1) ?? ""
+  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} and ${last}`
 }
 
 /** @param {Camunda8Scope} scope the tools the model sees besides those that list and show */
