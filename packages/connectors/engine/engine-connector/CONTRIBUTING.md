@@ -21,7 +21,8 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
 - **The view** (`src/widget-tools/cockpit.ts`): `engine_open_cockpit` and the app-only `*_data`
   feeds derive from the feeds (`src/data/feeds.ts`: name, description, input and read; a route's
   own in `src/data/route-feeds.ts`, its read per dialect) and one route descriptor
-  (`src/data/routes.ts`: the ids each route needs and takes, its start data and its facts).
+  (`src/data/routes.ts`: the ids each route needs and takes, its start data and its facts); what
+  the tool offers follows the routes' marks (`src/widget-tools/cockpit-offer.ts`).
 - **Widgets** (`src/widgets/`): the cockpit app and its routes, and with two engines or more the
   cross-engine overview; `src/widgets/views.tsx` maps the tool to the cockpit.
 - **Engine profiles** (`src/engine-profiles.ts`): the profile file of `ENGINES_FILE` or

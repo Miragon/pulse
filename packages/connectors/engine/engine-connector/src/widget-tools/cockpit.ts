@@ -10,7 +10,6 @@ import type {
   CockpitEngineInfo,
   CockpitSection,
   CockpitView,
-  EngineDialect,
 } from "../view-models.js"
 import { ROUTE_DIALECTS } from "../view-models.dialects.js"
 import { BOARD_ID } from "../board-files.js"
@@ -24,18 +23,11 @@ import {
   type EngineRegistry,
   resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
-import {
-  cockpitEngineId,
-  engineServing,
-  offeredEngineIds,
-  servedEngineIds,
-} from "../lib/engine/served-engines.js"
+import { cockpitEngineId, engineServing } from "../lib/engine/served-engines.js"
 import { type EngineParamShape, engineParamShapeFor } from "../lib/engine/with-engine.js"
 import { environmentOf } from "../lib/shared/environments.js"
+import { type CockpitOffer, cockpitOffer, START_VIEWS } from "./cockpit-offer.js"
 import type { WidgetToolsContext } from "./shared.js"
-
-/** The `view` enum: the routes in their descriptor's order (`data/routes.ts`). */
-const START_VIEWS = Object.keys(COCKPIT_ROUTES) as [CockpitSection, ...CockpitSection[]]
 
 /**
  * One field per `StartParam` (the view models' ids, `data/routes.ts`), checked by `satisfies`.
@@ -82,49 +74,20 @@ const acceptedBy = (view: CockpitSection): readonly StartParam[] => [
   ...COCKPIT_ROUTES[view].takes,
 ]
 
-/** Where a configured engine serves an engine's route: what the cockpit says and opens. */
-const ENGINE_ROUTES_DESCRIPTION =
-  "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail needs a running instance; history shows ended ones too; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON."
-
-/** Where no configured engine is served by an engine's route (Camunda 8 alone): its app routes. */
-const APP_ROUTES_DESCRIPTION =
-  "Show the user the operations cockpit; they navigate it without further tool calls. `view` picks where it opens: board shows a board across the engines it names, landing (the default) the engines and boards to pick from. You get that view's facts as compact JSON."
-
-/** The routes a configured engine speaks a dialect of, in their descriptor's order. */
-function servedViews(registry: EngineRegistry): CockpitSection[] {
-  return START_VIEWS.filter(
-    (view) => servedEngineIds(registry, { dialects: ROUTE_DIALECTS[view] }).length > 0,
-  )
-}
-
-/** The union of the marks of `views`. */
-function dialectsOf(views: readonly CockpitSection[]): EngineDialect[] {
-  return [...new Set(views.flatMap((view) => ROUTE_DIALECTS[view]))]
-}
-
-/** The union of the marks of the served routes of one engine. */
-function engineRouteDialects(views: readonly CockpitSection[]): EngineDialect[] {
-  return dialectsOf(views.filter((view) => COCKPIT_ROUTES[view].scope === "engine"))
-}
-
 /**
- * The input of the served routes: `view` names only those, an id only where one of them takes it.
- * Where a route of one engine is served, `engine` names every engine the cockpit shows, of the
- * dialects its served routes read: a route of one engine refuses an engine its mark does not serve
- * (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as a view of an engine shown on
- * boards only, never as arguments the tool does not take; without a view the picker opens. Without
- * such a route (Camunda 8 alone) it takes no `engine`. Every field is optional, so the handler's
- * types are the whole shape's, `engine` included.
+ * The input of the served routes (`cockpitOffer`): `view` names only those, an id only where one
+ * of them takes it. Where a route of one engine is served, `engine` names every engine the cockpit
+ * shows, of the dialects its served routes read: a route of one engine refuses an engine its mark
+ * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as a view of an engine
+ * shown on boards only, never as arguments the tool does not take; without a view the picker
+ * opens. Without such a route (Camunda 8 alone, today) it takes no `engine`. Every field is
+ * optional, so the handler's types are the whole shape's, `engine` included.
  */
-function cockpitInput(registry: EngineRegistry, views: readonly CockpitSection[]) {
+function cockpitInput({ views, engines }: CockpitOffer) {
   const [first = "landing", ...rest] = views
   const taken = new Set(views.flatMap(acceptedBy))
   const ids = Object.entries(startViewShape).filter(([key]) => taken.has(key as StartParam))
-  const dialects = dialectsOf(views)
-  const engine =
-    engineRouteDialects(views).length === 0
-      ? {}
-      : engineParamShapeFor(offeredEngineIds(registry, { dialects }))
+  const engine = engines === null ? {} : engineParamShapeFor(engines)
   // `view` first, as a strict input's refusal names the valid keys in this order.
   return {
     view: z.enum([first, ...rest]).optional(),
@@ -216,18 +179,17 @@ function cockpitEngines(registry: EngineRegistry): CockpitEngineInfo[] {
 
 export function registerCockpitWidgetTools(context: WidgetToolsContext) {
   const { server, registry, healthThresholds } = context
-  const views = servedViews(registry)
-  const engineRoutes = engineRouteDialects(views).length > 0
-  // Where the cockpit opens without `view`: the overview, else (no route of one engine is
-  // served) the landing, where the engines and the boards are.
-  const defaultView: CockpitSection = engineRoutes ? "overview" : "landing"
+  // Where the cockpit opens without `view` and what it says, by the routes the engines are
+  // served by: the overview, else the landing, where the engines and the boards are.
+  const offer = cockpitOffer(registry)
+  const { defaultView } = offer
   server.registerTool(
     ENGINE_OPEN_COCKPIT,
     {
       title: "Open Cockpit",
-      description: engineRoutes ? ENGINE_ROUTES_DESCRIPTION : APP_ROUTES_DESCRIPTION,
+      description: offer.description,
       annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-      inputSchema: strictToolInput(cockpitInput(registry, views)).superRefine((input, ctx) => {
+      inputSchema: strictToolInput(cockpitInput(offer)).superRefine((input, ctx) => {
         checkStartView(input, ctx, defaultView)
       }),
       ...showToolBinding(ENGINE_OPEN_COCKPIT, "Open Cockpit"),
