@@ -66,6 +66,6 @@ the engines of this server", and its tiles stay empty.
 
 A board reads a Camunda 8 cluster from 8.9 on beside the other engines, with the tiles and numbers
 the editors show; its `camunda8` profile names the cluster and the server's own client
-([Camunda 8](camunda8.md)), whose tiles show counts, rows and diagram. In the chat its process and
-instances open nothing; its chip opens its overview, the web app its screens, and a failing cluster
-shows in its place.
+([Camunda 8](camunda8.md)), whose tiles show counts, rows and diagram. In the chat its instances
+open nothing, a process's count and diagram its process; its chip opens its overview, the web app
+its screens, and a failing cluster shows in its place.

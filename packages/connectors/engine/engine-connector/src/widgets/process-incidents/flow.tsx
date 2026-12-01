@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
 import {
   Alert,
   AlertDescription,
@@ -10,6 +10,8 @@ import { ViewDataState, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 import type { DiagramDecoration } from "@miragon/pulse-ui/bpmn"
 import { BpmnDiagram } from "../bpmn-diagram.js"
 import { useT } from "../../messages/use-t.js"
+import type { ProcessIncidentsData } from "../../view-models.js"
+import { ClusterIncidentsFlow, ClusterRunningFlow, ClusterThroughputNote } from "./cluster-flow.js"
 import { useDefinitionData, type DefinitionScope } from "./feed.js"
 import { RunningFlow } from "./running-flow.js"
 import { ThroughputFlow } from "./throughput-flow.js"
@@ -57,8 +59,43 @@ function FlowModeToolbar({
 }
 
 /**
+ * A Camunda 8 cluster's flow (`elements` set, null or not): its counts per element from the
+ * process's payload, never Camunda 7's feed; "Throughput" says why it has none.
+ */
+function ClusterFlowBody({
+  mode,
+  data,
+  engine,
+  definitionId,
+  toolbar,
+}: {
+  mode: FlowMode
+  data: ProcessIncidentsData
+  engine: string
+  definitionId: string
+  toolbar: (caption: string) => ReactNode
+}) {
+  if (mode === "incidents") {
+    return (
+      <ClusterIncidentsFlow
+        data={data}
+        engine={engine}
+        definitionId={definitionId}
+        toolbar={toolbar}
+      />
+    )
+  }
+  return mode === "running" ? (
+    <ClusterRunningFlow data={data} engine={engine} toolbar={toolbar} />
+  ) : (
+    <ClusterThroughputNote data={data} toolbar={toolbar} />
+  )
+}
+
+/**
  * Leads with the open incidents; "Running" (what runs at each element now) and "Throughput" (what
- * the last 30 days' instances passed, from the history) read only once picked.
+ * the last 30 days' instances passed, from the history) read only once picked. A Camunda 8
+ * cluster's flow draws the counts per element its payload carries (`ClusterFlowBody`).
  */
 export function ProcessDefinitionFlow(scope: DefinitionScope) {
   const t = useT()
@@ -104,6 +141,14 @@ export function ProcessDefinitionFlow(scope: DefinitionScope) {
           <Alert>
             <AlertDescription>{t("procIncFlow.noBpmnDiagram")}</AlertDescription>
           </Alert>
+        ) : data.elements !== undefined ? (
+          <ClusterFlowBody
+            mode={mode}
+            data={data}
+            engine={engine}
+            definitionId={data.diagramDefinitionId}
+            toolbar={toolbar}
+          />
         ) : mode === "incidents" ? (
           <>
             {toolbar(t("procIncFlow.diagramVersion", { version: data.diagramVersion }))}

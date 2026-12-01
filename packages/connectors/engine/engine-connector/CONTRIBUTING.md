@@ -109,7 +109,7 @@ that package's `cluster-settings.json` and `keycloak-realm.json`, so a bump ther
 the copy follows. It configures the cluster as an operator does (a `camunda8` profile whose secret
 is in an `ENGINE_SECRET_*` variable) and runs the kit's read laws on the runtime the server builds
 over its own Camunda 8 wire, the board feed over c8-core's recorded board with the numbers of the
-kit's fake world, the cockpit's overview and incidents over that world
+kit's fake world, the cockpit's overview, incidents and process over that world
 (`src/lib/core-adapter/c8-routes.test-support.ts`); a Camunda 7 tool and the cockpit's jobs refuse
 the cluster with nothing sent;
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.

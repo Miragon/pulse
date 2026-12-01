@@ -20,7 +20,19 @@ import { useT } from "../../messages/use-t.js"
 import { diagramActivityFraction } from "./activity-scope.js"
 import { listsOf, useDefinitionData, type DefinitionScope } from "./feed.js"
 
-/** The definition's name is the deployer's text: quoted. */
+/**
+ * The activities that hold incidents: the listed ones, else a Camunda 8 cluster's elements whose
+ * counts hold one (an undivided container's own or called ones), none where neither was read.
+ */
+function problemActivitiesOf({ activities, elements }: ProcessIncidentsData): string[] | undefined {
+  if (activities !== null) return activities.map((a) => a.activityId)
+  return elements?.activities.filter((row) => row.incidents > 0).map((row) => row.activityId)
+}
+
+/**
+ * The definition's name is the deployer's text: quoted. A Camunda 8 cluster (`elements` set) is
+ * read-only, which the facts say beside its counts, a lower bound where so flagged.
+ */
 export function triageProcessHandOff(
   data: ProcessIncidentsData,
   engine: string | undefined,
@@ -34,9 +46,11 @@ export function triageProcessHandOff(
       countScope: "allVersions",
       diagramVersion: data.diagramVersion,
       openRootIncidents: data.incidentCount,
+      openRootIncidentsAtLeast: data.incidentCountAtLeast,
       failedJobs: data.failedJobs,
       runningInstances: data.runningInstances,
-      problemActivities: data.activities.map((a) => a.activityId),
+      readOnly: data.elements === undefined ? undefined : true,
+      problemActivities: problemActivitiesOf(data),
       affectedDiagramActivities: fraction?.affected,
       diagramActivities: fraction?.total,
       affectedOnlyInOlderVersions: fraction?.olderVersionsOnly || undefined,

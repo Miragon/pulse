@@ -140,8 +140,9 @@ function instancesView(
  * not read the engine (`incidents` false: Camunda 8, whose incidents the web app's instance screen
  * shows), an incident opens the instance that holds it with the incident in focus, which a Camunda
  * 8 cluster never copies, and an engine's count with incident its processes with one (the web
- * app's engine screen at `?scope=incident`). A chat opens neither, since no route of the cockpit
- * reads the engine (`useOpens` of board-view.tsx).
+ * app's engine screen at `?scope=incident`). In a chat the instance opens nothing, since no route
+ * of the cockpit reads a cluster's instance, and the engine's count its overview, which shows
+ * every process (`useOpens` of board-view.tsx).
  */
 export function engineTargetOf(
   target: BoardTarget,

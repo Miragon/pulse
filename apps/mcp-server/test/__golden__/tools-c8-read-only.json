@@ -398,10 +398,27 @@
           ],
           "type": "string"
         },
+        "focus": {
+          "description": "process-detail: focus on its incidents; if none, list processes that have some.",
+          "enum": [
+            "incidents"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "description": "process-detail (required).",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "process-detail.",
+          "minLength": 1,
+          "type": "string"
+        },
         "view": {
           "enum": [
             "overview",
             "incidents",
+            "process-detail",
             "board",
             "landing"
           ],
@@ -418,6 +435,48 @@
       "type": "object"
     },
     "title": "Open Cockpit"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs, BPMN overlays. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key to drill into",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; omitted: none, else the key's first tenant by id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey"
+      ],
+      "type": "object"
+    },
+    "name": "engine_process_incidents_data",
+    "title": "Process incidents data (internal)"
   },
   {
     "annotations": {

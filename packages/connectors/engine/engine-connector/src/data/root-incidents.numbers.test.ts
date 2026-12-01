@@ -36,11 +36,8 @@ import {
   ENGINE_SCREEN_PROCESSES_DATA,
 } from "../tool-names.js"
 import { feedPayload } from "../tools/test-support/feed-payload.js"
-import type {
-  ActivityStatisticsData,
-  CockpitDashboardData,
-  ProcessIncidentsData,
-} from "../view-models.js"
+import type { ActivityStatisticsData, CockpitDashboardData } from "../view-models.js"
+import type { C7ProcessIncidentsData } from "./process-incidents-data.js"
 
 const ROOT = "/engine-rest"
 const RECORDED = C7_SCREEN_ENGINE
@@ -378,7 +375,7 @@ describe("the cockpit counts what the shared screens count, over c7-core's recor
       screenOf(call, "callingProcess"),
     ])
     const route = (key: string) =>
-      call<ProcessIncidentsData>(ENGINE_PROCESS_INCIDENTS_DATA, { processDefinitionKey: key })
+      call<C7ProcessIncidentsData>(ENGINE_PROCESS_INCIDENTS_DATA, { processDefinitionKey: key })
     const failing = (badges: readonly ElementBadgeData[]) =>
       byElement(
         badges

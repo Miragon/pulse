@@ -317,7 +317,7 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
   })
 
   it("names a Camunda 8 engine's place whole where the page shows it itself, and leaves it to the page", async () => {
-    // The web app's screens show a Camunda 8 engine's processes, which no route of the cockpit reads.
+    // The web app's screens show a Camunda 8 engine's processes themselves: the page claims them.
     const engines = [...ENGINES, ON_BOARDS]
     const address = fakeAddress(
       { args: { view: "overview", engine: "orders-c8" } },

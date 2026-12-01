@@ -3,8 +3,8 @@
 - Status: accepted
 - Last reviewed: 2026-12-01 (amended and executed, D10's points 3 and 5 by Q3 of #767, owner
   decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
-  own widgets over its view models, its overview and incidents first); 2026-11-30 (executed, D2's
-  point 2 on Camunda 8, #767: a cluster's verdict is
+  own widgets over its view models, its overview and incidents first, then its process);
+  2026-11-30 (executed, D2's point 2 on Camunda 8, #767: a cluster's verdict is
   the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
   exported, none where it lists no process to the server; `engine_status` answers a cluster with
   Camunda 7's keys, what it cannot read `null` and named in `unread`, and the web app shows its
@@ -605,12 +605,14 @@ point 10: the screens' JSON forms as data for any page.
      route whose mark does not serve a cluster is its one state (`BoardsOnlyEngineGate`) under the
      engine's sections and crumbs. Executed for the overview and the incidents on 2026-12-01 (#767
      C2): the chat opens a cluster's overview by default, a cause or an activity opens its process
-     with its incidents in focus, and the web app's incidents page shows a cluster's. Executed on
-     2026-11-21: the page's
-     navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
-     incident at its instance) and no incidents or jobs; where the page shows its place itself the
-     cockpit names the place whole, so a board's tiles and chip and the landing's row open the
-     page's screens, an incident the instance that holds it; a cluster below 8.9 or without
+     with its incidents in focus, and the web app's incidents page shows a cluster's. Executed for
+     the process on 2026-12-01 (#767 C4): the chat's process of a cluster maps the process screen
+     and `engine_activity_counts`' counts per element, its jobs without retries and incidents by
+     activity `null` and its Throughput none, said in its words. Executed on 2026-11-21: the
+     page's navigation opens a Camunda 8 engine's processes (its engine, process and instance
+     screens, an incident at its instance) and no incidents or jobs; where the page shows its place
+     itself the cockpit names the place whole, so a board's tiles and chip and the landing's row
+     open the page's screens, an incident the instance that holds it; a cluster below 8.9 or without
      secondary storage is said with its fix. A chat claimed no place: its gate, landing rows and
      tiles stayed as they were until the cockpit read a cluster, and only the kit's words changed
      there too (a Camunda 8 token

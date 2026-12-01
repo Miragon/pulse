@@ -1,7 +1,7 @@
 /**
  * The process flow's view models (`engine_activity_statistics_data`): what runs at each element of
  * one process now ("Running") and what the instances started in a window passed there
- * ("Throughput"), a process being a key in one tenant.
+ * ("Throughput"), a process being a key in one tenant; a Camunda 8 cluster's counts per element.
  */
 
 /**
@@ -102,4 +102,63 @@ export interface ActivityThroughputData {
   /** Elements the window's instances passed, most passed first. */
   activities: ActivityThroughputActivity[]
   engineId: string
+}
+
+/**
+ * One element of a Camunda 8 cluster's process, summed over the versions that run something, as
+ * `engine_activity_counts` counts it (#767, slice B2): what the engine contract holds, and where
+ * the cluster left a container undivided, its incidents together and their split unknown.
+ */
+export interface ProcessElementRow {
+  activityId: string
+  /** Its name in the diagram counted on; null where the diagram does not name it. */
+  activityName: string | null
+  /** False where only another version has it; null where the diagram could not be read. */
+  inDiagram: boolean | null
+  /** Tokens without those a root incident raised here holds; a lower bound where `undivided`. */
+  running: number
+  /** Open root incidents raised here; where `undivided`, every incident it holds, together. */
+  incidents: number
+  /** Open incidents of the instances it called; null where `undivided`. */
+  incidentsInCalledInstances: number | null
+  /** Set where the cluster left the container undivided in a version counted. */
+  undivided?: true
+  /** Where `undivided`, the root incidents known to be raised here. */
+  ownIncidentsAtLeast?: number
+}
+
+/**
+ * A count on an element in the shared screens' diagram form (`BadgeCountData`, which the server
+ * builds and a view draws as it comes): its kind, its number, the instance list's scope it names, a
+ * lower bound, and an undivided container's incidents together, which draw as the quiet badge.
+ */
+interface ProcessBadgeCount {
+  kind: "incidents" | "incidentsInCalledInstances" | "running"
+  count: number
+  scope?: "running" | "withIncident"
+  atLeast?: true
+  undivided?: true
+}
+
+/** An element's badges and whether a root incident of its own outlines it. */
+interface ProcessElementDecoration {
+  elementId: string
+  counts: readonly ProcessBadgeCount[]
+  incident: boolean
+}
+
+/**
+ * A Camunda 8 cluster's counts per element of one process, a key in one tenant (#767, slice C4):
+ * `engine_activity_counts`' answer for it, its badges in the shared screens' diagram form.
+ */
+export interface ProcessElementCounts {
+  /** The version whose diagram the counts are placed on: the latest their own read found. */
+  definitionId: string
+  version: number
+  /** The versions summed. */
+  versionsCounted: number
+  /** Each element's badges and outline, an undivided container's incidents one quiet badge. */
+  decorations: readonly ProcessElementDecoration[]
+  /** The elements with anything there, the most loaded first. */
+  activities: ProcessElementRow[]
 }

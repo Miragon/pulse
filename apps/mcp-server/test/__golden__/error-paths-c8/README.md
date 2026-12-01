@@ -7,8 +7,8 @@ What the server reports when a Camunda 8 cluster's call fails, pinned byte for b
 (`apps/mcp-server/test/engine-goldens/fake-c8-cluster.ts`) that is the cluster and, at Keycloak's
 path on the same origin, its token endpoint, under a clock the test holds (`Date`, which the token
 source's hold and renewal and the board's floor read). The chat's cockpit shows a Camunda 8
-engine's process and instances on boards only, so each case opens that board (`engine_open_cockpit`
-view `board`) unless it names its own probes. The cases and the answers that make them are
+engine's instances on boards only, so each case opens that board (`engine_open_cockpit` view
+`board`) unless it names its own probes. The cases and the answers that make them are
 `apps/mcp-server/test/engine-goldens/error-cases-c8.ts`, a copy of the C8 adapter's
 (`packages/connectors/c8/c8-adapter/test/goldens/error-cases.ts`), and the world they build on is
 `apps/mcp-server/test/engine-goldens/c8-cluster-world.ts`, a copy of the adapter's world; the

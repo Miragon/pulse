@@ -53,12 +53,10 @@ import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from 
  * Error-path goldens of Camunda 8 (T0): what the server reports when a Camunda 8 cluster's call
  * fails, through the real app (`createApp`) against a loopback cluster whose token endpoint sits
  * at Keycloak's path on the same origin, under a clock the test holds (`Date`, which the token
- * source and the board's floor read). The chat's cockpit shows such an engine's process and
- * instances on boards only, so each case opens a board over that one engine (`engine_open_cockpit`
- * view `board`) unless it names
- * its own probes: the facts the model reads (its engine's state and failure code), the board the
- * view renders (the failure's message with its hint) and the requests the cluster and its token
- * endpoint saw. The case names and the
+ * source and the board's floor read). Each case opens a board over that one engine
+ * (`engine_open_cockpit` view `board`) unless it names its own probes: the facts the model reads
+ * (its engine's state and failure code), the board the view renders (the failure's message with
+ * its hint) and the requests the cluster and its token endpoint saw. The case names and the
  * answers are error-cases-c8.ts's, a copy of the C8 adapter's; each probe names the adapter's
  * call whose failure it must equal (`matches`), which scripts/error-path-goldens.test.mjs holds
  * case by case. `__golden__/error-paths-c8/README.md` says per case what is pinned and why.

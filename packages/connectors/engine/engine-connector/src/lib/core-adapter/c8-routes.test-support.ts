@@ -1,20 +1,23 @@
 /**
- * The cockpit's overview and incidents on a real Camunda 8 cluster (#767, slice C2), the check
- * c8-runtime.engine.test.ts runs on its seeded world through `engine_open_cockpit`: the overview's
- * verdict and open incidents are the ones `engine_status` judges, its processes the web app's
- * engine screen's (D2), its causes the world's two incidents (pulse-order's charge, pulse-label's
- * label), each exact since the scan holds both; the incidents' cards and their sum are the model's
- * incident list's, each card's breakdown its one incident. Failed jobs and incidents by type stay
- * null, as a cluster counts neither. The suite reads, never writes, so the reads it compares are of
- * the same world, read one after the other.
+ * The cockpit's overview, incidents and process on a real Camunda 8 cluster (#767, slices C2 and
+ * C4), the check c8-runtime.engine.test.ts runs on its seeded world through `engine_open_cockpit`:
+ * the overview's verdict and open incidents are the ones `engine_status` judges, its processes the
+ * web app's engine screen's (D2), its causes the world's two incidents (pulse-order's charge,
+ * pulse-label's label), each exact since the scan holds both; the incidents' cards and their sum
+ * are the model's incident list's, each card's breakdown its one incident. Failed jobs and
+ * incidents by type stay null, as a cluster counts neither. The suite reads, never writes, so the
+ * reads it compares are of the same world, read one after the other.
  */
 
-import type { EngineScreenData, IncidentListData } from "@miragon/pulse-screens"
+import type { EngineScreenData, IncidentListData, ProcessScreenData } from "@miragon/pulse-screens"
 import { expect } from "vitest"
+import type { ActivityCountsData } from "../../data/activity-counts-data.js"
 import type { ScreenFormData } from "../../data/json-forms.js"
 import {
+  ENGINE_ACTIVITY_COUNTS,
   ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
+  ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_STATUS,
 } from "../../tool-names.js"
@@ -23,6 +26,8 @@ import type {
   CockpitDashboardData,
   EngineHealthData,
   IncidentsDashboardData,
+  ProcessElementRow,
+  ProcessIncidentsData,
 } from "../../view-models.js"
 import type { ClusterRead } from "./c8-activity-counts.test-support.js"
 
@@ -68,6 +73,55 @@ export async function overviewOfCluster(read: ClusterRead): Promise<void> {
     [["pulse-order"], 1],
   ])
   expect(health.summary.affectedActivities).toBe(2)
+}
+
+/**
+ * The process of pulse-order and of pulse-dispatch (#767, slice C4), held to the web app's process
+ * screen (its versions' running instances, its latest version), to `engine_activity_counts` (its
+ * counts per element) and to the engine screen (its open incidents, exact, since the scan holds the
+ * world's charge); null what a cluster does not hold. pulse-dispatch holds no incident of its own,
+ * so it names the processes that do.
+ */
+export async function processOfCluster(read: ClusterRead): Promise<void> {
+  const figures = (rows: ReadonlyArray<Omit<ProcessElementRow, "activityName" | "inDiagram">>) =>
+    rows.map(({ activityId, running, incidents, incidentsInCalledInstances }) => [
+      activityId,
+      running,
+      incidents,
+      incidentsInCalledInstances,
+    ])
+  const engine = await read<EngineScreenData>(ENGINE_SCREEN_PROCESSES_DATA, {})
+  for (const process of ["pulse-order", "pulse-dispatch"]) {
+    const app = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, {
+      view: "process-detail",
+      processDefinitionKey: process,
+    })
+    expect(app.start?.view.section).toBe("process-detail")
+    const data = app.start?.data as ProcessIncidentsData
+    const screen = await read<ProcessScreenData>(ENGINE_SCREEN_PROCESS_DATA, { process })
+    const counts = await read<ActivityCountsData>(ENGINE_ACTIVITY_COUNTS, {
+      processDefinitionKey: process,
+    })
+    const row = engine.processes.find(({ bpmnProcessId }) => bpmnProcessId === process)
+    expect(data, process).toMatchObject({
+      diagramDefinitionId: screen.selected?.id,
+      diagramVersion: screen.selected?.version,
+      runningInstances: screen.versions.reduce((sum, { running }) => sum + running, 0),
+      incidentCount: row?.incidents,
+      failedJobs: null,
+      activities: null,
+    })
+    expect(data).not.toHaveProperty("incidentCountAtLeast")
+    expect(figures(data.elements?.activities ?? []), process).toEqual(figures(counts.activities))
+  }
+  const dispatch = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, {
+    view: "process-detail",
+    processDefinitionKey: "pulse-dispatch",
+  })
+  const { siblingsWithIncidents } = dispatch.start?.data as ProcessIncidentsData
+  expect(
+    siblingsWithIncidents?.map(({ processDefinitionKey }) => processDefinitionKey).sort(),
+  ).toEqual(["pulse-label", "pulse-order"])
 }
 
 /** The incidents' cards and sum, held to the model's incident list. */

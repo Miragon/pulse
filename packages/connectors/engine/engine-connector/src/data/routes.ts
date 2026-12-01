@@ -229,7 +229,9 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         engine,
         ctx,
       ),
-    // The tenant it read: the one asked for, else the one the key names; none left out.
+    // The tenant it read: the one asked for, else the one the key names; none left out. A
+    // cluster's affected activities are counted over every version as Camunda 7 lists them, null
+    // where unknown, and its incident count a lower bound where so flagged.
     facts: (view, data) => ({
       processDefinitionKey: data.processDefinitionKey,
       tenantId: data.tenantId,
@@ -237,8 +239,9 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       diagramVersion: data.diagramVersion,
       runningInstances: data.runningInstances,
       rootIncidentCount: data.incidentCount,
+      ...(data.incidentCountAtLeast === true ? { rootIncidentCountAtLeast: true } : {}),
       failedJobs: data.failedJobs,
-      affectedActivities: data.activities.length,
+      affectedActivities: data.activities?.length ?? data.affectedActivityCount ?? null,
     }),
   },
   "process-instances": {

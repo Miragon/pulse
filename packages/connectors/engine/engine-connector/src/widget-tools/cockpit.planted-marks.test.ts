@@ -13,10 +13,10 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
 /**
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
- * takes `engine`. Today's table serves a cluster's overview and incidents (C2); this file plants
- * marks in `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7
- * alone, as each slice that serves a cluster's route does, the routes a test names serving
- * Camunda 8 too.
+ * takes `engine`. Today's table serves a cluster's overview and incidents (C2) and its process
+ * (C4); this file plants marks in `ROUTE_DIALECTS` over the table before C2, whose routes of one
+ * engine served Camunda 7 alone, as each slice that serves a cluster's route does, the routes a
+ * test names serving Camunda 8 too.
  */
 
 /** Today's marks as the module has them, and the table the mock hands out, which a test plants. */
@@ -83,7 +83,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
   it("today's marks: it opens the overview, which reads the cluster, and takes `engine`", async () => {
     today()
     const { runtime, handler, input, description, enumOf } = cockpitOnCluster()
-    expect(enumOf("view")).toEqual(["overview", "incidents", "board", "landing"])
+    expect(enumOf("view")).toEqual(["overview", "incidents", "process-detail", "board", "landing"])
     expect(enumOf("engine")).toEqual(["c8"])
     expect(description).toContain("by default the overview")
     expect(input.safeParse({ engine: "c8" }).success).toBe(true)
@@ -131,5 +131,22 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
       engineId: null,
       start: { view: { section: "landing" } },
     })
+  })
+
+  // A key names the process, its instances and its jobs on Camunda 7; a cluster's jobs stay
+  // Camunda 7's (Q8 of #767), so its description names no view the enum lacks.
+  it("an id's description names only the routes it is offered for: the process's key, not the jobs'", () => {
+    plant("overview", "process-detail")
+    const { input, enumOf } = cockpitOnCluster()
+    const described = (key: string) => (input.shape[key] as z.ZodType).description
+    expect(enumOf("view")).toEqual(["overview", "process-detail", "board", "landing"])
+    expect(described("processDefinitionKey")).toBe("process-detail (required).")
+    expect(described("focus")).toBe(
+      "process-detail: focus on its incidents; if none, list processes that have some.",
+    )
+    plant("overview", "process-detail", "jobs")
+    expect((cockpitOnCluster().input.shape.processDefinitionKey as z.ZodType).description).toBe(
+      "process-detail (required), jobs.",
+    )
   })
 })

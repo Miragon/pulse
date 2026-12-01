@@ -6,14 +6,15 @@ import { type ClusterOperation, clusterAnswer } from "./engine-goldens/medium-c8
 import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
 
 /**
- * The chat's cockpit on a Camunda 8 cluster (#767, slice C2), over the real boot with a camunda8
- * profile of the client credentials grant against a loopback cluster of the medium world (four of
- * its processes, payment's outage past 10,000 incidents) and its token endpoint: a server of the
- * cluster alone opens its overview by default and its incidents, through the cluster's search
- * API. The overview's processes are the web app's engine screen's (D2), its verdict and its total
- * the ones `engine_status` judges, the incidents' cards the model's incident list's, each lower
- * bound said as one. What every other view of the cockpit does with such an engine,
- * dialect-refusal.e2e.test.ts holds.
+ * The chat's cockpit on a Camunda 8 cluster (#767, slices C2 and C4), over the real boot with a
+ * camunda8 profile of the client credentials grant against a loopback cluster of the medium world
+ * (four of its processes, payment's outage past 10,000 incidents) and its token endpoint: a server
+ * of the cluster alone opens its overview by default, its incidents and a process, through the
+ * cluster's search API. The overview's processes are the web app's engine screen's (D2), its
+ * verdict and its total the ones `engine_status` judges, the incidents' cards the model's incident
+ * list's, a process's running instances its process screen's and its counts per element
+ * `engine_activity_counts`', each lower bound said as one. What every other view of the cockpit
+ * does with such an engine, dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -26,7 +27,7 @@ const textOf = (result: unknown): string =>
 
 type Data = Record<string, unknown>
 
-describe("the cockpit's overview and incidents on a Camunda 8 cluster", () => {
+describe("the cockpit's overview, incidents and process on a Camunda 8 cluster", () => {
   let c8: FakeC8Cluster
   let server: BootedServer
   const sent: ClusterOperation[] = []
@@ -113,5 +114,47 @@ describe("the cockpit's overview and incidents on a Camunda 8 cluster", () => {
     expect(operations).toEqual(
       expect.arrayContaining(["POST /v2/process-definitions/search", "POST /v2/incidents/search"]),
     )
+  })
+
+  it("opens a process: its process screen's running instances, engine_activity_counts' elements, a lower bound as one", async () => {
+    const opened = await call("engine_open_cockpit", {
+      view: "process-detail",
+      processDefinitionKey: "payment",
+    })
+    const { start } = opened.structuredContent as {
+      start: { view: { section: string }; data: Data }
+    }
+    expect(start.view.section).toBe("process-detail")
+    const [screen, counts] = await Promise.all([
+      call("engine_screen_process_data", { engine: ENGINE, process: "payment" }),
+      call("engine_activity_counts", { engine: ENGINE, processDefinitionKey: "payment" }),
+    ])
+    const { versions, selected } = JSON.parse(textOf(screen)) as {
+      versions: Array<{ running: number }>
+      selected: { id: string; version: number }
+    }
+    const { activities } = JSON.parse(textOf(counts)) as { activities: Data[] }
+    const data = start.data
+    expect(data).toMatchObject({
+      processDefinitionKey: "payment",
+      diagramDefinitionId: selected.id,
+      diagramVersion: selected.version,
+      runningInstances: versions.reduce((sum, { running }) => sum + running, 0),
+      incidentCountAtLeast: true,
+      failedJobs: null,
+      activities: null,
+      engineId: ENGINE,
+    })
+    expect(data.incidentCount).toBeGreaterThanOrEqual(10_000)
+    const rows = (data.elements as { activities: Data[] }).activities
+    expect(rows.map(({ activityId, running }) => [activityId, running])).toEqual(
+      activities.map(({ activityId, running }) => [activityId, running]),
+    )
+    expect(JSON.parse(textOf(opened))).toMatchObject({
+      view: "process-detail",
+      rootIncidentCount: data.incidentCount,
+      rootIncidentCountAtLeast: true,
+      failedJobs: null,
+    })
   })
 })

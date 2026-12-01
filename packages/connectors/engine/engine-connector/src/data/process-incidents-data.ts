@@ -64,6 +64,12 @@ export function countFailedJobs(
   }).then(countOf)
 }
 
+/** Camunda 7's process view: its jobs without retries and its incidents per activity always read. */
+export interface C7ProcessIncidentsData extends ProcessIncidentsData {
+  failedJobs: number
+  activities: ProcessIncidentsActivity[]
+}
+
 export interface ProcessIncidentsOptions {
   baseUrl: string
   cockpitUrl?: string
@@ -110,7 +116,7 @@ async function incidentsOf(
 export async function buildProcessIncidentsData(
   client: Client,
   options: ProcessIncidentsOptions,
-): Promise<ProcessIncidentsData> {
+): Promise<C7ProcessIncidentsData> {
   const key = options.processDefinitionKey
   const nowMs = Date.now()
   const [process, { rows: statistics, readAt }] = await Promise.all([

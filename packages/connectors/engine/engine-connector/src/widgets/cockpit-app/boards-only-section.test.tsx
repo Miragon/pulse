@@ -6,8 +6,10 @@ import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
   ENGINE_JOBS_DATA,
+  ENGINE_PROCESS_INCIDENTS_DATA,
 } from "../../tool-names.js"
 import type { CockpitEngineInfo } from "../../view-models.js"
+import { CLUSTER_PROCESS } from "../cluster-process.test-support.js"
 import {
   boot,
   BOARDS_ONLY_TITLE,
@@ -21,15 +23,15 @@ import {
 } from "./app.test-support.js"
 
 /**
- * The gate goes per section (#767, slices C1 and C2): a Camunda 8 cluster renders the routes whose
- * mark serves its dialect (its overview and its incidents) and shows the one state
+ * The gate goes per section (#767, slices C1, C2 and C4): a Camunda 8 cluster renders the routes
+ * whose mark serves its dialect (its overview, its incidents, its process) and shows the one state
  * (`BoardsOnlyEngineGate`) on a route whose mark does not, the view's bar and title kept and the
  * page's one h1. The engine keeps its sections and its stack's crumbs there (C1's open point, which
- * C2 decides): a drill from its overview into its process, which no route of it reads yet, shows
- * the state under "All engines › Overview › the process", the head's Overview and Incidents beside
- * it, so the way back is a crumb or a tab as on every route. The landing's row reads its health and
- * opens it; the cross-engine view still leaves it out, since not every route reads it
- * (`readsWhole`: its jobs).
+ * C2 decides): a drill from its overview into its process reads the process, and a drill from there
+ * into a view no route of it reads yet (`UNSERVED_DRILL`) shows the state under the crumbs of the
+ * way there, the head's Overview and Incidents beside it, so the way back is a crumb or a tab as on
+ * every route. The landing's row reads its health and opens it; the cross-engine view still leaves
+ * it out, since not every route reads it (`readsWhole`: its jobs).
  */
 
 let queryClient = createTestQueryClient()
@@ -39,8 +41,18 @@ afterEach(() => {
 })
 
 const ENGINES_C8: CockpitEngineInfo[] = [...ENGINES, ON_BOARDS]
-/** The cluster's overview lists the process `order`, which a row opens. */
-const LIST = { engines: ENGINES_C8, deployed: { "orders-c8": ["order"] } }
+/** The cluster's overview lists the process `order`, which a row opens, and its process answers. */
+const LIST = {
+  engines: ENGINES_C8,
+  deployed: { "orders-c8": ["order"] },
+  process: CLUSTER_PROCESS,
+}
+
+/**
+ * A drill from the cluster's process into a view no route of a cluster reads yet: its running
+ * instances, the button and the crumb that name it.
+ */
+const UNSERVED_DRILL = { button: "View running instances", crumb: "Instances" }
 const CHROME: HostChrome = { menu: <button type="button" aria-label="Menu" /> }
 
 const gate = () => document.querySelector<HTMLElement>("[data-slot='boards-only-engine']")
@@ -52,10 +64,12 @@ const sectionWords = () =>
     .getAllByRole("button")
     .map((tab) => tab.textContent)
 
-/** Opens the cluster's overview and drills into the process its table lists. */
-async function drillIntoProcess() {
+/** Opens the cluster's overview, drills into the process its table lists and on to its runs. */
+async function drillPastProcess() {
   const row = await screen.findByRole("row", { name: /^Process order/ })
   fireEvent.click(row)
+  // Its process reads it (#767 C4): the view, never the gate.
+  fireEvent.click(await screen.findByRole("button", { name: UNSERVED_DRILL.button }))
   await waitFor(() => expect(gate()).not.toBeNull())
 }
 
@@ -72,11 +86,23 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(sectionWords()).toEqual(["Overview", "Incidents"])
   })
 
-  it("a drill into its process keeps the stack's crumbs and the sections: the way back is a crumb", async () => {
+  it("a drill into its process reads it, its title and crumbs kept, the gate gone", async () => {
     const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), LIST)
-    await drillIntoProcess()
-    expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
+    fireEvent.click(await screen.findByRole("row", { name: /^Process order/ }))
+    expect(await screen.findByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeTruthy()
+    expect(gate()).toBeNull()
     expect(rowLabels()).toEqual(["All engines", "Overview", "order"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents"])
+    expect(readsOf(reads, ENGINE_PROCESS_INCIDENTS_DATA)).toEqual([
+      expect.objectContaining({ processDefinitionKey: "order" }),
+    ])
+  })
+
+  it("a drill on into a view it does not read keeps the stack's crumbs and the sections: the way back is a crumb", async () => {
+    const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), LIST)
+    await drillPastProcess()
+    expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
+    expect(rowLabels()).toEqual(["All engines", "Overview", "order", UNSERVED_DRILL.crumb])
     expect(sectionWords()).toEqual(["Overview", "Incidents"])
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Overview"),
@@ -89,15 +115,15 @@ describe("the gate per section on a Camunda 8 cluster", () => {
 
   it("inline, the drill's trail takes the head's row with its crumbs", async () => {
     renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), LIST, INLINE)
-    await drillIntoProcess()
+    await drillPastProcess()
     const head = document.querySelector<HTMLElement>("[data-slot='cockpit-head']")!
     const trail = within(head).getByRole("navigation", { name: "Breadcrumb" })
     expect(
       within(trail)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All engines", "Overview"])
-    expect(within(trail).getByText("order").getAttribute("aria-current")).toBe("page")
+    ).toEqual(["All engines", "Overview", "order"])
+    expect(within(trail).getByText(UNSERVED_DRILL.crumb).getAttribute("aria-current")).toBe("page")
   })
 
   it("shows the one state on a route its mark does not serve, the engine's bar kept, one h1", async () => {

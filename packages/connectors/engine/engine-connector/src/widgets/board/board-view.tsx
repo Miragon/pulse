@@ -100,8 +100,10 @@ type Opens = (engine: string, view: CockpitView) => boolean
 /**
  * A drill opens a view of the cockpit only where its route serves the engine's dialect
  * (`ROUTE_DIALECTS`), or where the page shows its place itself (`ViewLocation.claims`): in a chat a
- * Camunda 8 engine's rows, counts, diagram and chip open nothing, since no view of the cockpit reads
- * it; on the web app's page they open its screens (an engine's processes, a process, an instance).
+ * Camunda 8 engine's counts and diagram of a process open its process (#767 C4) and its chip its
+ * overview (C2), while its rows of instances open nothing, since no view of the cockpit reads an
+ * instance of it; on the web app's page they open its screens (an engine's processes, a process,
+ * an instance).
  */
 function useOpens(dialectOf: DialectOf): Opens {
   const claims = useHostLocation()?.claims

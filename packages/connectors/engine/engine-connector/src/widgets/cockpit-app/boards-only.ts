@@ -69,8 +69,8 @@ export function boardsOnlyAt(
  * Whether the cockpit shows `engine` without any section: its profile refused (`refused`), or no
  * head section's route serves its dialect. Such an engine's trail names it alone and its place is
  * its id. An engine some head section serves keeps its sections, crumbs and place on a route that
- * does not serve it (a Camunda 8 cluster's process until its process is read, #767), whose one
- * state shows under them.
+ * does not serve it (a Camunda 8 cluster's instances of a process until they are read, #767),
+ * whose one state shows under them.
  */
 export function withoutSections(engine: CockpitEngine | undefined, refused: boolean): boolean {
   return refused || !HEAD_SECTIONS.some((section) => routeServes(section, engine?.dialect))

@@ -12,6 +12,7 @@ import type {
   ActivityIncidentsData,
   IncidentInstance,
   InstanceDetailData,
+  ProcessIncidentsActivity,
   ProcessIncidentsData,
   ProcessInstancesData,
 } from "../view-models.js"
@@ -61,7 +62,7 @@ const INSTANCE_ROWS: ProcessInstancesData = {
   engineId: "prod",
 }
 
-const DEFINITION: ProcessIncidentsData = {
+const DEFINITION: ProcessIncidentsData & { activities: ProcessIncidentsActivity[] } = {
   processDefinitionKey: "invoice",
   processDefinitionName: "Invoice",
   diagramVersion: 1,

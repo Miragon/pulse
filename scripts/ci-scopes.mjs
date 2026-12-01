@@ -222,8 +222,9 @@ export const ALSO_READ_BY = [
   // offer by those marks and its routes' feeds, which refuse a cluster until a route serves one
   // (#767 C1), the overview's and the incidents' read of a cluster (their builders in
   // src/data/contract, the routes and the start that open them, the facts and the causes' processes
-  // they share with Camunda 7's, #767 C2), widget-shell's recording server, the suite's own
-  // support, manifest and vitest configs.
+  // they share with Camunda 7's, #767 C2), the process's read of a cluster (its mapper in
+  // src/data/contract over the process screen, the counts per element and the scan, #767 C4),
+  // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
   // off.
