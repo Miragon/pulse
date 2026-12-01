@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils.js"
 import {
   gutterWidth,
   placeLabels,
+  plotTop,
   slots,
   type PlacedLabel,
   type Slots,
@@ -15,15 +16,20 @@ import {
   ChartTable,
   ChartTooltip,
   PLOT_TARGET,
-  PLOT_TOP,
   POINT_AXIS,
   useActivePoint,
   useChartWidth,
 } from "./chart-parts.js"
 import { slotSeries, type SlottedSeries } from "./chart-series.js"
 import { PLOT_HEIGHT } from "./chart-skeleton.js"
-import type { ChartPoint, ChartSeries, ChartUnit } from "../../format/chart-types.js"
+import type {
+  ChartPoint,
+  ChartReference,
+  ChartSeries,
+  ChartUnit,
+} from "../../format/chart-types.js"
 import { niceTicks, spanOf, tickText } from "./chart-values.js"
+import { referencesOf } from "./reference-check.js"
 
 /** What `BarChart` and `LineChart` take: the same props, a different drawing. */
 export interface CartesianChartProps {
@@ -36,6 +42,14 @@ export interface CartesianChartProps {
   points: readonly ChartPoint[]
   /** What the values are; default counts. */
   unit?: ChartUnit
+  /**
+   * Targets or limits the values are read against, in the chart's `unit`: a neutral dashed line
+   * across the plot each, its words on the plot ("Target: 500") and in a row of the table, never
+   * in the legend. The axis spans them too. One whose words find no place on the plot it leaves
+   * out, its row of the table still naming it. One that is not a finite number with its words
+   * throws.
+   */
+  references?: readonly ChartReference[]
   /** The plot's height in px, default 160; the axis' labels add their line below it. */
   height?: number
   className?: string
@@ -45,7 +59,10 @@ export interface CartesianChartProps {
 export interface PlotProps {
   width: number
   height: number
-  /** The plot's foot, the lowest tick's y; the plot runs from {@link PLOT_TOP} down to it. */
+  /**
+   * The plot's foot, the lowest tick's y; the plot runs `height` up from it, under the room the
+   * top tick's label takes ({@link plotTop}).
+   */
   foot: number
   /** The drawing's full height: the plot and the point axis' line under it. */
   total: number
@@ -56,6 +73,10 @@ export interface PlotProps {
   placed: readonly PlacedLabel[]
   series: readonly SlottedSeries[]
   points: readonly ChartPoint[]
+  unit: ChartUnit
+  references: readonly ChartReference[]
+  /** The labels' size in px, as the page sets them. */
+  labelPx: number
   /** The hovered or focused point, if any. */
   active: number | null
 }
@@ -104,6 +125,7 @@ export function CartesianChart({
   series,
   points,
   unit = "count",
+  references,
   height = PLOT_HEIGHT,
   className,
 }: CartesianChartProps & {
@@ -112,15 +134,17 @@ export function CartesianChart({
   Plot: ComponentType<PlotProps>
 }) {
   const slotted = slotSeries(name, series)
+  const lines = referencesOf(name, references)
   const locale = useUiLocale()
-  const [attach, width] = useChartWidth()
+  const [attach, width, labelPx] = useChartWidth()
   const values = points.flatMap((p) => slotted.map((s) => p.values[s.key]))
+  values.push(...lines.map((line) => line.value))
   const ticks = niceTicks(spanOf(values), unit, axisIntervals(height))
   const tickLabels = ticks.map((t) => tickText(t, unit, ticks, locale))
   const geometry = width ? slots(points.length, gutterWidth(tickLabels), width) : null
   const { index, handlers } = useActivePoint(points.length, (x) => geometry?.indexAt(x) ?? 0)
   const point = index === null ? undefined : points[index]
-  const foot = PLOT_TOP + height
+  const foot = plotTop(labelPx) + height
   const total = foot + POINT_AXIS
   return (
     <div data-slot={`${variant}-chart`} className={cn("flex min-w-0 flex-col gap-2", className)}>
@@ -152,6 +176,9 @@ export function CartesianChart({
               )}
               series={slotted}
               points={points}
+              unit={unit}
+              references={lines}
+              labelPx={labelPx}
               active={index}
             />
           )}
@@ -173,6 +200,7 @@ export function CartesianChart({
         series={slotted}
         points={points}
         unit={unit}
+        references={lines}
       />
     </div>
   )

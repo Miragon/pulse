@@ -127,6 +127,21 @@ A value below zero draws below a zero line in its series' own colour, and the ax
 among its ticks. `MeterRows` shows parts of a whole, so a row below zero shows its figure and no
 bar.
 
+## Targets and limits
+
+`references` on a `BarChart` or a `LineChart` marks targets or limits, each `{ value, label }` in
+the chart's unit: `references={[{ value: 500, label: "Target" }]}`. Each is a neutral dashed line
+across the plot (one on the zero line names that solid line), never a ramp step or a status colour,
+named on the plot (`Target: 500`) and in a row of the table, never in the legend. The axis spans
+every reference. The words stand by their own line, never across another or the zero line, and leave
+at least two dashes of it showing; a narrow plot cuts the label short, the value always whole. Where
+not every reference's words find a place (a crowd on a narrow plot, lines closer than the words are
+tall), the chart leaves out as few as it can, the lower first, line and words, and the table still
+names each, whatever order you list them in.
+
+A reference is a finite number: a chart throws on a lower bound or an unknown value, which fails
+its section alone, so leave an unknown target out. `Sparkline` and `MeterRows` take none.
+
 ## Colours
 
 - **The ramp.** A chart's first series takes `--chart-1`, its second `--chart-2`: one blue, both

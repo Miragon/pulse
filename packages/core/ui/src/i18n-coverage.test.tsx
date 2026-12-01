@@ -106,6 +106,7 @@ describe("no English leaks into a German view", () => {
     )
     expect(Object.keys(PSEUDO).sort()).toEqual([
       "bpmn",
+      "chart",
       "common",
       "conditionChip",
       "copyableId",

@@ -65,6 +65,9 @@
       "CdTokenName": {
         "declared": "type CdTokenName = keyof typeof CD_TOKENS"
       },
+      "ChartMessages": {
+        "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; }"
+      },
       "ChartNumberFormat": {
         "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
       },
@@ -73,6 +76,9 @@
       },
       "ChartPointsOptions": {
         "declared": "interface ChartPointsOptions<Row> { key: (row: Row, index: number) => string; label: (row: Row, index: number) => string; description?: (row: Row, index: number) => string | undefined; values: (row: Row, index: number) => Readonly<Record<string, unknown>>; }"
+      },
+      "ChartReference": {
+        "declared": "interface ChartReference { value: number; label: string; }"
       },
       "ChartSeries": {
         "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
@@ -762,7 +768,7 @@
         "declared": "type UiLocale = (typeof UI_LOCALES)[number]"
       },
       "UiMessages": {
-        "declared": "interface UiMessages { common: CommonMessages; listFooter: ListFooterMessages; filterBar: FilterBarMessages; searchField: SearchFieldMessages; dataTable: DataTableMessages; viewBar: ViewBarMessages; copyableId: CopyableIdMessages; conditionChip: ConditionChipMessages; stateLabel: StateLabelMessages; count: CountMessages; freshness: FreshnessMessages; sectionState: SectionStateMessages; pageError: PageErrorMessages; bpmn: BpmnMessages; }"
+        "declared": "interface UiMessages { common: CommonMessages; listFooter: ListFooterMessages; filterBar: FilterBarMessages; searchField: SearchFieldMessages; dataTable: DataTableMessages; viewBar: ViewBarMessages; copyableId: CopyableIdMessages; conditionChip: ConditionChipMessages; stateLabel: StateLabelMessages; count: CountMessages; chart: ChartMessages; freshness: FreshnessMessages; sectionState: SectionStateMessages; pageError: PageErrorMessages; bpmn: BpmnMessages; }"
       },
       "UiMessagesOverride": {
         "declared": "type UiMessagesOverride = { [K in keyof UiMessages]?: Partial<UiMessages[K]>; }"
@@ -949,6 +955,9 @@
       "ChartPointsOptions": {
         "declared": "interface ChartPointsOptions<Row> { key: (row: Row, index: number) => string; label: (row: Row, index: number) => string; description?: (row: Row, index: number) => string | undefined; values: (row: Row, index: number) => Readonly<Record<string, unknown>>; }"
       },
+      "ChartReference": {
+        "declared": "interface ChartReference { value: number; label: string; }"
+      },
       "ChartSeries": {
         "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
       },
@@ -1043,7 +1052,7 @@
   },
   "reached": {
     "CartesianChartProps": {
-      "declared": "interface CartesianChartProps { label: string; categoryLabel: string; series: readonly ChartSeries[]; points: readonly ChartPoint[]; unit?: ChartUnit; height?: number; className?: string; }"
+      "declared": "interface CartesianChartProps { label: string; categoryLabel: string; series: readonly ChartSeries[]; points: readonly ChartPoint[]; unit?: ChartUnit; references?: readonly ChartReference[]; height?: number; className?: string; }"
     },
     "ColumnSizer": {
       "declared": "interface ColumnSizer { min: number; widths: ColumnWidths | undefined; widthOf: (key: string) => number | undefined; resize: (cell: Element, key: string, width: number, persist: boolean) => void; fit: (cell: Element, key: string) => void; reset: () => void; persist: () => void; }"

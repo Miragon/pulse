@@ -749,9 +749,11 @@ const DOCS_BUDGETS = {
   // template's catalogs and an English fallback, the kit surface with what its page half lists and
   // its two rules, the versions and when Claude Data fits better; the charts, their data from any
   // MCP server and a day's label from an instant, a value exact, a lower bound or unknown, the
-  // units, the colours, the table behind a bar, line or sparkline and the gates a page's tests run.
+  // units, the colours, the table behind a bar, line or sparkline and the gates a page's tests run;
+  // 1290 since a bar or line chart marks targets and limits with their words, at least two dashes
+  // of a line showing beside them, one on the zero line naming it (#768, slice 14).
   "kit/index.md": 1200,
-  "kit/charts.md": 1100,
+  "kit/charts.md": 1290,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

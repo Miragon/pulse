@@ -64,6 +64,7 @@ export const en: UiMessages = {
     incident: "Incident",
   },
   count: { atLeast: ({ count }) => `at least ${count}`, unknown: "count unknown" },
+  chart: { reference: ({ label, value }) => `${label}: ${value}` },
   freshness: { asOf: ({ time }) => `As of ${time}` },
   sectionState: {
     kept: "You're seeing the previous result.",

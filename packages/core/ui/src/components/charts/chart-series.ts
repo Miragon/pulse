@@ -78,9 +78,14 @@ export const METER_FILL: Readonly<Record<"first" | "incident", string>> = {
 
 /**
  * The quiet parts of a plot: the grid and the crosshair in hairlines (the zero line stronger),
- * the labels, the hovered group's band, the 2 px ring of the surface around a dot. The band lies
- * under the hovered bars, so it is a surface the series keep 3:1 on (`--muted`, a meter's track,
- * in `ROLE_CONTRAST_PAIRS`), never the hover's `--accent`, on which the second series is not.
+ * the labels, the hovered group's band, the 2 px ring of the surface around a dot and a reference
+ * line's words, and the ground of the surface under a reference line. The band lies under the
+ * hovered bars, so it is a surface the series keep 3:1 on (`--muted`, a meter's track, in
+ * `ROLE_CONTRAST_PAIRS`), never the hover's `--accent`, on which the second series is not. A
+ * reference line takes the zero line's neutral hairline, no ramp step and no tone, told apart from
+ * it and the crosshair by {@link REFERENCE_DASH} in every mode, on its ground, so it reads over a
+ * bar too: one pixel row high as the line, so a line one row beside it, the zero line too, keeps
+ * its ink.
  * Stroke widths are classes: the kit's `strokeWidth` attribute is the Lucide stroke's
  * (`ICON_STROKE`).
  */
@@ -91,7 +96,16 @@ export const PLOT = {
   band: "fill-muted forced-colors:fill-[Canvas] forced-colors:stroke-[Highlight]",
   crosshair: "stroke-muted-foreground stroke-1 forced-colors:stroke-[CanvasText]",
   ring: "stroke-card stroke-2 forced-colors:stroke-[Canvas]",
+  ground: "stroke-card stroke-1 forced-colors:stroke-[Canvas]",
+  reference: "stroke-muted-foreground stroke-1 forced-colors:stroke-[CanvasText]",
 } as const
+
+/**
+ * A reference line's dash, one no series takes ({@link LINE_DASH}) and the grid, the zero line
+ * and the crosshair never do (they are solid): short dashes on the hairline, as a threshold
+ * reads, in every mode, forced colours too, where every line of the plot is CanvasText.
+ */
+export const REFERENCE_DASH = "4 3"
 
 /** A line's width, as a class (see {@link PLOT}). */
 export const LINE_WIDTH = "stroke-2"

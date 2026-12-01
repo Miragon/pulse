@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { gutterWidth, textWidth } from "./chart-layout.js"
+import { gutterWidth, labelPxOf, textWidth } from "./chart-layout.js"
 
 /**
  * The width a chart lays out for a label against the widths fonts set it in: Chromium at the
@@ -67,6 +67,16 @@ describe("a label's width", () => {
     for (const space of [" ", "\u00a0", "\u202f"]) expect(textWidth(space)).toBe(textWidth("."))
     // An ideographic space and an em space set at a whole em.
     for (const space of ["\u3000", "\u2003"]) expect(textWidth(space)).toBe(textWidth("W"))
+  })
+
+  it("grows with the size a reader's font setting gives the labels, 13 px at a 16 px root", () => {
+    expect(labelPxOf(16)).toBe(13)
+    expect(labelPxOf(20)).toBe(16.25)
+    // A root that is not a size leaves the labels at 13 px.
+    for (const root of [Number.NaN, 0, -16]) expect(labelPxOf(root)).toBe(13)
+    // Each character's em at that size: 6.48 em of `Target: 500`, 84.24 px at 13, 105.3 at 16.25.
+    expect(textWidth("Target: 500")).toBe(85)
+    expect(textWidth("Target: 500", 16.25)).toBe(106)
   })
 
   it("keeps the value axis' gutter to its widest label and the gap", () => {

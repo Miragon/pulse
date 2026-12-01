@@ -44,6 +44,33 @@ export const CHART_RENDER_CASES: RenderCase[] = [
     ),
   },
   {
+    name: "BarChart with a limit in euros",
+    marker: "RC:BarChartLimit",
+    render: () => (
+      <BarChart
+        label="RC:BarChartLimit"
+        categoryLabel="Day"
+        unit={EUR}
+        series={NET}
+        points={NET_DAYS}
+        references={[{ value: 30, label: "Limit" }]}
+      />
+    ),
+  },
+  {
+    name: "LineChart with a target",
+    marker: "RC:LineChartTarget",
+    render: () => (
+      <LineChart
+        label="RC:LineChartTarget"
+        categoryLabel="Day"
+        series={[{ key: "started", label: "Started" }]}
+        points={DAYS}
+        references={[{ value: 10, label: "Target" }]}
+      />
+    ),
+  },
+  {
     name: "MeterRows in euros",
     marker: "RC:MeterRowsEuros",
     render: () => (

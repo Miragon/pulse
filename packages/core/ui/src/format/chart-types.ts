@@ -38,6 +38,20 @@ export interface ChartSeries {
   kind?: "incident"
 }
 
+/**
+ * A target or a limit the values of a `BarChart` or a `LineChart` are read against: a neutral
+ * dashed line across the plot with its words on it ("Target: 500") and a row of the chart's
+ * table, never in the legend. Its value is a finite number in the chart's `unit`, never a lower
+ * bound or unknown: a line where nobody knows the value would read as fact, so a chart refuses
+ * one (a type here, a thrown error for a page without types).
+ */
+export interface ChartReference {
+  /** Where the line lies, in the chart's `unit` (milliseconds for durations, 3.7 for 3.7 %). */
+  value: number
+  /** What it is ("Target", "Limit"): its words before the value, on the plot and in the table. */
+  label: string
+}
+
 /** One point on a chart's axis: a bucket of time (a day, an hour) or a category. */
 export interface ChartPoint {
   /** Unique among the chart's points. */

@@ -13,6 +13,7 @@ import { en } from "./messages-en.js"
 
 export type {
   BpmnMessages,
+  ChartMessages,
   CommonMessages,
   ConditionChipMessages,
   CopyableIdMessages,
@@ -74,6 +75,7 @@ export function resolveUiMessages(
     conditionChip: { ...base.conditionChip, ...override.conditionChip },
     stateLabel: { ...base.stateLabel, ...override.stateLabel },
     count: { ...base.count, ...override.count },
+    chart: { ...base.chart, ...override.chart },
     freshness: { ...base.freshness, ...override.freshness },
     sectionState: { ...base.sectionState, ...override.sectionState },
     pageError: { ...base.pageError, ...override.pageError },

@@ -13,12 +13,11 @@ import {
   type SeriesSlot,
   type SlottedSeries,
 } from "./chart-series.js"
-import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
-import { crisp, type PlacedLabel } from "./chart-layout.js"
+import type { ChartPoint, ChartReference, ChartUnit } from "../../format/chart-types.js"
+import { crisp, LABEL_PX, labelPxOf, type PlacedLabel } from "./chart-layout.js"
+import { ReferenceRows } from "./chart-references.js"
 import { valueText } from "./chart-values.js"
 
-/** Room above the plot for the top tick's label, which sits centred on its grid line. */
-export const PLOT_TOP = 10
 /** The band under the plot for the point labels (13 px on its line and the gap above it). */
 export const POINT_AXIS = 24
 
@@ -26,15 +25,19 @@ export const POINT_AXIS = 24
  * The width its element lays out at, floored to whole pixels so the drawing never runs a
  * fraction past it; `null` until measured (a server render, a collapsed element). It measures
  * once attached and again whenever the element changes size, as the kit's other measured parts
- * do (a callback ref, a ResizeObserver).
+ * do (a callback ref, a ResizeObserver), and reads the labels' size in px with it, which a
+ * reader's font-size setting scales (`labelPxOf`).
  */
 export function useChartWidth() {
   const [width, setWidth] = useState<number | null>(null)
+  const [labelPx, setLabelPx] = useState(LABEL_PX)
   const attach = useCallback((node: HTMLElement | null) => {
     if (!node) return
     const measure = () => {
       const measured = Math.floor(node.getBoundingClientRect().width)
       setWidth(measured > 0 ? measured : null)
+      const root = node.ownerDocument.documentElement
+      setLabelPx(labelPxOf(parseFloat(getComputedStyle(root).fontSize)))
     }
     measure()
     if (typeof ResizeObserver === "undefined") return
@@ -42,7 +45,7 @@ export function useChartWidth() {
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
-  return [attach, width] as const
+  return [attach, width, labelPx] as const
 }
 
 const KEY_STEP: Readonly<Record<string, (from: number, last: number) => number>> = {
@@ -321,9 +324,10 @@ export function SparklineTooltip({
 
 /**
  * The chart as a table for a screen reader, visually hidden: its caption the chart's name, a
- * row per point, a column per series, each value in words (`at least 2,000`, `count unknown`).
- * The box around it hides it: a table takes no 1 px width and clips nothing itself, so an
- * `sr-only` table still widens the page by its columns.
+ * row per point, a column per series, each value in words (`at least 2,000`, `count unknown`),
+ * and a row after them per reference line (`Target: 500`). The box around it hides it: a table
+ * takes no 1 px width and clips nothing itself, so an `sr-only` table still widens the page by
+ * its columns.
  */
 export function ChartTable({
   label,
@@ -331,6 +335,7 @@ export function ChartTable({
   series,
   points,
   unit,
+  references,
   hidden,
 }: {
   label: string
@@ -338,6 +343,7 @@ export function ChartTable({
   series: readonly SlottedSeries[]
   points: readonly ChartPoint[]
   unit: ChartUnit
+  references?: readonly ChartReference[]
   /** Left out entirely (inside a button, whose name it would join). */
   hidden?: boolean
 }) {
@@ -369,6 +375,7 @@ export function ChartTable({
             </tr>
           ))}
         </tbody>
+        <ReferenceRows references={references} columns={series.length + 1} unit={unit} />
       </table>
     </span>
   )

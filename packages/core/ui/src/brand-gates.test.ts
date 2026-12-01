@@ -123,6 +123,7 @@ describe("kit copy follows the voice rules", () => {
     "sectionState",
     "pageError",
     "bpmn",
+    "chart",
   ] as const
   it.each(
     (["de", "en"] as const).flatMap((language) =>

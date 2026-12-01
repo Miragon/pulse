@@ -355,6 +355,38 @@ parts of a whole and takes values of zero or more: a row or a `total` below zero
 one, so that row shows its figure and no bar, and no row says a share, the bars comparing the
 rows.
 
+A `BarChart` or a `LineChart` marks a target or a limit with `references`, each a `ChartReference`
+`{ value, label }`: a neutral dashed hairline across the plot, in the muted foreground as the zero
+line (CanvasText under forced colours), no ramp step and no tone, its dash one no series takes and
+the grid, the zero line and the crosshair never do, on a ground of the surface its own pixel row
+high, which keeps it readable over a bar or a hairline in every mode and leaves a line beside it,
+the zero line too, its ink. Its words stand on the plot, the page's label and the value in the
+chart's unit (`Target: 500`, `Limit: €4,000.00`), and in a row of the chart's table after its
+points, never in the legend: the words say what the line is, the dash only sets it apart, so the
+plot draws a line only with its words. The axis spans every reference, zero still among its ticks,
+and a reference on the zero line's row (at zero or within half a pixel of it) keeps the zero line
+solid, its words beside it. The words, measured at the size a reader's font setting gives them, sit
+inside the plot beside their line, from the plot's left along it, clear of each other, the marks
+and, where they can, the grid; where no such place is left they sit on their line, which breaks
+under them and shows at least two dashes beside them, the label cut shorter for that on a narrow
+plot (a line at the axis' top with another just under it, the room above the plot growing with the
+labels), then over the marks, beside the line before on it and again clear of the grid where they
+can. They never stand across another line the plot draws, where they would read as its words or as
+struck through: another reference's line, or the zero line, whether a reference at zero names it or
+not; beside a line they keep 3 px off every other reference's line and off the zero line above the
+plot's foot. Wherever the words of all the references find a place together the chart finds one,
+whatever order the page lists them in; where they cannot (a crowd on one row of a narrow plot, lines
+closer than the words are tall, a line so close to the zero line that no place by it keeps off it),
+it leaves out as few as it finds, the lower first, line and words, so the others may take the places
+a left-out line would bar (the zero line stays and bars its own), and the table still names each.
+The crosshair leaves the words room, and a narrow plot cuts the label short
+(`Agreed time to the first answ…: 1h 0m`), the value always whole. A reference is a finite number,
+never a lower bound or unknown, since a line where nobody knows the value would read as fact: the
+type refuses one, and a page without types that passes `{ atLeast }`, `null`, `"500"`, `NaN`, no
+label or a single reference outside a list gets a RangeError that names it and fails its section
+alone. `Sparkline` takes none, as it has no axis and no room for the words, nor does `MeterRows`,
+whose bars are shares of one whole; a KPI tile says its target in its own words.
+
 ```tsx
 import {
   BarChart,
@@ -483,9 +515,16 @@ const points = chartPointsOf(answer.days, {
 })
 const euros: ChartUnit = { number: { style: "currency", currency: "EUR" } }
 
-// While the first read runs, the chart's room; then the chart, an unknown day's count unknown.
+// While the first read runs, the chart's room; then the chart, an unknown day's count unknown,
+// and the day's target of 500 orders as a dashed line, "Target: 500" on it and in the table.
 <Skeleton className="w-full" style={{ height: chartSkeletonHeight({ series }) }} />
-<BarChart label="Orders and returns per day" categoryLabel="Day" series={series} points={points} />
+<BarChart
+  label="Orders and returns per day"
+  categoryLabel="Day"
+  series={series}
+  points={points}
+  references={[{ value: 500, label: "Target" }]}
+/>
 // The revenue in euros: `€1,250.50` on the tooltip and in the table, an unknown day "no value".
 <LineChart
   label="Revenue per day"
