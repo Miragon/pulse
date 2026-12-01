@@ -14,7 +14,8 @@
   the mappings in `@miragon/pulse-c8-core`, behind a transport port the adapter's wire implements;
   later that day the runtime `C8Runtime` and the kind of each failure, `C8Failures`, in c8-core,
   the adapter a plug of its wire, its words and its BPMN dialect; 2026-11-29: the conformance
-  kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question)
+  kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question; 2026-11-30:
+  a container's row past the cap of its incident search says it stays undivided)
 
 ## Context
 
@@ -196,11 +197,15 @@ adapter once per process.
     details are its error message with the root cause by engine-core's `RootCauses`, the rule
     every dialect shares, instead of #543's copy of it.
   - A container's own incidents (a call activity, an embedded or event sub-process, an ad-hoc
-    sub-process, a transaction) come from one `incidents` search per such element with an
-    incident. The rest of its count belongs to the elements inside it and counts as active; on a
-    call activity it is also `incidentsInCalledInstances`. When that search stops counting (above
-    10,000 on Elasticsearch), the row keeps the cluster's counts. engine-core gains no field for
-    it.
+    sub-process, a transaction) come from one `incidents` search per such element with an incident.
+    The rest of its count belongs to the elements inside it and counts as active; on a call activity
+    it is also `incidentsInCalledInstances`. When that search stops counting (above 10,000 on
+    Elasticsearch), the row keeps the cluster's counts and says so, `undivided: true` of
+    engine-core's `ElementStatistics`, and so does every row with an incident of a version whose
+    diagram is missing or too long to read (4 Mi characters), where no container is known: a surface
+    shows the sum as incidents together, never a false split (the engine-core README's rule). That
+    reverses this entry's "engine-core gains no field for it" of 2026-11-15, by the owner's decision
+    of 2026-11-30 (#767, Q7).
   - `calledFromElementId` comes from `parentElementInstanceKey`, a called process from
     `zeebe:calledElement` by its binding (latest, or its version tag; a deployment binding names
     no definition, and a call whose process a FEEL expression decides is left out). The latest
@@ -291,8 +296,11 @@ adapter once per process.
   holds the wire to the port: the headers it sends, the fields it copies for each failure, and the
   port's reasons and troubles equal to the transport's.
 - A container with more than 10,000 incidents of its own on Elasticsearch keeps the cluster's
-  unsplit counts, so its row can count incidents inside it as its own. The conformance world never
-  reaches that many.
+  unsplit counts and is `undivided`, so no surface counts the incidents inside it as its own. The
+  conformance world never reaches that many: its law holds every row of the world divided, and
+  `packages/connectors/c8/c8-core/test/reading/element-statistics-reader.test.ts` sets the field on
+  a capped fake exactly where the search stops, and on every row with an incident of a version
+  whose diagram is missing or too long to read.
 - The conformance kit proves the adapter on a local cluster in Testcontainers
   (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`, `test:engines`): the
   read laws on the kit's world, deployed as Zeebe diagrams with the kit's element ids
@@ -368,3 +376,8 @@ adapter once per process.
   licence question of #531 on 2026-11-28: H2 for a pull request that concerns Camunda 8 (the
   camunda8 scope of `scripts/ci-scopes.mjs`), Elasticsearch and OIDC nightly, never for a pull
   request from a fork; the 2026-11-15 entry's "no CI job" no longer holds.
+- 2026-11-30: a container's row whose incident search stops counting says it stays undivided
+  (`undivided` of `ElementStatistics`, admitted by the rule, the owner's decision Q7 of #767), as
+  does every row with an incident of a version whose diagram is missing or too long to read; every
+  surface shows the sum as incidents together, the split unknown and the running count a lower
+  bound. The 2026-11-15 entry's "no new field in engine-core" no longer holds.

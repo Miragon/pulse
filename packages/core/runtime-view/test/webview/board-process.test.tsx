@@ -82,6 +82,53 @@ describe("the process widgets of a board", () => {
     expect(counts(await cluster("Activity_ShipOrder"))).toEqual(["incident 3", "running 6"])
   })
 
+  it("counts the incidents of an element the engine left undivided together, what runs a lower bound", async () => {
+    const [[tile, ...others] = [], ...rows] = PROCESS_BOARD_VIEW.rows
+    if (tile?.kind !== "processDiagram") throw new Error("the fixture's first tile is a diagram")
+    const undivided = {
+      ...PROCESS_BOARD_VIEW,
+      rows: [
+        [
+          {
+            ...tile,
+            badges: [
+              {
+                elementId: "Activity_ShipOrder",
+                active: 6,
+                incidents: 12_000,
+                incidentsInCalledInstances: null,
+                undivided: true as const,
+              },
+            ],
+          },
+          ...others,
+        ],
+        ...rows,
+      ],
+    } satisfies BoardView
+    harness = mountApp()
+    harness.publish(ready(undivided))
+    const cluster = await waitForElement<HTMLElement>(
+      harness.root,
+      `${part("board-card", { kind: "processDiagram" })} [data-badge-for="Activity_ShipOrder"]`,
+    )
+
+    expect(
+      allParts(cluster, "count-badge").map(
+        (badge) => `${badge.dataset.variant ?? ""} ${badge.textContent.trim()}`,
+      ),
+    ).toEqual(["propagated 12k", "running 6+"])
+    expect(
+      [...cluster.querySelectorAll("button")].map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      "12k, Ship order: 12,000 incidents together, here, inside it and in called instances. Show the instances with an incident here.",
+      "6+, Ship order: ≥\u00a06 instances running. Show the running instances here.",
+    ])
+    expect(
+      harness.root.querySelector('g.djs-element[data-element-id="Activity_ShipOrder"]')?.classList,
+    ).not.toContain("pulse-incident")
+  })
+
   it("opens the process at a clicked element only where the diagram counts something", async () => {
     harness = mountApp()
     harness.publish(ready(PROCESS_BOARD_VIEW))

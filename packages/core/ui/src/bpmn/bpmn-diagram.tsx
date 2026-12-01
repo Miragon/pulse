@@ -13,6 +13,7 @@ import { BADGE_ANCHOR } from "./bpmn-tokens.js"
 import { BpmnZoomControls } from "./bpmn-zoom-controls.js"
 import { CanvasBadge } from "./canvas-badge.js"
 import {
+  asCount,
   centredIdsOf,
   countedElements,
   drawnKeyOf,
@@ -157,11 +158,18 @@ function hostsOf(viewer: BpmnViewerWithGet, counted: readonly CountedElement[]):
   })
 }
 
-/** What a count says: "Approve order: 2 incidents". */
-function describe(words: BpmnMessages, element: string, { kind, count }: DiagramCount): string {
-  const params = { element, count: formatCount(count) }
-  if (kind === "incidents") return words.countIncidents(params)
-  if (kind === "incidentsInCalledInstances") return words.countIncidentsInCalledInstances(params)
+/**
+ * What a count says: "Approve order: 2 incidents", a lower bound "≥ 2 instances running", the
+ * incidents an engine left undivided "12,000 incidents together, here, inside it and in called
+ * instances".
+ */
+function describe(words: BpmnMessages, element: string, count: DiagramCount): string {
+  const params = { element, count: formatCount(asCount(count.count, count.atLeast)) }
+  if (count.undivided === true) return words.countIncidentsUndivided(params)
+  if (count.kind === "incidents") return words.countIncidents(params)
+  if (count.kind === "incidentsInCalledInstances") {
+    return words.countIncidentsInCalledInstances(params)
+  }
   return words.countRunning(params)
 }
 
@@ -171,8 +179,18 @@ function describe(words: BpmnMessages, element: string, { kind, count }: Diagram
  */
 function nameOf(words: BpmnMessages, element: string, count: DiagramCount): string {
   const description = describe(words, element, count)
-  const shown = formatCompactCount(count.count)
+  const shown = formatCompactCount(asCount(count.count, count.atLeast))
   return description.includes(shown) ? description : `${shown}, ${description}`
+}
+
+/** What a count's badge draws: its kind, its number, a lower bound and undivided as it says. */
+function badgeProps({ kind, count, atLeast, undivided }: DiagramCount) {
+  return {
+    kind,
+    count,
+    ...(atLeast === undefined ? {} : { atLeast }),
+    ...(undivided === undefined ? {} : { undivided }),
+  }
 }
 
 interface ElementCountsProps<C extends DiagramCount> extends DiagramCountsProps<C> {
@@ -192,8 +210,8 @@ function ElementCounts<C extends DiagramCount>(props: ElementCountsProps<C>) {
   if (onSelect === undefined) {
     return (
       <span className="badge-cluster" aria-hidden="true" data-badge-for={element.id}>
-        {counts.map(({ kind, count }) => (
-          <CanvasBadge key={kind} kind={kind} count={count} stale={stale} />
+        {counts.map((count) => (
+          <CanvasBadge key={count.kind} {...badgeProps(count)} stale={stale} />
         ))}
       </span>
     )
@@ -207,7 +225,7 @@ function ElementCounts<C extends DiagramCount>(props: ElementCountsProps<C>) {
     >
       {counts.map((count) => {
         const description = describe(words, elementName, count)
-        const badge = <CanvasBadge kind={count.kind} count={count.count} stale={stale} />
+        const badge = <CanvasBadge {...badgeProps(count)} stale={stale} />
         if (selectable !== undefined && !selectable(element, count)) {
           return (
             <span

@@ -5,9 +5,10 @@
  * `engine_get_board` over the server's own wire (the module's configuration and plugin). Each
  * gives exactly the form the recording expects, the one the web app's screen feeds and the board
  * feed give from the same answers (data/screens/*.numbers.test.ts, data/board-data.numbers.test.ts),
- * held to the strict JSON forms of version 1 (test-support/screen-forms.ts, board-form.ts), which
- * the conformance kit's own screens hold too, with the version a page checks beside it. The tools
- * stand on the feeds' floors: a page and the web app asking alike cost the engine one read.
+ * held to the strict JSON forms of today's version (test-support/screen-forms.ts,
+ * board-form.ts), which the conformance kit's own screens hold too, with the version a page checks
+ * beside it. The tools stand on the feeds' floors: a page and the web app asking alike cost the
+ * engine one read.
  */
 
 import fs from "node:fs"
@@ -139,7 +140,7 @@ function processArgs(recorded: Recorded, name: ProcessName): Record<string, unkn
   }
 }
 
-describe("the JSON forms of version 1, which the tools' outputs are held to", () => {
+describe("the JSON forms of today's version, which the tools' outputs are held to", () => {
   it("hold the screens of the conformance kit's fixed world, each as it is", () => {
     expect(ENGINE_SCREEN_FORM.parse(WORLD_SCREENS.engine)).toEqual(WORLD_SCREENS.engine)
     for (const name of ["process", "olderVersion", "callingProcess"] as const) {
@@ -161,8 +162,8 @@ describe("the JSON forms of version 1, which the tools' outputs are held to", ()
   })
 
   it("are the versions the formats name", () => {
-    expect(ScreenFormat.JSON_VERSION).toBe(1)
-    expect(BoardVocabulary.JSON_VERSION).toBe(1)
+    expect(ScreenFormat.JSON_VERSION).toBe(2)
+    expect(BoardVocabulary.JSON_VERSION).toBe(2)
   })
 })
 

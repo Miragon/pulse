@@ -108,7 +108,11 @@ and its JSON form `ProcessScreenData` (`ScreenJson.process`), hold:
   the instances it called, which are never part of the incident count; the root incidents and the
   incidents in called instances rolled up onto every collapsed sub-process around the element, as
   a board and the instance screen roll theirs up, while a sub-process's running count stays the
-  one the engine counts there;
+  one the engine counts there; `undivided` where the engine counted an element's incidents
+  together with those inside it and in the instances it called (engine-core's rule for such a
+  row, and every collapsed sub-process around one): `incidents` that sum,
+  `incidentsInCalledInstances` `null`, `running` a lower bound and, on a collapsed sub-process,
+  `ownIncidentsAtLeast` the root incidents its divided rows hold;
 - the call targets (`calls`), per call activity the version it starts in the tenant the call
   resolves in (the selected version's, which it names to `getCalledProcesses`, unless the call
   names its own) or the process the engine lacks there;
@@ -312,18 +316,21 @@ too, listed below it and marked.
 
 ## The forms' version
 
-`ScreenFormat.JSON_VERSION` (1 today) is the version of the screens' JSON forms, the engine
+`ScreenFormat.JSON_VERSION` (2 today) is the version of the screens' JSON forms, the engine
 screen's, the process screen's, the instance list's, the instance screen's, the search's and the
 incident list's alike.
 A surface that hands a form to a reader it does not ship with sends the version beside it, as the
 Pulse MCP server's model tool `engine_get_screen` does (`formatVersion`), so the reader refuses a
 version it does not know. A key removed or renamed, or a key or code whose meaning changes, takes
 the next version; a key or code added keeps it, and a reader passes over what it does not know.
-The whole engine's instance list keeps version 1: it is a form of its own no reader of version 1
-was handed (`engine_get_screen` gave none before its kind `instances`), and every list of a
-version keeps its keys and their meaning; a row's `called` and a list's `historyGap` are keys
-added. The incident list joins version 1 too: a form no reader of version 1 was handed before
-`engine_get_screen`'s kind `incidents`, which moves no key of another form.
+The whole engine's instance list kept version 1 when it came: it was a form of its own no reader
+of version 1 had been handed (`engine_get_screen` gave none before its kind `instances`), and
+every list of a version keeps its keys and their meaning; a row's `called` and a list's
+`historyGap` are keys added. The incident list joined version 1 too: a form no reader of version 1
+was handed before `engine_get_screen`'s kind `incidents`, which moved no key of another form.
+Version 2 (#767) came
+with the process screen's `undivided` badge: its `incidents` count every incident there together
+and its `incidentsInCalledInstances` may be `null`.
 
 ## Rules for the browser
 
@@ -342,7 +349,10 @@ The main entry holds what a surface does with a screen's JSON form without readi
 - `DiagramDecorations.of(screen)` gives each element of a process screen's diagram what a surface
   draws there: its counts above 0 in the order root incidents, incidents in called instances,
   running, each with the scope of the instance list it filters to, whether its outline marks a
-  root incident (never for incidents in called instances alone) and its call target.
+  root incident (never for incidents in called instances alone) and its call target; an
+  `undivided` badge's incidents are one count, `undivided`, of the kind of the quiet badge, its
+  running count beside it a lower bound (`atLeast`) shown while it holds incidents, and an
+  outline only where `ownIncidentsAtLeast` says root incidents are raised in it.
 - `VariableConditionTypes.of(condition)` is the type a variable condition compares as: the type it
   names, else text for a pattern and a number for an ordering, else a number or a boolean where
   its value reads as one, else text.

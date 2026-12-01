@@ -93,6 +93,8 @@ export const processDe: Readonly<Record<ProcessWordKey, Message>> = {
     `${String(element)}: ${countOf(count, "Incident", "Incidents")}. Zeig die Instanzen mit Incident an diesem Element.`,
   "badge.incidentsInCalledInstances": ({ element, count }) =>
     `${String(element)}: ${countOf(count, "Incident", "Incidents")} in aufgerufenen Instanzen. Zeig die Instanzen mit Incident an diesem Element.`,
+  "badge.incidentsUndivided": ({ element, count }) =>
+    `${String(element)}: ${countOf(count, "Incident", "Incidents")} zusammen, hier, darin und in aufgerufenen Instanzen. Zeig die Instanzen mit Incident an diesem Element.`,
   "badge.named": "{shown}, {description}",
   "legend.label": "Legende",
   "legend.scope": "Die Badges zählen laufende Instanzen von v{version}.",

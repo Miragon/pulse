@@ -7,7 +7,12 @@ import type {
 import { Ensure } from "../ensure.js"
 import { CASE, type ConformanceCase } from "../conformance-case.js"
 import type { ConformanceHarness } from "../harness.js"
-import { WORLD_ELEMENT, WORLD_PROCESS, type DeploymentAlias } from "../world/world.js"
+import {
+  WORLD_DEPLOYMENTS,
+  WORLD_ELEMENT,
+  WORLD_PROCESS,
+  type DeploymentAlias,
+} from "../world/world.js"
 
 class DefinitionReads {
   static async summaryOf(
@@ -38,6 +43,22 @@ class DefinitionReads {
   ): Omit<ElementStatistics, "elementId"> {
     const found = statistics.find((statistic) => statistic.elementId === ElementId(elementId))
     return found ?? { active: 0, incidents: 0, incidentsInCalledInstances: 0 }
+  }
+
+  static async everyRowDivided(harness: ConformanceHarness, law: string): Promise<void> {
+    for (const { alias } of WORLD_DEPLOYMENTS) {
+      const statistics = await harness.runtime.getElementStatistics(
+        harness.world.definitionIds[alias],
+      )
+      const undivided = statistics
+        .filter((statistic) => statistic.undivided !== undefined)
+        .map((statistic) => statistic.elementId)
+      Ensure.that(
+        undivided.length === 0,
+        law,
+        `${alias} leaves the incidents of ${Ensure.describe(undivided)} undivided`,
+      )
+    }
   }
 }
 
@@ -232,6 +253,7 @@ const statisticsCalledIncidents: ConformanceCase = {
       this.name,
       `failing task ${Ensure.describe(failing)}`,
     )
+    await DefinitionReads.everyRowDivided(harness, this.name)
   },
 }
 

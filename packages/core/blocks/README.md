@@ -333,7 +333,9 @@ read as 0.
 - `BadgeCluster`: the counts on an element of the diagram, apart and in the format's order
   (`DiagramDecorations`): its root incidents, the incidents in the instances it called (never part
   of the incident count) and its running instances, each a button that filters the list to the
-  element and the count's scope. `BadgeLegend` says which version the badges count and what each
+  element and the count's scope; an `undivided` badge's incidents together one count, drawn as the
+  quiet badge and named as incidents together, its running count a lower bound (engine-core's rule
+  for such a row). `BadgeLegend` says which version the badges count and what each
   says. Both draw a badge through the surface's `Badge` (`CountBadgeProps`), as its canvas draws
   one: the editors' filled 20 px pills, the web app's badges on its BPMN canvas.
 - `CallButton`: a call activity's way to what it calls, bpmn-js's drill-down button named by what

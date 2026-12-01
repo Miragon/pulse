@@ -188,6 +188,12 @@ export interface BpmnMessages {
   countIncidents: (params: { element: string; count: string }) => string
   /** The incidents in the instances an element called, never part of its incident count. */
   countIncidentsInCalledInstances: (params: { element: string; count: string }) => string
+  /**
+   * An element's incidents together, its own with those inside it and in the instances it called,
+   * where the engine did not tell them apart: "Ship order: 12,000 incidents together, here, inside
+   * it and in called instances", never its own root incidents.
+   */
+  countIncidentsUndivided: (params: { element: string; count: string }) => string
   /** The legend's button. */
   legendLabel: string
   /** The legend's line of each badge: what it says on an element. */

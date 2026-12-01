@@ -73,7 +73,7 @@ flowchart LR
 - `packages/connectors/c8/c8-adapter/src` imports only the main entries of engine-core and c8-core, the runtime view's ports, in its BPMN dialect the descriptor of `zeebe-bpmn-moddle` and, in its wire, the main entry and `./oauth` of `@miragon/pulse-http`; no Node built-in, no c7 package (dependency-cruiser)
 - Engine words are allowed here, not in contract, core or webview; classes, no comments (ESLint)
 - A secret never appears in an error, and a refused token request is not repeated within its hold
-- A key that is no Java long names nothing and costs no call; a capped search says so where the contract has room for it (`truncated`, `atLeast`) or keeps the cluster's counts
+- A key that is no Java long names nothing and costs no call; a capped search says so where the contract has room for it (`truncated`, `atLeast`, a container's row `undivided`, as is every row with an incident while the diagram is missing or too long to read)
 
 ## More
 

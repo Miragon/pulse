@@ -149,6 +149,15 @@ const CAMUNDA_8_WORDS =
   "atLeast a lower bound"
 
 /**
+ * Where a Camunda 8 engine is: what a diagram badge the engine left undivided holds (engine-core's
+ * rule for such a row), since its `incidents` would read as the element's own (#767).
+ */
+const UNDIVIDED_RULE =
+  "A diagram badge with undivided: true counts in incidents the element's own incidents together " +
+  "with those inside it and in called instances: incidentsInCalledInstances is null, running or " +
+  "active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it."
+
+/**
  * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks
  * (`camunda8Reads`: the screen and board tools, owner decision 2026-11-24, #666, the triage and
  * the cockpit's views), what its words mean, and that the rest refuse it as the default; their
@@ -156,12 +165,12 @@ const CAMUNDA_8_WORDS =
  */
 const CAMUNDA_8_RULE =
   `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
-  `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED.`
+  `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED. ${UNDIVIDED_RULE}`
 
 /** A server of Camunda 8 engines alone: the tools it registers read them, nothing else. */
 const CAMUNDA_8_SERVER_RULE =
   `- Its engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
-  `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0.`
+  `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0. ${UNDIVIDED_RULE}`
 
 /** The rules of a server without a Camunda 7 engine: only what its tools and feeds do. */
 function camunda8Instructions(input: EngineInstructionsInput): string {

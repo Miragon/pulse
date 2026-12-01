@@ -121,6 +121,86 @@ describe("the badges of a diagram", () => {
       statistic("Inspect", { incidents: 1 }),
     ])
   })
+
+  test("keep an undivided row as the engine counts it, rolling up nothing its row already holds", () => {
+    const badges = DiagramBadges.of(RETURN, [
+      statistic("Inspect", { active: 3, incidents: 12_005, undivided: true }),
+      statistic("ReadScale", { incidents: 2 }),
+      statistic("Check", { incidents: 1 }),
+    ])
+
+    expect(badges).toStrictEqual([
+      statistic("Inspect", { active: 3, incidents: 12_005, undivided: true }),
+      statistic("ReadScale", { incidents: 2 }),
+      statistic("Check", { incidents: 1 }),
+      statistic("Weigh", { incidents: 2 }),
+    ])
+  })
+
+  test("roll nothing up past an expanded sub-process whose undivided row holds it already", () => {
+    const nested = `<bpmn:definitions>
+      <bpmn:process id="nested">
+        <bpmn:subProcess id="Outer">
+          <bpmn:subProcess id="Middle"><bpmn:serviceTask id="Task" /></bpmn:subProcess>
+        </bpmn:subProcess>
+      </bpmn:process>
+      <bpmndi:BPMNDiagram id="Diagram">
+        <bpmndi:BPMNPlane id="Plane" bpmnElement="nested">
+          <bpmndi:BPMNShape id="Shape_Middle" bpmnElement="Middle" isExpanded="true" />
+        </bpmndi:BPMNPlane>
+      </bpmndi:BPMNDiagram>
+    </bpmn:definitions>`
+
+    expect(CollapsedShapes.of(nested).around("Task")).toStrictEqual(["Outer"])
+    expect(CollapsedShapes.of(nested).around("Task", new Set(["Middle"]))).toStrictEqual([])
+    expect(
+      DiagramBadges.of(nested, [
+        statistic("Middle", { incidents: 12_000, undivided: true }),
+        statistic("Task", { incidents: 3 }),
+      ]),
+    ).toStrictEqual([
+      statistic("Middle", { incidents: 12_000, undivided: true }),
+      statistic("Task", { incidents: 3 }),
+      statistic("Outer", { incidents: 12_000, undivided: true }),
+    ])
+  })
+
+  test("leave a collapsed sub-process around an undivided row undivided, every incident together", () => {
+    const badges = DiagramBadges.of(RETURN, [
+      statistic("Inspect", { active: 3, incidents: 1, incidentsInCalledInstances: 2 }),
+      statistic("Weigh", { incidents: 12_000, undivided: true }),
+      statistic("ReadScale", { incidents: 4 }),
+    ])
+
+    expect(badges).toStrictEqual([
+      {
+        ...statistic("Inspect", { active: 3, incidents: 12_003 }),
+        undivided: true,
+        ownIncidentsAtLeast: 1,
+      },
+      statistic("Weigh", { incidents: 12_000, undivided: true }),
+      statistic("ReadScale", { incidents: 4 }),
+    ])
+  })
+
+  test("keep the root incidents known inside a collapsed sub-process beside an undivided row, in any order", () => {
+    const rows = [
+      statistic("Inspect", { active: 3, incidents: 1 }),
+      statistic("Check", { incidents: 2 }),
+      statistic("Weigh", { incidents: 12_000, undivided: true }),
+    ]
+    const inspect = {
+      ...statistic("Inspect", { active: 3, incidents: 12_003 }),
+      undivided: true,
+      ownIncidentsAtLeast: 3,
+    }
+
+    expect(DiagramBadges.of(RETURN, rows)[0]).toStrictEqual(inspect)
+    expect(DiagramBadges.of(RETURN, rows.toReversed()).at(-1)).toStrictEqual(inspect)
+    expect(
+      DiagramBadges.of(RETURN, [statistic("Weigh", { incidents: 12_000, undivided: true })]).at(-1),
+    ).toStrictEqual(statistic("Inspect", { incidents: 12_000, undivided: true }))
+  })
 })
 
 describe("a diagram that hides markup where XML allows it", () => {

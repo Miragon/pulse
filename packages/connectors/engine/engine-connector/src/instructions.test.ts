@@ -73,7 +73,11 @@ describe("engineModule.instructions", () => {
       "engine_open_cockpit shows them (view board or landing); on them " +
       "processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric " +
       "key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, " +
-      "atLeast a lower bound; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED.\n"
+      "atLeast a lower bound; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED. A " +
+      "diagram badge with undivided: true counts in incidents the element's own incidents " +
+      "together with those inside it and in called instances: incidentsInCalledInstances is " +
+      "null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to " +
+      "be raised in it.\n"
     const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
     const withC8 = engineModule.instructions({ engines: [TWO[0], c8], toolset: "read-only" })
     expect(withC8).toContain(rule)
@@ -103,7 +107,7 @@ describe("engineModule.instructions", () => {
         .split("\n")
     expect(lines("admin")).toEqual([
       "engine (Camunda 8, read-only):",
-      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml and engine_status read them, engine_open_cockpit shows them (view board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, atLeast a lower bound; in its facts null is unknown, never 0.",
+      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml and engine_status read them, engine_open_cockpit shows them (view board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, atLeast a lower bound; in its facts null is unknown, never 0. A diagram badge with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances: incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
       expect.stringMatching(/^- Widget hand-offs /),
     ])
     expect(lines("read-only")).toEqual(lines("admin"))

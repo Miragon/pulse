@@ -17,6 +17,7 @@ import type { Fixture } from "../fixtures/fixture.ts"
 import {
   decorationsOf,
   elementIncidentsOf,
+  FORMAT_VERSION,
   runningOf,
   shownVersionOf,
   type ScreenAnswer,
@@ -263,11 +264,21 @@ describe.runIf(EXAMPLE !== undefined)("the process screen on its recording", () 
     await mountPage({
       answer: (tool, recorded) =>
         tool === "engine_get_screen"
-          ? { structuredContent: { ...(recorded.structuredContent as object), formatVersion: 2 } }
+          ? {
+              structuredContent: {
+                ...(recorded.structuredContent as object),
+                formatVersion: FORMAT_VERSION + 1,
+              },
+            }
           : undefined,
     })
     expect(screen.getAllByRole("alert")).toHaveLength(1)
-    expect(screen.getByText(/format version 2, and this page reads version 1/)).toBeDefined()
+    expect(
+      screen.getByText(
+        `format version ${String(FORMAT_VERSION + 1)}, and this page reads version ${String(FORMAT_VERSION)}`,
+        { exact: false },
+      ),
+    ).toBeDefined()
     expect(screen.queryByText(en("kpi.running"))).toBeNull()
   })
 

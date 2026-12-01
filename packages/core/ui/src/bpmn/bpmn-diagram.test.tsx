@@ -4,64 +4,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { LocaleProvider, setFormatLocale } from "../index.js"
 import { BpmnDiagram, type BpmnDiagramProps } from "./bpmn-diagram.js"
 import type { DiagramCount, DiagramDecoration } from "./diagram-marks.js"
+import { FakeViewer } from "./fake-viewer.test-support.js"
 
-// bpmn-js needs a real SVG engine happy-dom lacks: a stand-in viewer that records what the
-// diagram asks of it, over the elements its drawing holds.
-const mock = vi.hoisted(() => {
-  class FakeViewer {
-    static instances: FakeViewer[] = []
-    static elements: Array<{ id: string; type: string }> = []
-    markers: Array<[string, string]> = []
-    overlays: Array<{ id: string; position: object }> = []
-    destroyed = false
-    constructor(private readonly opts: { container: HTMLElement }) {
-      FakeViewer.instances.push(this)
-      opts.container.innerHTML = '<div class="djs-container"><svg tabindex="0"></svg></div>'
-    }
-    private known(id: string) {
-      if (!FakeViewer.elements.some((element) => element.id === id)) {
-        throw new Error(`no element ${id}`)
-      }
-    }
-    importXML(xml: string): Promise<{ warnings: string[] }> {
-      return xml.includes("invalid")
-        ? Promise.reject(new Error("unparsable BPMN"))
-        : Promise.resolve({ warnings: [] })
-    }
-    get(service: string): unknown {
-      if (service === "canvas") {
-        return {
-          addMarker: (id: string, marker: string) => {
-            this.known(id)
-            this.markers.push([id, marker])
-          },
-          viewbox: () => ({ x: 0, y: 0, width: 600, height: 300, scale: 1 }),
-          zoom: () => 1,
-          resized: () => {},
-          getContainer: () => this.opts.container,
-          scroll: () => {},
-        }
-      }
-      if (service === "overlays") {
-        return {
-          add: (id: string, overlay: { position: object; html: HTMLElement }) => {
-            this.known(id)
-            this.opts.container.querySelector(".djs-container")?.appendChild(overlay.html)
-            this.overlays.push({ id, position: overlay.position })
-          },
-        }
-      }
-      if (service === "elementRegistry") return { getAll: () => FakeViewer.elements }
-      return { on: () => {}, off: () => {} }
-    }
-    destroy() {
-      this.destroyed = true
-    }
-  }
-  return { FakeViewer }
-})
-
-vi.mock("bpmn-js/lib/NavigatedViewer", () => ({ default: mock.FakeViewer }))
+vi.mock("bpmn-js/lib/NavigatedViewer", async () => ({
+  default: (await import("./fake-viewer.test-support.js")).FakeViewer,
+}))
 
 const XML = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <bpmn:process id="order" name="Order">
@@ -108,7 +55,7 @@ const DECORATIONS: (DiagramDecoration<DiagramCount & { readonly scope: string }>
   },
 ]
 
-const viewer = () => mock.FakeViewer.instances.at(-1)!
+const viewer = () => FakeViewer.instances.at(-1)!
 
 /** The badges of an element as drawn: each badge's kind and its figure. */
 const badgesOf = (id: string) =>
@@ -119,7 +66,7 @@ const badgesOf = (id: string) =>
 
 async function drawn(props: Partial<BpmnDiagramProps> = {}) {
   setFormatLocale({ language: "en", locale: "en-u-hc-h23", timeZone: "UTC" })
-  mock.FakeViewer.elements = DRAWN
+  FakeViewer.elements = DRAWN
   const view = render(
     <BpmnDiagram xml={XML} ariaLabel="Order, version 2" decorations={DECORATIONS} {...props} />,
   )
@@ -131,7 +78,7 @@ async function drawn(props: Partial<BpmnDiagramProps> = {}) {
 
 afterEach(() => {
   cleanup()
-  mock.FakeViewer.instances.length = 0
+  FakeViewer.instances.length = 0
   setFormatLocale(undefined)
 })
 
@@ -234,7 +181,7 @@ describe("BpmnDiagram: the counts in the one badge scheme", () => {
 
   it("speaks the locale's words", async () => {
     setFormatLocale({ language: "de", locale: "de-DE", timeZone: "UTC" })
-    mock.FakeViewer.elements = DRAWN
+    FakeViewer.elements = DRAWN
     render(
       <LocaleProvider locale="de">
         <BpmnDiagram
@@ -265,7 +212,7 @@ describe("BpmnDiagram: the counts in the one badge scheme", () => {
 
 describe("BpmnDiagram: markers without counts", () => {
   it("outlines a wait, an open task and an incident, the strongest one an element", async () => {
-    mock.FakeViewer.elements = DRAWN
+    FakeViewer.elements = DRAWN
     render(
       <BpmnDiagram
         xml={XML}
@@ -294,7 +241,7 @@ describe("BpmnDiagram: markers without counts", () => {
 describe("BpmnDiagram: drawing anew", () => {
   it("changes a count in place and draws anew only when the decorated elements change", async () => {
     const { rerender } = await drawn()
-    expect(mock.FakeViewer.instances).toHaveLength(1)
+    expect(FakeViewer.instances).toHaveLength(1)
     act(() => {
       rerender(
         <BpmnDiagram
@@ -317,16 +264,16 @@ describe("BpmnDiagram: drawing anew", () => {
       ["incidents", "1"],
       ["running", "4"],
     ])
-    expect(mock.FakeViewer.instances).toHaveLength(1)
+    expect(FakeViewer.instances).toHaveLength(1)
     act(() => {
       rerender(
         <BpmnDiagram xml={XML} ariaLabel="Order, version 2" decorations={DECORATIONS.slice(1)} />,
       )
     })
     await waitFor(() => {
-      expect(mock.FakeViewer.instances).toHaveLength(2)
+      expect(FakeViewer.instances).toHaveLength(2)
     })
-    expect(mock.FakeViewer.instances[0].destroyed).toBe(true)
+    expect(FakeViewer.instances[0].destroyed).toBe(true)
     await waitFor(() => {
       expect(document.querySelector("[data-badge-for=Call_Ship]")).not.toBeNull()
     })
@@ -405,7 +352,7 @@ describe("BpmnDiagram: its frame", () => {
   })
 
   it("says a drawing that failed, bpmn-js's own text under Details", async () => {
-    mock.FakeViewer.elements = DRAWN
+    FakeViewer.elements = DRAWN
     const { rerender } = render(<BpmnDiagram xml="invalid" ariaLabel="Order" />)
     expect(await screen.findByText("The diagram couldn't be drawn")).toBeTruthy()
     expect(screen.getByText("Open the model in your modeler to check it.")).toBeTruthy()

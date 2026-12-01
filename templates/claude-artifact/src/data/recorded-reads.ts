@@ -106,10 +106,10 @@ export const RECORDED_READS = {
       "data.versions[].definition.version",
       "data.versions[].running",
       "data.versions[].withIncident",
-      "data.badges[].elementId",
-      "data.badges[].running",
-      "data.badges[].incidents",
-      "data.badges[].incidentsInCalledInstances",
+      // Each badge whole: the page reads every field of it, and `undivided` and
+      // `ownIncidentsAtLeast` are there only where the engine left an element's incidents
+      // undivided, so a path of their own would call every other badge lacking them.
+      "data.badges[]",
       "data.notices[].code",
       "data.notices[].running",
       "data.notices[].withIncident",

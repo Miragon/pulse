@@ -102,6 +102,39 @@ describe("the structure of a diagram", () => {
   })
 })
 
+describe("badges the engine left undivided", () => {
+  test("say so on the element and on every collapsed sub-process around it, their split unknown", () => {
+    const badges = badgesOf([
+      statistic("Activity_WeighParcel", { active: 1, incidents: 12_000, undivided: true }),
+      statistic("Activity_CheckParcel", { active: 2, incidents: 3 }),
+    ])
+
+    expect(badges).toEqual([
+      {
+        elementId: "Activity_WeighParcel",
+        running: 1,
+        incidents: 12_000,
+        incidentsInCalledInstances: null,
+        undivided: true,
+      },
+      {
+        elementId: "Activity_CheckParcel",
+        running: 2,
+        incidents: 3,
+        incidentsInCalledInstances: 0,
+      },
+      {
+        elementId: "Activity_InspectParcel",
+        running: 0,
+        incidents: 12_003,
+        incidentsInCalledInstances: null,
+        undivided: true,
+        ownIncidentsAtLeast: 3,
+      },
+    ])
+  })
+})
+
 describe("badges of a collapsed sub-process", () => {
   test("roll the incidents inside up, keeping the running count of the engine", () => {
     const badges = badgesOf([

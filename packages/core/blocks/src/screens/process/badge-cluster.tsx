@@ -22,15 +22,24 @@ export interface BadgeClusterProps {
   readonly Badge: ComponentType<CountBadgeProps>
 }
 
-/** What a count says, its action included: "Ship order: 1 incident. Show the instances …". */
-function descriptionOf(t: ProcessWords, element: string, { kind, count }: BadgeCountData) {
-  return t(`badge.${kind}`, { element, count: formatCount(count) })
+/** A count as the kit formats it: a lower bound as `{ atLeast }`. */
+function shownOf({ count, atLeast }: BadgeCountData) {
+  return atLeast === true ? { atLeast: count } : count
+}
+
+/**
+ * What a count says, its action included: "Ship order: 1 incident. Show the instances …", the
+ * incidents an engine left undivided "Ship order: 12,000 incidents together, here, … Show …".
+ */
+function descriptionOf(t: ProcessWords, element: string, count: BadgeCountData) {
+  const key = count.undivided === true ? "incidentsUndivided" : count.kind
+  return t(`badge.${key}`, { element, count: formatCount(shownOf(count)) })
 }
 
 /** A count's accessible name: its description, led by the count it shows where it does not say it. */
 function nameOf(t: ProcessWords, element: string, count: BadgeCountData) {
   const description = descriptionOf(t, element, count)
-  const shown = formatCompactCount(count.count)
+  const shown = formatCompactCount(shownOf(count))
   return description.includes(shown) ? description : t("badge.named", { shown, description })
 }
 
@@ -65,7 +74,13 @@ export function BadgeCluster(props: BadgeClusterProps) {
             onSelect(elementId, count.scope, { toSide: event.ctrlKey || event.metaKey })
           }}
         >
-          <Badge kind={count.kind} count={count.count} stale={stale} />
+          <Badge
+            kind={count.kind}
+            count={count.count}
+            {...(count.atLeast === undefined ? {} : { atLeast: count.atLeast })}
+            {...(count.undivided === undefined ? {} : { undivided: count.undivided })}
+            stale={stale}
+          />
         </button>
       ))}
     </span>

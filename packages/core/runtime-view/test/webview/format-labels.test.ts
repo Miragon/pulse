@@ -26,6 +26,7 @@ describe("the webview's formats", () => {
     expect(CountLabels.compact(999)).toBe("999")
     expect(CountLabels.compact(12_345)).toBe("12.3k")
     expect(CountLabels.compact(10_000, true)).toBe("10k+")
+    expect(CountLabels.compact(4, true)).toBe("4+")
     expect(CountLabels.plural(1, "engine")).toBe("1 engine")
     expect(CountLabels.plural(1234, "engine")).toBe("1,234 engines")
   })

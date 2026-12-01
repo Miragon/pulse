@@ -23,9 +23,9 @@ export class CollapsedShapes {
     return shapes
   }
 
-  around(elementId: string): ElementId[] {
+  around(elementId: string, until: ReadonlySet<string> = new Set()): ElementId[] {
     const around: ElementId[] = []
-    for (let parent = this.parents.get(elementId); parent !== undefined;) {
+    for (let parent = this.parents.get(elementId); parent !== undefined && !until.has(parent);) {
       if (!this.expanded.has(parent)) {
         around.push(ElementId(parent))
       }

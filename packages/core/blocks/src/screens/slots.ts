@@ -155,6 +155,10 @@ export interface InstanceSlots {
 export interface CountBadgeProps {
   readonly kind: BadgeCountKind
   readonly count?: number
+  /** The count is a lower bound: "4+". */
+  readonly atLeast?: true
+  /** An element's incidents together, which its engine did not tell apart (`BadgeCountData`). */
+  readonly undivided?: true
   readonly stale?: boolean
   /** A legend's sample, not a count on the diagram. */
   readonly legend?: boolean

@@ -623,7 +623,8 @@ const DOCS_BUDGETS = {
   "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
-  "glossary.md": 630,
+  // 670 since the count words name the incidents an engine left undivided (#767, B1).
+  "glossary.md": 670,
   // The MCP server's pages (docs/mcp/).
   "mcp/index.md": 260,
   "mcp/getting-started.md": 360,
@@ -649,8 +650,9 @@ const DOCS_BUDGETS = {
   // its leg proves; raised again for its incident lists and their feed, #767 A4: the feed's row and
   // the reads; and for the legs that ran the read laws added with the verdict, #767 B5; raised for
   // its status, #767 B6: the triage and the verdict feed in the table, what the verdict judges as
-  // exported, what it counts and where it decides none, and the floors every caller shares).
-  "mcp/camunda8.md": 1550,
+  // exported, what it counts and where it decides none, and the floors every caller shares; raised
+  // for its limits, which name the incidents an engine left undivided, #767 B1).
+  "mcp/camunda8.md": 1560,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident
@@ -696,8 +698,9 @@ const DOCS_BUDGETS = {
   "vscode/configuration.md": 880,
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
-  // (raised for the legs that ran the read laws added with the verdict, #767 B5).
-  "vscode/camunda8.md": 1300,
+  // (raised for the legs that ran the read laws added with the verdict, #767 B5, and for its Counts
+  // row, which names the incidents an engine left undivided, #767 B1).
+  "vscode/camunda8.md": 1320,
   "vscode/usage.md": 710,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
@@ -706,7 +709,9 @@ const DOCS_BUDGETS = {
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
-  "vscode/parity.md": 5580,
+  // 5590 since the engine overview's lead and the fleet's row show a cluster's verdict (#767, B6)
+  // and the badge scheme names the incidents an engine left undivided (#767, B1).
+  "vscode/parity.md": 5590,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

@@ -61,7 +61,7 @@ declares `writeVisibility`, one whose bulk work runs in the background `asyncWor
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
 into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 108 saboteurs, each the fake with one flaw, fail
+count every process. The kit proves itself: 110 saboteurs, each the fake with one flaw, fail
 exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -77,7 +77,7 @@ exactly their laws (the package's `test/`).
   version's id and tenant, `CallingVersion`); the read models
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
-  `ElementStatistics`, `Variable` …), the queries
+  `ElementStatistics` with its `undivided`, `Variable` …), the queries
   (`InstanceFilter`, `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration
   plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
@@ -185,13 +185,29 @@ never with a flag that can disagree with what the engine does:
   (the C7 adapter's `c7-variables-cut.engine.test.ts`, the C8 adapter's conformance suite): its
   variables alone cut, its screen's Variables tab alone a bound. The mapping of every cap to its
   list is held over fakes: c7-core's `instance-detail.test.ts`, c8-core's `list-cuts.test.ts`.
-- **Element statistics on Camunda 8 can stay undivided.** Camunda 8 keeps an incident at the
-  element that raised it and counts it at every container around it, so its adapter splits a
-  container's row with one incident search per container. When that search stops counting (above
-  10,000 on Elasticsearch), the row keeps the cluster's counts: every incident inside the
-  container reads as raised there and none as in a called instance. "Statistics are disjoint"
-  (`active + incidents` is what the element holds) does not hold for such a row. The contract has
-  no field for it, and the conformance world never reaches that many.
+- **A row of element statistics may stay undivided.** Camunda 8 keeps an incident at the element
+  that raised it and counts it at every container around it, so its dialect splits a container's row
+  with one incident search per container. Where that search stops counting (above 10,000 on
+  Elasticsearch), or where the version's diagram is missing or too long to read so no container is
+  known, the row keeps the cluster's counts and says so, `undivided: true`. "Statistics are
+  disjoint" does not hold for it, and every surface follows one rule for such a row, in every view
+  and JSON form (a board's, a screen's, the model's counts per element):
+  - Known stays known. `incidents` is exact: the element's own open incidents together with those
+    inside it and in the instances it called. A surface shows that sum worded as what it is,
+    incidents together, in the quiet badge, never as the element's own root incidents: no red
+    count and no outline from it.
+  - Unknown is `null` or "—", never 0. How the sum splits into its own and those in called
+    instances is unknown: the row's `incidentsInCalledInstances` is 0 and counts nothing, so a
+    form or view model built from it carries `null` there, never 0.
+  - Running is a lower bound. `active` counts only what runs there with no incident inside, so a
+    surface shows it as one (`{ atLeast }`, "≥ n"), never leaves it out while the row holds
+    incidents.
+
+  Camunda 7 never sets it. The law
+  `statistics: split incidents raised here from those in called instances` holds both dialects to
+  no undivided row over the world, which never reaches that many, and c8-core's tests set it on a
+  capped fake exactly where the search stops and on every row with an incident of a version
+  without a diagram it can read.
 
 ## What it leaves to you
 
@@ -254,15 +270,18 @@ optional field that breaks no implementation, its law passing on the fake, on Op
 local Camunda 8 cluster; and the tenants (`TenantId`, `ProcessTenants`, `TenantReads`,
 `TenantVersions`) on 2026-11-28, their laws passing on the fake, on Operaton and CIB seven and on
 a local Camunda 8 cluster with multi-tenancy (8.9.28 and 8.10.9 on H2 with Basic and with
-OIDC). Three answers Camunda 8 needs entered ahead before the first release (a count that may be
-a lower bound, the failure `unsupported` and the declared variable conditions) and stand by the
-rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21). `RootCauses` moved
-here from c7-core, which applies it as c8-core does; the law "incidents: details name their root
-cause in one line and point at a line of their text" holds both to the bounds of its reading, and
-its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by the owner's decision). A
-breaking change for an implementation outside this repository came with the tenants:
-`DefinitionRef`, `CalledProcess` and `CalledInstance` require `tenantId`, `listVersions` and
-`getCalledProcesses` take the tenant; another with the lists of an instance:
+OIDC); and a row of element statistics that stays undivided (`undivided` of `ElementStatistics`)
+on 2026-11-30, by the owner's decision of that day, an optional field that breaks no
+implementation, its law passing on the fake, on Operaton and on a local Camunda 8 cluster (8.9.28
+and 8.10.9 on H2). Three answers Camunda 8 needs entered ahead before the first release (a count
+that may be a lower bound, the failure `unsupported` and the declared variable conditions) and
+stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
+`RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
+details name their root cause in one line and point at a line of their text" holds both to the
+bounds of its reading, and its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by
+the owner's decision). A breaking change for an implementation outside this repository came with
+the tenants: `DefinitionRef`, `CalledProcess` and `CalledInstance` require `tenantId`,
+`listVersions` and `getCalledProcesses` take the tenant; another with the lists of an instance:
 `InstanceDetail.truncated` is a flag per list (2026-11-28), its law passing on the fake, on
 Operaton and CIB seven and on a local Camunda 8 cluster. The live verdict's incident half and the
 cause of an incident (`Verdicts`, `IncidentCauses`) moved here from c7-core on 2026-11-30 (owner

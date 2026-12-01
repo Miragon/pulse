@@ -209,7 +209,7 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     expect(result.isError, textOf(result)).not.toBe(true)
     expect(result.structuredContent).toMatchObject({
       screen: "engine",
-      formatVersion: 1,
+      formatVersion: 2,
       data: { engine: "c8" },
     })
     expect(result.structuredContent).not.toHaveProperty("data.webApp")

@@ -4,6 +4,7 @@ import {
   type ElementDecorationData,
   type ProcessScreenData,
 } from "@miragon/pulse-screens"
+import type { Count } from "@miragon/pulse-ui/format"
 import type { PageReader } from "@miragon/pulse-widget-shell/widgets"
 import type { ToolName } from "../page.config.ts"
 
@@ -43,14 +44,22 @@ export interface VersionRow {
   withIncident: number
 }
 
-/** What one element of the shown version holds now: the counts the diagram's badges show. */
+/**
+ * What one element of the shown version holds now: the counts the diagram's badges show. A badge
+ * `undivided` is one the engine did not split (a Camunda 8 container past the cluster's search
+ * cap): its `incidents` are every incident there together, its own with those inside it and in
+ * the instances it called, how they split is unknown (`incidentsInCalledInstances` null), its
+ * `running` a lower bound, and `ownIncidentsAtLeast` the root incidents known to be raised in it.
+ */
 export interface ElementBadge {
   elementId: string
   running: number
-  /** Open root incidents raised here. */
+  /** Open root incidents raised here; on an `undivided` badge every incident here together. */
   incidents: number
   /** Open incidents of the instances it called: copies, counted in the called process. */
-  incidentsInCalledInstances: number
+  incidentsInCalledInstances: number | null
+  undivided?: true
+  ownIncidentsAtLeast?: number
 }
 
 /** That older versions still run while the newest is shown, with what they hold together. */
@@ -161,14 +170,20 @@ export function decorationsOf(screen: ProcessScreen): ElementDecorationData[] {
   return DiagramDecorations.of({ badges: screen.badges, calls: [] })
 }
 
-/** The elements with open root incidents, the most first; and, apart, those whose calls have. */
+/**
+ * The elements with open root incidents, the most first, an undivided one among them (its own
+ * unknown); and, apart, those whose calls have, an undivided one among them with its incidents
+ * together, the most first.
+ */
 export function elementIncidentsOf(screen: ProcessScreen): {
   own: ElementBadge[]
   called: ElementBadge[]
 } {
   return {
     own: byCount(screen.badges, (badge) => badge.incidents),
-    called: byCount(screen.badges, (badge) => badge.incidentsInCalledInstances),
+    called: byCount(screen.badges, (badge) =>
+      badge.undivided ? badge.incidents : (badge.incidentsInCalledInstances ?? 0),
+    ),
   }
 }
 
@@ -181,9 +196,28 @@ export function countsPerElementRead(screen: ProcessScreen): boolean {
   return !screen.unread.includes("statistics")
 }
 
-/** The elements where instances run now, the most first. */
+/**
+ * The open root incidents raised at an element: where the engine left them undivided unknown, or
+ * a lower bound where some are known to be raised in it.
+ */
+export function ownIncidentsOf(badge: ElementBadge): Count {
+  if (!badge.undivided) return badge.incidents
+  return badge.ownIncidentsAtLeast === undefined ? null : { atLeast: badge.ownIncidentsAtLeast }
+}
+
+/** What runs at an element: a lower bound where the engine left it undivided. */
+export function runningCountOf(badge: ElementBadge): Count {
+  return badge.undivided ? { atLeast: badge.running } : badge.running
+}
+
+/**
+ * The elements where instances run now, the most first, and every undivided one that holds
+ * incidents, since what runs there is a lower bound.
+ */
 export function runningOf(screen: ProcessScreen): ElementBadge[] {
-  return byCount(screen.badges, (badge) => badge.running)
+  return byCount(screen.badges, (badge) => badge.running).concat(
+    screen.badges.filter((badge) => badge.undivided && badge.running === 0 && badge.incidents > 0),
+  )
 }
 
 /** The badges whose `count` is above 0, the highest first, then by element id. */

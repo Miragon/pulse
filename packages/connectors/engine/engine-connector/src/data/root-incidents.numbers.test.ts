@@ -316,7 +316,8 @@ function summed(...screens: ProcessScreenData[]): ElementBadgeData[] {
       running: (sum?.running ?? 0) + badge.running,
       incidents: (sum?.incidents ?? 0) + badge.incidents,
       incidentsInCalledInstances:
-        (sum?.incidentsInCalledInstances ?? 0) + badge.incidentsInCalledInstances,
+        (sum === undefined ? 0 : known(sum.incidentsInCalledInstances)) +
+        known(badge.incidentsInCalledInstances),
     })
   }
   return [...byElement.values()]
@@ -415,7 +416,7 @@ describe("the cockpit counts what the shared screens count, over c7-core's recor
           row.activityId ?? row.elementId ?? "",
           row.running,
           row.incidents,
-          row.incidentsInCalledInstances,
+          known(row.incidentsInCalledInstances),
         ]),
       )
 
@@ -431,5 +432,11 @@ describe("the cockpit counts what the shared screens count, over c7-core's recor
 interface Counts {
   readonly running: number
   readonly incidents: number
-  readonly incidentsInCalledInstances: number
+  readonly incidentsInCalledInstances: number | null
+}
+
+/** A count of the Camunda 7 world, whose engines leave no element undivided: never unknown. */
+function known(count: number | null): number {
+  if (count === null) throw new Error("a count of the Camunda 7 world is never unknown")
+  return count
 }

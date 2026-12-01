@@ -11,7 +11,7 @@
         "textLines": [
           "{",
           "  \"screen\": \"incidents\",",
-          "  \"formatVersion\": 1,",
+          "  \"formatVersion\": 2,",
           "  \"data\": {",
           "    \"engine\": \"prod-1\",",
           "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
@@ -1824,7 +1824,7 @@
           "processes": 5
         }
       },
-      "formatVersion": 1,
+      "formatVersion": 2,
       "screen": "incidents"
     }
   },

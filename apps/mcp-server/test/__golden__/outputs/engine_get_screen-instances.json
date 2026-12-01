@@ -13,7 +13,7 @@
         "textLines": [
           "{",
           "  \"screen\": \"instances\",",
-          "  \"formatVersion\": 1,",
+          "  \"formatVersion\": 2,",
           "  \"data\": {",
           "    \"engine\": \"prod-1\",",
           "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
@@ -148,7 +148,7 @@
           }
         ]
       },
-      "formatVersion": 1,
+      "formatVersion": 2,
       "screen": "instances"
     }
   },

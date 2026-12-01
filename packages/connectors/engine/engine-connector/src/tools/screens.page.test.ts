@@ -79,7 +79,9 @@ describe("a page over engine_get_screen's result alone", () => {
     const decorations = DiagramDecorations.of(screen)
     expect(decorations.map(({ elementId }) => elementId).sort()).toEqual(
       screen.badges
-        .filter((badge) => badge.running + badge.incidents + badge.incidentsInCalledInstances > 0)
+        .filter(({ running, incidents, incidentsInCalledInstances: called }) =>
+          [running, incidents, called].some((count) => count !== null && count > 0),
+        )
         .map(({ elementId }) => elementId)
         .sort(),
     )

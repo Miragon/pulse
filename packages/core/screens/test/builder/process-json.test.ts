@@ -47,6 +47,56 @@ describe("the JSON form of a process screen", () => {
     expect(data.unread).not.toBe(model.unread)
   })
 
+  test("says which badge the engine left undivided, its split unknown, and nothing of the others", () => {
+    const counts = { active: 1, incidents: 12_000 }
+    const data = ScreenJson.process(
+      ProcessScreen.of(
+        Processes.facts({
+          statistics: [
+            Processes.statistic("Call", { ...counts, undivided: true }),
+            Processes.statistic("Task", counts),
+          ],
+        }),
+      ),
+    )
+
+    expect(data.badges).toStrictEqual([
+      {
+        elementId: "Call",
+        running: 1,
+        incidents: 12_000,
+        incidentsInCalledInstances: null,
+        undivided: true,
+      },
+      { elementId: "Task", running: 1, incidents: 12_000, incidentsInCalledInstances: 0 },
+    ])
+  })
+
+  test("says what a collapsed sub-process around an undivided badge knows of its root incidents", () => {
+    const diagramXml = `<bpmn:definitions>
+      <bpmn:process id="order">
+        <bpmn:subProcess id="Sub"><bpmn:callActivity id="Call" /><bpmn:task id="Task" /></bpmn:subProcess>
+      </bpmn:process>
+      <bpmndi:BPMNDiagram><bpmndi:BPMNPlane bpmnElement="order">
+        <bpmndi:BPMNShape bpmnElement="Sub" />
+      </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+    </bpmn:definitions>`
+    const statistics = [
+      Processes.statistic("Call", { incidents: 12_000, undivided: true }),
+      Processes.statistic("Task", { incidents: 3 }),
+    ]
+    const data = ScreenJson.process(ProcessScreen.of(Processes.facts({ diagramXml, statistics })))
+
+    expect(data.badges.find((badge) => badge.elementId === "Sub")).toStrictEqual({
+      elementId: "Sub",
+      running: 0,
+      incidents: 12_003,
+      incidentsInCalledInstances: null,
+      undivided: true,
+      ownIncidentsAtLeast: 3,
+    })
+  })
+
   test("has no selection without versions", () => {
     expect(
       ScreenJson.process(ProcessScreen.of(Processes.facts({ versions: [] }))).selected,

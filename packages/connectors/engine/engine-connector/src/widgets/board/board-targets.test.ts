@@ -188,4 +188,37 @@ describe("the counts a board's diagram draws", () => {
       },
     ])
   })
+
+  it("the incidents of an element its engine left undivided together, what runs a lower bound", () => {
+    const undivided = { incidentsInCalledInstances: null, undivided: true } as const
+    expect(
+      boardDecorations([
+        { ...undivided, elementId: "call", active: 3, incidents: 12_000 },
+        { ...undivided, elementId: "sub", active: 0, incidents: 12_003, ownIncidentsAtLeast: 3 },
+        { ...undivided, elementId: "quiet", active: 2, incidents: 0 },
+      ]),
+    ).toStrictEqual([
+      {
+        elementId: "call",
+        counts: [
+          { kind: "incidentsInCalledInstances", count: 12_000, undivided: true },
+          { kind: "running", count: 3, atLeast: true },
+        ],
+        incident: false,
+      },
+      {
+        elementId: "sub",
+        counts: [
+          { kind: "incidentsInCalledInstances", count: 12_003, undivided: true },
+          { kind: "running", count: 0, atLeast: true },
+        ],
+        incident: true,
+      },
+      {
+        elementId: "quiet",
+        counts: [{ kind: "running", count: 2, atLeast: true }],
+        incident: false,
+      },
+    ])
+  })
 })

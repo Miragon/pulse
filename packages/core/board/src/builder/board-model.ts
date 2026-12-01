@@ -1,6 +1,5 @@
 import type {
   DefinitionRef,
-  ElementStatistics,
   EngineInfo,
   Incident,
   InstanceCount,
@@ -14,6 +13,7 @@ import type {
   ProcessDiagramWidget,
 } from "../format/board-definition.js"
 import type { BoardProblem } from "../format/board-problems.js"
+import type { DiagramBadge } from "./diagram-badges.js"
 
 export interface EngineTotals {
   readonly running: number
@@ -79,7 +79,7 @@ export interface ProcessDiagramModel {
   readonly engine: string
   readonly latest?: DefinitionRef
   readonly notDeployed?: true
-  readonly badges?: readonly ElementStatistics[]
+  readonly badges?: readonly DiagramBadge[]
   readonly diagramTooLong?: Extract<BoardProblem, { code: "diagramTooLong" }>["values"]
 }
 

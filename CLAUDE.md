@@ -468,8 +468,10 @@ for every workspace package.
      hands it the host's inline budget (`useDiagramMaxHeight`). One badge scheme, the shared
      screens' (owner decision 2026-11-24): an element's counts apart over its top right corner, root
      incidents red, the incidents in called instances a quiet badge of their own, running blue; only
-     an own root incident outlines the element (the editors' webview keeps its filled pills). A
-     marker paints its shape's outline, never a label; the canvas alone is the image (`ariaLabel`).
+     an own root incident outlines the element (the editors' webview keeps its filled pills); an
+     element's incidents its engine left `undivided` one sum in the quiet badge, its running a lower
+     bound (engine-core's README states the rule). A marker paints its shape's outline, never a
+     label; the canvas alone is the image (`ariaLabel`).
    - **Paged lists** compose `usePagedListView` (an honest total; counts and model contexts read
      the payload on screen, never the request) + `ListTable` + `PagedListFooter`; optimistic state
      resets with `useResetOnChange`, never in an effect. A shared screen's list pages by cursor

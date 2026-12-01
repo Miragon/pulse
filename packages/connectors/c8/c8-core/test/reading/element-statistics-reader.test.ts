@@ -139,7 +139,7 @@ describe("the element statistics", () => {
       `<bpmn:subProcess id="Container"><bpmn:serviceTask id="Inner" /></bpmn:subProcess>`,
     ],
   ])(
-    "keep the counts of %s as the cluster gives them while its own incidents pass the search's cap",
+    "keep the counts of %s undivided while its own incidents pass the search's cap",
     async (_container, markup) => {
       const { statistics } = readerWith([
         {
@@ -157,25 +157,97 @@ describe("the element statistics", () => {
       ])
 
       expect(await statistics.read(DefinitionId("100"))).toEqual([
-        { elementId: "Container", active: 4, incidents: 12_000, incidentsInCalledInstances: 0 },
+        {
+          elementId: "Container",
+          active: 4,
+          incidents: 12_000,
+          incidentsInCalledInstances: 0,
+          undivided: true,
+        },
       ])
     },
   )
 
-  test("pass the rows on as they are while the diagram is missing", async () => {
+  test("call a row undivided exactly where its container's search stops counting", async () => {
     const { camunda, statistics } = readerWith([
       {
         route: "POST /process-definitions/100/statistics/element-instances",
-        answer: { items: [{ elementId: "Sub", active: 0, incidents: 1 }] },
+        answer: {
+          items: [
+            { elementId: "Capped", active: 4, incidents: 12_000 },
+            { elementId: "Counted", active: 1, incidents: 3 },
+            { elementId: "Inner", active: 0, incidents: 2 },
+            { elementId: "Task", active: 0, incidents: 1 },
+            { elementId: "Quiet", active: 2, incidents: 0 },
+          ],
+        },
       },
       {
         route: "GET /process-definitions/100/xml",
-        answer: problem(404, "NOT_FOUND", "Process Definition with key '100' not found"),
+        answer: `<bpmn:definitions>
+          <bpmn:callActivity id="Capped" />
+          <bpmn:subProcess id="Counted"><bpmn:serviceTask id="Inner" /></bpmn:subProcess>
+          <bpmn:serviceTask id="Task" />
+          <bpmn:subProcess id="Quiet" />
+        </bpmn:definitions>`,
       },
+      {
+        route: "POST /incidents/search",
+        when: (body) => body.includes('"elementId":"Capped"'),
+        answer: page([], { totalItems: 10_000, hasMoreTotalItems: true }),
+      },
+      { route: "POST /incidents/search", answer: page([], { totalItems: 1 }) },
+    ])
+
+    const rows = await statistics.read(DefinitionId("100"))
+
+    expect(rows.filter((row) => row.undivided === true).map((row) => row.elementId)).toEqual([
+      "Capped",
+    ])
+    expect(rows.filter((row) => "undivided" in row)).toHaveLength(1)
+    expect(rows.find((row) => row.elementId === "Counted")).toEqual({
+      elementId: "Counted",
+      active: 3,
+      incidents: 1,
+      incidentsInCalledInstances: 0,
+    })
+    expect(
+      camunda
+        .bodiesOf("POST /incidents/search")
+        .map((body) => (body as { filter: { elementId: string } }).filter.elementId)
+        .toSorted(),
+    ).toEqual(["Capped", "Counted"])
+  })
+
+  test.each([
+    ["missing", problem(404, "NOT_FOUND", "Process Definition with key '100' not found")],
+    [
+      "too long to read",
+      `<bpmn:definitions>${" ".repeat(4 * 1024 * 1024)}<bpmn:subProcess id="Sub" /></bpmn:definitions>`,
+    ],
+  ])("call every row with an incident undivided while the diagram is %s", async (_why, xml) => {
+    const { camunda, statistics } = readerWith([
+      {
+        route: "POST /process-definitions/100/statistics/element-instances",
+        answer: {
+          items: [
+            { elementId: "Sub", active: 0, incidents: 1 },
+            { elementId: "Task", active: 2, incidents: 0 },
+          ],
+        },
+      },
+      { route: "GET /process-definitions/100/xml", answer: xml },
     ])
 
     expect(await statistics.read(DefinitionId("100"))).toEqual([
-      { elementId: "Sub", active: 0, incidents: 1, incidentsInCalledInstances: 0 },
+      {
+        elementId: "Sub",
+        active: 0,
+        incidents: 1,
+        incidentsInCalledInstances: 0,
+        undivided: true,
+      },
+      { elementId: "Task", active: 2, incidents: 0, incidentsInCalledInstances: 0 },
     ])
     expect(camunda.bodiesOf("POST /incidents/search")).toEqual([])
   })

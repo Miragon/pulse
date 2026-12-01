@@ -8,6 +8,8 @@ type CountBadgeVariant = "incident" | "propagated" | "running"
 export interface CountBadgeProps {
   readonly variant: CountBadgeVariant
   readonly count?: number
+  readonly atLeast?: boolean
+  readonly undivided?: boolean
   readonly stale?: boolean
   readonly legend?: boolean
 }
@@ -18,7 +20,8 @@ const VARIANTS: Readonly<Record<BadgeSlotProps["kind"], CountBadgeVariant>> = {
   running: "running",
 }
 
-export function CountBadge({ variant, count, stale = false, legend = false }: CountBadgeProps) {
+export function CountBadge(props: CountBadgeProps) {
+  const { variant, count, atLeast = false, undivided, stale = false, legend = false } = props
   const withIcon = variant !== "running"
   return (
     <span
@@ -30,21 +33,24 @@ export function CountBadge({ variant, count, stale = false, legend = false }: Co
       )}
       data-part="count-badge"
       data-variant={variant}
+      data-undivided={undivided}
       data-state={stale ? "stale" : undefined}
     >
       {withIcon && <Icon icon={CircleXIcon} dense />}
       {count !== undefined && (
-        <span className="count-badge__count">{CountLabels.compact(count)}</span>
+        <span className="count-badge__count">{CountLabels.compact(count, atLeast)}</span>
       )}
     </span>
   )
 }
 
-export function DiagramBadge({ kind, count, stale, legend }: BadgeSlotProps) {
+export function DiagramBadge({ kind, count, atLeast, undivided, stale, legend }: BadgeSlotProps) {
   return (
     <CountBadge
       variant={VARIANTS[kind]}
       {...(count === undefined ? {} : { count })}
+      {...(atLeast === undefined ? {} : { atLeast })}
+      {...(undivided === undefined ? {} : { undivided })}
       {...(stale === undefined ? {} : { stale })}
       {...(legend === undefined ? {} : { legend })}
     />

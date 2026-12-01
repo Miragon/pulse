@@ -54,6 +54,7 @@ const SAMPLES: Record<string, unknown[]> = {
   countRunning: [{ element: "Approve order", count: "3" }],
   countIncidents: [{ element: "Approve order", count: "1" }],
   countIncidentsInCalledInstances: [{ element: "Ship order", count: "2" }],
+  countIncidentsUndivided: [{ element: "Ship order", count: "12,000" }],
 }
 
 /** Every message of a catalog as `[path, rendered text]`. */
