@@ -10,11 +10,13 @@ import { compactCountText, countText, countWords } from "../../lib/count-words.j
 import type { UiMessages } from "../../locale/message-types.js"
 import type { ChartUnit } from "../../format/chart-types.js"
 import type { Span } from "./chart-layout.js"
+import { numberDigits, numberFormatOf, numberText, numberTickText } from "./chart-number.js"
 
 /**
  * A chart's numbers in words and on its axis, each through the kit's formatters: counts in the
- * kit's locale like the words around them (`TabCount`'s), durations and percentages in the
- * formatters' locale. Pure, so the scale and the words are tested without a render.
+ * kit's locale like the words around them (`TabCount`'s), durations, percentages and a number of
+ * the page's own in the formatters' locale. Pure, so the scale and the words are tested without
+ * a render.
  */
 
 /** The number a value draws: an exact one, a lower bound's bound, or `null` for none. */
@@ -73,14 +75,17 @@ function durationText(ms: number): string {
 }
 
 function unitText(n: number, unit: Exclude<ChartUnit, "count">): string {
-  return unit === "duration" ? durationText(n) : percentText(n, 1)
+  if (unit === "duration") return durationText(n)
+  if (unit === "percent") return percentText(n, 1)
+  return numberText(n, numberFormatOf(unit))
 }
 
 /**
- * A value as the tooltip and the table write it: a count as `TabCount` does (`at least 2,000`
- * spoken where `≥ 2,000` shows, `count unknown` where `—` shows), a duration or a share through
- * its formatter (a share in the digits that keep a part from reading as 0 %), `no value` spoken
- * where it has none. A negative zero (`Math.round(-0.4)`, a parsed `-0`) reads 0, as
+ * A value as the tooltip, the table and the spoken words write it: a count as `TabCount` does
+ * (`at least 2,000` spoken where `≥ 2,000` shows, `count unknown` where `—` shows), a duration, a
+ * share or a number of the page's own through its formatter (a share in the digits that keep a
+ * part from reading as 0 %, a number in its own), `no value` spoken where it has none, a lower
+ * bound `at least` in every unit. A negative zero (`Math.round(-0.4)`, a parsed `-0`) reads 0, as
  * `chartValueOf` reads it, never `-0` or `≥ -0`.
  */
 export function valueText(
@@ -104,10 +109,11 @@ export function valueText(
 const COMPACT_AXIS_FROM = 10_000
 
 /**
- * A tick's label on the axis `ticks` (in even steps, zero among them): counts in full under ten
- * thousand and compact on an axis that reaches it either way (one style per axis), shares in the
- * fraction digits their step needs (`0.05%` on an axis of 0.05 steps), so no two ticks read
- * alike; a tick below zero with the locale's minus sign.
+ * A tick's label on the axis `ticks` (in even steps, zero among them): counts and a number of the
+ * page's own in full under ten thousand and compact on an axis that reaches it either way (one
+ * style per axis), shares and such a number in the fraction digits their step needs (`0.05%` on
+ * an axis of 0.05 steps, `€50` on one of whole euros), so no two ticks read alike; a tick below
+ * zero with the locale's minus sign.
  */
 export function tickText(
   n: number,
@@ -117,13 +123,16 @@ export function tickText(
 ): string {
   // The zero line reads 0 on every axis, never "0ms" under an axis of minutes.
   if (unit === "duration") return n === 0 ? formatNumber(0) : durationText(n)
-  if (unit === "percent") {
-    const step = (ticks[1] ?? 1) - (ticks[0] ?? 0)
-    return formatPercent(n, { maximumFractionDigits: stepDigits(step) })
-  }
-  const reach = Math.max(Math.abs(ticks[0] ?? 0), Math.abs(ticks[ticks.length - 1] ?? 0))
-  return reach >= COMPACT_AXIS_FROM ? compactCountText(n, locale) : countText(n, locale)
+  const digits = stepDigits((ticks[1] ?? 1) - (ticks[0] ?? 0))
+  if (unit === "percent") return formatPercent(n, { maximumFractionDigits: digits })
+  const compact = reachOf(ticks) >= COMPACT_AXIS_FROM
+  if (unit !== "count") return numberTickText(n, numberFormatOf(unit), compact ? null : digits)
+  return compact ? compactCountText(n, locale) : countText(n, locale)
 }
+
+/** How far the axis `ticks` reaches from zero, either way. */
+const reachOf = (ticks: readonly number[]): number =>
+  Math.max(Math.abs(ticks[0] ?? 0), Math.abs(ticks[ticks.length - 1] ?? 0))
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -170,9 +179,17 @@ function decimalStep(raw: number, whole: boolean): number {
   return whole ? Math.max(1, step) : step
 }
 
+/**
+ * The step an axis of `unit` counts in: a round one, whole for counts, in whole units for
+ * durations, and never finer than a number of the page's own is written (an axis of whole euros
+ * steps by a euro at least), so each tick reads apart.
+ */
 function stepFor(raw: number, unit: ChartUnit): number {
-  if (unit !== "duration") return decimalStep(raw, unit === "count")
-  return DURATION_STEPS.find((s) => s >= raw) ?? decimalStep(raw / DAY, true) * DAY
+  if (unit === "duration") {
+    return DURATION_STEPS.find((s) => s >= raw) ?? decimalStep(raw / DAY, true) * DAY
+  }
+  if (unit === "count" || unit === "percent") return decimalStep(raw, unit === "count")
+  return Math.max(decimalStep(raw, false), 10 ** -numberDigits(numberFormatOf(unit)))
 }
 
 /** A number without the float noise of a multiplication (`0.30000000000000004`). */

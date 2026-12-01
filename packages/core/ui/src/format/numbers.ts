@@ -15,6 +15,14 @@ export function formatNumber(
 }
 
 /**
+ * The most fraction digits {@link formatNumber} writes a number in with `options`: their own,
+ * else their style's (2 for euros, 0 for yen, 3 for a decimal).
+ */
+export function fractionDigitsOf(options: Intl.NumberFormatOptions): number {
+  return new Intl.NumberFormat(localeTag(), options).resolvedOptions().maximumFractionDigits ?? 0
+}
+
+/**
  * A count: exact, a lower bound that a capped read vouches for (`{ atLeast }`), or unknown
  * (`null`), which renders "—", never a `0` that reads as fact.
  */

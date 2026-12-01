@@ -35,6 +35,6 @@ export {
 } from "./numbers.js"
 export { formatDuration } from "./duration.js"
 export { truncate, shortId } from "./text.js"
-export type { ChartPoint, ChartSeries, ChartUnit } from "./chart-types.js"
+export type { ChartNumberFormat, ChartPoint, ChartSeries, ChartUnit } from "./chart-types.js"
 export { chartValueOf, chartPointsOf, type ChartPointsOptions } from "./chart-data.js"
 export { rampSeriesFindings, type RampSeriesFinding } from "./ramp-series.js"

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 import { chartValueOf, type Count } from "../../format/index.js"
+import type { ChartUnit } from "../../format/chart-types.js"
 import { NBSP } from "../../format/locale.js"
-import { countText, countWords } from "../../lib/count-words.js"
 import { cn } from "../../lib/utils.js"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import { METER_FILL } from "./chart-series.js"
-import { boundOf, percentText } from "./chart-values.js"
+import { boundOf, percentText, valueText } from "./chart-values.js"
 
 /** One row of `MeterRows`: a part of the whole and its count. */
 export interface MeterRow {
@@ -14,9 +14,9 @@ export interface MeterRow {
   /** The part's name (an end event, a step of a funnel). */
   label: ReactNode
   /**
-   * The part's count: exact, a lower bound `{ atLeast }` or unknown (`null`, no bar). A meter
-   * shows parts of a whole, counts of 0 or more: a part below zero shows its figure, no bar and
-   * no share, and the rows say no share at all.
+   * The part's count, or its value in the meter's `unit`: exact, a lower bound `{ atLeast }` or
+   * unknown (`null`, no bar). A meter shows parts of a whole, values of 0 or more: a part below
+   * zero shows its figure, no bar and no share, and the rows say no share at all.
    */
   value: Count
   /** `"incident"` paints the bar in the danger tone: open incidents only. Default the blue ramp. */
@@ -34,6 +34,13 @@ export interface MeterRowsProps {
    * has no share either.
    */
   total?: Count
+  /**
+   * What the rows' values are, as a chart's `unit`: counts (the default), durations in
+   * milliseconds (the time each step took of the whole) or a number of the page's own (the
+   * revenue each region brought of all of it). Never `"percent"`, which throws: the shares are
+   * the meter's percentages already.
+   */
+  unit?: Exclude<ChartUnit, "percent">
   className?: string
 }
 
@@ -94,12 +101,11 @@ function ShareText({ value, share }: { value: Count; share: number }) {
 }
 
 /**
- * One row: its name, its count and share on one line, the bar under them. A negative zero reads
- * 0 (`chartValueOf`); a count below zero draws no bar.
+ * One row: its name, its figure in the meter's unit and its share on one line, the bar under
+ * them. A negative zero reads 0 (`chartValueOf`); a value below zero draws no bar.
  */
-function MeterRowView({ row, whole }: { row: MeterRow; whole: Whole }) {
-  const words = useUiMessages().count
-  const locale = useUiLocale()
+function MeterRowView({ row, whole, unit }: { row: MeterRow; whole: Whole; unit: ChartUnit }) {
+  const text = valueText(row.value, unit, useUiMessages(), useUiLocale())
   const value = chartValueOf(row.value)
   const n = boundOf(value)
   const fill = n !== null && whole.n > 0 ? n / whole.n : null
@@ -109,9 +115,9 @@ function MeterRowView({ row, whole }: { row: MeterRow; whole: Whole }) {
         <span className="min-w-0 break-words">{row.label}</span>
         <span className="flex flex-none items-baseline gap-2 tabular-nums">
           <span aria-hidden="true" className="text-foreground">
-            {countText(value, locale)}
+            {text.shown}
           </span>
-          <span className="sr-only">{countWords(value, words, locale)}</span>
+          <span className="sr-only">{text.spoken}</span>
           {whole.shares && fill !== null && <ShareText value={value} share={fill} />}
         </span>
       </div>
@@ -133,6 +139,15 @@ function MeterRowView({ row, whole }: { row: MeterRow; whole: Whole }) {
 }
 
 /**
+ * The meter's unit, refused where it is `"percent"`, which a page without types can pass: its
+ * figures would read as shares beside the shares.
+ */
+function meterUnit(unit: ChartUnit): ChartUnit {
+  if (unit !== "percent") return unit
+  throw new RangeError(`MeterRows' unit is "count", "duration" or { number }, never "percent".`)
+}
+
+/**
  * Shares of a whole, one row per part, for funnels and outcomes: the part's name, its count
  * and its share on one line, a bar of that share under them on the blue ramp over a quiet track,
  * an incident row's in red. The figures are the rows' text, so a screen reader reads the list as
@@ -143,9 +158,11 @@ function MeterRowView({ row, whole }: { row: MeterRow; whole: Whole }) {
  * that holds: the rows say none, and the bars compare them, the largest a full bar. Nor has a
  * meter with a row or a whole below zero, which is no part of one: such a row shows its figure
  * and no bar, on the page, never a share drawn wrong. A value that can fall below zero draws in a
- * `BarChart`, under its zero line.
+ * `BarChart`, under its zero line. The figures are counts, or durations or a number of the page's
+ * own in its `unit`, an unknown one then "no value" in words; a `unit` of `"percent"` throws.
  */
-export function MeterRows({ label, rows, total, className }: MeterRowsProps) {
+export function MeterRows({ label, rows, total, unit = "count", className }: MeterRowsProps) {
+  const rowUnit = meterUnit(unit)
   const whole = wholeOf(rows, total)
   return (
     <ul
@@ -154,7 +171,7 @@ export function MeterRows({ label, rows, total, className }: MeterRowsProps) {
       className={cn("text-dense m-0 flex min-w-0 list-none flex-col gap-3 p-0", className)}
     >
       {rows.map((row) => (
-        <MeterRowView key={row.key} row={row} whole={whole} />
+        <MeterRowView key={row.key} row={row} whole={whole} unit={rowUnit} />
       ))}
     </ul>
   )

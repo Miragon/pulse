@@ -1,11 +1,29 @@
 import type { Count } from "./numbers.js"
 
 /**
- * What a chart's numbers are: counts (the default, `Count`: exact, a lower bound `{ atLeast }`,
- * unknown `null`), durations in milliseconds, or percent units (3.7 is 3.7 %). The unit picks the
- * kit formatter that writes the axis, the tooltip and the table.
+ * A number of the page's own, written by `Intl.NumberFormat` in the view's locale: plain
+ * (`"decimal"`, the default), money (`"currency"` with an ISO 4217 `currency` such as `"EUR"`)
+ * or a measure (`"unit"` with a unit `Intl` knows such as `"kilobyte"` or
+ * `"kilometer-per-hour"`, and its `unitDisplay`), in at most `maximumFractionDigits` digits (the
+ * style's own by default: 2 for euros, 0 for yen, 3 for a decimal). Never Intl's `percent`
+ * style, which reads 0.037 as 3.7 %: a percentage is the unit `"percent"`.
  */
-export type ChartUnit = "count" | "duration" | "percent"
+export interface ChartNumberFormat {
+  style?: "decimal" | "currency" | "unit"
+  currency?: string
+  unit?: string
+  unitDisplay?: "short" | "narrow" | "long"
+  maximumFractionDigits?: number
+}
+
+/**
+ * What a chart's numbers are: counts (the default, `Count`: exact, a lower bound `{ atLeast }`,
+ * unknown `null`), durations in milliseconds, percent units (3.7 is 3.7 %), or a number of the
+ * page's own (`{ number: { style: "currency", currency: "EUR" } }`). The unit picks the kit
+ * formatter that writes the axis, the tooltip, the table and the spoken words, so all four write
+ * the same figure.
+ */
+export type ChartUnit = "count" | "duration" | "percent" | { number: ChartNumberFormat }
 
 /** One series of a `BarChart` or a `LineChart`. */
 export interface ChartSeries {

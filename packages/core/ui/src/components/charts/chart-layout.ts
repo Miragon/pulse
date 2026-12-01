@@ -7,16 +7,36 @@
 
 /** The axis labels' size: the type scale's small step. */
 const LABEL_PX = 13
-/** An em of Geist's widest digits and letters at that size, rounded up: a label never runs over. */
-const EM_PER_CHAR = 0.62
+/**
+ * A character's widest advance in em, by its kind, among Geist and the sans-serif fonts a page
+ * sets its labels in where Geist is not loaded (a Claude artifact: the system's, such as DejaVu
+ * Sans, Liberation Sans or Lato), each measured in Chromium with tabular figures and rounded up:
+ * the narrow (the spaces the formatters write, a space and a no-break and a narrow no-break one;
+ * punctuation; `f i j l r t I`), the digits and small letters, the capitals (and `€`). Every
+ * other character (`m`, `w`, `M`, `W`, `%`, `+`, a minus sign, an ideographic or an em space, a
+ * letter of another script) counts as the widest, so a label never runs over.
+ */
+const CHAR_EM: readonly (readonly [kind: RegExp, em: number])[] = [
+  [/[ \u00a0\u202f.,:;'’!|()[\]/fijlrtI-]/u, 0.44],
+  [/[\d$£¥°²³a-ln-vx-zß-åç-öø-ÿ]/u, 0.65],
+  [/[A-LN-VX-ZÀ-ÅÇ-ÖØ-Þ€µ]/u, 0.82],
+]
+/** The widest: `W` in Lato, `m` and `%` in DejaVu Sans, a letter of another script. */
+const WIDE_EM = 1.04
 /** The space a label keeps to the next one on the axis. */
 const LABEL_GAP = 12
 /** Between the axis' labels and the plot. */
 const GUTTER_GAP = 8
 
-/** The widest a text of `text.length` characters sets at the labels' size, never less. */
+/** A character's em: by the first kind that holds it, else the widest. */
+const emOf = (char: string): number => CHAR_EM.find(([kind]) => kind.test(char))?.[1] ?? WIDE_EM
+
+/**
+ * The widest `text` sets at the labels' size in any of those fonts, never less: each character
+ * by its kind, so a label of digits keeps a tight gutter and one of `%` or `m` gets its room.
+ */
 export function textWidth(text: string): number {
-  return Math.ceil(text.length * LABEL_PX * EM_PER_CHAR)
+  return Math.ceil([...text].reduce((em, char) => em + emOf(char), 0) * LABEL_PX)
 }
 
 /** The width the value axis takes on the left: its widest label and the gap to the plot. */
