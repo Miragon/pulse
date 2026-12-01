@@ -19,7 +19,8 @@ import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
  * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
- * failed jobs unknown, the head's Overview. A row of its processes opens its process, which no route of the cockpit reads of a cluster yet: the
+ * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
+ * of its processes opens its process, which no route of the cockpit reads of a cluster yet: the
  * one state there (the gate), under the stack's crumbs, naming the sections that read it, the
  * boards that name it and its Operate, or the sections alone. None of it calls a screen feed of the
  * web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
@@ -29,6 +30,8 @@ test.describe.configure({ mode: "default" })
 
 const overview = (app: FrameLocator, engine: string) =>
   app.getByRole("heading", { level: 1, name: `${engine} · Overview` })
+const incidents = (app: FrameLocator, engine: string) =>
+  app.getByRole("heading", { level: 1, name: `${engine} · Incidents` })
 const sections = (app: FrameLocator) => app.getByRole("navigation", { name: "Cockpit sections" })
 
 /** The landing, then the cluster's overview from its row. */
@@ -64,11 +67,11 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
   })
 
   for (const theme of ["light", "dark"] as const) {
-    test(`its overview: the verdict, the processes and the head's one section (${theme})`, async ({
+    test(`its overview: the verdict, the processes and the head's two sections (${theme})`, async ({
       page,
     }) => {
       const app = await overviewOf(page, C8_ENGINE, theme)
-      await expect(sections(app).getByRole("button")).toHaveText(["Overview"])
+      await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents"])
       const row = app.getByRole("row", { name: /^Process Order fulfillment/ })
       await expect(row).toBeVisible()
       // Failed jobs unknown on a cluster: a dash, never a 0.
@@ -84,6 +87,15 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       }
       await expectAxeClean(page, `overview of ${C8_ENGINE} (${theme})`)
     })
+
+    test(`its incidents: a card per process with open incidents (${theme})`, async ({ page }) => {
+      const app = await overviewOf(page, C8_ENGINE, theme)
+      await sections(app).getByRole("button", { name: "Incidents" }).click()
+      await expect(incidents(app, C8_ENGINE)).toBeVisible({ timeout: 15_000 })
+      await expect(app.getByRole("button", { name: /^Order fulfillment/ }).first()).toBeVisible()
+      expect(await screenCalls(page)).toEqual([])
+      await expectAxeClean(page, `incidents of ${C8_ENGINE} (${theme})`)
+    })
   }
 
   test("a process row opens its process: the one state under the crumbs, its boards and Operate", async ({
@@ -96,7 +108,7 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     await expect(trail(app).getByRole("button")).toHaveText(["All engines", "Overview"])
     await expect(
       app.getByText(
-        "This view reads Camunda 7 engines only. Open Overview instead, or a board that names it.",
+        "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
       ),
     ).toBeVisible()
     const boards = app.getByRole("list", { name: `Boards that name ${C8_ENGINE}` })
@@ -114,7 +126,7 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     const app = await gateOf(page, C8_UNBOARDED_ENGINE)
     await expect(gate(app, C8_UNBOARDED_ENGINE)).toBeVisible()
     await expect(
-      app.getByText("This view reads Camunda 7 engines only. Open Overview instead."),
+      app.getByText("This view reads Camunda 7 engines only. Open Overview or Incidents instead."),
     ).toBeVisible()
     await expect(app.getByRole("list", { name: /^Boards that name/ })).toHaveCount(0)
     await expect(app.getByRole("link", { name: /Operate/ })).toHaveCount(0)
@@ -127,7 +139,7 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     ).toBeVisible()
     await expect(
       app.getByText(
-        "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht, oder ein Board, das sie nennt.",
+        "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents, oder ein Board, das sie nennt.",
       ),
     ).toBeVisible()
   })

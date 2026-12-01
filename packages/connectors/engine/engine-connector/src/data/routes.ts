@@ -187,6 +187,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     start: (_, engine, ctx) => incidentsFeed.read({}, engine, ctx),
     facts: (_, data) => ({
       openRootIncidents: data.totalCount,
+      ...(data.totalCountAtLeast === true ? { openRootIncidentsAtLeast: true } : {}),
       processCount: data.processCount,
       affectedActivityCount: data.affectedActivityCount,
       latestIncident: data.latestIncident,

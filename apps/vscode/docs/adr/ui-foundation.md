@@ -1,9 +1,9 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-01 (amended and executed, D10's point 5 by Q3 of #767, owner decision of
-  2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its own widgets
-  over its view models, its overview first); 2026-11-30 (executed, D2's
+- Last reviewed: 2026-12-01 (amended and executed, D10's points 3 and 5 by Q3 of #767, owner
+  decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
+  own widgets over its view models, its overview and incidents first); 2026-11-30 (executed, D2's
   point 2 on Camunda 8, #767: a cluster's verdict is
   the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
   exported, none where it lists no process to the server; `engine_status` answers a cluster with
@@ -588,7 +588,9 @@ point 10: the screens' JSON forms as data for any page.
      Camunda 8 engine went, so the chat's bundle shrank; the extension bundles neither block.
   3. **The operations views stay the cockpit's.** Its incidents, a cause, its jobs and the boards run
      unchanged inside the frame, without their head. Once a screen replaces a section, the page
-     takes every drill into it, from the embedded routes and a board's tiles too.
+     takes every drill into it, from the embedded routes and a board's tiles too. They read a
+     Camunda 8 cluster route by route, as the chat's do (point 5): the incidents page shows a
+     cluster's since 2026-12-01, its jobs stay Camunda 7's.
   4. **The chat keeps its cockpit**, in behaviour, not in every line: `engine_open_cockpit` keeps its
      input, its views and its structured content, every feed its payload, test:host its scenarios.
      The cockpit learns two things only a page uses (to leave its head to a page with chrome of its
@@ -601,9 +603,10 @@ point 10: the screens' JSON forms as data for any page.
      export a Camunda 7 builder and a mapper over the shared screens' models (Q4), never the
      screens' blocks in the chat, so the bundle gate (point 4) and the webview's pairs stay; a
      route whose mark does not serve a cluster is its one state (`BoardsOnlyEngineGate`) under the
-     engine's sections and crumbs. Executed for the overview on 2026-12-01 (#767 C2): the chat
-     opens a cluster's overview by default, and a cause opens its process with its incidents in
-     focus. Executed on 2026-11-21: the page's
+     engine's sections and crumbs. Executed for the overview and the incidents on 2026-12-01 (#767
+     C2): the chat opens a cluster's overview by default, a cause or an activity opens its process
+     with its incidents in focus, and the web app's incidents page shows a cluster's. Executed on
+     2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

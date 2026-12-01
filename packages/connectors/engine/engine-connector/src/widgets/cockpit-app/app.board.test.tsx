@@ -134,8 +134,8 @@ describe("CockpitApp opens a board", () => {
     expect(within(trail()).getByText("Invoices").getAttribute("aria-current")).toBe("page")
   })
 
-  // The cockpit reads a Camunda 8 engine's overview (ROUTE_DIALECTS, #767 C2) and no other view
-  // of it, so a board offers no way into its process, its instances or an instance: its
+  // The cockpit reads a Camunda 8 engine's overview and incidents (ROUTE_DIALECTS, #767 C2) and no
+  // other view of it, so a board offers no way into its process, its instances or an instance: its
   // tiles' rows, counts, summary rows and diagram open nothing, its chip its overview.
   it("a Camunda 8 engine: its tiles open nothing here, its chip its overview", async () => {
     const c8 = {

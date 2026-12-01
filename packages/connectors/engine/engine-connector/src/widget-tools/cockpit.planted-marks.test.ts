@@ -13,7 +13,7 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
 /**
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
- * takes `engine`. Today's table serves a cluster's overview (C2); this file plants
+ * takes `engine`. Today's table serves a cluster's overview and incidents (C2); this file plants
  * marks in `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7
  * alone, as each slice that serves a cluster's route does, the routes a test names serving
  * Camunda 8 too.
@@ -83,7 +83,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
   it("today's marks: it opens the overview, which reads the cluster, and takes `engine`", async () => {
     today()
     const { runtime, handler, input, description, enumOf } = cockpitOnCluster()
-    expect(enumOf("view")).toEqual(["overview", "board", "landing"])
+    expect(enumOf("view")).toEqual(["overview", "incidents", "board", "landing"])
     expect(enumOf("engine")).toEqual(["c8"])
     expect(description).toContain("by default the overview")
     expect(input.safeParse({ engine: "c8" }).success).toBe(true)

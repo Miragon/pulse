@@ -190,6 +190,7 @@ export const enSweep: MessageCatalog = {
     `${String(count)} open in ${countOf(processes, "process", "processes")}`,
   "incidentsKpi.openSummaryActivities": ({ count, processes, activities }) =>
     `${String(count)} open in ${countOf(processes, "process", "processes")}, ${countOf(activities, "activity", "activities")}`,
+  "incidentsKpi.unjudged": "No process to count: none deployed, or Pulse may not read them",
   "incidentsList.activities": ({ count }) => countOf(count, "activity", "activities"),
   "incidentsList.activitiesLabel": "activities",
   "incidentsList.breakdownPartial": ({ scanned, total }) =>
@@ -207,6 +208,8 @@ export const enSweep: MessageCatalog = {
   "incidentsList.openDetailAria": "Open {name}",
   "incidentsList.searchLabel": "Filter incidents by process, activity or error message",
   "incidentsList.searchPlaceholder": "Filter incidents…",
+  "incidentsList.unjudged":
+    "No incidents to show: no process is deployed, or Pulse may not read the processes.",
   "instanceDetail.activate": "Activate",
   "instanceDetail.assignee": "assigned to {name}",
   "instanceDetail.cancelInstance": "Cancel instance",

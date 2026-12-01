@@ -80,8 +80,8 @@ const acceptedBy = (view: CockpitSection): readonly StartParam[] => [
  * shows, of the dialects its served routes read: a route of one engine refuses an engine its mark
  * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as that route's one
  * state, never as arguments the tool does not take; without a view the picker opens. Without such
- * a route it takes no `engine`; a Camunda 8 cluster's overview is such a route. Every field is
- * optional, so the handler's types are the whole shape's, `engine` included.
+ * a route it takes no `engine`; a Camunda 8 cluster's overview and incidents are such routes.
+ * Every field is optional, so the handler's types are the whole shape's, `engine` included.
  */
 function cockpitInput({ views, engines }: CockpitOffer) {
   const [first = "landing", ...rest] = views

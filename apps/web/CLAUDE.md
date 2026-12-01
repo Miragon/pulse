@@ -110,8 +110,10 @@ page and the image holds it, `docs/web/architecture.md`.
   at its foot who is signed in and the sign-out. The sections an engine opens are its dialect's on
   the web (`src/frame/nav-sections.ts`: Camunda 7's processes, the page's engine screen at the
   engine's own address where the cockpit's head had its overview, then its incidents and jobs;
-  Camunda 8's processes alone since 2026-11-21, since the page's screens read the engine contract in
-  every dialect and the cockpit's routes it embeds the Camunda 7 REST API alone;
+  Camunda 8's processes since 2026-11-21, since the page's screens read the engine contract in
+  every dialect, and its incidents since 2026-12-01, the cockpit's incidents route reading a
+  cluster (#767 C2), its jobs the Camunda 7 REST API alone; an incident known by its id alone
+  follows `INCIDENT_BY_ID`, the dialects the cockpit's incident view reads;
   `test/nav-sections.test.tsx` holds the table to the routes `engine_open_cockpit` offers each
   dialect alone, to the screen feeds the server registers for it, both ways, and to the sections the
   cockpit's head shows an engine of each dialect, rendered; a dialect the page knows no screen of
@@ -256,9 +258,9 @@ page and the image holds it, `docs/web/architecture.md`.
   `ScreenState`, which the process and instance screens take too, and `RefreshNotice`), and a token
   endpoint's refusal as a refused login, as Camunda 7's (the kit reads the contract's
   `[unauthorized]`). A Camunda 8 engine's screen says under its bar, in one line a laptop's width
-  holds, that its incidents and jobs show at their instances and how to get there, since the page
-  offers it no incidents and jobs. An instance whose engine cut one of its lists (its
-  `cut`, the strip "Some lists are cut off") counts that list's tab alone as a lower bound (`≥ n`),
+  holds, that its jobs show at their instances and how to get there, since the page offers it no
+  jobs (`NAV_SECTIONS`, `test/nav-sections.test.tsx`). An instance whose engine cut one of its
+  lists (its `cut`, the strip "Some lists are cut off") counts that list's tab alone as a lower bound (`≥ n`),
   every other tab exact, as Pulse for VS Code's tabs do (`test/instance-tabs.test.tsx`).
   `src/screens/engine/engine-route.tsx` decides on the frame's one read of the engine list: the
   screen for an engine of a dialect that has it on the web (Camunda 7's and Camunda 8's), else the
@@ -315,8 +317,8 @@ page and the image holds it, `docs/web/architecture.md`.
   `src/screens/instance/instance-route.tsx` decides on
   the frame's one read of the engine list as the engine screen does (`src/screens/screen-shown.ts`:
   Camunda 7's and Camunda 8's engines, the cockpit's view of any other; an incident known by its id
-  alone Camunda 7's only, which the cockpit's incident feed finds, so a Camunda 8 engine's is the
-  cockpit's refusal); the page claims the cockpit's instance view,
+  alone Camunda 7's only (`INCIDENT_BY_ID`), which the cockpit's incident feed finds, so a Camunda 8
+  engine's is the cockpit's refusal); the page claims the cockpit's instance view,
   its history and an incident (`ViewLocation.claims`), so a drill of the embedded cockpit to one of
   them shows the screen. A board's drill onto a Camunda 8 engine, whose incidents the cockpit's
   incident view does not read, names the instance and the incident it holds (the engine module's

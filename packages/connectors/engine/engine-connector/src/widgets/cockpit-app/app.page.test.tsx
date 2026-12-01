@@ -305,8 +305,8 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
   })
 
   it("claims nothing where the page shows no place itself: a route that does not read a cluster keeps its place", async () => {
-    // The cluster has a section (its overview): its jobs show the one state at their own address,
-    // which a reload opens again, never the engine named alone.
+    // The cluster has sections (its overview and incidents): its jobs show the one state at their
+    // own address, which a reload opens again, never the engine named alone.
     const engines = [...ENGINES, ON_BOARDS]
     const address = fakeAddress({ args: { view: "jobs", engine: "orders-c8" } }, () => false)
     renderPage(boot(null, engines), { engines }, { startPage: "/app", location: address.location })

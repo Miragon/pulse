@@ -16,17 +16,25 @@ export type NavDialect = "c7" | "c8"
  * page shows of each dialect on the web, its own screen first, then the cockpit's routes it
  * serves. The page's screens serve every dialect (an engine's processes, a process, an instance
  * and an incident under it: the screen feeds read the engine contract), so Camunda 8 opens its
- * processes too; the cockpit's routes the page embeds read the Camunda 7 REST API alone
- * (`ROUTE_DIALECTS`), so its incidents and jobs are Camunda 7's. `test/nav-sections.test.tsx`
- * holds this table to the routes `engine_open_cockpit` offers each dialect alone, to the dialects
- * of the engine screen's feed, and to the sections the cockpit's head shows an engine of each
- * dialect, rendered, so no head section a dialect serves goes missing and none it does not is
- * offered.
+ * processes too; of the cockpit's routes the page embeds, the incidents read either dialect and
+ * the jobs the Camunda 7 REST API alone (`ROUTE_DIALECTS`, #767 C2), so a Camunda 8 engine's jobs
+ * show at its instances. `test/nav-sections.test.tsx` holds this table to the routes
+ * `engine_open_cockpit` offers each dialect alone, to the dialects of the engine screen's feed,
+ * and to the sections the cockpit's head shows an engine of each dialect, rendered, so no head
+ * section a dialect serves goes missing and none it does not is offered.
  */
 export const NAV_SECTIONS: Readonly<Record<NavDialect, readonly NavSection[]>> = {
   c7: ["processes", "incidents", "jobs"],
-  c8: ["processes"],
+  c8: ["processes", "incidents"],
 }
+
+/**
+ * Whether the page finds an incident of a dialect's engine by its id alone (a drill of the cockpit
+ * to one, an old address of one): through the cockpit's incident view (`incident-detail`), which
+ * reads Camunda 7's alone, so a Camunda 8 engine's is that view's refusal. Held by
+ * `test/nav-sections.test.tsx` to the views `engine_open_cockpit` offers each dialect alone.
+ */
+export const INCIDENT_BY_ID: Readonly<Record<NavDialect, boolean>> = { c7: true, c8: false }
 
 /**
  * The cockpit's view whose place each section opens: the engine screen at the overview's place
@@ -38,11 +46,19 @@ export const SECTION_VIEWS: Readonly<Record<NavSection, string>> = {
   jobs: "jobs",
 }
 
+/** Whether `dialect` names a dialect the page knows. */
+function known(dialect: string | undefined): dialect is NavDialect {
+  return dialect !== undefined && Object.hasOwn(NAV_SECTIONS, dialect)
+}
+
 /** The sections of an engine of `dialect`; none for a dialect the page does not know. */
 export function sectionsOf(dialect: string | undefined): readonly NavSection[] {
-  return dialect !== undefined && Object.hasOwn(NAV_SECTIONS, dialect)
-    ? NAV_SECTIONS[dialect as NavDialect]
-    : []
+  return known(dialect) ? NAV_SECTIONS[dialect] : []
+}
+
+/** Whether the page finds an incident of an engine of `dialect` by its id; not for an unknown one. */
+export function incidentByIdOf(dialect: string | undefined): boolean {
+  return known(dialect) && INCIDENT_BY_ID[dialect]
 }
 
 /** The place a section of `engine` opens. */

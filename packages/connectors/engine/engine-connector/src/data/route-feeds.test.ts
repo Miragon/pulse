@@ -26,9 +26,9 @@ import {
 /**
  * The cockpit routes' feeds (#767, slices C1 and C2): each reads the engine its call resolved of
  * any dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. The
- * overview's two feeds read a Camunda 8 cluster through its runtime, a failure in the contract's
- * words; every other route's refuses such an engine as the call-time net does, before anything is
- * read or its runtime built.
+ * overview's two feeds and the incidents' read a Camunda 8 cluster through its runtime, a failure
+ * in the contract's words; every other route's refuses such an engine as the call-time net does,
+ * before anything is read or its runtime built.
  */
 
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -65,7 +65,7 @@ const ROUTE_FEEDS: ReadonlyArray<ContractFeed> = [
 ]
 
 /** The feeds of the routes whose mark serves a cluster (#767 C2). */
-const CLUSTER_FEEDS: ReadonlyArray<ContractFeed> = [overviewFeed, healthFeed]
+const CLUSTER_FEEDS: ReadonlyArray<ContractFeed> = [overviewFeed, healthFeed, incidentsFeed]
 
 describe("a cockpit route's feed", () => {
   it.each(

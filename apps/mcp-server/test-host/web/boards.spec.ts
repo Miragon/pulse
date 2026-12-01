@@ -28,7 +28,8 @@ import {
  * on the page, no Try again. The main deployment reads test:host's board files over the stub
  * engine and the broken one (`fixtures/boards`); the short one has one engine and no board; the
  * camunda8 one reads a board over the stub engine and a Camunda 8 cluster
- * (`fixtures/camunda8-boards`), which the chat's cockpit shows on boards only.
+ * (`fixtures/camunda8-boards`), whose process and instances the chat's cockpit shows on boards
+ * only.
  */
 
 const TITLE = "Invoice operations"
@@ -346,8 +347,8 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
     )
   })
 
-  // The page shows a Camunda 8 engine whole on its screens (the chat on boards only, test:host's
-  // camunda8.spec.ts): a tile's row opens its instance, an incident the instance that holds it with
+  // The page shows a Camunda 8 engine whole on its screens (the chat its process and instances on
+  // boards only, test:host's camunda8.spec.ts): a tile's row opens its instance, an incident the instance that holds it with
   // the incident in focus, the count with incident the engine's processes with one, the diagram its
   // process and the chip the engine's processes, each a new entry of the page's history.
   test("a Camunda 8 engine's tiles and chip open the page's screens", async ({ page }) => {

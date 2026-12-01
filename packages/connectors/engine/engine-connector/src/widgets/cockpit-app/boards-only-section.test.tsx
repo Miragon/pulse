@@ -22,12 +22,12 @@ import {
 
 /**
  * The gate goes per section (#767, slices C1 and C2): a Camunda 8 cluster renders the routes whose
- * mark serves its dialect (its overview) and shows the one state
+ * mark serves its dialect (its overview and its incidents) and shows the one state
  * (`BoardsOnlyEngineGate`) on a route whose mark does not, the view's bar and title kept and the
  * page's one h1. The engine keeps its sections and its stack's crumbs there (C1's open point, which
  * C2 decides): a drill from its overview into its process, which no route of it reads yet, shows
- * the state under "All engines › Overview › the process", the head's Overview beside it, so the
- * way back is a crumb or a tab as on every route. The landing's row reads its health and
+ * the state under "All engines › Overview › the process", the head's Overview and Incidents beside
+ * it, so the way back is a crumb or a tab as on every route. The landing's row reads its health and
  * opens it; the cross-engine view still leaves it out, since not every route reads it
  * (`readsWhole`: its jobs).
  */
@@ -60,7 +60,7 @@ async function drillIntoProcess() {
 }
 
 describe("the gate per section on a Camunda 8 cluster", () => {
-  it("renders the overview its mark serves: its reads, its title, the head's one section", async () => {
+  it("renders the overview its mark serves: its reads, its title, the head's two sections", async () => {
     const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), LIST)
     expect(
       await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
@@ -69,7 +69,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(h1s()).toHaveLength(1)
     await waitFor(() => expect(readsOf(reads, ENGINE_COCKPIT_OVERVIEW_DATA)).not.toEqual([]))
     expect(readsOf(reads, ENGINE_HEALTH_DATA)).not.toEqual([])
-    expect(sectionWords()).toEqual(["Overview"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents"])
   })
 
   it("a drill into its process keeps the stack's crumbs and the sections: the way back is a crumb", async () => {
@@ -77,7 +77,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     await drillIntoProcess()
     expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
     expect(rowLabels()).toEqual(["All engines", "Overview", "order"])
-    expect(sectionWords()).toEqual(["Overview"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents"])
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Overview"),
     )
@@ -110,7 +110,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
     // The head keeps the engine switch and the sections that read it, none of them current.
     expect(screen.getByLabelText<HTMLSelectElement>("Selected engine").value).toBe("orders-c8")
-    expect(sectionWords()).toEqual(["Overview"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents"])
     expect(rowLabels()).toEqual(["All engines", "Jobs"])
     expect(readsOf(reads, ENGINE_JOBS_DATA)).toEqual([])
   })
@@ -132,13 +132,9 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     await screen.findByRole("heading", { level: 1, name: "prod-a · Jobs" })
     selectEngine("orders-c8")
     await waitFor(() => expect(gate()).not.toBeNull())
-    fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Cockpit sections" })).getByRole("button", {
-        name: "Overview",
-      }),
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Incidents" }))
     expect(
-      await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
+      await screen.findByRole("heading", { level: 1, name: "orders-c8 · Incidents" }),
     ).toBeTruthy()
     expect(gate()).toBeNull()
   })

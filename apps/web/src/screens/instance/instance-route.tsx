@@ -75,7 +75,7 @@ export function InstanceRoute({
 /**
  * An incident the page knows by its id alone (a drill of the cockpit to one, an old address of one):
  * the page leads on to the instance that holds its root, found through the cockpit's incident feed,
- * where the engine's dialect has the incidents section on the web (Camunda 7's), else the cockpit's
+ * where the engine's dialect has that feed (`INCIDENT_BY_ID`: Camunda 7's), else the cockpit's
  * view, which says why it does not read the engine (a Camunda 8 engine, whose incidents the page
  * shows at their instance) or shows its one state.
  */
@@ -90,7 +90,7 @@ export function IncidentRoute({
   navigate: (url: string, entry?: "push" | "replace") => void
   fallback: ReactNode
 }) {
-  const shown = useScreenShown(engine, "incidents")
+  const shown = useScreenShown(engine, "incident")
   if (shown === "fallback") return fallback
   return (
     <ViewBarSlots lead={PAGE_MENU}>

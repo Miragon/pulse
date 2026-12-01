@@ -191,6 +191,8 @@ export const deSweep: MessageCatalog = {
     `${String(count)} offen in ${countOf(processes, "Prozess", "Prozessen")}`,
   "incidentsKpi.openSummaryActivities": ({ count, processes, activities }) =>
     `${String(count)} offen in ${countOf(processes, "Prozess", "Prozessen")}, ${countOf(activities, "Aktivität", "Aktivitäten")}`,
+  "incidentsKpi.unjudged":
+    "Kein Prozess zu zählen: keiner bereitgestellt, oder Pulse darf sie nicht lesen",
   "incidentsList.activities": ({ count }) => countOf(count, "Aktivität", "Aktivitäten"),
   "incidentsList.activitiesLabel": "Aktivitäten",
   "incidentsList.breakdownPartial": ({ scanned, total }) =>
@@ -208,6 +210,8 @@ export const deSweep: MessageCatalog = {
   "incidentsList.openDetailAria": "{name} öffnen",
   "incidentsList.searchLabel": "Incidents filtern nach Prozess, Aktivität oder Fehlermeldung",
   "incidentsList.searchPlaceholder": "Incidents filtern…",
+  "incidentsList.unjudged":
+    "Keine Incidents zu zeigen: kein Prozess bereitgestellt, oder Pulse darf die Prozesse nicht lesen.",
   "instanceDetail.activate": "Aktivieren",
   "instanceDetail.assignee": "zugewiesen an {name}",
   "instanceDetail.cancelInstance": "Instanz abbrechen",

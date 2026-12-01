@@ -488,9 +488,15 @@ export interface IncidentsDashboardProcess {
   tenantId?: string
   processDefinitionName: string | null
   latestVersion: number
-  runningInstances: number
+  /**
+   * Null where the list of processes lacks it while the incident scan holds its incidents (a
+   * Camunda 8 cluster's, its list lagging behind the scan). Camunda 7's always counts.
+   */
+  runningInstances: number | null
   /** Exact open root incidents of the process (definition statistics, `rootIncidents=true`). */
   incidentCount: number
+  /** `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7's omits it. */
+  incidentCountAtLeast?: true
   /** How many of `incidentCount` the per-activity breakdown covers (the recency scan's share). */
   scannedIncidentCount: number
   /** Distinct activities; null unless the breakdown covers every root incident of the process. */
@@ -505,9 +511,15 @@ export interface IncidentsDashboardProcess {
 type EngineVendorInfo = { engineVendor: string }
 
 export interface IncidentsDashboardData extends EngineVendorInfo {
-  /** The open root incidents of the processes shown, their cards' sum. */
-  totalCount: number
-  processCount: number
+  /**
+   * The open root incidents of the processes shown, their cards' sum. Null, as `processCount` is,
+   * where a Camunda 8 cluster lists no process to the server and its scan holds no incident (none
+   * deployed, or a client without read rights): its empty lists say nothing. Camunda 7's counts.
+   */
+  totalCount: number | null
+  /** `totalCount` is a lower bound: a card's count is one. Camunda 7's leaves it out. */
+  totalCountAtLeast?: true
+  processCount: number | null
   /** Null unless every card's breakdown is complete. */
   affectedActivityCount: number | null
   latestIncident: string | null

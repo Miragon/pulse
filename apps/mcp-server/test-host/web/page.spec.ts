@@ -729,8 +729,8 @@ test.describe("a page whose engine doesn't answer", () => {
 })
 
 test.describe("the cockpit's pages on a Camunda 8 engine", () => {
-  // A Camunda 8 engine's own address: the page's engine screen, never the cockpit's gate of an
-  // engine shown on boards only; a reload keeps it, and the old address leads there.
+  // A Camunda 8 engine's own address: the page's engine screen, never a view of the cockpit's; a
+  // reload keeps it, and the old address leads there.
   test("/app/engines/<a Camunda 8 engine> opens its engine screen, a reload too", async ({
     page,
   }) => {

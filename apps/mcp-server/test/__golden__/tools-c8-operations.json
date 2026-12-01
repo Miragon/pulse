@@ -312,6 +312,42 @@
       "openai/widgetAccessible": true,
       "ui": {
         "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the incidents dashboard: open incidents grouped by process. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentType": {
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_incidents_data",
+    "title": "Incidents dashboard data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
           "model",
           "app"
         ]
@@ -365,6 +401,7 @@
         "view": {
           "enum": [
             "overview",
+            "incidents",
             "board",
             "landing"
           ],

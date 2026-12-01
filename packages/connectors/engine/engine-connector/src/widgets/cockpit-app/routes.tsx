@@ -86,8 +86,8 @@ export function CockpitRoute({
 
 /**
  * One engine's view: self-fetching widgets scoped to `engine`, of either dialect where the route's
- * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview opens (a view
- * that reads the engine, else the one closest to it).
+ * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview or the
+ * incidents opens (a view that reads the engine, else the one closest to it).
  */
 function EngineRoute({
   view,
@@ -114,7 +114,9 @@ function EngineRoute({
       )
     }
     case "incidents":
-      return <IncidentsDashboard data={seedOf(seed, "incidents")} engine={engine} />
+      return (
+        <IncidentsDashboard data={seedOf(seed, "incidents")} engine={engine} dialect={dialect} />
+      )
     case "cluster-detail":
       return (
         <ClusterDetailWidget

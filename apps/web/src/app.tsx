@@ -73,10 +73,7 @@ function PageApp({ router, views, page }: PageAppParts) {
   const shownViews = useMemo(() => viewsAt(views, start), [views, start])
   // A screen of the page's fills the window from 64rem on; the cockpit's view in its place does not.
   const engine = screen !== undefined && "engine" in screen ? screen.engine : undefined
-  const screenShown = useScreenShown(
-    engine,
-    screen?.kind === "incident" ? "incidents" : "processes",
-  )
+  const screenShown = useScreenShown(engine, screen?.kind === "incident" ? "incident" : "processes")
   const fill = screen?.kind === "search" || screenShown !== "fallback"
   const view = (
     <PageView

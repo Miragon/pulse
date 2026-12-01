@@ -106,7 +106,7 @@ export function EngineSwitch({
  * cockpit, is narrower than 40rem, as the trail's own row then gives way (a page on a phone, A6).
  * Its container is `bar`, so the cross-engine button keeps only its icon in a bar under 36rem.
  * Only the sections whose route the engine's `dialect` is served by show (`ROUTE_DIALECTS`): a
- * Camunda 8 engine has its overview, a refused profile none. No section is current
+ * Camunda 8 engine has its overview and incidents, a refused profile none. No section is current
  * under a board's target (`activeSection` null), which sits under the board alone, nor on a route
  * of a section the engine has not (a Camunda 8 cluster kept at Jobs by an engine switch).
  */

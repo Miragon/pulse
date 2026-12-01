@@ -16,8 +16,8 @@ import {
 import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
 
 /**
- * Camunda 8 on the landing and on a board in the BUILT bundle; its overview in the cockpit, and
- * the one state of its other views, camunda8-cockpit.spec.ts. The deployment
+ * Camunda 8 on the landing and on a board in the BUILT bundle; its overview and incidents in the
+ * cockpit, and the one state of its other views, camunda8-cockpit.spec.ts. The deployment
  * (global-setup.ts) sets the stub engine beside a loopback Camunda 8 cluster (c8-engine.ts) under
  * two profiles of the client credentials grant: `c8-orders`, which the board `orders` names and
  * whose profile names its Operate, and `c8-billing`, which no board names. The landing's rows fit a

@@ -10,6 +10,7 @@ import { providerForEntry } from "../providers/index.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_INCIDENTS_DATA,
   ENGINE_OPEN_COCKPIT,
   ENGINE_PROCESS_INCIDENTS_DATA,
   ENGINE_SCREEN_FIND_DATA,
@@ -127,7 +128,9 @@ describe("a registered feed's failed read", () => {
   it.each([
     [ENGINE_COCKPIT_OVERVIEW_DATA, {}],
     [ENGINE_HEALTH_DATA, {}],
+    [ENGINE_INCIDENTS_DATA, {}],
     [ENGINE_OPEN_COCKPIT, { view: "overview" }],
+    [ENGINE_OPEN_COCKPIT, { view: "incidents" }],
   ] as const)(
     "%s on a cluster says the contract's failure as its code and the hint after its message (%j)",
     async (name, args) => {

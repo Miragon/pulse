@@ -42,7 +42,7 @@ export function EngineRoute({
         filter={filter}
         onFilter={onFilter}
         ready={shown === "screen"}
-        atInstances={dialect !== undefined && !sectionsOf(dialect).includes("incidents")}
+        atInstances={dialect !== undefined && !sectionsOf(dialect).includes("jobs")}
         verdict={hasVerdict(dialect)}
       />
     </ViewBarSlots>

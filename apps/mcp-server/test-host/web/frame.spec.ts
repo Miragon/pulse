@@ -339,7 +339,7 @@ test.describe("the page's navigation in German, on a dark system", () => {
 })
 
 test.describe("the page's navigation beside Camunda 8 and refused profiles", () => {
-  test("a Camunda 8 engine opens its processes, its incidents and jobs not offered", async ({
+  test("a Camunda 8 engine opens its processes, its incidents offered and its jobs not", async ({
     page,
   }) => {
     await signIn(page, "/app", { deployment: "camunda8" })
@@ -351,8 +351,13 @@ test.describe("the page's navigation beside Camunda 8 and refused profiles", () 
     await expect(h1(page, C8_UNBOARDED_ENGINE)).toBeFocused({ timeout: 15_000 })
     await expect(page.getByRole("table", { name: "Processes" })).toBeVisible({ timeout: 15_000 })
     expect(await currentEntries(page)).toEqual(["Processes"])
-    for (const name of ["Incidents", "Jobs"]) await expect(navEntry(page, name)).toHaveCount(0)
+    // Its incidents read a cluster (#767 C2); its jobs Camunda 7 alone.
+    await expect(navEntry(page, "Jobs")).toHaveCount(0)
     await expectNoAxeFinding(page)
+    await navEntry(page, "Incidents").click()
+    await expect(h1(page, `${C8_UNBOARDED_ENGINE} · Incidents`)).toBeFocused({ timeout: 15_000 })
+    expect(here(page)).toBe(`/app/engines/${C8_UNBOARDED_ENGINE}/incidents`)
+    expect(await currentEntries(page)).toEqual(["Incidents"])
   })
 
   test("a refused profile shows its warning and opens its one state", async ({ page }) => {

@@ -13,10 +13,11 @@ import {
 /**
  * The web app's screens on a Camunda 8 engine (D10, step 17 of the plan), on the `camunda8`
  * deployment over test:host's loopback cluster (c8-engine.ts and its world, c8-world.ts): the page
- * reads a Camunda 8 engine whole, while the chat still shows it on boards only (camunda8.spec.ts).
+ * reads a Camunda 8 engine whole, the chat its overview and incidents (camunda8-cockpit.spec.ts).
  * Its engine screen lists "Order fulfillment" with three running orders, one with an incident, and
- * says where a Camunda 8 engine's incidents show; the navigation offers its processes and neither
- * incidents nor jobs. Its process screen draws the Zeebe diagram with its counts and lists the
+ * says where a Camunda 8 engine's jobs show; the navigation offers its processes and its incidents
+ * (#767 C2), never jobs; its incidents page is the cockpit's, a card per process, whose row opens
+ * the process screen. Its process screen draws the Zeebe diagram with its counts and lists the
  * running orders; the cluster stops counting at 10,000 ended orders, so Ended and All read as a
  * lower bound ("10k+", "≥ 10,000" and "≥ 10,003" in their titles). The instance screen of ORD-7001 shows its
  * incident, its card's text read in place; that of ORD-7003, past the 1,000 variables the cluster's
@@ -58,7 +59,7 @@ const asked = (forget = false) => {
 }
 
 test.describe("the screens of a Camunda 8 engine", () => {
-  test("its processes and verdict, without incidents and jobs, where its incidents show, and the way into a process", async ({
+  test("its processes and verdict, its incidents offered, where its jobs show, and the way into a process", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -74,7 +75,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
         .getByRole("row", { name: /^Process Order fulfillment/ })
         .locator("[data-part=root-incident-count]"),
     ).toHaveText(/^1/)
-    const hint = "Incidents and jobs show at their instances"
+    const hint = "Jobs show at their instances"
     await expect(page.getByText(hint)).toBeVisible()
     // Its verdict in its bar, the server's over its open incident as exported (#767).
     await expect(page.locator("[data-part=engine-verdict]")).toHaveText("Degraded")
@@ -86,12 +87,12 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await expect(
       page.getByRole("link", { name: "Open in Operate (opens in a new tab)" }),
     ).toHaveAttribute("href", C8_OPERATE)
-    // Its section is its processes; the cockpit's incidents and jobs read Camunda 7 alone.
+    // Its section is its processes, its incidents beside it (#767 C2); jobs read Camunda 7 alone.
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
-    await expect(navEntry(page, "Incidents")).toHaveCount(0)
+    await expect(navEntry(page, "Incidents")).toHaveCount(1)
     await expect(navEntry(page, "Jobs")).toHaveCount(0)
     await expect(page.getByText("boards only")).toHaveCount(0)
-    // The screen, never the cockpit's gate of an engine shown on boards only.
+    // The page's own screen, never a view of the cockpit's.
     expect(calls.filter((call) => call.name === "engine_open_cockpit")).toEqual([])
     expect(calls.filter((call) => call.arguments?.engine === C8_ENGINE).map((c) => c.name)).toEqual(
       ["engine_screen_processes_data", "engine_screen_verdict_data"],
@@ -103,6 +104,31 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await processes.getByRole("row", { name: /^Process Order fulfillment/ }).click()
     await expect(heading(page)).toHaveText("Order fulfillment", { timeout: 15_000 })
     expect(here(page)).toBe(PROCESS)
+  })
+
+  test("its incidents page: a card per process, read of the cluster, a row its process screen", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    const calls = recordCalls(page)
+    await signIn(page, `${ENGINE}/incidents`, { deployment: "camunda8" })
+    await expect(heading(page)).toHaveText(`${C8_ENGINE} · Incidents`, { timeout: 15_000 })
+    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    const card = page.getByRole("button", { name: /^Order fulfillment/ }).first()
+    await expect(card).toBeVisible()
+    // The cockpit's incidents over the cluster (#767 C2), never its gate.
+    await expect(page.locator("[data-slot=boards-only-engine]")).toHaveCount(0)
+    expect(calls.map((call) => call.name)).not.toContain("engine_screen_incidents_data")
+    await rendered(page)
+    expect(errors).toEqual([])
+    await expectNoAxeFinding(page)
+    await card.click()
+    await page
+      .getByRole("row", { name: /^Incidents at / })
+      .first()
+      .click()
+    await expect(heading(page)).toHaveText("Order fulfillment", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(PROCESS)
   })
 
   test("a process: its diagram, its running orders, and the ended ones the cluster stopped counting", async ({
@@ -205,7 +231,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
       const page = await context.newPage()
       await signIn(page, `/app/engines/${C8_UNBOARDED_ENGINE}`, { deployment: "camunda8" })
       await expect(heading(page)).toHaveText(C8_UNBOARDED_ENGINE, { timeout: 15_000 })
-      const hint = "Incidents und Jobs stehen bei ihren Instanzen"
+      const hint = "Jobs stehen bei ihren Instanzen"
       await expect(page.getByText(hint)).toBeVisible()
       await expect(page.getByText("Öffne einen Prozess, dann eine Instanz.")).toBeVisible()
       await rendered(page)
@@ -237,7 +263,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
       const page = await context.newPage()
       await signIn(page, ENGINE, { deployment: "camunda8" })
       await expect(heading(page)).toHaveText(C8_ENGINE, { timeout: 15_000 })
-      await expect(page.getByText("Incidents and jobs show at their instances")).toBeVisible()
+      await expect(page.getByText("Jobs show at their instances")).toBeVisible()
       await rendered(page)
       expect(await scrollsSideways(page)).toBe(false)
       await page.goto(new URL(PROCESS, page.url()).toString())

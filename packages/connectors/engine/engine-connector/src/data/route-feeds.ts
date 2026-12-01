@@ -29,6 +29,7 @@ import { HISTORY_PAGE_SIZE } from "../view-models.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
 import { buildClusterDetailData } from "./cluster-detail-data.js"
 import { buildClusterHealthData } from "./contract/cluster-health.js"
+import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import {
   buildCockpitDashboardData,
@@ -51,8 +52,9 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * besides (`ReadContext`). A Camunda 7 engine it reads through today's builder over the engine's
  * client (`c7`), whose payload and failure stay what they were; an engine of another dialect
  * through a mapper over the shared screens' models (`contract`), where the route's mark
- * (`ROUTE_DIALECTS`) serves that dialect: the overview serves a Camunda 8 cluster (#767, slice
- * C2). A route without one refuses such an engine as the call-time net refuses it before.
+ * (`ROUTE_DIALECTS`) serves that dialect: the overview and the incidents serve a Camunda 8
+ * cluster (#767, slice C2). A route without one refuses such an engine as the call-time net
+ * refuses it before.
  */
 
 /** A route's read of a Camunda 7 engine: today's builder over the client its call resolved. */
@@ -189,12 +191,13 @@ export const incidentsFeed = routeFeed({
   title: "Incidents dashboard data (internal)",
   description:
     "Internal JSON feed (no UI) for the incidents dashboard: open incidents grouped by process. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: incidentsDashboardFilterShape,
   c7: async (filters, { client, engineId, ...urls }) => ({
     ...(await buildIncidentsDashboardData(client, { ...urls, ...filters })),
     engineId,
   }),
+  contract: (filters, engine) => buildClusterIncidentsData(engine, filters),
 })
 
 export const processIncidentsFeed = routeFeed({

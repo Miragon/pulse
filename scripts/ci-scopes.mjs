@@ -220,7 +220,7 @@ export const ALSO_READ_BY = [
   // answer's form and the end events' parse they share with Camunda 7's and c7-core's date reading
   // and bounded map they call (#767 B4), the refusal's text and the routes' marks, the cockpit's
   // offer by those marks and its routes' feeds, which refuse a cluster until a route serves one
-  // (#767 C1), the overview's read of a cluster (its builders in
+  // (#767 C1), the overview's and the incidents' read of a cluster (their builders in
   // src/data/contract, the routes and the start that open them, the facts and the causes' processes
   // they share with Camunda 7's, #767 C2), widget-shell's recording server, the suite's own
   // support, manifest and vitest configs.

@@ -1,21 +1,29 @@
 /**
- * The cockpit's overview on a real Camunda 8 cluster (#767, slice C2), the check
+ * The cockpit's overview and incidents on a real Camunda 8 cluster (#767, slice C2), the check
  * c8-runtime.engine.test.ts runs on its seeded world through `engine_open_cockpit`: the overview's
  * verdict and open incidents are the ones `engine_status` judges, its processes the web app's
  * engine screen's (D2), its causes the world's two incidents (pulse-order's charge, pulse-label's
- * label), each exact since the scan holds both. Failed jobs and incidents by type stay null, as a
- * cluster counts neither. The suite reads, never writes, so the reads it compares are of the same
- * world, read one after the other.
+ * label), each exact since the scan holds both; the incidents' cards and their sum are the model's
+ * incident list's, each card's breakdown its one incident. Failed jobs and incidents by type stay
+ * null, as a cluster counts neither. The suite reads, never writes, so the reads it compares are of
+ * the same world, read one after the other.
  */
 
-import type { EngineScreenData } from "@miragon/pulse-screens"
+import type { EngineScreenData, IncidentListData } from "@miragon/pulse-screens"
 import { expect } from "vitest"
+import type { ScreenFormData } from "../../data/json-forms.js"
 import {
+  ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_STATUS,
 } from "../../tool-names.js"
-import type { CockpitAppData, CockpitDashboardData, EngineHealthData } from "../../view-models.js"
+import type {
+  CockpitAppData,
+  CockpitDashboardData,
+  EngineHealthData,
+  IncidentsDashboardData,
+} from "../../view-models.js"
 import type { ClusterRead } from "./c8-activity-counts.test-support.js"
 
 /** The start data of `engine_open_cockpit` at `view` on the cluster. */
@@ -60,4 +68,26 @@ export async function overviewOfCluster(read: ClusterRead): Promise<void> {
     [["pulse-order"], 1],
   ])
   expect(health.summary.affectedActivities).toBe(2)
+}
+
+/** The incidents' cards and sum, held to the model's incident list. */
+export async function incidentsOfCluster(read: ClusterRead): Promise<void> {
+  const incidents = await opened<IncidentsDashboardData>(read, "incidents")
+  const list = await read<ScreenFormData>(ENGINE_GET_SCREEN, { screen: "incidents" })
+  const { totals } = list.data as IncidentListData
+  expect(incidents.totalCount).toBe(totals?.incidents)
+  expect(incidents.processCount).toBe(totals?.processes)
+  expect(
+    incidents.processes
+      .map(({ processDefinitionKey, incidentCount, scannedIncidentCount }) => [
+        processDefinitionKey,
+        incidentCount,
+        scannedIncidentCount,
+      ])
+      .sort(),
+  ).toEqual([
+    ["pulse-label", 1, 1],
+    ["pulse-order", 1, 1],
+  ])
+  expect(incidents.affectedActivityCount).toBe(2)
 }

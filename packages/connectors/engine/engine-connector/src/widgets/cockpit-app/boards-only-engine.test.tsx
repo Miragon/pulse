@@ -22,8 +22,8 @@ import { healthOf } from "./app.test-support.js"
 afterEach(cleanup)
 
 /**
- * A Camunda 8 cluster in the chat's cockpit (#767, slice C2): its overview reads it, every other
- * route of it is ONE state that reads nothing and says what does (the head's
+ * A Camunda 8 cluster in the chat's cockpit (#767, slice C2): its overview and its incidents read
+ * it, every other route of it is ONE state that reads nothing and says what does (the head's
  * sections that read it, the boards that name it, its web app). The start data and the engine list
  * name its dialect, its web app and the boards that name it. Its landing row reads its overview's
  * health, and the cross-engine view, which reads every engine's jobs, leaves it out and names it.
@@ -154,7 +154,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     ])
     expect(
       screen.getByText(
-        "This view reads Camunda 7 engines only. Open Overview instead, or a board that names it.",
+        "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
       ),
     ).toBeTruthy()
     const boards = screen.getByRole("list", { name: "Boards that name orders-c8" })
@@ -168,7 +168,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     expect(readsOf("orders-c8")).toEqual([])
     // The views that read it (its marks'), and no refusal of the JSON the chat still reads.
     await waitFor(() =>
-      expect(contexts.at(-1)).toContain('cockpitViews=["overview","board","landing"]'),
+      expect(contexts.at(-1)).toContain('cockpitViews=["overview","incidents","board","landing"]'),
     )
     expect(contexts.at(-1)).toContain('dialect="c8"')
     expect(contexts.at(-1)).toContain('boards=["invoices"]')
@@ -196,7 +196,9 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     })
     expect(gate()).toBeTruthy()
     expect(
-      screen.getByText("This view reads Camunda 7 engines only. Open Overview instead."),
+      screen.getByText(
+        "This view reads Camunda 7 engines only. Open Overview or Incidents instead.",
+      ),
     ).toBeTruthy()
     expect(screen.queryByRole("list", { name: /^Boards that name/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /Operate/ })).toBeNull()
@@ -206,9 +208,12 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
   it.each([
     [
       ON_BOARDS,
-      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht, oder ein Board, das sie nennt.",
+      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents, oder ein Board, das sie nennt.",
     ],
-    [ON_NO_BOARD, "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht."],
+    [
+      ON_NO_BOARD,
+      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents.",
+    ],
   ])("speaks German on a German host: %#", (engine, description) => {
     renderCockpit({ engines: [C7, engine], engineId: "orders-c8", view: JOBS, locale: "de" })
     expect(
@@ -249,7 +254,7 @@ describe("a Camunda 8 cluster on the landing", () => {
   it("the model hears it among the engines some other view does not read, with the views that do", async () => {
     const { contexts } = renderCockpit({ engines: [C7, ON_BOARDS] })
     await waitFor(() => expect(contexts.at(-1)).toContain('camunda8Engines=["orders-c8"]'))
-    expect(contexts.at(-1)).toContain('camunda8Views=["overview","board","landing"]')
+    expect(contexts.at(-1)).toContain('camunda8Views=["overview","incidents","board","landing"]')
   })
 })
 

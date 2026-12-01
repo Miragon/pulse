@@ -45,7 +45,7 @@ function listed(words: readonly string[], conjunction = "and"): string {
 /**
  * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board,
  * engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats
- * read them, engine_open_cockpit shows them (view overview, board or landing)".
+ * read them, engine_open_cockpit shows them (view overview, incidents, board or landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (

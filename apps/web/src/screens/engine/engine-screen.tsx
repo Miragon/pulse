@@ -122,10 +122,10 @@ function useVerdict(
 }
 
 /**
- * Where an engine of a dialect without the page's Incidents and Jobs (Camunda 8) shows its
- * incidents: at their instances, which its processes lead to.
+ * Where an engine of a dialect without the page's Jobs (Camunda 8) shows its jobs: at their
+ * instances, which its processes lead to.
  */
-function IncidentsAtInstances() {
+function JobsAtInstances() {
   const t = useT()
   return (
     <StatusStrip
@@ -155,8 +155,8 @@ function IncidentsAtInstances() {
  * shows no state, and with the screen's Refresh and on the reader's return), and under its bar the
  * root incidents outside any process that verdict judged, which no process row counts; it writes
  * nothing.
- * An engine whose dialect has no Incidents and Jobs on the page (`atInstances`: Camunda 8) says
- * where its incidents show; a Camunda 8 cluster it cannot read as set up (below the
+ * An engine whose dialect has no Jobs on the page (`atInstances`: Camunda 8) says where its jobs
+ * show; a Camunda 8 cluster it cannot read as set up (below the
  * version Pulse reads, without secondary storage) says so with the fix (`ScreenState`).
  */
 export function EngineScreen({
@@ -176,7 +176,7 @@ export function EngineScreen({
   onFilter: (filter: ProcessFilterData) => void
   /** Whether the screen reads: until then it names the engine in its bar and shows it loading. */
   ready?: boolean
-  /** The engine has no Incidents and Jobs on the page: its incidents show at their instances. */
+  /** The engine has no Jobs on the page: its jobs show at their instances. */
   atInstances?: boolean
   /** The server decides a verdict for the engine (Camunda 7 and 8): its bar shows it. */
   verdict?: boolean
@@ -216,7 +216,7 @@ export function EngineScreen({
             />
             <RefreshNotice error={refreshError} onRetry={refetch} engine={engine} />
             <OutsideAnyProcessNotice outside={judged.outside} />
-            {atInstances && <IncidentsAtInstances />}
+            {atInstances && <JobsAtInstances />}
             {data !== undefined && (
               <ListFilterBar
                 filter={filter}

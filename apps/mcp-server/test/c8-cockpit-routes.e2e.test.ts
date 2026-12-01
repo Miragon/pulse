@@ -9,10 +9,11 @@ import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
  * The chat's cockpit on a Camunda 8 cluster (#767, slice C2), over the real boot with a camunda8
  * profile of the client credentials grant against a loopback cluster of the medium world (four of
  * its processes, payment's outage past 10,000 incidents) and its token endpoint: a server of the
- * cluster alone opens its overview by default, through the cluster's search API. The overview's
- * processes are the web app's engine screen's (D2), its verdict and its total the ones
- * `engine_status` judges, each lower bound said as one. What every other view of the cockpit does
- * with such an engine, dialect-refusal.e2e.test.ts holds.
+ * cluster alone opens its overview by default and its incidents, through the cluster's search
+ * API. The overview's processes are the web app's engine screen's (D2), its verdict and its total
+ * the ones `engine_status` judges, the incidents' cards the model's incident list's, each lower
+ * bound said as one. What every other view of the cockpit does with such an engine,
+ * dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -25,7 +26,7 @@ const textOf = (result: unknown): string =>
 
 type Data = Record<string, unknown>
 
-describe("the cockpit's overview on a Camunda 8 cluster", () => {
+describe("the cockpit's overview and incidents on a Camunda 8 cluster", () => {
   let c8: FakeC8Cluster
   let server: BootedServer
   const sent: ClusterOperation[] = []
@@ -92,5 +93,25 @@ describe("the cockpit's overview on a Camunda 8 cluster", () => {
       openRootIncidentsAtLeast: triage.rootIncidentsAtLeast,
       totalFailedJobs: null,
     })
+  })
+
+  it("opens the incidents: the model's incident list's processes and sum, a lower bound as one", async () => {
+    const opened = await call("engine_open_cockpit", { view: "incidents" })
+    const { start } = opened.structuredContent as {
+      start: { view: { section: string }; data: Data }
+    }
+    expect(start.view.section).toBe("incidents")
+    const screen = await call("engine_get_screen", { engine: ENGINE, screen: "incidents" })
+    const { totals } = (screen.structuredContent as { data: { totals: Data } }).data
+    expect(start.data).toMatchObject({
+      totalCount: totals.incidents,
+      totalCountAtLeast: totals.incidentsAtLeast,
+      processCount: totals.processes,
+      engineId: ENGINE,
+    })
+    const operations = sent.map(({ operation }) => operation)
+    expect(operations).toEqual(
+      expect.arrayContaining(["POST /v2/process-definitions/search", "POST /v2/incidents/search"]),
+    )
   })
 })

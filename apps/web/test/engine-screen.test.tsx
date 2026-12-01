@@ -619,15 +619,14 @@ describe("the engine's own address", () => {
     expect(screen.queryByText("Incidents and jobs show at their instances")).toBeNull()
   })
 
-  it("shows the screen of a Camunda 8 engine, which says where its incidents show, and its verdict", async () => {
+  it("shows the screen of a Camunda 8 engine, which says where its jobs show, and its verdict", async () => {
     const calls = renderRoute("orders")
     expect(await screen.findByRole("table", { name: "Processes" })).toBeTruthy()
     // The server's verdict on the cluster as exported, as a Camunda 7 engine's (#767).
     expect(await screen.findByText("Critical")).toBeTruthy()
     expect(calls()).toEqual(["engine_list_engines", ENGINE_SCREEN_FEED, ENGINE_VERDICT_FEED])
-    const strip = screen
-      .getByText("Incidents and jobs show at their instances")
-      .closest("[role=status]")
+    // Its incidents have their page since #767 C2: the line names its jobs alone.
+    const strip = screen.getByText("Jobs show at their instances").closest("[role=status]")
     expect(strip?.textContent).toContain("Open a process, then an instance.")
     expect(screen.queryByTestId("cockpit")).toBeNull()
   })

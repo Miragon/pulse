@@ -1,0 +1,244 @@
+/**
+ * The cockpit's incidents of a Camunda 8 cluster (#767, slice C2; owner decision Q4 a): the shared
+ * screens' incident list (`IncidentList` of @miragon/pulse-screens/builder, A4) mapped into the
+ * cockpit's view model. Its cards and their sum are the list's processes and totals over the
+ * engine screen's list of processes (`readEngineProcesses`, on its floor), the numbers of the web
+ * app's and the model's incident list (D2) wherever the scan beside them agrees: a card per
+ * process, a key in one tenant, with open incidents (a cluster copies none), the most first, at
+ * least that many where the cluster stopped counting. Its rows are the newest open incidents of the
+ * cluster's one scan (`scanClusterIncidents`, which the overview's causes read too), which give
+ * each card's breakdown per element and incident type, as Camunda 7's scan gives it: complete only
+ * where the card's count is exact and the scan holds as many, so a card never counts its activities
+ * from a part. As the overview's health counts (cluster-judgement.ts), a process counts at least
+ * the incidents the scan holds of it, and a process the list lacks (its list lags behind the scan)
+ * is a card of its own, at least its scanned incidents, its running instances unknown, so the cards
+ * never count below the overview over the same floored reads. An element is named by its newest
+ * incident's version (`namesOfVersions`, enrichment). With a process key the cards are that key's
+ * in every tenant, as Camunda 7's, its breakdown from a scan of that key's incidents alone; an
+ * incident type it refuses, since a cluster counts no incident by type. Where the cluster lists no
+ * process to the server (none deployed, or a client without read rights, which gets empty lists,
+ * not an error) and its scan holds no incident, the empty lists say nothing: the dashboard counts
+ * none (`UNJUDGED`, null), as the overview and `engine_status` judge none, and calls no key not
+ * deployed; where the scan holds incidents, their cards say at least those.
+ */
+
+import {
+  type DefinitionRef,
+  type DefinitionSummary,
+  type Incident,
+  RuntimeError,
+} from "@miragon/pulse-engine-core"
+import { IncidentList } from "@miragon/pulse-screens/builder"
+import type { IncidentsDashboardFilters } from "../../feed-contracts.js"
+import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type {
+  IncidentsDashboardActivity,
+  IncidentsDashboardData,
+  IncidentsDashboardProcess,
+} from "../../view-models.js"
+import { scanClusterIncidents } from "../cluster-incident-scan.js"
+import { countingScanned, unlistedIncidents } from "../cluster-judgement.js"
+import { truncateMessage } from "../cluster-scan.js"
+import {
+  elementNameIn,
+  type NamesByDefinition,
+  namesOfVersions,
+  unknownKeyError,
+} from "../definition-info.js"
+import { processIdOf } from "../health-processes.js"
+import { readEngineProcesses } from "../screens/engine-screen-data.js"
+import { processOfVersion } from "./cluster-causes.js"
+
+/** A card: its process, its scanned incidents (newest first), their groups per element and type. */
+interface Card {
+  readonly process: DefinitionSummary
+  readonly scanned: readonly Incident[]
+  readonly groups: readonly (readonly [Incident, ...Incident[]])[]
+}
+
+/** `incidents` grouped by `idOf`, each group in their order. */
+function groupBy(incidents: readonly Incident[], idOf: (incident: Incident) => string) {
+  const groups = new Map<string, [Incident, ...Incident[]]>()
+  for (const incident of incidents) {
+    const id = idOf(incident)
+    const known = groups.get(id)
+    if (known === undefined) groups.set(id, [incident])
+    else known.push(incident)
+  }
+  return groups
+}
+
+/** Whether a card's breakdown holds every open incident of its process. */
+const fullyScanned = ({ process, scanned }: Card) =>
+  process.incidentsAtLeast !== true && scanned.length >= process.incidents
+
+/** A card's activity: its element and incident type, from the scan's incidents of it. */
+function activityOf(
+  rows: readonly [Incident, ...Incident[]],
+  names: NamesByDefinition,
+  complete: boolean,
+): IncidentsDashboardActivity {
+  const [newest] = rows
+  return {
+    activityId: newest.elementId,
+    incidentType: newest.type,
+    activityName: elementNameIn(names, newest.definition.id, newest.elementId),
+    scannedIncidentCount: rows.length,
+    representativeMessage: truncateMessage(newest.message),
+    latestIncident: newest.createdAt,
+    firstSeen: complete ? (rows.at(-1) ?? newest).createdAt : null,
+  }
+}
+
+/**
+ * A card of the dashboard; its running instances unknown where its process is one of `unlisted`,
+ * which the list of processes lacks.
+ */
+function processOf(
+  card: Card,
+  names: NamesByDefinition,
+  unlisted: ReadonlySet<DefinitionSummary>,
+): IncidentsDashboardProcess {
+  const { process, scanned, groups } = card
+  const { latest } = process
+  const complete = fullyScanned(card)
+  return {
+    processDefinitionKey: latest.bpmnProcessId,
+    ...(latest.tenantId === null ? {} : { tenantId: latest.tenantId }),
+    processDefinitionName: latest.name ?? null,
+    latestVersion: latest.version,
+    runningInstances: unlisted.has(process) ? null : process.running,
+    incidentCount: process.incidents,
+    ...(process.incidentsAtLeast === true ? { incidentCountAtLeast: true as const } : {}),
+    scannedIncidentCount: scanned.length,
+    affectedActivityCount: complete
+      ? new Set(scanned.map(({ elementId }) => elementId)).size
+      : null,
+    latestIncident: scanned[0]?.createdAt ?? null,
+    cockpitUrl: null,
+    activities: groups.map((rows) => activityOf(rows, names, complete)),
+  }
+}
+
+/** The cards of `processes`, each with the scanned incidents of `rows` it holds, and its groups. */
+function cardsOf(processes: readonly DefinitionSummary[], rows: readonly Incident[]): Card[] {
+  const byProcess = groupBy(rows, ({ definition }) => processIdOf(processOfVersion(definition)))
+  return processes.map((process) => {
+    const scanned = byProcess.get(processIdOf(processOfVersion(process.latest))) ?? []
+    const groups = [...groupBy(scanned, ({ elementId, type }) => `${elementId} ${type}`).values()]
+    return { process, scanned, groups: groups.sort((a, b) => b.length - a.length) }
+  })
+}
+
+/** The newer of two versions of one process. */
+const newer = (left: DefinitionRef, right: DefinitionRef) =>
+  right.version > left.version ? right : left
+
+/**
+ * The processes `incidents` (the scan's, of processes the list lacks) lie in, each at least its
+ * scanned incidents, under the newest version they name. Its running instances and those with an
+ * incident the list would count serve its order among cards of as many incidents alone: its card
+ * says them unknown (`processOf`).
+ */
+function unlistedProcesses(incidents: readonly Incident[]): DefinitionSummary[] {
+  const byProcess = groupBy(incidents, ({ definition }) =>
+    processIdOf(processOfVersion(definition)),
+  )
+  return [...byProcess.values()].map(([first, ...rest]) => ({
+    latest: rest.reduce((latest, { definition }) => newer(latest, definition), first.definition),
+    running: 0,
+    withIncident: 0,
+    incidents: rest.length + 1,
+    incidentsAtLeast: true,
+  }))
+}
+
+/** The activities of every card summed, where every card's breakdown is complete; else unknown. */
+function affectedActivities(processes: readonly IncidentsDashboardProcess[]): number | null {
+  const counts = processes.map(({ affectedActivityCount }) => affectedActivityCount)
+  return counts.every((count) => count !== null)
+    ? counts.reduce<number>((sum, count) => sum + (count ?? 0), 0)
+    : null
+}
+
+/** Refuses a filter a cluster cannot answer: an incident type, which it counts none by. */
+function refuseIncidentType(engine: ResolvedContractEngine, incidentType: string | undefined) {
+  if (incidentType === undefined) return
+  throw new RuntimeError(
+    "unsupported",
+    `Engine "${engine.engineId}" is a Camunda 8 cluster, which counts no incident by type: ` +
+      "its incidents are read without incidentType.",
+  )
+}
+
+/** The counts and cards of a dashboard. */
+type Counted = Omit<IncidentsDashboardData, "filters" | "fetchedAt" | "engineVendor" | "engineId">
+
+/** The counts of a cluster whose empty lists say nothing: none, never a 0. */
+const UNJUDGED: Counted = {
+  totalCount: null,
+  processCount: null,
+  affectedActivityCount: null,
+  latestIncident: null,
+  processes: [],
+}
+
+/** The counts and cards of `list` over the scan's `rows`, the `unlisted` processes' cards too. */
+async function countedOf(
+  engine: ResolvedContractEngine,
+  list: ReturnType<typeof IncidentList.of>,
+  rows: readonly Incident[],
+  unlisted: ReadonlySet<DefinitionSummary>,
+): Promise<Counted> {
+  const cards = cardsOf(list.processes ?? [], rows)
+  const names = await namesOfVersions(
+    engine,
+    runtimeOf(engine),
+    cards.flatMap(({ groups }) => groups.map(([newest]) => newest.definition.id)),
+    { part: false },
+  )
+  const processes = cards.map((card) => processOf(card, names, unlisted))
+  const totals = list.totals ?? { processes: 0, incidents: 0, incidentsAtLeast: false }
+  return {
+    totalCount: totals.incidents,
+    ...(totals.incidentsAtLeast ? { totalCountAtLeast: true as const } : {}),
+    processCount: totals.processes,
+    affectedActivityCount: affectedActivities(processes),
+    latestIncident: rows[0]?.createdAt ?? null,
+    processes,
+  }
+}
+
+/** The incidents dashboard of the cluster `engine`, with `filters`, read at `now`. */
+export async function buildClusterIncidentsData(
+  engine: ResolvedContractEngine,
+  filters: IncidentsDashboardFilters,
+  now: () => Date = () => new Date(),
+): Promise<IncidentsDashboardData> {
+  const { processDefinitionKey: key, incidentType } = filters
+  refuseIncidentType(engine, incidentType)
+  const [{ asOf, definitions }, scan] = await Promise.all([
+    readEngineProcesses(engine, now),
+    scanClusterIncidents(engine, key),
+  ])
+  const frame = {
+    filters: { processDefinitionKey: key, incidentType },
+    fetchedAt: asOf.toISOString(),
+    engineVendor: engine.provider.branding.displayName,
+    engineId: engine.engineId,
+  }
+  const ofKey = (bpmnProcessId: string) => key === undefined || bpmnProcessId === key
+  const rows = scan.items.filter(({ definition }) => ofKey(definition.bpmnProcessId))
+  if (definitions.length === 0 && rows.length === 0) return { ...UNJUDGED, ...frame }
+  const listed = definitions.filter(({ latest }) => ofKey(latest.bpmnProcessId))
+  const unlisted = unlistedProcesses(unlistedIncidents(definitions, rows))
+  if (key !== undefined && listed.length + unlisted.length === 0) throw unknownKeyError(key)
+  const list = IncidentList.of({
+    engine: engine.engineId,
+    asOf,
+    page: { items: rows },
+    definitions: [...countingScanned(listed, rows), ...unlisted],
+  })
+  return { ...(await countedOf(engine, list, rows, new Set(unlisted))), ...frame }
+}

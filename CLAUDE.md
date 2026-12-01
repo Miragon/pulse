@@ -99,7 +99,7 @@ Three axes decide where code goes, and they stay apart:
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
   JSON, a process's counts per element and its numbers, a version's diagram XML and
   `engine_status` for the model,
-  of the chat's cockpit the overview, the board and the landing; the instructions,
+  of the chat's cockpit the overview, the incidents, the board and the landing; the instructions,
   the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what a server of
   clusters alone lists, `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`,
   and `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`

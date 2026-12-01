@@ -5,25 +5,36 @@ import { LocaleProvider } from "@miragon/pulse-ui"
 import { TestViewHost, createTestQueryClient } from "@miragon/pulse-widget-shell/widgets"
 import { LandingChooser } from "./cockpit-app/landing.js"
 import { ProcessDefinitionsTable } from "./cockpit-dashboard/definitions-table.js"
-import { UNJUDGED_HEALTH, UNJUDGED_OVERVIEW } from "./cluster-unjudged.test-support.js"
+import {
+  UNJUDGED_HEALTH,
+  UNJUDGED_INCIDENTS,
+  UNJUDGED_OVERVIEW,
+} from "./cluster-unjudged.test-support.js"
 import { EngineHealthVerdict } from "./engine-health.js"
+import { IncidentsDashboard } from "./incidents-dashboard/view.js"
 import { widgetActionsFeedFor } from "./lib/hand-off.test-support.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
   ENGINE_WIDGET_ACTIONS_DATA,
 } from "../tool-names.js"
-import type { EngineHealthData } from "../view-models.js"
+import type { EngineHealthData, IncidentsDashboardData } from "../view-models.js"
 
 /**
- * The overview of a Camunda 8 cluster that lists no process to the server (#767, slice C2), none
- * deployed or a client without read rights, over the builders' answers
+ * The overview and the incidents of a Camunda 8 cluster that lists no process to the server (#767,
+ * slice C2), none deployed or a client without read rights, over the builders' answers
  * (cluster-unjudged.test-support.ts): no verdict, and no count shown as a 0. Its tiles say "—",
  * its processes table why it is empty instead of "none deployed yet", its landing row that there
- * is no process to judge instead of "empty", and the view's context names no count.
+ * is no process to judge instead of "empty", the view's context names no count, and its incidents'
+ * bar and list say why they count none instead of "0 open" and "no open incidents".
  */
 
 afterEach(cleanup)
+
+const INCIDENTS: IncidentsDashboardData = {
+  ...UNJUDGED_INCIDENTS,
+  fetchedAt: "2026-11-30T12:00:00Z",
+}
 
 const HEALTH: EngineHealthData = {
   ...UNJUDGED_HEALTH,
@@ -113,4 +124,24 @@ describe("the overview of a cluster that lists no process", { timeout: 15_000 },
       ).toBeTruthy()
     },
   )
+
+  it.each([
+    [
+      "en",
+      "No process to count: none deployed, or Pulse may not read them",
+      "No incidents to show: no process is deployed, or Pulse may not read the processes.",
+    ],
+    [
+      "de",
+      "Kein Prozess zu zählen: keiner bereitgestellt, oder Pulse darf sie nicht lesen",
+      "Keine Incidents zu zeigen: kein Prozess bereitgestellt, oder Pulse darf die Prozesse nicht lesen.",
+    ],
+  ])("its incidents say why they count none, never 0 open (%s)", async (locale, bar, list) => {
+    renderOn(<IncidentsDashboard data={INCIDENTS} engine="c8" dialect="c8" />, locale)
+    expect(await screen.findByText(bar)).toBeTruthy()
+    expect(await screen.findByText(list)).toBeTruthy()
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("c8 · Incidents")
+    expect(document.body.textContent).not.toMatch(/\b0\b/)
+    expect(screen.queryByText(/No open incidents|Keine offenen Incidents/)).toBeNull()
+  })
 })

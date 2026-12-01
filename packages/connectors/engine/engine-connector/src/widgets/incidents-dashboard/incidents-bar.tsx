@@ -1,4 +1,10 @@
-import { FreshnessStamp, formatNumber, StateLabel, WidgetHeader } from "@miragon/pulse-ui"
+import {
+  FreshnessStamp,
+  formatCount,
+  formatNumber,
+  StateLabel,
+  WidgetHeader,
+} from "@miragon/pulse-ui"
 import {
   HandOffButton,
   ViewDataState,
@@ -24,6 +30,8 @@ function triageIncidentsHandOff(data: IncidentsDashboardData, engine: string): H
     facts: {
       openRootIncidents: scope.filtered ? undefined : data.totalCount,
       matchingRootIncidents: scope.filtered ? data.totalCount : undefined,
+      // A Camunda 8 cluster's count may be a lower bound: said as a fact of its own.
+      rootIncidentsAtLeast: data.totalCountAtLeast,
       processes: data.processCount,
       affectedActivities: data.affectedActivityCount,
       latestIncident: data.latestIncident,
@@ -33,11 +41,15 @@ function triageIncidentsHandOff(data: IncidentsDashboardData, engine: string): H
 
 /**
  * The open root incidents in one sentence: how many, in how many processes and, where every card's
- * breakdown is complete, at how many activities ("101 open in 2 processes, 3 activities").
+ * breakdown is complete, at how many activities ("101 open in 2 processes, 3 activities"); a lower
+ * bound as one ("≥ 10,000 open in 2 processes", a Camunda 8 cluster that stopped counting); where
+ * a cluster lists no process to the server, why it counts none, never a 0.
  */
 function openSummary(t: T, data: IncidentsDashboardData): string {
-  const count = formatNumber(data.totalCount)
-  const processes = formatNumber(data.processCount)
+  const { totalCount, processCount } = data
+  if (totalCount === null || processCount === null) return t("incidentsKpi.unjudged")
+  const count = formatCount(data.totalCountAtLeast ? { atLeast: totalCount } : totalCount)
+  const processes = formatNumber(processCount)
   return data.affectedActivityCount === null
     ? t("incidentsKpi.openSummary", { count, processes })
     : t("incidentsKpi.openSummaryActivities", {
@@ -98,7 +110,7 @@ export function IncidentsBar({
           sub={
             // A count in the header is a state label (invariant 6): the incident's icon carries
             // the alarm, the number stays in the foreground.
-            data.totalCount > 0 ? (
+            (data.totalCount ?? 0) > 0 ? (
               <StateLabel state="incident">{summary}</StateLabel>
             ) : (
               <span>{summary}</span>

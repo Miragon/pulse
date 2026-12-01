@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it } from "vitest"
 import { TestViewHost, type ViewComponent } from "@miragon/pulse-widget-shell/widgets"
 import { engineViews } from "@miragon/pulse-engine-connector/widgets"
 import {
+  INCIDENT_BY_ID,
   NAV_SECTIONS,
   placeOfSection,
   SECTION_VIEWS,
+  incidentByIdOf,
   sectionAt,
   sectionsOf,
   type NavDialect,
@@ -115,9 +117,9 @@ describe("the navigation's sections per dialect", () => {
       )
       // The verdict the page shows is the server's: read exactly where the server decides one.
       expect(feeds.includes(ENGINE_VERDICT_FEED)).toBe(hasVerdict(dialect))
-      // An incident the page knows by its id alone is found through the cockpit's incident view,
-      // which serves the dialects of its incidents section (src/screens/screen-shown.ts).
-      expect(NAV_SECTIONS[dialect].includes("incidents")).toBe(served.includes("incident-detail"))
+      // An incident the page knows by its id alone is found through the cockpit's incident view
+      // (src/screens/screen-shown.ts), exactly where the server offers that view the dialect.
+      expect(INCIDENT_BY_ID[dialect]).toBe(served.includes("incident-detail"))
     },
   )
 
@@ -140,16 +142,19 @@ describe("the navigation's sections per dialect", () => {
     },
   )
 
-  it("opens Camunda 7's three and Camunda 8's processes, whose incidents and jobs no route reads", () => {
+  it("opens Camunda 7's three and Camunda 8's processes and incidents, whose jobs no route reads", () => {
     expect(sectionsOf("c7")).toEqual(["processes", "incidents", "jobs"])
-    expect(sectionsOf("c8")).toEqual(["processes"])
+    expect(sectionsOf("c8")).toEqual(["processes", "incidents"])
     expect(hasScreens("c7")).toBe(true)
     expect(hasScreens("c8")).toBe(true)
-    // Of the cockpit's routes, a server of Camunda 8 engines alone serves the overview (#767 C2),
-    // whose place the page's processes claim, and none the page embeds: no incidents, no jobs.
-    expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview"]))
-    expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["incidents"]))
+    // Of the cockpit's routes the page embeds, a server of Camunda 8 engines alone serves the
+    // overview and the incidents (#767 C2), not the jobs, and finds no incident by its id.
+    expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview", "incidents"]))
     expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["jobs"]))
+    expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["incident-detail"]))
+    expect(incidentByIdOf("c7")).toBe(true)
+    expect(incidentByIdOf("c8")).toBe(false)
+    expect(incidentByIdOf(undefined)).toBe(false)
     expect(hasScreens(undefined)).toBe(false)
     expect(sectionsOf(undefined)).toEqual([])
     expect(sectionsOf("hasOwnProperty")).toEqual([])

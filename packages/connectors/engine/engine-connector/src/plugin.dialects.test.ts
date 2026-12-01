@@ -30,6 +30,7 @@ import {
   ENGINE_BPMN_XML_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_INCIDENTS_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
@@ -51,9 +52,9 @@ import { feedPayload } from "./tools/test-support/feed-payload.js"
 /**
  * An engine of another dialect beside a Camunda 7 one, hand-built: its runtime factory is a spy.
  * Every tool and feed of the admin surface offers it only where its mark serves its dialect (the
- * engine list, the board feed, the XML feed, the screen feeds, the cockpit's overview, board and
- * landing with their feeds), and the call-time net refuses it elsewhere before its runtime is
- * built, the default engine above all.
+ * engine list, the board feed, the XML feed, the screen feeds, the cockpit's overview, incidents,
+ * board and landing with their feeds), and the call-time net refuses it elsewhere before its
+ * runtime is built, the default engine above all.
  */
 describe("createPlugin on an engine of another dialect", () => {
   const started: FakeEngine[] = []
@@ -129,9 +130,10 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENTS_DATA,
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
-    // The cockpit's overview (#767 C2).
+    // The cockpit's overview and incidents (#767 C2).
     ENGINE_COCKPIT_OVERVIEW_DATA,
     ENGINE_HEALTH_DATA,
+    ENGINE_INCIDENTS_DATA,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
     // triage, a process's counts per activity and its numbers (#767).
@@ -171,7 +173,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_process_stats")).toEqual(["a", "c8"])
-    for (const feed of [ENGINE_COCKPIT_OVERVIEW_DATA, ENGINE_HEALTH_DATA]) {
+    for (const feed of [ENGINE_COCKPIT_OVERVIEW_DATA, ENGINE_HEALTH_DATA, ENGINE_INCIDENTS_DATA]) {
       expect(offered(recording, feed), feed).toEqual(["a", "c8"])
     }
     // A board names its engines itself.
@@ -201,7 +203,7 @@ describe("createPlugin on an engine of another dialect", () => {
 
   it("refuses every engine view of the cockpit its mark does not serve, and opens its overview without a view", async () => {
     const { runtime, text, recording } = await bootOverBoth(undefined, "c8")
-    expect(unservedViews()).toHaveLength(8)
+    expect(unservedViews()).toHaveLength(7)
     for (const view of unservedViews()) {
       expect(await text(ENGINE_OPEN_COCKPIT, { view }), view).toMatch(
         new RegExp(`^${escape(REFUSAL)}`),
@@ -217,16 +219,16 @@ describe("createPlugin on an engine of another dialect", () => {
   })
 
   // A page's link or the chat names it: the one state of a view that does not read it, never
-  // arguments the tool does not take; its overview reads it.
-  it("named, every engine view its mark does not serve refuses it, and its overview opens", async () => {
+  // arguments the tool does not take; its overview and incidents read it.
+  it("named, every engine view its mark does not serve refuses it, and its overview and incidents open", async () => {
     const { runtime, text, recording } = await bootOverBoth()
-    for (const view of ["jobs", "incidents", "process-instances"]) {
+    for (const view of ["jobs", "process-instances"]) {
       expect(await text(ENGINE_OPEN_COCKPIT, { view, engine: "c8" }), view).toMatch(
         new RegExp(`^${escape(REFUSAL)}`),
       )
     }
     expect(runtime).not.toHaveBeenCalled()
-    for (const view of [undefined, "overview"]) {
+    for (const view of [undefined, "overview", "incidents"]) {
       const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view, engine: "c8" })
       expect(opened.isError, String(view)).not.toBe(true)
       expect(opened.structuredContent).toMatchObject({

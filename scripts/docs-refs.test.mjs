@@ -661,8 +661,12 @@ const DOCS_BUDGETS = {
   // among the reads every caller shares and among what its leg proves; raised for the cockpit's
   // overview on a cluster, #767 C2: its row and one for its feeds, the tab and the one state of
   // every other view, where a cause opens, what its leg proves and that its processes count as
-  // engine_status counts them).
-  "mcp/camunda8.md": 1730,
+  // engine_status counts them; raised again for its incidents: their row and feed, the second
+  // tab, where an activity opens and the web app's incidents page; raised for the overview's
+  // counts null where a cluster lists no process, the incidents' cards counting at least their
+  // scanned incidents, as the overview does, and their counts null where the cluster lists no
+  // process and its scan holds none).
+  "mcp/camunda8.md": 1790,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -687,8 +691,9 @@ const DOCS_BUDGETS = {
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
-  // what its screens read and that it reads one call per engine at a time.
-  "web/index.md": 1370,
+  // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
+  // cluster's incidents page, #767 C2).
+  "web/index.md": 1380,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1600,
   // The CLI's pages (docs/cli/).
@@ -730,8 +735,9 @@ const DOCS_BUDGETS = {
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
   // 5590 since the engine overview's lead and the fleet's row show a cluster's verdict (#767, B6)
   // and the badge scheme names the incidents an engine left undivided (#767, B1); 5620 since the
-  // chat's overview reads a cluster and what of it stays on boards (#767, C2).
-  "vscode/parity.md": 5620,
+  // chat's overview reads a cluster and what of it stays on boards (#767, C2), 5640 since its
+  // incidents and the web app's incidents page do too.
+  "vscode/parity.md": 5640,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,
