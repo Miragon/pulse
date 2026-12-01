@@ -30,7 +30,9 @@ import {
   ENGINE_BPMN_XML_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_HISTORY_TIMELINE_DATA,
   ENGINE_INCIDENTS_DATA,
+  ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
@@ -131,12 +133,14 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENTS_DATA,
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
-    // The cockpit's overview and incidents (#767 C2).
+    // The cockpit's overview and incidents (#767 C2), its process (C4), an instance and its
+    // history (C5).
     ENGINE_COCKPIT_OVERVIEW_DATA,
     ENGINE_HEALTH_DATA,
     ENGINE_INCIDENTS_DATA,
-    // The cockpit's process (#767 C4).
     ENGINE_PROCESS_INCIDENTS_DATA,
+    ENGINE_INSTANCE_DETAIL_DATA,
+    ENGINE_HISTORY_TIMELINE_DATA,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
     // triage, a process's counts per activity and its numbers (#767).
@@ -159,7 +163,8 @@ describe("createPlugin on an engine of another dialect", () => {
   it("offers it to no tool, feed or engine view that does not serve its dialect", async () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
-    expect(others.length).toBeGreaterThan(50)
+    // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
+    expect(others).toHaveLength(50)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -181,6 +186,8 @@ describe("createPlugin on an engine of another dialect", () => {
       ENGINE_HEALTH_DATA,
       ENGINE_INCIDENTS_DATA,
       ENGINE_PROCESS_INCIDENTS_DATA,
+      ENGINE_INSTANCE_DETAIL_DATA,
+      ENGINE_HISTORY_TIMELINE_DATA,
     ]) {
       expect(offered(recording, feed), feed).toEqual(["a", "c8"])
     }
@@ -211,7 +218,7 @@ describe("createPlugin on an engine of another dialect", () => {
 
   it("refuses every engine view of the cockpit its mark does not serve, and opens its overview without a view", async () => {
     const { runtime, text, recording } = await bootOverBoth(undefined, "c8")
-    expect(unservedViews()).toHaveLength(6)
+    expect(unservedViews()).toHaveLength(4)
     for (const view of unservedViews()) {
       expect(await text(ENGINE_OPEN_COCKPIT, { view }), view).toMatch(
         new RegExp(`^${escape(REFUSAL)}`),

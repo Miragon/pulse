@@ -86,8 +86,9 @@ export function CockpitRoute({
 
 /**
  * One engine's view: self-fetching widgets scoped to `engine`, of either dialect where the route's
- * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview or the
- * incidents opens (a view that reads the engine, else the one closest to it).
+ * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview, the incidents
+ * or an instance opens (a view that reads the engine, else the one closest to it), and how an
+ * instance's history reads it.
  */
 function EngineRoute({
   view,
@@ -155,6 +156,8 @@ function EngineRoute({
           processInstanceId={view.processInstanceId}
           engine={engine}
           title={title}
+          dialect={dialect}
+          {...(view.incidentId === undefined ? {} : { incidentId: view.incidentId })}
         />
       )
     case "incident-detail":

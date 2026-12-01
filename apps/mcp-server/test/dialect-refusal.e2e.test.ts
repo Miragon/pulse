@@ -5,6 +5,7 @@ import { bootServer, type BootedServer } from "./boot-server.js"
 import { INSTANCE_KEY, clusterWorld } from "./engine-goldens/c8-cluster-world.js"
 import { type FakeC8Cluster, startC8Cluster } from "./engine-goldens/fake-c8-cluster.js"
 import { GOLDEN_DIR, isModelVisible } from "./golden.js"
+import { type JsonSchema, requiredOf } from "./schema-args.js"
 
 /**
  * The server serves a Camunda 8 engine where a mark names its dialect, nowhere else (each tool's,
@@ -19,11 +20,11 @@ import { GOLDEN_DIR, isModelVisible } from "./golden.js"
  */
 
 /**
- * Read such an engine: the engine list, the cockpit's overview, incidents, process, board and
- * landing with the overview's two feeds, the incidents' (#767 C2) and the process's (C4), the
- * board and XML feeds, the screen feeds
- * (an engine's processes, a process in one version, its instance list and its variable names, an
- * instance, an incident's text, what the search finds, an engine's open root incidents and its
+ * Read such an engine: the engine list, the cockpit's overview, incidents, process, an instance,
+ * its history, board and landing with the overview's two feeds, the incidents' (#767 C2), the
+ * process's (C4) and the instance's and its history's (C5), the board and XML feeds, the screen
+ * feeds (an engine's processes, a process in one version, its instance list and its variable names,
+ * an instance, an incident's text, what the search finds, an engine's open root incidents and its
  * verdict, #767), the screens and boards as JSON for the model (#666), a version's diagram XML,
  * the triage, a process's counts per element and its numbers (#767).
  */
@@ -34,6 +35,8 @@ const SERVE = [
   "engine_health_data",
   "engine_incidents_data",
   "engine_process_incidents_data",
+  "engine_instance_detail_data",
+  "engine_history_timeline_data",
   "engine_board_data",
   "engine_bpmn_xml_data",
   "engine_screen_processes_data",
@@ -63,15 +66,14 @@ const OVERRIDES: Readonly<Record<string, Record<string, unknown>>> = {
 
 /**
  * The engine views of the cockpit whose route does not serve such an engine, each with the ids it
- * requires; the overview and the incidents (#767 C2) and the process (C4) read it.
+ * requires; the overview and the incidents (#767 C2), the process (C4), an instance and its
+ * history (C5) read it.
  */
 const ENGINE_VIEWS: Readonly<Record<string, Record<string, unknown>>> = {
   "cluster-detail": { activityId: "Activity_ChargePayment", incidentType: "failedJob" },
   "process-instances": {},
-  "instance-detail": { processInstanceId: INSTANCE_KEY },
   "incident-detail": { incidentId: "2251799813685382" },
   jobs: {},
-  history: { processInstanceId: INSTANCE_KEY },
 }
 
 /** The Camunda 7 engine beside it, on a loopback port nothing listens on: never asked. */
@@ -82,51 +84,13 @@ const REFUSAL =
   "the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On this " +
   "server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
   "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
-  "engine_open_cockpit shows it (view overview, incidents, process-detail, board or landing); " +
-  `no board names "c8" yet, the server's operator adds one.`
-
-interface JsonSchema {
-  type?: string
-  enum?: readonly unknown[]
-  pattern?: string
-  exclusiveMinimum?: number
-  minimum?: number
-  items?: JsonSchema
-  properties?: Record<string, JsonSchema>
-  required?: readonly string[]
-}
+  "engine_open_cockpit shows it (view overview, incidents, process-detail, instance-detail, " +
+  `history, board or landing); no board names "c8" yet, the server's operator adds one.`
 
 interface WireTool {
   name: string
   inputSchema: JsonSchema & { properties?: { engine?: JsonSchema } }
   _meta?: { ui?: { visibility?: unknown } } & Record<string, unknown>
-}
-
-/** A value `schema` takes; `key` names an instance by the world's key. */
-function valueOf(schema: JsonSchema, key: string): unknown {
-  if (schema.enum !== undefined) return schema.enum[0]
-  switch (schema.type) {
-    case "string":
-      return /processInstanceIds?$/.test(key) ? INSTANCE_KEY : "pulse-order"
-    case "integer":
-    case "number":
-      return schema.minimum ?? (schema.exclusiveMinimum ?? 0) + 1
-    case "boolean":
-      return true
-    case "array":
-      return [valueOf(schema.items ?? {}, key)]
-    case "object":
-      return requiredOf(schema)
-    default:
-      return "pulse-order"
-  }
-}
-
-/** The required properties of an object schema, each with a value it takes. */
-function requiredOf(schema: JsonSchema): Record<string, unknown> {
-  return Object.fromEntries(
-    (schema.required ?? []).map((key) => [key, valueOf(schema.properties?.[key] ?? {}, key)]),
-  )
 }
 
 const textOf = (result: unknown): string =>
@@ -182,17 +146,18 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 23 serve and are listed, 53 are not", () => {
+  it("classifies every tool and feed of the admin golden: 25 serve and are listed, 51 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(53)
+    expect(absent).toHaveLength(51)
     expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(24)
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(26)
     expect(c8.sent()).toEqual([])
   })
 
-  // Its overview, incidents and process read it (c8-cockpit-routes.e2e.test.ts).
+  // Its overview, incidents, process, an instance and its history read it
+  // (c8-cockpit-routes.e2e.test.ts).
   it("its cockpit offers only the routes that serve it, and its engine and ids for those routes", () => {
     const cockpit = tools.find(({ name }) => name === "engine_open_cockpit")!
     expect(Object.keys(cockpit.inputSchema.properties ?? {}).sort()).toEqual([
@@ -200,6 +165,7 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
       "engine",
       "focus",
       "processDefinitionKey",
+      "processInstanceId",
       "tenantId",
       "view",
     ])
@@ -207,6 +173,8 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
       "overview",
       "incidents",
       "process-detail",
+      "instance-detail",
+      "history",
       "board",
       "landing",
     ])
@@ -356,12 +324,12 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 23 serve, 1 reads no engine, 52 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 25 serve, 1 reads no engine, 50 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
-    expect(refusing).toHaveLength(52)
+    expect(refusing).toHaveLength(50)
     expect(refusing.filter(isModelVisible)).toHaveLength(43)
-    expect(refusing.filter((tool) => !isModelVisible(tool))).toHaveLength(9)
+    expect(refusing.filter((tool) => !isModelVisible(tool))).toHaveLength(7)
     expect(refusing.map((tool) => [tool.name, offered(tool)])).toEqual(
       refusing.map(({ name }) => [name, [SHOP]]),
     )

@@ -29,7 +29,9 @@ import { HISTORY_PAGE_SIZE } from "../view-models.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
 import { buildClusterDetailData } from "./cluster-detail-data.js"
 import { buildClusterHealthData } from "./contract/cluster-health.js"
+import { buildClusterHistoryData } from "./contract/cluster-history.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
+import { buildClusterInstanceData } from "./contract/cluster-instance.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import { buildClusterProcessData } from "./contract/cluster-process.js"
 import {
@@ -56,7 +58,8 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * (`ROUTE_DIALECTS`) serves that dialect, as for a Camunda 8 cluster (#767):
  *
  * - the overview and the incidents (slice C2);
- * - the process (slice C4).
+ * - the process (slice C4);
+ * - an instance and its history (slice C5).
  *
  * A route without one refuses such an engine as the call-time net refuses it before.
  */
@@ -159,10 +162,11 @@ export const instanceDetailFeed = routeFeed({
   title: "Instance detail data (internal)",
   description:
     "Internal JSON feed (no UI) for a single process instance. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: { processInstanceId: z.string().describe("The process instance ID") },
   c7: (target, { client, engineId, ...urls }) =>
     buildInstanceDetailData(client, engineId, target, urls),
+  contract: (target, engine) => buildClusterInstanceData(engine, target),
 })
 
 export const historyTimelineFeed = routeFeed({
@@ -170,13 +174,14 @@ export const historyTimelineFeed = routeFeed({
   title: "History timeline data (internal)",
   description:
     "Internal JSON feed (no UI) for one process instance's activity history, ended instances included. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: { processInstanceId: z.string().describe("The process instance ID") },
   c7: ({ processInstanceId }, { client, engineId }) =>
     buildHistoryTimelineData(client, engineId, {
       processInstanceId,
       maxResults: HISTORY_PAGE_SIZE,
     }),
+  contract: (target, engine) => buildClusterHistoryData(engine, target),
 })
 
 export const jobsFeed = routeFeed({

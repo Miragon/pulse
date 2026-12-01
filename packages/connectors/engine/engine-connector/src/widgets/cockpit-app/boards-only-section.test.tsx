@@ -9,6 +9,7 @@ import {
   ENGINE_PROCESS_INCIDENTS_DATA,
 } from "../../tool-names.js"
 import type { CockpitEngineInfo } from "../../view-models.js"
+import { CLUSTER_INSTANCE } from "../cluster-instance.test-support.js"
 import { CLUSTER_PROCESS } from "../cluster-process.test-support.js"
 import {
   boot,
@@ -23,8 +24,9 @@ import {
 } from "./app.test-support.js"
 
 /**
- * The gate goes per section (#767, slices C1, C2 and C4): a Camunda 8 cluster renders the routes
- * whose mark serves its dialect (its overview, its incidents, its process) and shows the one state
+ * The gate goes per section (#767, slices C1, C2, C4 and C5): a Camunda 8 cluster renders the
+ * routes whose mark serves its dialect (its overview, its incidents, its process, an instance and
+ * its history) and shows the one state
  * (`BoardsOnlyEngineGate`) on a route whose mark does not, the view's bar and title kept and the
  * page's one h1. The engine keeps its sections and its stack's crumbs there (C1's open point, which
  * C2 decides): a drill from its overview into its process reads the process, and a drill from there
@@ -95,6 +97,22 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(sectionWords()).toEqual(["Overview", "Incidents"])
     expect(readsOf(reads, ENGINE_PROCESS_INCIDENTS_DATA)).toEqual([
       expect.objectContaining({ processDefinitionKey: "order" }),
+    ])
+  })
+
+  // An instance's View process opens the process, which reads a cluster since C4 (#767 C5).
+  it("an instance's View process opens its process: its read, the gate gone", async () => {
+    const instance = { ...CLUSTER_INSTANCE, engineId: "orders-c8" }
+    const view = { section: "instance-detail", processInstanceId: instance.instance.id } as const
+    const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8, view, instance), {
+      ...LIST,
+      instance,
+    })
+    fireEvent.click(await screen.findByRole("button", { name: "View process" }))
+    expect(await screen.findByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeTruthy()
+    expect(gate()).toBeNull()
+    expect(readsOf(reads, ENGINE_PROCESS_INCIDENTS_DATA)).toEqual([
+      expect.objectContaining({ processDefinitionKey: instance.definitionKey }),
     ])
   })
 

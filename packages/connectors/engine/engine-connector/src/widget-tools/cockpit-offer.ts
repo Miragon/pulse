@@ -34,17 +34,24 @@ export interface CockpitOffer {
 
 /**
  * What a served route of one engine adds to the description among the served `views`, in the
- * routes' order: history's "ended ones" are instance-detail's instances where that is served too,
- * else its note names them itself.
+ * routes' order, `camunda7` whether a Camunda 7 engine is configured: history's "ended ones" are
+ * instance-detail's instances where that is served too, else its note names them itself. Without a
+ * Camunda 7 engine (Camunda 8 clusters alone, #767 C5) instance-detail reads an ended instance too,
+ * as a cluster keeps it, and history shows its newest activities.
  */
 const ROUTE_NOTES: Partial<
-  Readonly<Record<CockpitSection, (views: readonly CockpitSection[]) => string>>
+  Readonly<Record<CockpitSection, (views: readonly CockpitSection[], camunda7: boolean) => string>>
 > = {
-  "instance-detail": () => "instance-detail needs a running instance",
-  history: (views) =>
-    views.includes("instance-detail")
+  "instance-detail": (_, camunda7) =>
+    camunda7
+      ? "instance-detail needs a running instance"
+      : "instance-detail shows a running or ended instance",
+  history: (views, camunda7) => {
+    if (!camunda7) return "history shows its newest activities"
+    return views.includes("instance-detail")
       ? "history shows ended ones too"
-      : "history shows an instance's activities, ended instances too",
+      : "history shows an instance's activities, ended instances too"
+  },
 }
 
 /** Where `view` opens by default, as the description says it. */
@@ -66,10 +73,11 @@ function descriptionOf(
   views: readonly CockpitSection[],
   engineRoutes: boolean,
   defaultView: CockpitOffer["defaultView"],
+  camunda7: boolean,
 ): string {
   const cockpit = engineRoutes ? "the operations cockpit on one engine" : "the operations cockpit"
   const notes = [
-    ...views.flatMap((view) => ROUTE_NOTES[view]?.(views) ?? []),
+    ...views.flatMap((view) => ROUTE_NOTES[view]?.(views, camunda7) ?? []),
     appRoutesNote(defaultView, engineRoutes),
   ]
   return `Show the user ${cockpit}; they navigate it without further tool calls. ${OPENS_AT[defaultView]} ${notes.join("; ")}. You get that view's facts as compact JSON.`
@@ -86,10 +94,11 @@ export function cockpitOffer(
   const engineRoutes = views.some((view) => COCKPIT_ROUTES[view].scope === "engine")
   const dialects = [...new Set(views.flatMap((view) => marks[view]))]
   const defaultView = views.includes("overview") ? "overview" : "landing"
+  const camunda7 = servedEngineIds(registry, { dialects: ["c7"] }).length > 0
   return {
     views,
     engines: engineRoutes ? offeredEngineIds(registry, { dialects }) : null,
     defaultView,
-    description: descriptionOf(views, engineRoutes, defaultView),
+    description: descriptionOf(views, engineRoutes, defaultView, camunda7),
   }
 }

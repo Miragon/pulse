@@ -436,9 +436,10 @@ the parts that follow its own conventions:
   incident opens nothing, since no list shows only those.
 - `opens(target)`, optional: whether a target opens anything on the surface; without it every
   target does. One that opens nothing is offered nowhere: its count, summary row and diagram stay
-  text, its list row opens nothing. The cockpit in a chat opens a Camunda 8 engine's process. It
-  opens no view of its instances or an instance, which it shows on boards only; on the web app's
-  page it opens the page's screens of one; Pulse for VS Code and Pulse for Orca open every target.
+  text, its list row opens nothing. The cockpit in a chat opens a Camunda 8 engine's process, and a
+  list row of its instance or incident opens that instance. It opens no view of its instances, which
+  it shows on boards only; on the web app's page it opens the page's screens of one; Pulse for VS
+  Code and Pulse for Orca open every target.
 - `onOpenFile`, optional: opens the board file; without it a refused tile offers no way to it.
 - `opensToSide`, optional: the titles say that Ctrl or Cmd with a click opens beside the view.
 

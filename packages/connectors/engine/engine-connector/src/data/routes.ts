@@ -125,6 +125,11 @@ function atLeastFact(
   return atLeast?.includes(count) === true ? { [fact]: true } : {}
 }
 
+/** A flag a view model sets (a cluster's lower bound, say) as a fact; none where it is unset. */
+function flagFact(flag: true | undefined, fact: string): Facts {
+  return flag === true ? { [fact]: true } : {}
+}
+
 function instanceState(instance: { ended: boolean; suspended: boolean }): string {
   if (instance.ended) return "ended"
   return instance.suspended ? "suspended" : "running"
@@ -268,6 +273,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     takes: [],
     start: (view, engine, ctx) =>
       instanceDetailFeed.read({ processInstanceId: view.processInstanceId }, engine, ctx),
+    // A cluster's lower bounds and unread diagram as facts of their own; Camunda 7's names none.
     facts: (_, data) => ({
       processInstanceId: data.instance.id,
       businessKey: data.instance.businessKey,
@@ -275,7 +281,10 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       state: instanceState(data.instance),
       activeActivityIds: data.activeActivityIds,
       rootIncidentCount: data.incidentCount,
+      ...flagFact(data.incidentCountAtLeast, "rootIncidentCountAtLeast"),
       openTaskCount: data.openTaskCount,
+      ...flagFact(data.openTaskCountAtLeast, "openTaskCountAtLeast"),
+      ...flagFact(data.diagramUnread, "diagramUnread"),
     }),
   },
   "incident-detail": {
@@ -318,7 +327,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     takes: [],
     start: (view, engine, ctx) =>
       historyTimelineFeed.read({ processInstanceId: view.processInstanceId }, engine, ctx),
-    facts: (view, { processInstance, totalActivities }) => ({
+    facts: (view, { processInstance, totalActivities, totalActivitiesAtLeast }) => ({
       processInstanceId: view.processInstanceId,
       found: processInstance !== null,
       state: processInstance?.state ?? null,
@@ -326,6 +335,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       startTime: processInstance?.startTime ?? null,
       endTime: processInstance?.endTime ?? null,
       totalActivities,
+      ...flagFact(totalActivitiesAtLeast, "totalActivitiesAtLeast"),
     }),
   },
   board: {

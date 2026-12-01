@@ -13,8 +13,8 @@ import {
 /**
  * The web app's screens on a Camunda 8 engine (D10, step 17 of the plan), on the `camunda8`
  * deployment over test:host's loopback cluster (c8-engine.ts and its world, c8-world.ts): the page
- * reads a Camunda 8 engine whole, the chat its overview, incidents and process
- * (camunda8-cockpit.spec.ts).
+ * reads a Camunda 8 engine whole, the chat its overview, incidents, process, an instance and its
+ * history (camunda8-cockpit.spec.ts).
  * Its engine screen lists "Order fulfillment" with three running orders, one with an incident, and
  * says where a Camunda 8 engine's jobs show; the navigation offers its processes and its incidents
  * (#767 C2), never jobs; its incidents page is the cockpit's, a card per process, whose row opens

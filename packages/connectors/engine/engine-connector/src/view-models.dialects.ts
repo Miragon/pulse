@@ -12,7 +12,8 @@ export const EVERY_DIALECT: readonly EngineDialect[] = ["c7", "c8"]
  * dialect (#767: Camunda 7's builders, a cluster's mappers over the shared screens' models):
  *
  * - the overview and the incidents (slice C2);
- * - the process (slice C4).
+ * - the process (slice C4);
+ * - an instance and its history (slice C5).
  *
  * Every other route of one engine reads the Camunda 7 REST API; a board reads its engines through
  * the engine contract, the landing none.
@@ -23,10 +24,10 @@ export const ROUTE_DIALECTS: { readonly [S in CockpitSection]: readonly EngineDi
   "cluster-detail": ["c7"],
   "process-detail": EVERY_DIALECT,
   "process-instances": ["c7"],
-  "instance-detail": ["c7"],
+  "instance-detail": EVERY_DIALECT,
   "incident-detail": ["c7"],
   jobs: ["c7"],
-  history: ["c7"],
+  history: EVERY_DIALECT,
   board: EVERY_DIALECT,
   landing: EVERY_DIALECT,
 }
@@ -37,4 +38,13 @@ export const ROUTE_DIALECTS: { readonly [S in CockpitSection]: readonly EngineDi
  */
 export function routeServes(section: CockpitSection, dialect: EngineDialect | undefined): boolean {
   return ROUTE_DIALECTS[section].includes(dialect ?? "c7")
+}
+
+/**
+ * Whether a view pages an instance's history on an engine of `dialect` through the model's history
+ * query (`engine_query_historic_activity_instances`), which reads the Camunda 7 REST API: a Camunda
+ * 8 cluster's history shows the newest steps of its path instead (`HistoryTimelineData.newestSteps`).
+ */
+export function pagesHistory(dialect: EngineDialect | undefined): boolean {
+  return (dialect ?? "c7") === "c7"
 }

@@ -13,6 +13,7 @@ import type {
   CockpitStart,
   CockpitView,
   EngineHealthData,
+  InstanceDetailData,
   JobPanelData,
   ProcessIncidentsData,
 } from "../../view-models.js"
@@ -21,6 +22,7 @@ import {
   ENGINE_BPMN_XML_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_JOB_BACKLOG_DATA,
   ENGINE_JOBS_DATA,
   ENGINE_LIST_ENGINES,
@@ -82,6 +84,8 @@ export interface EngineList {
   hold?: Promise<void>
   /** The process view's answer, where the test drills into a process; none without it. */
   process?: ProcessIncidentsData
+  /** The instance view's answer, where the test opens an instance; none without it. */
+  instance?: InstanceDetailData
 }
 
 /** An engine's health as its feed answers: ok, no incident. */
@@ -158,6 +162,7 @@ function cockpitTools(list: EngineList) {
     },
     [ENGINE_BOARD_DATA]: () => BOARD,
     ...(list.process === undefined ? {} : { [ENGINE_PROCESS_INCIDENTS_DATA]: () => list.process }),
+    ...(list.instance === undefined ? {} : { [ENGINE_INSTANCE_DETAIL_DATA]: () => list.instance }),
     [ENGINE_BPMN_XML_DATA]: (args: Record<string, unknown>) => ({
       processDefinitionId: args.processDefinitionId,
       bpmnXml: null,
@@ -275,8 +280,8 @@ export function historyOf(reports: readonly Report[]): Array<Readonly<Record<str
 }
 
 /**
- * A Camunda 8 engine, whose overview, incidents and process the chat's cockpit reads and its
- * other views show on boards only, as the start data and list name it.
+ * A Camunda 8 engine, whose overview, incidents, process, an instance and its history the chat's
+ * cockpit reads and its other views show on boards only, as the start data and list name it.
  */
 export const ON_BOARDS: CockpitEngineInfo = {
   id: "orders-c8",

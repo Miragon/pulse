@@ -78,6 +78,12 @@ function VariableRow(props: VariableEditProps) {
             no: t("value.no"),
           })
         )}
+        {/* A value the engine cut off (a Camunda 8 cluster's preview): its start, said so. */}
+        {variable.truncated && (
+          <span className="text-muted-foreground ms-2 font-sans">
+            {t("instanceSections.cutOff")}
+          </span>
+        )}
       </Td>
       {editable && (
         <Td align="right" className="w-16">

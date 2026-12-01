@@ -1,8 +1,11 @@
 import { expect, test, type FrameLocator, type Page } from "@playwright/test"
+import { FAILED_ORDER_KEY } from "./c8-engine.js"
 import {
   asked,
   backgroundLuminance,
+  BOARD_ARGS,
   coloursOf,
+  drawn,
   engineRow,
   expectAxeClean,
   gate,
@@ -11,13 +14,14 @@ import {
   type Scenario,
   screenCalls,
   systemColour,
+  tile,
   trail,
 } from "./c8-host.js"
 import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
 
 /**
- * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 and C4), over the
- * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
+ * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2, C4 and C5), over
+ * the loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
  * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
@@ -26,8 +30,10 @@ import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
  * saying where they show. A drill from there into a view no route of the cockpit reads of a
  * cluster yet (`UNSERVED_DRILL`, its running instances) is the one state there (the gate), under
  * the stack's crumbs, naming the sections that read it, the boards that name it and its Operate, or
- * the sections alone. None of it calls a screen feed of the web app's (`engine_screen_*`). Light
- * and dark, German, forced colours, axe.
+ * the sections alone. A board's incident row opens the instance that holds it (C5), on its
+ * incidents with that one first, with no write, and the instance's View process opens its process;
+ * its history shows the newest steps of its path and pages none. None of it calls a screen feed of
+ * the web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -227,5 +233,67 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     expect(await coloursOf(state.locator("[data-slot=empty-state] svg"))).toEqual([canvasText])
     expect(await coloursOf(boards.locator("svg"))).toEqual([buttonText, buttonText])
     expect(await coloursOf(state.getByRole("link").locator("svg"))).toEqual([linkText])
+  })
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`a board's incident row opens the instance that holds it, the incident first, no write (${theme})`, async ({
+      page,
+    }) => {
+      const app = await openCockpit(page, { args: BOARD_ARGS, theme })
+      await drawn(app)
+      await tile(app, "Open incidents").locator("tbody tr[tabindex]").first().click()
+      await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(app.getByRole("tab", { name: /^Incidents/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
+      for (const name of [/^Cancel instance$/, /^Suspend$/]) {
+        await expect(app.getByRole("button", { name })).toHaveCount(0)
+      }
+      expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain(
+        "engine_instance_detail_data",
+      )
+      expect(await screenCalls(page)).toEqual([])
+      if (theme === "dark") {
+        const table = app.getByRole("region", { name: "Incidents of this instance" })
+        expect(await backgroundLuminance(table.locator("table"))).toBeLessThan(0.3)
+      }
+      await expectAxeClean(page, `instance of ${C8_ENGINE} (${theme})`)
+    })
+  }
+
+  // The process an instance names reads a cluster since C4: View process opens it, never the gate.
+  test("an instance's View process opens its process, which reads it", async ({ page }) => {
+    const app = await openCockpit(page, {
+      args: { view: "instance-detail", processInstanceId: FAILED_ORDER_KEY, engine: C8_ENGINE },
+    })
+    await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    await app.getByRole("button", { name: "View process" }).click()
+    await expect(app.getByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(gate(app, C8_ENGINE)).toHaveCount(0)
+    expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain(
+      "engine_process_incidents_data",
+    )
+    expect(await screenCalls(page)).toEqual([])
+  })
+
+  test("its history: the newest steps of the instance's path, counted, and no Load more", async ({
+    page,
+  }) => {
+    const app = await openCockpit(page, {
+      args: { view: "history", processInstanceId: FAILED_ORDER_KEY, engine: C8_ENGINE },
+    })
+    await expect(app.getByText(/^\d+ activit(?:y|ies)$/)).toBeVisible({ timeout: 15_000 })
+    await expect(app.getByRole("button", { name: /Load more/ })).toHaveCount(0)
+    const called = (await hostLog(page)).toolCalls.map(({ name }) => name)
+    expect(called).not.toContain("engine_query_historic_activity_instances")
+    expect(await screenCalls(page)).toEqual([])
+    await expectAxeClean(page, `history of ${C8_ENGINE}`)
   })
 })

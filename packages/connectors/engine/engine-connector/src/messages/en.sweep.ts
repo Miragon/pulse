@@ -491,4 +491,37 @@ export const enSweep: MessageCatalog = {
   "countAlarm.noRetriesLeft": "No retries left",
   "countAlarm.retriesLeft": "Failed, the engine tries again",
   "processInstances.scopeLabel": "Show instances",
+  // A Camunda 8 cluster's instance and its history (#767 C5): an instance it holds none of, a
+  // version's diagram it no longer answers, a value it cut off, and its newest steps.
+  "instanceDetail.unknownTitle": ({ id, engine }) =>
+    `Instance ${String(id)} isn't on ${String(engine)}`,
+  "instanceDetail.unknownHint":
+    "The engine holds no instance with this ID, running or ended. Check the ID.",
+  "instanceDetail.diagramUnread":
+    "The engine didn't return this version's diagram. It may no longer hold the version.",
+  "instanceSections.cutOff": "cut off",
+  "historyTimeline.allSteps": ({ count }) => countOf(count, "activity", "activities"),
+  "historyTimeline.newestSteps": ({ shown, total }) =>
+    `The newest ${String(shown)} of ${countOf(total, "activity", "activities")}`,
+  // Where a cluster's instance waits, in the words of the web app's waiting table.
+  "instanceWaits.title": "Waiting at",
+  "instanceWaits.tableLabel": "Where the instance waits",
+  "instanceWaits.columnElement": "Element",
+  "instanceWaits.columnKind": "Kind",
+  "instanceWaits.columnDetail": "Detail",
+  "instanceWaits.columnSince": "Since",
+  "instanceWaits.empty": "This instance isn't waiting anywhere.",
+  "instanceWaits.kind.userTask": "User task",
+  "instanceWaits.kind.workerTask": "Worker task",
+  "instanceWaits.kind.asyncContinuation": "Async continuation",
+  "instanceWaits.kind.timer": "Timer",
+  "instanceWaits.kind.message": "Message",
+  "instanceWaits.kind.signal": "Signal",
+  "instanceWaits.kind.other": "Waiting",
+  "instanceWaits.assignedTo": "Assigned to {assignee}",
+  "instanceWaits.unassigned": "Unassigned",
+  "instanceWaits.taskType": "Task type {taskType}",
+  "instanceWaits.retriesLeft": ({ count }) => countOf(count, "retry left", "retries left"),
+  "instanceWaits.due": "due {time}",
+  "instanceWaits.inCalledInstance": "in called instance {id}",
 }

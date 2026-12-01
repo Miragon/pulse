@@ -83,8 +83,10 @@ export function useIncidentRecovery(
     available,
   })
 
+  // None where the engine offers no remedy to read (a Camunda 8 cluster's incident).
   function remedyOf(incident: RecoverableIncident) {
     const { recovery } = incident
+    if (recovery === null) return null
     const instance = instanceName(incident.processInstanceId, incident.businessKey)
     switch (recovery.action) {
       case "resolve":

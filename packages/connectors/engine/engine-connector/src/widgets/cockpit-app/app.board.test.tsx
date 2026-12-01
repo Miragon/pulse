@@ -135,10 +135,11 @@ describe("CockpitApp opens a board", () => {
     expect(within(trail()).getByText("Invoices").getAttribute("aria-current")).toBe("page")
   })
 
-  // The cockpit reads a Camunda 8 engine's overview, its incidents (ROUTE_DIALECTS, #767 C2) and its
-  // process (C4), so a board offers a way into its process alone: its tiles' instance rows, counts
-  // and summary rows open nothing, its process its process view, its chip its overview.
-  it("a Camunda 8 engine: its process opens here, its other tiles nothing, its chip its overview", async () => {
+  // The cockpit reads a Camunda 8 engine's overview, its incidents (ROUTE_DIALECTS, #767 C2), its
+  // process (C4), an instance and its history (C5), so a board offers a way into its process and
+  // into an instance: its counts and summary rows open nothing, its process its process view, an
+  // instance's row that instance, its chip its overview.
+  it("a Camunda 8 engine: its process and an instance open here, its counts nothing, its chip its overview", async () => {
     const c8 = {
       id: "prod-a",
       environment: "default",
@@ -150,7 +151,7 @@ describe("CockpitApp opens a board", () => {
     const names = screen.getAllByRole("button").map((button) => button.textContent ?? "")
     expect(names.filter((name) => /^Open/.test(name))).toEqual(["Open process"])
     expect(names).toContain("Refresh")
-    // A table whose rows open nothing has no column for their actions.
+    // A table whose rows open on a click alone has no column for their actions.
     const instances = screen.getByRole("region", { name: "Instances" })
     expect(within(instances).queryByRole("columnheader", { name: "Actions" })).toBeNull()
     expect(reads(ENGINE_INSTANCE_DETAIL_DATA)).toEqual([])
@@ -165,6 +166,16 @@ describe("CockpitApp opens a board", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Open process/ }))
     await waitFor(() => expect(opened.reads(ENGINE_PROCESS_INCIDENTS_DATA)).not.toEqual([]))
     expect(opened.reads(ENGINE_PROCESS_INCIDENTS_DATA)[0]).toMatchObject({ engine: "prod-a" })
+    cleanup()
+    // An instance's row opens the cockpit's instance of that engine (#767 C5).
+    const row = renderBoardCockpit([c8, { id: "prod-b", environment: "default" }])
+    const rows = within(screen.getByRole("region", { name: "Instances" }))
+    fireEvent.click(rows.getByRole("row", { name: /^Instance INV-0042/ }))
+    await waitFor(() => expect(row.reads(ENGINE_INSTANCE_DETAIL_DATA)).not.toEqual([]))
+    expect(row.reads(ENGINE_INSTANCE_DETAIL_DATA)[0]).toMatchObject({
+      engine: "prod-a",
+      processInstanceId: RUNNING_INSTANCE,
+    })
   })
 
   // The web app's page shows a Camunda 8 engine's processes, a process, an instance and its history

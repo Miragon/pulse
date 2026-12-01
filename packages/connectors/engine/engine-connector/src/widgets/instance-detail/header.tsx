@@ -10,8 +10,8 @@ import {
   type ToneVariant,
   VersionChip,
   formatClock,
+  formatCount,
   formatInstant,
-  formatNumber,
   shortId,
 } from "@miragon/pulse-ui"
 import { HandOffButton, IdText } from "@miragon/pulse-widget-shell/widgets"
@@ -19,6 +19,7 @@ import { Ban, CornerLeftUp, Pause, Play, Workflow } from "lucide-react"
 
 import type { InstanceDetailData } from "../../view-models.js"
 import { type T, useT } from "../../messages/use-t.js"
+import { useActionAllowed } from "../lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 import { definitionVersionOf } from "../lib/identity.js"
 
@@ -53,20 +54,26 @@ export function instanceStatus(
   return { label, tone, state }
 }
 
-/** A plan, never an execution; the business key is quoted. */
+/**
+ * A plan, never an execution; the business key is quoted. Where no fix can run on the engine
+ * (`canFix` false: a read-only engine such as a Camunda 8 cluster, a deployment without writes, a
+ * page), the diagnosis says so and drafts a ticket instead of a plan.
+ */
 function diagnoseInstanceHandOff({
   instance,
   engineId,
   activeActivityIds,
   incidentActivityIds,
+  canFix,
 }: {
   instance: InstanceDetailData["instance"]
   engineId: string | undefined
   activeActivityIds: string[]
   incidentActivityIds: string[]
+  canFix: boolean
 }): HandOff {
   return {
-    intent: "askAi.instance.diagnose",
+    intent: canFix ? "askAi.instance.diagnose" : "askAi.instance.diagnoseReadOnly",
     ids: {
       engine: engineId,
       processInstanceId: instance.id,
@@ -115,17 +122,21 @@ function hasInstanceActions(
 function InstanceBadge({
   status,
   openIncidentCount,
+  atLeast = false,
 }: {
   status: InstanceStatus
   openIncidentCount: number
+  /** The count is a lower bound (`≥ n`): a cluster cut the incidents of the tree. */
+  atLeast?: boolean
 }) {
   const t = useT()
+  const count = formatCount(atLeast ? { atLeast: openIncidentCount } : openIncidentCount)
   return (
     <span className="inline-flex items-center gap-2.5">
       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
       {openIncidentCount > 0 && (
         <StateLabel state="incident" iconOnlyBelow="md">
-          {t("instanceDetail.openIncidents", { count: formatNumber(openIncidentCount) })}
+          {t("instanceDetail.openIncidents", { count })}
         </StateLabel>
       )}
     </span>
@@ -172,13 +183,16 @@ function InstanceBarFacts({
   instance,
   processName,
   startTime,
+  definitionVersion,
 }: {
   instance: InstanceDetailData["instance"]
   processName: string | null
   startTime: string | null
+  /** The version where its id names none (a Camunda 8 cluster's bare key). */
+  definitionVersion?: number
 }) {
   const t = useT()
-  const version = definitionVersionOf(instance.definitionId)
+  const version = definitionVersionOf(instance.definitionId) ?? definitionVersion ?? null
   return (
     <>
       <span className="inline-flex items-center gap-1.5">
@@ -220,7 +234,6 @@ function InstanceActions({
   onRequestCancel,
 }: InstanceHeaderActions) {
   const t = useT()
-  const { ask } = useHandOff()
   return (
     <>
       {onOpenCaller && callerInstanceId && (
@@ -257,14 +270,34 @@ function InstanceActions({
           {t("instanceDetail.cancelInstance")}
         </Button>
       )}
-      <HandOffButton
-        action="findCause"
-        variant="toolbar"
-        prompt={ask(
-          diagnoseInstanceHandOff({ instance, engineId, activeActivityIds, incidentActivityIds }),
-        )}
+      <FindCauseButton
+        instance={instance}
+        engineId={engineId}
+        activeActivityIds={activeActivityIds}
+        incidentActivityIds={incidentActivityIds}
       />
     </>
+  )
+}
+
+/**
+ * The chat's hand-off to find the cause: a plan where a fix can run on the engine (the retry's gate,
+ * `useActionAllowed`, as the cause view's), else a diagnosis that drafts a ticket.
+ */
+function FindCauseButton(
+  props: Pick<
+    InstanceHeaderActions,
+    "instance" | "engineId" | "activeActivityIds" | "incidentActivityIds"
+  >,
+) {
+  const { ask } = useHandOff()
+  const canFix = useActionAllowed("engine_set_job_retries", props.engineId)
+  return (
+    <HandOffButton
+      action="findCause"
+      variant="toolbar"
+      prompt={ask(diagnoseInstanceHandOff({ ...props, engineId: props.engineId, canFix }))}
+    />
   )
 }
 
@@ -272,7 +305,9 @@ export function InstanceHeader({
   processName,
   status,
   openIncidentCount,
+  openIncidentCountAtLeast,
   startTime,
+  definitionVersion,
   fetchedAt,
   ...actions
 }: InstanceHeaderActions & {
@@ -280,7 +315,11 @@ export function InstanceHeader({
   status: InstanceStatus
   /** The open incidents on screen: the engine's total minus what this view resolved. */
   openIncidentCount: number
+  /** `openIncidentCount` is a lower bound (a Camunda 8 cluster cut the incidents of the tree). */
+  openIncidentCountAtLeast?: boolean
   startTime: string | null
+  /** The version where its id names none (a Camunda 8 cluster's bare key). */
+  definitionVersion?: number
   /** When the server read the instance; none in an older payload, which shows no stamp. */
   fetchedAt?: string
 }) {
@@ -288,11 +327,24 @@ export function InstanceHeader({
   const { instance } = actions
   return (
     <WidgetHeader
-      badge={<InstanceBadge status={status} openIncidentCount={openIncidentCount} />}
+      badge={
+        <InstanceBadge
+          status={status}
+          openIncidentCount={openIncidentCount}
+          atLeast={openIncidentCountAtLeast}
+        />
+      }
       // The instance by its ONE label: its business key, else its id once, short and copyable
       // (#322 U13, as the webview's bar).
       title={instance.businessKey || <IdText value={instance.id} />}
-      sub={<InstanceBarFacts instance={instance} processName={processName} startTime={startTime} />}
+      sub={
+        <InstanceBarFacts
+          instance={instance}
+          processName={processName}
+          startTime={startTime}
+          definitionVersion={definitionVersion}
+        />
+      }
       actions={hasInstanceActions(actions, handOffs) && <InstanceActions {...actions} />}
       // When the server read the instance, once at the bar's end, as on every route: the state its
       // writes act on.

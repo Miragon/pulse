@@ -143,6 +143,12 @@ export interface ViewDataOptions<T> {
   /** An extra gate next to `ready`. */
   enabled?: boolean
   placeholderData?: ToolQueryOptions<T>["placeholderData"]
+  /**
+   * A refusal no retry changes that the kit does not know (`isPermanentError`) but the view does:
+   * a code its feed's server leads a text with for what is not there (the engine module's
+   * instance an engine does not know). The read never retries it by itself.
+   */
+  isRefusal?: (error: unknown) => boolean
 }
 
 export interface ViewDataResult<T> {
@@ -179,6 +185,7 @@ export function useViewData<T>(
   const query = useToolQuery<T>(key, tool, args, {
     placeholderData: options.placeholderData,
     enabled: ready && options.enabled !== false,
+    ...useRetryUnless(options.isRefusal),
   })
   const data = query.data ?? initialData ?? null
   const refetch = useFreshRefetch(cacheKey, query.refetch)
@@ -191,6 +198,25 @@ export function useViewData<T>(
     failureReason: query.failureReason,
     isFetching: query.isFetching,
     isPlaceholderData: query.isPlaceholderData,
+  }
+}
+
+/**
+ * The client's retry rule (`createViewQueryClient`'s, a test's none), narrowed by a refusal of the
+ * view's own (`isRefusal`), which it never retries; read as TanStack reads it: a number that many
+ * retries, `true` no end, none its three. Without `isRefusal` the client's rule stands as it is.
+ */
+function useRetryUnless(
+  isRefusal: ((error: unknown) => boolean) | undefined,
+): Pick<ToolQueryOptions<unknown>, "retry"> {
+  const base = useQueryClient().getDefaultOptions().queries?.retry ?? READ_RETRIES
+  if (isRefusal === undefined) return {}
+  return {
+    retry: (failureCount, error) =>
+      !isRefusal(error) &&
+      (typeof base === "function"
+        ? base(failureCount, error)
+        : base === true || (typeof base === "number" && failureCount < base)),
   }
 }
 

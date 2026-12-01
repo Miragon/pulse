@@ -38,6 +38,10 @@ export const deAskAi: Record<EngineAskAiKey, string> = {
     "Erklär und prüf die Variablen dieser Instanz: Markier Werte, die fehlen, kaputt oder widersprüchlich wirken und ihre Incidents erklären könnten. Schlag Korrekturen vor und setz nichts ohne meine Bestätigung.",
   "askAi.instance.diagnose":
     "Finde heraus, warum diese Prozessinstanz hängt: die Ursache jedes offenen Incidents, ob andere Instanzen genauso fehlschlagen, und die beste Behebung. Zeig mir den Plan und führ nichts aus.",
+  "askAi.instance.checkVariablesReadOnly":
+    "Erklär und prüf die Variablen dieser Instanz: Markier Werte, die fehlen, kaputt oder widersprüchlich wirken und ihre Incidents erklären könnten. Diese Verbindung kann die Engine nicht ändern.",
+  "askAi.instance.diagnoseReadOnly":
+    "Finde heraus, warum diese Prozessinstanz hängt: die Ursache jedes offenen Incidents und ob andere Instanzen genauso fehlschlagen. Diese Verbindung kann die Engine nicht ändern, also entwirf ein Ticket, falls eine Behebung nötig ist.",
   "askAi.incident.diagnose":
     "Finde die Ursache dieses Incidents: die wahrscheinliche Ursache, ob ein einfacher neuer Versuch gelingt, und die Behebung, die du empfiehlst (neuer Versuch, Datenkorrektur, Änderung der Instanz oder Eskalation).",
   "askAi.incident.explainError":
