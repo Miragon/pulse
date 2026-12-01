@@ -3,14 +3,13 @@ import { useToolQuery } from "@miragon/pulse-widget-shell/widgets"
 import type { CockpitAppData } from "../../view-models.js"
 import type { LandingStartData } from "../../view-models.board.js"
 import { ENGINE_LIST_ENGINES } from "../../tool-names.js"
-import type { CockpitScope } from "../nav-core.js"
 import { type CockpitAction, type CockpitState, useCockpitState } from "./cockpit-state.js"
 import { useProcessCheck } from "./engine-switch.js"
 import { useAddressStart, usePlaceOnAddress } from "./place.js"
 import type { ServerBoards } from "./landing.js"
 import { useProfileRefusal } from "./refused-engine.js"
 import {
-  boardsOnlyOf,
+  boardsOnlyAt,
   type CockpitEngine,
   dialectFactsOf,
   type ListedEngineFacts,
@@ -69,17 +68,19 @@ function landingSeed(data: CockpitAppData | null): LandingStartData | undefined 
 }
 
 /**
- * The engine the cockpit shows without a section, on boards only or as its refused profile: its one
- * state names it, never the view its stack holds.
+ * The engine the cockpit shows without a section, on boards only on its route (`boardsOnlyAt`) or
+ * as its refused profile: its one state names it, never the view its stack holds.
  */
 function sectionlessEngineIn(
-  scope: CockpitScope,
+  { scope, stack }: CockpitState,
   engines: readonly CockpitEngine[],
   refused: boolean,
 ): string | undefined {
   if (scope.kind !== "engine") return undefined
   const engine = engines.find(({ id }) => id === scope.engineId)
-  return refused || boardsOnlyOf(engine) !== null ? scope.engineId : undefined
+  return refused || boardsOnlyAt(engine, stack[stack.length - 1].section) !== null
+    ? scope.engineId
+    : undefined
 }
 
 /** The cockpit's moves its scopes offer, each one action of its state. */
@@ -151,7 +152,7 @@ export function useCockpit(data: CockpitAppData | null): Cockpit {
     enginesQuery.dataUpdatedAt,
   )
   // An engine shown without a section: its one state reads nothing, and names no route's place.
-  const withoutSection = sectionlessEngineIn(scope, engines, refusal !== null) !== undefined
+  const withoutSection = sectionlessEngineIn(state, engines, refusal !== null) !== undefined
   // After an engine switch, whether the new engine deploys the process the view kept (N7).
   useProcessCheck(state, withoutSection, dispatch)
   // A page's address follows where the cockpit is (N1); a chat has none.
