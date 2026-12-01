@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
+  barFromZero,
   barPath,
   barSlot,
+  crisp,
+  crosshairPath,
   gutterWidth,
   linePath,
   placeLabels,
@@ -101,6 +104,34 @@ describe("bars", () => {
     // A thin or short bar rounds by what it has.
     expect(barPath(0, 4, 148, 150)).toContain("A2 2 0 0 1 2 148")
   })
+
+  it("round the data end of a bar below zero too, its corners turned down", () => {
+    expect(barPath(10, 20, 150, 50)).toBe(
+      "M10 50 V146 A4 4 0 0 0 14 150 H26 A4 4 0 0 0 30 146 V50 Z",
+    )
+    expect(barPath(0, 4, 52, 50)).toContain("A2 2 0 0 0 2 52")
+  })
+
+  it("leave the zero line's pixel row to the line: up from its upper edge, down from its lower", () => {
+    // A pixel per value with zero at 90.3: the zero line draws on the row from 90 to 91 (90.5).
+    const y = (value: number) => 90.3 - value
+    expect(crisp(y(0))).toBe(90.5)
+    expect(barFromZero(0, 8, 50.3, y)).toMatch(/^M0 90 V44 .* V90 Z$/)
+    expect(barFromZero(0, 8, -39.7, y)).toMatch(/^M0 91 V126 .* V91 Z$/)
+  })
+
+  it("reach a pixel past the zero line's row at least, either way, for a value near zero", () => {
+    // The axis -50 to 100 over 160 px puts zero at 116.67, between two pixels (its row 117 to 118).
+    const y = scaleY({ min: -50, max: 100 }, 170, 160)
+    expect(barFromZero(0, 8, 1, y)).toBe(barPath(0, 8, y(1), 117))
+    expect(barFromZero(0, 8, -1, y)).toBe(barPath(0, 8, 119, 118))
+    expect(barFromZero(0, 8, 0.01, y)).toBe(barPath(0, 8, 116, 117))
+    expect(barFromZero(0, 8, -0.01, y)).toBe(barPath(0, 8, 119, 118))
+    // Its sign decides the way, never a scale that rounds it onto the zero line.
+    const flat = () => 90.3
+    expect(barFromZero(0, 8, 1e-300, flat)).toBe(barPath(0, 8, 89, 90))
+    expect(barFromZero(0, 8, -1e-300, flat)).toBe(barPath(0, 8, 92, 91))
+  })
 })
 
 describe("lines", () => {
@@ -110,11 +141,30 @@ describe("lines", () => {
     )
   })
 
-  it("scale from the zero line to the top tick, never below zero", () => {
-    const y = scaleY(100, 170, 160)
+  it("scale from the lowest tick at the foot to the highest at the top, zero at the foot for counts", () => {
+    const y = scaleY({ min: 0, max: 100 }, 170, 160)
     expect(y(0)).toBe(170)
     expect(y(100)).toBe(10)
-    expect(y(-5)).toBe(170)
-    expect(scaleY(0, 170, 160)(0)).toBe(170)
+    expect(scaleY({ min: 0, max: 0 }, 170, 160)(0)).toBe(170)
+  })
+
+  it("scale a value below zero under the zero line, never clamped to it", () => {
+    const y = scaleY({ min: -50, max: 50 }, 170, 160)
+    expect(y(0)).toBe(90)
+    expect(y(-25)).toBe(130)
+    expect(y(-50)).toBe(170)
+    expect(y(50)).toBe(10)
+  })
+})
+
+describe("the crosshair", () => {
+  it("runs from the top to the foot, broken around a zero line inside the plot by 2 px each side", () => {
+    // The zero line on the row from 90 to 91.
+    expect(crosshairPath(40.5, 10, 170, 90)).toBe("M40.5 10 V88 M40.5 93 V170")
+  })
+
+  it("stops 2 px short of a zero line at the foot or at the top", () => {
+    expect(crosshairPath(40.5, 10, 170, 170)).toBe("M40.5 10 V168")
+    expect(crosshairPath(40.5, 10, 170, 10)).toBe("M40.5 13 V170")
   })
 })

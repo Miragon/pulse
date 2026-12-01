@@ -1,6 +1,12 @@
 import { cn } from "../../lib/utils.js"
-import { linePath, scaleY, type Slots } from "./chart-layout.js"
-import { CartesianChart, PlotSvg, type CartesianChartProps, type PlotProps } from "./chart-frame.js"
+import { crosshairPath, linePath, scaleY, type Slots } from "./chart-layout.js"
+import {
+  axisSpan,
+  CartesianChart,
+  PlotSvg,
+  type CartesianChartProps,
+  type PlotProps,
+} from "./chart-frame.js"
 import { PLOT_TOP, PointAxis, ValueAxis } from "./chart-parts.js"
 import {
   DOT_FILL,
@@ -78,21 +84,21 @@ function SeriesLine({
   )
 }
 
-/** The drawing: the grid, the crosshair at the hovered point, the lines, the point labels. */
+/**
+ * The drawing: the grid, the crosshair at the hovered point (broken around the zero line, which
+ * takes the same stroke), the lines, the point labels.
+ */
 function LinePlot(props: PlotProps) {
-  const { width, height, base, total, geometry, ticks, tickLabels, active } = props
-  const y = scaleY(ticks[ticks.length - 1] ?? 0, base, height)
+  const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
+  const y = scaleY(axisSpan(ticks), foot, height)
   const crosshair = active === null ? null : Math.round(geometry.center(active)) + 0.5
   return (
     <PlotSvg width={width} total={total}>
       <ValueAxis ticks={ticks} labels={tickLabels} y={y} left={geometry.left} right={width} />
       {crosshair !== null && (
-        <line
+        <path
           data-slot="chart-crosshair"
-          x1={crosshair}
-          x2={crosshair}
-          y1={PLOT_TOP}
-          y2={base}
+          d={crosshairPath(crosshair, PLOT_TOP, foot, y(0))}
           className={PLOT.crosshair}
         />
       )}
@@ -110,11 +116,12 @@ function LinePlot(props: PlotProps) {
 }
 
 /**
- * Series over time in the Pulse look, on a fixed axis from zero: a 2 px line per series, the
- * second dashed, broken where a point has no value. The plot is one tab stop: the pointer, or
- * the arrow keys on it, move a crosshair that snaps to the nearest point and shows every
- * series' figure there in a tooltip. A legend names two series or more; a screen reader reads
- * the chart as its table. It fills its container's width, measured, and never runs past it.
+ * Series over time in the Pulse look, on a fixed axis that holds zero: a 2 px line per series,
+ * the second dashed, broken where a point has no value, crossing the zero line where a value
+ * falls below it. The plot is one tab stop: the pointer, or the arrow keys on it, move a
+ * crosshair that snaps to the nearest point and shows every series' figure there in a tooltip. A
+ * legend names two series or more; a screen reader reads the chart as its table. It fills its
+ * container's width, measured, and never runs past it.
  */
 export function LineChart(props: LineChartProps) {
   return <CartesianChart name="LineChart" variant="line" Plot={LinePlot} {...props} />
