@@ -108,14 +108,15 @@ processes or 10,000 versions of one, its lists fail rather than show a part, wit
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
-Testcontainers: its 57 read laws, the recorded board's numbers over the kit's world, the web app's
+Testcontainers: its 60 read laws, the recorded board's numbers over the kit's world, the web app's
 screen feeds, the model's instance lists, search and incident lists, and that no tool or view of
 the Camunda 7 REST API reaches the cluster
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
 `packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request
-that concerns Camunda 8, the other legs nightly. On 2026-11-29 all 60 passed on each leg, one at a
-time (the time includes starting the containers):
+that concerns Camunda 8, the other legs nightly. On 2026-11-29 each leg passed the 57 read laws of
+that day, one at a time (the time includes starting the containers); the three added since passed
+on H2 with Basic on both versions on 2026-12-01, and the nightly legs run them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |

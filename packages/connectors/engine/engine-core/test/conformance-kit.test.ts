@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { BpmnProcessId, ElementId, IncidentId, IsoTimestamp, type Incident } from "../src/index.js"
+import { IsoTimestamp, type Incident } from "../src/index.js"
 import {
   CASE,
   ConformanceKit,
@@ -60,45 +60,6 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
       }
     },
     [CASE.incidentsNameTheirVersion],
-  ],
-  [
-    "propagated incidents of the parent leak",
-    (runtime, harness) => {
-      const parentId = harness.world.instanceIds["DSP-3001"]
-      const propagated = {
-        id: IncidentId("propagated"),
-        instanceId: parentId,
-        definition: {
-          id: harness.world.definitionIds["dispatch@1"],
-          bpmnProcessId: BpmnProcessId("pulse-dispatch"),
-          tenantId: null,
-          version: 1,
-        },
-        elementId: ElementId("Activity_PrintShippingLabel"),
-        type: "failedTask",
-        message: "propagated",
-        createdAt: IsoTimestamp("2026-10-21T08:00:03Z"),
-      }
-      return {
-        searchIncidents: async (filter, page) => {
-          const result = await runtime.searchIncidents(filter, page)
-          const unfiltered = Object.keys(filter).length === 0
-          return unfiltered ? { ...result, items: [...result.items, propagated] } : result
-        },
-        getInstanceDetail: async (instanceId) => {
-          const detail = await runtime.getInstanceDetail(instanceId)
-          return detail && instanceId === parentId
-            ? { ...detail, incidents: [...detail.incidents, propagated] }
-            : detail
-        },
-      }
-    },
-    [
-      CASE.incidentsRootOnly,
-      CASE.detailCalledInstance,
-      CASE.incidentsPaging,
-      CASE.incidentsNewestFirst,
-    ],
   ],
   [
     "a call activity names its process without the version it starts",
@@ -227,18 +188,6 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
           : runtime.getInstanceDetail(instanceId),
     }),
     [CASE.detailUnknown],
-  ],
-  [
-    "definitions are listed once per version",
-    (runtime) => ({
-      listDefinitions: async () => {
-        const summaries = await runtime.listDefinitions()
-        const versions = await runtime.listVersions(BpmnProcessId("pulse-order"), null)
-        const perVersion = versions.map((version) => ({ ...version, latest: version.definition }))
-        return [...summaries, ...perVersion]
-      },
-    }),
-    [CASE.definitionsLatestVersion, CASE.definitionsCounts, CASE.definitionsIncidents],
   ],
   [
     "variables come without their kind",

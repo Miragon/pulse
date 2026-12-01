@@ -17,6 +17,7 @@ import { MOVE_LAWS } from "./laws/move-laws.js"
 import { INSTANCE_PAGE_LAWS, PAGE_LAWS } from "./laws/page-laws.js"
 import { TENANT_LAWS } from "./laws/tenant-laws.js"
 import { VARIABLE_LAWS } from "./laws/variable-laws.js"
+import { VERDICT_LAWS } from "./laws/verdict-laws.js"
 
 export type TestRunner = (name: string, body: () => Promise<void>) => unknown
 
@@ -38,6 +39,7 @@ export class ConformanceKit {
       ...DETAIL_LAWS,
       ...DETAIL_LIST_LAWS,
       ...INCIDENT_LAWS,
+      ...VERDICT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,
     ]

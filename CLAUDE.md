@@ -45,7 +45,8 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `packages/connectors/engine/engine-connector/`: the engine module, the one MCP module of every
   dialect: tools, widget tools, widgets, the web app's screen feeds
 - `packages/connectors/engine/engine-core/`: `@miragon/pulse-engine-core`, the contract of the
-  dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`),
+  dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`,
+  the incident cause and the live verdict's incident half),
   whose reads and tenants both answer while the writes, bulk operations and migration plans
   (Camunda 7's alone) stand ahead of its admission rule (its README's table), and its conformance
   kit (`/testing`)
@@ -586,9 +587,11 @@ for every workspace package.
      table, and whether a request only reads is `intentOf(routeOf(…))`, so no surface keeps a
      table of its own.
    - **The workflow rules** the CLI and the read composites (`engine_inspect_process_instance`,
-     `engine_status`) share live in c7-core: selection, `causeOf`, paging and caps, the ONE
-     incident mask (`messageSignature`) and the ONE live verdict (`engineVerdict`,
-     `ok | warning | critical` over open root incidents, `ENGINE_HEALTH_*`). The MCP side caps the
+     `engine_status`) share live in c7-core: selection, `causeOf`, paging and caps, and the ONE
+     incident mask and cause (`messageSignature`, `causeKeyOf`) and the ONE live verdict
+     (`engineVerdict`, `ok | warning | critical` over open root incidents, `ENGINE_HEALTH_*`),
+     which apply engine-core's `IncidentCauses` and `Verdicts`, the rules every dialect's verdict
+     takes (its `verdict:` laws), to Camunda 7's incidents with its own findings. The MCP side caps the
      lists c7-core leaves whole for the CLI and names each cut in `truncated`.
    - **The contract's reads** are c7-core's `C7Runtime`, which the C7 adapter runs over its wire
      and the connector over the server's (`runtimeOf`), held to engine-core's laws on real engines

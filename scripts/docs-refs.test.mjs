@@ -645,8 +645,8 @@ const DOCS_BUDGETS = {
   // server's legs of the conformance matrix (raised for the model's instance lists and search on a
   // cluster, #767: the reads, a version by its numeric key and a called instance marked, and what
   // its leg proves; raised again for its incident lists and their feed, #767 A4: the feed's row and
-  // the reads).
-  "mcp/camunda8.md": 1380,
+  // the reads; and for the legs that ran the read laws added with the verdict, #767 B5).
+  "mcp/camunda8.md": 1410,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, and for the incident
@@ -691,8 +691,9 @@ const DOCS_BUDGETS = {
   "vscode/installation.md": 240,
   "vscode/configuration.md": 880,
   // A cluster's profile and login, what differs (the process and version lists that fail past
-  // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg.
-  "vscode/camunda8.md": 1260,
+  // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
+  // (raised for the legs that ran the read laws added with the verdict, #767 B5).
+  "vscode/camunda8.md": 1300,
   "vscode/usage.md": 710,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.

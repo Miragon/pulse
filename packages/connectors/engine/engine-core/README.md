@@ -61,7 +61,7 @@ declares `writeVisibility`, one whose bulk work runs in the background `asyncWor
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
 into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 104 saboteurs, each the fake with one flaw, fail
+count every process. The kit proves itself: 108 saboteurs, each the fake with one flaw, fail
 exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -88,12 +88,26 @@ exactly their laws (the package's `test/`).
   failure text in every dialect: `of` takes the last `Caused by:` line of a stack trace, else its
   first non-blank line, a leading class name shortened to its simple name, in one line of at most
   300 characters; `lineOf` is the line a viewer opens the text at, none without a `Caused by:`
-  line; and `ProcessTenants`, the process a key names without a tenant on every surface: the
-  key's process without a tenant where the key has a version without one, else its first tenant in
-  the order of the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf`
-  among the tenants a key's versions name, `versionsOf` with its versions over `listVersions` and
-  `listDefinitions`, given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 57 read laws, 15 command laws and
+  line; `IncidentCauses`, the cause of an incident in every dialect: `of` names its element, its
+  type in the engine's own word (`failedJob` on Camunda 7, `JOB_NO_RETRIES` on Camunda 8, so no
+  cause spans two dialects) and the `signature` of its message, joined in one `key`, where the
+  signature is the message lowercased, whitespace runs as one space, UUIDs and hex runs of 16 or
+  more characters that stand as a word as `<id>` (a run glued to a letter from g to z or to an
+  underscore stays, such as a JVM lambda's address `0x0000000801234567`), quoted values as `'<v>'`
+  and `"<v>"`, whole numbers as `<n>`, trimmed and cut at 160 characters (`SIGNATURE_LENGTH`);
+  `Verdicts`, the live verdict's incident half: `of` judges an engine `critical` from
+  `criticalIncidents` open root incidents, from `criticalClusterSize` of one cause (`largestCause`,
+  the first one seen on a tie) or with a critical finding the caller adds (`incidentsAtThreshold` is
+  the incident rule alone), `warning` with any open root incident or finding, else `ok`, by the
+  caller's thresholds or `DEFAULT_THRESHOLDS` (50 and 25); a lower bound never judges `critical`
+  where the exact count would not, and `ok` says no open root incident was read, as far as the
+  engine has made its answers readable (Camunda 8's are what its exporter wrote); and
+  `ProcessTenants`, the process a key names without a tenant on every surface: the key's process
+  without a tenant where the key has a version without one, else its first tenant in the order of
+  the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
+  key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
+  given a version's id the tenant that holds it).
+- **`./testing`:** the conformance kit (`ConformanceKit` with 60 read laws, 15 command laws and
   3 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
   fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
@@ -185,7 +199,9 @@ No runtime dependency, no DOM and no Node globals: it imports only its own modul
 JavaScript host. Reaching an engine (HTTP, credentials, the dialect's REST paths), the links into
 an engine's web UI and every word a person reads about a failure stay with the dialect's
 implementation and the surface that uses it. So do the use cases of the surfaces: grouping,
-triage, verdicts and which recovery to offer.
+triage and which recovery to offer, and of a verdict all but its incident half: the findings a
+dialect adds (Camunda 7's jobs, workers, locks and batches), which incidents are copies of
+another, how many are read before a count stops, and the words a person reads about it.
 
 ## Who uses it
 
@@ -193,7 +209,8 @@ triage, verdicts and which recovery to offer.
   ports, their C7 adapter answers them over the Camunda 7 REST API and their C8 adapter the reads
   over Camunda 8's REST API.
 - [`@miragon/pulse-c7-core`](https://www.npmjs.com/package/@miragon/pulse-c7-core), the core of
-  that dialect, applies its root-cause rule for the Pulse CLI and the MCP server, and its
+  that dialect, applies its root-cause rule, the cause of an incident and the verdict for the
+  Pulse CLI and the MCP server (`causeKeyOf`, `engineVerdict` in its own words), and its
   `C7Runtime` (`./runtime`) answers every read of `ProcessRuntime` for the C7 adapter and the
   engine connector.
 - [`@miragon/pulse-c8-core`](https://www.npmjs.com/package/@miragon/pulse-c8-core), the core of
@@ -216,8 +233,8 @@ too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster wi
 over the C8 adapter's wire), all of them in CI; the command laws run on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
-of the table. A rule only one dialect's surfaces apply (the verdict, the message signature,
-durations) stays in that dialect's core until the other answers it too. `FailingRuntime`, the
+of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
+beyond its incidents) stays in that dialect's core until the other answers it too. `FailingRuntime`, the
 contract's own runtime that refuses every call with one error, answers no engine and stands
 outside the rule, as the `./testing` entry does. `scripts/engine-core-admission.test.mjs` holds
 every export of the main entry and each member of `ProcessRuntime` to one of these, by the topics
@@ -247,10 +264,22 @@ breaking change for an implementation outside this repository came with the tena
 `DefinitionRef`, `CalledProcess` and `CalledInstance` require `tenantId`, `listVersions` and
 `getCalledProcesses` take the tenant; another with the lists of an instance:
 `InstanceDetail.truncated` is a flag per list (2026-11-28), its law passing on the fake, on
-Operaton and CIB seven and on a local Camunda 8 cluster.
+Operaton and CIB seven and on a local Camunda 8 cluster. The live verdict's incident half and the
+cause of an incident (`Verdicts`, `IncidentCauses`) moved here from c7-core on 2026-11-30 (owner
+decision Q1 of #767), which applies them under its own names and fields, byte for byte as before:
+the `verdict:` laws judge the world over each dialect's reads (a warning by the defaults, critical
+at its counts and a warning one above them) and an `incidents:` law holds the world's two
+incidents, which every harness fails the same way, to one and the same type, so a type that
+carries a value that differs from incident to incident, such as its id or key, fails it. They
+passed on the fake, on Operaton and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9
+on H2) over the wires above. No law holds the word a dialect names the type by or that the message
+reaches the cause: each dialect's own tests pin both. The world holds one instance per failure,
+so no law holds two incidents of one failure to one cause: each harness fails the world with a
+text of its own, and the mask's grouping is held by the package's tests and its mutation testing.
 
 It is imported where a dialect is implemented (the `src` of a dialect's core, its main entry alone
-and never from the core's `./testing`: c7-core applies `RootCauses` and its `./runtime` answers
+and never from the core's `./testing`: c7-core applies `RootCauses`, `IncidentCauses` and
+`Verdicts` and its `./runtime` answers
 `ProcessRuntime`, c8-core's `C8Runtime` answers it too; the C7 and C8 adapters of the editor
 hosts), where the runtime view of Pulse for VS Code and Pulse for Orca reads the answers, which
 keeps no contract of its own, and in the board builder of `@miragon/pulse-board`, its main entry
@@ -280,13 +309,15 @@ Two rules hold this package on top of the repository's.
 
 ### Mutation testing
 
-The three rules, `RootCauses`, `ValueKinds` and `MoveReasons`, are mutation-tested every night in
-the repository (StrykerJS over `src/model/root-causes.ts`, `value-kinds.ts` and `move-reasons.ts`
-against the package's own tests; owner decision 2026-11-09). They are the contract's rules a
-dialect applies: `RootCauses` in all three interfaces of Pulse (the CLI reaches it through c7-core,
-the MCP server through c7-core and c8-core), `ValueKinds` in c7-core and c8-core (a variable's
-kind) and the runtime view's core, `MoveReasons` in the editor hosts alone, the runtime view's
-core and the C7 adapter. A surviving mutant is a wrong rule wherever one runs. Nothing else of the
+The five rules, `RootCauses`, `ValueKinds`, `MoveReasons`, `IncidentCauses` and `Verdicts`, are
+mutation-tested every night in the repository (StrykerJS over `src/model/root-causes.ts`,
+`value-kinds.ts`, `move-reasons.ts`, `incident-causes.ts` and `verdicts.ts` against the package's
+own tests at a break of 100; owner decision 2026-11-09, the last two since 2026-11-30). They are
+the contract's rules a dialect applies: `RootCauses` in all three interfaces of Pulse (the CLI
+reaches it through c7-core, the MCP server through c7-core and c8-core), `ValueKinds` in c7-core
+and c8-core (a variable's kind) and the runtime view's core, `MoveReasons` in the editor hosts
+alone, the runtime view's core and the C7 adapter, `IncidentCauses` and `Verdicts` in the CLI and
+the MCP server through c7-core. A surviving mutant is a wrong rule wherever one runs. Nothing else of the
 package is mutated. Locally: `pnpm --fail-if-no-match --filter @miragon/pulse-engine-core exec stryker run`.
 
 ### Style

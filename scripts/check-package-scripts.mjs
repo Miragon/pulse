@@ -101,8 +101,9 @@ export const MUTATED_PACKAGES = {
     "renewal policy, token sources), where a surviving mutant is a wrong rule in all of them",
   "packages/connectors/engine/engine-core":
     "owner decision 2026-11-09: the root-cause, value-kind and move-reason rules every dialect " +
-    "and every interface share, where a surviving mutant is a wrong rule everywhere; only those " +
-    "three files are mutated",
+    "and every interface share, where a surviving mutant is a wrong rule everywhere, and since " +
+    "2026-11-30 (Q1 of #767) the incident cause and the live verdict's incident half, which left " +
+    "c7-core's mutated src for it; only those five files are mutated",
   "packages/core/profile":
     "owner decision 2026-11-07: the profile rules decide which secrets, variables and URLs every " +
     "surface accepts, so a surviving mutant is a wrong rule in the CLI, Pulse for VS Code and " +

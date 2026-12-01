@@ -1,7 +1,11 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-11-21, later (the definitions and versions count their open root incidents,
+- Last reviewed: 2026-11-30 (an incident's cause and the live verdict's incident half stand in
+  the contract, `IncidentCauses` and `Verdicts`, moved from c7-core, which applies them for the
+  CLI and the MCP server, the two `verdict:` laws judging the world over each dialect's reads and
+  an `incidents:` law holding its two incidents to one type: 60 read laws); 2026-11-21, later
+  (the definitions and versions count their open root incidents,
   `incidents`, exactly or as a lower bound, held by two laws on both dialects, which the engine
   screen of the web app and the engine tab show as their column "Incidents"); 2026-11-21 (a law
   holds a business key's match whole on both dialects, which the
@@ -322,6 +326,16 @@ for any workspace, and the conformance kit does not cover them
   server too); the law
   "incidents: details name their root cause in one line and point at a line of their
   text" holds every adapter to it.
+- **An incident has one cause, an engine one verdict.** `IncidentCauses.of` names an incident's
+  element, its type in the engine's own word and the signature of its message, joined in one
+  key; `Verdicts.of` judges an engine `ok`, `warning` or `critical` over its open root incidents
+  and the largest cause among them, by thresholds. The runtime view uses neither yet; c7-core
+  applies both for the CLI and the MCP server. The two `verdict:` laws judge the world over
+  every adapter's reads by them. The law "incidents: the world's two incidents, one at each
+  failing element, carry one and the same type" holds that two incidents that failed alike
+  share their type, so a type that carries a value that differs from incident to incident, such
+  as its id or key, fails it; which word names the type, and that the message reaches the cause,
+  each dialect's own tests pin.
 - **A whole number holds 64 bits.** `ValueKinds.isWholeNumber` says whether a value is an
   integer from `ValueKinds.WHOLE_NUMBER_MIN` to `ValueKinds.WHOLE_NUMBER_MAX`
   (-9223372036854775808 to 9223372036854775807), exactly on its digits, never through a
@@ -374,7 +388,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 57 read laws, 15 command laws]
+  kit[ConformanceKit: 60 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -382,7 +396,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 57 read laws and 15 command laws as executable cases, modelled on
+holds 60 read laws and 15 command laws as executable cases, modelled on
 `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;

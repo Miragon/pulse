@@ -437,8 +437,9 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
     assert.equal(
       MUTATED_PACKAGES[engineCore],
       "owner decision 2026-11-09: the root-cause, value-kind and move-reason rules every dialect " +
-        "and every interface share, where a surviving mutant is a wrong rule everywhere; only " +
-        "those three files are mutated",
+        "and every interface share, where a surviving mutant is a wrong rule everywhere, and " +
+        "since 2026-11-30 (Q1 of #767) the incident cause and the live verdict's incident half, " +
+        "which left c7-core's mutated src for it; only those five files are mutated",
     )
     assert.equal(
       MUTATED_PACKAGES[profile],
@@ -557,7 +558,7 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
     ])
   })
 
-  it("engine-core's config mutates exactly its three rule files, as its reason says", () => {
+  it("engine-core's config mutates exactly its five rule files, as its reason says", () => {
     const config = JSON.parse(
       readFileSync(
         path.join(repoRoot, "packages/connectors/engine/engine-core/stryker.config.json"),
@@ -568,6 +569,8 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
       "src/model/root-causes.ts",
       "src/model/value-kinds.ts",
       "src/model/move-reasons.ts",
+      "src/model/incident-causes.ts",
+      "src/model/verdicts.ts",
     ])
   })
 })
