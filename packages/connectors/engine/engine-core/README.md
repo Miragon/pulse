@@ -63,12 +63,12 @@ laws read the tenant world beside the read world: the world's keys deployed in t
 (`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`, each with
 its open incident), which your harness seeds after the read laws ran or into an engine of its
 own, since the read laws that read every incident of the engine and the read world's other readers
-(a recorded board, the screens) count them. The kit proves itself: 147 saboteurs, each the fake
+(a recorded board, the screens) count them. The kit proves itself: 164 saboteurs, each the fake
 with one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (17 methods, from `describeEngine` to `checkMigration?`,
+- **`.`:** the ports `ProcessRuntime` (19 methods, from `describeEngine` to `checkMigration?`,
   three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
   token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
   admission rule's table lists); the branded ids
@@ -80,8 +80,9 @@ with one flaw, fail exactly their laws (the package's `test/`).
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
   `ElementStatistics` with its `undivided`, `Variable` …), the queries
-  (`InstanceFilter` and `IncidentFilter` with their time windows and their tenant,
-  `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
+  (`InstanceFilter` and `IncidentFilter` with their time windows and their tenant, the incidents'
+  element and type, `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`
+  and `IncidentCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
   `WHOLE_NUMBER_MAX`, exact on its digits, and with `isFiniteNumber` whether it is a number a
@@ -109,7 +110,7 @@ with one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 65 read laws, 15 command laws and
+- **`./testing`:** the conformance kit (`ConformanceKit` with 69 read laws, 15 command laws and
   5 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
   fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`,
   `WORLD_TENANT_INSTANCES`) and
@@ -161,6 +162,33 @@ tenant's are the read world's. Their saboteurs ignore the tenant, span a key's t
 tenant as every tenant, drop the tenant without an incident or in a window, or count past the
 tenant their search applies.
 
+The open incidents narrow by the element they were raised at (`elementId` of `IncidentFilter`, the
+diagram's id: Camunda 7 asks for it and for its multi-instance body, which it names by an id of its
+own, and pages both as one list) and by their type (`type`, the engine's own word, as `Incident.type`
+names it: `failedJob` on Camunda 7, `JOB_NO_RETRIES` on Camunda 8), each as an element and a type
+narrow each other and every other field, a type no incident has holding none. A call activity holds
+no incident for one in an instance it called, so a search at it lists that instance's own failures
+alone. `countIncidents` counts what the search lists, `{ count, atLeast: true }` where the engine
+stopped (`IncidentCount`; Camunda 8's may count more, below), and `getIncident` answers an open
+root incident by its id as the search lists it, `undefined` for an unknown id, a copy at a call
+activity or one already resolved.
+Camunda 7 counts by a walk of its search, since `GET /incident/count` counts the copies too, up to
+5,000 incidents, past which its count is a lower bound; Camunda 8 counts by the search's total, a
+lower bound past 10,000, and asks nothing for a type that is no word of its kind (upper case,
+digits and underscores), which no incident there has, while a word of that kind a cluster does
+not know it refuses. Four laws hold both to it over the world: by element exactly the incidents
+raised there and none at the call activity, by type exactly those of the type asked for and none
+of a type no engine names or of `IO_MAPPING_ERROR`, a word both dialects take that no incident of
+the world has, so a request that drops the type fails on a cluster too, a count equal to a walk of
+the search in every scope, an exact one, and an incident by its id equal to the one the search
+lists, an unknown one undefined. Their saboteurs ignore the element or the type in the search or
+the count, drop a type of Camunda 8's kind of word alone (in the search, its window or the count),
+list a copy at the call activity, count a copy, call a count within the world a lower bound,
+answer an incident for an id the search lists none for, or one that differs from the listed one.
+The world holds no copy a law can name by its id and no resolved incident: c7-core's tests pin
+that a copy by its id is undefined and c8-core's that a resolved one is, over the answers a
+cluster gave for one.
+
 ## Where dialects differ
 
 Two dialects answer the same question with the same meaning, or the contract says where they part,
@@ -176,6 +204,11 @@ never with a flag that can disagree with what the engine does:
   a surface shows a lower bound as one (`≥ 10,000`, `10k+`). So may the open root incidents of a
   process or a version (`incidents`, with `incidentsAtLeast: true` where the engine stopped
   counting).
+- **Camunda 8's incident count may exceed its search.** `countIncidents` is the cluster's total,
+  which counts an open incident of a version the cluster no longer answers, while the search leaves
+  such an incident out, since the contract's incident names its version. Whether a cluster keeps
+  one open is not known yet (unknown A1 of #767), and the world holds none, so the count law holds
+  there; a surface that shows the count beside the rows waits for that answer (slice C7 of #767).
 - **A listing may hold a part.** A `Page` with `part: true` says the engine listed a part of what
   matches, and its items are the newest of that part, so a surface says the list may miss some and
   never offers "all" of it. Camunda 7 lists at most 5,000 instances with an open incident of a
@@ -188,7 +221,8 @@ never with a flag that can disagree with what the engine does:
   every version of its process, a `VersionSummary` those of its version (`incidents`): an incident
   counts at the process it was raised in, never as a copy at a calling instance's call activity
   (Camunda 7 holds one there, Camunda 8 none), so a caller waiting for it is an instance with an
-  incident (`withIncident`) whose process counts no incident for it. Two laws hold it over the
+  incident (`withIncident`) whose process counts no incident for it, and so do `countIncidents`
+  and `getIncident`. Two laws hold it over the
   world, exactly; their saboteurs count the copy, a process by its latest version alone, every
   version at each version, the instances with an incident as incidents, or a lower bound within
   the world. Each failing instance of the world holds one incident, so the laws cannot tell the
@@ -325,7 +359,11 @@ filters on 2026-12-01 (owner decision Q6 of #767), an optional field that breaks
 implementation, its two laws over the tenant world's instances passing on the fake, on Operaton
 and CIB seven over the C7 adapter's wire and the MCP server's and on a local Camunda 8 cluster with
 multi-tenancy (8.9.28 and 8.10.9 on H2 with Basic) over the C8 adapter's wire and the MCP
-server's. Three answers Camunda 8
+server's; and the element and the type of `IncidentFilter`, `countIncidents` with its
+`IncidentCount` and `getIncident` on 2026-12-01 (slice C6 of #767), the filter's fields optional,
+the two members required, a breaking change for an implementation outside this repository, their
+four laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8 cluster (8.9.28
+and 8.10.9 on H2) over the wires above. Three answers Camunda 8
 needs entered ahead before the first release (a count
 that may be a lower bound, the failure `unsupported` and the declared variable conditions) and
 stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).

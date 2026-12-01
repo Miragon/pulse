@@ -59,7 +59,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         },
       }
     },
-    [CASE.incidentsNameTheirVersion],
+    [CASE.incidentsNameTheirVersion, CASE.incidentById],
   ],
   [
     "a call activity names its process without the version it starts",

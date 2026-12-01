@@ -50,10 +50,14 @@ export interface InstanceCount {
   readonly atLeast?: true
 }
 
+export type IncidentCount = InstanceCount
+
 export interface IncidentFilter {
   readonly bpmnProcessId?: BpmnProcessId
   readonly definitionId?: DefinitionId
   readonly instanceId?: InstanceId
+  readonly elementId?: ElementId
+  readonly type?: string
   readonly createdAfter?: IsoTimestamp
   readonly createdBefore?: IsoTimestamp
   readonly tenantId?: TenantId | null

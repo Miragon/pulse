@@ -9,6 +9,7 @@ import type {
 } from "../../model/ids.js"
 import type { MigrationCheck, MigrationPlan } from "../../model/migrations.js"
 import type {
+  IncidentCount,
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
@@ -96,6 +97,16 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
     return Promise.resolve(FakeQueries.pageOf(this.queries().incidents(filter), page))
+  }
+
+  countIncidents(filter: IncidentFilter): Promise<IncidentCount> {
+    return Promise.resolve({ count: this.queries().incidents(filter).length })
+  }
+
+  getIncident(incidentId: IncidentId): Promise<Incident | undefined> {
+    return Promise.resolve(
+      this.state.incidents.find(({ incident }) => incident.id === incidentId)?.incident,
+    )
   }
 
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined> {

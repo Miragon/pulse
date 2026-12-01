@@ -1,6 +1,6 @@
 import type { BulkFailure, BulkOperation } from "./model/bulk-operations.js"
 import type { MigrationCheck, MigrationPlan } from "./model/migrations.js"
-import type { InstanceCount, Page } from "./model/queries.js"
+import type { IncidentCount, InstanceCount, Page } from "./model/queries.js"
 import type {
   CalledProcess,
   DefinitionSummary,
@@ -65,6 +65,14 @@ export class FailingRuntime implements ProcessRuntime {
   }
 
   searchIncidents(): Promise<Page<Incident>> {
+    return this.fail()
+  }
+
+  countIncidents(): Promise<IncidentCount> {
+    return this.fail()
+  }
+
+  getIncident(): Promise<Incident | undefined> {
     return this.fail()
   }
 

@@ -46,6 +46,10 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
       CASE.incidentsShareTheirType,
       CASE.incidentsRaisedWithin,
       CASE.incidentsWindowBounds,
+      CASE.incidentsByElement,
+      CASE.incidentsByType,
+      CASE.incidentsCounted,
+      CASE.incidentById,
     ],
   ],
   [
@@ -85,7 +89,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         return { ...result, items: result.items.map((incident) => ({ ...incident, type: " " })) }
       },
     }),
-    [CASE.incidentsShareTheirType],
+    [CASE.incidentsShareTheirType, CASE.incidentsByType, CASE.incidentById],
   ],
   [
     "an incident's type carries the incident's id",
@@ -101,7 +105,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         }
       },
     }),
-    [CASE.incidentsShareTheirType],
+    [CASE.incidentsShareTheirType, CASE.incidentsByType, CASE.incidentById],
   ],
   [
     "every incident is raised at the same element",
@@ -117,6 +121,9 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
       CASE.incidentsNameTheirVersion,
       CASE.incidentsShareTheirType,
       CASE.verdictAtTheWorldsCounts,
+      CASE.incidentsByElement,
+      CASE.incidentsByType,
+      CASE.incidentById,
     ],
   ],
 ]

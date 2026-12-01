@@ -9,6 +9,7 @@ import type {
 } from "../model/ids.js"
 import type { MigrationCheck, MigrationPlan } from "../model/migrations.js"
 import type {
+  IncidentCount,
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
@@ -47,6 +48,8 @@ export interface ProcessRuntime {
   listVariableNames(definitionId: DefinitionId): Promise<readonly string[]>
   getInstanceDetail(instanceId: InstanceId): Promise<InstanceDetail | undefined>
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>>
+  countIncidents(filter: IncidentFilter): Promise<IncidentCount>
+  getIncident(incidentId: IncidentId): Promise<Incident | undefined>
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined>
   getBulkOperation(bulkOperationId: BulkOperationId): Promise<BulkOperation | undefined>
   getBulkFailures(bulkOperationId: BulkOperationId): Promise<readonly BulkFailure[]>

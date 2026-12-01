@@ -27,6 +27,8 @@ const EVERY_METHOD: Readonly<
   countInstances: (runtime) => runtime.countInstances({}),
   getInstanceDetail: (runtime) => runtime.getInstanceDetail(InstanceId("instance")),
   searchIncidents: (runtime) => runtime.searchIncidents({}, { limit: 1 }),
+  countIncidents: (runtime) => runtime.countIncidents({}),
+  getIncident: (runtime) => runtime.getIncident(IncidentId("incident")),
   getIncidentDetails: (runtime) => runtime.getIncidentDetails(IncidentId("incident")),
   getBulkOperation: (runtime) => runtime.getBulkOperation(BulkOperationId("bulk")),
   getBulkFailures: (runtime) => runtime.getBulkFailures(BulkOperationId("bulk")),
