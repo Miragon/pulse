@@ -208,7 +208,12 @@ never with a flag that can disagree with what the engine does:
   which counts an open incident of a version the cluster no longer answers, while the search leaves
   such an incident out, since the contract's incident names its version. Whether a cluster keeps
   one open is not known yet (unknown A1 of #767), and the world holds none, so the count law holds
-  there; a surface that shows the count beside the rows waits for that answer (slice C7 of #767).
+  there; a surface shows the count only beside rows that are cut (a cause past its scan, an
+  activity's first page with more) and counts whole rows itself (slice C7 of #767), so such an
+  incident never makes a whole list's count disagree with its rows; a cause's total or an
+  activity's first page counted no greater than the cut rows lags behind them and shows as their
+  lower bound, the rows and one more (the cause's last hour, which a cut scan bounds by its rows
+  alone, still shows as read: an open point of C7).
 - **A listing may hold a part.** A `Page` with `part: true` says the engine listed a part of what
   matches, and its items are the newest of that part, so a surface says the list may miss some and
   never offers "all" of it. Camunda 7 lists at most 5,000 instances with an open incident of a

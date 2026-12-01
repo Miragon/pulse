@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it } from "vitest"
 import { TestViewHost, type ViewComponent } from "@miragon/pulse-widget-shell/widgets"
 import { engineViews } from "@miragon/pulse-engine-connector/widgets"
 import {
+  INCIDENT_AT_INSTANCE,
   INCIDENT_BY_ID,
   NAV_SECTIONS,
   placeOfSection,
   SECTION_VIEWS,
+  incidentAtInstanceOf,
   incidentByIdOf,
   sectionAt,
   sectionsOf,
@@ -118,8 +120,12 @@ describe("the navigation's sections per dialect", () => {
       // The verdict the page shows is the server's: read exactly where the server decides one.
       expect(feeds.includes(ENGINE_VERDICT_FEED)).toBe(hasVerdict(dialect))
       // An incident the page knows by its id alone is found through the cockpit's incident view
-      // (src/screens/screen-shown.ts), exactly where the server offers that view the dialect.
+      // (src/screens/screen-shown.ts), exactly where the server offers that view the dialect: by
+      // its feed where the server registers it, else by its start, which opens at the instance.
       expect(INCIDENT_BY_ID[dialect]).toBe(served.includes("incident-detail"))
+      expect(INCIDENT_AT_INSTANCE[dialect]).toBe(
+        served.includes("incident-detail") && !feeds.includes("engine_incident_detail_data"),
+      )
     },
   )
 
@@ -148,13 +154,17 @@ describe("the navigation's sections per dialect", () => {
     expect(hasScreens("c7")).toBe(true)
     expect(hasScreens("c8")).toBe(true)
     // Of the cockpit's routes the page embeds, a server of Camunda 8 engines alone serves the
-    // overview and the incidents (#767 C2), not the jobs, and finds no incident by its id.
+    // overview and the incidents (#767 C2), not the jobs, and opens an incident by its id at its
+    // instance (C7).
     expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview", "incidents"]))
     expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["jobs"]))
-    expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["incident-detail"]))
+    expect(servedViews("c8")).toEqual(expect.arrayContaining(["incident-detail"]))
     expect(incidentByIdOf("c7")).toBe(true)
-    expect(incidentByIdOf("c8")).toBe(false)
+    expect(incidentByIdOf("c8")).toBe(true)
     expect(incidentByIdOf(undefined)).toBe(false)
+    expect(incidentAtInstanceOf("c7")).toBe(false)
+    expect(incidentAtInstanceOf("c8")).toBe(true)
+    expect(incidentAtInstanceOf(undefined)).toBe(false)
     expect(hasScreens(undefined)).toBe(false)
     expect(sectionsOf(undefined)).toEqual([])
     expect(sectionsOf("hasOwnProperty")).toEqual([])

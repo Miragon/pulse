@@ -9,8 +9,10 @@ import { engineModule } from "./module.js"
 import { createConfiguredEngineRegistry, createPlugin, type EnginePluginConfig } from "./plugin.js"
 import { resolveEngine } from "./lib/engine/resolve-engine.js"
 import {
+  ENGINE_ACTIVITY_INCIDENTS_DATA,
   ENGINE_BOARD_DATA,
   ENGINE_BPMN_XML_DATA,
+  ENGINE_CLUSTER_DETAIL_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
   ENGINE_HISTORY_TIMELINE_DATA,
@@ -250,8 +252,8 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
       "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
       "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
-      "engine_open_cockpit shows it (view overview, incidents, process-detail, process-instances, " +
-      "instance-detail, history, board or landing); " +
+      "engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, " +
+      "process-instances, instance-detail, incident-detail, history, board or landing); " +
       `no board names "c8" yet, the server's operator adds one.`
     const list = JSON.parse(await text(ENGINE_LIST_ENGINES)) as {
       engines: Array<{ id: string; dialect: string }>
@@ -320,6 +322,8 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_PROCESS_INSTANCES_DATA,
         ENGINE_INSTANCE_DETAIL_DATA,
         ENGINE_HISTORY_TIMELINE_DATA,
+        ENGINE_CLUSTER_DETAIL_DATA,
+        ENGINE_ACTIVITY_INCIDENTS_DATA,
         ENGINE_BPMN_XML_DATA,
         ENGINE_BOARD_DATA,
         ENGINE_SCREEN_PROCESSES_DATA,
@@ -343,9 +347,13 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
     expect([...recording.prompts.keys()]).toEqual([])
     const cockpit = recording.tool(ENGINE_OPEN_COCKPIT).config.inputSchema as z.ZodObject
     expect(Object.keys(cockpit.shape).sort()).toEqual([
+      "activityId",
       "board",
       "engine",
       "focus",
+      "incidentId",
+      "incidentType",
+      "messageSignature",
       "processDefinitionKey",
       "processInstanceId",
       "tenantId",
@@ -354,9 +362,11 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
     expect((z.toJSONSchema(cockpit.shape.view as z.ZodType) as { enum: string[] }).enum).toEqual([
       "overview",
       "incidents",
+      "cluster-detail",
       "process-detail",
       "process-instances",
       "instance-detail",
+      "incident-detail",
       "history",
       "board",
       "landing",
@@ -378,7 +388,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, process-detail, process-instances, instance-detail, history, board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, history, board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',

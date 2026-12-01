@@ -1,5 +1,5 @@
 import { expect, test, type FrameLocator, type Page } from "@playwright/test"
-import { FAILED_ORDER_KEY } from "./c8-engine.js"
+import { FAILED_ORDER_KEY, INCIDENT_KEY } from "./c8-engine.js"
 import {
   asked,
   backgroundLuminance,
@@ -20,22 +20,24 @@ import {
 import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
 
 /**
- * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 to C5), over the
- * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
+ * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 to C5 and C7),
+ * over the loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
  * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
  * of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
  * element, "Running" from them, "Throughput" saying why it has none, and its incidents by activity
- * saying where they show; its running instances open its instance list (C3,
- * camunda8-instances.spec.ts). No drill of its views leads into a view no route of the cockpit
- * reads of a cluster, so its jobs, which an engine switch from the stub's keeps (`UNSERVED`), are
- * the one state there (the gate), beside the head's sections, naming the sections that read it, the
- * boards that name it and its Operate, or the sections alone. A board's incident row opens the instance
- * that holds it (C5), on its incidents with that one first, with no write, and the instance's View
- * process opens its process; its history shows the newest steps of its path and pages none. None
- * of it calls a screen feed of the web app's (`engine_screen_*`). Light and dark, German, forced
- * colours, axe.
+ * grouped from its counts per element, a group's rows offering no remedy; its running instances
+ * open its instance list (C3, camunda8-instances.spec.ts). A cause of its overview opens its cause
+ * view (C7): its count, its incident, an explanation and never a plan, a search by ids; its row
+ * opens the instance that holds the incident, on its incidents, as an incident opened by its id
+ * does. No drill of its views leads into a view no route of the cockpit reads of a cluster, so its
+ * jobs, which an engine switch from the stub's keeps (`UNSERVED`), are the one state there (the
+ * gate), beside the head's sections, naming the sections that read it, the boards that name it and
+ * its Operate, or the sections alone. A board's incident row opens the instance that holds it
+ * (C5), on its incidents with that one first, with no write, and the instance's View process opens
+ * its process; its history shows the newest steps of its path and pages none. None of it calls a
+ * screen feed of the web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -68,6 +70,22 @@ async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
 
 /** A view no route of the cockpit reads of a cluster: its jobs (Q8), which an engine switch keeps. */
 const UNSERVED = { view: "jobs" }
+
+/** A row of an incident of a cluster's cause or activity, named by its instance (#767 C7). */
+const INCIDENT_ROW = /^Incident of instance /
+
+/** The cluster's overview, then the cause view its top failure's row opens. */
+async function causeOf(page: Page, engine: string, theme?: "light" | "dark") {
+  const app = await overviewOf(page, engine, theme)
+  await app
+    .getByRole("row", { name: /^Failures at / })
+    .first()
+    .click()
+  await expect(app.getByRole("heading", { level: 1, name: /Charge payment/ })).toBeVisible({
+    timeout: 15_000,
+  })
+  return app
+}
 
 /** The stub's jobs, then the one state of the cluster's that the engine switch keeps. */
 async function gateOf(page: Page, engine: string, locale?: string) {
@@ -136,11 +154,12 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       await expect(kpis).toContainText("Running3")
       await expect(kpis).toContainText("Open incidents1")
       await expect(kpis).toContainText("Jobs without retries—")
-      await expect(
-        app.getByText(
-          "This view lists no incidents by activity for a Camunda 8 cluster. The process flow above counts them per element, and Running lists every element, those only older versions have too.",
-        ),
-      ).toBeVisible()
+      // Its incidents by activity, a group per element (#767 C7), whose rows offer no remedy.
+      await expect(app.getByRole("heading", { name: "Incidents by activity" })).toBeVisible()
+      await app.getByRole("button", { name: /^Charge payment/ }).click()
+      const incident = app.getByRole("row", { name: INCIDENT_ROW })
+      await expect(incident).toBeVisible({ timeout: 15_000 })
+      await expect(incident.getByRole("button", { name: /^(Retry|Resolve)/ })).toHaveCount(0)
       const modes = app.getByRole("radiogroup", { name: "Process flow display" })
       await modes.getByRole("radio", { name: "Running" }).click()
       await app.getByText("Values per activity").click()
@@ -160,9 +179,48 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
         ),
       ).toBeVisible()
       const calls = (await hostLog(page)).toolCalls.map(({ name }) => name)
-      expect(calls).toEqual(expect.arrayContaining(["engine_process_incidents_data"]))
+      expect(calls).toEqual(
+        expect.arrayContaining(["engine_process_incidents_data", "engine_activity_incidents_data"]),
+      )
       expect(calls).not.toContain("engine_activity_statistics_data")
       expect(await screenCalls(page)).toEqual([])
+    })
+
+    test(`a cause: its count and its incident, explained and never planned (${theme})`, async ({
+      page,
+    }) => {
+      const app = await causeOf(page, C8_ENGINE, theme)
+      const kpis = app.locator('[data-slot="kpi-strip"]').first()
+      await expect(kpis).toContainText("Affected1")
+      await expect(app.getByText("the card gateway is unreachable").first()).toBeVisible()
+      await expect(app.getByPlaceholder("Filter by ID…")).toBeVisible()
+      await expect(app.getByRole("button", { name: /^Explain/ }).first()).toBeVisible()
+      await expect(app.getByRole("button", { name: /^Plan/ })).toHaveCount(0)
+      const row = app.getByRole("row", { name: INCIDENT_ROW })
+      await expect(row).toBeVisible()
+      if (theme === "dark") {
+        expect(await backgroundLuminance(row.locator("xpath=ancestor::table[1]"))).toBeLessThan(0.3)
+      }
+      expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain(
+        "engine_cluster_detail_data",
+      )
+      expect(await screenCalls(page)).toEqual([])
+      await expectAxeClean(page, `cause of ${C8_ENGINE} (${theme})`)
+      // Its row opens the instance that holds the incident, on its incidents (C5's view).
+      await row.click()
+      await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(app.getByRole("tab", { name: /^Incidents/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
+      await expect(gate(app, C8_ENGINE)).toHaveCount(0)
+      await expect(trail(app).getByRole("button")).toHaveText([
+        "All engines",
+        "Overview",
+        /Charge payment/,
+      ])
     })
   }
 
@@ -261,6 +319,24 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       await expectAxeClean(page, `instance of ${C8_ENGINE} (${theme})`)
     })
   }
+
+  // An incident by its id (C7): its instance, on its incidents, never the incident view's gate.
+  test("an incident opened by its id: the instance that holds it, on its incidents", async ({
+    page,
+  }) => {
+    await asked(true)
+    const app = await openCockpit(page, {
+      args: { view: "incident-detail", incidentId: INCIDENT_KEY, engine: C8_ENGINE },
+    })
+    await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    const incidents = app.getByRole("tab", { name: /^Incidents/ })
+    await expect(incidents).toHaveAttribute("aria-selected", "true")
+    await expect(gate(app, C8_ENGINE)).toHaveCount(0)
+    expect(await asked()).toContain(`GET /v2/incidents/${INCIDENT_KEY}`)
+    await expectAxeClean(page, `incident of ${C8_ENGINE} at its instance`)
+  })
 
   // The process an instance names reads a cluster since C4: View process opens it, never the gate.
   test("an instance's View process opens its process, which reads it", async ({ page }) => {

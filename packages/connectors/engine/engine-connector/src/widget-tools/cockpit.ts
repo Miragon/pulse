@@ -11,7 +11,7 @@ import type {
   CockpitSection,
   CockpitView,
 } from "../view-models.js"
-import { ROUTE_DIALECTS } from "../view-models.dialects.js"
+import { ROUTE_DIALECTS, START_DIALECTS } from "../view-models.dialects.js"
 import { BOARD_ID } from "../board-files.js"
 import { buildCockpitStart, cockpitFacts, isAppView } from "../data/cockpit-start.js"
 import { namedReads } from "../data/feeds.js"
@@ -234,8 +234,10 @@ export function registerCockpitWidgetTools(context: WidgetToolsContext) {
       // A named view needs an engine its route serves (ENGINE_NOT_SELECTED names them, its mark
       // refuses another dialect's); without one the picker stays, also for a refused engine or
       // one the start route does not serve, which the picker shows. A bad `engine` is a tool
-      // error, never a silent picker. The route reads the engine of any dialect its mark serves.
-      const mark = { dialects: ROUTE_DIALECTS[startView.section] }
+      // error, never a silent picker. The route reads the engine of any dialect its mark serves,
+      // and opens elsewhere on one it is rerouted on (`START_DIALECTS`): a cluster's incident at
+      // its instance.
+      const mark = { dialects: START_DIALECTS[startView.section] }
       const engineId =
         view === undefined
           ? cockpitEngineId(engine, registry, mark)

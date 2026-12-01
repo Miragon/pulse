@@ -432,9 +432,14 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 - **An incident count beyond its search.** `countIncidents` is the incident search's total, which
   counts an open incident of a version the cluster no longer answers, while `searchIncidents`
   leaves it out, since the contract's incident names its version. Whether a cluster keeps such an
-  incident open is still unknown (A1 of #767) and the world holds none, so the count law holds;
-  slice C7 of #767, the first to show this count, settles it before it shows the count beside the
-  rows.
+  incident open is still unknown (A1 of #767) and the world holds none, so the count law holds.
+  Slice C7 of #767, the first to show this count, shows it only beside rows that are cut (a cause
+  past its scan of 1,000, an activity's first page with more, which also counts an undivided
+  container's own) and counts whole rows themselves, so such an incident can raise a count past
+  what a list reaches, never make a whole list's count disagree with its rows. A cause's total or
+  an activity's first page counted no greater than the cut rows, read a moment after them, lags
+  behind them and shows as their lower bound, the rows and one more. The cause's last hour, which
+  a cut scan bounds by its rows alone, still shows as read (an open point of C7).
 - **Error messages.** `IncidentDetails` is the incident's error message as the worker or the
   engine wrote it (`kind: "errorMessage"`), with its root cause by `RootCauses`.
 - **Undivided rows.** A container's statistics row keeps the cluster's counts and is `undivided`

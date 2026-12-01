@@ -146,7 +146,13 @@ describe("an incident table's rows", () => {
     fireEvent.keyDown(row, { key: "Enter" })
     fireEvent.click(within(row).getByRole("button", { name: /^Retry \(/ }))
     fireEvent.click(within(row).getByRole("button", { name: /^More actions/ }))
-    const own = { incidentId: "1", label: "Charge card" }
+    // With the instance that holds it, where a cluster's incident opens (#767 C7).
+    const own = {
+      incidentId: "1",
+      label: "Charge card",
+      processInstanceId: "pi-1",
+      businessKey: "ORD-1",
+    }
     expect(onAnalyze.mock.calls).toEqual([[own], [own]])
     expect(screen.queryAllByRole("button", { name: /^Open/ })).toEqual([])
   })
@@ -176,7 +182,13 @@ describe("an incident table's rows", () => {
     })
     fireEvent.keyDown(row, { key: "Enter" })
     fireEvent.click(within(row).getByText("Blacklist provider unreachable"))
-    const root = { incidentId: "root-1", label: "Check blacklist" }
+    // The root's called instance holds it; its business key is unread.
+    const root = {
+      incidentId: "root-1",
+      label: "Check blacklist",
+      processInstanceId: ROOT.processInstanceId,
+      businessKey: null,
+    }
     expect(onAnalyze.mock.calls).toEqual([[root], [root]])
 
     fireEvent.keyDown(row, { key: "c", ctrlKey: true })
@@ -188,7 +200,9 @@ describe("an incident table's rows", () => {
     const onAnalyze = renderIncidents({ incidents: [copyOf(null)] })
     const row = screen.getByRole("row", { name: /^Incident in a called instance, / })
     fireEvent.keyDown(row, { key: "Enter" })
-    expect(onAnalyze.mock.calls).toEqual([[{ incidentId: "root-1", label: null }]])
+    expect(onAnalyze.mock.calls).toEqual([
+      [{ incidentId: "root-1", label: null, processInstanceId: "pi-copy-1", businessKey: null }],
+    ])
   })
 
   it("name an instance's incidents by their element and their time, each its own", () => {

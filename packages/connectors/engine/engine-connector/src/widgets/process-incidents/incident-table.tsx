@@ -30,25 +30,9 @@ import { WriteError } from "../lib/write-error.js"
 import { instanceName } from "../lib/write-feedback.js"
 import { CalledInstanceLink } from "../lib/called-instance-link.js"
 
-/** What a row opens: its incident (a copy's root, `targetOf`) and the element the crumb names. */
-export interface IncidentTarget {
-  incidentId: string
-  /** The element of the incident the row opens, by its name (else its id); null where unknown. */
-  label: string | null
-}
+import { type IncidentTarget, targetOf } from "./incident-target.js"
 
-/**
- * The incident a row leads to: a copy of a called instance's incident (a call activity's) leads on
- * to the root incident it stands for (`rootIncidentId`, c7-core's `rootIdOfCopy` on the server,
- * whether or not its root was read), never to itself, so the copy is no incident of its own on
- * screen; any other incident is its own. Its label is that incident's element.
- */
-function targetOf(incident: IncidentInstance): IncidentTarget {
-  const rootId = incident.rootIncidentId ?? null
-  if (rootId === null) return { incidentId: incident.id, label: incident.activityName }
-  const cause = incident.rootCause ?? null
-  return { incidentId: rootId, label: cause ? (cause.activityName ?? cause.activityId) : null }
-}
+export type { IncidentTarget }
 
 /** A row's click: its incident (`targetOf`); nothing once done, or where no view reads it. */
 function openOf(

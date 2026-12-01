@@ -14,9 +14,10 @@ import {
 /**
  * The hand-written sentences that state the Camunda 8 scope say what a server of Camunda 8 engines
  * alone lists (#694, F76). Since the chat's cockpit shows a cluster's overview and incidents (#767
- * C2), its process (C4), its instances (C3), an instance and its history (C5), one that keeps a
- * cluster on boards, or says the cockpit shows it no view, holds only of the views it names that
- * the cockpit does not show a cluster in (its jobs, a cause, an incident), never of the whole
+ * C2), its process (C4), its instances (C3), an instance and its history (C5), a cause and an
+ * incident at its instance (C7), one that keeps a cluster on boards, or says the cockpit shows it
+ * no view, holds only of the views it names that the cockpit does not show a cluster in (its
+ * jobs), never of the whole
  * cluster or of a view the cockpit shows it in; one that says it beyond the chat's cockpit fails once a tool the model sees reads a cluster,
  * and one that says the chat reads it as JSON fails once no tool does. The scope is the tools/list
  * goldens', which the boot writes from every mark (golden:update), so a mark that widens fails the
@@ -28,7 +29,7 @@ const SCOPE = goldenScope()
 /** The cockpit as it first read a cluster (#767 C2): its overview and incidents, a board, the landing. */
 const FIRST = { ...SCOPE, views: ["overview", "incidents", "board", "landing"] }
 
-/** A cockpit that shows a cluster's jobs, a cause and an incident too: every view of one engine. */
+/** A cockpit that shows a cluster's jobs too: every view of one engine. */
 const WIDER = {
   ...SCOPE,
   views: [...new Set([...SCOPE.views, "cluster-detail", "incident-detail", "jobs"])],
@@ -50,10 +51,12 @@ const texts = (text, ui = false) => [{ at: "x", text, ...(ui ? { ui } : {}) }]
 const findings = (text, scope) => scopeFindings(texts(text), scope)
 
 describe("the Camunda 8 scope of the hand-written texts", () => {
-  it("reads the scope from the goldens: the cockpit's overview, incidents, process, instances, an instance, its history, board and landing, the JSON tools", () => {
+  it("reads the scope from the goldens: the cockpit's overview, incidents, a cause, process, instances, an instance, an incident at its instance, its history, board and landing, the JSON tools", () => {
     assert.deepEqual([...SCOPE.views].sort(), [
       "board",
+      "cluster-detail",
       "history",
+      "incident-detail",
       "incidents",
       "instance-detail",
       "landing",
@@ -137,11 +140,14 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
       findings(rest, SCOPE)[0] ?? "",
       /the cockpit shows it in process-detail, process-instances\)$/,
     )
-    // What stays its one state since the cockpit shows a cluster's instances (#767 C3).
-    const left =
-      "The chat's cockpit shows a Camunda 8 engine's jobs and an incident on boards only."
+    // What stays its one state since the cockpit shows a cluster's instances (#767 C3), a cause
+    // and an incident at its instance (C7): its jobs.
+    const left = "The chat's cockpit shows a Camunda 8 engine's jobs on boards only."
     assert.deepEqual(findings(left, SCOPE), [])
-    assert.match(findings(left, WIDER)[0] ?? "", /the cockpit shows it in incident-detail, jobs\)$/)
+    assert.match(findings(left, WIDER)[0] ?? "", /the cockpit shows it in jobs\)$/)
+    const incident =
+      "The chat's cockpit shows a Camunda 8 engine's jobs and an incident on boards only."
+    assert.match(findings(incident, SCOPE)[0] ?? "", /the cockpit shows it in incident-detail\)$/)
     assert.match(
       findings(
         "The chat's cockpit shows a Camunda 8 engine's overview on boards only.",
@@ -181,9 +187,12 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     assert.deepEqual(findings(tiles, FIRST), [])
     assert.equal(findings(tiles, SCOPE).length, 1)
     assert.equal(findings(tiles, WIDER).length, 1)
+    // Its jobs stay its one state; an incident opens at its instance since C7.
+    const jobs = "In the chat's cockpit a Camunda 8 cluster's jobs open nothing."
+    assert.deepEqual(findings(jobs, SCOPE), [])
+    assert.match(findings(jobs, WIDER)[0] ?? "", /the cockpit shows it in jobs\)$/)
     const rows = "In the chat's cockpit a Camunda 8 cluster's incident rows open nothing."
-    assert.deepEqual(findings(rows, SCOPE), [])
-    assert.match(findings(rows, WIDER)[0] ?? "", /the cockpit shows it in incident-detail\)$/)
+    assert.match(findings(rows, SCOPE)[0] ?? "", /the cockpit shows it in incident-detail\)$/)
     // Of the server, not the chat's cockpit: no claim of its views.
     assert.deepEqual(findings("The server refuses a cluster on a Camunda 7 tool.", SCOPE), [])
   })

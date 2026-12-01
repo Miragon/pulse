@@ -102,7 +102,6 @@ describe("the process of a Camunda 8 cluster", () => {
       runningInstances: versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
       failedJobs: null,
-      activities: null,
       siblingsWithIncidents: null,
       cockpitUrl: null,
       engineId: "c8",
@@ -124,7 +123,10 @@ describe("the process of a Camunda 8 cluster", () => {
         incidentsInCalledInstances: one.incidentsInCalledInstances,
       })),
     })
-    // The charge holds the world's incident: one activity of the diagram's affected, and of the key's.
+    // The charge holds the world's incident: one group (#767 C7), one activity of the diagram's
+    // affected, and of the key's.
+    const groups = data.activities as ProcessIncidentsData["activities"]
+    expect(groups?.map(({ activityId }) => activityId)).toEqual(["Activity_ChargePayment"])
     expect(data.affectedDiagramActivityCount).toBe(1)
     expect(data.affectedActivityCount).toBe(1)
     expect(data.totalActivityCount).toBeGreaterThan(1)
@@ -176,7 +178,7 @@ describe("the process of a Camunda 8 cluster", () => {
     ])
   })
 
-  it("leaves a container's split null where the cluster left it undivided, and its affected activities unknown", async () => {
+  it("leaves a container's split null where the cluster left it undivided, its own told by C6's filters", async () => {
     const world = worldRuntime()
     const undivided = (id: DefinitionId) =>
       world.getElementStatistics(id).then((rows) =>
@@ -199,8 +201,11 @@ describe("the process of a Camunda 8 cluster", () => {
     expect(held).toEqual([
       expect.objectContaining({ incidents: 1, incidentsInCalledInstances: null, undivided: true }),
     ])
-    expect(data.affectedDiagramActivityCount).toBeNull()
-    expect(data.affectedActivityCount).toBeNull()
+    // The container raised none itself (the incident is its called instance's): no affected
+    // activity, which its count by element tells (cluster-activities.test.ts, where it fails).
+    expect(data.activities).toEqual([])
+    expect(data.affectedDiagramActivityCount).toBe(0)
+    expect(data.affectedActivityCount).toBe(0)
   })
 
   it("names an incident at an activity only older versions have apart, as Camunda 7 counts it, never lost", async () => {

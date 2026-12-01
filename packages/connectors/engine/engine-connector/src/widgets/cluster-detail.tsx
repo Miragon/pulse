@@ -9,12 +9,10 @@ import {
   TableEmptyState,
   Td,
   formatClock,
-  formatCount,
   formatInstant,
   formatNumber,
   formatRelativeTime,
   FilterBar,
-  KpiGrid,
   StatusBadge,
   WidgetHeader,
   PagedListFooter,
@@ -31,7 +29,13 @@ import {
   HostModelContext,
 } from "@miragon/pulse-widget-shell/widgets"
 import { Workflow } from "lucide-react"
-import { LIST_PAGE_SIZE, type ClusterDetailData, type ClusterIncidentRow } from "../view-models.js"
+import {
+  LIST_PAGE_SIZE,
+  type ClusterDetailData,
+  type ClusterIncidentRow,
+  type EngineDialect,
+} from "../view-models.js"
+import { ClusterKpis, CountedByMessage, searchesKeys } from "./cluster-detail-counts.js"
 import { DetailPage } from "./detail-page.js"
 import { useNav } from "./navigation.js"
 import { ENGINE_CLUSTER_DETAIL_DATA } from "../tool-names.js"
@@ -41,22 +45,27 @@ import {
   clusterScanComplete,
   remediationHandOff,
 } from "./remediation.js"
-import { AlarmCount } from "./lib/alarm-count.js"
 import { useActionAllowed } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type ViewContext } from "./lib/hand-off.js"
 import { InstanceLabel } from "./lib/identity.js"
+import { incidentPlaceOf } from "./lib/incident-place.js"
 import { instanceName } from "./lib/write-feedback.js"
 import { useT } from "../messages/use-t.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 
-/** Grounding context; the sample message is engine text, quoted, never inlined. */
-export function describeCluster(data: ClusterDetailData): ViewContext {
+/**
+ * Grounding context; the sample message is engine text, quoted, never inlined. A Camunda 8 cluster
+ * (`dialect` c8) is read-only: the model is offered a diagnosis, never a remediation it would run.
+ */
+export function describeCluster(data: ClusterDetailData, dialect?: EngineDialect): ViewContext {
+  const cluster = dialect === "c8"
   // The scanned incidents' keys ("(unknown)" dropped) scope only while the
   // scan held the whole cluster.
   const keys = clusterKeyParts(data, data.processDefinitionKeys)
   return {
-    summary:
-      "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. Propose remediation only scoped to this cluster.",
+    summary: cluster
+      ? "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, which Pulse reads and never changes: its incidents, each by its instance. Explain it; draft a ticket if it needs a fix."
+      : "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. Propose remediation only scoped to this cluster.",
     ids: {
       engine: data.engineId,
       activityId: data.activityId,
@@ -69,10 +78,14 @@ export function describeCluster(data: ClusterDetailData): ViewContext {
     facts: {
       ...clusterCountFacts(data),
       scannedProcessDefinitionKeys: keys.scannedProcessDefinitionKeys,
-      lastHour: data.lastHourCount,
+      // A cluster's count it stopped at is a lower bound, as the total is; Camunda 7's is exact.
+      ...(data.lastHourCountAtLeast === true
+        ? { lastHourAtLeast: data.lastHourCount }
+        : { lastHour: data.lastHourCount }),
       firstSeen: data.firstSeen,
       latestIncident: data.latestIncident,
       listCoversNewest: listCapped(data) ? data.scannedIncidentCount : undefined,
+      ...(cluster ? { dialect, readOnly: true } : {}),
     },
     untrusted: [{ label: "sampleMessage", text: data.representativeMessage }],
   }
@@ -84,6 +97,11 @@ interface ClusterRoute {
   activityId: string
   incidentType: string
   messageSignature?: string
+}
+
+/** The route's engine's dialect: where a row opens and what the search finds. */
+interface ClusterDialect {
+  dialect?: EngineDialect | undefined
 }
 
 function clusterFeedArgs({ engine, activityId, incidentType, messageSignature }: ClusterRoute) {
@@ -131,6 +149,8 @@ function ClusterHeader({ data, engineId }: { data: ClusterDetailData; engineId: 
       activityId: data.activityId,
       incidentType: data.incidentType,
       incidentCount: data.incidentCount,
+      // A cluster's count past its cap is a lower bound, which the hand-off says as one.
+      incidentCountAtLeast: data.incidentCountAtLeast,
       scannedIncidentCount: data.scannedIncidentCount,
       processDefinitionKeys: data.processDefinitionKeys,
       representativeMessage: data.representativeMessage,
@@ -197,33 +217,6 @@ function ClusterHeader({ data, engineId }: { data: ClusterDetailData; engineId: 
   )
 }
 
-/**
- * A count a capped scan cannot vouch for renders as a lower bound ("≥ 2,000") or "—". The
- * affected count alarms while there are any, as every open incident count does: a cluster whose
- * incidents are all gone shows a plain 0.
- */
-function ClusterKpis({ data }: { data: ClusterDetailData }) {
-  const t = useT()
-  const affected = data.incidentCount ?? data.scannedIncidentCount
-  return (
-    <KpiGrid
-      boxed
-      cells={[
-        {
-          label: t("clusterDetail.kpiAffected"),
-          value: (
-            <AlarmCount alarm={affected > 0 && "openIncidents"}>
-              {formatCount(data.incidentCount ?? { atLeast: data.scannedIncidentCount })}
-            </AlarmCount>
-          ),
-        },
-        // How fast it grows is a count, not a second state (#322 U14).
-        { label: t("clusterDetail.kpiNewLastHour"), value: formatCount(data.lastHourCount) },
-      ]}
-    />
-  )
-}
-
 /** When the cluster outruns the scan, the footer says its total is the scan's share, not the cluster's size. */
 function listCapped(data: ClusterDetailData): boolean {
   return !clusterScanComplete(data)
@@ -236,17 +229,20 @@ function spansProcesses(data: ClusterDetailData): boolean {
 
 /**
  * One incident of the cause (#322 U2, U13), named by its instance: the row opens the incident on a
- * click or Enter and copies its id on Ctrl or Cmd with C (one row convention); its instance is a
- * step on from the incident. A row the engine reported without an incident id opens nothing.
+ * click or Enter (on a Camunda 8 cluster the instance that holds it, the incident in focus:
+ * `incidentPlaceOf`) and copies its id on Ctrl or Cmd with C (one row convention); its instance is
+ * a step on from the incident. A row the engine reported without an incident id opens nothing.
  */
 function IncidentRow({
   row,
   activityName,
   showProcess,
+  dialect,
 }: {
   row: ClusterIncidentRow
   activityName: string | null
   showProcess: boolean
+  dialect: EngineDialect | undefined
 }) {
   const go = useNav()
   const t = useT()
@@ -257,11 +253,17 @@ function IncidentRow({
       onOpen={
         row.incidentId
           ? () =>
-              go({
-                type: "incident-detail",
-                incidentId: row.incidentId,
-                label: activityName ?? undefined,
-              })
+              go(
+                incidentPlaceOf(
+                  {
+                    incidentId: row.incidentId,
+                    processInstanceId: row.processInstanceId,
+                    activityName,
+                    businessKey: row.businessKey,
+                  },
+                  dialect,
+                ),
+              )
           : undefined
       }
       copy={row.incidentId || undefined}
@@ -300,8 +302,9 @@ function useKeyedRows(rows: readonly ClusterIncidentRow[], searching: boolean): 
 function ClusterDetailView({
   data: initialData = null,
   title,
+  dialect,
   ...route
-}: ClusterRoute & { data?: ClusterDetailData | null; title?: string }) {
+}: ClusterRoute & ClusterDialect & { data?: ClusterDetailData | null; title?: string }) {
   const t = useT()
   const { engine, activityId, incidentType, messageSignature } = route
   // SERVER-side, so the search covers the whole cluster, not just the loaded page.
@@ -320,7 +323,7 @@ function ClusterDetailView({
     selectTotal: (d) => d.totalMatching,
   })
   const data = paged.firstPage
-  const keyed = useKeyedRows(paged.items, search.trim() !== "")
+  const keyed = useKeyedRows(paged.items, search.trim() !== "") && searchesKeys(dialect)
 
   if (!data) {
     // Loading or failed, the route keeps its title, the page's one heading.
@@ -340,7 +343,12 @@ function ClusterDetailView({
   return (
     <DetailPage
       header={<ClusterHeader data={data} engineId={engine} />}
-      summary={<ClusterKpis data={data} />}
+      summary={
+        <>
+          <ClusterKpis data={data} />
+          <CountedByMessage data={data} />
+        </>
+      }
       /* A single content block, no tabs: the failure message stays beside its instances. */
       content={
         <>
@@ -396,6 +404,7 @@ function ClusterDetailView({
                       row={row}
                       activityName={data.activityName}
                       showProcess={spansProcesses(data)}
+                      dialect={dialect}
                     />
                   ))}
                 </ListTable>
@@ -415,18 +424,26 @@ function ClusterDetailView({
         </>
       }
     >
-      <ClusterModelContext data={data} />
+      <ClusterModelContext data={data} dialect={dialect} />
     </DetailPage>
   )
 }
 
-function ClusterModelContext({ data }: { data: ClusterDetailData }) {
+function ClusterModelContext({
+  data,
+  dialect,
+}: {
+  data: ClusterDetailData
+  dialect: EngineDialect | undefined
+}) {
   const { context } = useHandOff()
-  return <HostModelContext content={context(describeCluster(data))}>{null}</HostModelContext>
+  return (
+    <HostModelContext content={context(describeCluster(data, dialect))}>{null}</HostModelContext>
+  )
 }
 
 export function ClusterDetailWidget(
-  props: ClusterRoute & { data: ClusterDetailData | null; title?: string },
+  props: ClusterRoute & ClusterDialect & { data: ClusterDetailData | null; title?: string },
 ) {
   return <ClusterDetailView {...props} />
 }

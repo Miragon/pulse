@@ -20,8 +20,8 @@ function placeOf(dialect: string | undefined, place: ScreenPlace): boolean {
  * Whether the page's screens serve `engine` at `place`: an engine the list names whose dialect has
  * that place on the web (an engine's processes, a process and an instance: Camunda 7's and
  * Camunda 8's; an incident the page knows by its id alone, which it finds through the cockpit's
- * incident feed: Camunda 7's, `INCIDENT_BY_ID`), and, where the list could not be read, the
- * screen, which words a refusal itself. An engine of another dialect, a refused profile and an
+ * incident feed or, on a cluster, its start: `INCIDENT_BY_ID`), and, where the list could not be
+ * read, the screen, which words a refusal itself. An engine of another dialect, a refused profile and an
  * engine the server does not configure keep the cockpit's one state or its refusal, as the frame
  * showed them before the screens: the list names each, so a screen never reads one of them.
  */

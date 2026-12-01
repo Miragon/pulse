@@ -26,6 +26,7 @@ import {
   type RecordedEngine,
   startRecordedEngine,
 } from "@miragon/pulse-http/testing/loopback"
+import { IncidentCauses } from "@miragon/pulse-engine-core"
 import type { InstanceScreenData } from "@miragon/pulse-screens"
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import { engineModule } from "../../module.js"
@@ -208,7 +209,19 @@ describe.each([
       expect(Date.parse(screen.asOf)).not.toBeNaN()
       expect(atAnyTime(screen)).toEqual(atAnyTime(expected))
       expect(webApp).toEqual(recorded.webApp(engine.origin, expected.instance.id))
-      expect(causes === null).toBe(recorded === RECORDED_C8)
+      // Each card's cause, as the cockpit's cause view takes it, on either dialect (#767 C7): a
+      // cluster's by engine-core's rule over the card's incident, raised where the card says.
+      expect(causes).not.toBeNull()
+      if (recorded === RECORDED_C8) {
+        expect(causes).toEqual(
+          screen.incidents.map(({ rootIncident, elementId, type, message }) => ({
+            incidentId: rootIncident.id,
+            activityId: elementId,
+            incidentType: type,
+            signature: IncidentCauses.signature(message),
+          })),
+        )
+      }
     },
   )
 

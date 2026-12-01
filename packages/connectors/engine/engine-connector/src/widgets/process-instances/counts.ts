@@ -1,4 +1,4 @@
-import type { Count, ListFooterMessages, SegmentedControlOption } from "@miragon/pulse-ui"
+import type { Count, SegmentedControlOption } from "@miragon/pulse-ui"
 import type { InstancesCount, ProcessInstancesData } from "../../view-models.js"
 import type { T } from "../../messages/use-t.js"
 import type { InstanceChip } from "./hand-offs.js"
@@ -49,14 +49,4 @@ export function instanceScopes(
       ...(cluster ? { note: t("processInstances.suspendedUnread") } : {}),
     },
   ]
-}
-
-/**
- * The footer's "Showing X of Y" where Y is a lower bound, in the kit's own words: "Showing 50 of
- * ≥ 10,000 instances".
- */
-export function atLeastShowing(
-  showing: ListFooterMessages["showing"],
-): ListFooterMessages["showing"] {
-  return ({ total, ...rest }) => showing({ ...rest, total: `≥\u00a0${total}` })
 }

@@ -13,12 +13,14 @@ import {
 /**
  * The web app's screens on a Camunda 8 engine (D10, step 17 of the plan), on the `camunda8`
  * deployment over test:host's loopback cluster (c8-engine.ts and its world, c8-world.ts): the page
- * reads a Camunda 8 engine whole, the chat its overview, incidents, process, an instance and its
- * history (camunda8-cockpit.spec.ts) and its instance list (camunda8-instances.spec.ts).
+ * reads a Camunda 8 engine whole, the chat its overview, incidents, a cause, process, an instance
+ * and its history (camunda8-cockpit.spec.ts) and its instance list (camunda8-instances.spec.ts).
  * Its engine screen lists "Order fulfillment" with three running orders, one with an incident, and
  * says where a Camunda 8 engine's jobs show; the navigation offers its processes and its incidents
  * (#767 C2), never jobs; its incidents page is the cockpit's, a card per process, whose row opens
- * the process screen. Its process screen draws the Zeebe diagram with its counts and lists the
+ * its cause (C7), whose row opens the instance with the incident in focus, whose card leads back to
+ * the cause; an incident the page knows by its id alone leads there too, through the cockpit's
+ * start of it (C7). Its process screen draws the Zeebe diagram with its counts and lists the
  * running orders; the cluster stops counting at 10,000 ended orders, so Ended and All read as a
  * lower bound ("10k+", "≥ 10,000" and "≥ 10,003" in their titles). The instance screen of ORD-7001 shows its
  * incident, its card's text read in place; that of ORD-7003, past the 1,000 variables the cluster's
@@ -107,7 +109,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     expect(here(page)).toBe(PROCESS)
   })
 
-  test("its incidents page: a card per process, read of the cluster, a row its process screen", async ({
+  test("its incidents page: a card per process, read of the cluster, a row its cause, the cause's row its instance", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -128,8 +130,38 @@ test.describe("the screens of a Camunda 8 engine", () => {
       .getByRole("row", { name: /^Incidents at / })
       .first()
       .click()
-    await expect(heading(page)).toHaveText("Order fulfillment", { timeout: 15_000 })
-    expect(new URL(page.url()).pathname).toBe(PROCESS)
+    // Its cause (#767 C7): the cockpit's cause view at the page's address of a cause.
+    await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents/cause`)
+    expect(calls.map((call) => call.name)).toContain("engine_cluster_detail_data")
+    await expectNoAxeFinding(page)
+    // Its row opens the instance that holds the incident, the incident in focus at its address.
+    await page
+      .getByRole("row", { name: /^Incident of instance / })
+      .first()
+      .click()
+    await expect(heading(page)).toHaveText("ORD-7001", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(`${INSTANCE}/incidents/${INCIDENT_KEY}`)
+    // The card in focus leads back to every incident with its cause, as on Camunda 7.
+    await page.getByRole("link", { name: /^All with this cause/ }).click()
+    await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents/cause`)
+  })
+
+  test("an incident known by its id alone: the instance that holds it, the incident in focus", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    const calls = recordCalls(page)
+    const byId = `/app/cockpit?view=incident-detail&engine=${C8_ENGINE}&incidentId=${INCIDENT_KEY}`
+    await signIn(page, byId, { deployment: "camunda8" })
+    await expect(heading(page)).toHaveText("ORD-7001", { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(`${INSTANCE}/incidents/${INCIDENT_KEY}`)
+    // Found through the cockpit's start, which opens it at its instance (#767 C7).
+    expect(calls.map((call) => call.name)).toContain("engine_open_cockpit")
+    expect(calls.map((call) => call.name)).not.toContain("engine_incident_detail_data")
+    await rendered(page)
+    expect(errors).toEqual([])
   })
 
   test("a process: its diagram, its running orders, and the ended ones the cluster stopped counting", async ({

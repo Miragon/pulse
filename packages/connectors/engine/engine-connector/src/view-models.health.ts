@@ -11,6 +11,11 @@ export type EngineHealthStatus = EngineStatus
 export interface ClusterCounts {
   /** The cluster's open root incidents; null when unknown (only `scannedIncidentCount` of it is). */
   incidentCount: number | null
+  /**
+   * `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting (its cause view's count
+   * past 10,000, #767 C7). Camunda 7 leaves it out.
+   */
+  incidentCountAtLeast?: true
   /** The cluster's root incidents among the newest scanned ones, a lower bound of `incidentCount`. */
   scannedIncidentCount: number
 }
@@ -135,7 +140,10 @@ export interface ClusterProcess {
 
 /**
  * One cause's root incidents. Without a message filter and with no copy in the scan the counts are
- * `/incident/count` totals; otherwise an unvouched count is null.
+ * `/incident/count` totals; otherwise an unvouched count is null. On a Camunda 8 cluster (#767 C7)
+ * a scan of the element's incidents of the type, newest first, and the contract's count of them
+ * past it, a lower bound where the cluster stopped counting; by a message signature, which no
+ * engine counts by, a count is the scan's where it holds the whole cause, else null, as Camunda 7's.
  */
 export interface ClusterDetailData extends ClusterCounts {
   activityId: string
@@ -146,6 +154,8 @@ export interface ClusterDetailData extends ClusterCounts {
   messageSignature: string | null
   /** Root incidents in the last hour; null when neither the scan nor a count can vouch for it. */
   lastHourCount: number | null
+  /** `lastHourCount` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
+  lastHourCountAtLeast?: true
   /** Null unless the scan holds the whole cluster. */
   firstSeen: string | null
   latestIncident: string | null

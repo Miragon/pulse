@@ -26,10 +26,10 @@ import {
 } from "./app.test-support.js"
 
 /**
- * The gate goes per section (#767, slices C1 to C5): a Camunda 8 cluster renders the routes whose
- * mark serves its dialect (its overview, its incidents, its process, its instance list, an instance
- * and its history) and shows the one state (`BoardsOnlyEngineGate`) on a route whose mark does not
- * (its jobs, a cause, an incident), the view's bar and title kept and the page's one h1. The engine
+ * The gate goes per section (#767, slices C1 to C5 and C7): a Camunda 8 cluster renders the routes
+ * whose mark serves its dialect (its overview, its incidents, a cause, its process, its instance
+ * list, an instance and its history) and shows the one state (`BoardsOnlyEngineGate`) on a route whose mark does not
+ * (its jobs, an incident's view), the view's bar and title kept and the page's one h1. The engine
  * keeps its sections and its stack's crumbs there (C1's open point, which C2 decides): a drill from
  * its overview into its process reads the process, from there into its running instances reads
  * them (C3), and a row of them opens its instance (C5), its process the process (C4). A drill into

@@ -1,5 +1,6 @@
 // The prompt carries only ids and facts; the playbook lives in the module instructions, gated by
 // the same toolset. A widget never one-clicks a destructive batch.
+import type { Count } from "@miragon/pulse-ui"
 import type { HandOff } from "./lib/hand-off.js"
 
 import type { ClusterCounts } from "../view-models.js"
@@ -13,19 +14,33 @@ export interface RemediationCluster extends ClusterCounts {
   representativeMessage: string | null
 }
 
-// A capped scan (#335) vouches only for its share: never pass that off as the total.
+// A capped scan (#335) vouches only for its share: never pass that off as the total. A count a
+// Camunda 8 cluster stopped at is a lower bound too.
 export function clusterCountFacts(counts: ClusterCounts): {
   incidentCount?: number
   incidentCountAtLeast?: number
 } {
-  return counts.incidentCount === null
-    ? { incidentCountAtLeast: counts.scannedIncidentCount }
+  if (counts.incidentCount === null) return { incidentCountAtLeast: counts.scannedIncidentCount }
+  return counts.incidentCountAtLeast === true
+    ? { incidentCountAtLeast: counts.incidentCount }
     : { incidentCount: counts.incidentCount }
+}
+
+/** A cause's count as a figure: exact, else a lower bound (a capped scan's share, a cluster's count). */
+export function clusterCountOf(counts: ClusterCounts): Count {
+  if (counts.incidentCount === null) return { atLeast: counts.scannedIncidentCount }
+  return counts.incidentCountAtLeast === true
+    ? { atLeast: counts.incidentCount }
+    : counts.incidentCount
 }
 
 // Keys come from scanned incidents only; scoping a fix by a capped scan's keys (#335) would hide the rest of the cluster.
 export function clusterScanComplete(counts: ClusterCounts): boolean {
-  return counts.incidentCount !== null && counts.incidentCount <= counts.scannedIncidentCount
+  return (
+    counts.incidentCount !== null &&
+    counts.incidentCountAtLeast !== true &&
+    counts.incidentCount <= counts.scannedIncidentCount
+  )
 }
 
 // One key scopes every call, several only the incident list; an incomplete scan states them as a fact instead.

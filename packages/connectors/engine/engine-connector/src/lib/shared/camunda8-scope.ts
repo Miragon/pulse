@@ -8,7 +8,7 @@ import {
   ENGINE_STATUS,
 } from "../../tool-names.js"
 import type { CockpitSection } from "../../view-models.js"
-import { ROUTE_DIALECTS, routeServes } from "../../view-models.dialects.js"
+import { START_DIALECTS } from "../../view-models.dialects.js"
 
 /**
  * What the server reads a Camunda 8 engine with, as the generated texts name it: the module
@@ -17,7 +17,7 @@ import { ROUTE_DIALECTS, routeServes } from "../../view-models.dialects.js"
  * too. The model's tools besides engine_list_engines (which lists the engines and reads none),
  * held to what a server of Camunda 8 engines alone lists by `camunda8-scope.test.ts`, so a tool
  * that comes to serve the dialect fails there until the texts name it; the cockpit's views come
- * from their marks (`ROUTE_DIALECTS`) as they are.
+ * from the dialects `engine_open_cockpit` opens each on (`START_DIALECTS`) as they are.
  */
 export const CAMUNDA_8_TOOLS: readonly string[] = [
   ENGINE_GET_SCREEN,
@@ -28,10 +28,13 @@ export const CAMUNDA_8_TOOLS: readonly string[] = [
   ENGINE_PROCESS_STATS,
 ]
 
-/** The cockpit's views whose mark serves a Camunda 8 engine, in the order of `ROUTE_DIALECTS`. */
+/**
+ * The cockpit's views `engine_open_cockpit` opens on a Camunda 8 engine, in the routes' order: those
+ * whose mark serves it, and its incident, which opens at its instance (`START_DIALECTS`).
+ */
 export function camunda8Views(): readonly CockpitSection[] {
-  return (Object.keys(ROUTE_DIALECTS) as CockpitSection[]).filter((section) =>
-    routeServes(section, "c8"),
+  return (Object.keys(START_DIALECTS) as CockpitSection[]).filter((section) =>
+    START_DIALECTS[section].includes("c8"),
   )
 }
 
@@ -45,8 +48,8 @@ function listed(words: readonly string[], conjunction = "and"): string {
 /**
  * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board,
  * engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats
- * read them, engine_open_cockpit shows them (view overview, incidents, process-detail,
- * instance-detail, history, board or landing)".
+ * read them, engine_open_cockpit shows them (view overview, incidents, cluster-detail,
+ * process-detail, instance-detail, incident-detail, history, board or landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (

@@ -99,9 +99,10 @@ export async function overviewOfCluster(read: ClusterRead): Promise<void> {
 /**
  * The process of pulse-order and of pulse-dispatch (#767, slice C4), held to the web app's process
  * screen (its versions' running instances, its latest version), to `engine_activity_counts` (its
- * counts per element) and to the engine screen (its open incidents, exact, since the scan holds the
- * world's charge); null what a cluster does not hold. pulse-dispatch holds no incident of its own,
- * so it names the processes that do.
+ * counts per element, and its incidents per activity those raised at each element, C7) and to the
+ * engine screen (its open incidents, exact, since the scan holds the world's charge); null what a
+ * cluster does not hold. pulse-dispatch holds no incident of its own, so it names the processes
+ * that do.
  */
 export async function processOfCluster(read: ClusterRead): Promise<void> {
   const figures = (rows: ReadonlyArray<Omit<ProcessElementRow, "activityName" | "inDiagram">>) =>
@@ -130,10 +131,13 @@ export async function processOfCluster(read: ClusterRead): Promise<void> {
       runningInstances: screen.versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
       failedJobs: null,
-      activities: null,
     })
     expect(data).not.toHaveProperty("incidentCountAtLeast")
     expect(figures(data.elements?.activities ?? []), process).toEqual(figures(counts.activities))
+    const raised = counts.activities.filter(({ incidents }) => incidents > 0)
+    expect(
+      data.activities?.map(({ activityId, incidentCount }) => [activityId, incidentCount]),
+    ).toEqual(raised.map(({ activityId, incidents }) => [activityId, incidents]))
   }
   const dispatch = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, {
     view: "process-detail",

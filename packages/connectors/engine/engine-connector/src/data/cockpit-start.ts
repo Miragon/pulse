@@ -3,6 +3,7 @@ import type { AppSection, CockpitStart, CockpitView } from "../view-models.js"
 import { DEFAULT_VERDICT_THRESHOLDS, type VerdictThresholds } from "@miragon/pulse-c7-core"
 import type { NamedReadContext, ReadContext } from "./feeds.js"
 import { type CallFacts, COCKPIT_ROUTES, type EngineSection, type Facts } from "./routes.js"
+import { openedStartView } from "./start-reroute.js"
 
 /** A start view of one engine's routes. */
 export type EngineView = Extract<CockpitView, { section: EngineSection }>
@@ -25,8 +26,9 @@ type AppStart = (view: CockpitView, ctx: NamedReadContext) => Promise<CockpitSta
 
 /**
  * The start view with its data: a failed primary read fails the call, never a view of zeros. An
- * engine route reads the engine the call resolved, of any dialect (`resolveRuntimeEngine`), an app
- * route the engines it names (`named`).
+ * engine route reads the engine the call resolved, of any dialect (`resolveRuntimeEngine`), at the
+ * view it opens at there (`openedStartView`: a Camunda 8 cluster's incident at its instance, #767
+ * C7), an app route the engines it names (`named`).
  */
 export function buildCockpitStart(
   view: EngineView,
@@ -40,12 +42,14 @@ export async function buildCockpitStart(
   healthThresholds: VerdictThresholds = DEFAULT_VERDICT_THRESHOLDS,
 ): Promise<CockpitStart> {
   // The record is total over the sections, so the view's own route takes the view.
-  const route = COCKPIT_ROUTES[view.section]
-  const data =
-    route.scope === "app"
-      ? await (route.start as AppStart)(view, source as NamedReadContext)
-      : await (route.start as EngineStart)(view, source as RuntimeEngine, { healthThresholds })
-  return { view, data } as CockpitStart
+  if (COCKPIT_ROUTES[view.section].scope === "app") {
+    const start = COCKPIT_ROUTES[view.section].start as AppStart
+    return { view, data: await start(view, source as NamedReadContext) } as CockpitStart
+  }
+  const engine = source as RuntimeEngine
+  const opened = await openedStartView(view, engine)
+  const start = COCKPIT_ROUTES[opened.section].start as EngineStart
+  return { view: opened, data: await start(opened, engine, { healthThresholds }) } as CockpitStart
 }
 
 /** The start view's facts for the model (`CockpitRoute.facts`), with what the call names. */

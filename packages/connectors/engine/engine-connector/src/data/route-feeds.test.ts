@@ -76,6 +76,7 @@ const CLUSTER_FEEDS: ReadonlyArray<readonly [ContractFeed, Record<string, unknow
   [processInstancesFeed, {}],
   [instanceDetailFeed, INSTANCE],
   [historyTimelineFeed, INSTANCE],
+  [clusterDetailFeed, { activityId: "Activity_ChargePayment", incidentType: "failedTask" }],
 ]
 
 /** Whether `feed` is the feed of a route whose mark serves a cluster. */

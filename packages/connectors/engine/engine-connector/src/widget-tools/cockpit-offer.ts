@@ -2,17 +2,19 @@ import { COCKPIT_ROUTES } from "../data/routes.js"
 import type { EngineRegistry } from "../lib/engine/resolve-engine.js"
 import { offeredEngineIds, servedEngineIds } from "../lib/engine/served-engines.js"
 import type { CockpitSection, EngineDialect } from "../view-models.js"
-import { ROUTE_DIALECTS } from "../view-models.dialects.js"
+import { START_DIALECTS } from "../view-models.dialects.js"
 
 /**
- * What `engine_open_cockpit` offers on a server, from the routes' marks (`ROUTE_DIALECTS`) and the
- * configured engines alone: the views, the `engine` values, where the cockpit opens without `view`
- * and the description the model reads. A route whose mark comes to serve another dialect changes
- * the offer by its mark alone: on a server of such engines its view, the overview as the default
- * once it is served, and the `engine` parameter beside the first route of one engine.
+ * What `engine_open_cockpit` offers on a server, from the dialects it opens each route's view on
+ * (`START_DIALECTS`: the routes' marks, `ROUTE_DIALECTS`, and a cluster's incident, which opens at
+ * its instance) and the configured engines alone: the views, the `engine` values, where the cockpit
+ * opens without `view` and the description the model reads. A route whose mark comes to serve
+ * another dialect changes the offer by its mark alone: on a server of such engines its view, the
+ * overview as the default once it is served, and the `engine` parameter beside the first route of
+ * one engine.
  */
 
-/** Each route's mark, as `ROUTE_DIALECTS` holds them. */
+/** The dialects each route's view opens on, as `START_DIALECTS` holds them. */
 export type RouteMarks = { readonly [S in CockpitSection]: readonly EngineDialect[] }
 
 /** The `view` enum: the routes in their descriptor's order (`data/routes.ts`). */
@@ -86,7 +88,7 @@ function descriptionOf(
 /** The offer of `engine_open_cockpit` over `registry`, by the routes' marks (`marks`). */
 export function cockpitOffer(
   registry: EngineRegistry,
-  marks: RouteMarks = ROUTE_DIALECTS,
+  marks: RouteMarks = START_DIALECTS,
 ): CockpitOffer {
   const views = START_VIEWS.filter(
     (view) => servedEngineIds(registry, { dialects: marks[view] }).length > 0,

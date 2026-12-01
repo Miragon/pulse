@@ -11,6 +11,10 @@ export const deSweep: MessageCatalog = {
     "Das BPMN-Diagramm lässt sich nicht darstellen. Aktualisiere die Ansicht, oder öffne das Modell in deinem Modeler.",
   "clusterDetail.affectedAcross": "in {keys}",
   "clusterDetail.affectedInstances": "Incidents",
+  "clusterDetail.countedByMessage": ({ count }) =>
+    isOne(count)
+      ? "Keine Engine zählt Incidents nach einer Meldungssignatur, darum ist nur der neueste gelesene gezählt."
+      : `Keine Engine zählt Incidents nach einer Meldungssignatur, darum sind nur die neuesten ${String(count)} gelesenen gezählt.`,
   "clusterDetail.failureMessage": "Fehlermeldung",
   "clusterDetail.firstSeen": "zuerst gesehen {time}",
   "clusterDetail.footerNoun": ({ count }) => (isOne(count) ? "Incident" : "Incidents"),
@@ -391,9 +395,9 @@ export const deSweep: MessageCatalog = {
   "procIncKpi.runningAria": "Laufende Instanzen von {name} anzeigen",
   "procIncKpi.failedJobsAria": "Jobs ohne Versuche von {name} anzeigen",
   "procIncList.clusterNote":
-    "Für einen Camunda-8-Cluster listet diese Ansicht keine Incidents nach Aktivität auf. Der Prozessablauf darüber zählt sie je Element, und „Laufend“ listet jedes Element, auch die, die nur ältere Versionen haben.",
+    "Pulse konnte die Incidents dieses Clusters nicht nach Aktivität aufteilen. Der Prozessablauf darüber zählt sie je Element, und „Laufend“ listet jedes Element, auch die, die nur ältere Versionen haben.",
   "procIncList.clusterNoteUncounted":
-    "Für einen Camunda-8-Cluster listet diese Ansicht keine Incidents nach Aktivität auf, und der Prozessablauf darüber zeigt keine Zahlen je Element. Schau in die Incident-Übersicht.",
+    "Pulse konnte die Incidents dieses Clusters nicht nach Aktivität aufteilen, und der Prozessablauf darüber zeigt keine Zahlen je Element. Schau in die Incident-Übersicht.",
   "procIncList.groupedHeading": "Incidents nach Aktivität",
   "procIncList.loading": "Wird geladen…",
   "procIncList.noData": "Keine Daten verfügbar",

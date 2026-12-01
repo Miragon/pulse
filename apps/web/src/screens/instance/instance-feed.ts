@@ -45,7 +45,7 @@ interface InstanceWebApp {
   readonly vendor: string
 }
 
-/** A root incident's cause as the cockpit's cause view takes it (Camunda 7). */
+/** A root incident's cause as the cockpit's cause view takes it, on either dialect. */
 export interface IncidentCause {
   readonly incidentId: string
   readonly activityId: string
@@ -56,8 +56,8 @@ export interface IncidentCause {
 /**
  * What the feed answers: the instance screen in the JSON form of `@miragon/pulse-screens` (the
  * numbers the editors' instance view shows), the instance in the engine's web app where the
- * engine's provider knows its address, and each root incident's cause on Camunda 7 (null on
- * another dialect, whose cockpit has no cause view).
+ * engine's provider knows its address, and each root incident's cause, on Camunda 7 and on a
+ * Camunda 8 cluster (null on a dialect whose cockpit has no cause view).
  */
 export interface InstanceScreenFeed extends InstanceScreenData {
   readonly webApp: InstanceWebApp | null
@@ -78,6 +78,17 @@ export interface IncidentTextFeed {
 export interface IncidentDetailFeed {
   readonly processInstanceId: string
   readonly rootCause: { readonly incidentId: string; readonly processInstanceId: string } | null
+}
+
+/**
+ * What the page reads of the cockpit's start of an incident where it opens at the instance that
+ * holds it (a Camunda 8 cluster's, `INCIDENT_AT_INSTANCE`): the view it opened, that instance with
+ * the incident in focus.
+ */
+export interface IncidentStartFeed {
+  readonly start: {
+    readonly view: { readonly processInstanceId?: string; readonly incidentId?: string }
+  } | null
 }
 
 /** The feed's refusal of an instance the engine does not know: its code leads the server's text. */

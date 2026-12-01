@@ -98,12 +98,12 @@ describe("engineServing: the call-time net", () => {
     [
       "a board names it",
       ["orders"],
-      `${SENT} On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, process-detail, process-instances, instance-detail, history, board or landing); engine_list_engines lists the boards that name it.`,
+      `${SENT} On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, history, board or landing); engine_list_engines lists the boards that name it.`,
     ],
     [
       "no board names it",
       [],
-      `${SENT} On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, process-detail, process-instances, instance-detail, history, board or landing); no board names "c8" yet, the server's operator adds one.`,
+      `${SENT} On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, history, board or landing); no board names "c8" yet, the server's operator adds one.`,
     ],
   ])("refuses an engine of a dialect the mark does not serve when %s", (_, boards, text) => {
     const { registry, runtime } = mixed({ boards })

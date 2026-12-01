@@ -27,8 +27,8 @@ export function processIncidentsOf(process: IncidentsDashboardProcess): NavInten
 
 /**
  * What an activity row of a card opens: its failure cluster, the cause view, where that view reads
- * the engine's `dialect` (`ROUTE_DIALECTS`); else (a Camunda 8 cluster until its causes are read,
- * #767 C7) its process with its incidents in focus, which the web app's process screen shows.
+ * the engine's `dialect` (`ROUTE_DIALECTS`: either dialect since #767 C7); else its process with
+ * its incidents in focus.
  */
 export function activityIntentOf(
   process: IncidentsDashboardProcess,

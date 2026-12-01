@@ -1,4 +1,4 @@
-import { cn, PagedListFooter } from "@miragon/pulse-ui"
+import { cn, PagedListFooter, useUiMessages } from "@miragon/pulse-ui"
 import {
   type PagedViewData,
   PagedRows,
@@ -9,6 +9,7 @@ import {
 import type { ActivityIncidentsData, IncidentInstance } from "../../view-models.js"
 import { ENGINE_ACTIVITY_INCIDENTS_DATA } from "../../tool-names.js"
 import { useT } from "../../messages/use-t.js"
+import { atLeastShowing } from "../lib/at-least-showing.js"
 import { EngineActionDialog } from "../lib/engine-action-dialog.js"
 import { IncidentTable, type IncidentTarget } from "./incident-table.js"
 import { useIncidentRecovery } from "./use-incident-recovery.js"
@@ -61,6 +62,17 @@ function useActivityIncidents({
 }
 
 /**
+ * The list as its footer reads it: its own labels, and "of ≥ n" where the first page's total is a
+ * lower bound (a Camunda 8 cluster stopped counting).
+ */
+function useFooterList(paged: PagedViewData<IncidentInstance, ActivityIncidentsData>) {
+  const showing = useUiMessages().listFooter.showing
+  return paged.firstPage?.totalCountAtLeast === true
+    ? { ...paged, footerLabels: { ...paged.footerLabels, showing: atLeastShowing(showing) } }
+    : paged
+}
+
+/**
  * Pages `engine_activity_incidents_data` so a group reaches every incident, not just the
  * definition feed's 200-row scan. Success marks reset on THIS feed: the definition feed can
  * answer the invalidation first with pre-write rows and would bring a cleared button back.
@@ -70,6 +82,7 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
   const t = useT()
   const paged = useActivityIncidents(props)
   const recovery = useIncidentRecovery(engine, { resetOn: paged.firstPage })
+  const footer = useFooterList(paged)
 
   if (!paged.firstPage) {
     return (
@@ -107,9 +120,9 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
       )}
       {/* The footer pads itself on the cell's role, so it lines up with the cells above. */}
       <PagedListFooter
-        paged={paged}
+        paged={footer}
         noun={(total) => t("procIncTable.footerNoun", { count: total })}
-        labels={paged.footerLabels}
+        labels={footer.footerLabels}
       />
       {/* The per-row button only requests the resolve; the actual
           engine_resolve_incident call runs after this confirmation. The

@@ -7,15 +7,22 @@
  * The instance's detail is primary: its failure is the read's, and an instance the engine does not
  * know is a refusal no retry changes (`UNKNOWN_INSTANCE`). The diagram, the processes it calls and
  * its caller are the builder's enrichments, each named in `unread` where its read failed. Beside
- * the screen: the instance in the engine's own web app where the provider's routes know it, and on
- * Camunda 7 each card's cause as the cockpit's cause view takes it, null on a dialect the cause view
- * does not read: c7-core reads it with the detail (`getInstanceDetailWithCauses`, `causeKeyOf` over
- * the incident as the engine names it), since a card names a multi-instance body's incident by the
- * activity it repeats and the cause view reads the body's own id.
+ * the screen: the instance in the engine's own web app where the provider's routes know it, and
+ * each card's cause as the cockpit's cause view takes it. On Camunda 7 c7-core reads it with the
+ * detail (`getInstanceDetailWithCauses`, `causeKeyOf` over the incident as the engine names it),
+ * since a card names a multi-instance body's incident by the activity it repeats and the cause view
+ * reads the body's own id; on a Camunda 8 cluster, whose cause view reads it too (#767 C7), it is
+ * engine-core's cause of each incident of the detail (`IncidentCauses`), which names it by the
+ * element it was raised at.
  */
 
 import type { IncidentCauseKey } from "@miragon/pulse-c7-core"
-import { IncidentId, type InstanceDetail, InstanceId } from "@miragon/pulse-engine-core"
+import {
+  IncidentCauses,
+  IncidentId,
+  type InstanceDetail,
+  InstanceId,
+} from "@miragon/pulse-engine-core"
 import type { IncidentCardData, InstanceScreenData } from "@miragon/pulse-screens"
 import {
   InstanceScreen,
@@ -46,7 +53,7 @@ interface IncidentCauseData {
 
 /**
  * The instance screen's feed: the screen's JSON form, the instance in the engine's web app (null
- * without one) and each card's cause on Camunda 7 (null on another dialect).
+ * without one) and each card's cause, on either dialect (null on one the cause view does not read).
  */
 export interface InstanceScreenFeedData extends InstanceScreenData {
   readonly webApp: InstanceWebAppData | null
@@ -66,16 +73,27 @@ class UnknownInstanceError extends Error {
   }
 }
 
-/** The instance's detail and, on Camunda 7, the cause of each root incident; null elsewhere. */
+/** The instance's detail and the cause of each of its root incidents. */
 interface DetailRead {
   readonly detail: InstanceDetail | undefined
   readonly causes: ReadonlyMap<IncidentId, IncidentCauseKey> | null
 }
 
-/** The detail of `instanceId` on `engine`, on Camunda 7 with its root incidents' causes. */
+/** The cause of each incident of `detail` by engine-core's rule (`IncidentCauses`), by its id. */
+function contractCauses(detail: InstanceDetail | undefined): Map<IncidentId, IncidentCauseKey> {
+  return new Map(
+    (detail?.incidents ?? []).map((incident) => {
+      const { elementId, type, signature, key } = IncidentCauses.of(incident)
+      return [incident.id, { activityId: elementId, incidentType: type, signature, key }] as const
+    }),
+  )
+}
+
+/** The detail of `instanceId` on `engine`, with its root incidents' causes. */
 async function detailOf(engine: RuntimeEngine, instanceId: InstanceId): Promise<DetailRead> {
   if (!("client" in engine)) {
-    return { detail: await runtimeOf(engine).getInstanceDetail(instanceId), causes: null }
+    const detail = await runtimeOf(engine).getInstanceDetail(instanceId)
+    return { detail, causes: contractCauses(detail) }
   }
   const read = await c7RuntimeOf(engine.client).getInstanceDetailWithCauses(instanceId)
   return { detail: read?.detail, causes: read?.causes ?? new Map() }
@@ -108,7 +126,7 @@ function webAppOf(engine: RuntimeEngine, screen: InstanceScreenData): InstanceWe
   return url === null ? null : { url, vendor: engine.provider.branding.displayName }
 }
 
-/** Each card's cause on a Camunda 7 engine, whose cockpit's cause view takes it; else null. */
+/** Each card's cause, as the cockpit's cause view takes it; null where none was read. */
 function causesOf(
   causes: DetailRead["causes"],
   incidents: readonly IncidentCardData[],

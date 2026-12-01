@@ -100,11 +100,11 @@ Three axes decide where code goes, and they stay apart:
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
   JSON, a process's counts per element and its numbers, a version's diagram XML and
   `engine_status` for the model,
-  of the chat's cockpit the overview, the incidents, the process, the instance list, an instance,
-  its history, the board and the landing; the instructions, the refusal, the boot's warning and the
-  table of `docs/mcp/camunda8.md` name what a server of clusters alone lists,
-  `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`, and
-  `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`
+  of the chat's cockpit the overview, the incidents, a cause, the process, the instance list, an
+  instance (an incident opens at it), its history, the board and the landing; the instructions,
+  the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what a server of
+  clusters alone lists, `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`,
+  and `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`
   files, the docs site's config, the module's texts, widget-shell's error words or the tools/list
   goldens that keeps Camunda 8, or the views the chat's cockpit does not show it in, to boards in a
   phrase `scripts/camunda8-scope.mjs` lists without naming only such views, says the cockpit shows

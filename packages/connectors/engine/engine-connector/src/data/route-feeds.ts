@@ -28,6 +28,7 @@ import {
 import { HISTORY_PAGE_SIZE } from "../view-models.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
 import { buildClusterDetailData } from "./cluster-detail-data.js"
+import { buildClusterCauseData } from "./contract/cluster-cause.js"
 import { buildClusterHealthData } from "./contract/cluster-health.js"
 import { buildClusterHistoryData } from "./contract/cluster-history.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
@@ -61,7 +62,8 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * - the overview and the incidents (slice C2);
  * - the process (slice C4);
  * - the instance list (slice C3);
- * - an instance and its history (slice C5).
+ * - an instance and its history (slice C5);
+ * - a cause (slice C7).
  *
  * A route without one refuses such an engine as the call-time net refuses it before.
  */
@@ -144,9 +146,10 @@ export const clusterDetailFeed = routeFeed({
   title: "Cluster detail data (internal)",
   description:
     "Internal JSON feed (no UI) for one failure cluster's detail. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: { ...clusterDetailFilterShape, ...pagingShape },
   c7: (args, { client, engineId }) => buildClusterDetailData(client, engineId, args),
+  contract: (args, engine) => buildClusterCauseData(engine, args),
 })
 
 /**

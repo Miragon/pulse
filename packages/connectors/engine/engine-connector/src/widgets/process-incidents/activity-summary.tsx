@@ -10,7 +10,10 @@ export function ActivityTitle({ activity }: { activity: ProcessIncidentsActivity
   return <span className="block truncate">{activity.activityName ?? activity.activityId}</span>
 }
 
-/** An activity's group summary around its `GroupCard` toggle (the chevron and the activity). */
+/**
+ * An activity's group summary around its `GroupCard` toggle (the chevron and the activity): its
+ * count a lower bound where a Camunda 8 cluster stopped counting.
+ */
 export function ActivitySummary({
   activity,
   toggle,
@@ -31,7 +34,11 @@ export function ActivitySummary({
         { value: <TimeAgo iso={activity.firstSeen} />, label: t("procIncSummary.firstSeen") },
         { value: <TimeAgo iso={activity.latestIncident} />, label: t("procIncSummary.latest") },
       ]}
-      incidents={activity.incidentCount}
+      incidents={
+        activity.incidentCountAtLeast === true
+          ? { atLeast: activity.incidentCount }
+          : activity.incidentCount
+      }
     />
   )
 }

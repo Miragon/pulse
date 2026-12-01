@@ -63,9 +63,9 @@ function scopeOf(
 
 /**
  * Where a cause opens: its cause view, which keeps its scope (activity, type and message
- * signature), never a list that loses the root-cause filter; where that view does not read the
- * engine's dialect (`ROUTE_DIALECTS`: a Camunda 8 cluster until its causes are read, #767 C7), the
- * incidents of its most affected process, which the web app's process screen shows of a cluster.
+ * signature), never a list that loses the root-cause filter, on either dialect (`ROUTE_DIALECTS`,
+ * a Camunda 8 cluster's since #767 C7); where that view does not read the engine's dialect, the
+ * incidents of its most affected process.
  */
 function causeIntent(cluster: EngineHealthCluster, dialect: EngineDialect | undefined): NavIntent {
   const process = cluster.processes?.[0]
