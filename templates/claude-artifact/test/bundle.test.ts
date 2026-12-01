@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { Script } from "node:vm"
 import { describe, expect, it } from "vitest"
-import { PROCESS_KEY } from "../src/page.config.ts"
 import { STYLESHEET } from "../vite.config.ts"
+import { PAGE_RECORDING } from "./recordings.ts"
 
 /**
  * What `pnpm build` writes, the three files a Claude artifact publishes (`pnpm test` builds
@@ -14,8 +14,8 @@ import { STYLESHEET } from "../vite.config.ts"
  */
 
 const DIST = join(import.meta.dirname, "../dist")
-/** The recording of the page's own process, whatever it is. */
-const FIXTURE = join(import.meta.dirname, `../fixtures/${PROCESS_KEY}.json`)
+/** The page's own recording, whatever its key. */
+const FIXTURE = join(import.meta.dirname, `../fixtures/${PAGE_RECORDING}`)
 
 /**
  * Strings a bundled MCP client or ext-apps runtime holds after minification (protocol methods, a

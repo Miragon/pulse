@@ -1,24 +1,30 @@
 // Records the fixtures of one page:
-// `pnpm record [-- --process <key>] [--time-zone <zone>] [--keep-text] [--from <recording>]`
-// (default: PROCESS_KEY of src/page.config.ts, this machine's time zone).
+// `pnpm record [-- --page <key>] [--time-zone <zone>] [--keep-text] [--from <recording>]`
+// (default: PAGE_KEY of src/page.config.ts, this machine's time zone; `--process <key>` is the
+// name `--page` had before, on the engine variants a page's key being its process).
 //
 // Connects to a Pulse MCP server (MCP_URL, default http://localhost:8400/mcp, which `pnpm play`
-// serves in the Pulse repo; MCP_TOKEN, when set, as its bearer token, sent over https or to a
-// loopback host only: scripts/token-target.ts), refuses to record a page that calls a tool the
-// server does not mark read-only (PAGE_TOOLS of src/page.config.ts), runs every read the page of
-// its variant makes (src/data/page-reads.ts: the dashboard's three calls, or the process screen's
-// two) in ONE run through widget-shell's page reader, the one the page reads through, with the
-// clock fixed at the start and the days counted in the time zone, and writes fixtures/<key>.json
-// in widget-shell's recording format (`recordToolCalls`): the variant, the time zone, whether it
-// kept free text (`keepText`, which test/fixtures.test.ts holds) and each call with its answer,
-// kept as src/data/recorded-reads.ts says (the fields the page reads; free text replaced unless
+// serves in the Pulse repo; MCP_TOKEN, when set, as its bearer token, and each MCP_HEADER_<NAME> as
+// a header of its own, sent over https or to a loopback host only: scripts/credentials.ts),
+// refuses to record a page that calls a tool the server does not mark read-only (PAGE_TOOLS of
+// src/page.config.ts), runs every read the page of its variant makes (src/data/page-reads.ts: the
+// dashboard's three calls, or the process screen's two) in ONE run through widget-shell's page
+// reader, the one the page reads through, with the clock fixed at the start and the days counted
+// in the time zone, and writes fixtures/<key>.json in widget-shell's recording format
+// (`recordToolCalls`): the variant, the time zone, the page it records (`page`, its key), the
+// engine an answer names (none on a server without engines), whether it kept free text
+// (`keepText`, which test/fixtures.test.ts holds) and each call with its answer, kept as
+// src/data/recorded-reads.ts says (the fields the page reads; free text replaced unless
 // --keep-text; the diagram without what the engine runs or evaluates). Ids are per engine boot, so
 // a recording is never joined with another; record the whole page again instead. A load whose
 // numbers contradict each other (scripts/settled-load.ts: an engine still settling, read at
-// moments apart) is refused and nothing written. `--from fixtures/<key>.json` records the same
-// reads from an earlier recording of the page's variant instead of a server, on its clock and
-// zone: a recording made before recorded-reads.ts changed keeps then only what the page reads
-// now.
+// moments apart) is refused and nothing written, and so is a load whose answers hold a
+// credential's value (scripts/credential-mask.ts), naming each tool and field that holds one; no
+// line printed holds one either.
+// `--from fixtures/<key>.json` records the same reads from an earlier recording of the page's
+// variant instead of a server, on its clock and zone: a recording made before recorded-reads.ts
+// changed keeps then only what the page reads now. A copy that still sets PROCESS_KEY, the name
+// PAGE_KEY had before, records nothing until it renames it.
 import { readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import {
@@ -28,16 +34,19 @@ import {
   type RecordedToolCall,
   type ToolCaller,
 } from "@miragon/pulse-widget-shell/widgets"
-import { variantOf, type Fixture } from "../fixtures/fixture.ts"
+import { pageKeyRefusal, pageOf, variantOf, type Fixture } from "../fixtures/fixture.ts"
 import { PAGE_READS } from "../src/data/page-reads.ts"
 import { RECORDED_READS } from "../src/data/recorded-reads.ts"
-import { PROCESS_KEY, VARIANT } from "../src/page.config.ts"
+import * as config from "../src/page.config.ts"
+import { VARIANT } from "../src/page.config.ts"
+import { credentialsOf } from "./credentials.ts"
 import { connectPulse, PulseRefusal } from "./pulse-client.ts"
 import { loadContradictions } from "./settled-load.ts"
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
+    page: { type: "string" },
     process: { type: "string" },
     "time-zone": { type: "string" },
     "keep-text": { type: "boolean", default: false },
@@ -45,17 +54,23 @@ const { values } = parseArgs({
   },
 })
 
+/**
+ * The credentials of the environment: `mask` keeps their values out of every line the recorder
+ * prints, `heldIn` says where an answer the recording would keep holds one.
+ */
+const { mask, heldIn } = credentialsOf(process.env)
+
 /** Where the answers come from: a live server, or an earlier recording (`--from`). */
 interface Source {
   readonly callTool: ToolCaller
   readonly asOf: Date
   readonly timeZone: string | undefined
-  readonly process: string | undefined
+  readonly page: string | undefined
   readonly close: () => Promise<void>
 }
 
 function fail(lines: readonly string[]): never {
-  for (const line of lines) console.error(line)
+  for (const line of lines) console.error(mask(line))
   process.exit(1)
 }
 
@@ -74,7 +89,7 @@ function recordingSource(file: string): Source {
     callTool: played.callTool,
     asOf,
     timeZone: earlier.timeZone,
-    process: earlier.process,
+    page: pageOf(earlier),
     close,
   }
 }
@@ -88,13 +103,20 @@ async function serverSource(): Promise<Source> {
     callTool: client.callTool,
     asOf: new Date(),
     timeZone: undefined,
-    process: undefined,
+    page: undefined,
     close: client.close,
   }
 }
 
+// A copy that still sets PROCESS_KEY, or two keys on the command line, say so before it connects.
+const refusal = pageKeyRefusal(config)
+if (refusal !== null) fail([refusal])
+if (values.page !== undefined && values.process !== undefined && values.page !== values.process) {
+  fail(["--page and --process name two pages: give one (--process is --page's earlier name)."])
+}
 const source = values.from === undefined ? await serverSource() : recordingSource(values.from)
-const key = values.process ?? source.process ?? PROCESS_KEY
+/** The page's key: `--page` (or `--process`), else the earlier recording's, else PAGE_KEY. */
+const key = values.page ?? values.process ?? source.page ?? config.PAGE_KEY
 const { callTool, calls, lacking } = recordToolCalls(source.callTool, {
   reads: RECORDED_READS,
   keepText: values["keep-text"],
@@ -123,13 +145,13 @@ const engineOf = (call: RecordedToolCall) => {
     { engine?: unknown; data?: { engine?: unknown } } | undefined
   return answer?.engine ?? answer?.data?.engine
 }
-const engineId = calls.map(engineOf).find((id) => typeof id === "string") ?? "unknown"
+const engine = calls.map(engineOf).find((id): id is string => typeof id === "string")
 const fixture: Fixture = {
   variant: VARIANT,
   asOf: source.asOf.toISOString(),
   timeZone: reader.timeZone,
-  process: key,
-  engine: String(engineId),
+  page: key,
+  ...(engine === undefined ? {} : { engine }),
   keepText: values["keep-text"],
   calls: calls.sort(
     (a, b) =>
@@ -147,15 +169,32 @@ if (contradictions.length > 0) {
     ...contradictions.map((line) => `  ${line}`),
   ])
 }
+// A credential goes to the server only: a recording whose answers hold one, which the server sent
+// back (an error's text, a field the page reads), is never written. The recorder's own values (the
+// clock, the zone, the page's key, the arguments) are no answer, so a short value they hold, a
+// tenant's id say, refuses nothing.
+const held =
+  values.from === undefined
+    ? calls.flatMap(({ tool, result }) => heldIn(result).map((at) => ({ tool, ...at })))
+    : []
+if (held.length > 0) {
+  fail([
+    "An answer holds a credential's value, so the recording would hold it. Nothing was written: a credential never goes into a recording.",
+    ...held.map(({ tool, path, variable }) => `  ${tool}, ${path}: ${variable}`),
+    "Find out why the server answers with it, an error that quotes the request say, and record again once it does not.",
+  ])
+}
 const file = new URL(`../fixtures/${key}.json`, import.meta.url)
 writeFileSync(file, `${JSON.stringify(fixture, null, 2)}\n`)
 const text = values["keep-text"] ? "free text kept" : "free text replaced (--keep-text keeps it)"
+// The engine is the one value of the line an answer named.
+const on = engine === undefined ? "" : ` on ${mask(engine)}`
 console.log(
-  `Recorded ${String(calls.length)} calls of ${key} on ${fixture.engine} (${fixture.timeZone}) into ${file.pathname}, ${text}`,
+  `Recorded ${String(calls.length)} calls of ${key}${on} (${fixture.timeZone}) into ${file.pathname}, ${text}`,
 )
 for (const { tool, path } of lacking) {
   console.warn(
     `  the page reads ${path} of ${tool}, which its answer lacks: adapt the page's types`,
   )
 }
-for (const failure of failed) console.warn(`  a section fails on the fixtures: ${failure}`)
+for (const failure of failed) console.warn(mask(`  a section fails on the fixtures: ${failure}`))

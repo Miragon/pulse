@@ -6,6 +6,7 @@ import {
   type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import { describe, expect, it } from "vitest"
+import { pageOf } from "../fixtures/fixture.ts"
 import {
   countsPerElementRead,
   decorationsOf,
@@ -225,10 +226,10 @@ describe.runIf(EXAMPLE !== undefined)("the process screen's recording", () => {
       },
       { now, timeZone },
     )
-    const { screen, xml } = await readScreenDiagram(reader, fixture.process)
+    const { screen, xml } = await readScreenDiagram(reader, pageOf(fixture))
     expect(calls).toEqual(["engine_get_screen", "engine_get_process_definition_xml"])
-    expect(screen.bpmnProcessId).toBe(fixture.process)
+    expect(screen.bpmnProcessId).toBe(pageOf(fixture))
     expect(shownVersionOf(screen)).toBeDefined()
-    expect(xml).toContain(`id="${fixture.process}"`)
+    expect(xml).toContain(`id="${pageOf(fixture)}"`)
   })
 })

@@ -31,10 +31,11 @@ pnpm dev
 
 `pnpm dev` serves the page on the recorded `fixtures/` with no server, or live with `MCP_URL` set.
 The template's [README](https://github.com/Miragon/pulse/tree/main/templates/claude-artifact#readme)
-takes it from there: your own process, recorded with `pnpm record` (only the fields the page
-reads), the screenshots, the publish of the three files `pnpm build` writes and the `mcp`
-capability the artifact then declares. The page renders in the system font; Geist from Google
-Fonts is an opt-in there. The template's `CLAUDE.md` holds the rules an AI agent follows on a copy.
+takes it from there: your own process, recorded with `pnpm record` from a test engine (only the
+fields the page reads, signed in by a bearer token or a header), the screenshots, the publish of
+the three files `pnpm build` writes and the `mcp` capability the artifact then declares. The page
+renders in the system font; Geist from Google Fonts is an opt-in there. The template's
+`CLAUDE.md` holds the rules an AI agent follows on a copy.
 
 The page reads through widget-shell's page reads (`useSectionRead`, `PageGate`) and mounts with
 its Claude artifact entry (`mountClaudeArtifact`), whose caller alone speaks to the artifact

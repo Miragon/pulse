@@ -1,6 +1,6 @@
 import { PanelGrid, SectionStateGroup } from "@miragon/pulse-ui"
 import { PageGate } from "@miragon/pulse-widget-shell/widgets"
-import { PROCESS_KEY } from "./page.config.ts"
+import { PAGE_KEY } from "./page.config.ts"
 import { ScreenDiagramSection } from "./screen-sections/diagram.tsx"
 import { ScreenIncidentsSection, ScreenRunningSection } from "./screen-sections/elements.tsx"
 import { ScreenHeaderSection } from "./screen-sections/header.tsx"
@@ -16,7 +16,7 @@ import { ScreenNotices, ScreenVersionsSection } from "./screen-sections/versions
  * process screen as JSON and its version's diagram, so every number is the screen's. The panels
  * stand two side by side where their grid has 600 px. `mountClaudeArtifact` mounts it (src/page.tsx).
  */
-export function ScreenApp({ processKey = PROCESS_KEY }: { readonly processKey?: string }) {
+export function ScreenApp({ processKey = PAGE_KEY }: { readonly processKey?: string }) {
   return (
     <div className="bg-background text-foreground text-dense font-sans">
       <ScreenHeaderSection processKey={processKey} />

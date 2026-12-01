@@ -77,8 +77,15 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
     assert.deepEqual(pageConfigOf(source), {
       variant: "camunda8",
       variants: { camunda7: ["engine_status", "a"], camunda8: ["engine_status"] },
+      pageKey: undefined,
+      retired: [],
     })
-    assert.deepEqual(pageConfigOf("const OTHER = 1"), { variant: undefined, variants: undefined })
+    assert.deepEqual(pageConfigOf("const OTHER = 1"), {
+      variant: undefined,
+      variants: undefined,
+      pageKey: undefined,
+      retired: [],
+    })
     assert.deepEqual(
       pageConfigOf("const extra = 'x'\nexport const VARIANT_TOOLS = { camunda7: [extra] }")
         .variants,
@@ -322,7 +329,7 @@ describe("artifact-tools: the recorded answers and arguments against the server'
       for (const line of expected.filter((each) => each.startsWith(other))) {
         assert.ok(
           line.includes(
-            `pnpm record -- --process ${key} there against ${server} and move its ` +
+            `pnpm record -- --page ${key} there against ${server} and move its ` +
               `fixtures/${key}.json to templates/fixtures/claude-artifact/`,
           ),
           line,

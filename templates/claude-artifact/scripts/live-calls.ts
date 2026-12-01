@@ -3,13 +3,15 @@
 // (scripts/pulse-client.ts), connected at the first call, for a tool of PAGE_TOOLS alone, the
 // tools the published page declares, so the live page reads what the published one may. The
 // browser sends `{ name, arguments }` from the page's own origin and gets the tool's result back;
-// MCP_TOKEN goes only from here to the server, never to the browser. A refusal answers with a
-// page error code (`not_allowed` for a tool PAGE_TOOLS leaves out, `unavailable` where the server
-// cannot be reached or does not serve the page's tools), which the page words as the published
-// page would.
+// the credentials (MCP_TOKEN, each MCP_HEADER_<NAME>) go only from here to the server, never to the
+// browser, whose answers hold no credential's value even where the server sent one back and are
+// otherwise as they came (scripts/credential-mask.ts). A refusal answers with a page error code
+// (`not_allowed` for a tool PAGE_TOOLS leaves out, `unavailable` where the server cannot be reached
+// or does not serve the page's tools), which the page words as the published page would.
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { LIVE_CALL_PATH, type LiveAnswer } from "../fixtures/live-caller.ts"
 import { PAGE_TOOLS } from "../src/page.config.ts"
+import { credentialsOf } from "./credentials.ts"
 import { connectPulse, type PulseClient } from "./pulse-client.ts"
 
 export { LIVE_CALL_PATH }
@@ -30,6 +32,7 @@ class Refused extends Error {
   }
 }
 
+/** Answers the browser with `body`, which holds no credential's value. */
 function answer(response: ServerResponse, status: number, body: LiveAnswer): void {
   response.statusCode = status
   response.setHeader("content-type", "application/json; charset=utf-8")
@@ -80,11 +83,12 @@ async function callOf(request: IncomingMessage) {
 }
 
 /**
- * The live page's middleware over the server `env` names (`MCP_URL`, `MCP_TOKEN`) and its close,
- * which ends the connection. `onFailure` hears each call the server could not answer, for the
- * terminal; the token is never in it.
+ * The live page's middleware over the server `env` names (`MCP_URL`, `MCP_TOKEN`, each
+ * `MCP_HEADER_<NAME>`) and its close, which ends the connection. `onFailure` hears each call the
+ * server could not answer, for the terminal; no credential's value is ever in it.
  */
 export function liveCalls(env: NodeJS.ProcessEnv, onFailure: (line: string) => void = () => {}) {
+  const { mask, maskAnswer } = credentialsOf(env)
   let connecting: Promise<PulseClient> | undefined
   const client = () =>
     (connecting ??= connectPulse(env, "pulse-claude-artifact-dev").catch((error: unknown) => {
@@ -108,14 +112,15 @@ export function liveCalls(env: NodeJS.ProcessEnv, onFailure: (line: string) => v
           error instanceof Error ? error.message : String(error),
         )
       }
-      answer(response, 200, { result })
+      answer(response, 200, { result: maskAnswer(result) })
     } catch (error) {
       const refused =
         error instanceof Refused
           ? error
           : new Refused(400, "tool_error", error instanceof Error ? error.message : String(error))
-      if (refused.status === 502) onFailure(refused.message)
-      answer(response, refused.status, { code: refused.code, detail: refused.message })
+      const detail = mask(refused.message)
+      if (refused.status === 502) onFailure(detail)
+      answer(response, refused.status, { code: refused.code, detail })
     }
   }
   const close = async () => {

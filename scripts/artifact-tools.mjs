@@ -1,7 +1,7 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import ts from "typescript"
+import { FIXTURES, TOOLS_FILE } from "./artifact-page.mjs"
 import { argumentFindings, shapeFindings, shapeOf } from "./artifact-shapes.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 
@@ -27,12 +27,13 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS) and its
  * arguments to its input schema (scripts/artifact-shapes.mjs), or a published page breaks; so too
  * the loads of other processes scripts/test-template.sh records a copy from
- * (templates/fixtures/claude-artifact/*.json).
+ * (templates/fixtures/claude-artifact/*.json). What page.config.ts declares, its key among it, is
+ * read and held by scripts/artifact-page.mjs.
  */
 
+export { FIXTURES, pageConfigOf, TOOLS_FILE } from "./artifact-page.mjs"
+
 const TEMPLATE = "templates/claude-artifact"
-export const TOOLS_FILE = `${TEMPLATE}/src/page.config.ts`
-export const FIXTURES = `${TEMPLATE}/fixtures`
 /** The recorded loads of other processes, from which scripts/test-template.sh records a copy. */
 export const OTHER_FIXTURES = "templates/fixtures/claude-artifact"
 const READ_ONLY_GOLDEN = "apps/mcp-server/test/__golden__/tools-read-only.json"
@@ -50,51 +51,6 @@ const VARIANT_FLOORS = {
 }
 /** A recording made before the template had variants is one of the dashboard's. */
 const DEFAULT_VARIANT = "camunda7"
-
-/** An initializer without its `as const` and `satisfies`. */
-function bare(init) {
-  let node = init
-  while (node && (ts.isAsExpression(node) || ts.isSatisfiesExpression(node))) node = node.expression
-  return node
-}
-
-/** The string entries of an array literal, a non-string one named as it is written. */
-const entriesOf = (array) =>
-  array.elements.map((element) =>
-    ts.isStringLiteralLike(element) ? element.text : `<not a string literal: ${element.getText()}>`,
-  )
-
-/**
- * What `source` (page.config.ts) declares: `variant`, VARIANT's string literal, and `variants`,
- * each key of the object literal VARIANT_TOOLS with the string entries of its array literal; each
- * undefined without its declaration, so the caller names the file.
- */
-export function pageConfigOf(source, file = TOOLS_FILE) {
-  let variant
-  let variants
-  const visit = (node) => {
-    if (ts.isVariableDeclaration(node)) {
-      const init = bare(node.initializer)
-      if (node.name.getText() === "VARIANT" && init && ts.isStringLiteralLike(init)) {
-        variant = init.text
-      }
-      if (node.name.getText() === "VARIANT_TOOLS" && init && ts.isObjectLiteralExpression(init)) {
-        variants = Object.fromEntries(
-          init.properties.flatMap((property) => {
-            if (!ts.isPropertyAssignment(property)) return []
-            const array = bare(property.initializer)
-            return array && ts.isArrayLiteralExpression(array)
-              ? [[property.name.getText().replace(/^["']|["']$/g, ""), entriesOf(array)]]
-              : []
-          }),
-        )
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true))
-  return { variant, variants }
-}
 
 /** A tool whose result a host renders as a view (`showToolBinding` stamps its resource). */
 const isViewTool = (tool) => typeof tool?._meta?.ui?.resourceUri === "string"
@@ -220,8 +176,9 @@ function coverageFindings(name, tools, recordings, called = new Set()) {
 }
 
 /**
- * The recorded loads of the template at `root`, `{ file, variant, calls }` per fixtures/*.json, and
- * those of other processes a copy records from.
+ * The recorded loads of the template at `root`, `{ file, variant, page, calls }` per
+ * fixtures/*.json (`page` the one a recording names, by its process in one made before the keys),
+ * and those of other processes a copy records from.
  */
 export function recordingsOf(root) {
   return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
@@ -232,8 +189,9 @@ export function recordingsOf(root) {
       .sort()
       .map((name) => {
         const file = `${fixtures}/${name}`
-        const { variant, calls } = JSON.parse(readFileSync(path.join(root, file), "utf8"))
-        return { file, variant: variant ?? DEFAULT_VARIANT, calls }
+        const recording = JSON.parse(readFileSync(path.join(root, file), "utf8"))
+        const { variant, page, calls } = recording
+        return { file, variant: variant ?? DEFAULT_VARIANT, page: page ?? recording.process, calls }
       })
   })
 }
@@ -304,7 +262,7 @@ function followOf({ file, variant = DEFAULT_VARIANT }) {
   if (!file.startsWith(`${OTHER_FIXTURES}/`)) return `${adapt} pnpm record there against ${server}`
   const key = path.basename(file, ".json")
   return (
-    `${adapt} pnpm record -- --process ${key} there against ${server} and move its ` +
+    `${adapt} pnpm record -- --page ${key} there against ${server} and move its ` +
     `fixtures/${key}.json to ${OTHER_FIXTURES}/`
   )
 }

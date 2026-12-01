@@ -14,11 +14,11 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { afterAll, describe, expect, it } from "vitest"
-import type { Fixture } from "../fixtures/fixture.ts"
+import { pageOf, type Fixture } from "../fixtures/fixture.ts"
 import { loadContradictions } from "../scripts/settled-load.ts"
 import type { ActivityCounts, ProcessStats } from "../src/data/process-dashboard.ts"
-import { PROCESS_KEY, VARIANT } from "../src/page.config.ts"
-import { recordingOf } from "./recordings.ts"
+import { VARIANT } from "../src/page.config.ts"
+import { PAGE_RECORDING, recordingOf } from "./recordings.ts"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const FIXTURES = path.join(ROOT, "fixtures")
@@ -73,7 +73,7 @@ describe("a recorded load agrees with itself", () => {
       const fixture = DASHBOARD as Fixture
       const stats = statsOf(fixture)
       const ended = stats.totals.ended as number
-      const key = fixture.process
+      const key = pageOf(fixture)
       expect(loadContradictions(unsettled(fixture).calls)).toEqual([
         `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} in the buckets of engine_process_stats`,
         `${key}: ${String(ended + 1)} instances ended in the totals, ${String(ended)} under the durations of engine_process_stats`,
@@ -124,8 +124,8 @@ describe("a recorded load agrees with itself", () => {
     }
     symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "dir")
     const from = path.join(dir, "unsettled.json")
-    writeFileSync(from, JSON.stringify(unsettled(fixtureOf(`${PROCESS_KEY}.json`))))
-    const written = path.join(dir, "fixtures", `${PROCESS_KEY}.json`)
+    writeFileSync(from, JSON.stringify(unsettled(fixtureOf(PAGE_RECORDING))))
+    const written = path.join(dir, "fixtures", PAGE_RECORDING)
     rmSync(written)
     const failure = await promisify(execFile)(
       process.execPath,

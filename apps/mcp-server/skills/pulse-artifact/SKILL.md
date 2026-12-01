@@ -57,7 +57,7 @@ retries and a called instance's latest incident `null`, an
 `undivided` row's split too (its incidents together, its running a lower bound). Until the
 dashboard's reads are measured on a medium cluster with Elasticsearch, a cluster takes the
 template's other variant: set `VARIANT = "camunda8"` in `src/page.config.ts` and
-`PROCESS_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
+`PAGE_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
 of the web app's process screen (`engine_get_screen`, `screen` `process`, its `formatVersion`
 checked) with the diagram of the version it shows (`engine_get_process_definition_xml` of
 `data.selected.id`, a cluster's process definition key), two calls a load. Its numbers are the web

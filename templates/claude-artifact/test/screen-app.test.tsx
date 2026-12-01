@@ -13,7 +13,7 @@ import {
   type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { Fixture } from "../fixtures/fixture.ts"
+import { pageOf, type Fixture } from "../fixtures/fixture.ts"
 import {
   decorationsOf,
   elementIncidentsOf,
@@ -75,7 +75,7 @@ afterEach(async () => {
 
 /** The page of the recording's process, as the artifact mounts a page. */
 function Page() {
-  return <ScreenApp processKey={fixture.process} />
+  return <ScreenApp processKey={pageOf(fixture)} />
 }
 
 /** Mounts the page on the recording, `answer` rewriting what it answers; lists every call. */
@@ -137,7 +137,7 @@ const rowsOf = (table: HTMLElement) =>
 describe.runIf(EXAMPLE !== undefined)("the process screen on its recording", () => {
   it("shows the process, its tiles, its diagram and its tables, and no failure", async () => {
     await mountPage()
-    const name = parseBpmnNames(xml, fixture.process).name ?? fixture.process
+    const name = parseBpmnNames(xml, pageOf(fixture)).name ?? pageOf(fixture)
     const version = `v${String(form?.selected?.version)}`
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`${name}${version}`)
     expect(screen.getAllByRole("main")).toHaveLength(1)
@@ -253,7 +253,7 @@ describe.runIf(EXAMPLE !== undefined)("the process screen on its recording", () 
     const alerts = screen.getAllByRole("alert")
     expect(alerts).toHaveLength(1)
     expect(within(region("diagram.title")).getByRole("alert")).toBe(alerts[0])
-    expect(screen.getByRole("heading", { level: 1 }).textContent?.startsWith(fixture.process)).toBe(
+    expect(screen.getByRole("heading", { level: 1 }).textContent?.startsWith(pageOf(fixture))).toBe(
       true,
     )
     expect(within(region("kpi.title")).getAllByText(en("kpi.running")).length).toBeGreaterThan(0)

@@ -10,14 +10,17 @@ reads a process engine through the viewer's connector to the Pulse MCP server an
 (`camunda7`, the process dashboard of `src/app.tsx`, whose tools read a Camunda 8 cluster too,
 though a cluster takes `camunda8` until the dashboard's cost there is measured on a medium
 cluster (README.md, "On a Camunda 8 cluster"); `camunda8`, the process screen of
-`src/screen-app.tsx`, which reads a Camunda 8 cluster and any other engine);
-`PROCESS_KEY`, the process the page shows, which `pnpm record` records; `CONNECTOR_NAME`, the name
-the artifact runtime knows the viewer's Pulse connector by (as in claude.ai's Settings,
-Connectors, for example `Miragon-ai-cloud`), which the `mcp` declaration names too; and
-`VARIANT_TOOLS`, every tool each variant calls, whose list of `VARIANT` is `PAGE_TOOLS`. Ask for
-the connector's name when you do not know it, and for the engine when the page's process could be
-either: a Camunda 8 cluster takes `camunda8`. The page's title is in `src/page.html`. The other
-variant's files stay in a copy, out of its build: `src/page.tsx` mounts the variant's page alone.
+`src/screen-app.tsx`, which reads a Camunda 8 cluster and any other engine); `PAGE_KEY`, the
+page's key, the process it shows, which names its recording (`fixtures/<PAGE_KEY>.json`, which
+`pnpm record` writes); `CONNECTOR_NAME`, the name the artifact runtime knows the viewer's Pulse
+connector by (as in claude.ai's Settings, Connectors, for example `Miragon-ai-cloud`), which the
+`mcp` declaration names too; and `VARIANT_TOOLS`, every tool each variant calls, whose list of
+`VARIANT` is `PAGE_TOOLS`. Ask for the connector's name when you do not know it, and for the
+engine when the page's process could be either: a Camunda 8 cluster takes `camunda8`. The page's
+title is in `src/page.html`. The other variant's files stay in a copy, out of its build:
+`src/page.tsx` mounts the variant's page alone. `PROCESS_KEY` is `PAGE_KEY`'s name before: a copy
+that still sets it renames it, since nothing reads it and `pnpm dev`, `build`, `test`, `record` and
+`shot` refuse it.
 
 ## The artifact runtime
 
@@ -115,7 +118,7 @@ three calls a load.
 fields the page reads, and the recorder runs the same reads of the page's variant
 (`src/data/page-reads.ts`): record again after you change one (in the Pulse repository also
 `templates/fixtures/claude-artifact/assessCreditworthiness.json`, recorded here with
-`pnpm record -- --process assessCreditworthiness` against `pnpm play`, and
+`pnpm record -- --page assessCreditworthiness` against `pnpm play`, and
 `templates/fixtures/claude-artifact/pulse-dispatch.json`, recorded with `VARIANT = "camunda8"`
 against a Pulse MCP server over `c8:up` (README.md, "On a Camunda 8 cluster"), each then moved
 there). A recording names its variant and keeps those fields and nothing else
@@ -123,6 +126,16 @@ there). A recording names its variant and keeps those fields and nothing else
 it), and the recorder refuses a tool the server does not mark read-only, a recording of the other
 variant (`--from`) and a load whose numbers contradict each other (`scripts/settled-load.ts`: an
 engine still settling).
+
+**Recording.** `pnpm record` signs in with `MCP_TOKEN` as a bearer token, or with a header of the
+server's own as `MCP_HEADER_<NAME>` (`MCP_HEADER_X_API_KEY` sends `x-api-key`), each over https or
+to a loopback host only (`scripts/credentials.ts`). A copy commits its recordings, and a recording
+keeps the ids, names and numbers the page reads as they came: record against a test engine or a
+test tenant, never one that holds a person's data, and ask which one to record against when you
+do not know. A credential never goes into a recording or a line the recorder prints: a load whose
+answers hold one is refused, nothing written, naming each tool and field that holds it (a value of
+fewer than 8 characters counts only whole, `scripts/credential-mask.ts`). Never edit a recording by hand; record it
+again (`--from` an earlier one where no server is at hand).
 
 A read of another connector (declared in `mcp` beside the page's own) names it and checks its
 answer, `reader.call(tool, args, { connector, schema })`: `schema` is a Standard Schema validator,
@@ -177,9 +190,10 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
 ## Checklist
 
 1. Set the values of `src/page.config.ts`, then `pnpm record` against a Pulse MCP server with a
-   test engine (a recording keeps the ids, names and numbers the page reads as they came, an
-   incident's message only with `--keep-text`, which it then says as `keepText`) and delete the
-   examples' recordings, `fixtures/miraveloLeasing.json` and `fixtures/pulse-order.json`.
+   test engine or tenant ("Recording" above: a recording keeps the ids, names and numbers the page
+   reads as they came, an incident's message only with `--keep-text`, which it then says as
+   `keepText`) and delete the examples' recordings, `fixtures/miraveloLeasing.json` and
+   `fixtures/pulse-order.json`.
 2. Edit the sections of the variant (`src/sections/`, `src/screen-sections/`) on `pnpm dev`, and
    see them live before the publish with
    `MCP_URL` set (`MCP_URL=http://localhost:8400/mcp pnpm dev`: the dev server calls that server

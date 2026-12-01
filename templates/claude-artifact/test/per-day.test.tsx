@@ -9,6 +9,7 @@ import {
   type ToolCaller,
 } from "@miragon/pulse-widget-shell/widgets"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { pageOf } from "../fixtures/fixture.ts"
 import { App } from "../src/app.tsx"
 import type { ProcessStats } from "../src/data/process-dashboard.ts"
 import { translate } from "../src/messages.ts"
@@ -53,7 +54,7 @@ async function mountWithStats(change: (recorded: ProcessStats) => unknown) {
   const container = document.createElement("div")
   document.body.appendChild(container)
   await act(async () => {
-    unmount = mountClaudeArtifact(() => <App processKey={DASHBOARD.process} />, {
+    unmount = mountClaudeArtifact(() => <App processKey={pageOf(DASHBOARD)} />, {
       connector: CONNECTOR_NAME,
       container,
       client: createTestQueryClient(),

@@ -200,15 +200,17 @@ if [[ -n "$LEFT" ]]; then
   exit 1
 fi
 
-# A dashboard of another process, made as the README's "Your own process" makes one: its key and
-# title set, its load recorded, the example's recording deleted, and the bar again, with no
-# section edited. The recorder reads a load of the playground's assessCreditworthiness recorded
-# against `pnpm play` (templates/fixtures/claude-artifact) in place of a server
-# (`pnpm record -- --from`), so nothing of the template may hold the example's process. When a
-# read of the page or an answer of the server changes (scripts/artifact-tools.test.mjs says so),
-# record it again as the template's own: `pnpm record -- --process assessCreditworthiness` in
-# templates/claude-artifact against `pnpm play`, then move its fixtures/assessCreditworthiness.json
-# to templates/fixtures/claude-artifact/.
+# A dashboard of another process, made as the README's "Your own process" makes one: its key
+# (PAGE_KEY) and title set, its load recorded, the example's recording deleted, and the bar again,
+# with no section edited. The recorder reads a load of the playground's assessCreditworthiness
+# recorded against `pnpm play` (templates/fixtures/claude-artifact) in place of a server
+# (`pnpm record -- --from`), so nothing of the template may hold the example's process; that load
+# names its page by its process, as one made before the keys did, so a copy's older recording
+# still records. When a read of the page or an answer of the server changes
+# (scripts/artifact-tools.test.mjs says so), record it again as the template's own:
+# `pnpm record -- --page assessCreditworthiness` in templates/claude-artifact against
+# `pnpm play`, then move its fixtures/assessCreditworthiness.json to
+# templates/fixtures/claude-artifact/.
 OTHER="$ROOT/templates/fixtures/claude-artifact/assessCreditworthiness.json"
 (
   cd "$ARTIFACT_WORK"
@@ -219,7 +221,7 @@ OTHER="$ROOT/templates/fixtures/claude-artifact/assessCreditworthiness.json"
       if (!from.test(text)) throw new Error(`test-template: ${file} no longer matches ${from}`)
       fs.writeFileSync(file, text.replace(from, to))
     }
-    set("src/page.config.ts", /PROCESS_KEY = "[^"]*"/, "PROCESS_KEY = \"assessCreditworthiness\"")
+    set("src/page.config.ts", /PAGE_KEY = "[^"]*"/, "PAGE_KEY = \"assessCreditworthiness\"")
     set("src/page.html", /<title>[^<]*<\/title>/, "<title>Creditworthiness</title>")
   '
   pnpm record -- --from "$OTHER"
@@ -235,7 +237,7 @@ OTHER="$ROOT/templates/fixtures/claude-artifact/assessCreditworthiness.json"
 # cluster (templates/fixtures/claude-artifact) in place of a server; a page that calls the
 # Camunda 7 tools fails here, and so does a section that holds the example's process. Recorded as
 # the template's own, against `c8:up` and the MCP server with its camunda8 profile, with
-# `VARIANT = "camunda8"`: `pnpm record -- --process pulse-dispatch`, then moved.
+# `VARIANT = "camunda8"`: `pnpm record -- --page pulse-dispatch`, then moved.
 C8_OTHER="$ROOT/templates/fixtures/claude-artifact/pulse-dispatch.json"
 (
   cd "$ARTIFACT_WORK"
@@ -247,7 +249,7 @@ C8_OTHER="$ROOT/templates/fixtures/claude-artifact/pulse-dispatch.json"
       fs.writeFileSync(file, text.replace(from, to))
     }
     set("src/page.config.ts", /VARIANT: Variant = "[^"]*"/, "VARIANT: Variant = \"camunda8\"")
-    set("src/page.config.ts", /PROCESS_KEY = "[^"]*"/, "PROCESS_KEY = \"pulse-dispatch\"")
+    set("src/page.config.ts", /PAGE_KEY = "[^"]*"/, "PAGE_KEY = \"pulse-dispatch\"")
     set("src/page.html", /<title>[^<]*<\/title>/, "<title>Dispatch</title>")
   '
   pnpm record -- --from "$C8_OTHER"

@@ -1,9 +1,11 @@
 // The page's client of a Pulse MCP server in Node: the one `pnpm record` records through and
 // `pnpm dev` with MCP_URL answers the page's calls through (scripts/live-calls.ts). It connects
 // to MCP_URL (default http://localhost:8400/mcp, which `pnpm play` serves in the Pulse repo) with
-// MCP_TOKEN, when set, as its bearer token, sent over https or to a loopback host only
-// (scripts/token-target.ts), and refuses a server that does not serve every tool of PAGE_TOOLS as
-// a page reads it: listed and marked read-only.
+// its credentials, when set: MCP_TOKEN as its bearer token and each MCP_HEADER_<NAME> as a header
+// of its own, sent over https or to a loopback host only (scripts/credentials.ts). It refuses a
+// server that does not serve every tool of PAGE_TOOLS as a page reads them, listed and marked
+// read-only, and every error it passes on holds no credential's value, even where the server sent
+// one back.
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import {
   pageToolRefusals,
@@ -11,7 +13,7 @@ import {
   type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
 import { PAGE_TOOLS } from "../src/page.config.ts"
-import { clearTextTokenRefusal } from "./token-target.ts"
+import { clearTextCredentialRefusal, credentialsOf } from "./credentials.ts"
 
 /** The Pulse MCP server `pnpm play` serves in the Pulse repo. */
 export const DEFAULT_MCP_URL = "http://localhost:8400/mcp"
@@ -23,7 +25,7 @@ export interface PulseClient {
   readonly close: () => Promise<void>
 }
 
-/** Why a server cannot serve the page, one line each; the token is never among them. */
+/** Why a server cannot serve the page, one line each; a credential's value is never among them. */
 export class PulseRefusal extends Error {
   readonly lines: readonly string[]
 
@@ -34,28 +36,45 @@ export class PulseRefusal extends Error {
   }
 }
 
+/** `error` again, its message masked: a server may send a credential back in its error page. */
+function maskedError(error: unknown, mask: (text: string) => string): Error {
+  const masked = new Error(mask(error instanceof Error ? error.message : String(error)))
+  if (error instanceof Error) masked.name = error.name
+  return masked
+}
+
 /**
- * Connects to the server `env` names (`MCP_URL`, `MCP_TOKEN`) as `name` and checks that it
- * serves the page's tools. Rejects with a {@link PulseRefusal} where the token would cross the
- * network unencrypted or the server does not serve a tool as a page reads it, else with the
- * transport's error.
+ * Connects to the server `env` names (`MCP_URL`, `MCP_TOKEN`, each `MCP_HEADER_<NAME>`) as `name`
+ * and checks that it serves the page's tools. Rejects with a {@link PulseRefusal} where a
+ * credential cannot go out or would cross the network unencrypted, or the server does not serve a
+ * tool as a page reads it, else with the transport's error, masked as every error of a call is.
  */
 export async function connectPulse(
   env: NodeJS.ProcessEnv,
   name = "pulse-claude-artifact",
 ): Promise<PulseClient> {
   const url = new URL(env.MCP_URL || DEFAULT_MCP_URL)
-  const token = env.MCP_TOKEN
-  const refusal = clearTextTokenRefusal(url, token)
-  if (refusal !== null) throw new PulseRefusal([refusal])
+  const credentials = credentialsOf(env)
+  const refusal = clearTextCredentialRefusal(url, credentials.variables)
+  if (credentials.refusals.length > 0 || refusal !== null) {
+    throw new PulseRefusal([...credentials.refusals, ...(refusal === null ? [] : [refusal])])
+  }
+  const { headers, mask } = credentials
   const client = new Client({ name, version: "0.1.0" })
-  await client.connect(
-    new StreamableHTTPClientTransport(url, {
-      requestInit: token ? { headers: { authorization: `Bearer ${token}` } } : undefined,
-    }),
-  )
+  let listed
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: Object.keys(headers).length > 0 ? { headers } : undefined,
+      }),
+    )
+    listed = (await client.listTools()).tools
+  } catch (error) {
+    await client.close().catch(() => undefined)
+    throw maskedError(error, mask)
+  }
   // A page writes nothing: every tool it calls is one the server lists as read-only.
-  const refusals = pageToolRefusals(PAGE_TOOLS, (await client.listTools()).tools)
+  const refusals = pageToolRefusals(PAGE_TOOLS, listed)
   if (refusals.length > 0) {
     await client.close()
     throw new PulseRefusal([
@@ -63,7 +82,12 @@ export async function connectPulse(
       ...refusals,
     ])
   }
-  const callTool: ToolCaller = async (tool, args) =>
-    (await client.callTool({ name: tool, arguments: args })) as ToolResult
+  const callTool: ToolCaller = async (tool, args) => {
+    try {
+      return (await client.callTool({ name: tool, arguments: args })) as ToolResult
+    } catch (error) {
+      throw maskedError(error, mask)
+    }
+  }
   return { url, callTool, close: () => client.close() }
 }

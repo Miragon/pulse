@@ -1,6 +1,6 @@
 /**
- * The values a copy of the template sets: the page's variant, the process, the connector and the
- * tools the page calls. Plain TypeScript without imports, so the page, the tests and the scripts
+ * The values a copy of the template sets: the page's variant, its key, the connector and the tools
+ * the page calls. Plain TypeScript without imports, so the page, the tests and the scripts
  * (`pnpm record`, `pnpm shot`, which Node runs with its type stripping) read the same values, and
  * publishing declares the page's `mcp` capability from this one file.
  */
@@ -15,16 +15,20 @@
  *   screen with its version's diagram, which the server serves for an engine of every dialect: a
  *   Camunda 8 cluster's, and a Camunda 7 engine's too.
  *
- * A copy that switches sets `PROCESS_KEY` to a process of that engine and records its fixtures
+ * A copy that switches sets `PAGE_KEY` to a process of that engine and records its fixtures
  * (`pnpm record`); `PAGE_TOOLS` follows the variant.
  */
 export const VARIANT: Variant = "camunda7"
 
 /**
- * The process the page shows, its BPMN process id. A page of another process changes this key,
- * records its fixtures (`pnpm record`) and edits the sections.
+ * The page's key, which names its recording: `pnpm record` writes `fixtures/<PAGE_KEY>.json`, which
+ * `pnpm dev`, `pnpm shot` and the tests replay. On both variants it is the process the page shows,
+ * its BPMN process id: a page of another process changes this key, records its fixtures and edits
+ * the sections. A copy made before this name still sets `PROCESS_KEY`, which nothing reads any
+ * more: `pnpm dev`, `build`, `test`, `record` and `shot` refuse it, saying to rename it to
+ * `PAGE_KEY`.
  */
-export const PROCESS_KEY = "miraveloLeasing"
+export const PAGE_KEY = "miraveloLeasing"
 
 /**
  * The display name of the viewer's connector to the Pulse MCP server, the name the viewers gave it

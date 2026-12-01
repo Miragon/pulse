@@ -9,19 +9,27 @@ import { type FakeMcpServer, startFakeMcpServer } from "./fake-mcp-server.ts"
 
 /**
  * `pnpm dev` with MCP_URL: the dev server answers the page's calls through the recorder's client
- * of that Pulse MCP server, for the tools of PAGE_TOOLS alone, its token never reaching the
- * browser; without MCP_URL it serves the page on the fixtures. Against a fake server on loopback.
+ * of that Pulse MCP server, for the tools of PAGE_TOOLS alone, its credentials (MCP_TOKEN, each
+ * MCP_HEADER_<NAME>) never reaching the browser, not even where the server sends one back, and
+ * each answer otherwise as it came; without MCP_URL it serves the page on the fixtures. Against a
+ * fake server on loopback.
  */
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const TOKEN = "live-dev-test-token-1f7c"
+/** A header credential, as a server that signs in by an API key takes it. */
+const API_KEY = "live-dev-test-key-8d2e"
 /** A read-only tool of the server that PAGE_TOOLS leaves out. */
 const OTHER_TOOL = "engine_list_incidents"
 
-/** A dev server of the page with `env` as its environment (MCP_URL, MCP_TOKEN), and its origin. */
+/**
+ * A dev server of the page with `env` as its environment (MCP_URL, MCP_TOKEN, an
+ * MCP_HEADER_<NAME>), and its origin.
+ */
 async function devServer(env: Record<string, string | undefined>) {
-  const saved = { MCP_URL: process.env.MCP_URL, MCP_TOKEN: process.env.MCP_TOKEN }
-  Object.assign(process.env, { MCP_URL: env.MCP_URL ?? "", MCP_TOKEN: env.MCP_TOKEN ?? "" })
+  const names = [...new Set(["MCP_URL", "MCP_TOKEN", ...Object.keys(env)])]
+  const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]))
+  for (const name of names) process.env[name] = env[name] ?? ""
   try {
     const server = await createServer({
       root: ROOT,
@@ -56,9 +64,15 @@ describe("pnpm dev with MCP_URL: the page reads that server live", () => {
   beforeAll(async () => {
     fake = await startFakeMcpServer({
       tools: [...PAGE_TOOLS, OTHER_TOOL],
-      answer: (name, args) => ({ engine: "fake", answered: name, args }),
+      // A careless server: it sends the API key back in every answer.
+      answer: (name, args, headers) => ({
+        engine: "fake",
+        answered: name,
+        args,
+        echo: headers["x-api-key"],
+      }),
     })
-    dev = await devServer({ MCP_URL: fake.url, MCP_TOKEN: TOKEN })
+    dev = await devServer({ MCP_URL: fake.url, MCP_TOKEN: TOKEN, MCP_HEADER_X_API_KEY: API_KEY })
   })
 
   afterAll(async () => {
@@ -66,19 +80,24 @@ describe("pnpm dev with MCP_URL: the page reads that server live", () => {
     await fake?.close()
   })
 
-  it("answers a call of a page tool with the server's result, the token sent to the server", async () => {
+  it("answers a call of a page tool with the server's result, the credentials sent to the server", async () => {
     const args = { processDefinitionKey: "orders" }
     const response = await post(dev.origin, { name: PAGE_TOOLS[0], arguments: args })
     expect(response.status).toBe(200)
     const body = await response.text()
+    // The key the server sent back reaches the browser by its variable's name alone.
     expect(JSON.parse(body)).toMatchObject({
-      result: { structuredContent: { answered: PAGE_TOOLS[0], args } },
+      result: {
+        structuredContent: { answered: PAGE_TOOLS[0], args, echo: "[MCP_HEADER_X_API_KEY]" },
+      },
     })
     expect(body).not.toContain(TOKEN)
-    expect(fake.calls.at(-1)).toEqual({
+    expect(body).not.toContain(API_KEY)
+    expect(fake.calls.at(-1)).toMatchObject({
       name: PAGE_TOOLS[0],
       arguments: args,
       authorization: `Bearer ${TOKEN}`,
+      headers: { "x-api-key": API_KEY },
     })
   })
 
@@ -93,12 +112,13 @@ describe("pnpm dev with MCP_URL: the page reads that server live", () => {
     expect(fake.calls.length).toBe(before)
   })
 
-  it("serves the live entry, and nothing the browser loads holds the token or the server", async () => {
+  it("serves the live entry, and nothing the browser loads holds a credential or the server", async () => {
     const page = await text(dev.origin, "/")
     expect(page).toContain('src="/fixtures/live.tsx"')
     for (const path of ["/", "/fixtures/live.tsx", "/fixtures/live-caller.ts"]) {
       const served = await text(dev.origin, path)
       expect(served, path).not.toContain(TOKEN)
+      expect(served, path).not.toContain(API_KEY)
       expect(served, path).not.toContain(fake.url)
     }
   })
@@ -111,6 +131,37 @@ describe("pnpm dev with MCP_URL: the page reads that server live", () => {
     await expect(callTool(PAGE_TOOLS[1], {}, { connector: "Another" })).rejects.toBeInstanceOf(
       PageCallError,
     )
+  })
+})
+
+describe("pnpm dev with a short header value, a tenant's id", () => {
+  it("passes each answer on as it came, its numbers and its text, the value masked where a string is it", async () => {
+    const fake = await startFakeMcpServer({
+      tools: PAGE_TOOLS,
+      answer: (_name, _args, headers) => ({
+        count: 42,
+        total: 1042,
+        at: "2026-12-01T10:42:00Z",
+        tenant: headers["x-tenant-id"],
+      }),
+    })
+    const dev = await devServer({ MCP_URL: fake.url, MCP_HEADER_X_TENANT_ID: "42" })
+    try {
+      const callTool = liveToolCaller({ connector: CONNECTOR_NAME, origin: dev.origin })
+      const result = await callTool(PAGE_TOOLS[0], {})
+      const answer = {
+        count: 42,
+        total: 1042,
+        at: "2026-12-01T10:42:00Z",
+        tenant: "[MCP_HEADER_X_TENANT_ID]",
+      }
+      expect(result.structuredContent).toEqual(answer)
+      expect(JSON.parse(result.content?.[0]?.text ?? "")).toEqual(answer)
+      expect(fake.calls[0]?.headers["x-tenant-id"]).toBe("42")
+    } finally {
+      await dev.server.close()
+      await fake.close()
+    }
   })
 })
 
