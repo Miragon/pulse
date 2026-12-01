@@ -64,28 +64,25 @@ a release, run `claude plugin marketplace update pulse`, then
 
 ## Without a build, an option
 
-A page of a few panels can skip the template and ship no file once the artifact host accepts the
-release's version: one module script loads pulse-ui's browser bundle, its stylesheet and
-widget-shell's page reads from jsDelivr at that version, and Claude Code's artifact tool loads a
-library only at a version published two weeks before or earlier. Until then, use the template.
-
-<!-- x-release-please-start-version -->
+A page of a few panels can skip the template and ship no file: one module script loads pulse-ui's
+browser bundle, its stylesheet and widget-shell's page reads from jsDelivr. Claude Code's artifact
+tool loads only a version at least 14 days old, so `<version>` is the newest both packages
+published that long ago (npm's `time` field), never `latest` or a range. The page runs from 0.35.0
+on; on an older version, or without the dates, use the template.
 
 ```js
-import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui.js"
-import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui-css.js"
+import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@<version>/dist/browser/pulse-ui.js"
+import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@<version>/dist/browser/pulse-ui-css.js"
 import {
   mountClaudeArtifact,
   PageGate,
   usePageReads,
   useSectionRead,
-} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@0.35.0/dist/browser/claude-artifact.js"
+} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@<version>/dist/browser/claude-artifact.js"
 ```
 
-<!-- x-release-please-end -->
-
 `claude-artifact.js` takes React and the kit from that `pulse-ui.js`: load all three from one CDN
-at one version. The widget-shell
+at one version. At its tag, `v<version>`, the widget-shell
 [README](https://github.com/Miragon/pulse/tree/main/packages/core/widget-shell#use-in-a-page-without-a-build)
 shows the whole page, the pulse-ui
 [README](https://github.com/Miragon/pulse/tree/main/packages/core/ui#use-in-a-page-without-a-build)

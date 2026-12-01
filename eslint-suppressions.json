@@ -6,7 +6,7 @@
   },
   "scripts/check-github-config.mjs": {
     "complexity": {
-      "count": 13
+      "count": 12
     },
     "max-depth": {
       "count": 13

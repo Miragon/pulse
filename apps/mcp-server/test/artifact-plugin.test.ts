@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { PICKED, unpinnedRefs } from "./artifact-refs.js"
 import { isModelVisible, toolNamesIn, type WireTool } from "./golden.js"
 
 /**
@@ -16,6 +17,10 @@ import { isModelVisible, toolNamesIn, type WireTool } from "./golden.js"
  * GitHub URL at that tag too, and reaches this repository's content by no other ref; it hands over
  * to the copy's agent file (templates/claude-artifact/CLAUDE.md), which carries the rules in the
  * version the copy pins; both name only tools a page may call: model tools of the read-only floor.
+ * A page without a build loads the Pulse libraries from a CDN at the version Claude picks, written
+ * `<version>`, never this release's, and the skill links the READMEs of that code at its tag,
+ * `v<version>` (artifact-refs.ts reads the refs, artifact-build-free.test.ts holds the rule that
+ * picks the version).
  */
 
 const REPO_ROOT = path.join(import.meta.dirname, "..", "..", "..")
@@ -72,44 +77,6 @@ const SHIPPED_FILES = [
     .map((name) => `${PLUGIN_DIR}/references/${String(name)}`)
     .filter((file) => fs.statSync(path.join(REPO_ROOT, file)).isFile()),
 ]
-
-/** The characters that end a ref in a link: a path's `/`, a blank, an anchor, a query, a quote. */
-const REF = String.raw`([^\s/)#?"'\x60<>]*)`
-/** This repository in a URL, never a longer name (`Miragon/pulse-starter`). */
-const REPOSITORY = String.raw`miragon\/pulse(?:\.git)?(?![\w.-])`
-
-/**
- * Where `text` reaches this repository's content by another ref than the release `v<version>`,
- * one entry each: a GitHub link (tree, blob, raw), a raw.githubusercontent.com or jsDelivr link at
- * another ref or at none (jsDelivr's npm links of the Pulse libraries at another version), and a
- * `git clone` of the repository without `--branch v<version>`.
- */
-function unpinnedRefs(text: string, version: string): string[] {
-  const tag = `v${version}`
-  const links: readonly (readonly [RegExp, string])[] = [
-    [new RegExp(String.raw`github\.com\/miragon\/pulse\/(?:tree|blob|raw)\/${REF}`, "gi"), tag],
-    [
-      new RegExp(
-        String.raw`raw\.githubusercontent\.com\/miragon\/pulse\/(?:refs\/tags\/)?${REF}`,
-        "gi",
-      ),
-      tag,
-    ],
-    [new RegExp(String.raw`jsdelivr\.net\/gh\/${REPOSITORY}(?:@${REF})?`, "gi"), tag],
-    [new RegExp(String.raw`jsdelivr\.net\/npm\/@miragon\/pulse-[\w-]+(?:@${REF})?`, "gi"), version],
-  ]
-  const found = links.flatMap(([link, ref]) =>
-    [...text.matchAll(link)].filter((match) => match[1] !== ref).map((match) => match[0]),
-  )
-  const pinned = (words: readonly string[]) =>
-    words.some((word, i) => (word === "--branch" || word === "-b") && words[i + 1] === tag) ||
-    words.includes(`--branch=${tag}`)
-  const clones = [...text.matchAll(/git clone\b[^\n]*/g)]
-    .map((match) => match[0])
-    .filter((line) => new RegExp(`github\\.com[/:]${REPOSITORY}`, "i").test(line))
-    .filter((line) => !pinned(line.split(/\s+/)))
-  return [...found, ...clones]
-}
 
 const READ_ONLY_FLOOR = JSON.parse(
   read("apps/mcp-server/test/__golden__/tools-read-only.json"),
@@ -203,15 +170,14 @@ describe("the marketplace's entry of pulse-artifact", () => {
     expect(entry?.description).toBe(PLUGIN.description)
   })
 
-  it("names the release the skill clones and links, and reaches this repository by no other ref", () => {
+  it("names the release the skill clones and links, reaches this repository by no other ref, and a Pulse library on a CDN only at the version Claude picks", () => {
     expect(SKILL).toContain(`--branch ${TAG} https://github.com/Miragon/pulse`)
     expect(SKILL).toContain(`/tree/${TAG}/`)
     const refused = SHIPPED_FILES.flatMap((file) =>
       unpinnedRefs(read(file), PLUGIN.version).map((ref) => `${file}: ${ref}`),
     )
     expect(refused).toEqual([])
-    const versions = [...SKILL.matchAll(/@miragon\/pulse-[\w-]+@(\d+\.\d+\.\d+)/g)].map((m) => m[1])
-    expect(new Set(versions)).toEqual(new Set([PLUGIN.version]))
+    expect(SKILL).toContain(`@miragon/pulse-widget-shell@${PICKED}/dist/browser/claude-artifact.js`)
   })
 
   it("refuses a link or a clone at another ref, and none at the tag, so the check above can fail", () => {
@@ -229,6 +195,11 @@ describe("the marketplace's entry of pulse-artifact", () => {
       "https://cdn.jsdelivr.net/gh/Miragon/pulse@main/x.js",
       "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@latest/dist/browser/pulse-ui.js",
       "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui/dist/browser/pulse-ui.js",
+      // A range, and a number: this release's, which the artifact tool refuses for two weeks.
+      "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@^0.34.0/dist/browser/pulse-ui.js",
+      "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@0.34/dist/browser/x.js",
+      "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.34.0/dist/browser/pulse-ui.js",
+      "https://unpkg.com/@miragon/pulse-widget-shell@0.33.0/dist/browser/claude-artifact.js",
       "git clone --depth 1 --branch v0.33.0 https://github.com/Miragon/pulse.git",
     ]
     for (const line of others) expect(unpinnedRefs(line, "0.34.0"), line).toHaveLength(1)
@@ -236,7 +207,8 @@ describe("the marketplace's entry of pulse-artifact", () => {
       "https://github.com/Miragon/pulse/tree/v0.34.0/templates/claude-artifact",
       "https://raw.githubusercontent.com/Miragon/pulse/refs/tags/v0.34.0/x.md",
       "https://cdn.jsdelivr.net/gh/Miragon/pulse@v0.34.0/x.js",
-      "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.34.0/dist/browser/pulse-ui.js",
+      "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@<version>/dist/browser/pulse-ui.js",
+      "https://unpkg.com/@miragon/pulse-widget-shell@<version>/dist/browser/claude-artifact.js",
       "git clone --depth 1 --branch v0.34.0 https://github.com/Miragon/pulse",
       "git clone https://github.com/Miragon/pulse-starter and https://github.com/Miragon/pulse-starter/tree/main",
     ].join("\n")

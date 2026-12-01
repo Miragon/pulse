@@ -84,37 +84,44 @@ after the first publish.
 
 ## Without a build, an option
 
-Offer a page without a build only when one is asked for and its version is one the host accepts.
-Such a page loads pulse-ui's browser bundle, its stylesheet and widget-shell's page reads for a
-Claude artifact from jsDelivr at this release's version, never `latest`. Claude Code's artifact
-tool loads a library only at a version published at least two weeks before, so look up when this
-one was (`npm view @miragon/pulse-widget-shell time --json`), and build from the template while
-it is younger:
-
-<!-- x-release-please-start-version -->
+Offer a page without a build only when one is asked for. Such a page loads pulse-ui's browser
+bundle, its stylesheet and widget-shell's page reads for a Claude artifact from jsDelivr, and
+Claude Code's artifact tool loads a library only at a version published at least two weeks
+before, which no release is on the day it ships. So pick the version: the newest version that
+`@miragon/pulse-ui` and `@miragon/pulse-widget-shell` both published at least 14 days ago, one
+version for both (`claude-artifact.js` loads the `pulse-ui.js` of its own version), as the npm
+registry's `time` field dates them (the `time` object of https://registry.npmjs.org/@miragon/pulse-ui
+and of https://registry.npmjs.org/@miragon/pulse-widget-shell, or `npm view <package> time --json`),
+never `latest` and never a range. If the publish dates cannot be read, build from the template.
+Write it for `<version>` in all three imports:
 
 ```js
-import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui.js"
-import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@0.35.0/dist/browser/pulse-ui-css.js"
+import * as ui from "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@<version>/dist/browser/pulse-ui.js"
+import "https://cdn.jsdelivr.net/npm/@miragon/pulse-ui@<version>/dist/browser/pulse-ui-css.js"
 import {
   mountClaudeArtifact,
   PageGate,
   usePageReads,
   useSectionRead,
-} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@0.35.0/dist/browser/claude-artifact.js"
+} from "https://cdn.jsdelivr.net/npm/@miragon/pulse-widget-shell@<version>/dist/browser/claude-artifact.js"
 ```
 
-The whole page and its rules: widget-shell's README of this release,
-https://github.com/Miragon/pulse/tree/v0.35.0/packages/core/widget-shell#use-in-a-page-without-a-build
+These imports and the whole page of widget-shell's README run from 0.35.0 on, the first release
+whose page reads do what that README says (a refused connector's gate stays closed, a refusal no
+retry changes offers no Try again, a read the page left drops its answer) and whose `pulse-ui.js`
+holds lucide-react's context: while the version you pick is older, build from the template.
 
-<!-- x-release-please-end -->
+The whole page and its rules are in the READMEs of the version you picked: widget-shell's,
+https://github.com/Miragon/pulse/tree/v<version>/packages/core/widget-shell#use-in-a-page-without-a-build,
+and pulse-ui's for what its modules hold,
+https://github.com/Miragon/pulse/tree/v<version>/packages/core/ui#use-in-a-page-without-a-build.
 
 Each section reads with `useSectionRead(key, (reader) => reader.call(tool, args))` and renders
 through pulse-ui's `SectionState`, `PageGate` around the sections says a refused connector once,
 and `mountClaudeArtifact(App, { connector: "<the connector's display name>" })` mounts the page.
 `pulse-ui-css.js` puts the kit's stylesheet into the page, so the page links none and renders in
 the viewer's system font. Take React and the kit from that `pulse-ui.js` only, and load all three
-from one CDN at one version. After the first publish, declare `mcp` for that connector with
-exactly the tools the page calls, and load the `artifact-capabilities` skill before you declare.
-The template's data rules and its look hold here too; its three files and its classic script do
-not.
+from one CDN at the version you picked. After the first publish, declare `mcp` for that connector
+with exactly the tools the page calls, and load the `artifact-capabilities` skill before you
+declare. The template's data rules and its look hold here too; its three files and its classic
+script do not.

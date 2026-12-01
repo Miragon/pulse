@@ -654,9 +654,11 @@ const DOCS_BUDGETS = {
   "mcp/reference.md": 1870,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
-  // widget-shell (their imports at the release's version, pointers to both READMEs); raised for
-  // the instance lists and the search a page reads on every engine (#767).
-  "mcp/claude-artifacts.md": 610,
+  // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
+  // search a page reads on every engine (#767), and for the rule that picks a page without a
+  // build's version, the newest release at least 14 days old, the release it runs from, the
+  // template where no date can be read and the READMEs at that version's tag (#768).
+  "mcp/claude-artifacts.md": 630,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

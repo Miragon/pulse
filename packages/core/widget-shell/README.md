@@ -473,6 +473,12 @@ file of its own:
   `@miragon/pulse-*` package below 1.0, and take React and the kit from that `pulse-ui.js` only:
   a second React from another URL breaks every hook. Without a build there is no JSX;
   `createElement`, as `h` here, writes the same tree.
+- **The version** is one exact version, never `latest` or a range. In a Claude artifact it is the
+  newest version both packages published at least 14 days ago, as the npm registry's `time` field
+  dates them, since Claude's artifact tool loads no younger one. The example runs from 0.35.0 on,
+  the first release whose page reads do what this README says: the gate of a refused connector
+  stays closed, a refusal no retry changes offers no Try again, a read the page left drops its
+  answer.
 - **The stylesheet** is pulse-ui's `pulse-ui.css`, which pulse-ui's `pulse-ui-css.js` holds and
   puts into the page as one `<style>` at the end of `<head>` when the page imports it (pulse-ui's
   README, "Use in a page without a build"). So the page is one HTML document with no file of its
