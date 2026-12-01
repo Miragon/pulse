@@ -93,7 +93,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         }
       },
     }),
-    [CASE.incidentsNewestFirst],
+    [CASE.incidentsNewestFirst, CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds],
   ],
   [
     "each read returns the incidents in another order",
@@ -114,7 +114,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
     (runtime) => ({
       searchIncidents: (filter, page) => oldestFirstInPagesOfOne(runtime, filter, page),
     }),
-    [CASE.incidentsNewestFirst],
+    [CASE.incidentsNewestFirst, CASE.incidentsRaisedWithin, CASE.incidentsWindowBounds],
   ],
   [
     "instances without an incident are filtered after the page",

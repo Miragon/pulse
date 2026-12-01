@@ -16,6 +16,10 @@ export interface InstanceFilter {
   readonly activeElementId?: ElementId
   readonly instanceIds?: readonly InstanceId[]
   readonly variables?: readonly VariableCondition[]
+  readonly startedAfter?: IsoTimestamp
+  readonly startedBefore?: IsoTimestamp
+  readonly endedAfter?: IsoTimestamp
+  readonly endedBefore?: IsoTimestamp
 }
 
 export type VariableComparison = "equals" | "notEquals" | "greaterThan" | "lessThan"
@@ -48,6 +52,8 @@ export interface IncidentFilter {
   readonly bpmnProcessId?: BpmnProcessId
   readonly definitionId?: DefinitionId
   readonly instanceId?: InstanceId
+  readonly createdAfter?: IsoTimestamp
+  readonly createdBefore?: IsoTimestamp
 }
 
 export interface PageRequest {

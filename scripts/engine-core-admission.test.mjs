@@ -76,7 +76,7 @@ const PROVEN = {
   ElementId: ["statistics:", "detail:"],
   IncidentId: ["incidents:"],
   InstanceId: ["instances:", "detail:"],
-  IsoTimestamp: ["instances:"],
+  IsoTimestamp: ["instances:", "incidents:"],
   PageCursor: ["instances:", "incidents:"],
   TenantId: ["tenants:"],
   IncidentFilter: ["incidents:"],

@@ -44,6 +44,8 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
       CASE.incidentsPaging,
       CASE.incidentsNewestFirst,
       CASE.incidentsShareTheirType,
+      CASE.incidentsRaisedWithin,
+      CASE.incidentsWindowBounds,
     ],
   ],
   [

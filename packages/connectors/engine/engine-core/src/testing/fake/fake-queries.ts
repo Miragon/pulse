@@ -9,6 +9,7 @@ import type {
 } from "../../model/read-models.js"
 import type { FakeEngineState, FakeInstance } from "./fake-engine-state.js"
 import { FakeVariableConditions } from "./fake-variable-conditions.js"
+import { FakeWindows } from "./fake-windows.js"
 
 export class FakeQueries {
   constructor(private readonly state: FakeEngineState) {}
@@ -28,6 +29,7 @@ export class FakeQueries {
     return this.state.instances
       .filter((instance) => this.matchesInstance(instance, filter))
       .map((instance) => instance.summary)
+      .filter((summary) => FakeWindows.holdsInstance(summary, filter))
       .sort(
         (left, right) =>
           FakeQueries.byCodePoint(right.startedAt ?? "", left.startedAt ?? "") ||
@@ -41,7 +43,8 @@ export class FakeQueries {
       .filter(
         (incident) =>
           this.matchesProcess(incident.definition, filter.bpmnProcessId, filter.definitionId) &&
-          (filter.instanceId === undefined || incident.instanceId === filter.instanceId),
+          (filter.instanceId === undefined || incident.instanceId === filter.instanceId) &&
+          FakeWindows.holdsIncident(incident, filter),
       )
       .sort((left, right) => FakeQueries.byCodePoint(right.createdAt, left.createdAt))
   }

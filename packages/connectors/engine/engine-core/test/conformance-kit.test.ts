@@ -103,7 +103,14 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
           ...(filter.withIncident === undefined ? {} : { withIncident: filter.withIncident }),
         }),
     }),
-    [CASE.instancesCounted, CASE.instancesByIds, CASE.instancesByExactBusinessKey],
+    [
+      CASE.instancesCounted,
+      CASE.instancesByIds,
+      CASE.instancesByExactBusinessKey,
+      CASE.instancesStartedWithin,
+      CASE.instancesWindowBounds,
+      CASE.instancesEndedWithin,
+    ],
   ],
   [
     "the search ignores the instance ids",
@@ -114,7 +121,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
           page,
         ),
     }),
-    [CASE.instancesByIds],
+    [CASE.instancesByIds, CASE.instancesStartedWithin],
   ],
   [
     "counts of instances without an incident include those with one",
@@ -128,7 +135,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
             }
           : runtime.countInstances(filter),
     }),
-    [CASE.instancesCounted],
+    [CASE.instancesCounted, CASE.instancesStartedWithin],
   ],
   [
     "a count of ended instances without an incident subtracts the running ones with one",
@@ -264,7 +271,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
           ? { items: [] }
           : runtime.searchInstances(filter, page),
     }),
-    [CASE.instancesByActiveElement],
+    [CASE.instancesByActiveElement, CASE.instancesStartedWithin],
   ],
   [
     "the oldest instances come first",
@@ -280,7 +287,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         }
       },
     }),
-    [CASE.instancesNewestFirst],
+    [CASE.instancesNewestFirst, CASE.instancesStartedWithin, CASE.instancesWindowBounds],
   ],
   [
     "each read returns another order",
@@ -314,7 +321,12 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
         atLeast: true,
       }),
     }),
-    [CASE.instancesCounted],
+    [
+      CASE.instancesCounted,
+      CASE.instancesStartedWithin,
+      CASE.instancesWindowBounds,
+      CASE.instancesEndedWithin,
+    ],
   ],
 ]
 

@@ -10,7 +10,9 @@ import { DETAIL_LAWS } from "./laws/detail-laws.js"
 import { DETAIL_LIST_LAWS } from "./laws/detail-list-laws.js"
 import { ENGINE_LAWS } from "./laws/engine-laws.js"
 import { INCIDENT_LAWS } from "./laws/incident-laws.js"
+import { INCIDENT_WINDOW_LAWS } from "./laws/incident-window-laws.js"
 import { INSTANCE_LAWS } from "./laws/instance-laws.js"
+import { INSTANCE_WINDOW_LAWS } from "./laws/instance-window-laws.js"
 import { MIGRATION_LAWS } from "./laws/migration-laws.js"
 import { MIGRATION_PLAN_LAWS } from "./laws/migration-plan-laws.js"
 import { MOVE_LAWS } from "./laws/move-laws.js"
@@ -35,10 +37,12 @@ export class ConformanceKit {
       ...DEFINITION_LAWS,
       ...CALL_LAWS,
       ...INSTANCE_LAWS,
+      ...INSTANCE_WINDOW_LAWS,
       ...VARIABLE_LAWS,
       ...DETAIL_LAWS,
       ...DETAIL_LIST_LAWS,
       ...INCIDENT_LAWS,
+      ...INCIDENT_WINDOW_LAWS,
       ...VERDICT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,
@@ -46,7 +50,7 @@ export class ConformanceKit {
   }
 
   static instanceLaws(): readonly ConformanceCase[] {
-    return [...INSTANCE_LAWS, ...VARIABLE_LAWS, ...INSTANCE_PAGE_LAWS]
+    return [...INSTANCE_LAWS, ...INSTANCE_WINDOW_LAWS, ...VARIABLE_LAWS, ...INSTANCE_PAGE_LAWS]
   }
 
   static commandLaws(): readonly CommandConformanceCase[] {

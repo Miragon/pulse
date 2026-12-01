@@ -61,7 +61,7 @@ declares `writeVisibility`, one whose bulk work runs in the background `asyncWor
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
 into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 110 saboteurs, each the fake with one flaw, fail
+count every process. The kit proves itself: 133 saboteurs, each the fake with one flaw, fail
 exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -78,8 +78,8 @@ exactly their laws (the package's `test/`).
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
   `ElementStatistics` with its `undivided`, `Variable` …), the queries
-  (`InstanceFilter`, `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration
-  plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
+  (`InstanceFilter` and `IncidentFilter` with their time windows, `VariableCondition`,
+  `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
   `WHOLE_NUMBER_MAX`, exact on its digits, and with `isFiniteNumber` whether it is a number a
@@ -107,7 +107,7 @@ exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 60 read laws, 15 command laws and
+- **`./testing`:** the conformance kit (`ConformanceKit` with 65 read laws, 15 command laws and
   3 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
   fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
@@ -118,6 +118,25 @@ on every read, incidents also across pages of one, and every page but the last h
 also where a dialect drops rows of the engine's answer (an instance with an incident from a list
 of those without one, the copy of an incident in a calling instance).
 
+A time window narrows the instances by when they started (`startedAfter`, `startedBefore` of
+`InstanceFilter`) or ended (`endedAfter`, `endedBefore`) and the open incidents by when they were
+raised (`createdAfter`, `createdBefore` of `IncidentFilter`). It holds an instant from its after
+bound, inclusive, up to its before bound, exclusive, so windows that meet split time with no
+instant in two and none left out, and one whose before bound is not after its after bound holds
+nothing. A bound is an `IsoTimestamp`: an instant in UTC to the millisecond, which `IsoTimestamp`
+writes from any offset, the precision both dialects record their times in. A running instance has
+no end, so an end bound never holds it, whatever the lifecycle asks. A window narrows its filter's
+other fields as they narrow each other, all of them holding, and a count follows its search.
+Camunda 7's engine holds the history's instance bounds inclusive and its incident bounds
+exclusive, so that dialect sends the history's before bound and the incidents' after bound a
+millisecond early, and its count in a window over a scope past the 5,000 instances with an
+incident it lists is a lower bound (below); Camunda 8 reads a window as `$gte` and `$lt`, its
+count past 10,000 a lower bound as ever. Five laws hold both to it by instants read from the world
+itself, so no clock but the engine's enters: a window around a scope's starts, ends or raises
+holds them all, one wholly before or after them none, with a scope for each other field of the
+filter, so a window that drops one fails; a window holds what came at its after bound and never
+what came at its before bound; and an end window never holds a running instance.
+
 ## Where dialects differ
 
 Two dialects answer the same question with the same meaning, or the contract says where they part,
@@ -126,8 +145,9 @@ never with a flag that can disagree with what the engine does:
 - **A count may be a lower bound.** `countInstances` returns an `InstanceCount`: `{ count }` is
   exact, `{ count, atLeast: true }` is a lower bound: the engine stopped counting there (Camunda 8's
   search stops at 10,000), or Camunda 7 counted past the listing's stop (with an incident at an
-  element or by a variable, what its listing holds; without an incident, the history's count less
-  the runtime's count of the scope, below). The laws require an exact count over the world and no
+  element, by a variable or in a time window, what its listing holds; without an incident, the
+  history's count less the runtime's count of the whole scope, below, so in a window it may say no
+  more than `≥ 0`). The laws require an exact count over the world and no
   count below 0 in any scope, also where an engine's history misses instances its runtime runs, and
   a surface shows a lower bound as one (`≥ 10,000`, `10k+`). So may the open root incidents of a
   process or a version (`incidents`, with `incidentsAtLeast: true` where the engine stopped
@@ -273,7 +293,10 @@ a local Camunda 8 cluster with multi-tenancy (8.9.28 and 8.10.9 on H2 with Basic
 OIDC); and a row of element statistics that stays undivided (`undivided` of `ElementStatistics`)
 on 2026-11-30, by the owner's decision of that day, an optional field that breaks no
 implementation, its law passing on the fake, on Operaton and on a local Camunda 8 cluster (8.9.28
-and 8.10.9 on H2). Three answers Camunda 8 needs entered ahead before the first release (a count
+and 8.10.9 on H2); and the time windows of `InstanceFilter` and `IncidentFilter` on 2026-12-01,
+optional fields that break no implementation, their five laws passing on the fake, on Operaton
+and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9 on H2). Three answers Camunda 8
+needs entered ahead before the first release (a count
 that may be a lower bound, the failure `unsupported` and the declared variable conditions) and
 stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
