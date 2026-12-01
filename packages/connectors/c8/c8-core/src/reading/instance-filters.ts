@@ -1,6 +1,7 @@
 import type { InstanceFilter } from "@miragon/pulse-engine-core"
 import { DateWindows, type DateRange } from "../mapping/date-windows.js"
 import { Keys } from "../mapping/keys.js"
+import { Tenants } from "../mapping/tenants.js"
 import { VariableFilters } from "../mapping/variable-filters.js"
 import { Present, type SearchFilter } from "../rest/index.js"
 
@@ -24,6 +25,7 @@ export class InstanceFilters {
       elementInstanceState: filter.activeElementId === undefined ? undefined : "ACTIVE",
       processInstanceKey: ids === undefined ? undefined : { $in: ids },
       variables,
+      tenantId: Tenants.filterOf(filter.tenantId),
     })
   }
 

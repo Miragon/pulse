@@ -7,13 +7,14 @@
 
 import type { z } from "zod"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
-import { FakeEngine, FakeWorld, PatchedRuntime } from "@miragon/pulse-engine-core/testing"
+import { FakeEngine, PatchedRuntime } from "@miragon/pulse-engine-core/testing"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { ActivityCountsData } from "../../data/activity-counts-data.js"
 import type { ScreenFormData } from "../../data/json-forms.js"
 import { engineModule } from "../../module.js"
 import { feedPayload } from "./feed-payload.js"
+import { tenantDeploymentsWorld } from "./tenant-deployments-world.js"
 
 /** A world the fake engine runs. */
 export type ClusterWorld = ConstructorParameters<typeof FakeEngine>[0]
@@ -64,7 +65,7 @@ function recorded(engine: ProcessRuntime, asked: Asked): ProcessRuntime {
 
 /** The server over the fake engine on a cluster, its runtime handed to `holder`. */
 export function clusterServer(holder: RuntimeHolder, options: ClusterOptions = {}) {
-  const engine = new FakeEngine(options.world ?? FakeWorld.seedWithTenants().state)
+  const engine = new FakeEngine(options.world ?? tenantDeploymentsWorld().state)
   const asked: Asked = { versions: [], statistics: [], incidents: [] }
   holder.current = recorded(new PatchedRuntime(engine, options.patch?.(engine) ?? {}), asked)
   const profiles = { cluster: { url: "http://127.0.0.1:9/v2", flavor: "camunda8" } }

@@ -13,6 +13,10 @@ export class Tenants {
     return tenantId ?? DEFAULT_TENANT
   }
 
+  static filterOf(tenantId: TenantId | null | undefined): string | undefined {
+    return tenantId === undefined ? undefined : Tenants.clusterIdOf(tenantId)
+  }
+
   static same(clusterTenantId: string | undefined, tenantId: TenantId | null): boolean {
     return Tenants.of(clusterTenantId) === tenantId
   }

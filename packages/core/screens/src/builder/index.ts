@@ -38,6 +38,10 @@ export type {
   InstanceListReads,
   InstanceListRequest,
   InstancePageReads,
+  ListScope,
+  ProcessInstanceListModel,
+  ProcessInstanceListRequest,
+  ProcessInTenant,
   ScopeCountsModel,
 } from "./instance-list-model.js"
 export { InstanceQuery } from "./instance-query.js"

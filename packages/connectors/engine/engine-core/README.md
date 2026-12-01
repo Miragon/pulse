@@ -59,10 +59,12 @@ it found when one fails. Your harness deploys diagrams with the world's element 
 world's instances; the fake seeds it in memory. An engine whose reads lag behind its writes
 declares `writeVisibility`, one whose bulk work runs in the background `asyncWork`. The tenant
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
-(`WORLD_TENANT_DEPLOYMENTS`, no instance), which your harness deploys after the read laws ran or
-into an engine of its own, since the read world's other readers (a recorded board, the screens)
-count every process. The kit proves itself: 133 saboteurs, each the fake with one flaw, fail
-exactly their laws (the package's `test/`).
+(`WORLD_TENANT_DEPLOYMENTS`) and a label failing on each of their label versions
+(`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`, each with
+its open incident), which your harness seeds after the read laws ran or into an engine of its
+own, since the read laws that read every incident of the engine and the read world's other readers
+(a recorded board, the screens) count them. The kit proves itself: 147 saboteurs, each the fake
+with one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
 
@@ -78,8 +80,8 @@ exactly their laws (the package's `test/`).
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
   `ElementStatistics` with its `undivided`, `Variable` …), the queries
-  (`InstanceFilter` and `IncidentFilter` with their time windows, `VariableCondition`,
-  `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
+  (`InstanceFilter` and `IncidentFilter` with their time windows and their tenant,
+  `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
   `WHOLE_NUMBER_MAX`, exact on its digits, and with `isFiniteNumber` whether it is a number a
@@ -108,8 +110,9 @@ exactly their laws (the package's `test/`).
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
 - **`./testing`:** the conformance kit (`ConformanceKit` with 65 read laws, 15 command laws and
-  3 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
-  fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`) and
+  5 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
+  fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`,
+  `WORLD_TENANT_INSTANCES`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
   tenant world), with `PatchedRuntime` and `PatchedCommands` to change one answer of it in a test.
 
@@ -136,6 +139,27 @@ itself, so no clock but the engine's enters: a window around a scope's starts, e
 holds them all, one wholly before or after them none, with a scope for each other field of the
 filter, so a window that drops one fails; a window holds what came at its after bound and never
 what came at its before bound; and an end window never holds a running instance.
+
+A tenant narrows the instances and the open incidents to those of one tenant's processes (`tenantId`
+of `InstanceFilter` and `IncidentFilter`). A process is a key in one tenant, so `bpmnProcessId` with
+`tenantId` is one process across its versions, where the key alone spans every tenant. `null` asks
+for the processes of no tenant, which read models name `null` on both dialects: Camunda 7's deployed
+without a tenant id, Camunda 8's in its default tenant (`<default>`); no `tenantId` asks for every
+tenant. An instance's or an incident's tenant is its version's. Camunda 7 asks the runtime and the
+history for one tenant's runs (`tenantIdIn`) or for those of none (`withoutTenantId`), which is the
+version's tenant but where a tenant id provider gives a run of a shared definition one of its own
+(c7-core's `filters.ts`); `GET /incident` takes no `withoutTenantId`, so the dialect keeps the
+incidents whose version names the tenant asked for, filling the page from further windows as it does
+past a copy. Camunda 8 filters by `tenantId`, the default tenant's id for none, and reads a tenant's
+running count past 10,000 from that tenant's process statistics, never another tenant's. Two laws
+hold both to it over the tenant world's instances: a filter with a tenant holds that tenant's
+instances alone, a process's across its versions, with or without an incident, by a business key
+and in a window around every tenant's runs too, counted alike, and no tenant none of a tenant's,
+with a key or without; its open incidents likewise, by a version, an instance or a window too.
+Every run of the label fails, so a tenant's runs without an incident are none, where every
+tenant's are the read world's. Their saboteurs ignore the tenant, span a key's tenants, read no
+tenant as every tenant, drop the tenant without an incident or in a window, or count past the
+tenant their search applies.
 
 ## Where dialects differ
 
@@ -266,7 +290,8 @@ the same meaning, proven by a law of the conformance kit that both run. The read
 Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wires) and on
 Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
-over the C8 adapter's wire), all of them in CI; the command laws run on Camunda 7 alone. What
+over the C8 adapter's and the MCP server's wires), all of them in CI; the command laws run on
+Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -295,7 +320,12 @@ on 2026-11-30, by the owner's decision of that day, an optional field that break
 implementation, its law passing on the fake, on Operaton and on a local Camunda 8 cluster (8.9.28
 and 8.10.9 on H2); and the time windows of `InstanceFilter` and `IncidentFilter` on 2026-12-01,
 optional fields that break no implementation, their five laws passing on the fake, on Operaton
-and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9 on H2). Three answers Camunda 8
+and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9 on H2); and the tenant of both
+filters on 2026-12-01 (owner decision Q6 of #767), an optional field that breaks no
+implementation, its two laws over the tenant world's instances passing on the fake, on Operaton
+and CIB seven over the C7 adapter's wire and the MCP server's and on a local Camunda 8 cluster with
+multi-tenancy (8.9.28 and 8.10.9 on H2 with Basic) over the C8 adapter's wire and the MCP
+server's. Three answers Camunda 8
 needs entered ahead before the first release (a count
 that may be a lower bound, the failure `unsupported` and the declared variable conditions) and
 stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).

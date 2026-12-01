@@ -1,4 +1,5 @@
 import type { ProcessRowData } from "./engine-screen-data.js"
+import type { ListedProcessData } from "./instance-list-data.js"
 import type { DefinitionRefData, IncidentJobData } from "./instance-screen-data.js"
 
 export interface IncidentRowData {
@@ -23,6 +24,7 @@ export interface IncidentListData {
   readonly engine: string
   readonly asOf: string
   readonly definitionId?: string
+  readonly process?: ListedProcessData
   readonly processes: readonly ProcessRowData[] | null
   readonly totals: IncidentTotalsData | null
   readonly rows: readonly IncidentRowData[]

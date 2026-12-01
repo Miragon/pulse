@@ -100,18 +100,21 @@ On a `camunda/camunda` image the same command runs the Camunda 8 suite instead
 (`src/lib/core-adapter/c8-runtime.engine.test.ts`; each suite skips on the other dialect's image,
 and both fail on an image of neither): a local cluster in Testcontainers on H2 or Elasticsearch
 (`PULSE_C8_STORAGE`), without security, with Basic or with OIDC on Keycloak (`PULSE_C8_SECURITY`;
-`src/lib/core-adapter/c8-cluster.test-support.ts` starts it), the world seeded by `C8WorldSeed` of
+`src/lib/core-adapter/c8-cluster.test-support.ts` starts it), single or with multi-tenancy
+(`PULSE_C8_TENANCY`, `multi` with Basic or OIDC alone), the world seeded by `C8WorldSeed` of
 `@miragon/pulse-c8-core/testing`. Its stack (`src/lib/core-adapter/c8-stack.test-support.ts`) is
 a trimmed copy of the C8 adapter's, which `src/lib/core-adapter/engines-config.test.ts` holds to
 that package's `cluster-settings.json` and `keycloak-realm.json`, so a bump there fails here until
 the copy follows. It configures the cluster as an operator does (a `camunda8` profile whose secret
 is in an `ENGINE_SECRET_*` variable) and runs the kit's read laws on the runtime the server builds
 over its own Camunda 8 wire, the board feed over c8-core's recorded board with the numbers of the
-kit's fake world, and a Camunda 7 tool and cockpit view that refuse the cluster with nothing sent.
+kit's fake world, and a Camunda 7 tool and cockpit view that refuse the cluster with nothing sent;
+with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7
 and C8 adapters' suites compare by too. CI runs it in `Engines (Camunda 8)`
 (`.github/workflows/engines-camunda8.yml`): H2 with Basic for a pull request that concerns Camunda 8
-(the camunda8 scope of `scripts/ci-scopes.mjs`), Elasticsearch without security and OIDC nightly;
+(the camunda8 scope of `scripts/ci-scopes.mjs`), then its tenant laws with Basic and
+multi-tenancy, Elasticsearch without security and OIDC nightly, the tenant laws with OIDC too;
 locally one leg runs at a time:
 
 ```bash

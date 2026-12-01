@@ -147,7 +147,7 @@ describe("what the screen tool refuses of its incident list, before it reads", (
     [{ screen: "incidents", scope: "all" }, "Screen incidents takes no scope."],
     [
       { screen: "incidents", processDefinitionKey: "pulse-order", activityId: "Task" },
-      "Screen incidents takes no processDefinitionKey or activityId.",
+      "Screen incidents takes no activityId.",
     ],
     [{ screen: "incidents", text: "ORD-1" }, "Screen incidents takes no text."],
     [

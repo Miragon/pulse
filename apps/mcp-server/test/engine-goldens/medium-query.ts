@@ -260,6 +260,15 @@ export function versionsOf(world: MediumWorld, params: Params): Version[] {
   )
 }
 
+/**
+ * The runs of no tenant a read asks for (`withoutTenantId`): the world deploys every version
+ * without a tenant, so they are every run it holds, and the read takes what it took without it. A
+ * tenant a read names (`tenantIdIn`) stays unread, so a read of one shows it ignored.
+ */
+export function readsRunsOfNoTenant(params: Params): void {
+  params.flag("withoutTenantId")
+}
+
 /** The running instance an id names, or undefined. */
 export function runningOf(world: MediumWorld, id: string): Instance | undefined {
   const match = INSTANCE_ID.exec(id)

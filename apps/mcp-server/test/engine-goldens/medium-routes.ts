@@ -13,6 +13,7 @@ import {
   runningOf,
   runningSegments,
   type Take,
+  readsRunsOfNoTenant,
   versionsOf,
 } from "./medium-query.js"
 import {
@@ -62,6 +63,7 @@ function segmentsOf(
 ): Segment<Instance>[] {
   const versions = versionsOf(world, params)
   const ids = namedIds(world, params)
+  readsRunsOfNoTenant(params)
   params.flag("active")
   if (params.flag("suspended")) return []
   if (ids) return namedSegments(world, ids, take, { versions, bounds })

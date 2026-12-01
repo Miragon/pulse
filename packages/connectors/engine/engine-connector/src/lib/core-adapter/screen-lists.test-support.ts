@@ -11,6 +11,8 @@
  * root incidents, newest first, each naming its version, beside the processes the world holds one
  * at with the world's counts, which no other read on the list's floor answers for it; a version's
  * holds its own, and the calling version none, though on Camunda 7 its call activity holds a copy.
+ * A process's lists span its versions in its tenant, the one its key names alone without a tenant
+ * (#767, B7): pulse-order's instances of both versions, its one root incident.
  * The suites' other cases may start or end instances around a check (those that raise an incident
  * end their instances), so the whole engine's instance checks compare with reads of the same
  * moment and look for the world's instances among the rows.
@@ -36,6 +38,10 @@ import type { ScreenFormData } from "../../data/json-forms.js"
 import { engineModule } from "../../module.js"
 import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
+import {
+  INCIDENT_LIST_FORM,
+  PROCESS_INSTANCE_LIST_FORM,
+} from "../../tools/test-support/screen-forms.js"
 
 /** `engine_get_screen` on the suite's engine: its decoded result for `args`. */
 export type ScreenRead = (args: Record<string, unknown>) => Promise<ScreenFormData>
@@ -200,6 +206,38 @@ const versionIncidents: ScreenListCheck = async ({ screen, world }) => {
   expect(dispatch.rows).toEqual([])
 }
 
+/**
+ * A process across its versions: the order's world instances of both versions, its one incident,
+ * each list the strict JSON form of its kind.
+ */
+const processLists: ScreenListCheck = async ({ screen, world }) => {
+  const process = { processDefinitionKey: WORLD_PROCESS.order }
+  const running = await screen({ screen: "instances", scope: "running", ...process })
+  const failing = await incidents(screen, process)
+  if (running.screen !== "instances") throw new Error(`not an instance list: ${running.screen}`)
+  const list = PROCESS_INSTANCE_LIST_FORM.parse(running.data)
+  expect(INCIDENT_LIST_FORM.parse(failing)).toStrictEqual(failing)
+  expect(list.process).toStrictEqual({ bpmnProcessId: WORLD_PROCESS.order })
+  expect(list.counts?.withIncident).toBe(1)
+  const versionOf = new Map(list.rows.map(({ id, definition }) => [id, definition.id]))
+  expect(
+    (["ORD-1001", "ORD-1002", "ORD-2001"] as const).map((key) =>
+      versionOf.get(world.instanceIds[key]),
+    ),
+  ).toEqual([
+    world.definitionIds["order@1"],
+    world.definitionIds["order@1"],
+    world.definitionIds["order@2"],
+  ])
+  expect(failing).toMatchObject({
+    process: { bpmnProcessId: WORLD_PROCESS.order },
+    processes: null,
+  })
+  expect(failing.rows.map(({ instanceId, elementId }) => [instanceId, elementId])).toEqual([
+    [world.instanceIds["ORD-1002"], WORLD_ELEMENT.chargePayment],
+  ])
+}
+
 export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[] = [
   [
     "screens: engine_get_screen lists a version's instances and finds one, the kit world's numbers",
@@ -220,5 +258,9 @@ export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[]
   [
     "screens: engine_get_screen lists a version's root incidents, none of a calling version's copy",
     versionIncidents,
+  ],
+  [
+    "screens: engine_get_screen lists a process's instances and root incidents across its versions, in its tenant",
+    processLists,
   ],
 ]

@@ -57,6 +57,8 @@ export interface HistoricInstanceQuery {
   readonly startedBefore?: string
   readonly finishedAfter?: string
   readonly finishedBefore?: string
+  readonly tenantIdIn?: readonly string[]
+  readonly withoutTenantId?: true
 }
 
 function rowOf(record: JsonView): HistoricInstanceRow {

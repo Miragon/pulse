@@ -16,6 +16,7 @@ import {
   WORLD_SECOND_TOKEN,
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
   type CommandWorld,
   type SeededTenantWorld,
   type SeededWorld,
@@ -100,6 +101,13 @@ export async function seedTenantWorld(engineUrl: string): Promise<SeededTenantWo
   const diagrams = Object.fromEntries(
     deployments.map(({ process }) => [process, worldDiagram(process)]),
   )
-  const world = await seedC7TenantWorld(engineAt(engineUrl), { deployments, diagrams })
-  return { definitionIds: branded(world.definitionIds, DefinitionId) }
+  const world = await seedC7TenantWorld(engineAt(engineUrl), {
+    deployments,
+    diagrams,
+    instances: WORLD_TENANT_INSTANCES,
+  })
+  return {
+    definitionIds: branded(world.definitionIds, DefinitionId),
+    instanceIds: branded(world.instanceIds, InstanceId),
+  }
 }

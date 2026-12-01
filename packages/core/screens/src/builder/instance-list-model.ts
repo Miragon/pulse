@@ -1,10 +1,12 @@
 import type {
+  BpmnProcessId,
   DefinitionId,
   InstanceId,
   InstanceSummary,
   Page,
   PageCursor,
   ProcessRuntime,
+  TenantId,
   VariableConditionKind,
 } from "@miragon/pulse-engine-core"
 import type { InstanceListFilterData, InstanceScopeCode } from "../format/instance-list-data.js"
@@ -25,6 +27,17 @@ export interface InstanceListRequest {
 }
 
 export type EngineInstanceListRequest = Omit<InstanceListRequest, "definitionId">
+
+export interface ProcessInTenant {
+  readonly bpmnProcessId: BpmnProcessId
+  readonly tenantId: TenantId | null
+}
+
+export type ListScope = DefinitionId | ProcessInTenant | undefined
+
+export interface ProcessInstanceListRequest extends EngineInstanceListRequest {
+  readonly process: ProcessInTenant
+}
 
 export type ScopeCountsModel = Readonly<Record<InstanceScopeCode, number>> & {
   readonly atLeast?: readonly InstanceScopeCode[]
@@ -55,3 +68,7 @@ export interface InstanceListModel {
 }
 
 export type EngineInstanceListModel = Omit<InstanceListModel, "definitionId">
+
+export interface ProcessInstanceListModel extends EngineInstanceListModel {
+  readonly process: ProcessInTenant
+}

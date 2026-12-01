@@ -11,6 +11,7 @@ import {
   runningOf,
   runningSegments,
   type Take,
+  readsRunsOfNoTenant,
   versionsOf,
 } from "./medium-query.js"
 import {
@@ -115,6 +116,7 @@ const asHistory = (world: MediumWorld, segment: Segment<Instance>): Segment => (
 function historicSegments(world: MediumWorld, params: Params): Segment[] {
   const ids = namedIds(world, params)
   const versions = versionsOf(world, params)
+  readsRunsOfNoTenant(params)
   const timeBounds = bounds(params)
   const finished = params.flag("finished")
   if (ids) {

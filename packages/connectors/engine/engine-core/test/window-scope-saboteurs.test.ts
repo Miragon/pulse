@@ -4,9 +4,17 @@ import { CASE, type CaseName } from "../src/testing/index.js"
 import { SabotagedRuntime, type Sabotage } from "./support/sabotaged-runtime.js"
 import { INSTANCE_BOUNDS, RAISE_BOUNDS, hasAny, without } from "./support/window-filters.js"
 
-type InstanceField = Exclude<keyof InstanceFilter, (typeof INSTANCE_BOUNDS)[number]>
+type HeldByTheTenantLaws = "tenantId"
 
-type IncidentField = Exclude<keyof IncidentFilter, (typeof RAISE_BOUNDS)[number]>
+type InstanceField = Exclude<
+  keyof InstanceFilter,
+  (typeof INSTANCE_BOUNDS)[number] | HeldByTheTenantLaws
+>
+
+type IncidentField = Exclude<
+  keyof IncidentFilter,
+  (typeof RAISE_BOUNDS)[number] | HeldByTheTenantLaws
+>
 
 function instancesDropping(field: InstanceField): Sabotage {
   const dropped = (filter: InstanceFilter): InstanceFilter =>

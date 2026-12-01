@@ -67,13 +67,14 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 - **Screens and boards as JSON** (`screens`): `engine_get_screen` (`screen` `engine`; `process` with
   `processDefinitionKey`, `tenantId` (without it none, else the key's first tenant by id) and
   `version`; `instance` with `processInstanceId`; `instances` with `scope`, `processDefinitionId`
-  (a version's id, on Camunda 8 a number; the whole engine without it), `activityId`,
-  `businessKey` and `after`, a Camunda 7 list naming its history's gap (`historyGap`); `find`
-  with `text`; `incidents`, open root incidents, with `processDefinitionId` and `after`) and
+  (a version's id, on Camunda 8 a number) or `processDefinitionKey` and `tenantId` (a process
+  across its versions; the whole engine without either), `activityId`, `businessKey` and `after`,
+  a Camunda 7 list naming its history's gap (`historyGap`); `find` with `text`; `incidents`, open
+  root incidents, with a version or a process as `instances` takes them and `after`) and
   `engine_get_board` return a web app screen's or a board's JSON form, `{ formatVersion, data }`,
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
-  builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes and
-  incidents until a write), an instance's not
+  builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes,
+  incidents and a list's process until a write), an instance's not
 
 ### Toolsets
 

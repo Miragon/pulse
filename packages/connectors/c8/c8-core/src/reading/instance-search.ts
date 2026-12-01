@@ -6,10 +6,12 @@ import type {
   InstanceSummary,
   Page,
   PageRequest,
+  TenantId,
 } from "@miragon/pulse-engine-core"
 import { InstanceSummaries } from "../mapping/instance-summaries.js"
 import { PageCursors } from "../mapping/page-cursors.js"
 import { DateWindows } from "../mapping/date-windows.js"
+import { Tenants } from "../mapping/tenants.js"
 import { type CamundaClient, PastTheCapError } from "../rest/index.js"
 import { InstanceFilters } from "./instance-filters.js"
 
@@ -67,9 +69,24 @@ export class InstanceSearch {
     if (filter.definitionId !== undefined) {
       return this.versionStatisticsOf(filter.definitionId, filter.bpmnProcessId)
     }
+    if (filter.tenantId !== undefined) {
+      return this.tenantStatisticsOf(filter.tenantId, filter.bpmnProcessId)
+    }
     return filter.bpmnProcessId === undefined
       ? this.client.processStatistics()
       : this.client.versionStatistics(filter.bpmnProcessId)
+  }
+
+  private async tenantStatisticsOf(
+    tenantId: TenantId | null,
+    bpmnProcessId: BpmnProcessId | undefined,
+  ): Promise<readonly RunningCounts[]> {
+    const rows = await this.client.processStatistics()
+    return rows.filter(
+      (row) =>
+        Tenants.same(row.tenantId, tenantId) &&
+        (bpmnProcessId === undefined || row.bpmnProcessId === bpmnProcessId),
+    )
   }
 
   private async versionStatisticsOf(

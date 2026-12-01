@@ -55,3 +55,12 @@ export interface EngineInstanceRowData extends InstanceRowData {
 export interface EngineInstanceListData extends Omit<InstanceListData, "definitionId" | "rows"> {
   readonly rows: readonly EngineInstanceRowData[]
 }
+
+export interface ListedProcessData {
+  readonly bpmnProcessId: string
+  readonly tenantId?: string
+}
+
+export interface ProcessInstanceListData extends EngineInstanceListData {
+  readonly process: ListedProcessData
+}

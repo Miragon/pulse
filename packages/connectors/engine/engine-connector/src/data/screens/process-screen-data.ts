@@ -17,19 +17,14 @@
  * selected version in the engine's own web app where the provider's routes know it.
  */
 
-import {
-  BpmnProcessId,
-  ProcessTenants,
-  TenantId,
-  type ProcessRuntime,
-  type TenantVersions,
-} from "@miragon/pulse-engine-core"
+import { BpmnProcessId, type ProcessRuntime, type TenantVersions } from "@miragon/pulse-engine-core"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { ProcessScreen, type ProcessScreenReads, ScreenJson } from "@miragon/pulse-screens/builder"
 import { buildProcessCockpitUrl } from "../../lib/engine/cockpit-url.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { processOf, type ProcessRequestData, UnknownProcessError } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
 
 /** A version in the engine's own web app: its address and its vendor's name, which the link names. */
@@ -47,39 +42,8 @@ export interface ProcessScreenFeedData extends ProcessScreenData {
  * What the feed takes: the process's BPMN process ID, its tenant (none without it) and the number
  * of the version to show.
  */
-export interface ProcessScreenRequestData {
-  readonly process: string
-  readonly tenantId?: string | undefined
+export interface ProcessScreenRequestData extends ProcessRequestData {
   readonly version?: number | undefined
-}
-
-/**
- * The refusal of a process the engine has no version of: no retry changes it, so a page offers no
- * Try again (its code, which the page reads).
- */
-class UnknownProcessError extends Error {
-  readonly code = "UNKNOWN_PROCESS" as const
-
-  constructor(process: string, tenantId: string | undefined, engineId: string) {
-    const tenant = tenantId === undefined ? "" : ` in tenant "${tenantId}"`
-    super(`Process "${process}" has no version${tenant} on engine "${engineId}".`)
-    this.name = "UnknownProcessError"
-  }
-}
-
-/**
- * The process `request` names on `runtime` with its versions: its tenant's, else the one the key
- * names without a tenant (`ProcessTenants.versionsOf`, the key's process without a tenant where it
- * has a version without one, so a process without a tenant reads as it did).
- */
-async function processOf(
-  runtime: ProcessRuntime,
-  { process, tenantId }: ProcessScreenRequestData,
-): Promise<TenantVersions> {
-  const bpmnProcessId = BpmnProcessId(process)
-  if (tenantId === undefined) return ProcessTenants.versionsOf(runtime, bpmnProcessId)
-  const tenant = TenantId(tenantId)
-  return { tenantId: tenant, versions: await runtime.listVersions(bpmnProcessId, tenant) }
 }
 
 /**

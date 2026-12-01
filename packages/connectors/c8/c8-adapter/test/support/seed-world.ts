@@ -14,6 +14,7 @@ import {
   WORLD_LOCAL_VARIABLE,
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
   type SeededTenantWorld,
   type SeededWorld,
 } from "@miragon/pulse-engine-core/testing"
@@ -170,6 +171,10 @@ export async function seedTenantWorld(
   const world = await C8TenantSeed.seed(new ClusterCalls(url, credentials), {
     deployments,
     diagrams,
+    instances: WORLD_TENANT_INSTANCES,
   })
-  return { definitionIds: branded(world.definitionIds, DefinitionId) }
+  return {
+    definitionIds: branded(world.definitionIds, DefinitionId),
+    instanceIds: branded(world.instanceIds, InstanceId),
+  }
 }

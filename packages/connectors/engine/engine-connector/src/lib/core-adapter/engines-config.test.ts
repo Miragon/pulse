@@ -5,9 +5,10 @@
  * starts the image `PULSE_ENGINE_IMAGE` names by its dialect, so a typo fails rather than
  * passing as a skipped run; the recording script of c7-core's status engine is none of them and
  * records only in its own run (`record:status-world`); the Camunda 8 suite's stack is the C8
- * adapter's, trimmed; and CI's Camunda 8 legs run that suite in one step, which sets every
+ * adapter's, trimmed; and CI's Camunda 8 legs run that suite in two steps, each setting every
  * variable it reads from the leg, so the server's wire signs in with Basic on the pull request legs
- * and with every security the suite knows across the legs.
+ * and with every security the suite knows across the legs, and runs the tenant laws with
+ * multi-tenancy where the leg runs the adapter's.
  */
 
 import { globSync, readFileSync } from "node:fs"
@@ -28,14 +29,21 @@ const ENGINE_SUITES = "src/**/*.engine.test.ts"
 const CAMUNDA8_WORKFLOW = join(PACKAGE_ROOT, "../../../../.github/workflows/engines-camunda8.yml")
 const CONNECTOR_RUN = "--filter @miragon/pulse-engine-connector run test:engines"
 /**
- * The env of that step (an expression by its inside): the leg's image, storage and the security of
- * the server's wire, its own field. A variable left out falls back to its default in
- * c8-cluster.test-support.ts, and the step would pass on the wrong cluster.
+ * The env of those steps (an expression by its inside): the leg's image, storage and the security of
+ * the server's wire, its own field, single; then the tenant laws' security, with multi-tenancy. A
+ * variable left out falls back to its default in c8-cluster.test-support.ts, and the step would
+ * pass on the wrong cluster.
  */
 const CONNECTOR_ENV = {
   PULSE_ENGINE_IMAGE: "matrix.image",
   PULSE_C8_STORAGE: "matrix.leg.storage",
   PULSE_C8_SECURITY: "matrix.leg.wire",
+  PULSE_C8_TENANCY: "single",
+}
+const CONNECTOR_TENANT_ENV = {
+  ...CONNECTOR_ENV,
+  PULSE_C8_SECURITY: "matrix.leg.tenants",
+  PULSE_C8_TENANCY: "multi",
 }
 /** Options that would let an engine run pass without running a suite. */
 const SWITCHES = ["passWithNoTests", "allowOnly", "bail", "testNamePattern", "projects"]
@@ -106,7 +114,7 @@ describe("the config that runs the connector's engine suites", () => {
     }
   })
 
-  it("runs the Camunda 8 suite in CI's Camunda 8 legs in one step setting every variable it reads", () => {
+  it("runs the Camunda 8 suite in CI's Camunda 8 legs in two steps, each setting every variable it reads", () => {
     const workflow = readFileSync(CAMUNDA8_WORKFLOW, "utf8")
     const steps = stepsOf(workflow).filter((step) => step.includes(CONNECTOR_RUN))
     const suite = ["c8-runtime.engine.test.ts", "c8-cluster.test-support.ts"]
@@ -115,8 +123,13 @@ describe("the config that runs the connector's engine suites", () => {
     const read = [...suite.matchAll(/process\.env\.(\w+)|choiceOf\("(\w+)"/g)].map(
       ([, env, choice]) => env ?? choice,
     )
-    expect(read.sort()).toEqual(["PULSE_C8_SECURITY", "PULSE_C8_STORAGE", "PULSE_ENGINE_IMAGE"])
-    expect(steps.map(envOf)).toEqual([CONNECTOR_ENV])
+    expect(read.sort()).toEqual([
+      "PULSE_C8_SECURITY",
+      "PULSE_C8_STORAGE",
+      "PULSE_C8_TENANCY",
+      "PULSE_ENGINE_IMAGE",
+    ])
+    expect(steps.map(envOf)).toEqual([CONNECTOR_ENV, CONNECTOR_TENANT_ENV])
     expect(Object.keys(CONNECTOR_ENV).sort()).toEqual(read)
   })
 
@@ -185,6 +198,7 @@ describe("the Camunda 8 stack of the connector's suite", () => {
       expect(C8_STACK[container], container).toEqual(settings[container])
     }
     expect(C8_STACK.storage).toEqual(settings.storage)
+    expect(C8_STACK.tenancy).toEqual(settings.tenancy)
     expect(Object.keys(C8_STACK.security)).toEqual(Object.keys(settings.security as object))
   })
 

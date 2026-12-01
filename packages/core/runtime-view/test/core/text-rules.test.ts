@@ -68,8 +68,8 @@ describe("the definition nodes", () => {
     const labels = nodes.filter((node) => node.bpmnProcessId === "pulse-label")
     expect(labels.map((node) => [node.tenantId, node.description])).toEqual([
       [null, "1 running in all versions · latest v1"],
-      ["pulse-north", "idle · latest v1 · tenant pulse-north"],
-      ["pulse-south", "idle · latest v2 · tenant pulse-south"],
+      ["pulse-north", "1 running in all versions · latest v1 · tenant pulse-north"],
+      ["pulse-south", "2 running in all versions · latest v2 · tenant pulse-south"],
     ])
   })
 })

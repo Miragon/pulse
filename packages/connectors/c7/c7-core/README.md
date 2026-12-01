@@ -268,7 +268,10 @@ missing.
   job or external task
   `incidentRecovery` names; an incident outside any process, a failed job of a batch or of the
   history cleanup, which names no element and no instance, is none of them and never fails the
-  search),
+  search; a filter's tenant asks for one tenant's incidents, `tenantIdIn`, and since `GET
+/incident` takes no `withoutTenantId`, those of no tenant are the rows whose version names none,
+  the others dropped as a copy is; the instance search asks the runtime and the history by
+  `tenantIdIn` or `withoutTenantId`, a filter without a tenant sending neither),
   `IncidentDetailsReader` (the stack trace or error details `CAUSE_OPERATIONS` names, else the
   incident's message, with the root cause by engine-core's `RootCauses`), `BulkOperationReader` (a
   batch that cancels or migrates instances from its statistics while the runtime holds it, else from

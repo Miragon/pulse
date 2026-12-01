@@ -11,11 +11,16 @@ import { ProcessRowJson } from "./process-row-json.js"
 
 export class IncidentListJson {
   static of(model: IncidentListModel): IncidentListData {
-    const { definitionId, processes, totals } = model
+    const { definitionId, process, processes, totals } = model
     return {
       engine: model.engine,
       asOf: model.asOf.toISOString(),
       ...(definitionId === undefined ? {} : { definitionId }),
+      ...(process === undefined
+        ? {}
+        : {
+            process: { bpmnProcessId: process.bpmnProcessId, ...Fields.tenant(process.tenantId) },
+          }),
       processes: processes === undefined ? null : processes.map((row) => ProcessRowJson.of(row)),
       totals: totals === undefined ? null : IncidentListJson.totals(totals),
       rows: model.rows.map((incident) => IncidentListJson.row(incident)),

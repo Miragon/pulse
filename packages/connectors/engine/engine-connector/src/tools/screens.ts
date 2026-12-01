@@ -9,7 +9,9 @@
  * engines it names, each by its name. The model's lists on a Camunda 8 cluster are screens too
  * (owner decision Q5 of #767, 2026-11-30): an instance list, a search and an incident list, in the
  * names the model's other tools give a version, an element, a business key, while the
- * `engine_list_*` tools stay Camunda 7's. A version's id or a list's cursor the engine's dialect
+ * `engine_list_*` tools stay Camunda 7's. A list of a process across its versions takes its key and
+ * its tenant as the process screen does, in a version's place (#767 B7), each a filter of the engine
+ * contract. A version's id or a list's cursor the engine's dialect
  * cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process id, which
  * Camunda 8's own API calls processDefinitionId, would list nothing and count exact zeros, and a
  * cursor no search of the list handed out would read its first page again on a cluster.
@@ -59,10 +61,21 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
   engine: [],
   process: ["processDefinitionKey", "tenantId", "version"],
   instance: ["processInstanceId"],
-  instances: ["processDefinitionId", "scope", "activityId", "businessKey", "after"],
+  instances: [
+    "processDefinitionId",
+    "processDefinitionKey",
+    "tenantId",
+    "scope",
+    "activityId",
+    "businessKey",
+    "after",
+  ],
   find: ["text"],
-  incidents: ["processDefinitionId", "after"],
+  incidents: ["processDefinitionId", "processDefinitionKey", "tenantId", "after"],
 }
+
+/** The screens that list a version or a process across its versions, never both. */
+const LISTS: readonly ScreenKind[] = ["instances", "incidents"]
 
 /** Every id and filter of the tool's input, each once, in the order a refusal names them. */
 const SCREEN_PARAMS: readonly ScreenParam[] = [...new Set(Object.values(TAKES).flat())]
@@ -104,14 +117,36 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       element: args.activityId,
       businessKey: args.businessKey,
       after: args.after,
+      process: args.processDefinitionKey,
+      tenantId: args.tenantId,
     },
   }),
   find: (args) => ({ screen: "find", text: needed(args, "text") }),
   // The incident list feed's request, in its order, so the model and a page share one floor.
   incidents: (args) => ({
     screen: "incidents",
-    list: { definitionId: args.processDefinitionId, after: args.after },
+    list: {
+      definitionId: args.processDefinitionId,
+      after: args.after,
+      process: args.processDefinitionKey,
+      tenantId: args.tenantId,
+    },
   }),
+}
+
+/** The refusal of a list's arguments that name a version and a process, or a tenant of no process. */
+function listedOnce(args: ScreenArgs): void {
+  if (!LISTS.includes(args.screen)) return
+  if (args.processDefinitionId !== undefined && args.processDefinitionKey !== undefined) {
+    throw new ScreenSelectionError(
+      `Screen ${args.screen} takes processDefinitionId or processDefinitionKey, not both.`,
+    )
+  }
+  if (args.tenantId !== undefined && args.processDefinitionKey === undefined) {
+    throw new ScreenSelectionError(
+      `Screen ${args.screen} takes tenantId with processDefinitionKey alone.`,
+    )
+  }
 }
 
 /** The screen `args` ask for; refused when they name an id it does not take or lack its own. */
@@ -122,6 +157,7 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
   if (others.length > 0) {
     throw new ScreenSelectionError(`Screen ${args.screen} takes no ${others.join(" or ")}.`)
   }
+  listedOnce(args)
   return TARGETS[args.screen](args)
 }
 

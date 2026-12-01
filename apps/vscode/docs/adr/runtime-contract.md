@@ -1,7 +1,10 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-01 (time windows: instances by when they started or ended, incidents by
+- Last reviewed: 2026-12-01, later (the tenant in the filters: instances and open incidents of one
+  tenant's processes, a process across its versions in its tenant, `null` for those of none, held
+  by two tenant laws over the tenant world's instances on both dialects: 5 tenant laws);
+  2026-12-01 (time windows: instances by when they started or ended, incidents by
   when they were raised, each window from its after bound inclusive up to its before bound
   exclusive, held by five read laws on both dialects: 65 read laws); 2026-11-30 (an incident's
   cause and the live verdict's incident half stand in the contract, `IncidentCauses` and
@@ -68,11 +71,11 @@ engine question:
 | `getDiagramXml`              | The deployed XML of one version                                                                                                      |
 | `getElementStatistics`       | Per element of one version: active, incidents raised here, incidents in called instances                                             |
 | `getCalledProcesses`         | Per call activity of one version: the process it calls and the deployed version its binding starts                                   |
-| `searchInstances`            | Instances by version or process, lifecycle, incident, business key, active element, variables, start or end time; cursor paging      |
+| `searchInstances`            | Instances by version, process, tenant, lifecycle, incident, business key, active element, variables, start, end; cursor paging       |
 | `countInstances`             | How many instances the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                |
 | `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, sorted and once each; a hint, not a complete list        |
 | `getInstanceDetail`          | Wait states (across called instances), root incidents, called instances, variables, the path (elements run, with start and end)      |
-| `searchIncidents`            | Root incidents by process, version, instance or the time they were raised; cursor paging                                             |
+| `searchIncidents`            | Root incidents by process, version, tenant, instance or the time they were raised; cursor paging                                     |
 | `getIncidentDetails`         | The complete stack trace or error message of one incident                                                                            |
 | `getBulkOperation`           | State and item counts of one bulk operation; `undefined` when the engine does not know it (any more)                                 |
 | `getBulkFailures`            | At most 100 reasons why items of a bulk operation failed, each naming its instance when the engine can; `[]` when none failed        |
@@ -326,6 +329,15 @@ for any workspace, and the conformance kit does not cover them
   the 5,000 instances with an incident it lists, since its runtime counts a scope, never a window.
   Five read laws hold both dialects to it by instants read from the world, never a test runner's
   clock, over a scope for each other field of the filter, so a window that drops one fails.
+- **Tenants in the filters.** `tenantId` of `InstanceFilter` and `IncidentFilter` narrows the
+  instances and the open incidents to one tenant's processes, `null` to those of no tenant (Camunda
+  7's deployed without a tenant id, Camunda 8's default tenant `<default>`), and absent spans every
+  tenant; with `bpmnProcessId` it is one process across its versions, a key in one tenant. A run's
+  tenant is its version's. The C7 family sends `tenantIdIn` or `withoutTenantId` to the runtime
+  and the history, and keeps the incidents whose version names the tenant asked for, since its
+  incident query takes no `withoutTenantId`; Camunda 8 sends `tenantId`. Two tenant laws hold both
+  dialects to it over the tenant world's instances, in a window and without an incident too, which
+  run after the read laws or in an engine of their own, since every engine-wide read counts them.
 - **Instances by id.** `InstanceFilter.instanceIds` narrows `searchInstances` and
   `countInstances` to at most 1000 ids, combined with the other fields (version,
   lifecycle): ids of another version than `definitionId` are not found. An empty list
@@ -565,7 +577,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 133 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 147 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

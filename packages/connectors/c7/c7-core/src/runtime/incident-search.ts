@@ -17,7 +17,11 @@
  * but a rest of up to 500 rows after a page's bound, which the next page reads whole and by id.
  * Where the database orders a longer run anew between two requests, its incidents may repeat and
  * about as many be missed, even within one page. A page keeps what becomes an incident of the
- * contract and fills from further windows.
+ * contract and fills from further windows. A tenant of the filter keeps the incidents whose
+ * version is of that tenant: the engine reads one tenant's runs (`tenantIdIn`), and since `GET
+ * /incident` takes no `withoutTenantId` (`filters.ts`), those of no tenant are the rows whose
+ * version names none, every other row dropped as a copy is and the page filled from further
+ * windows; a filter without a tenant sends no new key.
  */
 
 import {
@@ -29,6 +33,7 @@ import {
   InstanceId,
   type Page,
   type PageRequest,
+  type TenantId,
 } from "@miragon/pulse-engine-core"
 import { elementOfActivity } from "../multi-instance-body.js"
 import type { EnginePort } from "../port.js"
@@ -94,6 +99,15 @@ function incidentOf(
   }
 }
 
+/** `incident` where its version is of the tenant asked for, every one where none is asked for. */
+function inTenant(
+  incident: Incident | undefined,
+  tenantId: TenantId | null | undefined,
+): Incident | undefined {
+  const kept = tenantId === undefined || incident?.definition.tenantId === tenantId
+  return kept ? incident : undefined
+}
+
 /** The newer incident first; incidents raised at once keep their order, by id (`TiedPages`). */
 function newerFirst(left: Incident, right: Incident): number {
   return compareText(right.createdAt, left.createdAt)
@@ -130,7 +144,9 @@ export class IncidentSearch {
     const found = await new TiedPages(page).pageOf(async (window) => {
       const rows = await this.rows(filter, window)
       const definitionsById = await versions.of(rows)
-      return rows.map((row) => tiedIncident(row, incidentOf(row, definitionsById)))
+      return rows.map((row) =>
+        tiedIncident(row, inTenant(incidentOf(row, definitionsById), filter.tenantId)),
+      )
     })
     return { ...found, items: [...found.items].sort(newerFirst) }
   }
@@ -141,7 +157,11 @@ export class IncidentSearch {
       processDefinitionId: optionalEngineId(filter.definitionId),
       processDefinitionKeyIn: optionalEngineId(filter.bpmnProcessId),
       processInstanceId: optionalEngineId(filter.instanceId),
-      ...compact({ incidentTimestampAfter: raised.after, incidentTimestampBefore: raised.before }),
+      ...compact({
+        incidentTimestampAfter: raised.after,
+        incidentTimestampBefore: raised.before,
+        tenantIdIn: filter.tenantId === null ? undefined : filter.tenantId,
+      }),
       ...NEWEST_FIRST,
       firstResult: String(window.firstResult),
       maxResults: String(window.maxResults),

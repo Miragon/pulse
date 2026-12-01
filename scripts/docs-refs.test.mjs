@@ -653,15 +653,17 @@ const DOCS_BUDGETS = {
   // exported, what it counts and where it decides none, and the floors every caller shares; raised
   // for its limits, which name the incidents an engine left undivided, #767 B1; raised for a
   // process's counts per element on a cluster, #767 B2: the tool's row with what it leaves null,
-  // the reads and what its leg proves).
-  "mcp/camunda8.md": 1590,
+  // the reads and what its leg proves; raised for the tenant laws over the server's wire with
+  // multi-tenancy and the lists of a process in its tenant in the model's reads, #767 B7).
+  "mcp/camunda8.md": 1610,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
   // arguments and the floors a write drops, #767 A4, for a cluster's status and its screens kept
-  // for every caller, #767 B6, and for the counts per activity on Camunda 8 with a link to what
-  // they leave null and their floor per engine, #767 B2) and the common settings.
-  "mcp/reference.md": 1890,
+  // for every caller, #767 B6, for the counts per activity on Camunda 8 with a link to what
+  // they leave null and their floor per engine, #767 B2, and for the lists of a process across its
+  // versions in its tenant, #767 B7) and the common settings.
+  "mcp/reference.md": 1910,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -704,9 +706,10 @@ const DOCS_BUDGETS = {
   "vscode/configuration.md": 880,
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
-  // (raised for the legs that ran the read laws added with the verdict, #767 B5, and for its Counts
-  // row, which names the incidents an engine left undivided, #767 B1).
-  "vscode/camunda8.md": 1320,
+  // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts
+  // row, which names the incidents an engine left undivided, #767 B1, and for the legs that ran
+  // the tenant laws added with the tenant in the filters, #767 B7).
+  "vscode/camunda8.md": 1340,
   "vscode/usage.md": 710,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.

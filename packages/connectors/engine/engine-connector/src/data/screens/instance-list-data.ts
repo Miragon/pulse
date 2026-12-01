@@ -13,8 +13,10 @@
  * first page names alike), and a later page kept from an older read would leave a gap after a newer
  * first page. The model's `engine_get_screen` (`screen` `instances`, `instance-list-form.ts`) reads
  * a version's list here on the same floor, and without a version the whole engine's
- * (`buildEngineInstanceListData`, `InstanceList.readEngine`), each row naming its version, on a
- * floor of its own; the feed always names one.
+ * (`buildEngineInstanceListData`, `InstanceList.readEngine`) or a process's across its versions in
+ * its tenant (`buildProcessInstanceListData`, `InstanceList.readProcess`, the process its key names
+ * where no tenant is asked, `listed-process.ts`), each row naming its version, each on a floor of
+ * its own; the feed always names a version.
  */
 
 import { DefinitionId, PageCursor } from "@miragon/pulse-engine-core"
@@ -22,6 +24,7 @@ import {
   VariableConditionTypes,
   type EngineInstanceListData,
   type InstanceListData,
+  type ProcessInstanceListData,
   type InstanceListFilterData,
   type InstanceScopeCode,
   type VariableConditionData,
@@ -30,6 +33,7 @@ import {
 import { InstanceList, ScreenJson } from "@miragon/pulse-screens/builder"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { listedProcessOf, type ProcessRequestData } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
 
 /** What the feed takes: the version, the list's filter and the cursor of a later page. */
@@ -44,6 +48,9 @@ export interface InstanceListRequestData {
 
 /** What the whole engine's list takes, the model's alone: the list's filter and the cursor. */
 export type EngineInstanceListRequestData = Omit<InstanceListRequestData, "definitionId">
+
+/** What a process's list takes, the model's alone: the process, the list's filter and the cursor. */
+export type ProcessInstanceListRequestData = EngineInstanceListRequestData & ProcessRequestData
 
 /** The refusal of a condition of a kind the engine refuses: no retry changes it. */
 class RefusedConditionError extends Error {
@@ -133,9 +140,28 @@ async function readEngineInstanceList(
   return ScreenJson.engineInstanceList(model)
 }
 
+/** The list of `request`'s process across its versions in its tenant on `engine`, read at `now`. */
+async function readProcessInstanceList(
+  engine: RuntimeEngine,
+  request: ProcessInstanceListRequestData,
+  now: () => Date,
+): Promise<ProcessInstanceListData> {
+  const runtime = listRuntimeOf(engine, request)
+  const process = await listedProcessOf(engine, runtime, request)
+  const model = await InstanceList.readProcess(
+    engine.engineId,
+    { process, ...listedBy(request) },
+    runtime,
+    now,
+  )
+  return ScreenJson.processInstanceList(model)
+}
+
 const listFloor = screenFloor<InstanceListData>()
 
 const engineListFloor = screenFloor<EngineInstanceListData>()
+
+const processListFloor = screenFloor<ProcessInstanceListData>()
 
 /**
  * The instance list of `request` on `engine`, read at `now`: its first page one read in the floor's
@@ -161,4 +187,17 @@ export function buildEngineInstanceListData(
 ): Promise<EngineInstanceListData> {
   const read = () => readEngineInstanceList(engine, request, now)
   return request.after === undefined ? engineListFloor(engine, request, read) : read()
+}
+
+/**
+ * The list of `request`'s process across its versions in its tenant on `engine`, read at `now`, as
+ * a version's is: its first page one read in the floor's 30 s, a later page read each time.
+ */
+export function buildProcessInstanceListData(
+  engine: RuntimeEngine,
+  request: ProcessInstanceListRequestData,
+  now: () => Date = () => new Date(),
+): Promise<ProcessInstanceListData> {
+  const read = () => readProcessInstanceList(engine, request, now)
+  return request.after === undefined ? processListFloor(engine, request, read) : read()
 }

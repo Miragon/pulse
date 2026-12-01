@@ -79,10 +79,12 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`a C7 engine with tenants, ${ENGINE_IMAGE}`,
       asOf,
     )
 
-    expect(labels.map(({ tenantId, latestVersion }) => [tenantId, latestVersion])).toEqual([
-      [undefined, 1],
-      [NORTH, 1],
-      [SOUTH, 2],
+    expect(
+      labels.map(({ tenantId, latestVersion, running }) => [tenantId, latestVersion, running]),
+    ).toEqual([
+      [SOUTH, 2, 2],
+      [undefined, 1, 1],
+      [NORTH, 1, 1],
     ])
     const screen = south === undefined ? undefined : ScreenJson.process(south)
     expect(screen?.tenantId).toBe(SOUTH)

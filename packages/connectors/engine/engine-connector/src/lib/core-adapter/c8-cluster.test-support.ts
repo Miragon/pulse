@@ -2,7 +2,8 @@
  * A local Camunda 8 cluster for the connector's Camunda 8 engine suite (c8-runtime.engine.test.ts):
  * `camunda/camunda` (the image `PULSE_ENGINE_IMAGE` names) on H2 or Elasticsearch 9.5.5
  * (`PULSE_C8_STORAGE`, `h2` by default), without security, with Basic or with OIDC on Keycloak
- * 26.8.2 (`PULSE_C8_SECURITY`, `none` by default), in Testcontainers, over the stack of
+ * 26.8.2 (`PULSE_C8_SECURITY`, `none` by default), single or with multi-tenancy
+ * (`PULSE_C8_TENANCY`, `single` by default, multi only with a security), in Testcontainers, over the stack of
  * c8-stack.test-support.ts. A trimmed copy of the C8 adapter's container start
  * (packages/connectors/c8/c8-adapter/test/support/engine-container.ts), since no package shares a
  * Node test helper with another: one login that seeds the world and one that reads it. Thomas
@@ -37,6 +38,16 @@ function choiceOf(variable: string, allowed: Readonly<Record<string, unknown>>):
 /** The secondary storage (`PULSE_C8_STORAGE`) and the security (`PULSE_C8_SECURITY`) of the leg. */
 export const C8_STORAGE = choiceOf("PULSE_C8_STORAGE", C8_STACK.storage)
 export const C8_SECURITY = choiceOf("PULSE_C8_SECURITY", C8_STACK.security)
+
+/** The tenancy of the leg (`PULSE_C8_TENANCY`): multi runs the tenant laws too. */
+export const C8_TENANCY = choiceOf("PULSE_C8_TENANCY", C8_STACK.tenancy)
+export const C8_MULTI_TENANT = C8_TENANCY === "multi"
+
+if (C8_MULTI_TENANT && C8_SECURITY === "none") {
+  throw new Error(
+    "PULSE_C8_TENANCY=multi needs PULSE_C8_SECURITY basic or oidc: a cluster refuses multi-tenancy on an unprotected API",
+  )
+}
 
 /** How a login signs in: not at all, Basic, or a client of the realm. */
 export type C8Login =
@@ -96,6 +107,7 @@ function startCamunda(image: string, network: StartedNetwork): Promise<StartedTe
     .withEnvironment({
       ...C8_STACK.camunda,
       ...C8_STACK.storage[C8_STORAGE],
+      ...C8_STACK.tenancy[C8_TENANCY],
       ...C8_STACK.security[C8_SECURITY],
     })
     .withWaitStrategy(Wait.forHttp("/actuator/health/status", MONITORING_PORT))

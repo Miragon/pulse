@@ -47,6 +47,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_SECOND_TOKEN",
       "WORLD_TENANT",
       "WORLD_TENANT_DEPLOYMENTS",
+      "WORLD_TENANT_INSTANCES",
     ])
   })
 })
