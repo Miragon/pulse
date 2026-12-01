@@ -69,8 +69,9 @@ describe("engineModule.instructions", () => {
   it("says what reads a Camunda 8 engine and that the rest refuse it as the default, only with one", () => {
     const rule =
       "- Camunda 8 engines (dialect c8 in engine_list_engines): engine_get_screen, " +
-      "engine_get_board, engine_get_process_definition_xml, engine_status and " +
-      "engine_activity_counts read them, engine_open_cockpit shows them (view board or " +
+      "engine_get_board, engine_get_process_definition_xml, engine_status, " +
+      "engine_activity_counts and engine_process_stats read them, engine_open_cockpit shows " +
+      "them (view board or " +
       "landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a " +
       "version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts " +
       "are as exported, atLeast a lower bound; other tools refuse a c8 default: " +
@@ -108,7 +109,7 @@ describe("engineModule.instructions", () => {
         .split("\n")
     expect(lines("admin")).toEqual([
       "engine (Camunda 8, read-only):",
-      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status and engine_activity_counts read them, engine_open_cockpit shows them (view board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, atLeast a lower bound; in its facts null is unknown, never 0. A diagram badge or engine_activity_counts row with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances (over several versions, those inside only from the versions that left it undivided): incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
+      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read them, engine_open_cockpit shows them (view board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, atLeast a lower bound; in its facts null is unknown, never 0. A diagram badge or engine_activity_counts row with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances (over several versions, those inside only from the versions that left it undivided): incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
       expect.stringMatching(/^- Widget hand-offs /),
     ])
     expect(lines("read-only")).toEqual(lines("admin"))
@@ -125,6 +126,7 @@ describe("engineModule.instructions", () => {
       "engine_get_screen",
       "engine_list_engines",
       "engine_open_cockpit",
+      "engine_process_stats",
       "engine_status",
     ])
   })

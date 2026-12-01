@@ -2,18 +2,25 @@
  * What the server's status surfaces give of a Camunda 8 cluster (#767, slice B6), each read through
  * the module's own tool as a client calls it, by the default thresholds or critical from
  * `criticalIncidents` open root incidents: `engine_status` of the whole cluster and of the named
- * processes, and the web app's verdict feed. The recording script of c8-core's recorded status
- * engine writes what they give (c8-status.record.test.ts), the numbers tests hold each to the
- * recording over its answers (engine-status-c8.numbers.test.ts, verdict-data-c8.numbers.test.ts)
- * and the Camunda 8 engine suite a cluster seeded with the kit's world to its figures
- * (`statusFigures`, c8-runtime.engine.test.ts).
+ * processes, and the web app's verdict feed; and, read at the same instant, each world process's
+ * numbers (`engine_process_stats`, #767 B4) beside the web app's process screen of it. The
+ * recording script of c8-core's recorded status engine writes what they give
+ * (c8-status.record.test.ts), the numbers tests hold each to the recording over its answers
+ * (engine-status-c8.numbers.test.ts, verdict-data-c8.numbers.test.ts,
+ * process-stats.numbers.test.ts) and the Camunda 8 engine suite a cluster seeded with the kit's
+ * world to its figures (`statusFigures`, c8-runtime.engine.test.ts).
  */
 
 import type { z } from "zod"
 import type { C8EdgeVerdict, C8ExpectedStatus } from "@miragon/pulse-c8-core/testing"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { engineModule } from "../../module.js"
-import { ENGINE_SCREEN_VERDICT_DATA, ENGINE_STATUS } from "../../tool-names.js"
+import {
+  ENGINE_PROCESS_STATS,
+  ENGINE_SCREEN_PROCESS_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
+  ENGINE_STATUS,
+} from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 
 /** The server over the cluster `engine` at `url` (its REST root, `…/v2`), without a login. */
@@ -40,7 +47,21 @@ export function c8StatusServer(engine: string, url: string, criticalIncidents?: 
     status: (processDefinitionKeyIn?: readonly string[]) =>
       read(ENGINE_STATUS, processDefinitionKeyIn === undefined ? {} : { processDefinitionKeyIn }),
     verdict: () => read(ENGINE_SCREEN_VERDICT_DATA),
+    /** A process's numbers over the last 14 days, by day in UTC (#767, B4). */
+    stats: (processDefinitionKey: string) =>
+      read(ENGINE_PROCESS_STATS, { processDefinitionKey, bucket: "day" }),
+    /** The web app's process screen of a process at its latest version. */
+    screen: (process: string) => read(ENGINE_SCREEN_PROCESS_DATA, { process }),
   }
+}
+
+/** The processes whose numbers and process screens the recording holds: the kit world's two. */
+export const NUMBERED_PROCESSES: readonly string[] = ["pulse-order", "pulse-dispatch"]
+
+/** Each of `NUMBERED_PROCESSES` by its key, `read` of it. */
+async function byProcess(read: (key: string) => Promise<unknown>) {
+  const entries = await Promise.all(NUMBERED_PROCESSES.map(async (key) => [key, await read(key)]))
+  return Object.fromEntries(entries) as Record<string, unknown>
 }
 
 /** A surface's `status`, the verdict it states. */
@@ -59,11 +80,14 @@ export async function readC8Status(
   byKey: readonly string[],
 ): Promise<C8ExpectedStatus> {
   const server = c8StatusServer(engine, url)
-  const [engineStatus, engineStatusByKey, verdict] = await Promise.all([
-    server.status(),
-    server.status(byKey),
-    server.verdict(),
-  ])
+  const [engineStatus, engineStatusByKey, verdict, processStats, processScreens] =
+    await Promise.all([
+      server.status(),
+      server.status(byKey),
+      server.verdict(),
+      byProcess(server.stats),
+      byProcess(server.screen),
+    ])
   const roots = (engineStatus as { rootIncidentsTotal: number }).rootIncidentsTotal
   const atEdges: C8EdgeVerdict[] = []
   for (const criticalIncidents of [roots, roots + 1]) {
@@ -71,7 +95,7 @@ export async function readC8Status(
     const [status, judged] = await Promise.all([edge.status(), edge.verdict()])
     atEdges.push({ criticalIncidents, verdict: judged, engineStatus: statusOf(status) ?? "" })
   }
-  return { engineStatus, engineStatusByKey, verdict, atEdges }
+  return { engineStatus, engineStatusByKey, verdict, atEdges, processStats, processScreens }
 }
 
 /** A status group's figures: where it lies, its cause's type and how many incidents it holds. */

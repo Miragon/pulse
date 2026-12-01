@@ -12,6 +12,8 @@ export interface C8ExpectedStatus {
   readonly engineStatusByKey: unknown
   readonly verdict: unknown
   readonly atEdges: readonly C8EdgeVerdict[]
+  readonly processStats: Readonly<Record<string, unknown>>
+  readonly processScreens: Readonly<Record<string, unknown>>
 }
 
 export interface C8StatusEngine {

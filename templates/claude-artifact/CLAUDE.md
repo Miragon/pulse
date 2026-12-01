@@ -7,8 +7,9 @@ reads a process engine through the viewer's connector to the Pulse MCP server an
 ## What a copy sets
 
 `src/page.config.ts` holds what a copy sets: `VARIANT`, the page after the engine it reads
-(`camunda7`, the process dashboard of `src/app.tsx`, whose numbers per day read Camunda 7 alone
-while `engine_activity_counts` reads a Camunda 8 cluster too; `camunda8`, the process screen of
+(`camunda7`, the process dashboard of `src/app.tsx`, whose tools read a Camunda 8 cluster too,
+though a cluster takes `camunda8` until the dashboard's cost there is measured on a medium
+cluster (README.md, "On a Camunda 8 cluster"); `camunda8`, the process screen of
 `src/screen-app.tsx`, which reads a Camunda 8 cluster and any other engine);
 `PROCESS_KEY`, the process the page shows, which `pnpm record` records; `CONNECTOR_NAME`, the name
 the artifact runtime knows the viewer's Pulse connector by (as in claude.ai's Settings,
@@ -66,7 +67,11 @@ variant's files stay in a copy, out of its build: `src/page.tsx` mounts the vari
   `format*` helpers and the charts show each as it is; never show one as 0. On a Camunda 8 cluster
   `engine_activity_counts` says `null` for open tasks, jobs without retries, a called instance's
   latest incident and the split of a row marked `undivided`, which holds its incidents together,
-  its running a lower bound, as such a badge does (below). Where the process
+  its running a lower bound, as such a badge does (below), and `engine_process_stats` for jobs
+  without retries, open tasks, the counts and durations per end event, the median and P90 and the
+  history's time to live and `keptFrom`, each named in its `unread`, its open incidents a lower
+  bound where `incidentsAtLeast` says so and a bucket `{ atLeast: n }` where the cluster stopped
+  counting. Where the process
   screen's `unread` names `statistics`, its counts per element were not read
   (`countsPerElementRead`): the diagram and the tables by element say so, never an empty table.
 - **Incidents are open root incidents.** A call activity's copy counts in the called process

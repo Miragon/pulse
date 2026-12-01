@@ -51,8 +51,8 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     const docs = markdownTexts("d.md", "The server reads a Camunda 8\ncluster on boards only.\n")
     assert.deepEqual(scopeFindings(docs, SCOPE), [
       'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_activity_counts, ' +
-        "engine_get_board, engine_get_process_definition_xml, engine_get_screen and engine_status " +
-        "read it too: name the chat's cockpit, or say so)",
+        "engine_get_board, engine_get_process_definition_xml, engine_get_screen, " +
+        "engine_process_stats and engine_status read it too: name the chat's cockpit, or say so)",
     ])
     // One tool alone is named as it is.
     const alone = { ...SCOPE, tools: ["engine_list_engines", "engine_get_board"] }

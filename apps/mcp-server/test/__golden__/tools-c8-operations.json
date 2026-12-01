@@ -316,6 +316,58 @@
     "title": "Open Cockpit"
   },
   {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (history.recorded false: no history written). On Camunda 8 null, named in unread: jobs, tasks, per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "hour"
+          ],
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "description": "Default: 14 days or 24 hours of whole buckets up to to",
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "timeZone": {
+          "description": "IANA zone of the buckets' days and hours and of a bare date; default UTC",
+          "type": "string"
+        },
+        "to": {
+          "description": "Default and at most: now",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey",
+        "bucket"
+      ],
+      "type": "object"
+    },
+    "name": "engine_process_stats"
+  },
+  {
     "_meta": {
       "openai/widgetAccessible": true,
       "ui": {

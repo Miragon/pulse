@@ -48,12 +48,15 @@ in `VARIANT_TOOLS` (`src/page.config.ts`) first.
 
 ## On a Camunda 8 cluster
 
-The dashboard's first tool, `engine_process_stats`, reads the Camunda 7 REST API (Operaton, CIB
-seven, Camunda 7), and the server serves it for such engines alone, so on a Camunda 8 cluster its
-call fails; `engine_activity_counts` reads a cluster too, every version's counts per element
-summed, its open tasks, jobs without retries and a called instance's latest incident `null`, an
-`undivided` row's split too (its incidents together, its running a lower bound). The
-template's other variant reads a cluster: set `VARIANT = "camunda8"` in `src/page.config.ts` and
+The dashboard's tools read a Camunda 8 cluster too: `engine_process_stats` its numbers now and
+per day, with jobs without retries, open tasks, the counts and durations per end event, the median
+and P90 and the history's time to live `null` (named in `unread`) and a count `{ atLeast: n }`
+(the open incidents `incidentsAtLeast`) where the cluster stopped counting;
+`engine_activity_counts` every version's counts per element summed, its open tasks, jobs without
+retries and a called instance's latest incident `null`, an
+`undivided` row's split too (its incidents together, its running a lower bound). Until the
+dashboard's reads are measured on a medium cluster with Elasticsearch, a cluster takes the
+template's other variant: set `VARIANT = "camunda8"` in `src/page.config.ts` and
 `PROCESS_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
 of the web app's process screen (`engine_get_screen`, `screen` `process`, its `formatVersion`
 checked) with the diagram of the version it shows (`engine_get_process_definition_xml` of

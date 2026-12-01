@@ -23,7 +23,7 @@ import {
   showsIncident,
 } from "./medium-c8-world.js"
 import type { Take } from "./medium-query.js"
-import type { Segment, SortKey } from "./medium-segments.js"
+import { type Segment, type SortKey, within } from "./medium-segments.js"
 import { ELEMENT_OF, TIMES, type Version } from "./medium-world.js"
 
 /**
@@ -86,6 +86,7 @@ const single = (cluster: MediumCluster, instance: ClusterInstance): Segment<Clus
   row: () => instance,
   keys: {
     start: () => startOf(instance),
+    ...(instance.ended ? { end: () => TIMES.ended(instance.version, instance.n) } : {}),
     incident: () => startOf(instance) + TIMES.incidentAfter,
     id: () => cluster.keyNumberOf(instance),
   },
@@ -141,13 +142,26 @@ function activeElement(search: SearchBody): string | undefined {
   return search.value("elementInstanceState") === "ACTIVE" ? search.value("elementId") : undefined
 }
 
+/**
+ * The time windows of an instance search (#767 B3, B4): its start's range and its end's, which
+ * holds ended instances alone; none of either takes every segment whole.
+ */
+function windowsOf(search: SearchBody) {
+  const started = search.range("startDate", "start")
+  const endedIn = search.range("endDate", "end")
+  const bounds = [started, endedIn].filter((bound) => bound !== undefined)
+  const cut = (segment: Segment<ClusterInstance>) =>
+    bounds.length === 0 ? segment : within(segment, bounds)
+  return { ended: endedIn === undefined ? search.exists("endDate") : true, cut }
+}
+
 function instanceSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   search.sortedBy([
     ["startDate", "DESC"],
     ["processInstanceKey", "ASC"],
   ])
   const versions = versionsNamed(cluster, search)
-  const ended = search.exists("endDate")
+  const { ended, cut } = windowsOf(search)
   const withIncident = search.flag("hasIncident")
   const element = activeElement(search)
   const take: Take = (fact) =>
@@ -165,7 +179,7 @@ function instanceSearch(cluster: MediumCluster, search: SearchBody): EngineReply
           ...(takesEnded ? [cluster.endedOf(version)] : []),
         ])
       : named.filter(takes).map((instance) => single(cluster, instance))
-  return segmentPage(search.cursor(), segments, NEWEST_FIRST, (instance) =>
+  return segmentPage(search.cursor(), segments.map(cut), NEWEST_FIRST, (instance) =>
     instanceRow(cluster, instance),
   )
 }

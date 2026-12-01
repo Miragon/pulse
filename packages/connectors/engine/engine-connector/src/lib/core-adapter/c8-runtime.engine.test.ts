@@ -13,7 +13,9 @@
  * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
  * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does;
  * `engine_activity_counts` counts what the process screens draw, summed
- * (c8-activity-counts.test-support.ts); and no tool of the Camunda 7 REST API reaches the cluster:
+ * (c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
+ * starts and ends in their windows (c8-process-stats.test-support.ts); and no tool of the Camunda 7
+ * REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
  * world with its instances (c8-tenants.test-support.ts), as the server's lists of a process read
@@ -73,6 +75,7 @@ import type { BoardStartData } from "../../view-models.board.js"
 import { runtimeOf } from "../engine/engine-runtime.js"
 import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
+import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
 import { fakeWorldBoard } from "./compared-boards.test-support.js"
 import {
   C8_MULTI_TENANT,
@@ -302,6 +305,10 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const { server, harness } = prepared()
       return clusterCountsPerElement(clusterReadOf(server.call, ENGINE), harness.runtime)
     })
+
+    // A process's numbers on a cluster (#767, B4): the process screen's now, the windows' counts.
+    test("numbers: engine_process_stats counts what the process screen shows and the world's starts and ends, null what a cluster does not hold", () =>
+      clusterProcessNumbers(clusterReadOf(prepared().server.call, ENGINE)))
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and
     // incidents.

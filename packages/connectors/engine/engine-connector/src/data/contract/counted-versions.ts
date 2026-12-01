@@ -6,8 +6,9 @@
  * `readEngineProcesses`), folded and listed in `tenants`; with `version` that number in each tenant
  * that has it, on the first one's diagram. Each version's running counts say which versions run
  * something, the only ones whose elements count anything, and whether one runs an instance with
- * an incident. PRIMARY: an unknown key, a tenant without it or a number the scope does not hold is
- * refused, never a view of zeros.
+ * an incident; summed, they are the key's numbers now (`engine_process_stats`, #767 B4). PRIMARY:
+ * an unknown key, a tenant without it or a number the scope does not hold is refused, never a view
+ * of zeros.
  */
 
 import {
@@ -39,6 +40,8 @@ export interface CountedVersions {
   /** The ids of those that run an instance with an incident: only theirs are incidents searched. */
   readonly troubled: readonly string[]
   readonly tenants: TenantsCounted
+  /** The versions counted with what each runs now, as the cluster's statistics count it. */
+  readonly summaries: readonly VersionSummary[]
 }
 
 /** A version as the counted process's rules take it: no history's time to live on a cluster. */
@@ -88,7 +91,8 @@ export async function countedVersionsOf(
   const all = countedVersions(scope, deployed)
   const versions = args.version === undefined ? all : numberedVersions(scope, all, args.version)
   const ids = new Set(versions.map(({ id }) => id))
-  const held = summaries.filter(({ definition, running }) => ids.has(definition.id) && running > 0)
+  const counted = summaries.filter(({ definition }) => ids.has(definition.id))
+  const held = counted.filter(({ running }) => running > 0)
   return {
     diagram: versions[0],
     versions,
@@ -97,5 +101,6 @@ export async function countedVersionsOf(
       withIncident > 0 ? [definition.id] : [],
     ),
     tenants: tenantsCounted(scope, deployed, versions),
+    summaries: counted,
   }
 }

@@ -6,13 +6,15 @@
  *
  * It starts camunda/camunda:8.10.9 on H2 without security (c8-cluster.test-support.ts), seeds the
  * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/, waits until
- * the cluster exported its two open incidents, puts a recording proxy in front of it and reads,
- * with the clock held at one instant (`asOf`, the second after the export), what `engine_status`
- * of the whole cluster and of the named processes (`byKey`: one deployed, one not) and the web
- * app's verdict feed give of it, through the module's own tools, by the default thresholds and at
- * the two on the world's edge (critical from the open root incidents the status counts, and from
- * one more); then it writes the cluster's answers and what each surface gave. It fails where the
- * recorded engine could not replay an answer (recording-proxy.test-support.ts).
+ * the cluster exported its two open incidents and pulse-order's starts and end, puts a recording
+ * proxy in front of it and reads, with the clock held at one instant (`asOf`, the second after the
+ * export), what `engine_status` of the whole cluster and of the named processes (`byKey`: one
+ * deployed, one not) and the web app's verdict feed give of it, through the module's own tools, by
+ * the default thresholds and at the two on the world's edge (critical from the open root incidents
+ * the status counts, and from one more), and what `engine_process_stats` and the web app's process
+ * screen give of pulse-order and pulse-dispatch (#767 B4); then it writes the cluster's answers and
+ * what each surface gave. It fails where the recorded engine could not replay an answer
+ * (recording-proxy.test-support.ts).
  */
 
 import fs from "node:fs"
@@ -36,13 +38,16 @@ const ENGINE = "c8-conformance"
 const BY_KEY = ["pulse-order", "pulse-nowhere"]
 
 const ABOUT =
-  "The answers of one cluster of Camunda 8 to the reads of engine_status and of the web app's " +
-  "verdict feed, under /v2, recorded by pnpm --filter @miragon/pulse-engine-connector " +
-  "record:c8-status from the world C8WorldSeed seeds on camunda/camunda:8.10.9 with H2 and no " +
-  "security, once it exported the world's two open incidents (pulse-order's charge, pulse-label's " +
-  "label): engine_status of the whole cluster and of byKey (a deployed process and one the cluster " +
-  "lacks) and the verdict feed at asOf by the default thresholds, and what the status and the " +
-  "verdict judge critical from the open root incidents the status counts and from one more."
+  "The answers of one cluster of Camunda 8 to the reads of engine_status, of the web app's " +
+  "verdict feed, of engine_process_stats and of the web app's process screen, under /v2, recorded " +
+  "by pnpm --filter @miragon/pulse-engine-connector record:c8-status from the world C8WorldSeed " +
+  "seeds on camunda/camunda:8.10.9 with H2 and no security, once it exported the world's two open " +
+  "incidents (pulse-order's charge, pulse-label's label) and pulse-order's four starts and one " +
+  "end: engine_status of the whole cluster and of byKey (a deployed process and one the cluster " +
+  "lacks) and the verdict feed at asOf by the default thresholds, what the status and the " +
+  "verdict judge critical from the open root incidents the status counts and from one more, and " +
+  "the numbers (the last 14 days by day in UTC) and process screens of pulse-order and " +
+  "pulse-dispatch."
 
 /** A world diagram, read from c8-core's world/ in the repository. */
 function worldDiagram(process: string): string {
@@ -67,17 +72,24 @@ async function seedWorld(cluster: { url: string; seed: unknown }) {
   })
 }
 
-/** Waits until the cluster at `url` lists the world's two open incidents in two groups. */
+/**
+ * Waits until the cluster at `url` lists the world's two open incidents in two groups, and the
+ * four instances of pulse-order started and the one ended.
+ */
 async function untilExported(url: string): Promise<void> {
   const { c8StatusServer } = await import("./c8-status.test-support.js")
   const deadline = Date.now() + EXPORTED_WITHIN_MS
   for (;;) {
-    const status = (await c8StatusServer(ENGINE, url).status()) as {
-      rootIncidentsTotal: number
-      incidents: readonly unknown[]
+    const server = c8StatusServer(ENGINE, url)
+    const [status, stats] = (await Promise.all([server.status(), server.stats("pulse-order")])) as [
+      { rootIncidentsTotal: number; incidents: readonly unknown[] },
+      { totals: unknown },
+    ]
+    const ran = JSON.stringify(stats.totals) === JSON.stringify({ started: 4, ended: 1 })
+    if (status.rootIncidentsTotal === 2 && status.incidents.length === 2 && ran) return
+    if (Date.now() > deadline) {
+      throw new Error(`not exported: ${JSON.stringify([status, stats.totals])}`)
     }
-    if (status.rootIncidentsTotal === 2 && status.incidents.length === 2) return
-    if (Date.now() > deadline) throw new Error(`not exported: ${JSON.stringify(status)}`)
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
 }

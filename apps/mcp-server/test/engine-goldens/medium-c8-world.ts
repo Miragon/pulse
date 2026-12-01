@@ -171,11 +171,12 @@ export class MediumCluster {
     return segments.map((segment) => this.keyed(segment, false))
   }
 
-  /** The ended instances of `version`, newest first. */
+  /** The ended instances of `version`, newest first, by when they started and when they ended. */
   endedOf(version: Version): Segment<ClusterInstance> {
-    const start = (m: number) => TIMES.ended(version, m) - TIMES.duration
+    const end = (m: number) => TIMES.ended(version, m)
+    const start = (m: number) => end(m) - TIMES.duration
     return this.keyed(
-      { count: version.ended, row: (m) => ({ version, n: m }), keys: { start } },
+      { count: version.ended, row: (m) => ({ version, n: m }), keys: { start, end } },
       true,
     )
   }

@@ -25,11 +25,11 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   per end event, unknown past 50,000 instances; an explicit `from` cut down, `to` up to a whole
   minute or now (`range.cut`), one build per engine at a time) and `engine_activity_counts` (per
   activity the diagram counts, open user tasks and the oldest, each kind's latest incident,
-  decorations; `version` counts one number on one diagram; on Camunda 8 too, with what it leaves
-  `null` there in [its row](camunda8.md#what-a-server-offers)). A figure is a count, `{ atLeast }`
-  where history may be removed (`history.keptFrom`), `null` where none is written
-  (`history.recorded`). No XML (`definitionId` names it): a page loads in 3 calls, each kept 30 s
-  per caller, on Camunda 8 per engine
+  decorations; `version` counts one number on one diagram). Both read Camunda 8 too, `null` where
+  [their rows](camunda8.md#what-a-server-offers) say. A figure is a count,
+  `{ atLeast }` where history may be removed (`history.keptFrom`) or a cluster stopped counting,
+  `null` where none is written (`history.recorded`). No XML (`definitionId` names it): a page loads
+  in 3 calls, each kept 30 s per caller, on Camunda 8 per engine
 - **Process instances:** `start`, `list`, `inspect_process_instance` (where one instance waits and
   why, running or ended, by id, business key or definition key), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables

@@ -654,8 +654,11 @@ const DOCS_BUDGETS = {
   // for its limits, which name the incidents an engine left undivided, #767 B1; raised for a
   // process's counts per element on a cluster, #767 B2: the tool's row with what it leaves null,
   // the reads and what its leg proves; raised for the tenant laws over the server's wire with
-  // multi-tenancy and the lists of a process in its tenant in the model's reads, #767 B7).
-  "mcp/camunda8.md": 1610,
+  // multi-tenancy and the lists of a process in its tenant in the model's reads, #767 B7; raised
+  // for a process's numbers on a cluster, #767 B4: the tool's row with what it leaves null, where
+  // its open incidents come from and the retention its windows' counts are kept by, the numbers
+  // among the reads every caller shares and among what its leg proves).
+  "mcp/camunda8.md": 1670,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -671,8 +674,9 @@ const DOCS_BUDGETS = {
   // version, the newest release at least 14 days old, the release it runs from, the template where
   // no date can be read and the READMEs at that version's tag (#768), and for the counts per
   // element a page reads on every engine while the dashboard's numbers per day stay Camunda 7's
-  // (#767 B2).
-  "mcp/claude-artifacts.md": 640,
+  // (#767 B2), and for those numbers on a cluster, what they leave null there and why a cluster
+  // still takes the process screen until their cost is measured (#767 B4).
+  "mcp/claude-artifacts.md": 650,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

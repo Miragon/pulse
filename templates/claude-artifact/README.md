@@ -104,11 +104,24 @@ token stays in the dev server; the page counts on this machine's clock and time 
 
 ## On a Camunda 8 cluster
 
-The dashboard's numbers per day come from `engine_process_stats`, a tool of the Camunda 7 REST API,
-which a Camunda 8 cluster refuses; its counts per activity (`engine_activity_counts`) read a cluster
-too, every version's summed, with its open tasks, jobs without retries and a called instance's
-latest incident unknown (`null`), an `undivided` row's split too (its incidents together, its
-running a lower bound). The template's other variant, the process screen
+The dashboard's tools read a Camunda 8 cluster too. Its numbers per day (`engine_process_stats`)
+count running instances and those with incident as the web app's process screen shows them, open
+incidents as its engine screen counts them (a lower bound where `incidentsAtLeast` says so), and
+the instances started and ended in each day, each a count of the cluster's, a lower bound
+(`{ atLeast: n }`) where it stopped counting, a day older than the cluster's retention missing
+what it removed; jobs without retries, open tasks, the counts and durations per end event, the
+median and P90 and the history's time to live are unknown (`null`), each named in the answer's
+`unread`. The dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy
+for a cluster widens `failedJobs` and `openTasks` to `null` and adds `incidentsAtLeast` and
+`unread`. Its counts per activity (`engine_activity_counts`)
+sum every version, with its open tasks, jobs without retries and a called instance's latest
+incident unknown (`null`), an `undivided` row's split too (its incidents together, its running a
+lower bound). Whether the dashboard serves a cluster stays open until its reads are measured on a
+medium cluster with Elasticsearch: the request-count golden of the Pulse repository's MCP server
+(`apps/mcp-server/test/__golden__/request-counts-c8.json`) counts its requests on a loopback
+cluster of that size, 89 for 14 days by day of a process of 19 versions, 32 of them counts of
+instances, but not how long the cluster takes to answer them. Until then a cluster takes the
+template's other variant, the process screen
 (`src/screen-app.tsx`, its sections in `src/screen-sections/`), reads the JSON form of the web
 app's process screen (`engine_get_screen`, `src/data/process-screen.ts`) and the diagram of the
 version it shows (`engine_get_process_definition_xml`), which the server serves for an engine of
@@ -154,10 +167,8 @@ dashboard's three reads and `src/data/process-screen.ts` the process screen's tw
 `engine_process_stats` counts the last 14 days of the viewer's time zone, a bucket a day. The page
 names no engine, so the server reads its default one; on a server with several and no default, name
 `engine` in each read's arguments. The server reads with the cockpit's builders, the process screen
-with the web app's, and keeps each answer 30 seconds per caller (a Camunda 8 cluster's counts per
-activity per engine). The dashboard's numbers per day are Camunda 7's (CIB seven, Operaton, Camunda
-7), which a Camunda 8 engine refuses; its counts per activity, its diagram and the process screen's
-reads serve an engine of every dialect.
+with the web app's, and keeps each answer 30 seconds per caller (a Camunda 8 cluster's per engine,
+for every caller). Every read of both variants serves an engine of every dialect.
 
 ## Publish
 

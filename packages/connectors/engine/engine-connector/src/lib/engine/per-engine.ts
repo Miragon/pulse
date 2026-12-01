@@ -325,19 +325,24 @@ export function createCallerCache<T>(options: OwnerCacheOptions<T>): CallerCache
 type Gate = <T>(client: Client, read: () => Promise<T>) => Promise<T>
 
 /**
- * A gate of its own: runs `read` once every earlier read through THIS gate on the same engine has
- * settled, one at a time per configured engine, whoever asks, while a read through another gate
- * never waits for it. For reads that load the engine's database; a queued read whose caller has
- * gone fails fast on its cancelled signal. A read never passes its gate from inside its own turn:
- * it would wait for itself.
+ * A turn on the configured engine `owner` stands for (`runtimeEngineKey`: a Camunda 7 engine's
+ * client, a cluster's backend) for `read` (`createOwnerGate`).
  */
-export function createGate(): Gate {
+type OwnerGate = <T>(owner: object, read: () => Promise<T>) => Promise<T>
+
+/**
+ * A gate of its own over the engines' owners: runs `read` once every earlier read through THIS
+ * gate on the same owner has settled, one at a time per configured engine, whoever asks, while a
+ * read through another gate never waits for it. For reads that load the engine's database; a
+ * queued read whose caller has gone fails fast on its cancelled signal. A read never passes its
+ * gate from inside its own turn: it would wait for itself.
+ */
+export function createOwnerGate(): OwnerGate {
   const turns = new WeakMap<object, Promise<void>>()
-  return (client, read) => {
-    const key = engineClientKey(client)
-    const turn = (turns.get(key) ?? Promise.resolve()).then(read)
+  return (owner, read) => {
+    const turn = (turns.get(owner) ?? Promise.resolve()).then(read)
     turns.set(
-      key,
+      owner,
       turn.then(
         () => undefined,
         () => undefined,
@@ -345,6 +350,12 @@ export function createGate(): Gate {
     )
     return turn
   }
+}
+
+/** A gate of its own over Camunda 7 engines (`createOwnerGate`), each keyed on its client. */
+export function createGate(): Gate {
+  const gate = createOwnerGate()
+  return (client, read) => gate(engineClientKey(client), read)
 }
 
 /**

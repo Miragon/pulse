@@ -108,6 +108,30 @@ describe("the medium Camunda 8 cluster", () => {
     }
   })
 
+  it("counts a window of starts or ends as its rows' times hold them, from $gte to before $lt", () => {
+    const process = { processDefinitionId: "process-04" }
+    const rows = walk((window) => instances(process, window))
+    const at = (time: unknown) => (typeof time === "string" ? Date.parse(time) : NaN)
+    const from = at(rows[Math.floor(rows.length / 3)]?.startDate)
+    const to = at(rows[0]?.startDate)
+    const window = { $gte: new Date(from).toISOString(), $lt: new Date(to).toISOString() }
+    const held = (field: string) =>
+      rows.filter((row) => at(row[field]) >= from && at(row[field]) < to).length
+    for (const field of ["startDate", "endDate"]) {
+      const { page } = instances({ ...process, [field]: window })
+      expect(page.totalItems, field).toBe(held(field))
+      expect(page.totalItems, field).toBeGreaterThan(0)
+    }
+    // An end window never holds a running instance, and a window narrows the other fields too.
+    const ended = rows.filter((row) => row.endDate !== null).length
+    const always = { $gte: "2000-01-01T00:00:00.000Z" }
+    expect(instances({ ...process, endDate: always }).page.totalItems).toBe(ended)
+    const withIncident = { ...process, ...running, hasIncident: true }
+    expect(instances({ ...withIncident, startDate: always }).page.totalItems).toBe(
+      instances(withIncident).page.totalItems,
+    )
+  })
+
   it("counts to 10,000 and says it stopped, where the statistics count on", () => {
     const failed = incidents({ processDefinitionId: "payment" })
     expect(failed.page).toMatchObject({ totalItems: COUNTED, hasMoreTotalItems: true })

@@ -127,12 +127,13 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
-    // triage and a process's counts per activity (#767).
+    // triage, a process's counts per activity and its numbers (#767).
     "engine_get_screen",
     "engine_get_board",
     "engine_get_process_definition_xml",
     ENGINE_STATUS,
     "engine_activity_counts",
+    "engine_process_stats",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -162,6 +163,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_STATUS)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
+    expect(offered(recording, "engine_process_stats")).toEqual(["a", "c8"])
     // A board names its engines itself.
     expect(offered(recording, "engine_get_board")).toBeUndefined()
     // The cockpit's `engine` names every engine it shows: a route of one engine refuses this one.

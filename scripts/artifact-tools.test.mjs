@@ -181,7 +181,7 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
 
   it("bites in the repo: a Camunda 7 tool among the camunda8 variant's fails on a cluster's floor", () => {
     const { variant, variants } = repoConfig()
-    const planted = "engine_process_stats"
+    const planted = "engine_list_process_instances"
     // A copy that adds it and records its load on a Camunda 7 engine: the floor of a Camunda 7
     // server holds it, so only the floor of a server of clusters catches it.
     const recordings = recordingsOf(REPO_ROOT).map((each) =>

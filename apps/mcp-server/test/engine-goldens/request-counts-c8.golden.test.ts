@@ -115,6 +115,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],
+  ["engine_process_stats", { processDefinitionKey: PROCESS, bucket: "day" }],
+  ["engine_process_stats:outage", { processDefinitionKey: "payment", bucket: "hour" }],
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_find_data:key", { text: INSTANCE }],
   ["engine_screen_incident_text_data", { incident: INCIDENT }],

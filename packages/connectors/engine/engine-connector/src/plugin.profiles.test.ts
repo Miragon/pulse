@@ -242,7 +242,7 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine, and this tool or view ' +
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
       "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
-      "engine_status and engine_activity_counts read a Camunda 8 engine, " +
+      "engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, " +
       'engine_open_cockpit shows it (view board or landing); no board names "c8" yet, the ' +
       "server's operator adds one."
     const list = JSON.parse(await text(ENGINE_LIST_ENGINES)) as {
@@ -321,6 +321,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         "engine_get_process_definition_xml",
         ENGINE_STATUS,
         "engine_activity_counts",
+        "engine_process_stats",
       ].sort(),
     )
     // The prompt drafts through a Camunda 7 tool, which is not there.
@@ -347,7 +348,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status and engine_activity_counts read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts and engine_process_stats read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',
