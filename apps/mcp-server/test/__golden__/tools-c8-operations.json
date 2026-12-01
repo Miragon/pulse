@@ -480,7 +480,7 @@
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process-detail (required).",
+          "description": "process-detail (required), process-instances.",
           "type": "string"
         },
         "processInstanceId": {
@@ -497,6 +497,7 @@
             "overview",
             "incidents",
             "process-detail",
+            "process-instances",
             "instance-detail",
             "history",
             "board",
@@ -557,6 +558,88 @@
     },
     "name": "engine_process_incidents_data",
     "title": "Process incidents data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a definition's running instances. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "description": "true = only running (non-suspended) instances, false = only suspended.",
+          "type": "boolean"
+        },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "businessKeyLike": {
+          "description": "Filter by business key (substring; % wildcards allowed).",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "onlyTenant": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside processDefinitionKey: the runs in this tenant, null: in none."
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key whose instances to list. Omit for ALL running instances engine-wide.",
+          "type": "string"
+        },
+        "search": {
+          "description": "Search box: business key (substring) or whole process instance id. Replaces businessKeyLike.",
+          "type": "string"
+        },
+        "suspended": {
+          "description": "true = only suspended instances, false = only running.",
+          "type": "boolean"
+        },
+        "withIncidents": {
+          "description": "true = only instances that currently have an open incident.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_process_instances_data",
+    "title": "Process instances data (internal)"
   },
   {
     "annotations": {

@@ -299,6 +299,7 @@ export const enSweep: MessageCatalog = {
   "processInstances.noMatchSearch":
     "The search finds part of a business key or the whole ID. Check upper and lower case.",
   "processInstances.noRunningInstances": "No running instances for this process definition.",
+  "processInstances.noTenant": "No tenant",
   "processInstances.openProcessAria": "Open process {key}",
   "processInstances.openProcessVersionAria": "Open process {key}, version {version}",
   "processInstances.rowLabel": "Instance {name}",
@@ -308,6 +309,7 @@ export const enSweep: MessageCatalog = {
   "processInstances.stateRunning": "Running",
   "processInstances.stateSuspended": "Suspended",
   "processInstances.tableAriaLabel": "Running instances of {name}",
+  "processInstances.tenant": "Tenant {tenant}",
   "procIncEmpty.noOpenIncidentsInEngine": "No open incidents on the engine.",
   "procIncEmpty.noOpenIncidentsOnProcess": "No open incidents on {processName}",
   "procIncEmpty.otherProcessesHaveIncidents": "Other processes have open incidents:",

@@ -1,8 +1,15 @@
-import { FreshnessStamp, formatNumber, StateLabel, WidgetHeader } from "@miragon/pulse-ui"
+import {
+  type Count,
+  FreshnessStamp,
+  formatCount,
+  StateLabel,
+  WidgetHeader,
+} from "@miragon/pulse-ui"
 import { HandOffButton } from "@miragon/pulse-widget-shell/widgets"
+import type { ListTenant } from "../../view-models.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 import { useT } from "../../messages/use-t.js"
-import { instancesFilterFacts, type InstancesListFilters } from "./hand-offs.js"
+import { instancesFilterFacts, matchingFacts, type InstancesListFilters } from "./hand-offs.js"
 
 /** Process name, business-key filter and search are quoted. */
 export function triageInstancesHandOff({
@@ -14,11 +21,11 @@ export function triageInstancesHandOff({
 }: {
   scopedKey: string | null
   processName: string | null
-  total: number
+  total: Count
   engine: string | undefined
   filters: InstancesListFilters
 }): HandOff {
-  const facts = { matchingInstances: total, ...instancesFilterFacts(filters) }
+  const facts = { ...matchingFacts(total), ...instancesFilterFacts(filters) }
   const operatorText = [
     { label: "businessKeyLike", text: filters.businessKeyLike },
     { label: "search", text: filters.search },
@@ -38,10 +45,26 @@ export function triageInstancesHandOff({
       }
 }
 
+/** The tenant a key's list reads, where its answer names one: by its id, the runs in none as such. */
+function TenantFact({ tenant }: { tenant: ListTenant }) {
+  const t = useT()
+  return (
+    <>
+      <span className="text-muted-foreground">·</span>
+      <span>
+        {tenant === null
+          ? t("processInstances.noTenant")
+          : t("processInstances.tenant", { tenant })}
+      </span>
+    </>
+  )
+}
+
 export function InstancesHeader({
   title,
   processName,
   scopedKey,
+  tenant,
   total,
   engine,
   filters,
@@ -50,7 +73,13 @@ export function InstancesHeader({
   title: string
   processName: string | null
   scopedKey: string | null
-  total: number
+  /**
+   * The tenant the list reads, where its answer names one: the one a process opened it in, or the
+   * one a cluster's list of a key in several tenants read.
+   */
+  tenant?: ListTenant | undefined
+  /** What the list matches: a lower bound where a Camunda 8 cluster stopped counting, unread null. */
+  total: Count
   engine: string
   filters: InstancesListFilters
   /** When the page on screen was read: the bar's "As of". */
@@ -68,12 +97,13 @@ export function InstancesHeader({
           {/* A count in the header is a state label, never a tinted pill (invariant 6): the
               running state's icon carries the tone, the number stays in the foreground. */}
           <StateLabel state="running">
-            {t("processInstances.runningCount", { count: formatNumber(total) })}
+            {t("processInstances.runningCount", { count: formatCount(total) })}
           </StateLabel>
           {scopedKey && (
             <>
               <span className="text-muted-foreground">·</span>
               <span className="font-mono">{scopedKey}</span>
+              {tenant !== undefined && <TenantFact tenant={tenant} />}
               {/* A process's list spans every version of its key: the header names that scope. */}
               <span className="text-muted-foreground">·</span>
               <span>{t("processInstances.allVersions")}</span>

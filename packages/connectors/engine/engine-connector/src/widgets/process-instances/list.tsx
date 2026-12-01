@@ -1,15 +1,15 @@
 import {
+  type Count,
   TableEmptyState,
   PagedListFooter,
   SearchField,
   SegmentedControl,
   Toolbar,
   WidgetHeader,
-  type SegmentedControlOption,
+  useUiMessages,
 } from "@miragon/pulse-ui"
 import {
   ListTable,
-  type ListTableColumn,
   PagedRows,
   QueryFallback,
   TableSkeleton,
@@ -19,115 +19,61 @@ import {
 } from "@miragon/pulse-widget-shell/widgets"
 import { useState } from "react"
 import {
+  type EngineDialect,
   LIST_PAGE_SIZE,
   type ListTenant,
   type ProcessInstanceRow,
   type ProcessInstancesData,
 } from "../../view-models.js"
-import type { ProcessInstancesFilters } from "../../feed-contracts.js"
 import { useNav } from "../navigation.js"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../../tool-names.js"
 import { InstancesHeader } from "./list-header.js"
 import { InstanceRow } from "./instance-row.js"
 import { useHandOff, useHandOffsShown } from "../lib/hand-off.js"
 import { describeInstancesView, type InstanceChip } from "./hand-offs.js"
+import { atLeastShowing, CHIP_ALL, CHIP_SUSPENDED, instanceScopes, isLowerBound } from "./counts.js"
 import { instanceName } from "../lib/write-feedback.js"
-import { useT, type T } from "../../messages/use-t.js"
+import { useT } from "../../messages/use-t.js"
+import { instanceColumns, instancesFilterArgs, type InstancesScope } from "./list-parts.js"
 
 export type { ProcessInstancesData }
 
-const CHIP_ALL: InstanceChip = "all"
-const CHIP_INCIDENTS: InstanceChip = "incidents"
-const CHIP_SUSPENDED: InstanceChip = "suspended"
+/** A page's total for the paged list: unread counts none. */
+const totalOf = (data: ProcessInstancesData) => data.totalCount ?? 0
 
-/** Type-only import, so no runtime zod in the widget bundle. */
-type InstancesFilterArgs = Partial<ProcessInstancesFilters> & {
-  engine: string
-  processDefinitionKey?: string
-}
+/** A page's cursor of the page after it: a Camunda 8 cluster's; none on Camunda 7, paged by offset. */
+const nextOf = (data: ProcessInstancesData) => data.next
 
 /**
- * The route's scope: a key's instances, narrowed to the runs in one tenant (null: none) where a
- * process whose key holds others opened them.
- */
-interface InstancesScope {
-  processDefinitionKey?: string | undefined
-  onlyTenant?: ListTenant | undefined
-}
-
-/**
- * Server-side filters, so the scope and the search cover the whole result set, not the loaded
- * page. The route's engine and process scope every page, never the default engine. The feed maps
- * `false` onto its complement, so the Suspended scope sends `suspended: true` alone.
- */
-function instancesFilterArgs(
-  engine: string,
-  { processDefinitionKey, onlyTenant }: InstancesScope,
-  activeChip: InstanceChip,
-): InstancesFilterArgs {
-  // No definition scope: the engine-wide list the overview KPI drills into.
-  const args: InstancesFilterArgs = { engine }
-  if (processDefinitionKey) args.processDefinitionKey = processDefinitionKey
-  if (processDefinitionKey && onlyTenant !== undefined) args.onlyTenant = onlyTenant
-  if (activeChip === CHIP_SUSPENDED) args.suspended = true
-  if (activeChip === CHIP_INCIDENTS) args.withIncidents = true
-  return args
-}
-
-/** The list's columns: the version where it lists one process, else the process. */
-function instanceColumns(t: T, scoped: boolean, actions: boolean): ListTableColumn[] {
-  return [
-    // The instance whole while there is room; the process gives way first.
-    { label: t("processInstances.colBusinessKey"), fit: true },
-    // The state and an open incident on one line in one column, right after the ids as the
-    // webview has it, so a narrow chat that scrolls the table sideways still shows it.
-    { label: t("processInstances.colState") },
-    // The version as narrow as its chip; the process's name takes the room it needs.
-    scoped
-      ? { label: t("processInstances.colVersion"), fit: true }
-      : { label: t("processInstances.colProcess") },
-    // When it started, as the webview's list and a board's: a time on the clock, right-aligned in
-    // tabular figures. Below 40rem the ids, the state and the process keep the room.
-    { label: t("processInstances.colStarted"), align: "right", fit: true, hideBelow: "sm" },
-    // Pinned from 40rem up only, as in the incident tables: in a narrower region the actions
-    // scroll with the row, so they never cover the instance or its state. Only while a row of the
-    // page has one: the row itself opens the instance.
-    ...(actions
-      ? [
-          {
-            label: t("processInstances.colActions"),
-            align: "right" as const,
-            sticky: "sm" as const,
-          },
-        ]
-      : []),
-  ]
-}
-
-/**
- * The list on its scope and search, page by page, through the route's engine and process. The
- * scope a segment picks is a server-side filter (`instancesFilterArgs`).
+ * The list on its scope and search, page by page through the route's engine and process: by
+ * offset on Camunda 7, by the cursor a page names on a Camunda 8 cluster. The scope a segment picks
+ * is a server-side filter (`instancesFilterArgs`); a cluster's Suspended scope, whose suspension
+ * Pulse does not read, reads nothing and says so (`unread`).
  */
 function useInstancesList(
   initialData: ProcessInstancesData | null,
   engine: string,
   scope: InstancesScope,
+  cluster: boolean,
 ) {
   const [activeChip, setActiveChip] = useState<InstanceChip>(CHIP_ALL)
+  const unread = cluster && activeChip === CHIP_SUSPENDED
+  const readChip = unread ? CHIP_ALL : activeChip
   const tenant = scope.onlyTenant === undefined ? "*" : scope.onlyTenant
   const list = usePagedListView<ProcessInstanceRow, ProcessInstancesData>({
     initialData,
     key: ["engine:process-instances", engine, scope.processDefinitionKey ?? null, tenant],
     tool: ENGINE_PROCESS_INSTANCES_DATA,
-    args: instancesFilterArgs(engine, scope, activeChip),
+    args: instancesFilterArgs(engine, scope, readChip),
     searchArg: "search",
-    filtersActive: activeChip !== CHIP_ALL,
+    filtersActive: readChip !== CHIP_ALL,
     pageSize: LIST_PAGE_SIZE,
     ready: true,
     selectItems: (d) => d.instances,
-    selectTotal: (d) => d.totalCount,
+    selectTotal: totalOf,
+    selectNext: nextOf,
   })
-  return { ...list, activeChip, setActiveChip }
+  return { ...list, activeChip, setActiveChip, unread }
 }
 
 /** What the view's parts read: the list, its page on screen, the view's title and its engine. */
@@ -136,36 +82,24 @@ interface InstancesParts {
   data: ProcessInstancesData
   title: string
   engine: string
+  /** A Camunda 8 cluster's list: its search matches a whole business key, its suspension unread. */
+  cluster: boolean
 }
 
 /**
- * Each segment counts what it lists on the page's scope and search, whichever is checked: the
- * payload on screen, never the request. The count with an incident alarms by its icon, never by a
- * coloured number (invariant 6); its label already says why, so a screen reader hears the label
- * and the exact count, as the webview's segment reads ("With incident 54").
+ * What the list matches on screen: the paged list's total, a lower bound where a cluster stopped
+ * counting, unread (null) where it counted none or its scope reads nothing.
  */
-function instanceScopes(t: T, data: ProcessInstancesData): SegmentedControlOption<InstanceChip>[] {
-  return [
-    { value: CHIP_ALL, label: t("processInstances.chipAll"), count: data.allCount },
-    {
-      value: CHIP_INCIDENTS,
-      label: t("processInstances.chipWithIncidents"),
-      count: data.withIncidentCount,
-      tone: data.withIncidentCount > 0 ? "danger" : undefined,
-    },
-    {
-      value: CHIP_SUSPENDED,
-      label: t("processInstances.chipSuspended"),
-      count: data.suspendedCount,
-    },
-  ]
+function matchingOf({ list, data }: Pick<InstancesParts, "list" | "data">): Count {
+  if (list.unread || data.totalCount === null) return null
+  return isLowerBound(data, "totalCount") ? { atLeast: list.paged.total } : list.paged.total
 }
 
 /**
  * The view's bar, then the list's filters under it, from edge to edge: the scope segments first,
  * then the search (the webview's filter bar). Busy while a scope's page loads.
  */
-function InstancesBars({ list, data, title, engine }: InstancesParts) {
+function InstancesBars({ list, data, title, engine, cluster }: InstancesParts) {
   const t = useT()
   const { paged } = list
   return (
@@ -174,7 +108,8 @@ function InstancesBars({ list, data, title, engine }: InstancesParts) {
         title={title}
         processName={data.processDefinitionName ?? null}
         scopedKey={data.processDefinitionKey}
-        total={paged.total}
+        tenant={data.onlyTenant}
+        total={matchingOf({ list, data })}
         engine={engine}
         filters={data.filters}
         fetchedAt={data.fetchedAt}
@@ -182,7 +117,7 @@ function InstancesBars({ list, data, title, engine }: InstancesParts) {
       <Toolbar>
         <SegmentedControl
           ariaLabel={t("processInstances.scopeLabel")}
-          options={instanceScopes(t, data)}
+          options={instanceScopes(t, data, cluster)}
           value={list.activeChip}
           onChange={list.setActiveChip}
           busy={paged.refreshing}
@@ -191,8 +126,14 @@ function InstancesBars({ list, data, title, engine }: InstancesParts) {
           value={list.search}
           onChange={list.setSearch}
           delayMs={0}
-          placeholder={t("processInstances.searchPlaceholder")}
-          aria-label={t("processInstances.searchLabel")}
+          placeholder={t(
+            cluster
+              ? "processInstances.searchPlaceholderCluster"
+              : "processInstances.searchPlaceholder",
+          )}
+          aria-label={t(
+            cluster ? "processInstances.searchLabelCluster" : "processInstances.searchLabel",
+          )}
         />
       </Toolbar>
     </>
@@ -203,7 +144,7 @@ function InstancesBars({ list, data, title, engine }: InstancesParts) {
  * Keep the agent aware of what the operator is looking at so it can offer the obvious next steps
  * (drill into an instance, retry/suspend, etc.).
  */
-function InstancesModelContext({ list, data, engine }: Omit<InstancesParts, "title">) {
+function InstancesModelContext({ list, data, engine }: Omit<InstancesParts, "title" | "cluster">) {
   const { context } = useHandOff()
   const { paged } = list
   return (
@@ -211,8 +152,9 @@ function InstancesModelContext({ list, data, engine }: Omit<InstancesParts, "tit
       content={context(
         describeInstancesView({
           loadedCount: paged.items.length,
-          total: paged.total,
+          total: matchingOf({ list, data }),
           scopedKey: data.processDefinitionKey,
+          tenant: data.onlyTenant,
           processName: data.processDefinitionName ?? null,
           engine,
           filters: data.filters,
@@ -247,27 +189,40 @@ function useRowDrills() {
   }
 }
 
+/**
+ * What says the page holds no row: a cluster that lists no process to the server counts none
+ * (`allCount` null on its first page), a search or a filter that matches nothing, or no instance
+ * running; a search says what it matches, a cluster's a whole business key.
+ */
+function NoInstances({ list, data, cluster }: Pick<InstancesParts, "list" | "data" | "cluster">) {
+  const t = useT()
+  if (data.allCount === null) {
+    return <TableEmptyState>{t("processInstances.unlisted")}</TableEmptyState>
+  }
+  const searchHint = cluster
+    ? "processInstances.noMatchSearchCluster"
+    : "processInstances.noMatchSearch"
+  return (
+    <TableEmptyState description={data.filters.search ? t(searchHint) : undefined}>
+      {list.interacted ? t("processInstances.noMatch") : t("processInstances.noRunningInstances")}
+    </TableEmptyState>
+  )
+}
+
 /** The page's rows, each opening its instance and its process; else what says there are none. */
 function InstanceRows({
   list,
   data,
   title,
   engine,
+  cluster,
   actions,
 }: InstancesParts & { actions: boolean }) {
   const t = useT()
   const drills = useRowDrills()
   const { paged } = list
   const scopedKey = data.processDefinitionKey
-  if (paged.items.length === 0) {
-    return (
-      <TableEmptyState
-        description={data.filters.search ? t("processInstances.noMatchSearch") : undefined}
-      >
-        {list.interacted ? t("processInstances.noMatch") : t("processInstances.noRunningInstances")}
-      </TableEmptyState>
-    )
-  }
+  if (paged.items.length === 0) return <NoInstances list={list} data={data} cluster={cluster} />
   return (
     <ListTable
       ariaLabel={
@@ -293,21 +248,57 @@ function InstanceRows({
   )
 }
 
+/**
+ * The rows and the footer under the bars; a cluster's Suspended scope reads nothing and says why
+ * in their place. A total a cluster stopped at reads as a lower bound in the footer too.
+ */
+function InstancesBody(parts: InstancesParts & { actions: boolean }) {
+  const t = useT()
+  const showing = useUiMessages().listFooter.showing
+  const { list, data } = parts
+  const { paged } = list
+  if (list.unread) {
+    return <TableEmptyState>{t("processInstances.suspendedUnread")}</TableEmptyState>
+  }
+  // The list's own footer labels (its Show all), and "of ≥ n" where its total is a lower bound.
+  const footer = isLowerBound(data, "totalCount")
+    ? { ...paged, footerLabels: { ...paged.footerLabels, showing: atLeastShowing(showing) } }
+    : paged
+  return (
+    <>
+      <PagedRows paged={paged}>
+        <InstanceRows {...parts} />
+      </PagedRows>
+      {/* Also under an empty result: a failed search keeps the previous
+          (empty) rows on screen, and its error + retry live in the footer. */}
+      <PagedListFooter
+        paged={footer}
+        noun={(total) => t("processInstances.footerNoun", { count: total })}
+        labels={footer.footerLabels}
+      />
+    </>
+  )
+}
+
 export function ProcessInstancesView({
   data: initialData = null,
   processDefinitionKey,
   onlyTenant,
   engine,
+  dialect,
 }: {
   data?: ProcessInstancesData | null
   processDefinitionKey?: string
   /** The tenant a process opened its instances in (null: none); absent, every tenant's. */
   onlyTenant?: ListTenant
   engine: string
+  /** The engine's dialect: a Camunda 8 cluster's list searches and pages its own way. */
+  dialect?: EngineDialect | undefined
 }) {
   const t = useT()
   const handOffs = useHandOffsShown()
-  const list = useInstancesList(initialData, engine, { processDefinitionKey, onlyTenant })
+  const cluster = dialect === "c8"
+  const list = useInstancesList(initialData, engine, { processDefinitionKey, onlyTenant }, cluster)
   const { paged } = list
   // The page on screen, its filters the echo of that page, never the request: an in-flight or
   // failed query still shows the previous result.
@@ -334,19 +325,11 @@ export function ProcessInstancesView({
     data.processDefinitionName ?? data.processDefinitionKey ?? t("processInstances.allTitle")
   // A row's one further action is the hand-off of an instance with an open incident.
   const actions = handOffs && paged.items.some((row) => row.hasIncident)
+  const parts = { list, data, title, engine, cluster }
   return (
-    <WidgetShell header={<InstancesBars list={list} data={data} title={title} engine={engine} />}>
+    <WidgetShell header={<InstancesBars {...parts} />}>
       <InstancesModelContext list={list} data={data} engine={engine} />
-      <PagedRows paged={paged}>
-        <InstanceRows list={list} data={data} title={title} engine={engine} actions={actions} />
-      </PagedRows>
-      {/* Also under an empty result: a failed search keeps the previous
-          (empty) rows on screen, and its error + retry live in the footer. */}
-      <PagedListFooter
-        paged={paged}
-        noun={(total) => t("processInstances.footerNoun", { count: total })}
-        labels={paged.footerLabels}
-      />
+      <InstancesBody {...parts} actions={actions} />
     </WidgetShell>
   )
 }
@@ -357,6 +340,7 @@ export function ProcessInstancesWidget(props: {
   processDefinitionKey?: string
   onlyTenant?: ListTenant
   engine: string
+  dialect?: EngineDialect | undefined
 }) {
   return <ProcessInstancesView {...props} />
 }

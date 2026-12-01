@@ -304,6 +304,7 @@ export const deSweep: MessageCatalog = {
   "processInstances.noMatchSearch":
     "Die Suche findet einen Teil des Geschäftsschlüssels oder die ganze ID. Achte auf Groß- und Kleinschreibung.",
   "processInstances.noRunningInstances": "Keine laufenden Instanzen für diese Prozessdefinition.",
+  "processInstances.noTenant": "Ohne Mandant",
   "processInstances.openProcessAria": "Prozess {key} öffnen",
   "processInstances.openProcessVersionAria": "Prozess {key} öffnen, Version {version}",
   "processInstances.rowLabel": "Instanz {name}",
@@ -313,6 +314,7 @@ export const deSweep: MessageCatalog = {
   "processInstances.stateRunning": "Läuft",
   "processInstances.stateSuspended": "Ausgesetzt",
   "processInstances.tableAriaLabel": "Laufende Instanzen von {name}",
+  "processInstances.tenant": "Mandant {tenant}",
   "procIncEmpty.noOpenIncidentsInEngine": "Auf der Engine gibt es keine offenen Incidents.",
   "procIncEmpty.noOpenIncidentsOnProcess": "Keine offenen Incidents bei {processName}",
   "procIncEmpty.otherProcessesHaveIncidents": "Andere Prozesse haben offene Incidents:",

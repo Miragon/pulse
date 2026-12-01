@@ -129,6 +129,12 @@ export interface ContractFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TDat
   /** Its mark: the dialects whose engines it reads through the contract. */
   dialects: readonly EngineDialect[]
   shape: TShape
+  /**
+   * The parameters only some dialects' engines take, by name: each listed only where an engine of
+   * one of them is served, so a server without one offers it nowhere (the instance list's cursor,
+   * a Camunda 8 cluster's); every other parameter is listed wherever the feed is.
+   */
+  servedParams?: { readonly [K in keyof TShape]?: readonly EngineDialect[] }
   engines: "contract"
   // A method, so a feed of any shape fits the list of every feed.
   read(input: FeedInput<TShape>, engine: RuntimeEngine, ctx: ReadContext): Promise<TData>

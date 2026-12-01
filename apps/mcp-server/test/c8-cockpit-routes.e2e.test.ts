@@ -6,16 +6,17 @@ import { type ClusterOperation, clusterAnswer } from "./engine-goldens/medium-c8
 import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
 
 /**
- * The chat's cockpit on a Camunda 8 cluster (#767, slices C2, C4 and C5), over the real boot with a
+ * The chat's cockpit on a Camunda 8 cluster (#767, slices C2 to C5), over the real boot with a
  * camunda8 profile of the client credentials grant against a loopback cluster of the medium world
  * (four of its processes, payment's outage past 10,000 incidents) and its token endpoint: a server
- * of the cluster alone opens its overview by default, its incidents, a process, an instance and its
- * history, through the cluster's search API. The overview's processes are the web app's engine
- * screen's (D2), its verdict and its total the ones `engine_status` judges, the incidents' cards
- * the model's incident list's, a process's running instances its process screen's and its counts
- * per element `engine_activity_counts`', each lower bound said as one; an instance and its history
- * are the model's instance screen's: its root incidents, its path counted whole. What every other
- * view of the cockpit does with such an engine, dialect-refusal.e2e.test.ts holds.
+ * of the cluster alone opens its overview by default, its incidents, a process, its instance list,
+ * an instance and its history, through the cluster's search API. The overview's processes are the
+ * web app's engine screen's (D2), its verdict and its total the ones `engine_status` judges, the
+ * incidents' cards the model's incident list's, a process's running instances its process screen's
+ * and its counts per element `engine_activity_counts`', the instance list's rows and counts the
+ * model's process list's, each lower bound said as one; an instance and its history are the
+ * model's instance screen's: its root incidents, its path counted whole. What every other view of
+ * the cockpit does with such an engine, dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -28,7 +29,7 @@ const textOf = (result: unknown): string =>
 
 type Data = Record<string, unknown>
 
-describe("the cockpit's overview, incidents, process and instance on a Camunda 8 cluster", () => {
+describe("the cockpit's overview, incidents, process, instances and instance on a Camunda 8 cluster", () => {
   const cluster = new MediumCluster({ keys: 4, outage: true })
   let c8: FakeC8Cluster
   let server: BootedServer
@@ -193,5 +194,49 @@ describe("the cockpit's overview, incidents, process and instance on a Camunda 8
       totalActivities: data.path.length,
       newestSteps: true,
     })
+  })
+
+  it("opens the instances: the model's process list's rows and counts, a lower bound as one", async () => {
+    const args = { processDefinitionKey: "payment" }
+    const opened = await call("engine_open_cockpit", { view: "process-instances", ...args })
+    const { start } = opened.structuredContent as {
+      start: { view: { section: string }; data: Data & { instances: Data[] } }
+    }
+    expect(start.view.section).toBe("process-instances")
+    const screen = await call("engine_get_screen", {
+      engine: ENGINE,
+      screen: "instances",
+      scope: "running",
+      ...args,
+    })
+    const { data } = screen.structuredContent as {
+      data: { rows: Data[]; counts: Data & { atLeast?: string[] }; next: string | null }
+    }
+    const capped = data.counts.atLeast?.includes("running") === true
+    expect(start.data).toMatchObject({
+      processDefinitionKey: "payment",
+      totalCount: data.counts.running,
+      allCount: data.counts.running,
+      withIncidentCount: data.counts.withIncident,
+      suspendedCount: null,
+      next: data.next,
+      engineId: ENGINE,
+    })
+    expect(start.data.instances.map(({ id }) => id)).toEqual(data.rows.map(({ id }) => id))
+    expect(start.data.instances.length).toBe(50)
+    const facts = JSON.parse(textOf(opened)) as Data
+    expect(facts).toMatchObject({
+      view: "process-instances",
+      totalCount: data.counts.running,
+      suspendedCount: null,
+      returnedCount: 50,
+    })
+    expect(facts.totalCountAtLeast ?? false).toBe(capped)
+    const later = await call("engine_process_instances_data", {
+      engine: ENGINE,
+      ...args,
+      after: data.next,
+    })
+    expect(JSON.parse(textOf(later))).toMatchObject({ totalCount: null, suspendedCount: null })
   })
 })

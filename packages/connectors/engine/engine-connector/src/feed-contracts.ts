@@ -77,12 +77,24 @@ const instanceSearchShape = {
 }
 export type InstanceSearchArgs = z.infer<z.ZodObject<typeof instanceSearchShape>>
 
-/** The instance list's feed: a key's instances (in one tenant where a process opened them), paged. */
+/** The cursor of the page before, from its `next`: how a list of a Camunda 8 cluster pages. */
+const afterShape = {
+  after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
+}
+
+/**
+ * The instance list's feed: a key's instances (in one tenant where a process opened them), paged
+ * by offset on Camunda 7 and by the cursor of the page before on a Camunda 8 cluster (#767 C3).
+ */
 export const processInstancesFeedShape = {
   ...processInstancesFilterShape,
   ...instanceSearchShape,
   ...pagingShape,
+  ...afterShape,
 }
+
+/** What the instance list's feed takes: its filters, its search and its page. */
+export type ProcessInstancesFeedArgs = z.infer<z.ZodObject<typeof processInstancesFeedShape>>
 
 export const jobsFilterShape = {
   processDefinitionKey: z.string().optional().describe("Filter by process definition key"),
@@ -119,7 +131,7 @@ export const activityIncidentsPageShape = {
   processDefinitionKey: z.string().describe("Process definition key"),
   ...processTenantShape,
   activityId: z.string().describe("Activity id whose incidents to page"),
-  after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
+  ...afterShape,
   maxResults: pagingShape.maxResults,
 }
 export type ActivityIncidentsPageArgs = z.infer<z.ZodObject<typeof activityIncidentsPageShape>>

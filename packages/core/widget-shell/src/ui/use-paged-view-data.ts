@@ -12,7 +12,7 @@ export type { PagedViewData }
  * while page 0's `total` counts more; a page shorter than the page size means the server is out
  * of rows, whatever `total` claims.
  */
-const BY_OFFSET: Paging<unknown> = {
+export const BY_OFFSET: Paging<unknown> = {
   page0: { firstResult: 0 },
   next: (_page, rows) =>
     (rows.later && rows.page < rows.pageSize) || rows.all >= rows.total

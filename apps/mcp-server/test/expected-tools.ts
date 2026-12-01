@@ -125,13 +125,14 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
 /**
  * A server of Camunda 8 engines alone, in every toolset: the boot registers only what serves a
  * configured engine's dialect (each tool's, feed's and route's mark), so the engine list, the
- * cockpit (its overview, incidents, process, an instance, its history, board and landing) with the
- * overview's and the incidents' feeds (#767 C2), the process's (C4) and the instance's and its
- * history's (C5), the board and XML feeds, the screen feeds (an engine's processes, a process in
- * one version, its instance list and its variable names, an instance, an incident's text, what the
- * search finds, an engine's open root incidents, its verdict), the screens and boards as JSON for
- * the model (#666), a version's diagram XML, the triage, a process's counts per element and its
- * numbers (#767); no write, since none serves Camunda 8.
+ * cockpit (its overview, incidents, process, instance list, an instance, its history, board and
+ * landing) with the overview's and the incidents' feeds (#767 C2), the process's (C4), the instance
+ * list's (C3) and the instance's and its history's (C5), the board and XML feeds, the screen feeds
+ * (an engine's processes, a process in one version, its instance list and its variable names, an
+ * instance, an incident's text, what the search finds, an engine's open root incidents, its
+ * verdict), the screens and boards as JSON for the model (#666), a version's diagram XML, the
+ * triage, a process's counts per element and its numbers (#767); no write, since none serves
+ * Camunda 8.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_activity_counts",
@@ -148,6 +149,7 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_list_engines",
   "engine_open_cockpit",
   "engine_process_incidents_data",
+  "engine_process_instances_data",
   "engine_process_stats",
   "engine_screen_find_data",
   "engine_screen_incident_text_data",

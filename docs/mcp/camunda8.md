@@ -3,12 +3,12 @@
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API (`/v2`),
 and never writes. A [board](boards.md) shows a cluster's counts, lists and diagram beside the
 numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
-app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, an
-instance and its history, the model reads its screens, boards, counts per element and a process's
-numbers as JSON, its diagrams' XML (a [Claude artifact](claude-artifacts.md) draws them) and its
-status too, and every other tool, feed and view of the cockpit reads the Camunda 7 REST API. The web
-app reads a cluster whole on its screens (processes, instances, incidents) with its verdict and its
-incidents page, its jobs view Camunda 7's alone, as the editors do.
+app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, its
+running instances, an instance and its history, the model reads its screens, boards, counts per
+element and a process's numbers as JSON, its diagrams' XML (a [Claude artifact](claude-artifacts.md)
+draws them) and its status too, and every other tool, feed and view of the cockpit reads the Camunda
+7 REST API. The web app reads a cluster whole on its screens (processes, instances, incidents) with
+its verdict and its incidents page, its jobs view Camunda 7's alone, as the editors do.
 
 ## What a server offers
 
@@ -18,12 +18,14 @@ incidents page, its jobs view Camunda 7's alone, as the editors do.
 | `engine_open_cockpit` with `view` `overview`                                                      | The default: the verdict, counts and causes `engine_status` judges, the engine screen's processes counted as it counts them, the day's starts and ends; failed jobs and types `null`, every count where it lists no process                                                                                                     |
 | `engine_open_cockpit` with `view` `incidents`                                                     | The incident list's processes, each counting at least its incidents among the newest 1,000, which break them down by element and type; every count `null` where it lists no process and the scan holds none                                                                                                                     |
 | `engine_open_cockpit` with `view` `process-detail`                                                | A process: running instances and versions as the process screen counts them, its diagram with the counts per element `engine_activity_counts` gives, open incidents as the incidents count them; failed jobs and incidents by activity `null`, no Throughput                                                                    |
+| `engine_open_cockpit` with `view` `process-instances`                                             | A process's running instances across its versions in one tenant, named where the key holds several, or the cluster's, as the model lists them, 50 a page by cursor; suspended `null`; the search a whole business key                                                                                                           |
 | `engine_open_cockpit` with `view` `instance-detail`                                               | Its root incidents, waits, user tasks and variables as the web app's instance screen holds them, ended too, a cut list `≥ n`; activity tree, task ids, forms and remedies `null`                                                                                                                                                |
 | `engine_open_cockpit` with `view` `history`                                                       | The newest 100 steps of its path, all counted, `≥ n` where cut                                                                                                                                                                                                                                                                  |
 | `engine_open_cockpit` with `view` `board`                                                         | A board over it and the other engines the board names, with the numbers the editors show                                                                                                                                                                                                                                        |
 | `engine_open_cockpit` with `view` `landing`                                                       | The engines and boards to pick from; a cluster's row reads its overview's verdict (the web app shows its own start page)                                                                                                                                                                                                        |
 | `engine_cockpit_overview_data`, `engine_health_data`, `engine_incidents_data`                     | Their app-only feeds, kept 30 s for every caller                                                                                                                                                                                                                                                                                |
 | `engine_process_incidents_data`                                                                   | The process's app-only feed, its reads kept 30 s for every caller                                                                                                                                                                                                                                                               |
+| `engine_process_instances_data`                                                                   | Its app-only feed, kept 30 s for every caller, a later page read anew                                                                                                                                                                                                                                                           |
 | `engine_instance_detail_data`, `engine_history_timeline_data`                                     | Their app-only feeds, read anew each call                                                                                                                                                                                                                                                                                       |
 | `engine_board_data`, `engine_bpmn_xml_data`                                                       | The app-only feeds behind a board: its numbers, kept 30 s per caller, and its diagram                                                                                                                                                                                                                                           |
 | `engine_screen_processes_data`, `engine_screen_verdict_data`                                      | The app-only feeds of the web app's engine screen and start page: a cluster's processes, its Operate where the profile names `cockpitUrl`, and its verdict                                                                                                                                                                      |
@@ -47,14 +49,16 @@ A call without `engine` goes to the default engine. Where that is a cluster, a C
 refuses it with `ENGINE_DIALECT_NOT_SERVED` before it sends anything, never on another engine, and
 says what reads the cluster instead and which boards name it; the server warns at startup about
 such a default. In the cockpit a cluster has an Overview and an Incidents tab, and a row opens its
-process. Its instances and its jobs are one state: the tabs, the boards that show it and, with
-`cockpitUrl`, Operate's start page. A cause or activity row opens its process with its incidents in
-focus, in the web app its process screen. An instance shows no write, its incident rows open
-nothing, and View process opens its process. In the chat a board's instance or incident row opens
-that instance, the incident first. Its process tile opens the process, its chip the overview, and
-the cross-engine view names the clusters it leaves out. In the web app the start page lists it with
-its figures and verdict, `/app/engines/<cluster>` shows its processes (jobs at their instances) and
-verdict, its incidents page its incidents, a board's tiles its screens; its jobs page refuses it.
+process. Its running instances open from the overview and the process, a row of them the instance.
+Its jobs are one state: the tabs, the boards that show it and, with `cockpitUrl`, Operate's start
+page. A cause or activity row opens its process with its incidents in focus, in the web app its
+process screen. An instance shows no write, its incident rows open nothing, and View process opens
+its process. In the chat a board's instance or incident row opens that instance, the incident
+first. Its process tile opens the process, its chip the overview, and the cross-engine view names
+the clusters it leaves out. In the web app the start page lists it with its figures and verdict,
+`/app/engines/<cluster>` shows its processes (jobs at their instances) and verdict, its incidents
+page its incidents, its instances page the cockpit's list, a board's tiles its screens; its jobs
+page refuses it.
 
 ## Its status
 
@@ -136,8 +140,9 @@ lists fail rather than show a part, with
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
 Testcontainers: its 69 read laws, with multi-tenancy its 5 tenant laws, the recorded board's numbers
 over the kit's world, the web app's screen feeds, the model's instance lists, search, incident
-lists, counts per element, a process's numbers, the cockpit's overview, incidents, process and an
-instance with its history, and that no tool or view of the Camunda 7 REST API reaches the cluster
+lists, counts per element, a process's numbers, the cockpit's overview, incidents, process,
+instance list and an instance with its history, and that no tool or view of the Camunda 7 REST API
+reaches the cluster
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
 `packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request that

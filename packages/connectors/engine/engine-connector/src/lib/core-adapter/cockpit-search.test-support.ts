@@ -144,7 +144,8 @@ async function chipOn(
     })
   const whole = await read({})
   const pages: string[] = []
-  for (let first = 0; first <= whole.totalCount; first += 1) {
+  // Camunda 7 counts every page: its total is never null.
+  for (let first = 0; first <= (whole.totalCount ?? 0); first += 1) {
     pages.push(...idsOf((await read({ firstResult: first, maxResults: 1 })).instances))
   }
   return { whole, pages }

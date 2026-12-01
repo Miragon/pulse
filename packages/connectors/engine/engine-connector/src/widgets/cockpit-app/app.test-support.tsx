@@ -16,6 +16,7 @@ import type {
   InstanceDetailData,
   JobPanelData,
   ProcessIncidentsData,
+  ProcessInstancesData,
 } from "../../view-models.js"
 import {
   ENGINE_BOARD_DATA,
@@ -27,6 +28,7 @@ import {
   ENGINE_JOBS_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_PROCESS_INCIDENTS_DATA,
+  ENGINE_PROCESS_INSTANCES_DATA,
 } from "../../tool-names.js"
 import { BOARD } from "../board/board.test-support.js"
 import { CockpitApp } from "./app.js"
@@ -86,6 +88,8 @@ export interface EngineList {
   process?: ProcessIncidentsData
   /** The instance view's answer, where the test opens an instance; none without it. */
   instance?: InstanceDetailData
+  /** The instance list's answer, where the test opens a list of instances; none without it. */
+  instances?: ProcessInstancesData
 }
 
 /** An engine's health as its feed answers: ok, no incident. */
@@ -163,6 +167,9 @@ function cockpitTools(list: EngineList) {
     [ENGINE_BOARD_DATA]: () => BOARD,
     ...(list.process === undefined ? {} : { [ENGINE_PROCESS_INCIDENTS_DATA]: () => list.process }),
     ...(list.instance === undefined ? {} : { [ENGINE_INSTANCE_DETAIL_DATA]: () => list.instance }),
+    ...(list.instances === undefined
+      ? {}
+      : { [ENGINE_PROCESS_INSTANCES_DATA]: () => list.instances }),
     [ENGINE_BPMN_XML_DATA]: (args: Record<string, unknown>) => ({
       processDefinitionId: args.processDefinitionId,
       bpmnXml: null,
@@ -280,8 +287,9 @@ export function historyOf(reports: readonly Report[]): Array<Readonly<Record<str
 }
 
 /**
- * A Camunda 8 engine, whose overview, incidents, process, an instance and its history the chat's
- * cockpit reads and its other views show on boards only, as the start data and list name it.
+ * A Camunda 8 engine, whose overview, incidents, process, instance list, an instance and its history
+ * the chat's cockpit reads, its other views (its jobs, causes and incident view) the one state that
+ * points to its boards, as the start data and list name it.
  */
 export const ON_BOARDS: CockpitEngineInfo = {
   id: "orders-c8",

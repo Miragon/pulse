@@ -77,13 +77,22 @@ const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
 const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
 const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: "payment" }
 
+/** A first page: the tool that reads it and its arguments. */
+type FirstPage = readonly [tool: string, args: Record<string, unknown>]
+
 /**
- * The later pages counted after their first page on the same server, as the model pages a list:
- * each call by its name, the first page whose cursor it continues, read before the count starts.
+ * The later pages counted after their first page on the same server, as the model and the cockpit
+ * page a list: each call by its name, the first page whose cursor it continues, read before the
+ * count starts.
  */
-const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
-  "engine_get_screen:instances-process-later": PROCESS_INSTANCES,
-  "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
+const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
+  "engine_get_screen:instances-process-later": ["engine_get_screen", PROCESS_INSTANCES],
+  "engine_get_screen:incidents-process-later": ["engine_get_screen", PROCESS_INCIDENTS],
+  // The cockpit's list of the process after its own first page.
+  "engine_process_instances_data:process-later": [
+    "engine_process_instances_data",
+    { processDefinitionKey: PROCESS },
+  ],
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -123,6 +132,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_open_cockpit:history", { view: "history", processInstanceId: INSTANCE }],
   ["engine_open_cockpit:incidents", { view: "incidents" }],
   ["engine_open_cockpit:instance", { view: "instance-detail", processInstanceId: INSTANCE }],
+  ["engine_open_cockpit:instances", { view: "process-instances", processDefinitionKey: "payment" }],
   ["engine_open_cockpit:process", { view: "process-detail", processDefinitionKey: PROCESS }],
   [
     "engine_open_cockpit:process:outage",
@@ -130,6 +140,9 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ],
   ["engine_process_incidents_data", { processDefinitionKey: PROCESS }],
   ["engine_process_incidents_data:outage", { processDefinitionKey: "payment" }],
+  ["engine_process_instances_data", {}],
+  ["engine_process_instances_data:process", { processDefinitionKey: PROCESS }],
+  ["engine_process_instances_data:process-later", { processDefinitionKey: PROCESS }],
   ["engine_process_stats", { processDefinitionKey: PROCESS, bucket: "day" }],
   ["engine_process_stats:outage", { processDefinitionKey: "payment", bucket: "hour" }],
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
@@ -245,19 +258,24 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
-/** The cursor the first page of `args` hands out on `server`. */
-async function nextOf(server: BootedServer, args: Record<string, unknown>): Promise<string> {
-  const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
-  const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
-  if (data.next === null) throw new Error(`The first page of ${JSON.stringify(args)} is its last.`)
-  return data.next
+/** The cursor the first page `tool` reads with `args` hands out on `server`: a screen's or a feed's. */
+async function nextOf(server: BootedServer, [tool, args]: FirstPage): Promise<string> {
+  const result = await server.client.callTool({ name: tool, arguments: args })
+  const answer = JSON.parse(textOf(result)) as {
+    next?: string | null
+    data?: { next: string | null }
+  }
+  const next = answer.data?.next ?? answer.next ?? null
+  if (next === null)
+    throw new Error(`The first page of ${tool} ${JSON.stringify(args)} is its last.`)
+  return next
 }
 
 /** The cursor the whole engine's first page of incidents hands out, read on a server of its own. */
 async function laterPageCursor(): Promise<string> {
   const server = await boot()
   try {
-    return await nextOf(server, { screen: "incidents" })
+    return await nextOf(server, ["engine_get_screen", { screen: "incidents" }])
   } finally {
     await server.close()
   }

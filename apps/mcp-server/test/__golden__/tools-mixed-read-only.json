@@ -1862,13 +1862,19 @@
           "description": "true = only running (non-suspended) instances, false = only suspended.",
           "type": "boolean"
         },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
         "businessKeyLike": {
           "description": "Filter by business key (substring; % wildcards allowed).",
           "type": "string"
         },
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

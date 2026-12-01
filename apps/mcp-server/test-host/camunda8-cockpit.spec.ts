@@ -17,23 +17,25 @@ import {
   tile,
   trail,
 } from "./c8-host.js"
-import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE } from "./engines.js"
+import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
 
 /**
- * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2, C4 and C5), over
- * the loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
+ * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 to C5), over the
+ * loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
  * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
  * of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
  * element, "Running" from them, "Throughput" saying why it has none, and its incidents by activity
- * saying where they show. A drill from there into a view no route of the cockpit reads of a
- * cluster yet (`UNSERVED_DRILL`, its running instances) is the one state there (the gate), under
- * the stack's crumbs, naming the sections that read it, the boards that name it and its Operate, or
- * the sections alone. A board's incident row opens the instance that holds it (C5), on its
- * incidents with that one first, with no write, and the instance's View process opens its process;
- * its history shows the newest steps of its path and pages none. None of it calls a screen feed of
- * the web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
+ * saying where they show; its running instances open its instance list (C3,
+ * camunda8-instances.spec.ts). No drill of its views leads into a view no route of the cockpit
+ * reads of a cluster, so its jobs, which an engine switch from the stub's keeps (`UNSERVED`), are
+ * the one state there (the gate), beside the head's sections, naming the sections that read it, the
+ * boards that name it and its Operate, or the sections alone. A board's incident row opens the instance
+ * that holds it (C5), on its incidents with that one first, with no write, and the instance's View
+ * process opens its process; its history shows the newest steps of its path and pages none. None
+ * of it calls a screen feed of the web app's (`engine_screen_*`). Light and dark, German, forced
+ * colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -64,19 +66,19 @@ async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
   return app
 }
 
-/**
- * The drill from a cluster's process into a view no route of the cockpit reads of a cluster yet:
- * its running instances, by the button's name in either language, and its crumb.
- */
-const UNSERVED_DRILL = {
-  button: /^(View running instances|Laufende Instanzen anzeigen)$/,
-  crumb: "Instances",
-}
+/** A view no route of the cockpit reads of a cluster: its jobs (Q8), which an engine switch keeps. */
+const UNSERVED = { view: "jobs" }
 
-/** The cluster's process, then the one state of the view its running instances' button opens. */
+/** The stub's jobs, then the one state of the cluster's that the engine switch keeps. */
 async function gateOf(page: Page, engine: string, locale?: string) {
-  const app = await processOf(page, engine, locale === undefined ? {} : { locale })
-  await app.getByRole("button", { name: UNSERVED_DRILL.button }).click()
+  const app = await openCockpit(page, {
+    args: { view: UNSERVED.view, engine: HEALTHY_ENGINE },
+    ...(locale === undefined ? {} : { locale }),
+  })
+  const select = app.getByRole("combobox", { name: /^(Selected engine|Gewählte Engine)$/ })
+  await expect(select).toHaveValue(HEALTHY_ENGINE, { timeout: 15_000 })
+  await select.selectOption(engine)
+  await expect(app.locator("[data-slot=boards-only-engine]")).toBeVisible({ timeout: 15_000 })
   return app
 }
 
@@ -164,18 +166,14 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     })
   }
 
-  test("a drill past its process into a view it does not read: the one state under the crumbs, its boards and Operate", async ({
+  test("its jobs, kept by an engine switch: the one state beside its sections, its boards and Operate", async ({
     page,
   }) => {
     const app = await gateOf(page, C8_ENGINE)
     await expect(gate(app, C8_ENGINE)).toBeVisible()
-    // Inline, the drill's trail takes the head's row: the stack's crumbs, the view last.
-    await expect(trail(app).locator('[aria-current="page"]')).toHaveText(UNSERVED_DRILL.crumb)
-    await expect(trail(app).getByRole("button")).toHaveText([
-      "All engines",
-      "Overview",
-      "Order fulfillment",
-    ])
+    // Inline, a section's root has no trail: the head's row holds the sections that read it.
+    await expect(trail(app)).toHaveCount(0)
+    await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents"])
     await expect(
       app.getByText(
         "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
@@ -186,8 +184,8 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     const operate = app.getByRole("link", { name: "Open in Operate (opens in a new tab)" })
     await expect(operate).toHaveAttribute("href", C8_OPERATE)
     await expectAxeClean(page, `gate of ${C8_ENGINE}`)
-    await trail(app).getByRole("button", { name: "Overview" }).click()
-    await expect(overview(app, C8_ENGINE)).toBeVisible()
+    await sections(app).getByRole("button", { name: "Overview" }).click()
+    await expect(overview(app, C8_ENGINE)).toBeVisible({ timeout: 15_000 })
   })
 
   test("a cluster no board names: the one state names its sections alone, no Operate", async ({

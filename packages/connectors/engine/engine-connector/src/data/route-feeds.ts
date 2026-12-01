@@ -32,6 +32,7 @@ import { buildClusterHealthData } from "./contract/cluster-health.js"
 import { buildClusterHistoryData } from "./contract/cluster-history.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
 import { buildClusterInstanceData } from "./contract/cluster-instance.js"
+import { buildClusterInstancesData } from "./contract/cluster-instances.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import { buildClusterProcessData } from "./contract/cluster-process.js"
 import {
@@ -59,6 +60,7 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  *
  * - the overview and the incidents (slice C2);
  * - the process (slice C4);
+ * - the instance list (slice C3);
  * - an instance and its history (slice C5).
  *
  * A route without one refuses such an engine as the call-time net refuses it before.
@@ -147,14 +149,31 @@ export const clusterDetailFeed = routeFeed({
   c7: (args, { client, engineId }) => buildClusterDetailData(client, engineId, args),
 })
 
+/**
+ * A Camunda 7 engine pages its instance list by offset: a cursor (`after`, a cluster's, which a
+ * server lists only beside a cluster) is refused with words before anything is read, never ignored.
+ */
+function refuseCursor(engineId: string, after: string | undefined) {
+  if (after === undefined) return
+  throw new Error(
+    `Engine "${engineId}" pages its instance list by firstResult; after is a Camunda 8 cluster's cursor, so nothing was read.`,
+  )
+}
+
 export const processInstancesFeed = routeFeed({
   name: ENGINE_PROCESS_INSTANCES_DATA,
   title: "Process instances data (internal)",
   description:
     "Internal JSON feed (no UI) for a definition's running instances. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: processInstancesFeedShape,
-  c7: (args, { client, engineId }) => buildProcessInstancesData(client, engineId, args),
+  // The cursor is a cluster's: a server without one offers it nowhere.
+  servedParams: { after: ["c8"] },
+  c7: async ({ after, ...args }, { client, engineId }) => {
+    refuseCursor(engineId, after)
+    return buildProcessInstancesData(client, engineId, args)
+  },
+  contract: (args, engine) => buildClusterInstancesData(engine, args),
 })
 
 export const instanceDetailFeed = routeFeed({

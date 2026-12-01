@@ -109,9 +109,9 @@ that package's `cluster-settings.json` and `keycloak-realm.json`, so a bump ther
 the copy follows. It configures the cluster as an operator does (a `camunda8` profile whose secret
 is in an `ENGINE_SECRET_*` variable) and runs the kit's read laws on the runtime the server builds
 over its own Camunda 8 wire, the board feed over c8-core's recorded board with the numbers of the
-kit's fake world, the cockpit's overview, incidents, process, an instance and its history over
-that world (`src/lib/core-adapter/c8-routes.test-support.ts`); a Camunda 7 tool and the cockpit's
-jobs refuse the cluster with nothing sent;
+kit's fake world, the cockpit's overview, incidents, process, instance list, an instance and its
+history over that world (`src/lib/core-adapter/c8-routes.test-support.ts`); a Camunda 7 tool and
+the cockpit's jobs refuse the cluster with nothing sent;
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7
 and C8 adapters' suites compare by too. CI runs it in `Engines (Camunda 8)`

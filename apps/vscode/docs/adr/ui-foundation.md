@@ -4,8 +4,8 @@
 - Last reviewed: 2026-12-01 (amended and executed, D10's points 3 and 5 by Q3 of #767, owner
   decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
   own widgets over its view models, its overview and incidents first, then its process, then an
-  instance and its history); 2026-11-30 (executed, D2's point 2 on Camunda 8, #767: a cluster's
-  verdict is
+  instance and its history, then its instance list); 2026-11-30 (executed, D2's point 2 on Camunda
+  8, #767: a cluster's verdict is
   the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
   exported, none where it lists no process to the server; `engine_status` answers a cluster with
   Camunda 7's keys, what it cannot read `null` and named in `unread`, and the web app shows its
@@ -591,7 +591,8 @@ point 10: the screens' JSON forms as data for any page.
      unchanged inside the frame, without their head. Once a screen replaces a section, the page
      takes every drill into it, from the embedded routes and a board's tiles too. They read a
      Camunda 8 cluster route by route, as the chat's do (point 5): the incidents page shows a
-     cluster's since 2026-12-01, its jobs stay Camunda 7's.
+     cluster's since 2026-12-01, so does an engine's list of running instances (#767 C3), its jobs
+     stay Camunda 7's.
   4. **The chat keeps its cockpit**, in behaviour, not in every line: `engine_open_cockpit` keeps its
      input, its views and its structured content, every feed its payload, test:host its scenarios.
      The cockpit learns two things only a page uses (to leave its head to a page with chrome of its
@@ -612,11 +613,14 @@ point 10: the screens' JSON forms as data for any page.
      activity `null` and its Throughput none, said in its words. Executed for an instance and its
      history on 2026-12-01 (#767 C5): the web app's instance screen in the cockpit's instance view,
      a board's instance or incident row opening it, its View process the process, its history the
-     newest steps of its path, no write. Executed on 2026-11-21: the page's navigation opens a
-     Camunda 8 engine's processes (its engine, process and instance screens, an incident at its
-     instance) and no incidents or jobs; where the page shows its place itself the cockpit names the
-     place whole, so a board's tiles and chip and the landing's row open the page's screens, an
-     incident the instance that holds it; a cluster below 8.9 or without
+     newest steps of its path, no write. Executed for the instance list on 2026-12-01 (#767 C3): a
+     cluster's running instances, of a process across its versions in one tenant or of the cluster,
+     paged by cursor, the process's running instances opening it and a row its instance; only its
+     jobs, a cause and an incident's view stay Camunda 7's. Executed on 2026-11-21: the page's
+     navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
+     incident at its instance) and no incidents or jobs; where the page shows its place itself the
+     cockpit names the place whole, so a board's tiles and chip and the landing's row open the
+     page's screens, an incident the instance that holds it; a cluster below 8.9 or without
      secondary storage is said with its fix. A chat claimed no place: its gate, landing rows and
      tiles stayed as they were until the cockpit read a cluster, and only the kit's words changed
      there too (a Camunda 8 token

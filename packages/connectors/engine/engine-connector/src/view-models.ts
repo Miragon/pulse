@@ -302,31 +302,57 @@ export interface CockpitAppData {
   startView?: CockpitView
 }
 
+/** A count of the instance list a Camunda 8 cluster may stop at (`ProcessInstancesData.atLeast`). */
+export type InstancesCount = "totalCount" | "allCount" | "withIncidentCount"
+
+/**
+ * A page of the instance list. Camunda 7's builder counts every page and pages by offset; a Camunda
+ * 8 cluster's mapper (#767 C3) counts its first page alone and pages by cursor (`next`), so a later
+ * page's counts are null, as are the counts of a cluster that lists no process to the server. Every
+ * key Camunda 7's sets keeps its meaning, and it sets neither null nor `atLeast` nor `next`.
+ */
 export interface ProcessInstancesData {
   /** Null → the engine-wide list (no definition scope). */
   processDefinitionKey: string | null
-  /** The tenant the key's list is narrowed to (null: none); absent where it spans every tenant. */
+  /**
+   * The tenant the key's list is narrowed to (null: none); absent where it spans every tenant. A
+   * cluster's list of a key in several tenants asked without one reads the process its key names,
+   * and names its tenant here.
+   */
   onlyTenant?: ListTenant
   processDefinitionName: string | null
-  /** Total matching instances on the engine (may exceed `instances.length`). */
-  totalCount: number
+  /** Total matching instances on the engine (may exceed `instances.length`); null where unread. */
+  totalCount: number | null
   returnedCount: number
   /**
    * The All chip's count: every instance in the scope and search, no chip filter (the whole set,
-   * not the page), whichever chip is on.
+   * not the page), whichever chip is on; null where unread.
    */
-  allCount: number
-  /** The With incident chip's count: instances with an open incident in the scope and search. */
-  withIncidentCount: number
-  /** The Suspended chip's count: suspended instances in the scope and search, whichever chip is on. */
-  suspendedCount: number
+  allCount: number | null
+  /**
+   * The With incident chip's count: instances with an open incident in the scope and search; null
+   * where unread.
+   */
+  withIncidentCount: number | null
+  /**
+   * The Suspended chip's count: suspended instances in the scope and search, whichever chip is on;
+   * null where unread, always on a cluster, whose suspension Pulse does not count.
+   */
+  suspendedCount: number | null
+  /** The counts the cluster stopped at, each a lower bound. Camunda 7's leaves it out. */
+  atLeast?: readonly InstancesCount[]
+  /** The cursor of the page after this one (`after`), null on the last. Camunda 7's leaves it out. */
+  next?: string | null
   instances: ProcessInstanceRow[]
   filters: {
     active?: boolean
     suspended?: boolean
     withIncidents?: boolean
     businessKeyLike?: string
-    /** The search box's term (business key fragment or whole id), when it replaced `businessKeyLike`. */
+    /**
+     * The search box's term (business key fragment or whole id; on a cluster a whole business
+     * key), when it replaced `businessKeyLike`.
+     */
     search?: string
   }
   /** When the page and its counts were read (ISO timestamp): the view's "As of". */

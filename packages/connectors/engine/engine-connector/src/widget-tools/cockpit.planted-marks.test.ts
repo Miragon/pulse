@@ -14,9 +14,9 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
  * takes `engine`. Today's table serves a cluster's overview and incidents (C2), its process (C4),
- * an instance and its history (C5); this file plants marks in `ROUTE_DIALECTS` over the table before
- * C2, whose routes of one engine served Camunda 7 alone, as each slice that serves a cluster's route
- * does, the routes a test names serving Camunda 8 too.
+ * an instance and its history (C5) and its instance list (C3); this file plants marks in
+ * `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7 alone, as
+ * each slice that serves a cluster's route does, the routes a test names serving Camunda 8 too.
  */
 
 /** Today's marks as the module has them, and the table the mock hands out, which a test plants. */
@@ -87,6 +87,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
       "overview",
       "incidents",
       "process-detail",
+      "process-instances",
       "instance-detail",
       "history",
       "board",
