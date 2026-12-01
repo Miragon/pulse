@@ -25,7 +25,7 @@ import {
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
 import { resolveDefinitionKeys } from "./definition-info.js"
-import { healthFeed, incidentsFeed, overviewFeed, processIncidentsFeed } from "./feeds.js"
+import { healthFeed, incidentsFeed, overviewFeed, processIncidentsFeed } from "./route-feeds.js"
 import { STATISTICS_FLOOR_MS } from "./statistics-floor.js"
 
 const NOW = Date.parse("2026-11-27T09:00:00.000Z")

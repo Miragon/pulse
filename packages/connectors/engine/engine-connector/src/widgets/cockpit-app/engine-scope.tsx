@@ -22,7 +22,7 @@ import {
 import { CockpitRoute } from "./routes.js"
 import { RefusedEngineGate } from "./refused-engine.js"
 import { BoardsOnlyEngineGate } from "./boards-only-engine.js"
-import { type BoardsOnlyEngine, boardsOnlyOf } from "./boards-only.js"
+import { type BoardsOnlyEngine, boardsOnlyAt } from "./boards-only.js"
 import type { Cockpit } from "./use-cockpit.js"
 
 /**
@@ -52,7 +52,8 @@ interface EngineScopeProps {
  * NavProvider is the client-side navigation seam: widgets call `useNav()`, which resolves to this
  * in-app router instead of a chat follow-up. The head names the engine, so the views leave it out
  * of their own meta line. A crashing view never takes the cockpit down, a refused engine shows
- * once, and so does one the chat's cockpit shows on boards only. The view frame's main holds the
+ * once, and so does one on a route whose mark does not serve its dialect, which the chat's cockpit
+ * shows on boards only (`boardsOnlyAt`). The view frame's main holds the
  * cockpit, so the route renders no main of its own. The region is busy while the head's Refresh
  * reads its feeds again.
  */
@@ -103,7 +104,11 @@ export function EngineScope(props: EngineScopeProps) {
   // A page whose bar leads to its start page: the chooser's crumb is the bar's product there.
   const page = useStartPage() !== undefined
   const current = state.stack[state.stack.length - 1]
-  const boardsOnly = boardsOnlyOf(engines.find((engine) => engine.id === engineId))
+  // The gate goes per section: the route renders where its mark serves the engine's dialect.
+  const boardsOnly = boardsOnlyAt(
+    engines.find((engine) => engine.id === engineId),
+    current.section,
+  )
   return (
     <CockpitRefreshProvider>
       {/* Flush: each route is a view of its own, its bar from edge to edge, its content in

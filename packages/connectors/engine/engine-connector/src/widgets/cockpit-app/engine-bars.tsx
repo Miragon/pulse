@@ -12,7 +12,7 @@ import {
   type ProcessGone,
 } from "./cockpit-state.js"
 import { CockpitHead, CockpitTrailBar, EngineSwitch } from "./head.js"
-import { boardsOnlyOf, type CockpitEngine } from "./boards-only.js"
+import { boardsOnlyAt, type CockpitEngine } from "./boards-only.js"
 import { engineViewArgs } from "./place.js"
 import { CockpitRefreshButton } from "./refresh-button.js"
 
@@ -91,8 +91,9 @@ function SectionlessBar({ engineId }: { engineId: string }) {
  * An engine's bars, from edge to edge above its route: the head (the sections its dialect is
  * served by, inline a drilled view's trail in their place), the trail where `trailPlaces` puts
  * it, and the notices of an engine that went away or a process the engine switched to lacks. An
- * engine shown on boards only, or whose profile the server refused, has no section: its trail,
- * the way back and its name, takes their place in the head, never a crumb of a route it has not.
+ * engine its route shows on boards only (`boardsOnlyAt`), or whose profile the server refused, has
+ * no section there: its trail, the way back and its name, takes their place in the head, never a
+ * crumb of a route it has not.
  * It is the trail row's container, which a page's narrow cockpit hides the row by. On a page with
  * chrome of its own (`chrome`) the page's navigation holds the head's sections, its engine switch
  * and the way across engines, and the route's bar its Refresh: no head shows, a drill's trail
@@ -133,7 +134,7 @@ export function EngineBars({
   const pageName = useHostLocation()?.nameOf
   const { stack, goneEngineId, processGone, fromBoard } = state
   const engine = engines.find(({ id }) => id === engineId)
-  const sectionless = refused || boardsOnlyOf(engine) !== null
+  const sectionless = refused || boardsOnlyAt(engine, stack[stack.length - 1].section) !== null
   const rootLabel = rootCrumb(fromBoard, chooser, locale)
   const leave = fromBoard ? ({ type: "to-board" } as const) : ({ type: "to-landing" } as const)
   const trail = (

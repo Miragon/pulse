@@ -1,5 +1,6 @@
-import type { CockpitEngineInfo, EngineDialect } from "../../view-models.js"
+import type { CockpitEngineInfo, CockpitSection, EngineDialect } from "../../view-models.js"
 import type { ListedBoard } from "../../view-models.board.js"
+import { ROUTE_DIALECTS, routeServes } from "../../view-models.dialects.js"
 
 /**
  * An engine as the cockpit lists it: its id and environment, and what the start data of
@@ -32,7 +33,10 @@ export interface BoardsOnlyEngine {
   boards: readonly string[]
 }
 
-/** Null for an engine every route reads: Camunda 7, or a refused profile, whose dialect is unread. */
+/**
+ * What the cockpit says of an engine of another dialect where it shows it on boards only; null
+ * for one every route reads: Camunda 7, or a refused profile, whose dialect is unread.
+ */
 export function boardsOnlyOf(engine: CockpitEngine | undefined): BoardsOnlyEngine | null {
   if (engine?.dialect === undefined || engine.dialect === "c7") return null
   const { webAppUrl, boards = [] } = engine
@@ -44,9 +48,25 @@ export function boardsOnlyOf(engine: CockpitEngine | undefined): BoardsOnlyEngin
   }
 }
 
-/** Every route reads it, so the cross-engine view reads and sums it too. */
+/**
+ * The gate of the route of `section`, per section: the engine on boards only where that route's
+ * mark does not serve its dialect (`routeServes`, ROUTE_DIALECTS), else null and the route renders.
+ */
+export function boardsOnlyAt(
+  engine: CockpitEngine | undefined,
+  section: CockpitSection,
+): BoardsOnlyEngine | null {
+  return routeServes(section, engine?.dialect) ? null : boardsOnlyOf(engine)
+}
+
+/**
+ * Every route serves its dialect (ROUTE_DIALECTS), so the cross-engine view reads and sums it too;
+ * an engine some route shows on boards only it leaves out.
+ */
 export function readsWhole(engine: CockpitEngine): boolean {
-  return boardsOnlyOf(engine) === null
+  return (Object.keys(ROUTE_DIALECTS) as CockpitSection[]).every((section) =>
+    routeServes(section, engine.dialect),
+  )
 }
 
 /** An engine as `engine_list_engines` names it: its dialect, and its web app as written. */

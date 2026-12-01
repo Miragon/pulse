@@ -1,0 +1,104 @@
+import { describe, expect, it, vi } from "vitest"
+import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
+import { RuntimeError } from "@miragon/pulse-engine-core"
+import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
+import {
+  type ContractRuntime,
+  createEngineRegistry,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
+import { providerForEntry } from "../providers/index.js"
+import { type ContractFeed, contractFeed } from "./feeds.js"
+import {
+  clusterDetailFeed,
+  healthFeed,
+  historyTimelineFeed,
+  incidentDetailFeed,
+  incidentsFeed,
+  instanceDetailFeed,
+  jobsFeed,
+  overviewFeed,
+  processIncidentsFeed,
+  processInstancesFeed,
+  routeFeed,
+} from "./route-feeds.js"
+
+/**
+ * The cockpit routes' feeds (#767, slice C1): each reads the engine its call resolved of any
+ * dialect, a Camunda 7 engine through today's builder, whose failure stays as it threw it. No
+ * route's mark serves another dialect yet, so each refuses such an engine as the call-time net
+ * does, before anything is read or its runtime built.
+ */
+
+const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
+
+/** A Camunda 7 engine nothing listens on, and a Camunda 8 one whose runtime is a spy. */
+function engines() {
+  const runtime = vi.fn<ContractRuntime>(() => new FakeEngine(FakeWorld.seed().state))
+  const registry = createEngineRegistry(
+    [
+      { id: "shop", baseUrl: "http://shop.invalid/engine-rest" },
+      { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" },
+    ],
+    (e) => providerForEntry(e).createClient(e, { type: "none" }),
+    { contractRuntime: () => runtime },
+  )
+  return {
+    runtime,
+    shop: resolveRuntimeEngine("shop", registry),
+    cluster: resolveRuntimeEngine("c8", registry),
+  }
+}
+
+const ROUTE_FEEDS: ReadonlyArray<ContractFeed> = [
+  overviewFeed,
+  healthFeed,
+  clusterDetailFeed,
+  processInstancesFeed,
+  instanceDetailFeed,
+  historyTimelineFeed,
+  jobsFeed,
+  incidentsFeed,
+  processIncidentsFeed,
+  incidentDetailFeed,
+]
+
+describe("a cockpit route's feed", () => {
+  it.each(ROUTE_FEEDS.map((feed) => [feed.name, feed] as const))(
+    "%s refuses a Camunda 8 engine as the call-time net does, reading nothing",
+    async (_, feed) => {
+      const { runtime, cluster } = engines()
+      expect(feed.dialects).toEqual(["c7"])
+      const read = feed.read({}, cluster, CTX)
+      await expect(read).rejects.toMatchObject({ code: "ENGINE_DIALECT_NOT_SERVED" })
+      await expect(read).rejects.toThrow(
+        /^Engine "c8" is a Camunda 8 engine, and this tool or view reads the Camunda 7 REST API/,
+      )
+      expect(runtime).not.toHaveBeenCalled()
+    },
+  )
+
+  it("says a Camunda 7 failure as its builder threw it, never in the contract's words", async () => {
+    const { shop } = engines()
+    const failure = new RuntimeError("engineFailure", "[500] The statistics failed")
+    const parts = {
+      name: "x_data",
+      title: "X",
+      description: "X.",
+      dialects: ["c7"] as const,
+      shape: {},
+    }
+    const route = routeFeed({ ...parts, c7: () => Promise.reject(failure) })
+    await expect(route.read({}, shop, CTX)).rejects.toBe(failure)
+    // A contract feed says the same failure as the contract's, its failure as the code.
+    const contract = contractFeed({
+      ...parts,
+      engines: "contract",
+      read: () => Promise.reject(failure),
+    })
+    await expect(contract.read({}, shop, CTX)).rejects.toMatchObject({
+      code: "engineFailure",
+      message: "[500] The statistics failed",
+    })
+  })
+})

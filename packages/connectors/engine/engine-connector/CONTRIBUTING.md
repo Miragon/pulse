@@ -19,9 +19,10 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
   `engine_status` run `@miragon/pulse-c7-core` over the client; on a Camunda 8 cluster
   `engine_status` reads the engine contract (`src/data/cluster-status.ts`).
 - **The view** (`src/widget-tools/cockpit.ts`): `engine_open_cockpit` and the app-only `*_data`
-  feeds derive from the feeds (`src/data/feeds.ts`: name, description, input and read) and one
-  route descriptor (`src/data/routes.ts`: the ids each route needs and takes, its start data and
-  its facts).
+  feeds derive from the feeds (`src/data/feeds.ts`: name, description, input and read; a route's
+  own in `src/data/route-feeds.ts`, its read per dialect) and one route descriptor
+  (`src/data/routes.ts`: the ids each route needs and takes, its start data and its facts); what
+  the tool offers follows the routes' marks (`src/widget-tools/cockpit-offer.ts`).
 - **Widgets** (`src/widgets/`): the cockpit app and its routes, and with two engines or more the
   cross-engine overview; `src/widgets/views.tsx` maps the tool to the cockpit.
 - **Engine profiles** (`src/engine-profiles.ts`): the profile file of `ENGINES_FILE` or
@@ -57,7 +58,7 @@ start view), never a second view tool (invariant 3).
 | `src/tools/`             | Registrar operations tools, one file per domain (`index.ts` wires them)                                                                                                                                                                                                                                                                               |
 | `src/schemas/`           | The tools' Zod input schemas and the one paging definition                                                                                                                                                                                                                                                                                            |
 | `src/widget-tools.ts`    | `engine_open_cockpit` and the `*_data` feeds (`src/widget-tools/`)                                                                                                                                                                                                                                                                                    |
-| `src/data/`              | One builder per cockpit route, and the board feed's (`board-data.ts`, over the board builder of `@miragon/pulse-board`); `feeds.ts` (the `*_data` feeds), `routes.ts` (the routes)                                                                                                                                                                    |
+| `src/data/`              | One builder per cockpit route, and the board feed's (`board-data.ts`, over the board builder of `@miragon/pulse-board`); `feeds.ts` (the `*_data` feeds), `route-feeds.ts` (the routes' feeds), `routes.ts` (the routes)                                                                                                                              |
 | `src/widgets/`           | The cockpit app, its routes and widgets + `views.tsx`                                                                                                                                                                                                                                                                                                 |
 | `src/tool-names.ts`      | Tool-name constants for rename-safe in-widget feed calls                                                                                                                                                                                                                                                                                              |
 | `src/lib/engine/`        | Engine routing (`with-engine.ts`, `resolve-engine.ts`), each engine's credential and transport (`engine-connection.ts`; Camunda 8's: `c8-connection.ts`), the model's words for a failure (`engine-error.ts`; Camunda 8's: `c8-errors.ts`), the engine contract's runtime (`engine-runtime.ts`, `runtime-errors.ts`), cockpit links, passthrough auth |

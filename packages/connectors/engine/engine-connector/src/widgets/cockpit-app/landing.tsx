@@ -16,7 +16,7 @@ import { ArrowRight, Ban, ClipboardList, Layers, Server } from "lucide-react"
 import { DEFAULT_ENVIRONMENT_ID, groupEnginesByEnvironment } from "../../lib/shared/environments.js"
 import { translator } from "../../messages/use-t.js"
 import type { ListedBoard, ListedRefusedBoard } from "../../view-models.board.js"
-import { boardsOnlyOf, type BoardsOnlyEngine, type CockpitEngine } from "./boards-only.js"
+import { boardsOnlyAt, type BoardsOnlyEngine, type CockpitEngine } from "./boards-only.js"
 import { useEngineHealth } from "./engine-health.js"
 import { useEngineRowWords } from "./engine-row-status.js"
 import { StatusMark } from "./engine-status.js"
@@ -81,7 +81,7 @@ function EngineRowFrame({
   )
 }
 
-/** An engine every route reads: its verdict's dot and its live health in words. */
+/** An engine whose overview the cockpit reads: its verdict's dot and its live health in words. */
 function EngineRow(props: EngineRowProps) {
   const health = useEngineHealth(props.engineId)
   const { kind, words } = useEngineRowWords(health)
@@ -286,10 +286,13 @@ export function LandingBar({ subtitle, action }: { subtitle?: string; action?: R
   )
 }
 
-/** An engine's row: a refused profile's, one shown on boards only, or one every route reads. */
+/**
+ * An engine's row: a refused profile's, or by the overview's route, which the row opens and whose
+ * health it reads, one shown on boards only or one that reads its health.
+ */
 function engineRowOf(engine: CockpitEngine, row: EngineRowProps): ReactNode {
   if (engine.refused !== undefined) return <RefusedEngineRow {...row} />
-  const boardsOnly = boardsOnlyOf(engine)
+  const boardsOnly = boardsOnlyAt(engine, "overview")
   return boardsOnly ? <BoardsOnlyEngineRow engine={boardsOnly} {...row} /> : <EngineRow {...row} />
 }
 

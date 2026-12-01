@@ -1,4 +1,4 @@
-import type { ResolvedEngine } from "../lib/engine/resolve-engine.js"
+import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import type { AppSection, CockpitStart, CockpitView } from "../view-models.js"
 import { DEFAULT_VERDICT_THRESHOLDS, type VerdictThresholds } from "@miragon/pulse-c7-core"
 import type { NamedReadContext, ReadContext } from "./feeds.js"
@@ -17,7 +17,7 @@ export function isAppView(view: CockpitView): view is AppView {
 
 type EngineStart = (
   view: CockpitView,
-  engine: ResolvedEngine,
+  engine: RuntimeEngine,
   ctx: ReadContext,
 ) => Promise<CockpitStart["data"]>
 
@@ -25,17 +25,18 @@ type AppStart = (view: CockpitView, ctx: NamedReadContext) => Promise<CockpitSta
 
 /**
  * The start view with its data: a failed primary read fails the call, never a view of zeros. An
- * engine route reads the engine the call resolved, an app route the engines it names (`named`).
+ * engine route reads the engine the call resolved, of any dialect (`resolveRuntimeEngine`), an app
+ * route the engines it names (`named`).
  */
 export function buildCockpitStart(
   view: EngineView,
-  engine: ResolvedEngine,
+  engine: RuntimeEngine,
   healthThresholds: VerdictThresholds,
 ): Promise<CockpitStart>
 export function buildCockpitStart(view: AppView, named: NamedReadContext): Promise<CockpitStart>
 export async function buildCockpitStart(
   view: CockpitView,
-  source: ResolvedEngine | NamedReadContext,
+  source: RuntimeEngine | NamedReadContext,
   healthThresholds: VerdictThresholds = DEFAULT_VERDICT_THRESHOLDS,
 ): Promise<CockpitStart> {
   // The record is total over the sections, so the view's own route takes the view.
@@ -43,7 +44,7 @@ export async function buildCockpitStart(
   const data =
     route.scope === "app"
       ? await (route.start as AppStart)(view, source as NamedReadContext)
-      : await (route.start as EngineStart)(view, source as ResolvedEngine, { healthThresholds })
+      : await (route.start as EngineStart)(view, source as RuntimeEngine, { healthThresholds })
   return { view, data } as CockpitStart
 }
 

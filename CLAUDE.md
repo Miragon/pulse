@@ -315,11 +315,12 @@ for every workspace package.
      `ENGINE_ALLOW_DEPLOYMENTS=true`: deploying BPMN/DMN is code execution in the engine JVM.
      Never relax that gate or fold it into a toolset.
    - The mark decides what is offered (owner direction 2026-11-17): every tool, feed
-     (`src/data/feeds.ts`, `src/data/screen-feeds.ts`) and cockpit route (`ROUTE_DIALECTS`) names
-     the dialects it serves; the boot registers it only where a configured engine serves it, a
-     write only where such an engine is not read-only, and its `engine` enum offers those engines
-     plus the refused profiles, so a call says why (`withServedEngines`,
-     `src/lib/engine/served-engines.ts`). The tools/list goldens pin each configuration.
+     (`src/data/feeds.ts`, `src/data/route-feeds.ts`, `src/data/screen-feeds.ts`) and cockpit
+     route (`ROUTE_DIALECTS`) names the dialects it serves; the boot registers it only where a
+     configured engine serves it, a write only where such an engine is not read-only, and its
+     `engine` enum offers those engines plus the refused profiles, so a call says why
+     (`withServedEngines`, `src/lib/engine/served-engines.ts`). The tools/list goldens pin each
+     configuration.
 
 2. **Never talk to an engine directly.** All engine access goes through
    `resolveEngine`/`withEngine` (`packages/connectors/engine/engine-connector/src/lib/engine/`),
