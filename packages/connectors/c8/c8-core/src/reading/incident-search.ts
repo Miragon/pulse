@@ -1,4 +1,5 @@
 import type { Incident, IncidentFilter, Page, PageRequest } from "@miragon/pulse-engine-core"
+import { DateWindows } from "../mapping/date-windows.js"
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
 import { PageCursors } from "../mapping/page-cursors.js"
@@ -86,6 +87,7 @@ export class IncidentSearch {
       processDefinitionId: filter.bpmnProcessId,
       processDefinitionKey: filter.definitionId,
       processInstanceKey: filter.instanceId,
+      creationTime: DateWindows.of(filter.createdAfter, filter.createdBefore),
     })
   }
 }

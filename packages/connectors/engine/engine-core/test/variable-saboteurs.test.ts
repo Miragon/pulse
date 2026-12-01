@@ -17,6 +17,12 @@ const VARIABLE_CASES: readonly CaseName[] = Object.values(CASE).filter(
     name.startsWith("variables:") && name !== CASE.variablesEmpty && name !== CASE.variablesNamed,
 )
 
+const COUNTED_IN_WINDOWS = [
+  CASE.instancesCounted,
+  CASE.instancesStartedWithin,
+  CASE.instancesEndedWithin,
+] as const
+
 function withoutVariables(filter: InstanceFilter): InstanceFilter {
   const { variables, ...rest } = filter
   return variables === undefined ? filter : rest
@@ -176,14 +182,14 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CaseName[]])[] =
     (runtime) => ({
       searchInstances: (filter, page) => runtime.searchInstances(withoutVariables(filter), page),
     }),
-    [...VARIABLE_CASES, CASE.instancesCounted],
+    [...VARIABLE_CASES, ...COUNTED_IN_WINDOWS],
   ],
   [
     "the count ignores the variable conditions",
     (runtime) => ({
       countInstances: (filter) => runtime.countInstances(withoutVariables(filter)),
     }),
-    [CASE.instancesCounted],
+    COUNTED_IN_WINDOWS,
   ],
   [
     "one condition is enough instead of all",

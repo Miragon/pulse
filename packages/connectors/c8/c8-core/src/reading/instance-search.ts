@@ -9,6 +9,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { InstanceSummaries } from "../mapping/instance-summaries.js"
 import { PageCursors } from "../mapping/page-cursors.js"
+import { DateWindows } from "../mapping/date-windows.js"
 import { type CamundaClient, PastTheCapError } from "../rest/index.js"
 import { InstanceFilters } from "./instance-filters.js"
 
@@ -96,7 +97,8 @@ export class InstanceSearch {
       filter.businessKey === undefined &&
       filter.activeElementId === undefined &&
       filter.instanceIds === undefined &&
-      (filter.variables === undefined || filter.variables.length === 0)
+      (filter.variables === undefined || filter.variables.length === 0) &&
+      !DateWindows.inFilter(filter)
     )
   }
 }

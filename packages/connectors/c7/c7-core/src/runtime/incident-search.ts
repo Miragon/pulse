@@ -42,6 +42,7 @@ import { engineIdOf } from "./engine-ids.js"
 import { type IncidentRow, incidentRowsOf, recoveryIdOf } from "./incident-rows.js"
 import type { OffsetWindow } from "./offset-paging.js"
 import { TiedPages } from "../tied-pages.js"
+import { engineWindowOf } from "./time-windows.js"
 import { timestampOf } from "./timestamps.js"
 
 /**
@@ -135,10 +136,12 @@ export class IncidentSearch {
   }
 
   private async rows(filter: IncidentFilter, window: OffsetWindow): Promise<IncidentRow[]> {
+    const raised = engineWindowOf(filter.createdAfter, filter.createdBefore, "exclusive")
     const query = {
       processDefinitionId: optionalEngineId(filter.definitionId),
       processDefinitionKeyIn: optionalEngineId(filter.bpmnProcessId),
       processInstanceId: optionalEngineId(filter.instanceId),
+      ...compact({ incidentTimestampAfter: raised.after, incidentTimestampBefore: raised.before }),
       ...NEWEST_FIRST,
       firstResult: String(window.firstResult),
       maxResults: String(window.maxResults),

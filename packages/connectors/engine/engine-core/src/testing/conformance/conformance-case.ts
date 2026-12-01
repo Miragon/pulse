@@ -41,6 +41,12 @@ export const CASE = {
   instancesNeverBelowZero:
     "instances: no count is below 0, in any scope, lifecycle or incident filter",
   instancesByIds: "instances: filter by up to 1000 instance ids",
+  instancesStartedWithin:
+    "instances: a window around their starts holds a scope's instances, one wholly before or after them none, counted alike",
+  instancesWindowBounds:
+    "instances: a window holds what started at its after bound, never what started at its before bound",
+  instancesEndedWithin:
+    "instances: a window of ends holds the ended instances alone, never a running one",
   variablesEquals: "variables: equals finds the instances holding the value",
   variablesNotEquals: "variables: not equals skips instances without the variable",
   variablesNumbers: "variables: numbers compare as numbers, never as text",
@@ -75,6 +81,10 @@ export const CASE = {
   incidentDetailsComplete: "incidents: details are complete, unknown is undefined",
   incidentDetailsNameRootCause:
     "incidents: details name their root cause in one line and point at a line of their text",
+  incidentsRaisedWithin:
+    "incidents: a window around their raise holds a scope's open incidents, one wholly before or after them none",
+  incidentsWindowBounds:
+    "incidents: a window holds what was raised at its after bound, never what was raised at its before bound",
   incidentsShareTheirType:
     "incidents: the world's two incidents, one at each failing element, carry one and the same type",
   verdictOfTheWorld:

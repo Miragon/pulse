@@ -2,8 +2,9 @@
  * The engine contract's instance filter (`InstanceFilter` of @miragon/pulse-engine-core) as the
  * engine reads it: the history's instance query, whose `variables` take a condition's value as the
  * engine reads it (every integer beyond 2^53 in it digit for digit, a date in the engine's format,
- * `*` of a pattern as the engine's wildcard), and the scope of the runtime's "with incident"
- * (`with-incident.ts`). Pure.
+ * `*` of a pattern as the engine's wildcard) and whose bounds of a start or end window it holds
+ * inclusive (`time-windows.ts`), and the scope of the runtime's "with incident"
+ * (`with-incident.ts`), which knows no window. Pure.
  */
 
 import type {
@@ -16,6 +17,7 @@ import { compact } from "../util.js"
 import type { IncidentScope } from "../with-incident.js"
 import type { HistoricInstanceQuery, VariableQueryCondition } from "./historic-instances.js"
 import { parseExact } from "../raw-json.js"
+import { engineWindowOf, hasTimeWindow } from "./time-windows.js"
 
 const OPERATORS: Readonly<Record<VariableComparison, VariableQueryCondition["operator"]>> = {
   equals: "eq",
@@ -49,6 +51,8 @@ function conditionOf(condition: VariableCondition): VariableQueryCondition {
 
 /** The history's query of the instances `filter` finds; "with incident" is not the history's. */
 export function historicQueryOf(filter: InstanceFilter): HistoricInstanceQuery {
+  const started = engineWindowOf(filter.startedAfter, filter.startedBefore, "inclusive")
+  const ended = engineWindowOf(filter.endedAfter, filter.endedBefore, "inclusive")
   return compact({
     processDefinitionId: filter.definitionId,
     processDefinitionKey: filter.bpmnProcessId,
@@ -58,6 +62,10 @@ export function historicQueryOf(filter: InstanceFilter): HistoricInstanceQuery {
     finished: filter.lifecycle === "ended" ? (true as const) : undefined,
     activityIdIn: filter.activeElementId === undefined ? undefined : [filter.activeElementId],
     variables: filter.variables?.map((condition) => conditionOf(condition)),
+    startedAfter: started.after,
+    startedBefore: started.before,
+    finishedAfter: ended.after,
+    finishedBefore: ended.before,
   })
 }
 
@@ -72,13 +80,15 @@ export function incidentScopeOf(filter: InstanceFilter): IncidentScope {
 
 /**
  * Whether the runtime's count of instances with an open incident answers `filter` whole: running
- * instances in its scope, without given ids, an element or variable conditions.
+ * instances in its scope, without given ids, an element, variable conditions or a time window,
+ * none of which the runtime's count is asked by.
  */
 export function runtimeKnowsWhole(filter: InstanceFilter): boolean {
   return (
     filter.lifecycle !== "ended" &&
     filter.instanceIds === undefined &&
     filter.activeElementId === undefined &&
-    (filter.variables?.length ?? 0) === 0
+    (filter.variables?.length ?? 0) === 0 &&
+    !hasTimeWindow(filter)
   )
 }

@@ -3,6 +3,7 @@ import {
   ElementId,
   InstanceId,
   type InstanceFilter,
+  IsoTimestamp,
   PageCursor,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
@@ -31,8 +32,12 @@ interface Row {
   readonly atPay: boolean
 }
 
+function startOf(at: number): IsoTimestamp {
+  return IsoTimestamp(new Date(Date.UTC(2026, 9, 1) + at * 1000).toISOString())
+}
+
 function rowOf(prefix: string, at: number): Row {
-  const started = new Date(Date.UTC(2026, 9, 1) + at * 1000).toISOString().replace("Z", "+0000")
+  const started = startOf(at).replace("Z", "+0000")
   return { id: idOf(prefix, at), startTime: started, atPay: at % 2 === 0 }
 }
 
@@ -47,12 +52,16 @@ const HISTORY = [...WITH_INCIDENT, ...WITHOUT].sort(
 interface HistoryBody {
   readonly processInstanceIds?: readonly string[]
   readonly activityIdIn?: readonly string[]
+  readonly startedAfter?: string
 }
 
 function matching(body: HistoryBody): Row[] {
   const ids = body.processInstanceIds === undefined ? undefined : new Set(body.processInstanceIds)
   return HISTORY.filter(
-    (row) => (ids?.has(row.id) ?? true) && (body.activityIdIn === undefined || row.atPay),
+    (row) =>
+      (ids?.has(row.id) ?? true) &&
+      (body.activityIdIn === undefined || row.atPay) &&
+      (body.startedAfter === undefined || row.startTime >= body.startedAfter),
   )
 }
 
@@ -228,6 +237,31 @@ describe("InstanceSearch past the runtime's listing of 5,000 instances with an i
         (call) => call.input.query.processInstanceIds !== undefined,
       ),
     ).toBe(true)
+  })
+})
+
+describe("InstanceSearch in a time window past the listing's stop", () => {
+  it("counts those with an incident at least the history's count of those it listed in the window", async () => {
+    const { search } = searchOver()
+
+    const counted = await search.count({ ...RUNNING_WITH_INCIDENT, startedAfter: startOf(4000) })
+
+    // 8,000 with an incident started in the window, 1,000 of the oldest 5,000 the runtime listed.
+    expect(counted).toStrictEqual({ count: 1000, atLeast: true })
+  })
+
+  it("counts those without at least the window's history count less the scope's whole runtime count, never below 0", async () => {
+    const { search } = searchOver()
+
+    const counted = await search.count({
+      definitionId: VERSION,
+      withIncident: false,
+      startedAfter: startOf(2000),
+    })
+
+    // 1,000 without and 10,000 with an incident started in the window, 12,000 with one in the
+    // scope: the bound says 0.
+    expect(counted).toStrictEqual({ count: 0, atLeast: true })
   })
 })
 
