@@ -81,6 +81,7 @@ from your BPMN models and profiles and checks them as Pulse does.
 - **Documentation:** every client, setup step and option is explained at [miragon.github.io/pulse](https://miragon.github.io/pulse/).
 - **Bugs and ideas:** found a bug or missing something? [Open an issue](https://github.com/Miragon/pulse/issues).
 - **Your own server:** modules for your own systems next to Pulse's start from the [Pulse starter](https://github.com/Miragon/pulse-starter).
+- **Your own pages:** pages in the Pulse look on your own data, Claude artifacts first, start from the [UI kit](docs/kit/index.md).
 - **Product page:** Pulse is part of [Miragon AI](https://miragon.ai/tools/pulse/).
 
 ## Contributing

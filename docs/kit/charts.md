@@ -1,0 +1,168 @@
+# Charts
+
+Four charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with no chart library:
+
+| Chart       | What it shows                                                                 |
+| ----------- | ----------------------------------------------------------------------------- |
+| `BarChart`  | Bars over days or categories, grouped, on an axis that holds zero             |
+| `LineChart` | Series over time, with a crosshair                                            |
+| `Sparkline` | A KPI tile's trend                                                            |
+| `MeterRows` | Labelled rows with a bar and the figure right aligned, for funnels and shares |
+
+Each stays inside its container's width, so it fits a 360 px view; a `Sparkline` is 112 px wide
+unless its `className` says `w-full`. The axis, the tooltip, the table and a screen reader's words
+write the same figure through the kit's formatters in the page's locale; you format the point labels
+(`formatDate`, `formatTime`). The labels are laid out for Geist and for the system font a Claude
+artifact sets them in. The props of each chart are in pulse-ui's README, "Charts".
+
+## Data from any MCP server
+
+A tool's answer reaches a `BarChart` or a `LineChart` through
+`chartPointsOf(rows, { key, label, description, values })`: one point per row in the rows' order,
+each value through `chartValueOf`. A `Sparkline` point and a `MeterRows` row hold one value each,
+`{ key, label, value: chartValueOf(row.orders) }`. Never map a value with `Number`:
+`Number(null)` is 0, and a 0 on a chart reads as fact.
+
+```tsx
+import {
+  BarChart,
+  chartPointsOf,
+  chartSkeletonHeight,
+  formatDate,
+  Panel,
+  SectionState,
+  Skeleton,
+} from "@miragon/pulse-ui"
+import { useSectionRead } from "@miragon/pulse-widget-shell/widgets"
+import { z } from "zod"
+
+// The answer as the page reads it: each day's start as an instant, and a count the server may
+// not know stays `unknown` here.
+const OrdersPerDay = z.object({
+  days: z.array(z.object({ start: z.string(), orders: z.unknown(), returns: z.unknown() })),
+})
+
+const series = [
+  { key: "orders", label: "Orders" },
+  { key: "returns", label: "Returns" },
+]
+
+export function Orders() {
+  const section = useSectionRead(["orders", 14], (reader) =>
+    reader.call(
+      "crm_orders_per_day",
+      { days: 14, timeZone: reader.timeZone },
+      { connector: "Acme CRM", schema: OrdersPerDay },
+    ),
+  )
+  return (
+    <Panel title="Orders" hint="Last 14 days">
+      <SectionState
+        state={section.state}
+        onRetry={section.retry}
+        skeleton={
+          <Skeleton className="w-full" style={{ height: chartSkeletonHeight({ series }) }} />
+        }
+      >
+        {(answer) => (
+          <BarChart
+            label="Orders and returns per day"
+            categoryLabel="Day"
+            series={series}
+            points={chartPointsOf(answer.days, {
+              key: (day) => day.start,
+              label: (day) => formatDate(day.start),
+              values: (day) => ({ orders: day.orders, returns: day.returns }),
+            })}
+          />
+        )}
+      </SectionState>
+    </Panel>
+  )
+}
+```
+
+`formatDate` writes an instant's day in the page's time zone, the one `reader.timeZone` names, so
+the example asks the server to count its days in that zone and answer each day's start as an
+instant. A date alone, `"2026-11-30"`, is midnight UTC to `formatDate` and shows as November 29
+west of UTC. Where a server answers dates alone, label each `formatDate(day.date + "T12:00")`:
+noon where the page runs, the same day in every zone less than 12 hours away.
+
+The rows are never summed, averaged or sorted on the way: the chart shows what the server says.
+Never add up or rate numbers of different servers, which count different things. While the first
+read runs, `chartSkeletonHeight({ series, height })` holds the room the chart takes once drawn.
+
+## Exact, a lower bound or unknown
+
+A chart's value is a `Count`. `chartValueOf` passes a finite number as it is and a lower bound
+`{ atLeast }` of one, and reads anything else as unknown, `null`: a missing field, `null`, the
+text `"12"`, `NaN`.
+
+| Value               | On the plot        | In the tooltip | Said and in the table                       |
+| ------------------- | ------------------ | -------------- | ------------------------------------------- |
+| `1234`              | Its bar or point   | `1,234`        | "1,234"                                     |
+| `{ atLeast: 2000 }` | Drawn to its bound | `≥ 2,000`      | "at least 2,000"                            |
+| `null`              | Nothing, never a 0 | `—`            | "count unknown", "no value" for other units |
+
+A lower bound comes only from a server that says its count stopped at a cap; a page never makes
+one up.
+
+## Units
+
+`unit` on a `BarChart`, `LineChart` or `Sparkline` says what the values are:
+
+| `unit`                                                                      | Values                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------ |
+| `"count"`, the default                                                      | Counts, `1,234` or `≥ 2,000`               |
+| `"duration"`                                                                | Milliseconds, written `3m 7s`              |
+| `"percent"`                                                                 | Percent units: 3.7 is 3.7 %                |
+| `{ number: { style, currency, unit, unitDisplay, maximumFractionDigits } }` | A number of your own (`ChartNumberFormat`) |
+
+A number of your own is `"decimal"` by default, `"currency"` with an ISO 4217 code (`€1,250.50`,
+German `1.250,50 €`), or `"unit"` with a unit `Intl` knows (`"kilobyte"`). Intl's `percent`
+style, which reads 0.037 as 3.7 %, throws, and so does any other unit. `MeterRows` takes counts,
+durations or a number of your own, never `"percent"`: its shares are percentages already.
+
+A value below zero draws below a zero line in its series' own colour, and the axis holds zero
+among its ticks. `MeterRows` shows parts of a whole, so a row below zero shows its figure and no
+bar.
+
+## Colours
+
+- **The ramp.** A chart's first series takes `--chart-1`, its second `--chart-2`: one blue, both
+  3:1 on every surface a chart sits on, told apart by lightness (the second line dashed too), in
+  light, dark and high contrast and under protan, deutan and tritan vision.
+- **Two series at most.** A third series on the ramp throws: split the chart, or show the shares
+  as `MeterRows`.
+- **Red for incidents only.** `kind: "incident"` paints a series red, outside the ramp's two:
+  open incidents, the one red a chart draws. Nothing on a chart is green.
+- **The lighter steps.** `--chart-3` to `--chart-5` fall below 3:1 on a card: a fill that carries
+  no figure alone, never a series.
+- **Forced colours.** The first series draws in the system's text colour, the second hollow
+  (dashed as a line), incidents in its highlight colour.
+
+## The table behind a chart
+
+A screen reader reads a `BarChart`, a `LineChart` and a `Sparkline` as a visually hidden table, a
+row per point and a column per series, each value in words. `label` names the plot and captions
+its table, and `categoryLabel` heads the table's first column ("Day"). On a bar or line chart,
+hovering a point, or the arrow keys, Home and End on the focused plot (one tab stop), shows its
+figures in a tooltip, and a legend names two series or more. A `Sparkline` shows a point's figure
+on hover; inside a button or a link, a KPI tile that opens more, it leaves its table out, since
+its points would join the control's name. `MeterRows` shows its figures as text and needs neither
+table nor tooltip.
+
+## Gates for your page
+
+The kit's checks run in your page's tests:
+
+- `rampSeriesFindings(series)` lists a series the colours do not allow: a third on the ramp, or a
+  kind other than `"incident"` that data carried in. Expect none for every series list your page
+  builds from data.
+- `chartValueOf` reads an answer as the chart does: hold your read on a recorded answer to an
+  unknown day that stays `null`, never 0.
+- `contrastFindings` with `ROLE_CONTRAST_PAIRS` of `@miragon/pulse-ui/testing` measures a brand
+  that sets `--chart-1` or `--chart-2`: both series and the incidents' red at 3:1 on the card, the
+  ground, a meter's track and the tooltip, in light and dark.
+- `scanColors` over your sources finds a raw colour or a palette class: a chart colours through
+  the roles alone.
