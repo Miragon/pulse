@@ -2,7 +2,9 @@
  * A case of the engine contract that c7-runtime.engine.test.ts runs on its seeded engine (F17), on
  * what it deploys itself and removes again, so the world, its other cases and the recorded board
  * stay as they are: the kit's tenant world beside the read world (pulse-label in tenant pulse-north
- * once and in pulse-south twice, pulse-dispatch in pulse-north). The kit's tenant laws hold over the
+ * once and in pulse-south twice, pulse-dispatch in pulse-north), for the laws with its instances,
+ * one failing label in pulse-north and one on each version in pulse-south, which go with their
+ * deployments (`cascade`). The kit's tenant laws hold over the
  * MCP server's SDK wire, and the web app's process screen feed, whose form `engine_get_screen`
  * hands on, reads a key's versions in its tenant alone, a version by its number among them, and
  * links a call to the called process of its caller's tenant. A key deployed in tenants alone (the
@@ -18,13 +20,20 @@ import {
   seedC7TenantWorld,
   type C7SeedEngine,
 } from "@miragon/pulse-c7-core/testing"
-import { DefinitionId, type DefinitionId as Id } from "@miragon/pulse-engine-core"
+import {
+  DefinitionId,
+  InstanceId,
+  type DefinitionId as Id,
+  type InstanceId as RunId,
+} from "@miragon/pulse-engine-core"
 import {
   ConformanceKit,
   WORLD_PROCESS,
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
+  WORLD_TENANT_INSTANCES,
   type TenantDeploymentAlias,
+  type TenantInstanceAlias,
 } from "@miragon/pulse-engine-core/testing"
 import { expect } from "vitest"
 import { buildProcessScreenData } from "../../data/screens/process-screen-data.js"
@@ -72,8 +81,8 @@ async function opensByItsKeyAlone(suite: ContractSuite, engine: C7SeedEngine): P
   }
 }
 
-/** Deploys the tenant world, its ids branded, and the ids of its deployments to remove. */
-async function deployTenantWorld(engine: C7SeedEngine) {
+/** The tenant world's deployments and the diagram of each of their processes. */
+function tenantPlan() {
   const deployments = WORLD_TENANT_DEPLOYMENTS.map(({ alias, process, tenant }) => ({
     alias,
     process,
@@ -82,11 +91,38 @@ async function deployTenantWorld(engine: C7SeedEngine) {
   const diagrams = Object.fromEntries(
     deployments.map(({ process }) => [process, worldDiagram(process)]),
   )
-  const seeded = await seedC7TenantWorld(engine, { deployments, diagrams })
-  const definitionIds = Object.fromEntries(
-    Object.entries<string>(seeded.definitionIds).map(([alias, id]) => [alias, DefinitionId(id)]),
-  ) as Record<TenantDeploymentAlias, Id>
+  return { deployments, diagrams }
+}
+
+/** `ids` by alias, each branded by `brand`. */
+function branded<Alias extends string, Branded>(
+  ids: Readonly<Record<Alias, string>>,
+  brand: (id: string) => Branded,
+): Record<Alias, Branded> {
+  const entries = Object.entries<string>(ids).map(([alias, id]) => [alias, brand(id)])
+  return Object.fromEntries(entries) as Record<Alias, Branded>
+}
+
+/** Deploys the tenant world, its ids branded, and the ids of its deployments to remove. */
+async function deployTenantWorld(engine: C7SeedEngine) {
+  const seeded = await seedC7TenantWorld(engine, tenantPlan())
+  const definitionIds: Record<TenantDeploymentAlias, Id> = branded(
+    seeded.definitionIds,
+    DefinitionId,
+  )
   return { definitionIds, deploymentIds: seeded.deploymentIds }
+}
+
+/** The tenant world as `deployTenantWorld` deploys it, with its instances started on it. */
+async function seedTenantWorldWithInstances(engine: C7SeedEngine) {
+  const plan = { ...tenantPlan(), instances: WORLD_TENANT_INSTANCES }
+  const seeded = await seedC7TenantWorld(engine, plan)
+  const definitionIds: Record<TenantDeploymentAlias, Id> = branded(
+    seeded.definitionIds,
+    DefinitionId,
+  )
+  const instanceIds: Record<TenantInstanceAlias, RunId> = branded(seeded.instanceIds, InstanceId)
+  return { definitionIds, instanceIds, deploymentIds: seeded.deploymentIds }
 }
 
 /** The seeded engine of `suite`, as the seeds reach it. */
@@ -112,7 +148,7 @@ async function cockpitTenantsApart(suite: ContractSuite): Promise<void> {
 /** The tenant laws over the server's wire, then the process screen feed in each tenant. */
 async function tenantsApartOnEverySurface(suite: ContractSuite): Promise<void> {
   const engine = seedEngineOf(suite)
-  const tenants = await deployTenantWorld(engine)
+  const tenants = await seedTenantWorldWithInstances(engine)
   try {
     const harness = { runtime: suite.runtime, world: suite.world, tenantWorld: tenants }
     for (const law of ConformanceKit.tenantLaws()) await law.run(harness)
@@ -148,7 +184,7 @@ export const TENANT_CASES: ReadonlyArray<
   readonly [string, (suite: ContractSuite) => Promise<void>]
 > = [
   [
-    "tenants: a key in two tenants is a process in each over the server's wire and its process screen feed, a call resolved in its caller's tenant, a key in tenants alone opened by its key",
+    "tenants: a key in two tenants is a process in each over the server's wire and its process screen feed, its instances and incidents filtered by tenant, a call resolved in its caller's tenant, a key in tenants alone opened by its key",
     tenantsApartOnEverySurface,
   ],
   [
