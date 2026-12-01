@@ -16,7 +16,8 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
 - **Operations tools** (`src/tools/`): one file per domain (`process-instances`, `tasks`,
   `incidents`, `jobs`, `history`, …), registered through `createToolRegistrar`.
 - **Read composites** (`src/lib/core-adapter/composites.ts`): `engine_inspect_process_instance` and
-  `engine_status` run `@miragon/pulse-c7-core` over the client.
+  `engine_status` run `@miragon/pulse-c7-core` over the client; on a Camunda 8 cluster
+  `engine_status` reads the engine contract (`src/data/cluster-status.ts`).
 - **The view** (`src/widget-tools/cockpit.ts`): `engine_open_cockpit` and the app-only `*_data`
   feeds derive from the feeds (`src/data/feeds.ts`: name, description, input and read) and one
   route descriptor (`src/data/routes.ts`: the ids each route needs and takes, its start data and
@@ -90,6 +91,10 @@ Operaton and CIB seven when a file it runs changes. `record:status-world` (Docke
 build of the screens) records that status engine and those screens anew
 (`src/lib/core-adapter/status-world.record.test.ts`, which records only with
 `RECORD_STATUS_WORLD=1`: `pnpm test` skips it, `test:engines` does not load it).
+`record:c8-status` (Docker) records c8-core's recorded status engine anew on a cluster of
+camunda/camunda:8.10.9 seeded with the kit's world, which the Camunda 8 suite holds a live
+cluster's `engine_status` and verdict feed to (`src/lib/core-adapter/c8-status.record.test.ts`,
+which records only with `RECORD_C8_STATUS=1`).
 
 On a `camunda/camunda` image the same command runs the Camunda 8 suite instead
 (`src/lib/core-adapter/c8-runtime.engine.test.ts`; each suite skips on the other dialect's image,

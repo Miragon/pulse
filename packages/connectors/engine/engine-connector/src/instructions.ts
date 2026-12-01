@@ -137,18 +137,31 @@ const BOARD_RULE =
   "numbers."
 
 /**
+ * What the parameters and counts mean on a Camunda 8 engine, where `FILTER_RULE`'s words are Camunda
+ * 7's (a key, a version's id, its incident types) and a server of clusters alone states none: a
+ * process is its BPMN process ID (Camunda 8's own API calls it processDefinitionId), a version is
+ * its numeric key, an incident's type the cluster's word, and a count is as the cluster exported
+ * it, a lower bound where it stopped counting (#767).
+ */
+const CAMUNDA_8_WORDS =
+  "on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's " +
+  "numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, " +
+  "atLeast a lower bound"
+
+/**
  * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks
- * (`camunda8Reads`: the screen and board tools, owner decision 2026-11-24, #666, and the cockpit's
- * views), and that the rest refuse it as the default; their enums offer it nowhere else.
+ * (`camunda8Reads`: the screen and board tools, owner decision 2026-11-24, #666, the triage and
+ * the cockpit's views), what its words mean, and that the rest refuse it as the default; their
+ * enums offer it nowhere else.
  */
 const CAMUNDA_8_RULE =
   `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
-  "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED."
+  `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED.`
 
 /** A server of Camunda 8 engines alone: the tools it registers read them, nothing else. */
 const CAMUNDA_8_SERVER_RULE =
-  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; in its ` +
-  "facts null is unknown, never 0."
+  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
+  `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0.`
 
 /** The rules of a server without a Camunda 7 engine: only what its tools and feeds do. */
 function camunda8Instructions(input: EngineInstructionsInput): string {

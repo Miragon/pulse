@@ -21,9 +21,9 @@ import {
 
 /**
  * The web app's start page (D10, steps 20 and 21 of the plan) at `/app`: every engine of the server
- * side by side, a row each with its live state (a Camunda 7 engine's verdict, read from the server's
- * verdict feed, `engine_screen_verdict_data`; none for a Camunda 8 cluster, for which the server
- * decides none) and the figures its engine screen shows (one read per engine of the engine
+ * side by side, a row each with its live state (its verdict, read from the server's verdict feed,
+ * `engine_screen_verdict_data`, a Camunda 8 cluster's as exported) and the figures its engine
+ * screen shows (one read per engine of the engine
  * screen's feed, `engine_screen_processes_data`, all at once, summed in the browser with the
  * screens' `FleetSums`: counts only, never a rate), what runs where, and the server's boards. A
  * Camunda 8 cluster has its numbers (the `camunda8` deployment over test:host's loopback cluster),
@@ -224,7 +224,7 @@ test.describe("the start page", () => {
     expect(new URL(page.url()).pathname).toBe(`/app/boards/${INVOICES_BOARD}`)
   })
 
-  test("a Camunda 8 cluster has its numbers, the same as its engine screen's, no state, and a column in what runs where", async ({
+  test("a Camunda 8 cluster has its numbers, the same as its engine screen's, its state, and a column in what runs where", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -237,15 +237,16 @@ test.describe("the start page", () => {
       const screen = await answerOf(answers, engine)
       expect(await figuresOf(engineRow(page, engine)), engine).toEqual(expectedFigures(screen))
       await expect(engineRow(page, engine)).toContainText("Camunda")
-      // No verdict, honestly: the server decides none for Camunda 8, and the page reads none.
-      await expect(stateOf(engineRow(page, engine))).toHaveText(
-        "—Pulse judges no state for this engine",
-      )
+      // The server's verdict over the cluster's open incident as exported (#767): Degraded.
+      await expect(stateOf(engineRow(page, engine))).toHaveText("Degraded", { timeout: 15_000 })
     }
     await expect(stateOf(engineRow(page, HEALTHY_ENGINE))).toHaveText("Stable", { timeout: 15_000 })
     expect(
-      calls.filter((call) => call.name === VERDICT_FEED).map((call) => call.arguments?.engine),
-    ).toEqual([HEALTHY_ENGINE])
+      calls
+        .filter((call) => call.name === VERDICT_FEED)
+        .map((call) => call.arguments?.engine)
+        .sort(),
+    ).toEqual([HEALTHY_ENGINE, C8_ENGINE, C8_UNBOARDED_ENGINE].sort())
     // Its incident counted at its process, as its engine screen's column Incidents counts it.
     expect(
       (await answerOf(answers, C8_ENGINE)).processes.reduce((sum, row) => sum + row.incidents, 0),

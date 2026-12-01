@@ -35,6 +35,7 @@ export const enginesEn = {
   "engines.verdict.unauthorized": "Credentials rejected",
   "engines.verdict.forbidden": "Access denied",
   "engines.verdict.none": "Pulse judges no state for this engine",
+  "engines.verdict.unjudged": "No process to judge: none deployed, or Pulse may not read them",
   "matrix.label": "Processes by engine",
   "matrix.column.process": "Process",
   "matrix.column.tenant": "Tenant",

@@ -1,0 +1,45 @@
+/**
+ * The engine module as the server registers it over one Camunda 8 cluster alone (#767, slice B6),
+ * read-only, whose runtime the test builds per read: the tests of a cluster's `engine_status` and
+ * its verdict feed call its tools as a client does and read their payloads.
+ */
+
+import { expect } from "vitest"
+import type { z } from "zod"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
+import { createEngineRegistry } from "../../lib/engine/resolve-engine.js"
+import { createPlugin } from "../../plugin.js"
+import { feedPayload } from "./feed-payload.js"
+
+/** The cluster's profile. */
+const CLUSTER_ENGINE = {
+  id: "c8",
+  baseUrl: "https://c8.example/v2",
+  flavor: "camunda8" as const,
+}
+
+/** The server over the cluster `c8`, whose runtime `runtime` builds, critical from `critical`. */
+export function clusterServer(runtime: () => ProcessRuntime, critical?: number) {
+  const registry = createEngineRegistry(
+    [CLUSTER_ENGINE],
+    () => expect.fail("no Camunda 7 client"),
+    { contractRuntime: () => runtime },
+  )
+  const recording = recordingModuleServer()
+  createPlugin(
+    {
+      engines: [CLUSTER_ENGINE],
+      toolset: "read-only",
+      ...(critical === undefined ? {} : { healthThresholds: { criticalIncidents: critical } }),
+    },
+    registry,
+  ).register(recording.server)
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const tool = recording.tool(name)
+    const result = await tool.call((tool.config.inputSchema as z.ZodObject).parse(args))
+    expect((result as { isError?: boolean }).isError, JSON.stringify(result)).not.toBe(true)
+    return feedPayload<Record<string, unknown>>(result)
+  }
+  return { call }
+}

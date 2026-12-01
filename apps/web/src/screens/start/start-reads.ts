@@ -46,8 +46,8 @@ export interface EngineRead {
   readonly readAt: number
   readonly refetch: Refetch
   /**
-   * Its live state (the verdict the server decided for a Camunda 7 engine, read apart, a failed
-   * read of it, none for an engine of another dialect or a refused profile).
+   * Its live state (the verdict the server decided, read apart, a failed read of it, none for a
+   * refused profile or where the server could decide none).
    */
   readonly verdict: EngineVerdict
   /** The root incidents outside any process its verdict judged, where it shows one. */
@@ -277,7 +277,7 @@ function useVerdictsAfterScreens(
  * (`engine_screen_processes_data`, the engine screen's own read and cache key, so the start page
  * and an engine's screen show one read), one call per engine, all at once, each engine's failure
  * its own (the page sends one call per engine at a time, `engineLanes`), and once it answered
- * each Camunda 7 engine's verdict (`engine_screen_verdict_data`, the engine screen's bar's read and
+ * each engine's verdict (`engine_screen_verdict_data`, the engine screen's bar's read and
  * cache key), its failure its own too, read again after each new answer of the engine's screen
  * alone: never started while the screen reads, so an engine that hangs holds one of the browser's
  * connections (two only while a verdict reads, its retries included, when its screen is read again;

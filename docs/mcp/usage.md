@@ -97,14 +97,16 @@ tool results the assistant reads are English; it still answers you in your langu
   critical (by default at 50 open root incidents, never a call activity's copy, or 25 of one cause,
   its activity, type and masked message over every process, as the top failures count it and name
   its processes; the incident groups of `engine_status` and `pulse status` split it per process, a
-  key in two tenants two); `engine_status` also judges overdue jobs, workers and batches. A root
-  incident outside any process (a batch's or the history cleanup's failed job) counts toward the
-  verdict, never toward a process: the overview (its tiles, the last hour and the top failures then
-  counting the processes' alone), the landing, the cross-engine view, `engine_status`
-  (`outsideAnyProcess`) and the overview's result name it apart, a lower bound where the newest
-  2,000 incidents read stop. Incident history, resolved ones included, answers "has this activity
-  failed before?". The overview's "Started and completed (24h)" reads the history: while an instance
-  runs, an engine that writes none (history level NONE) says so instead of 0 · 0.
+  key in two tenants two); `engine_status` also judges overdue jobs, workers and batches, a
+  cluster's as exported and without them, `null` where it lists no process to the server
+  ([Camunda 8](camunda8.md#its-status)). A root incident outside any process (a batch's or the
+  history cleanup's failed job) counts toward the verdict, never toward a process: the overview (its
+  tiles, the last hour and the top failures then counting the processes' alone), the landing, the
+  cross-engine view, `engine_status` (`outsideAnyProcess`) and the overview's result name it apart,
+  a lower bound where the newest 2,000 incidents read stop. Incident history, resolved ones
+  included, answers "has this activity failed before?". The overview's "Started and completed
+  (24h)" reads the history: while an instance runs, an engine that writes none (history level NONE)
+  says so instead of 0 · 0.
 - Camunda 7 copies an incident of a called instance to each call activity above it, without a
   message. "Incidents" are open root incidents on every view, as in the web app and Pulse for VS
   Code: a copy counts in the called process, never twice, and is no row of a process, an activity

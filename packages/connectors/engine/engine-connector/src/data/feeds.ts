@@ -88,7 +88,7 @@ export interface DataFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TData = 
   read(input: FeedInput<TShape>, engine: ResolvedEngine, ctx: ReadContext): Promise<TData>
 }
 
-export const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
+const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
   feed: DataFeed<TShape, TData>,
 ) => feed
 
@@ -136,7 +136,8 @@ const namingFeed = <TShape extends z.ZodRawShape, TData extends object>(
 
 /**
  * An app-only JSON feed of the one engine its `engine` parameter resolves to, of any dialect the
- * server reads (`resolveRuntimeEngine`): it reads through the engine contract alone.
+ * server reads (`resolveRuntimeEngine`): it reads through the engine contract alone, with what a
+ * read needs besides (the verdict's thresholds).
  */
 export interface ContractFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TData = object> {
   name: string
@@ -147,7 +148,7 @@ export interface ContractFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TDat
   shape: TShape
   engines: "contract"
   // A method, so a feed of any shape fits the list of every feed.
-  read(input: FeedInput<TShape>, engine: RuntimeEngine): Promise<TData>
+  read(input: FeedInput<TShape>, engine: RuntimeEngine, ctx: ReadContext): Promise<TData>
 }
 
 export const contractFeed = <TShape extends z.ZodRawShape, TData extends object>(

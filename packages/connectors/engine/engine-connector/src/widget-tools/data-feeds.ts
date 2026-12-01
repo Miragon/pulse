@@ -53,7 +53,7 @@ export function registerWidgetDataFeeds(ctx: WidgetToolsContext) {
         const data =
           "engines" in feed
             ? await feed
-                .read(input, resolveRuntimeEngine(engineId, registry, call))
+                .read(input, resolveRuntimeEngine(engineId, registry, call), { healthThresholds })
                 .catch((error: unknown) => {
                   throw contractToolError(error)
                 })

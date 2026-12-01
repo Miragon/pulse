@@ -53,8 +53,8 @@ function figuresOf(data: EngineScreenFeed | undefined) {
 
 /**
  * The view's bar: the engine's name as the page's heading, its live state as the header's badge
- * (the verdict the server decided for a Camunda 7 engine, a failed read of it, none for a Camunda 8
- * engine), its product as the bar's fact, the Refresh and the engine's own web app as the actions
+ * (the verdict the server decided, a failed read of it, none where the server could decide none),
+ * its product as the bar's fact, the Refresh and the engine's own web app as the actions
  * (deterministic steps first), when the numbers were read at its end. The page's menu comes first
  * through the frame's `ViewBarSlots`.
  */
@@ -89,7 +89,7 @@ function EngineBar({
 }
 
 /**
- * The engine's live state where the server decides one (`shown`: Camunda 7), read from the verdict
+ * The engine's live state where the server decides one (`shown`), read from the verdict
  * feed apart from the screen once the screen reads (`ready`) and shows its figures (`figures`), so
  * the verdict judges the numbers on screen, a first load that fails says so once (the screen's
  * state, never a second failure in the bar) and the server takes the root incidents from the
@@ -149,7 +149,7 @@ function IncidentsAtInstances() {
  * own: a first load's skeleton after 400 ms, a failure in the kit's words with Try again unless no
  * retry changes it (a refused profile, an engine whose dialect the server does not read), a failed
  * refresh over the numbers on screen a strip under the bar. From 64rem on it fills the window's
- * height and its list scrolls in its own region under its sticky head. A Camunda 7 engine's bar
+ * height and its list scrolls in its own region under its sticky head. An engine's bar
  * shows its live state (`verdict`: the server's verdict over its open root incidents, read from the
  * verdict feed apart once the figures show, so its failure never hides them and a failed first load
  * shows no state, and with the screen's Refresh and on the reader's return), and under its bar the
@@ -178,7 +178,7 @@ export function EngineScreen({
   ready?: boolean
   /** The engine has no Incidents and Jobs on the page: its incidents show at their instances. */
   atInstances?: boolean
-  /** The server decides a verdict for the engine (Camunda 7): its bar shows it. */
+  /** The server decides a verdict for the engine (Camunda 7 and 8): its bar shows it. */
   verdict?: boolean
 }) {
   const t = useT()

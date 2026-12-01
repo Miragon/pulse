@@ -46,7 +46,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   history, …), plain JSON for the model.
 - **Answers in one call.** `engine_inspect_process_instance` shows where one instance waits and why
   (running or ended, by id, business key or definition key); `engine_status` triages one engine
-  into findings by severity, counts and a live verdict. Both cap long lists and name each cut in
+  into findings by severity, counts and a live verdict, a Camunda 8 cluster with the same keys,
+  what it cannot read `null` and named in `unread`. Both cap long lists and name each cut in
   `truncated`.
 - **The cockpit view.** `engine_open_cockpit` opens the operations cockpit on any of its views
   (overview, incidents, failure cluster, process, instances, instance, incident, jobs, history,
@@ -75,7 +76,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   counts of its scopes (a condition the engine refuses refused as `REFUSED_CONDITION`);
   `engine_screen_variable_names_data` the names of the version's variables and the kinds of
   condition the engine refuses; the reads that load the engine's database (element statistics,
-  the search, history counts, variable names) kept 30 s per caller and arguments;
+  the search, history counts, variable names) kept 30 s per caller and arguments, a Camunda 8
+  cluster's for every caller, who all read it through the server's one client;
   `engine_screen_instance_data` an instance, running or ended, with its root
   incidents and those of the instances it called, its waits, path, variables and markers, beside
   it the instance in the engine's web app and on Camunda 7 each incident's cause (an instance the
@@ -87,12 +89,15 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
   does, a page of 50 of an engine's or a version's open root incidents, newest first, and on the
   engine's first page the processes that hold them with their counts and sum (the processes on
-  the engine screen's floor, the first page on its own, both dropped by a write). Beside them, of Camunda 7 alone, `engine_screen_verdict_data` an engine's live verdict, c7-core's over its
-  open root incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine
-  screen's own read and its incident scan on a floor of 30 s per caller, and beside it the root
-  incidents outside any process it judged (`outsideAnyProcess`, a lower bound where the scan stops),
-  as the overview's health summary carries them, which no process counts. No view of the cockpit
-  reads them; the server's web app renders them.
+  the engine screen's floor, the first page on its own, both dropped by a write). Beside them,
+  `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
+  incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
+  read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
+  Camunda 7 the overview's scan, with the root incidents outside any process it judged
+  (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
+  carries them, which no process counts; on a Camunda 8 cluster its newest 1,000 incidents, which
+  `engine_status` shares, as exported, none (`null`) where the cluster lists no process to the
+  server. No view of the cockpit reads them; the server's web app renders them.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the
@@ -109,13 +114,14 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   Basic or `clientCredentials`, its client secret in the `ENGINE_SECRET_*` variable
   `auth.clientSecretEnv` names, never over plain http beyond loopback. Boards read it (the board
   feed, the diagram XML feed), the web app's screen feeds read it, the model's `engine_get_screen`
-  and `engine_get_board` read its screens and boards as JSON and `engine_get_process_definition_xml`
-  a version's diagram, `engine_list_engines` lists it with `dialect` `c8`, and no other tool, feed
+  and `engine_get_board` read its screens and boards as JSON, `engine_get_process_definition_xml`
+  a version's diagram and `engine_status` its triage, `engine_list_engines` lists it with
+  `dialect` `c8`, and no other tool, feed
   or cockpit view offers it: each names the dialects it serves, registers only where a configured
   engine serves it and refuses another engine, a default without `engine` above all, with
   `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of Camunda 8 engines alone lists
   exactly those: the engine list, the cockpit (its board and landing), the two JSON tools, the XML
-  tool and the board, XML and screen feeds. The instructions, the refusal
+  tool, the triage and the board, XML and screen feeds. The instructions, the refusal
   and the boot's warning name what reads it, the cockpit's model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
   `src/camunda8-scope.test.ts`

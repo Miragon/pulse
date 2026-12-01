@@ -35,6 +35,7 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
   it("reads the scope from the goldens: the cockpit's board and landing, the JSON tools", () => {
     assert.deepEqual([...SCOPE.views].sort(), ["board", "landing"])
     assert.ok(SCOPE.tools.includes("engine_get_screen") && SCOPE.tools.includes("engine_get_board"))
+    assert.ok(SCOPE.tools.includes("engine_status"))
   })
 
   it("finds no sentence of the docs, the env examples, the module or the goldens that the marks no longer bear out", () => {
@@ -50,8 +51,8 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     const docs = markdownTexts("d.md", "The server reads a Camunda 8\ncluster on boards only.\n")
     assert.deepEqual(scopeFindings(docs, SCOPE), [
       'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_get_board and ' +
-        "engine_get_process_definition_xml and engine_get_screen read it too: name the chat's " +
-        "cockpit, or say so)",
+        "engine_get_process_definition_xml and engine_get_screen and engine_status read it too: " +
+        "name the chat's cockpit, or say so)",
     ])
     const cell = markdownTexts("t.md", "| Camunda 8 | A cluster's REST API, read for boards. |\n")
     assert.equal(scopeFindings(cell, SCOPE).length, 1)

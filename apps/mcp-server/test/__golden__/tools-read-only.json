@@ -2899,7 +2899,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Internal JSON feed (no UI) for the web app's engine screen and start page: a Camunda 7 engine's live verdict, ok, warning or critical, over its open root incidents.",
+    "description": "Internal JSON feed (no UI) for the web app's engine screen and start page: an engine's live verdict, ok, warning or critical, over its open root incidents; a cluster's as exported, null where it lists no process.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

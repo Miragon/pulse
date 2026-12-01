@@ -1,8 +1,13 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-11-22 (executed, D2's point 2: the verdict counts open root incidents,
-  `engine_status`, `pulse status`, the cockpit's health route and the web app's verdict feed alike
+- Last reviewed: 2026-11-30 (executed, D2's point 2 on Camunda 8, #767: a cluster's verdict is
+  the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
+  exported, none where it lists no process to the server; `engine_status` answers a cluster with
+  Camunda 7's keys, what it cannot read `null` and named in `unread`, and the web app shows its
+  verdict as a Camunda 7 engine's); 2026-11-22 (executed, D2's point 2: the verdict counts open
+  root incidents, `engine_status`, `pulse status`, the cockpit's health route and the web app's
+  verdict feed alike
   by c7-core's `rootIncidentCounts`, the thresholds unchanged; the web app's engine screen shows it
   as its bar's badge and the start page as its column State, for Camunda 7 engines, a Camunda 8
   engine none; the verdict's tones are pulse-ui's `VERDICT_TONES` and `READ_FAILURE_TONES`);
@@ -228,6 +233,14 @@ point 10: the screens' JSON forms as data for any page.
      statistics read; its failure shows apart from the figures, in the engine module's words of a
      failed read, its mark of its own shape per state. An engine with nothing deployed is Empty
      only where its verdict is ok, in the chat as on the page. This extension shows no verdict.
+     Executed for Camunda 8 on 2026-11-30 (#767, owner decisions Q1, Q2 and Q9): the verdict's
+     incident half is engine-core's (`Verdicts`), so a cluster is judged by the same rule over the
+     open root incidents of its processes (a lower bound where a search stopped counting) and the
+     largest cause among its newest 1,000 incidents, one scan per engine for every caller within
+     30 s, which `engine_status` and the verdict feed share; it judges as exported, and where the
+     cluster lists no process to the server it decides none (`null`), which the page shows as a
+     state of its own. `engine_status` answers a cluster with Camunda 7's keys, its jobs, tasks,
+     batches and copies `null` and named in `unread`.
   3. **Step by step.** The shared screens of D10 count root incidents from their first step; the
      chat and the embedded operations views follow in a breaking step right after the web app's
      instance screen, and the verdict in a breaking step of its own. Until each lands, a surface

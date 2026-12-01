@@ -82,12 +82,13 @@ reads and gives one failure the same kind.
   latest version names it, at its newest version not deleted, `KeptVersions`: where the cluster
   marks only deleted versions of a process the latest, as it does once a deleted version's
   instances ended, one search per 1,000 such processes reads their versions; the incident search
-  names each incident's version by one read per definition, a version deleted while its instances
-  run included, and fills a page from the cluster's next pages where it drops a row whose version
-  the cluster no longer answers, skipping at most 100 such rows a page before it fails in words
-  (`PastTheCapError`): each refill that leaves a page short skips one at least, so a page costs at
-  most 101 searches however its windows shrink, and 100 rows are as many as the largest page a
-  surface asks for, the server's tools 100, a board's list 50; the definitions and versions count
+  names each incident's version by one read per definition, at most eight at once (`FewAtOnce`), a
+  version deleted while its instances run included, and fills a page from the cluster's next pages
+  where it drops a row whose version the cluster no longer answers, skipping at most 100 such rows
+  a page before it fails in words (`PastTheCapError`): each refill that leaves a page short skips
+  one at least, so a page costs at most 101 searches however its windows shrink, and 100 rows are
+  as many as the largest page a surface asks for, the server's tools and its status's scan 100, a
+  board's list 50; the definitions and versions count
   their open incidents, which the cluster never copies, with one incident search per process and
   per version that has an instance with incident, its total without a row, a lower bound,
   `incidentsAtLeast`, where the search stops counting; none for one without, which holds no
@@ -223,3 +224,17 @@ and once more over the kept answers on `startRecordedEngine`, with no request un
 key they name is that cluster's, and a screen built over them later reads the same instances and
 versions; one that reads more is recorded again with the others in one run, never joined from
 another recording.
+
+`C8_STATUS_ENGINE` is the same for a cluster's status (#767): one cluster's answers to the reads
+of the MCP server's `engine_status` and its verdict feed under `/v2`, the time they read at
+(`asOf`), the processes a status by key names (`byKey`) and what each gives (`expected`: the status
+of the whole cluster and of `byKey`, the verdict, and what both judge at the two thresholds on the
+world's edge). The MCP server's own Camunda 8 wire gives each exactly
+(`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts` and, for
+the verdict,
+`packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`) and
+its Camunda 8 suite holds a live cluster to its figures. A script
+records it: `record:c8-status` of the engine module starts `camunda/camunda:8.10.9` with H2 and no
+security, seeds the world with `C8WorldSeed`, waits until the cluster exported its two incidents
+and reads each surface through a proxy that keeps every request with its answer
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`).

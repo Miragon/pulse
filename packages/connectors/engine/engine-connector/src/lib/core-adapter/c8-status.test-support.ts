@@ -1,0 +1,102 @@
+/**
+ * What the server's status surfaces give of a Camunda 8 cluster (#767, slice B6), each read through
+ * the module's own tool as a client calls it, by the default thresholds or critical from
+ * `criticalIncidents` open root incidents: `engine_status` of the whole cluster and of the named
+ * processes, and the web app's verdict feed. The recording script of c8-core's recorded status
+ * engine writes what they give (c8-status.record.test.ts), the numbers tests hold each to the
+ * recording over its answers (engine-status-c8.numbers.test.ts, verdict-data-c8.numbers.test.ts)
+ * and the Camunda 8 engine suite a cluster seeded with the kit's world to its figures
+ * (`statusFigures`, c8-runtime.engine.test.ts).
+ */
+
+import type { z } from "zod"
+import type { C8EdgeVerdict, C8ExpectedStatus } from "@miragon/pulse-c8-core/testing"
+import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
+import { engineModule } from "../../module.js"
+import { ENGINE_SCREEN_VERDICT_DATA, ENGINE_STATUS } from "../../tool-names.js"
+import { feedPayload } from "../../tools/test-support/feed-payload.js"
+
+/** The server over the cluster `engine` at `url` (its REST root, `…/v2`), without a login. */
+export function c8StatusServer(engine: string, url: string, criticalIncidents?: number) {
+  const config = engineModule.configFromEnv({
+    ENGINES_JSON: JSON.stringify({ profiles: { [engine]: { url, flavor: "camunda8" } } }),
+    ...(criticalIncidents === undefined
+      ? {}
+      : { ENGINE_HEALTH_CRITICAL_INCIDENTS: String(criticalIncidents) }),
+  })
+  const recording = recordingModuleServer()
+  engineModule.createPlugin(config).register(recording.server)
+  const read = async (name: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+    const tool = recording.tool(name)
+    const result = await tool.call(
+      (tool.config.inputSchema as z.ZodObject).parse({ engine, ...args }),
+    )
+    if ((result as { isError?: boolean }).isError === true) {
+      throw new Error(`${name} on ${engine}: ${JSON.stringify(result)}`)
+    }
+    return feedPayload(result)
+  }
+  return {
+    status: (processDefinitionKeyIn?: readonly string[]) =>
+      read(ENGINE_STATUS, processDefinitionKeyIn === undefined ? {} : { processDefinitionKeyIn }),
+    verdict: () => read(ENGINE_SCREEN_VERDICT_DATA),
+  }
+}
+
+/** A surface's `status`, the verdict it states. */
+export const statusOf = (given: unknown): string | null =>
+  (given as { readonly status: string | null }).status
+
+/**
+ * What the server's surfaces give of the cluster `engine` at `url`: by the default thresholds, the
+ * whole cluster's status, the status of the processes `byKey` names and the verdict feed's, read
+ * at once; then, each on a server of its own, what the status and the verdict judge critical from
+ * the open root incidents the status counts, and from one more.
+ */
+export async function readC8Status(
+  engine: string,
+  url: string,
+  byKey: readonly string[],
+): Promise<C8ExpectedStatus> {
+  const server = c8StatusServer(engine, url)
+  const [engineStatus, engineStatusByKey, verdict] = await Promise.all([
+    server.status(),
+    server.status(byKey),
+    server.verdict(),
+  ])
+  const roots = (engineStatus as { rootIncidentsTotal: number }).rootIncidentsTotal
+  const atEdges: C8EdgeVerdict[] = []
+  for (const criticalIncidents of [roots, roots + 1]) {
+    const edge = c8StatusServer(engine, url, criticalIncidents)
+    const [status, judged] = await Promise.all([edge.status(), edge.verdict()])
+    atEdges.push({ criticalIncidents, verdict: judged, engineStatus: statusOf(status) ?? "" })
+  }
+  return { engineStatus, engineStatusByKey, verdict, atEdges }
+}
+
+/** A status group's figures: where it lies, its cause's type and how many incidents it holds. */
+interface GroupFigures {
+  readonly processDefinitionKey: string
+  readonly activityId: string
+  readonly type: string
+  readonly count: number
+}
+
+/**
+ * The figures of a cluster's `engine_status`, which a cluster seeded with the kit's world gives on
+ * every run, whatever its keys and times: its verdict, its open root incidents and its groups.
+ */
+export function statusFigures(given: unknown) {
+  const { status, rootIncidentsTotal, incidents } = given as {
+    readonly status: string | null
+    readonly rootIncidentsTotal: number
+    readonly incidents: readonly GroupFigures[]
+  }
+  const groups = incidents.map(({ processDefinitionKey, activityId, type, count }) => ({
+    processDefinitionKey,
+    activityId,
+    type,
+    count,
+  }))
+  return { status, rootIncidentsTotal, groups }
+}

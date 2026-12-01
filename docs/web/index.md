@@ -36,9 +36,9 @@ Every entry is a link, so Ctrl or Cmd+click and a middle click open a new tab. U
 drawer behind the menu button, the first of each view's bar, closed by Back, Forward and a wider window. It shows no numbers: the views do.
 **Start** lists each engine with its state and the figures of its processes page and what runs
 where, counts only, never rates; an engine it could not read says why, a refused profile in the
-server's words. A Camunda 7 engine's state, there and in its processes' bar, is the chat overview's
-verdict (Stable, Degraded, Critical: its open root incidents by the server's thresholds); a Camunda
-8 engine has none. Its root incidents outside any process (a batch's or the history cleanup's failed
+server's words. An engine's state, there and in its processes' bar, is the chat overview's verdict
+(Stable, Degraded, Critical: its open root incidents by the server's thresholds), a cluster's as
+exported, a dash where it lists the server no process. Its root incidents outside any process (a batch's or the history cleanup's failed
 job) count toward its state, never toward a process: a line of their own under the bar names them,
 on **Start** by engine beside the table's incidents in processes, a lower bound (≥) where the
 server's scan stops. An engine's processes list each with its latest version, running instances,

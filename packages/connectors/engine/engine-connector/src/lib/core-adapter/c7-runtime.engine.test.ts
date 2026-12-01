@@ -374,7 +374,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
         status: "warning",
         outsideAnyProcess: { count: 0, atLeast: false },
       })
-      expect(health.summary.outsideAnyProcess).toEqual(verdict.outsideAnyProcess)
+      expect(health.summary.outsideAnyProcess).toEqual({ count: 0, atLeast: false })
     })
 
     for (const [name, check] of [...PROCESS_NUMBER_CHECKS, ...COCKPIT_SEARCH_CHECKS]) {

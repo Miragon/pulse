@@ -42,6 +42,7 @@ const ROWS: readonly EngineRowData[] = [
   read("reading", "loading"),
   read("away", "unread"),
   read("cluster", "none"),
+  read("unlisted", "unjudged"),
   read("unsaid"),
   { engine: "broken", state: "failed" },
 ]
@@ -92,6 +93,7 @@ describe("the engines' live state in the table's column State", () => {
       ["—loading…", null],
       ["—not read", null],
       ["—Pulse judges no state for this engine", null],
+      ["—No process to judge: none deployed, or Pulse may not read them", null],
       ["—Pulse judges no state for this engine", null],
       ["—not read", null],
     ])
@@ -145,6 +147,7 @@ describe("the engines' live state in the table's column State", () => {
       "—lädt…",
       "—nicht gelesen",
       "—Pulse beurteilt den Zustand dieser Engine nicht",
+      "—Kein Prozess zu beurteilen: keiner bereitgestellt, oder Pulse darf sie nicht lesen",
       "—Pulse beurteilt den Zustand dieser Engine nicht",
       "—nicht gelesen",
     ])
@@ -205,7 +208,7 @@ describe("the engine's live state in its screen's bar", () => {
   })
 
   it("shows nothing while it reads, where it was not read or where the server decides none", () => {
-    for (const verdict of ["loading", "unread", "none"] as const) {
+    for (const verdict of ["loading", "unread", "none", "unjudged"] as const) {
       expect(badge(verdict).innerHTML).toBe("")
       cleanup()
     }

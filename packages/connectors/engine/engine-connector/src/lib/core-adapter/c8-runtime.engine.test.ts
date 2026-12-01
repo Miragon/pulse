@@ -10,9 +10,10 @@
  * c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/. The read laws hold here as on
  * the C8 adapter's wire, the unreachable cluster at 127.0.0.1:9 included; c8-core's recorded board
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
- * the numbers the kit's fake world gives and its recording holds; and no tool of the Camunda 7
- * REST API reaches the cluster: alone it registers none, beside a Camunda 7 engine the call-time
- * net refuses it as the default, with nothing sent.
+ * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
+ * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does; and no tool
+ * of the Camunda 7 REST API reaches the cluster: alone it registers none, beside a Camunda 7 engine
+ * the call-time net refuses it as the default, with nothing sent.
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
@@ -31,7 +32,7 @@ import type { z } from "zod"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { BoardData } from "@miragon/pulse-board"
 import { BoardFigures } from "@miragon/pulse-board/testing"
-import { C8_BOARD_ENGINE, C8WorldSeed } from "@miragon/pulse-c8-core/testing"
+import { C8_BOARD_ENGINE, C8_STATUS_ENGINE, C8WorldSeed } from "@miragon/pulse-c8-core/testing"
 import { BulkOperationId, DefinitionId, IncidentId, InstanceId } from "@miragon/pulse-engine-core"
 import {
   type ConformanceHarness,
@@ -59,6 +60,8 @@ import {
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
+  ENGINE_STATUS,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import type { BoardStartData } from "../../view-models.board.js"
@@ -73,6 +76,7 @@ import {
   seedEngineOf,
   startC8Cluster,
 } from "./c8-cluster.test-support.js"
+import { statusFigures } from "./c8-status.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
 
@@ -269,6 +273,16 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       expect(ScreenFigures.find(found)).toEqual(ScreenFigures.find(WORLD_SCREENS.find))
       const part = await read<FindScreenData>(ENGINE_SCREEN_FIND_DATA, { text: "ORD-100" })
       expect(part.hits).toEqual([])
+    })
+
+    // A cluster's status (#767): the model's triage and the web app's verdict over the same scan.
+    test("status: engine_status and the verdict feed judge the kit world's cluster as c8-core's recorded status engine does", async () => {
+      const { server } = prepared()
+      const status = feedPayload(await server.call(ENGINE_STATUS, { engine: ENGINE }))
+      const { expected } = C8_STATUS_ENGINE
+      expect(statusFigures(status)).toEqual(statusFigures(expected.engineStatus))
+      const verdict = feedPayload(await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: ENGINE }))
+      expect(verdict).toEqual(expected.verdict)
     })
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and

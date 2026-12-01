@@ -1,6 +1,7 @@
 import { BpmnProcessId, DefinitionId, InstanceId, PageCursor } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
+import { FewAtOnce } from "../../src/reading/few-at-once.js"
 import { IncidentSearch } from "../../src/reading/incident-search.js"
 import { clientWith, page, problem, type RestRoute } from "../support/fake-transport.js"
 import { definition } from "../support/rows.js"
@@ -62,6 +63,38 @@ describe("the incident search", () => {
     expect(
       camunda.requests.filter((request) => request.route === "GET /process-definitions/100"),
     ).toHaveLength(1)
+  })
+
+  test("names the versions of a page at most eight at once, each in its row's order", async () => {
+    let running = 0
+    let most = 0
+    const keys = Array.from({ length: 20 }, (_, index) => String(100 + index))
+    const versionRead = (key: string) => async () => {
+      running += 1
+      most = Math.max(most, running)
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      running -= 1
+      return definition(key, `order-${key}`, 1)
+    }
+    const { incidents } = searchWith([
+      {
+        route: "POST /incidents/search",
+        answer: page(
+          keys.map((key) => ({ ...INCIDENT, incidentKey: key, processDefinitionKey: key })),
+        ),
+      },
+      ...keys.map((key) => ({
+        route: `GET /process-definitions/${key}`,
+        answer: versionRead(key),
+      })),
+    ])
+
+    const { items } = await incidents.search({}, { limit: 50 })
+
+    expect(items.map((item) => item.definition.bpmnProcessId)).toEqual(
+      keys.map((key) => `order-${key}`),
+    )
+    expect(most).toBe(FewAtOnce.READS)
   })
 
   test("skips a row whose definition is gone and reads that definition again on the next search", async () => {

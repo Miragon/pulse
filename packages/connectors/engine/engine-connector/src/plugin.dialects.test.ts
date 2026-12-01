@@ -40,6 +40,8 @@ import {
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_VARIABLE_NAMES_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
+  ENGINE_STATUS,
   ENGINE_WIDGET_ACTIONS_DATA,
 } from "./tool-names.js"
 import { worldReply } from "./tools/test-support/engine-world.js"
@@ -125,12 +127,15 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENT_TEXT_DATA,
     ENGINE_SCREEN_FIND_DATA,
     ENGINE_SCREEN_INCIDENTS_DATA,
+    ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
     ENGINE_WIDGET_ACTIONS_DATA,
-    // The screens and boards as JSON (#666), as the feeds they build alike, and a version's XML.
+    // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML and
+    // the triage (#767).
     "engine_get_screen",
     "engine_get_board",
     "engine_get_process_definition_xml",
+    ENGINE_STATUS,
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -155,7 +160,9 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_SCREEN_INCIDENT_TEXT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_FIND_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_INCIDENTS_DATA)).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_SCREEN_VERDICT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_STATUS)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     // A board names its engines itself.
     expect(offered(recording, "engine_get_board")).toBeUndefined()
@@ -391,9 +398,11 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         ENGINE_SCREEN_INCIDENT_TEXT_DATA,
         ENGINE_SCREEN_FIND_DATA,
         ENGINE_SCREEN_INCIDENTS_DATA,
+        ENGINE_SCREEN_VERDICT_DATA,
         "engine_get_screen",
         "engine_get_board",
         "engine_get_process_definition_xml",
+        ENGINE_STATUS,
       ].sort(),
     )
     // The prompt drafts through a Camunda 7 tool, which is not there.
@@ -415,14 +424,14 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
 
   it("names the boards of each engine in its refusal and in the cockpit's engines", async () => {
     const recording = bootFromEnv({ a: { url: "https://a.example/engine-rest" } })
-    const status = async (engine: string) =>
-      (await recording.tool("engine_status").call({ engine })).content
+    const refusal = async (engine: string) =>
+      (await recording.tool("engine_list_incidents").call({ engine })).content
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
-    expect(await status("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board and engine_get_process_definition_xml read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
+    expect(await refusal("c8")).toContain(
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml and engine_status read a Camunda 8 engine, engine_open_cockpit shows it (view board or landing); engine_list_engines lists the boards that name it.",
     )
-    expect(await status("lone")).toContain(
+    expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',
     )
     const picker = await recording.tool(ENGINE_OPEN_COCKPIT).call({})

@@ -63,7 +63,7 @@ admits a tool a view calls that only reads (`readOnlyHint`): the view tool `engi
 the app-only `*_data` feeds (the page's own screens read them too: `engine_screen_processes_data`,
 `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data`,
 `engine_screen_instance_data`, `engine_screen_incident_text_data`, the search's
-`engine_screen_find_data`, `engine_screen_verdict_data` of Camunda 7, one call per engine) and the
+`engine_screen_find_data`, `engine_screen_verdict_data`, one call per engine) and the
 model tools marked `forViews` because the widgets read them (`engine_list_engines`,
 `engine_query_historic_activity_instances`, `engine_get_task_form`). Any other tool gets 403
 `WEB_NOT_FOR_PAGES`, a write 403 `WEB_READ_ONLY`, before it runs.

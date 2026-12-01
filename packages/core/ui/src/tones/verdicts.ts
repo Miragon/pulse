@@ -2,11 +2,13 @@ import { SITUATION_TONES } from "./situations.js"
 import type { ToneVariant } from "./tone-variant.js"
 
 /**
- * An engine's own state, its one live verdict (`ok`, `warning` or `critical`, c7-core's
- * `engineVerdict`), as the ONE tone every Pulse UI that shows it reads: the chat's overview badge
- * and engine dots, the web app's engine screen and start page. An engine that runs without a
- * problem is the table's `healthy`, neutral as a process is, never a green "healthy"; a degraded
- * one `warning`; a critical one has an open incident's danger.
+ * An engine's own state, its one live verdict (`ok`, `warning` or `critical`, the engine contract's
+ * `Verdicts`, a Camunda 7 engine's and a Camunda 8 cluster's alike), as the ONE tone every Pulse UI
+ * that shows it reads: the chat's overview badge and engine dots, the web app's engine screen and
+ * start page. An engine that runs without a problem is the table's `healthy`, neutral as a process
+ * is, never a green "healthy"; a degraded one `warning`; a critical one has an open incident's
+ * danger. Where the server decides none (a cluster that lists it no process) a surface shows no
+ * tone.
  */
 export const VERDICT_TONES = {
   ok: SITUATION_TONES.healthy,

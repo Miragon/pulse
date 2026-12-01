@@ -12,6 +12,7 @@ import {
   type Window,
 } from "../rest/index.js"
 import type { DefinitionRefsCache } from "./definition-refs-cache.js"
+import { FewAtOnce } from "./few-at-once.js"
 
 const MOST_SKIPPED = 100
 
@@ -49,13 +50,14 @@ export class IncidentSearch {
   }
 
   private async incidentsOf(views: readonly IncidentView[]): Promise<Incident[]> {
-    const items = await Promise.all(
-      views.map(async (view) => {
-        const definition = await this.definitions.of(view.definitionKey)
-        return definition === undefined ? [] : [Incidents.of(view, definition)]
-      }),
+    const keys = [...new Set(views.map((view) => view.definitionKey))]
+    const definitions = new Map(
+      await FewAtOnce.map(keys, async (key) => [key, await this.definitions.of(key)] as const),
     )
-    return items.flat()
+    return views.flatMap((view) => {
+      const definition = definitions.get(view.definitionKey)
+      return definition === undefined ? [] : [Incidents.of(view, definition)]
+    })
   }
 
   private static afterOf(

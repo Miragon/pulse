@@ -89,8 +89,9 @@ function product(sums: FleetEngineData, t: Words): ReactNode {
 }
 
 /**
- * The engine's live state: its verdict, a failed read of it or none for an engine of a read row,
- * a dash that says why for a row without figures.
+ * The engine's live state: its verdict, a failed read of it or none for an engine of a read row
+ * (a dash that says why: none decided, or none the server could decide), a dash that says why for a
+ * row without figures.
  */
 function verdictCell(row: EngineRowData, t: Words): ReactNode {
   if (row.state !== "read") return <Missing why={t(`engines.state.${row.state}`)} />
@@ -98,7 +99,7 @@ function verdictCell(row: EngineRowData, t: Words): ReactNode {
   const why =
     verdict === "loading" || verdict === "unread"
       ? t(`engines.state.${verdict}`)
-      : t("engines.verdict.none")
+      : t(verdict === "unjudged" ? "engines.verdict.unjudged" : "engines.verdict.none")
   return <EngineVerdictCell verdict={verdict} figures={row.sums} why={why} />
 }
 

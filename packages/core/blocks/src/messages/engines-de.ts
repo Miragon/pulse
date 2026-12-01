@@ -30,6 +30,8 @@ export const enginesDe: Readonly<Record<EnginesWordKey, Message>> = {
   "engines.verdict.unauthorized": "Zugangsdaten abgelehnt",
   "engines.verdict.forbidden": "Zugriff verweigert",
   "engines.verdict.none": "Pulse beurteilt den Zustand dieser Engine nicht",
+  "engines.verdict.unjudged":
+    "Kein Prozess zu beurteilen: keiner bereitgestellt, oder Pulse darf sie nicht lesen",
   "matrix.label": "Prozesse je Engine",
   "matrix.column.process": "Prozess",
   "matrix.column.tenant": "Mandant",

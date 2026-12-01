@@ -69,9 +69,11 @@ describe("engineModule.instructions", () => {
   it("says what reads a Camunda 8 engine and that the rest refuse it as the default, only with one", () => {
     const rule =
       "- Camunda 8 engines (dialect c8 in engine_list_engines): engine_get_screen, " +
-      "engine_get_board and engine_get_process_definition_xml read them, engine_open_cockpit " +
-      "shows them (view board or landing); other tools refuse a c8 default: " +
-      "ENGINE_DIALECT_NOT_SERVED.\n"
+      "engine_get_board, engine_get_process_definition_xml and engine_status read them, " +
+      "engine_open_cockpit shows them (view board or landing); on them " +
+      "processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric " +
+      "key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, " +
+      "atLeast a lower bound; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED.\n"
     const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
     const withC8 = engineModule.instructions({ engines: [TWO[0], c8], toolset: "read-only" })
     expect(withC8).toContain(rule)
@@ -87,7 +89,7 @@ describe("engineModule.instructions", () => {
     expect(refused).not.toContain("Camunda 8 engines")
   })
 
-  // A server of Camunda 8 engines alone registers four tools and nine feeds: its rules name what
+  // A server of Camunda 8 engines alone registers six tools and eleven feeds: its rules name what
   // they do and nothing of Camunda 7's tools, whatever its toolset.
   it("a server of Camunda 8 engines alone: says what reads them, and nothing of Camunda 7", () => {
     const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
@@ -101,7 +103,7 @@ describe("engineModule.instructions", () => {
         .split("\n")
     expect(lines("admin")).toEqual([
       "engine (Camunda 8, read-only):",
-      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board and engine_get_process_definition_xml read them, engine_open_cockpit shows them (view board or landing); in its facts null is unknown, never 0.",
+      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml and engine_status read them, engine_open_cockpit shows them (view board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key, an incident's type the cluster's word (JOB_NO_RETRIES); counts are as exported, atLeast a lower bound; in its facts null is unknown, never 0.",
       expect.stringMatching(/^- Widget hand-offs /),
     ])
     expect(lines("read-only")).toEqual(lines("admin"))
@@ -117,6 +119,7 @@ describe("engineModule.instructions", () => {
       "engine_get_screen",
       "engine_list_engines",
       "engine_open_cockpit",
+      "engine_status",
     ])
   })
 
