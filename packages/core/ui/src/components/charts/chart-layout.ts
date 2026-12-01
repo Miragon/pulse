@@ -143,19 +143,66 @@ export function barSlot(step: number, count: number): BarSlot {
 /** A bar's data end: rounded 4 px (less on a thin or a short bar), square at the zero line. */
 const BAR_RADIUS = 4
 
-/** The outline of a bar from the zero line `base` up to `top`, its top corners rounded. */
-export function barPath(x: number, width: number, top: number, base: number): string {
-  const height = base - top
-  const r = Math.max(0, Math.min(BAR_RADIUS, width / 2, height))
+/**
+ * The outline of a bar from the zero line `base` to its data end `end`, the corners at that end
+ * rounded: up for a value above zero (`end` above `base`), down for one below it.
+ */
+export function barPath(x: number, width: number, end: number, base: number): string {
+  const down = end > base
+  const r = Math.max(0, Math.min(BAR_RADIUS, width / 2, Math.abs(base - end)))
+  const corner = down ? end - r : end + r
+  const sweep = down ? 0 : 1
   return [
     `M${String(x)} ${String(base)}`,
-    `V${String(top + r)}`,
-    `A${String(r)} ${String(r)} 0 0 1 ${String(x + r)} ${String(top)}`,
+    `V${String(corner)}`,
+    `A${String(r)} ${String(r)} 0 0 ${String(sweep)} ${String(x + r)} ${String(end)}`,
     `H${String(x + width - r)}`,
-    `A${String(r)} ${String(r)} 0 0 1 ${String(x + width)} ${String(top + r)}`,
+    `A${String(r)} ${String(r)} 0 0 ${String(sweep)} ${String(x + width)} ${String(corner)}`,
     `V${String(base)}`,
     "Z",
   ].join(" ")
+}
+
+/** A hairline on whole pixels, so it draws one pixel wide, never two half-lit ones. */
+export const crisp = (y: number) => Math.round(y) + 0.5
+
+/** The least a bar of a value that is not zero reaches past the zero line's row. */
+const BAR_MIN = 1
+
+/**
+ * The bar of `value` (not zero) on the scale `y`, from the zero line to the value's y: up from
+ * the hairline's upper edge for a value above zero, down from its lower edge for one below, so
+ * the zero line (drawn {@link crisp}) shows between the bars of both signs and neither covers it.
+ * Either way the bar reaches a pixel past the hairline at least: a value near zero never draws as
+ * none, nor one sign where the other shows.
+ */
+export function barFromZero(
+  x: number,
+  width: number,
+  value: number,
+  y: (value: number) => number,
+): string {
+  const edge = Math.round(y(0))
+  if (value < 0) return barPath(x, width, Math.max(y(value), edge + 1 + BAR_MIN), edge + 1)
+  return barPath(x, width, Math.min(y(value), edge - BAR_MIN), edge)
+}
+
+/** The surface the crosshair keeps on either side of the zero line. */
+const CROSSHAIR_GAP = 2
+
+/**
+ * The crosshair at `x` from the plot's `top` to its `foot`, broken around the zero line at `zero`
+ * with 2 px of the surface on either side: the two hairlines take the same stroke, so the zero
+ * line stands apart by reading unbroken across the plot.
+ */
+export function crosshairPath(x: number, top: number, foot: number, zero: number): string {
+  const line = crisp(zero)
+  const above = line - 0.5 - CROSSHAIR_GAP
+  const below = line + 0.5 + CROSSHAIR_GAP
+  const parts: string[] = []
+  if (above > top) parts.push(`M${String(x)} ${String(top)} V${String(above)}`)
+  if (below < foot) parts.push(`M${String(x)} ${String(below)} V${String(foot)}`)
+  return parts.join(" ")
 }
 
 /**
@@ -176,8 +223,22 @@ export function linePath(points: readonly ({ x: number; y: number } | null)[]): 
   return parts.join(" ")
 }
 
-/** The plot's value axis: a value's height from the zero line `base` with `top` at `height`. */
-export function scaleY(top: number, base: number, height: number): (value: number) => number {
-  const span = top > 0 ? top : 1
-  return (value) => base - (Math.max(0, value) / span) * height
+/** The values an axis covers, from its lowest to its highest; zero always among them. */
+export interface Span {
+  min: number
+  max: number
+}
+
+/**
+ * The plot's value axis: a value's y with the span's `min` at the plot's `foot` and its `max`
+ * `height` above it, a value below zero under the zero line. The axis spans every value it draws
+ * (its ticks do), so nothing is clamped: a value is never drawn as another.
+ */
+export function scaleY(
+  { min, max }: Span,
+  foot: number,
+  height: number,
+): (value: number) => number {
+  const span = max > min ? max - min : 1
+  return (value) => foot - ((value - min) / span) * height
 }

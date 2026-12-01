@@ -14,7 +14,7 @@ import {
   type SlottedSeries,
 } from "./chart-series.js"
 import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
-import type { PlacedLabel } from "./chart-layout.js"
+import { crisp, type PlacedLabel } from "./chart-layout.js"
 import { valueText } from "./chart-values.js"
 
 /** Room above the plot for the top tick's label, which sits centred on its grid line. */
@@ -374,10 +374,10 @@ export function ChartTable({
   )
 }
 
-/** A hairline on whole pixels, so it draws one pixel wide, never two half-lit ones. */
-const crisp = (y: number) => Math.round(y) + 0.5
-
-/** The value axis: a hairline per tick behind the marks, the zero line stronger, its labels left. */
+/**
+ * The value axis: a hairline per tick behind the marks, the zero line stronger wherever zero
+ * stands among the ticks (at the foot, or between the values above and below it), labels left.
+ */
 export function ValueAxis({
   ticks,
   labels,
@@ -400,7 +400,7 @@ export function ValueAxis({
             x2={right}
             y1={crisp(y(tick))}
             y2={crisp(y(tick))}
-            className={i === 0 ? PLOT.zero : PLOT.grid}
+            className={tick === 0 ? PLOT.zero : PLOT.grid}
           />
           <text x={left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className={PLOT.label}>
             {labels[i]}

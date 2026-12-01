@@ -285,7 +285,7 @@ function Tasks({ read }: { read: Read<Task[]> }) {
 ## Charts
 
 Four charts in the Pulse look, React and SVG with no chart library: `BarChart` (bars over days
-or categories, grouped, on a fixed axis from zero), `LineChart` (series over time with a
+or categories, grouped, on a fixed axis that holds zero), `LineChart` (series over time with a
 crosshair), `Sparkline` (a KPI tile's trend) and `MeterRows` (labelled rows with a bar in
 percent and the figure right aligned, for funnels and shares). Each fills its container's width,
 measured with a `ResizeObserver`, and never runs past it, so it fits a 360 px view; the axis
@@ -294,6 +294,17 @@ formatters in the view's locale (`unit`: `"count"`, the default, `"duration"` in
 `"percent"`). Values are a `Count`: a lower bound `{ atLeast }` draws to its bound and says
 "at least", an unknown `null` draws nothing and is never a 0. You format the point labels
 (`formatDate`).
+
+A value below zero draws below a zero line, in its series' own colour: the axis spans the values
+in round steps with zero among its ticks, the zero line drawn on it (at the foot while no value
+is below zero), a bar grows from it down as others grow up, a pixel past it at least either way,
+and a line crosses it. The crosshair breaks around the zero line, so the two hairlines never
+read as one. A `Sparkline` that falls below zero draws its zero line; one of counts keeps zero at
+its foot and draws none. A lower bound of a negative value draws to its bound like any other, so
+the value lies at or above the end of its mark (`≥ -10`, "at least -10"), a duration below zero,
+a difference, reads with its sign (`-1m 30s`), and a negative zero reads 0. `MeterRows` shows
+parts of a whole and takes counts only: a row or a `total` below zero is no part of one, so that
+row shows its figure and no bar, and no row says a share, the bars comparing the rows.
 
 ```tsx
 import {

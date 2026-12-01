@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type PointerEvent } from "react"
 import type { Count } from "../../format/index.js"
 import { cn } from "../../lib/utils.js"
-import { linePath, scaleY, slots } from "./chart-layout.js"
+import { crisp, linePath, scaleY, slots, type Slots } from "./chart-layout.js"
 import { ChartTable, SparklineTooltip, type TipAnchor, useChartWidth } from "./chart-parts.js"
 import { DOT_FILL, LINE_STROKE, LINE_WIDTH, PLOT, type SlottedSeries } from "./chart-series.js"
 import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
-import { boundOf, maxOf } from "./chart-values.js"
+import { boundOf, spanOf } from "./chart-values.js"
 
 /** One point of a sparkline: a bucket of time and its value. */
 export interface SparklinePoint {
@@ -63,6 +63,64 @@ function useInsideControl() {
   return [attach, inside] as const
 }
 
+/**
+ * The line in its box: the ramp's first step on an axis that holds zero, a dot on the hovered
+ * value or else the latest. A line that falls below zero draws its zero line, the plots' stronger
+ * hairline, so a value under it reads as one; a line of counts keeps zero at its foot and no line.
+ */
+function SparklineSvg({
+  width,
+  height,
+  geometry,
+  values,
+  active,
+}: {
+  width: number
+  height: number
+  geometry: Slots
+  values: readonly Count[]
+  active: number | null
+}) {
+  const span = spanOf(values)
+  const y = scaleY(span, height - INSET, height - 2 * INSET)
+  const at = values.map((value, i) => {
+    const n = boundOf(value)
+    return n === null ? null : { x: geometry.center(i), y: y(n) }
+  })
+  const dot = at[active ?? latestOf(at)] ?? null
+  return (
+    <svg
+      aria-hidden="true"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${String(width)} ${String(height)}`}
+      className="block max-w-full overflow-visible forced-colors:forced-color-adjust-none"
+    >
+      {span.min < 0 && (
+        <line x1={0} x2={width} y1={crisp(y(0))} y2={crisp(y(0))} className={PLOT.zero} />
+      )}
+      <path
+        data-slot="chart-mark"
+        data-series="first"
+        d={linePath(at)}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cn(LINE_STROKE.first, LINE_WIDTH)}
+      />
+      {dot && (
+        <circle
+          data-slot="chart-dot"
+          cx={dot.x}
+          cy={dot.y}
+          r={3}
+          className={cn(DOT_FILL.first, PLOT.ring)}
+        />
+      )}
+    </svg>
+  )
+}
+
 /** The point the pointer is on and where the line lies in the window, for the tooltip. */
 interface Hover {
   index: number
@@ -79,11 +137,31 @@ function useCloseOnScroll(open: boolean, close: () => void) {
 }
 
 /**
+ * The point under the pointer (moved over or pressed) on the line's slots, and where the line
+ * lies in the window; none before the line is measured, after it is left or the page scrolls.
+ */
+function useSparklineHover(geometry: Slots | null) {
+  const [hover, setHover] = useState<Hover | null>(null)
+  const close = useCallback(() => setHover(null), [])
+  useCloseOnScroll(hover !== null, close)
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (!geometry) return
+    const box = event.currentTarget.getBoundingClientRect()
+    setHover({
+      index: geometry.indexAt(event.clientX - box.left),
+      anchor: { left: box.left, top: box.top, bottom: box.bottom },
+    })
+  }
+  return { hover, active: hover?.index ?? null, close, onPointerMove }
+}
+
+/**
  * A trend in a line, for a `KpiGrid` cell's `trend` beside its figure: the ramp's first step on
- * an axis from zero, no grid and no labels, a dot on the latest value. Hovering it (pressing it
- * on touch) shows a point's figure above the line, placed in the window so the tile's clipping
- * frame never cuts it; a screen reader reads it as its table (left out inside a button, whose own
- * words name it). 112 px wide by default and never wider than its box.
+ * an axis that holds zero, no grid and no labels, a dot on the latest value; a line that falls
+ * below zero draws a zero line, a value under it below the line. Hovering it (pressing it on
+ * touch) shows a point's figure above the line, placed in the window so the tile's clipping frame
+ * never cuts it; a screen reader reads it as its table (left out inside a button, whose own words
+ * name it). 112 px wide by default and never wider than its box.
  */
 export function Sparkline({
   label,
@@ -95,27 +173,10 @@ export function Sparkline({
 }: SparklineProps) {
   const [measure, width] = useChartWidth()
   const [mark, insideControl] = useInsideControl()
-  const [hover, setHover] = useState<Hover | null>(null)
-  const close = useCallback(() => setHover(null), [])
-  useCloseOnScroll(hover !== null, close)
-  const active = hover?.index ?? null
+  const geometry = width ? slots(points.length, INSET, width - INSET) : null
+  const { hover, active, close, onPointerMove } = useSparklineHover(geometry)
   const chartPoints = asChartPoints(points)
   const series: SlottedSeries[] = [{ key: VALUE, label, slot: "first" }]
-  const geometry = width ? slots(points.length, INSET, width - INSET) : null
-  const y = scaleY(maxOf(points.map((p) => p.value)), height - INSET, height - 2 * INSET)
-  const at = points.map((p, i) => {
-    const n = boundOf(p.value)
-    return geometry && n !== null ? { x: geometry.center(i), y: y(n) } : null
-  })
-  const dot = at[active ?? latestOf(at)] ?? null
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (!geometry) return
-    const box = event.currentTarget.getBoundingClientRect()
-    setHover({
-      index: geometry.indexAt(event.clientX - box.left),
-      anchor: { left: box.left, top: box.top, bottom: box.bottom },
-    })
-  }
   const hovered = active === null ? undefined : chartPoints[active]
   return (
     <span
@@ -131,33 +192,14 @@ export function Sparkline({
         onPointerMove={onPointerMove}
         onPointerLeave={close}
       >
-        {width && (
-          <svg
-            aria-hidden="true"
+        {width && geometry && (
+          <SparklineSvg
             width={width}
             height={height}
-            viewBox={`0 0 ${String(width)} ${String(height)}`}
-            className="block max-w-full overflow-visible forced-colors:forced-color-adjust-none"
-          >
-            <path
-              data-slot="chart-mark"
-              data-series="first"
-              d={linePath(at)}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={cn(LINE_STROKE.first, LINE_WIDTH)}
-            />
-            {dot && (
-              <circle
-                data-slot="chart-dot"
-                cx={dot.x}
-                cy={dot.y}
-                r={3}
-                className={cn(DOT_FILL.first, PLOT.ring)}
-              />
-            )}
-          </svg>
+            geometry={geometry}
+            values={points.map((p) => p.value)}
+            active={active}
+          />
         )}
       </span>
       {hovered && hover && (
