@@ -20,7 +20,11 @@
  *   --danger, --warning, --success, --info             a status: dot, edge, icon
  *     each with -soft (its tint), -surface (its status
  *     box) and -ink (its text)
- *   --chart-1 … --chart-5, --sidebar-*                 charts, a sidebar
+ *   --chart-1, --chart-2                               a chart's series, 3:1 on every
+ *                                                      surface it sits on
+ *   --chart-3 … --chart-5                              fills that carry no figure
+ *                                                      alone, never a series (below 3:1)
+ *   --sidebar-*                                        a sidebar
  *   --radius-sm/-md/-lg, --shadow-1/-2/-3, --scrim     shape and depth
  *   --font-sans, --font-mono                           type
  *   --control-h, --row-h, --bar-h, --gutter …          the density in rem: compact, and
