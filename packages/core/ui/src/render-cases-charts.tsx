@@ -13,6 +13,15 @@ const DAYS: ChartPoint[] = [
   { key: "d3", label: "Nov 24", values: { started: 7, ended: 11, incidents: 2 } },
 ]
 
+/** A difference per day: above zero, below it, a lower bound of a negative value, unknown. */
+const NET_DAYS: ChartPoint[] = [
+  { key: "d1", label: "Nov 22", values: { net: 40 } },
+  { key: "d2", label: "Nov 23", values: { net: -25 } },
+  { key: "d3", label: "Nov 24", values: { net: { atLeast: -10 } } },
+  { key: "d4", label: "Nov 25", values: { net: null } },
+]
+const NET = [{ key: "net", label: "Net change" }]
+
 export const CHART_RENDER_CASES: RenderCase[] = [
   {
     name: "BarChart",
@@ -61,6 +70,36 @@ export const CHART_RENDER_CASES: RenderCase[] = [
     ),
   },
   {
+    name: "BarChart below zero",
+    marker: "RC:BarChartBelowZero",
+    render: () => (
+      <BarChart label="RC:BarChartBelowZero" categoryLabel="Day" series={NET} points={NET_DAYS} />
+    ),
+  },
+  {
+    name: "LineChart across zero",
+    marker: "RC:LineChartAcrossZero",
+    render: () => (
+      <LineChart
+        label="RC:LineChartAcrossZero"
+        categoryLabel="Day"
+        series={NET}
+        points={NET_DAYS}
+      />
+    ),
+  },
+  {
+    name: "Sparkline below zero",
+    marker: "RC:SparklineBelowZero",
+    render: () => (
+      <Sparkline
+        label="RC:SparklineBelowZero"
+        categoryLabel="Day"
+        points={NET_DAYS.map((day) => ({ key: day.key, label: day.label, value: day.values.net }))}
+      />
+    ),
+  },
+  {
     name: "MeterRows",
     marker: "RC:MeterRows",
     render: () => (
@@ -71,6 +110,20 @@ export const CHART_RENDER_CASES: RenderCase[] = [
           { key: "rejected", label: "Rejected", value: { atLeast: 40 } },
           { key: "escalated", label: "Escalated", value: null },
           { key: "incidents", label: "Open incidents", value: 3, kind: "incident" },
+        ]}
+      />
+    ),
+  },
+  {
+    name: "MeterRows below zero",
+    marker: "RC:MeterRowsBelowZero",
+    render: () => (
+      <MeterRows
+        label="Balance per account"
+        rows={[
+          { key: "approved", label: "RC:MeterRowsBelowZero", value: 12 },
+          { key: "refunded", label: "Refunded", value: -2 },
+          { key: "rounded", label: "Rounded", value: -0 },
         ]}
       />
     ),
