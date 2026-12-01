@@ -71,6 +71,9 @@ export const de: UiMessages = {
     sameFailure: "Nicht gelesen, aus demselben Grund wie oben.",
     sameFailureKept:
       "Nicht aktualisiert, aus demselben Grund wie oben. Du siehst das vorherige Ergebnis.",
+    renderFailed: "Dieser Bereich kann seine Daten nicht zeigen",
+    renderFailedHint: "Bitte die Person, die die Seite gebaut hat, das zu korrigieren.",
+    sameRenderFailure: "Nicht angezeigt, aus demselben Grund wie oben.",
   },
   pageError: {
     needsReauth: ({ connector }) => `Deine Anmeldung bei ${connector} ist abgelaufen`,

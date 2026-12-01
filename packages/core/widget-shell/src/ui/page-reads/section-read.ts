@@ -4,6 +4,7 @@ import { getFormatTimeZone, useLocale, type SectionStateValue } from "@miragon/p
 import { validTimeZone } from "../host-context.js"
 import { useShellHost } from "../shell-host.js"
 import { beforeSend, useQueryClient, useStableKey } from "../tool-query.js"
+import { UnexpectedAnswerError } from "../unexpected-answer.js"
 import { useErrorWords, useViewHost } from "../view-host.js"
 import { describePageFailure } from "./describe-page-failure.js"
 import { isPageRefusal, isPageWideRefusal } from "./page-call-error.js"
@@ -12,7 +13,11 @@ import { PAGE_READ_TTL_MS, readerOf, SECTION_READS, type PageReader } from "./pa
 
 /** One section's read, as pulse-ui's `SectionState` shows it. */
 export interface SectionRead<T> {
-  /** For `SectionState`'s `state`: the data kept, the failure in words, whether a read runs. */
+  /**
+   * For `SectionState`'s `state`: the data kept, the failure in words, whether a read runs, when
+   * the data's read answered (`answeredAt`, TanStack's `dataUpdatedAt`) and the words of a failure
+   * to show the data (`renderFailure`).
+   */
   readonly state: SectionStateValue<T>
   /** The last good read's data: kept when a later read fails. */
   readonly data: T | undefined
@@ -36,6 +41,25 @@ function retriesByDefault(client: QueryClient, count: number, error: Error): boo
   return retry
 }
 
+/** A section's failures in the page's words: its read's, and its content's on the read's answer. */
+type FailureWords = Pick<SectionStateValue<unknown>, "error" | "renderFailure">
+
+/**
+ * The page's words for a section's failures (`describePageFailure`): the read's own `error`, and
+ * `renderFailure` for content that throws on its answer, as an answer the page did not expect.
+ */
+function useFailureWords(error: Error | undefined): FailureWords {
+  const locale = useLocale()
+  const { followUp, pageHints } = useErrorWords()
+  return useMemo(() => {
+    const words = (cause: unknown) => describePageFailure(cause, locale, { followUp, pageHints })
+    return {
+      error: error === undefined ? undefined : words(error),
+      renderFailure: (thrown: unknown) => words(new UnexpectedAnswerError(thrown)),
+    }
+  }, [error, locale, followUp, pageHints])
+}
+
 /**
  * One section's read of a page: loading, ready or failed on its own, so one failing section never
  * blanks the page, under the page's one query client. `read` makes the section's calls through the
@@ -49,6 +73,10 @@ function retriesByDefault(client: QueryClient, count: number, error: Error): boo
  * section observes (5 minutes) would open it by itself, read again and fail again. A read no
  * section waits for any more (all of them unmounted, a Try again) is cancelled: it leaves its
  * calls, a call no other read waits for is aborted, and it shows no failure and is not retried.
+ * Content that throws on the read's answer fails its section as an answer the page did not
+ * expect, without Try again: a retry would read the same answer from the reader's 30 s cache. A
+ * later answer, as the page's Refresh reads past that cache, tries the content again, an equal one
+ * included, since the content's own state may have thrown.
  */
 export function useSectionRead<T>(
   key: readonly unknown[],
@@ -57,8 +85,6 @@ export function useSectionRead<T>(
   const host = useViewHost()
   const shell = useShellHost()
   const client = useQueryClient()
-  const locale = useLocale()
-  const { followUp, pageHints } = useErrorWords()
   const gate = useContext(PageGateContext)
   const timeZone = validTimeZone(shell.timeZone) ?? getFormatTimeZone()
   const now = host.now ?? systemNow
@@ -80,12 +106,7 @@ export function useSectionRead<T>(
   })
   const error = query.error ?? undefined
   const covered = gate !== null && isPageWideRefusal(error) && gateCovers(gate.connector, error)
-  const own = covered ? undefined : error
-  const failure = useMemo(
-    () =>
-      own === undefined ? undefined : describePageFailure(own, locale, { followUp, pageHints }),
-    [own, locale, followUp, pageHints],
-  )
+  const words = useFailureWords(covered ? undefined : error)
   const { refetch } = query
   // A read that failed without data would join its own backoff: cancel it, then read.
   const retry = useCallback(() => {
@@ -95,5 +116,6 @@ export function useSectionRead<T>(
   const at = useMemo(() => (answer === undefined ? undefined : new Date(answer.at)), [answer])
   const data = answer?.data
   const loading = query.isFetching
-  return { state: { data, error: failure, loading }, data, error, at, loading, retry }
+  const state = { data, ...words, loading, answeredAt: query.dataUpdatedAt }
+  return { state, data, error, at, loading, retry }
 }

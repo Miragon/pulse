@@ -158,6 +158,8 @@ export interface Case {
   readonly runtime?: Behaviour
   /** The frame the page runs in; default a published artifact's. */
   readonly frame?: FrameKind
+  /** Whether a console message is one the case expects (React's report of a caught throw). */
+  readonly expected?: (message: string) => boolean
 }
 
 /** The page's document: claude.ai's skeleton around its content, the stand-ins first. */
@@ -227,7 +229,9 @@ export async function open(page: Case) {
   const problems: string[] = []
   tab.on("pageerror", (error) => problems.push(error.message))
   tab.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning") problems.push(message.text())
+    const text = message.text()
+    if (page.expected?.(text) === true) return
+    if (message.type() === "error" || message.type() === "warning") problems.push(text)
   })
   const frame = FRAMES[page.frame ?? "published"]
   await tab.route("**/*", (route) => {

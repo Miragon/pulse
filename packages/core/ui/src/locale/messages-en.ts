@@ -70,6 +70,9 @@ export const en: UiMessages = {
     sameFailure: "Not read, for the same reason as above.",
     sameFailureKept:
       "Not refreshed, for the same reason as above. You're seeing the previous result.",
+    renderFailed: "This section can't show its data",
+    renderFailedHint: "Ask whoever made the page to fix it.",
+    sameRenderFailure: "Not shown, for the same reason as above.",
   },
   pageError: {
     needsReauth: ({ connector }) => `Your sign-in to ${connector} has expired`,

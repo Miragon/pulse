@@ -228,8 +228,8 @@ export interface FreshnessMessages {
 
 /**
  * The words `SectionState` adds to a section's failure: that the section still shows its last
- * good read, and the quiet line of a section whose failure a section before it already says
- * (`SectionStateGroup`).
+ * good read, the quiet line of a section whose failure a section before it already says
+ * (`SectionStateGroup`), and the failure of content that threw on its data.
  */
 export interface SectionStateMessages {
   /** After a failure's hint, where the section keeps the data of its last good read. */
@@ -238,6 +238,15 @@ export interface SectionStateMessages {
   sameFailure: string
   /** The same for a section that keeps the data of its last good read. */
   sameFailureKept: string
+  /** A section whose content threw on its data, where its read gives no words for that. */
+  renderFailed: string
+  /**
+   * What you can do about it: the same data fails the same way, so no retry helps. It names no
+   * Details, which show only where the content threw a text.
+   */
+  renderFailedHint: string
+  /** A section whose content threw for the reason a section before it says. */
+  sameRenderFailure: string
 }
 
 /**

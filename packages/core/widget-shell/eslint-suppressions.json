@@ -124,11 +124,6 @@
       "count": 1
     }
   },
-  "src/ui/page-reads/section-read.ts": {
-    "max-statements": {
-      "count": 1
-    }
-  },
   "src/ui/recording.ts": {
     "complexity": {
       "count": 1

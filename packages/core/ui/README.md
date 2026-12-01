@@ -242,7 +242,15 @@ catalogs in English and German:
   found nothing, a failure in the `ErrorState` box with the raw text under Details and Try again
   unless it is `permanent`. A refresh keeps the data on screen, its region `aria-busy`; one that
   fails says so inline above the data it keeps. Under a `SectionStateGroup` a failure several
-  sections share is said once, by the first, whose Try again reads them all again.
+  sections share is said once, by the first, whose Try again reads them all again. Content that
+  throws on its data fails its section alone, never the page: the section says so in the
+  content's place, in the words of `state.renderFailure(error)` or else the kit's, the thrown text
+  under Details and no Try again, since the same data fails the same way, and focus on a control
+  of the content moves to the section's region. Other data, or a later answer
+  (`state.answeredAt`, an equal one included), tries the content again with the failure still on
+  screen, so it is said once; sections whose content throws alike say it once too. The failure
+  keys on the identity of `data`: hand the same object while it stays and derive what the content
+  shows inside `children`, since a new object on every render tries the content on every render.
 - `PanelGrid` lays out `Panel`s (a card with its `h2` title and scope): one column below 600 px of
   its own width, two (or `columns={3}`) where it has the room, the panels of a row as tall as each
   other; `wide` spans a row.

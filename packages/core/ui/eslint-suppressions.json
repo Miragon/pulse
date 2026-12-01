@@ -33,11 +33,6 @@
       "count": 1
     }
   },
-  "src/components/SectionState.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/components/StatusStrip.tsx": {
     "complexity": {
       "count": 1

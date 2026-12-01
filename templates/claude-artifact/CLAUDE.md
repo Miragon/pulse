@@ -129,7 +129,10 @@ engine still settling).
 - **Sections.** Each reads through widget-shell's `useSectionRead` and renders through
   `SectionState` in a `Panel`, behind the page's one `PageGate`, so one failing section never
   blanks the page: copy one of `src/sections/` (the process screen's `src/screen-sections/`) for
-  a new one. Its key names everything its read
+  a new one. Pass `state={section.state}` whole and derive what the content shows inside its
+  children: content that throws on an answer then fails its section alone as an answer the page
+  did not expect, the thrown text under Details and no Try again, until the page's Refresh brings
+  an answer it shows; never catch it in the section yourself. Its key names everything its read
   depends on besides the reader (`["stats", processKey]`): sections with one key share one read,
   so two different reads never share a key.
 - **Dates, durations, numbers and ids** only through the `format*` helpers and `shortId`, never

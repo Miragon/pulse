@@ -2,6 +2,8 @@ import { WEB_CODES } from "../protocol/web.js"
 import { resolveLanguage } from "./host-context.js"
 import { ERROR_LABELS, type ErrorKindLabels, type ErrorSource } from "./error-labels.js"
 import type { PageHints } from "./page-hints.js"
+import { thrownText } from "./thrown-text.js"
+import { UnexpectedAnswerError } from "./unexpected-answer.js"
 import type { FollowUp } from "./view-host.js"
 
 /**
@@ -16,10 +18,11 @@ import type { FollowUp } from "./view-host.js"
  * (BOARD_REFUSED), `engineNotSelected` a call that names no engine on a server of several without
  * a default (ENGINE_NOT_SELECTED), `unknownEngine` one that names an engine the server does not
  * have (UNKNOWN_ENGINE), `unknownProcess` a process key no version of which is deployed on the
- * engine read, `invalidArguments` a call whose arguments the tool's input schema refuses, and
+ * engine read, `invalidArguments` a call whose arguments the tool's input schema refuses,
  * `otherConnector` a call that names another connector than the one server its caller reaches,
  * which the caller refuses before anything is sent (a view in a chat, the web app's page:
- * {@link OTHER_CONNECTOR_CODE}).
+ * {@link OTHER_CONNECTOR_CODE}), and `unexpectedAnswer` an answer the page cannot show
+ * (`UnexpectedAnswerError`: its section's content threw on it).
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -33,6 +36,7 @@ export const ERROR_KINDS = [
   "unknownProcess",
   "invalidArguments",
   "otherConnector",
+  "unexpectedAnswer",
   "unreachable",
   "timeout",
   "notOnServer",
@@ -145,17 +149,6 @@ function reasonOf(text: string): string | null {
   return withoutEngineSuffix(words).trim() || null
 }
 
-/** The message of whatever was thrown (an `Error`, a string, an `{ message }`). */
-function rawText(error: unknown): string | null {
-  if (error instanceof Error) return error.message.trim() || null
-  if (typeof error === "string") return error.trim() || null
-  if (typeof error === "object" && error !== null) {
-    const message = (error as { message?: unknown }).message
-    if (typeof message === "string") return message.trim() || null
-  }
-  return null
-}
-
 /** A numeric HTTP status on the error object (`status` / `httpStatus`), or in its text. */
 function statusOf(error: unknown, text: string): number | undefined {
   if (typeof error === "object" && error !== null) {
@@ -242,11 +235,26 @@ function kindOfCode(code: unknown): ErrorKind | undefined {
 }
 
 /**
+ * An answer the page cannot show: the page's own failure, so what it threw is no wire text to read
+ * a source or a status from (a thrown text that names an engine is the page's, not the engine's).
+ */
+function unexpectedFacts(raw: string | null): ErrorFacts {
+  return {
+    kind: "unexpectedAnswer",
+    source: { type: "unknown" },
+    raw,
+    reason: raw,
+    mayHaveApplied: false,
+  }
+}
+
+/**
  * The wire carries text only, so the facts are read from it, past a code a host's own refusal
  * carries. Pure: no words, no locale.
  */
 export function classifyError(error: unknown): ErrorFacts {
-  const raw = rawText(error)
+  const raw = thrownText(error)
+  if (error instanceof UnexpectedAnswerError) return unexpectedFacts(raw)
   const text = raw ?? ""
   const status = statusOf(error, text)
   return {
@@ -267,8 +275,9 @@ export function classifyError(error: unknown): ErrorFacts {
  * dialect fails alike on every try; a page whose session ended fails every call
  * until its user signs in again; a board the server does not show, a call that names no engine of
  * several or one the server does not have, a process no version of which is deployed there, and
- * arguments the tool does not take, fail the same call alike every time; and a call that names a
- * connector its host does not reach is refused alike every time, before anything is sent.
+ * arguments the tool does not take, fail the same call alike every time; a call that names a
+ * connector its host does not reach is refused alike every time, before anything is sent; and an
+ * answer the page cannot show is the same answer again on a retry, which the page's reads keep 30 s.
  */
 const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "profileRefused",
@@ -282,6 +291,7 @@ const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "unknownProcess",
   "invalidArguments",
   "otherConnector",
+  "unexpectedAnswer",
 ])
 
 /** A failure the view neither retries by itself nor offers Try again for: its hint says the way out. */
