@@ -40,7 +40,7 @@ a module and a widget, its [README](https://github.com/Miragon/pulse-starter#rea
 
 A view is a widget in the server's one bundle, which fits almost every module. A module shipped prebuilt
 brings a finished HTML document as its own resource instead (`registerAppResource`,
-`showToolBinding(name, title, { resourceUri })`): no shared bundle code, no host contexts, its CSP is its own.
+`showToolBinding(name, title, { resourceUri })`), at the price [MCP App views](../kit/views.md) names.
 
 ## Updates
 

@@ -1,0 +1,13 @@
+/*
+ * The stylesheet of a customer's view (kit-view.spec.ts), as docs/kit/views.md gives it: Tailwind
+ * over the kit's compiled classes (pulse-ui's and widget-shell's dist, never their browser
+ * bundles) and the view's own sources, then pulse-ui's theme. No font: without Pulse's boot the
+ * view writes in the host's font, else the system's.
+ */
+@import "tailwindcss" source(none);
+@source "../../node_modules/@miragon/pulse-ui/dist";
+@source not "../../node_modules/@miragon/pulse-ui/dist/browser";
+@source "../../node_modules/@miragon/pulse-widget-shell/dist";
+@source not "../../node_modules/@miragon/pulse-widget-shell/dist/browser";
+@source "./";
+@import "@miragon/pulse-ui/theme.css";

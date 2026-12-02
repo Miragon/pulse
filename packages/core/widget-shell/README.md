@@ -51,13 +51,12 @@ mountViews({ views: { ...engineViews } })
 ```
 
 Its `vite.config.ts` spreads `VIEW_BUNDLE_DEDUPE` (`./server`) into `resolve.dedupe`
-(`dedupe: [...VIEW_BUNDLE_DEDUPE]`) and never trims it: it names every package that must exist
-once (this one included), or the React contexts diverge and every in-widget query hangs. Under
-`vite build --watch` next to `tsx watch`, add `viewBundleWatchPlugin()` to the plugins, so the
-server restarts only for a new bundle. The stylesheet imports `@miragon/pulse-ui/theme.css` after
-`tailwindcss`, `@source`s pulse-ui's `dist` (but not its browser bundle, `dist/browser`) and this
-package's `dist`, and overrides role variables only; the widgets follow the host's theme, then the
-OS.
+(`dedupe: [...VIEW_BUNDLE_DEDUPE]`) and never trims it, and its stylesheet takes
+`@miragon/pulse-ui/theme.css` after Tailwind over the kit's compiled classes, as and for the
+reasons the UI kit's [MCP App views](https://miragon.github.io/pulse/kit/views#the-build) gives.
+Under `vite build --watch` next to `tsx watch`, add `viewBundleWatchPlugin()` to the plugins, so
+the server restarts only for a new bundle. The stylesheet overrides role variables only; the
+widgets follow the host's theme, then the OS.
 
 ## What it provides
 
@@ -68,7 +67,7 @@ OS.
 | Tool authoring  | `./server`          | The registrar (`createToolRegistrar`, `withToolErrors`), `showToolBinding`, `OwnViewBinding`, `AppResourceCsp`, `appOnly`, `forViews`, `strictToolInput`, `buildViewResult`, `buildDataFeedResult`, `decodeToolResult`, `createTranslator`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Server helpers  | `./server`          | The BPMN-name readers (`readBpmnNames`, `parseBpmnNames`), the per-caller request info (`callerCacheKey`, `getMcpRequestInfo`, `runWithMcpRequestInfo`), `composedEnvVars`, `viewResourceUri`, `viewPrelude`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Bundle build    | `./server`          | `VIEW_BUNDLE_DEDUPE`, `viewBundleWatchPlugin`, and the served fonts (`installFontAssets`, `fontAssetsCsp`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| View runtime    | `./widgets`         | `mountViews`, `mountApp`, `PageView` and `mountPage` for a page outside a chat (its words of what to do on a page outside Pulse: `NEUTRAL_PAGE_HINTS`), the view host (`useViewHost`, `HostModelContext`), the query hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`), `TestViewHost` for tests, a page's reads (`useSectionRead`, `usePageReads`, `PageGate`, `describePageFailure`, `createPageReader`) and its recordings (`playRecording`, `recordToolCalls`, `recordedRead`, `pageToolRefusals`, `recordedToolList`)                                                                                                                                                                                           |
+| View runtime    | `./widgets`         | `mountViews`, `mountView` for one view in a document of its own, `mountApp`, `PageView` and `mountPage` for a page outside a chat (its words of what to do on a page outside Pulse: `NEUTRAL_PAGE_HINTS`), the view host (`useViewHost`, `HostModelContext`), the query hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`), `TestViewHost` for tests, a page's reads (`useSectionRead`, `usePageReads`, `PageGate`, `describePageFailure`, `createPageReader`) and its recordings (`playRecording`, `recordToolCalls`, `recordedRead`, `pageToolRefusals`, `recordedToolList`)                                                                                                                                        |
 | Host-bound UI   | `./widgets`         | `WidgetShell` and `ListTable` (each with `fill`: on a page's screen it takes the height its flex column leaves it and scrolls in its own region; a chat's view never fills), `PagedRows` with `ListRow` (a row that opens on a click or Enter and copies its id, or what `copyLabel` names, which `ListTable`'s `copyHint` tells a screen reader; on a page a link to what it opens, `href`, a new tab with Ctrl or Cmd or a middle click), `IdCell`/`IdText`, `TextBlock` (engine text to scroll by keyboard and copy whole), `describeError`, `useActionFeedback`, `ConfirmDialog`, the hand-offs (`HAND_OFF_ACTIONS`, `AskAiButton` for one it does not list) and `useDiagramMaxHeight` (a chat card's budget for pulse-ui's BPMN diagram) |
 | Claude artifact | `./claude-artifact` | `mountClaudeArtifact` for a page in claude.ai, its caller over the artifact runtime (`claudeToolCaller`, `CLAUDE_RUNTIME_CODES`) and its words of what to do there (`ARTIFACT_PAGE_HINTS`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Browser bundle  | `dist/browser/`     | `claude-artifact.js`: a page's reads and the Claude artifact's entry as one ES module for a page without a build, on pulse-ui's browser bundle beside it on a CDN (below, Use in a page without a build)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -137,10 +136,12 @@ through the v2.0 authority without a resource, its scopes at every grant.
 
 A page of your own builds on the kit surface: the page half of `./widgets` (`mountApp`, a page's
 reads and gate, the recordings, the query client a page's test hands to its mount, the hints of a
-page outside Pulse, and the types they name), `./claude-artifact`, `./testing`, and
-`VIEW_BUNDLE_DEDUPE` and `ModuleServer` of `./server`. The rest of `./server` boots a server and
-`./testing/oidc` tests its sign-in, so they stay Pulse's. The chat half of `./widgets` runs a view
-in a chat and changes with Pulse until the kit names what a view of your own server builds on.
+page outside Pulse, what a view of your own server mounts and reads with, `mountView`,
+`useViewData` and `ViewDataState` ([MCP App views](https://miragon.github.io/pulse/kit/views)),
+and the types they name), `./claude-artifact`, `./testing`, and `VIEW_BUNDLE_DEDUPE` and
+`ModuleServer` of `./server`. The rest of `./server` boots a server and `./testing/oidc` tests its
+sign-in, so they stay Pulse's. The rest of `./widgets` runs Pulse's views in a chat and changes
+with Pulse.
 
 Below 1.0 the kit surface still changes, under two rules:
 
@@ -723,9 +724,10 @@ that installs such a module from npm pins that SDK package at this package's ver
 
 A module shipped on npm can bring a finished HTML document instead of a widget in the bundle:
 register it with `registerAppResource(server, name, "ui://<module>/<view>.html", config, read)`
-and bind the tool with `showToolBinding(name, title, { resourceUri, csp })`. It shares no bundle
-code, gets none of this package's view host, query hooks or recovery, and its CSP and fonts are
-its own. A widget in the bundle is the right choice unless you need that independence.
+and bind the tool with `showToolBinding(name, title, { resourceUri, csp })`. How such a document
+mounts on the kit with `mountView`, on this boot or a server in any language, and what it pays:
+[MCP App views](https://miragon.github.io/pulse/kit/views). A widget in the bundle is the right
+choice unless you need that independence.
 
 ## Help and feedback
 

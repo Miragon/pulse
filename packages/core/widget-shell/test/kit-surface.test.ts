@@ -63,8 +63,11 @@ describe("the kit surface", () => {
       "@miragon/pulse-widget-shell/widgets",
     ])
     const widgets = entries["@miragon/pulse-widget-shell/widgets"] ?? {}
-    expect(Object.keys(widgets)).toEqual(expect.arrayContaining(["mountApp", "useSectionRead"]))
-    // The chat half stays out until slice 18 of #768 names what of it a view of your own builds on.
+    expect(Object.keys(widgets)).toEqual(
+      expect.arrayContaining(["mountApp", "useSectionRead", "mountView", "useViewData"]),
+    )
+    // Of the chat half the kit holds what a view of your own server builds on (slice 18 of #768,
+    // docs/kit/views.md); the bundle root that reads the boot's prelude stays Pulse's.
     expect(widgets).not.toHaveProperty("mountViews")
     expect(entries["@miragon/pulse-widget-shell/claude-artifact"]?.mountClaudeArtifact).toEqual({
       declared:

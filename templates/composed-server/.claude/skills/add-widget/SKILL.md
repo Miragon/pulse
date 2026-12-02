@@ -229,14 +229,17 @@ it enters the Vite build, the view map or `view-registry.ts`. It costs you:
 
 - **No shared bundle code.** The document carries its own React and styles, or
   none, and every render pays for them.
-- **No host contexts from widget-shell**: no `useViewHost`, query hooks,
-  `LocaleGate` or theme. The document runs the MCP Apps handshake itself (ext-apps'
-  `App`, https://apps.extensions.modelcontextprotocol.io/api/), reads theme and
-  locale from the host context and calls its feeds through the host. A feed's
+- **No host contexts of the bundle.** A document built on the kit carries its
+  own copy of the view runtime, its entry mounting with `mountView`: the UI kit's
+  page https://miragon.github.io/pulse/kit/views gives its build, its stylesheet
+  and the `_meta` of its tool, its read and its resource. Any other document runs
+  the MCP Apps handshake itself (ext-apps' `App`,
+  https://apps.extensions.modelcontextprotocol.io/api/), reads theme and locale
+  from the host context and calls its feeds through the host. A feed's
   `buildDataFeedResult` answers one text block of JSON, no `structuredContent`,
-  so the document parses `content[0].text` itself. It also has
-  no recovery for a host that strips `structuredContent`: on such a host it gets
-  no data unless it fetches it from a feed itself.
+  so such a document parses `content[0].text` itself. It also has no recovery
+  for a host that strips `structuredContent`: on such a host it gets no data
+  unless it fetches it from a feed itself.
 - **The CSP is yours.** The boot adds nothing: not the server's origin, not the
   fonts. The document loads its own, and `_meta.ui.csp` admits every origin it
   needs. The same goes for what a bundle view's resource tells Apps SDK hosts,

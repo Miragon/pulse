@@ -630,7 +630,7 @@ const DOCS_BUDGETS = {
   "mcp/index.md": 260,
   "mcp/getting-started.md": 360,
   "mcp/architecture.md": 1660,
-  "mcp/build-your-own.md": 330,
+  "mcp/build-your-own.md": 320,
   "mcp/developer.md": 800,
   "mcp/operations.md": 3210,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
@@ -773,7 +773,8 @@ const DOCS_BUDGETS = {
   // duration's band by its figure, the hatch of an unknown value, a lower bound's open top band,
   // its keys, its dense cells, its skeleton's room and the red bands of a grid of incidents, mixed
   // from --danger, with their forced colours' mark (#768, K7); the index 1190 since the template's
-  // connector page holds the English fallback its words described.
+  // connector page holds the English fallback its words described, 1210 since its kit surface
+  // holds what a view of your own server mounts and reads with (#768, slice 18).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
   // declaration with the read's schema, and a pointer to when Claude Data fits better; 610 since
@@ -781,9 +782,15 @@ const DOCS_BUDGETS = {
   // beside the skill that builds such a page (slice 9); 630 since the tests hold each recorded
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
-  "kit/index.md": 1190,
+  "kit/index.md": 1210,
   "kit/charts.md": 1570,
   "kit/connectors.md": 630,
+  // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished
+  // document of a server in any language mounted with mountView, the _meta of its tool, of the read
+  // it calls on Refresh and of its resource, what such a document pays with its fonts, the build
+  // with VIEW_BUNDLE_DEDUPE, its one script and stylesheet inlined, the view's data with
+  // ViewDataState, what a view may not do and what stays Pulse's.
+  "kit/views.md": 1010,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

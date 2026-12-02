@@ -232,7 +232,10 @@ A widget takes its UI from the design kit `@miragon/pulse-ui` (primitives,
 `WidgetHeader`, `KpiGrid`, the table cells, the formatters, the theme) and
 reaches the host through the view runtime `@miragon/pulse-widget-shell/widgets`
 (`useViewData`, `ListTable`, `QueryFallback`, `TestViewHost` for tests).
-`modules/mcp-notes/src/widgets/notes-list.tsx` shows both imports.
+`modules/mcp-notes/src/widgets/notes-list.tsx` shows both imports. A view
+outside the bundle, a finished HTML document on the kit, and why
+`server/vite.config.ts` keeps `VIEW_BUNDLE_DEDUPE`: the UI kit's
+[MCP App views](https://miragon.github.io/pulse/kit/views).
 
 ## Configuration
 
