@@ -2,17 +2,18 @@
 /**
  * What the hand-written texts say of the Camunda 8 scope, held to what a server of Camunda 8
  * engines alone lists (#694, F76): since the chat's cockpit shows a cluster's overview and
- * incidents (#767 C2), its process (C4), an instance and its history (C5), a sentence may say that
- * the rest of a cluster (its instances) stays on boards, or that the cockpit shows it no such view,
- * by naming that rest, and never says so of the whole cluster or of a view the cockpit shows it in.
- * The generated texts (the module instructions' Camunda 8 line, the refusal
- * ENGINE_DIALECT_NOT_SERVED, the boot's warning) and the table of docs/mcp/camunda8.md name the
- * tools and views themselves, held by the engine module's camunda8-scope.test.ts; every other
- * sentence that states the scope is read here, from the tracked Markdown, the `.env.example` files,
- * the docs site's config, the engine module's texts (its instructions, tool descriptions, refusals,
- * model contexts and UI words), widget-shell's error words and the tools/list goldens. The scope is
- * the goldens' (`tools-c8-admin.json`): the boot lists a tool, feed or cockpit view only where its
- * mark serves a configured engine, so the goldens are every mark at once.
+ * incidents (#767 C2), its process (C4), its instances (C3), an instance and its history (C5), a
+ * sentence may say that the rest of a cluster (its jobs, a cause, an incident) stays on boards, or
+ * that the cockpit shows it no such view, by naming that rest, and never says so of the whole
+ * cluster or of a view the cockpit shows it in. The generated texts (the module instructions'
+ * Camunda 8 line, the refusal ENGINE_DIALECT_NOT_SERVED, the boot's warning) and the table of
+ * docs/mcp/camunda8.md name the tools and views themselves, held by the engine module's
+ * camunda8-scope.test.ts; every other sentence that states the scope is read here, from the tracked
+ * Markdown, the `.env.example` files, the docs site's config, the engine module's texts (its
+ * instructions, tool descriptions, refusals, model contexts and UI words), widget-shell's error
+ * words and the tools/list goldens. The scope is the goldens' (`tools-c8-admin.json`): the boot
+ * lists a tool, feed or cockpit view only where its mark serves a configured engine, so the goldens
+ * are every mark at once.
  */
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -115,8 +116,8 @@ export function goldenScope() {
  * Why a clause that says what of a Camunda 8 engine stays on boards, or what the chat's cockpit
  * does not show of it, is not borne out: it names no view of one engine while the cockpit shows a
  * cluster in some (so it says the whole engine stays there), or names one the cockpit shows a
- * cluster in. A clause that names only views the cockpit does not show a cluster in (its process,
- * its instances) holds, and so does any while the cockpit shows a cluster in none.
+ * cluster in. A clause that names only views the cockpit does not show a cluster in (its jobs, a
+ * cause, an incident) holds, and so does any while the cockpit shows a cluster in none.
  * @param {string} clause
  * @param {Camunda8Scope} scope
  */

@@ -88,6 +88,16 @@ export const en: MessageCatalog = {
   // The engines' ids follow, each kept whole on its line.
   "fleet.boardsOnly": ({ product }) =>
     `${String(product)}, in its own overview but not in this one:`,
+  // A Camunda 8 cluster's instance list (#767 C3): its search matches a whole business key, its
+  // suspension is unread, and a cluster that lists no process to the server lists nothing.
+  "processInstances.searchLabelCluster": "Search instances by their whole business key",
+  "processInstances.searchPlaceholderCluster": "Search by whole business key…",
+  "processInstances.noMatchSearchCluster":
+    "The search finds a whole business key, never a part of one. Check upper and lower case.",
+  "processInstances.suspendedUnread":
+    "Pulse doesn't read a Camunda 8 cluster's suspended instances.",
+  "processInstances.unlisted":
+    "No instances to show: no process deployed, or Pulse may not read them.",
   // The incident types Camunda 7 raises itself (incidentTypeWords), as the extension words them.
   "incident.type.failedJob": "Failed job",
   "incident.type.failedExternalTask": "Failed external task",

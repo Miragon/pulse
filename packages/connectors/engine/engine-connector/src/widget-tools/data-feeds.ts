@@ -12,12 +12,28 @@ import {
   type NamingFeed,
 } from "../data/feeds.js"
 import { SCREEN_FEEDS } from "../data/screen-feeds.js"
-import { resolveEngine, resolveRuntimeEngine } from "../lib/engine/resolve-engine.js"
+import {
+  type EngineRegistry,
+  resolveEngine,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
 import { engineServing, offeredEngineIds, servedEngineIds } from "../lib/engine/served-engines.js"
 import { engineParamShapeFor } from "../lib/engine/with-engine.js"
 import type { WidgetToolsContext } from "./shared.js"
 
 const FEED_ANNOTATIONS = { readOnlyHint: true, idempotentHint: true, openWorldHint: true }
+
+/** The parameters of `feed` a server of `registry` lists: each a dialect takes only where one is served. */
+function servedShape(feed: DataFeed | ContractFeed, registry: EngineRegistry) {
+  const only = "servedParams" in feed ? feed.servedParams : undefined
+  if (only === undefined) return feed.shape
+  return Object.fromEntries(
+    Object.entries(feed.shape).filter(([param]) => {
+      const dialects = only[param]
+      return dialects === undefined || servedEngineIds(registry, { dialects }).length > 0
+    }),
+  )
+}
 
 /**
  * Registers every `*_data` feed `data/feeds.ts` describes and the web app's screen feeds
@@ -28,7 +44,8 @@ const FEED_ANNOTATIONS = { readOnlyHint: true, idempotentHint: true, openWorldHi
  * a failure itself: with the contract's failure and hint, `contractFeed`, or a route's Camunda 7
  * builder's as it threw it, `routeFeed`), a feed that names its own engines without it, each of
  * them resolved by its name under the call. Its mark refuses any other engine before the read
- * (`engineServing`).
+ * (`engineServing`). A parameter only some dialects take (`servedParams`) it lists only where an
+ * engine of one of them is served.
  */
 export function registerWidgetDataFeeds(ctx: WidgetToolsContext) {
   const { server, registry, healthThresholds } = ctx
@@ -42,7 +59,7 @@ export function registerWidgetDataFeeds(ctx: WidgetToolsContext) {
         description: feed.description,
         annotations: FEED_ANNOTATIONS,
         inputSchema: strictToolInput({
-          ...feed.shape,
+          ...servedShape(feed, registry),
           ...engineParamShapeFor(offeredEngineIds(registry, mark)),
         }),
         ...appOnly,

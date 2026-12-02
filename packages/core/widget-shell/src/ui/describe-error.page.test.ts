@@ -129,8 +129,8 @@ describe("the refusals no retry changes", () => {
       hint: "Pulse shows its processes and instances on pages of their own. Open the engine from Pulse's start page.",
       details: NOT_SERVED,
     })
-    // A chat shows such an engine on boards only; a page shows its processes and instances on
-    // screens of its own, which its start page leads to (the state's link).
+    // A chat points to the engine's boards; a page shows its processes and instances on screens
+    // of its own, which its start page leads to (the state's link).
     expect(leadsToStartPage("notServed")).toBe(true)
     expect(describeError(NOT_SERVED, "en")).toMatchObject({
       hint: "Pulse shows it here on boards. Ask in the chat about it or its boards.",

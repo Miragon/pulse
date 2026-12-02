@@ -5,6 +5,8 @@ import {
   type CockpitStartData,
   type CockpitView,
   type EngineHealthData,
+  type InstancesCount,
+  type ProcessInstancesData,
 } from "../view-models.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { outsideFacts } from "../lib/shared/outside-facts.js"
@@ -104,6 +106,11 @@ interface AppRoute<S extends CockpitSection> extends RouteParts<S> {
 /** One cockpit route, its scope fixed by its section. */
 type CockpitRoute<S extends CockpitSection> = S extends AppSection ? AppRoute<S> : EngineRoute<S>
 
+/**
+ * A list's first page as its widget asks for it: by offset on Camunda 7; a Camunda 8 cluster's
+ * instance list takes `firstResult` 0 as its first page and refuses any other offset, since it
+ * pages by the cursor of the page before (#767 C3).
+ */
 const PAGE_0 = { firstResult: 0, maxResults: LIST_PAGE_SIZE }
 
 /** Engine text is stacktrace-sized: flattened and capped, null stays null. */
@@ -128,6 +135,24 @@ function atLeastFact(
 /** A flag a view model sets (a cluster's lower bound, say) as a fact; none where it is unset. */
 function flagFact(flag: true | undefined, fact: string): Facts {
   return flag === true ? { [fact]: true } : {}
+}
+
+/**
+ * A count of the instance list the cluster stopped at, as a fact of its own beside it
+ * (`totalCountAtLeast`); none where it is exact, as every Camunda 7 count is.
+ */
+function instancesAtLeast(data: ProcessInstancesData, count: InstancesCount): Facts {
+  return data.atLeast?.includes(count) === true ? { [`${count}AtLeast`]: true } : {}
+}
+
+/**
+ * The tenant the instance list read, where its answer names one (a cluster's list of a key in
+ * several tenants reads one), as the cockpit's model context names a list's: `onlyTenant`, the
+ * runs in none `withoutTenantId`, since a null fact reads as unknown. A Camunda 7 start names none.
+ */
+function instancesTenant({ onlyTenant }: ProcessInstancesData): Facts {
+  if (onlyTenant === undefined) return {}
+  return onlyTenant === null ? { withoutTenantId: true } : { onlyTenant }
 }
 
 function instanceState(instance: { ended: boolean; suspended: boolean }): string {
@@ -259,10 +284,14 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         engine,
         ctx,
       ),
+    // A cluster's count it stopped at is a lower bound, a fact of its own; its suspension null.
     facts: (_, data) => ({
       processDefinitionKey: data.processDefinitionKey,
+      ...instancesTenant(data),
       totalCount: data.totalCount,
+      ...instancesAtLeast(data, "totalCount"),
       withIncidentCount: data.withIncidentCount,
+      ...instancesAtLeast(data, "withIncidentCount"),
       suspendedCount: data.suspendedCount,
       returnedCount: data.returnedCount,
     }),

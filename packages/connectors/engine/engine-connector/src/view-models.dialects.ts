@@ -13,6 +13,7 @@ export const EVERY_DIALECT: readonly EngineDialect[] = ["c7", "c8"]
  *
  * - the overview and the incidents (slice C2);
  * - the process (slice C4);
+ * - the instance list (slice C3);
  * - an instance and its history (slice C5).
  *
  * Every other route of one engine reads the Camunda 7 REST API; a board reads its engines through
@@ -23,7 +24,7 @@ export const ROUTE_DIALECTS: { readonly [S in CockpitSection]: readonly EngineDi
   incidents: EVERY_DIALECT,
   "cluster-detail": ["c7"],
   "process-detail": EVERY_DIALECT,
-  "process-instances": ["c7"],
+  "process-instances": EVERY_DIALECT,
   "instance-detail": EVERY_DIALECT,
   "incident-detail": ["c7"],
   jobs: ["c7"],

@@ -5,16 +5,21 @@
  * web app's engine screen's (D2), its causes the world's two incidents (pulse-order's charge,
  * pulse-label's label), each exact since the scan holds both; the incidents' cards and their sum
  * are the model's incident list's, each card's breakdown its one incident. Failed jobs and
- * incidents by type stay null, as a cluster counts neither. An instance and its history (#767,
- * slice C5) are the web app's instance screen's of the same instance: DSP-3001's root incident in
- * the instance it called at its call activity, its path counted whole. The suite reads, never
- * writes, so the reads it compares are of the same world, read one after the other.
+ * incidents by type stay null, as a cluster counts neither. The instance list of pulse-order (#767,
+ * slice C3) is the model's list of the process (one builder on one floor, D2): its running
+ * instances of both versions, each naming its process and version, its suspension null; the whole
+ * cluster's lists every process. An instance and its history (#767, slice C5) are the web app's
+ * instance screen's of the same instance: DSP-3001's root incident in the instance it called at its
+ * call activity, its path counted whole. The suite reads, never writes, so the reads it compares are
+ * of the same world, read one after the other.
  */
 
+import type { SeededWorld } from "@miragon/pulse-engine-core/testing"
 import type {
   EngineScreenData,
   IncidentListData,
   InstanceScreenData,
+  ProcessInstanceListData,
   ProcessScreenData,
 } from "@miragon/pulse-screens"
 import { expect } from "vitest"
@@ -24,6 +29,7 @@ import {
   ENGINE_ACTIVITY_COUNTS,
   ENGINE_GET_SCREEN,
   ENGINE_OPEN_COCKPIT,
+  ENGINE_PROCESS_INSTANCES_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
@@ -38,6 +44,7 @@ import type {
   InstanceDetailData,
   ProcessElementRow,
   ProcessIncidentsData,
+  ProcessInstancesData,
 } from "../../view-models.js"
 import type { ClusterRead } from "./c8-activity-counts.test-support.js"
 
@@ -188,4 +195,36 @@ export async function instanceOfCluster(read: ClusterRead, instanceId: string): 
   expect(instance.activityTree).toBeNull()
   const history = await opened<HistoryTimelineData>(read, "history", ids)
   expect(history).toMatchObject({ totalActivities: screen.path.length, newestSteps: true })
+}
+
+/** The instance list of pulse-order and of the whole cluster, held to the model's process list. */
+export async function instancesOfCluster(read: ClusterRead, world: SeededWorld): Promise<void> {
+  const process = { processDefinitionKey: "pulse-order" }
+  const list = await opened<ProcessInstancesData>(read, "process-instances", process)
+  const screen = await read<ScreenFormData>(ENGINE_GET_SCREEN, {
+    screen: "instances",
+    scope: "running",
+    ...process,
+  })
+  const { rows, counts } = screen.data as ProcessInstanceListData
+  expect(list.instances.map(({ id }) => id)).toEqual(rows.map(({ id }) => id))
+  expect([list.totalCount, list.allCount, list.withIncidentCount]).toEqual([
+    counts?.running,
+    counts?.running,
+    counts?.withIncident,
+  ])
+  expect(list.suspendedCount).toBeNull()
+  expect(list.atLeast).toBeUndefined()
+  const ids = list.instances.map(({ id }) => id)
+  for (const alias of ["ORD-1001", "ORD-1002", "ORD-2001"] as const) {
+    expect(ids).toContain(world.instanceIds[alias])
+  }
+  const keys = new Set(list.instances.map(({ processDefinitionKey }) => processDefinitionKey))
+  expect(keys).toEqual(new Set(["pulse-order"]))
+  expect(new Set(list.instances.map(({ version }) => version))).toEqual(new Set([1, 2]))
+  const whole = await read<ProcessInstancesData>(ENGINE_PROCESS_INSTANCES_DATA, {})
+  expect(whole.processDefinitionKey).toBeNull()
+  if (whole.next === null) {
+    expect(whole.instances.map(({ id }) => id)).toContain(world.instanceIds["DSP-3001"])
+  }
 }

@@ -1,7 +1,7 @@
 /**
  * The engine module as the server registers it over one Camunda 8 cluster alone (#767, slice B6),
  * read-only, whose runtime the test builds per read: the tests of a cluster's `engine_status` and
- * its verdict feed call its tools as a client does and read their payloads.
+ * its verdict feed call its tools as a client does and read their payloads, or their tool errors.
  */
 
 import { expect } from "vitest"
@@ -35,11 +35,19 @@ export function clusterServer(runtime: () => ProcessRuntime, critical?: number) 
     },
     registry,
   ).register(recording.server)
-  const call = async (name: string, args: Record<string, unknown> = {}) => {
+  /** A tool's result as a client gets it, a tool error included: what a view's host hands it. */
+  const result = async (name: string, args: Record<string, unknown> = {}) => {
     const tool = recording.tool(name)
-    const result = await tool.call((tool.config.inputSchema as z.ZodObject).parse(args))
-    expect((result as { isError?: boolean }).isError, JSON.stringify(result)).not.toBe(true)
-    return feedPayload<Record<string, unknown>>(result)
+    return (await tool.call((tool.config.inputSchema as z.ZodObject).parse(args))) as {
+      isError?: boolean
+      content: Array<{ type: "text"; text: string }>
+      structuredContent?: Record<string, unknown>
+    }
+  }
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const answer = await result(name, args)
+    expect(answer.isError, JSON.stringify(answer)).not.toBe(true)
+    return feedPayload<Record<string, unknown>>(answer)
   }
   /** A view tool's facts for the model: its text, as JSON. */
   const facts = async (name: string, args: Record<string, unknown> = {}) => {
@@ -49,5 +57,5 @@ export function clusterServer(runtime: () => ProcessRuntime, critical?: number) 
     const [first] = (result as { content: Array<{ text?: string }> }).content
     return JSON.parse(first?.text ?? "null") as Record<string, unknown>
   }
-  return { call, facts }
+  return { call, facts, result }
 }

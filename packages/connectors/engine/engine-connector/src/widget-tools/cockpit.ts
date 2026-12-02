@@ -97,9 +97,9 @@ function servedDescription(schema: z.ZodType, views: readonly string[]): z.ZodTy
  * shows, of the dialects its served routes read: a route of one engine refuses an engine its mark
  * does not serve (ENGINE_DIALECT_NOT_SERVED), which a page and the chat show as that route's one
  * state, never as arguments the tool does not take; without a view the picker opens. Without such
- * a route it takes no `engine`; a Camunda 8 cluster's overview, incidents, process, an instance
- * and its history are such routes. An id's description names only the served routes that take it
- * (`servedDescription`).
+ * a route it takes no `engine`; a Camunda 8 cluster's overview, incidents, process, its instance
+ * list, an instance and its history are such routes. An id's description names only the served
+ * routes that take it (`servedDescription`).
  * Every field is optional, so the handler's types are the whole shape's, `engine` included.
  */
 function cockpitInput({ views, engines }: CockpitOffer) {

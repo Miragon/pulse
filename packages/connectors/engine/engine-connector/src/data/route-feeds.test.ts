@@ -24,7 +24,7 @@ import {
 } from "./route-feeds.js"
 
 /**
- * The cockpit routes' feeds (#767, slices C1, C2, C4 and C5): each reads the engine its call
+ * The cockpit routes' feeds (#767, slices C1 to C5): each reads the engine its call
  * resolved of any dialect, a Camunda 7 engine through today's builder, whose failure stays as it
  * threw it. The feeds of the routes whose mark serves a Camunda 8 cluster (`CLUSTER_FEEDS`) read it
  * through its runtime, a failure in the contract's words; every other route's refuses such an
@@ -73,6 +73,7 @@ const CLUSTER_FEEDS: ReadonlyArray<readonly [ContractFeed, Record<string, unknow
   [healthFeed, {}],
   [incidentsFeed, {}],
   [processIncidentsFeed, { processDefinitionKey: "pulse-order" }],
+  [processInstancesFeed, {}],
   [instanceDetailFeed, INSTANCE],
   [historyTimelineFeed, INSTANCE],
 ]

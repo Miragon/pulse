@@ -45,6 +45,7 @@ import {
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_PROCESS_INCIDENTS_DATA,
+  ENGINE_PROCESS_INSTANCES_DATA,
   ENGINE_STATUS,
   ENGINE_WIDGET_ACTIONS_DATA,
 } from "./tool-names.js"
@@ -56,8 +57,9 @@ import { feedPayload } from "./tools/test-support/feed-payload.js"
  * An engine of another dialect beside a Camunda 7 one, hand-built: its runtime factory is a spy.
  * Every tool and feed of the admin surface offers it only where its mark serves its dialect (the
  * engine list, the board feed, the XML feed, the screen feeds, the cockpit's overview, incidents,
- * process, board and landing with their feeds), and the call-time net refuses it elsewhere before its
- * runtime is built, the default engine above all.
+ * process, its instance list, an instance and its history, board and landing with their feeds),
+ * and the call-time net refuses it elsewhere before its runtime is built, the default engine above
+ * all.
  */
 describe("createPlugin on an engine of another dialect", () => {
   const started: FakeEngine[] = []
@@ -133,12 +135,13 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENTS_DATA,
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
-    // The cockpit's overview and incidents (#767 C2), its process (C4), an instance and its
-    // history (C5).
+    // The cockpit's overview and incidents (#767 C2), its process (C4), its instance list (C3), an
+    // instance and its history (C5).
     ENGINE_COCKPIT_OVERVIEW_DATA,
     ENGINE_HEALTH_DATA,
     ENGINE_INCIDENTS_DATA,
     ENGINE_PROCESS_INCIDENTS_DATA,
+    ENGINE_PROCESS_INSTANCES_DATA,
     ENGINE_INSTANCE_DETAIL_DATA,
     ENGINE_HISTORY_TIMELINE_DATA,
     ENGINE_WIDGET_ACTIONS_DATA,
@@ -164,7 +167,7 @@ describe("createPlugin on an engine of another dialect", () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
-    expect(others).toHaveLength(50)
+    expect(others).toHaveLength(49)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -186,6 +189,7 @@ describe("createPlugin on an engine of another dialect", () => {
       ENGINE_HEALTH_DATA,
       ENGINE_INCIDENTS_DATA,
       ENGINE_PROCESS_INCIDENTS_DATA,
+      ENGINE_PROCESS_INSTANCES_DATA,
       ENGINE_INSTANCE_DETAIL_DATA,
       ENGINE_HISTORY_TIMELINE_DATA,
     ]) {
@@ -218,7 +222,7 @@ describe("createPlugin on an engine of another dialect", () => {
 
   it("refuses every engine view of the cockpit its mark does not serve, and opens its overview without a view", async () => {
     const { runtime, text, recording } = await bootOverBoth(undefined, "c8")
-    expect(unservedViews()).toHaveLength(4)
+    expect(unservedViews()).toHaveLength(3)
     for (const view of unservedViews()) {
       expect(await text(ENGINE_OPEN_COCKPIT, { view }), view).toMatch(
         new RegExp(`^${escape(REFUSAL)}`),
@@ -234,16 +238,16 @@ describe("createPlugin on an engine of another dialect", () => {
   })
 
   // A page's link or the chat names it: the one state of a view that does not read it, never
-  // arguments the tool does not take; its overview and incidents read it.
-  it("named, every engine view its mark does not serve refuses it, and its overview and incidents open", async () => {
+  // arguments the tool does not take; its overview, incidents and instance list read it.
+  it("named, every engine view its mark does not serve refuses it, and its overview, incidents and instances open", async () => {
     const { runtime, text, recording } = await bootOverBoth()
-    for (const view of ["jobs", "process-instances"]) {
-      expect(await text(ENGINE_OPEN_COCKPIT, { view, engine: "c8" }), view).toMatch(
+    for (const view of [{ view: "jobs" }, { view: "incident-detail", incidentId: "i-1" }]) {
+      expect(await text(ENGINE_OPEN_COCKPIT, { ...view, engine: "c8" }), view.view).toMatch(
         new RegExp(`^${escape(REFUSAL)}`),
       )
     }
     expect(runtime).not.toHaveBeenCalled()
-    for (const view of [undefined, "overview", "incidents"]) {
+    for (const view of [undefined, "overview", "incidents", "process-instances"]) {
       const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view, engine: "c8" })
       expect(opened.isError, String(view)).not.toBe(true)
       expect(opened.structuredContent).toMatchObject({

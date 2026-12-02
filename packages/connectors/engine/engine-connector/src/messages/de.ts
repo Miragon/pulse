@@ -84,6 +84,17 @@ export const de: MessageCatalog = {
   // Die IDs der Engines folgen, jede ganz in ihrer Zeile.
   "fleet.boardsOnly": ({ product }) =>
     `${String(product)}, in der eigenen Übersicht, nicht in dieser:`,
+  // Die Instanzliste eines Camunda-8-Clusters (#767 C3): Die Suche findet einen ganzen
+  // Geschäftsschlüssel, angehaltene Instanzen liest Pulse nicht, und ein Cluster, der dem Server
+  // keinen Prozess nennt, zeigt keine.
+  "processInstances.searchLabelCluster": "Instanzen nach ganzem Geschäftsschlüssel suchen",
+  "processInstances.searchPlaceholderCluster": "Nach ganzem Geschäftsschlüssel suchen…",
+  "processInstances.noMatchSearchCluster":
+    "Die Suche findet einen ganzen Geschäftsschlüssel, nie einen Teil davon. Achte auf Groß- und Kleinschreibung.",
+  "processInstances.suspendedUnread":
+    "Ausgesetzte Instanzen eines Camunda-8-Clusters liest Pulse nicht.",
+  "processInstances.unlisted":
+    "Keine Instanzen zu zeigen: kein Prozess bereitgestellt, oder Pulse darf sie nicht lesen.",
   // Die Typen von Incidents, die Camunda 7 selbst auslöst (incidentTypeWords).
   "incident.type.failedJob": "Fehlgeschlagener Job",
   "incident.type.failedExternalTask": "Fehlgeschlagener External Task",

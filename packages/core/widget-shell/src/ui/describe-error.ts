@@ -10,8 +10,8 @@ import type { FollowUp } from "./view-host.js"
  * `unreachable` covers 502/503, `timeout` 408/504, `notOnServer` an inactive module,
  * `profileRefused` an engine whose profile the server refused (ENGINE_PROFILE_REFUSED),
  * `readOnly` a write to an engine whose profile is read-only (ENGINE_READ_ONLY), `notServed` a
- * call that does not read its engine's dialect (ENGINE_DIALECT_NOT_SERVED: a chat shows such an
- * engine on boards only, a page its processes and instances), `signedOut` a page's call that found
+ * call that does not read its engine's dialect (ENGINE_DIALECT_NOT_SERVED: a chat points to its
+ * boards, a page to its processes and instances), `signedOut` a page's call that found
  * its session gone (the web app's `signed_out`) or replaced by a sign-in in another tab that the
  * page cannot go on with (`session_changed`), `unknownBoard` and
  * `boardRefused` a board the server does not show (UNKNOWN_BOARD) or whose file gives none

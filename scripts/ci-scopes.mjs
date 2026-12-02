@@ -170,15 +170,15 @@ export const ALSO_READ_BY = [
   // screen-feeds.ts, which hold and register them), the screens it holds to C7_STATUS_SCREENS (the
   // process and the instance screen's feeds and the screens package's builders), the model's lists
   // as screens on the kit's world (engine_get_screen in src/tools/screens.ts, its input, its forms,
-  // the instance list's, the search's and the incident list's builders and the model's list form,
-  // #767), a process's counts per activity the suite holds to the cockpit's (engine_activity_counts
-  // in src/tools/process-numbers.ts with its input, its build and the element counts and the
-  // counted versions it reads, #767 B2) and a process's numbers beside them (engine_process_stats,
-  // its build, its floor and its buckets, which a cluster shares since #767 B4, and the reads of
-  // the running instances, the jobs without retries and the end events its build calls), an
-  // activity's page of incidents the suite pages on the world, read through the contract's search
-  // by element since #767 C6, with the process it reads, its manifest and its vitest configs. Any
-  // other change of these packages leaves the suite off.
+  // the instance list's, the search's and the incident list's builders, the process a list of a key
+  // reads and the model's list form, #767), a process's counts per activity the suite holds to the
+  // cockpit's (engine_activity_counts in src/tools/process-numbers.ts with its input, its build and
+  // the element counts and the counted versions it reads, #767 B2) and a process's numbers beside
+  // them (engine_process_stats, its build, its floor and its buckets, which a cluster shares since
+  // #767 B4, and the reads of the running instances, the jobs without retries and the end events
+  // its build calls), an activity's page of incidents the suite pages on the world, read through
+  // the contract's search by element since #767 C6, with the process it reads, its manifest and its
+  // vitest configs. Any other change of these packages leaves the suite off.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -192,7 +192,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|find-data|incident-list-data)))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|listed-process|find-data|incident-list-data)))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/bpmn/bpmn-parse|data/(?:activity-counts-data|element-counts|counted-process|process-stats-data|process-stats-floor|stats-buckets|process-incidents-data))\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:activity-incidents-data|cockpit-process)\\.ts$",
         ].join("|") +
