@@ -12,6 +12,9 @@ const MAC_INSTALLATION = "/Applications/Visual Studio Code.app/Contents/MacOS/Co
 const MODIFIER = process.platform === "darwin" ? "Meta" : "Control"
 const KEYRING_FREE = process.platform === "linux" ? ["--password-store=basic"] : []
 const SHOWN = 30_000
+const WEBVIEW = "iframe.webview"
+const READY = `${WEBVIEW}.ready`
+const CONTENT = "iframe#active-frame"
 
 async function vscodeExecutable() {
   if (process.env.PULSE_VSCODE_EXECUTABLE !== undefined) {
@@ -26,7 +29,18 @@ export async function shot(window, name) {
 }
 
 export async function panelFrame(window) {
-  return window.frameLocator("iframe.webview.ready").last().frameLocator("iframe#active-frame")
+  return window.frameLocator(READY).last().frameLocator(CONTENT)
+}
+
+export async function panelOpenedBy(window, open) {
+  const shown = await window
+    .locator(WEBVIEW)
+    .evaluateAll((webviews) => webviews.map((webview) => webview.getAttribute("name")))
+  await open()
+  const opened = window.locator(`${READY}${shown.map((name) => `:not([name="${name}"])`).join("")}`)
+  await opened.waitFor({ timeout: SHOWN })
+  const name = await opened.getAttribute("name")
+  return window.frameLocator(`${READY}[name="${name}"]`).frameLocator(CONTENT)
 }
 
 function quickInput(window) {

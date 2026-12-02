@@ -1,7 +1,14 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { answer, driveVscode, panelFrame, runCommand, shot } from "./support/e2e-driver.mjs"
+import {
+  answer,
+  driveVscode,
+  panelFrame,
+  panelOpenedBy,
+  runCommand,
+  shot,
+} from "./support/e2e-driver.mjs"
 import { part } from "./support/webview-parts.mjs"
 
 const DEV_WORKSPACE = resolve("dev/host/workspace")
@@ -48,10 +55,12 @@ const RUN = await engineOfTheRun()
 const LOCAL = RUN.profile
 
 async function openModel(window, fileName) {
-  await runCommand(window, "View: Show Explorer")
-  await window.getByRole("treeitem", { name: fileName, exact: true }).click()
-  await window.locator(".tab.active", { hasText: fileName }).waitFor({ timeout: 30_000 })
-  await runCommand(window, "Pulse: Show Runtime Data for This Model")
+  return panelOpenedBy(window, async () => {
+    await runCommand(window, "View: Show Explorer")
+    await window.getByRole("treeitem", { name: fileName, exact: true }).click()
+    await window.locator(".tab.active", { hasText: fileName }).waitFor({ timeout: 30_000 })
+    await runCommand(window, "Pulse: Show Runtime Data for This Model")
+  })
 }
 
 const STEPS = [
@@ -83,8 +92,9 @@ const STEPS = [
   [
     "a process definition opens with badges and instances",
     async (window) => {
-      await window.getByRole("treeitem", { name: /^Order fulfillment, / }).click()
-      const frame = await panelFrame(window)
+      const frame = await panelOpenedBy(window, () =>
+        window.getByRole("treeitem", { name: /^Order fulfillment, / }).click(),
+      )
       await frame.locator(part("context-bar"), { hasText: "As of" }).waitFor({ timeout: 30_000 })
       await frame
         .locator('.djs-overlay-pulse-badges [data-part="count-badge"]')
@@ -96,9 +106,8 @@ const STEPS = [
   [
     "an instance with an incident shows its root cause",
     async (window) => {
-      await (await panelFrame(window)).getByText("ORD-2009").click()
-      await window.waitForTimeout(500)
-      const instance = await panelFrame(window)
+      const definition = await panelFrame(window)
+      const instance = await panelOpenedBy(window, () => definition.getByText("ORD-2009").click())
       await instance.getByText("PropertyNotFoundException").first().waitFor({ timeout: 30_000 })
       await shot(window, "03-instance-incident")
     },
@@ -126,11 +135,11 @@ const STEPS = [
   [
     "Go to Process Instance finds a business key",
     async (window) => {
-      await runCommand(window, "Pulse: Go to Process Instance")
-      await answer(window, "Go to Process Instance", "DSP-3002")
-      await (
-        await panelFrame(window)
-      )
+      const instance = await panelOpenedBy(window, async () => {
+        await runCommand(window, "Pulse: Go to Process Instance")
+        await answer(window, "Go to Process Instance", "DSP-3002")
+      })
+      await instance
         .locator('[data-part="incident-card"]')
         .getByRole("term")
         .filter({ hasText: "Located in" })
@@ -155,15 +164,13 @@ const STEPS = [
   [
     "the overview of an engine that cannot be reached says so instead of staying blank",
     async (window) => {
-      await window.getByRole("treeitem", { name: /^prod-eu, / }).click()
+      const overview = await panelOpenedBy(window, () =>
+        window.getByRole("treeitem", { name: /^prod-eu, / }).click(),
+      )
       await window
         .locator(".tab.active", { hasText: "prod-eu · Processes" })
         .waitFor({ timeout: 30_000 })
-      await (
-        await panelFrame(window)
-      )
-        .getByText("Can't reach prod-eu.")
-        .waitFor({ timeout: 60_000 })
+      await overview.getByText("Can't reach prod-eu.").waitFor({ timeout: 60_000 })
       await shot(window, "07-unreachable-overview")
       await window.locator(".statusbar").click({ position: { x: 800, y: 8 } })
     },
@@ -171,24 +178,16 @@ const STEPS = [
   [
     "a changed model is flagged as differing from the engine",
     async (window) => {
-      await openModel(window, "order-draft.bpmn")
-      await (
-        await panelFrame(window)
-      )
-        .getByText("differs from every deployed version")
-        .waitFor({ timeout: 30_000 })
+      const model = await openModel(window, "order-draft.bpmn")
+      await model.getByText("differs from every deployed version").waitFor({ timeout: 30_000 })
       await shot(window, "08-drift-differs")
     },
   ],
   [
     "an unchanged model matches its deployed version",
     async (window) => {
-      await openModel(window, "order.bpmn")
-      await (
-        await panelFrame(window)
-      )
-        .getByText("matches the deployed v2")
-        .waitFor({ timeout: 30_000 })
+      const model = await openModel(window, "order.bpmn")
+      await model.getByText("matches the deployed v2").waitFor({ timeout: 30_000 })
       await shot(window, "09-drift-matches")
     },
   ],
@@ -201,11 +200,12 @@ const STEPS = [
       await window
         .getByRole("treeitem", { name: /^Order fulfillment, / })
         .waitFor({ timeout: 30_000 })
-      await window.getByRole("treeitem", { name: new RegExp(`^${LOCAL}, `) }).click()
+      const overview = await panelOpenedBy(window, () =>
+        window.getByRole("treeitem", { name: new RegExp(`^${LOCAL}, `) }).click(),
+      )
       await window
         .locator(".tab.active", { hasText: `${LOCAL} · Processes` })
         .waitFor({ timeout: 30_000 })
-      const overview = await panelFrame(window)
       const order = overview.getByRole("row", { name: /Order fulfillment/ })
       await order.waitFor({ timeout: 30_000 })
       await overview.getByRole("row", { name: /Dispatch order/ }).waitFor()
@@ -224,25 +224,24 @@ const STEPS = [
     async (window) => {
       await window.locator(".statusbar").click({ position: { x: 800, y: 8 } })
       await runCommand(window, "View: Close All Editors")
-      await window.getByRole("treeitem", { name: /^Order fulfillment, / }).click()
+      const definition = await panelOpenedBy(window, () =>
+        window.getByRole("treeitem", { name: /^Order fulfillment, / }).click(),
+      )
       await window
         .locator(".tab.active", { hasText: `Order fulfillment · ${LOCAL}` })
         .waitFor({ timeout: 30_000 })
-      const definition = await panelFrame(window)
       const picker = definition.getByRole("combobox", { name: "Version" })
       const v1 = await picker.locator("option", { hasText: /^v1 / }).getAttribute("value")
       await picker.selectOption(v1)
       await definition.getByRole("row", { name: /ORD-1001/ }).waitFor({ timeout: 30_000 })
       await definition.getByRole("checkbox", { name: "Select all shown instances" }).check()
-      await definition.getByRole("button", { name: "Migrate to version…" }).click()
+      const migration = await panelOpenedBy(window, () =>
+        definition.getByRole("button", { name: "Migrate to version…" }).click(),
+      )
       await window
         .locator(".tab.active", { hasText: `Order fulfillment v1 → v2 · ${LOCAL}` })
         .waitFor({ timeout: 30_000 })
-      await (
-        await panelFrame(window)
-      )
-        .getByText(/map by id · no problems/)
-        .waitFor({ timeout: 30_000 })
+      await migration.getByText(/map by id · no problems/).waitFor({ timeout: 30_000 })
       await shot(window, "11-migration-plan")
     },
   ],

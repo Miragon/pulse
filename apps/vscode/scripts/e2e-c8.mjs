@@ -2,7 +2,15 @@ import { execFileSync } from "node:child_process"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { answer, choose, driveVscode, panelFrame, runCommand, shot } from "./support/e2e-driver.mjs"
+import {
+  answer,
+  choose,
+  driveVscode,
+  panelFrame,
+  panelOpenedBy,
+  runCommand,
+  shot,
+} from "./support/e2e-driver.mjs"
 import { part } from "./support/webview-parts.mjs"
 
 const CLUSTER_SCRIPT = resolve("../../packages/connectors/c8/c8-adapter/scripts/c8.mjs")
@@ -102,8 +110,9 @@ const READS = [
   [
     "a process opens with badges and instances, and offers no writes",
     async (window) => {
-      await definitionItem(window, "Order fulfillment").click()
-      const frame = await panelFrame(window)
+      const frame = await panelOpenedBy(window, () =>
+        definitionItem(window, "Order fulfillment").click(),
+      )
       await frame.locator(part("context-bar"), { hasText: "As of" }).waitFor({ timeout: 30_000 })
       await frame
         .locator('.djs-overlay-pulse-badges [data-part="count-badge"]')
@@ -119,9 +128,8 @@ const READS = [
   [
     "an instance with an incident shows the worker's error",
     async (window) => {
-      await (await panelFrame(window)).getByText("ORD-2009").click()
-      await window.waitForTimeout(500)
-      const instance = await panelFrame(window)
+      const definition = await panelFrame(window)
+      const instance = await panelOpenedBy(window, () => definition.getByText("ORD-2009").click())
       await instance.getByText("ConnectException").first().waitFor({ timeout: 30_000 })
       await instance.getByText("Worker error").first().waitFor()
       await shot(window, "c8-05-instance-incident")
@@ -147,12 +155,12 @@ const READS = [
     "Go to Process Instance asks between a parent and its called instance, which share a business key",
     async (window) => {
       await runCommand(window, "View: Close All Editors")
-      await runCommand(window, "Pulse: Go to Process Instance")
-      await answer(window, "Go to Process Instance", "DSP-3002")
-      await choose(window, "2 instances", "Dispatch order")
-      await (
-        await panelFrame(window)
-      )
+      const instance = await panelOpenedBy(window, async () => {
+        await runCommand(window, "Pulse: Go to Process Instance")
+        await answer(window, "Go to Process Instance", "DSP-3002")
+        await choose(window, "2 instances", "Dispatch order")
+      })
+      await instance
         .locator('[data-part="incident-card"]')
         .getByRole("term")
         .filter({ hasText: "Located in" })
@@ -165,11 +173,10 @@ const READS = [
     "a click on the engine opens its overview",
     async (window) => {
       await runCommand(window, "View: Close All Editors")
-      await engineItem(window, PROFILE).click()
+      const overview = await panelOpenedBy(window, () => engineItem(window, PROFILE).click())
       await window
         .locator(".tab.active", { hasText: `${PROFILE} · Processes` })
         .waitFor({ timeout: 30_000 })
-      const overview = await panelFrame(window)
       await overview.getByRole("row", { name: /Order fulfillment/ }).waitFor({ timeout: 30_000 })
       await overview.getByRole("row", { name: /Dispatch order/ }).waitFor()
       await shot(window, "c8-08-engine-overview")

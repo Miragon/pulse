@@ -21,10 +21,12 @@ change touches the adapter or the contract, the VS Code flows or the screens.
 for manual testing. Both e2e suites drive VS Code through one driver
 (`apps/vscode/scripts/support/e2e-driver.mjs`: it starts VS Code isolated, waits for the palette to
 list a command before it runs it and for an input box or a quick pick by its title before it
-answers). The Camunda 7 suite (`apps/vscode/scripts/e2e.mjs`) tells by its telemetry which engine
-`engine:up` started, Operaton or CIB seven, copies `apps/vscode/dev/host/workspace` into a
-temporary workspace with that engine's profile (`local-operaton` or `local-cibseven`) and holds the
-tree to its product. The Camunda 8 suite (`apps/vscode/scripts/e2e-c8.mjs`) reads the cluster the
+answers; `panelOpenedBy` reads the panel a step opens in the webview that step added, never in
+the one it hides, which VS Code drops under the wait). The Camunda 7 suite
+(`apps/vscode/scripts/e2e.mjs`) tells by its telemetry which engine `engine:up` started, Operaton
+or CIB seven, copies `apps/vscode/dev/host/workspace` into a temporary workspace with that
+engine's profile (`local-operaton` or `local-cibseven`) and holds the tree to its product. The
+Camunda 8 suite (`apps/vscode/scripts/e2e-c8.mjs`) reads the cluster the
 C8 adapter's `c8:up` started, tells its security from its answers, writes that script's profile
 (`node packages/connectors/c8/c8-adapter/scripts/c8.mjs profile --security <s>`) into a temporary
 workspace, signs in with Set Credentials and, on the OIDC stack, walks Add Engine. CI runs them as
