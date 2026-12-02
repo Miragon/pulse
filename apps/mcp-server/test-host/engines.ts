@@ -45,6 +45,15 @@ export const OWN_VIEW_HOST_ENV = "HOST_SIM_OWN_VIEW_URL"
 export const OWN_VIEW_TOOL = "board_show_board"
 export const OWN_VIEW_FEED = "board_cards_data"
 /**
+ * Env var carrying the host page of a server that is not Pulse's (plain-server.ts), whose view is
+ * built on the kit and mounted with `mountView` (kit-view.spec.ts; set by global-setup.ts).
+ */
+export const KIT_VIEW_HOST_ENV = "HOST_SIM_KIT_VIEW_URL"
+/** That server's view tool, the app-only read its view calls on Refresh, and its document's URI. */
+export const KIT_VIEW_TOOL = "desk_tickets_view"
+export const KIT_VIEW_READ = "desk_tickets_per_day"
+export const KIT_VIEW_URI = "ui://desk/tickets.html"
+/**
  * Env var carrying the host page of the deployment with board files (`fixtures/boards`, through
  * ENGINE_BOARDS_DIR) over the healthy and the broken engine (set by global-setup.ts).
  */

@@ -13,6 +13,7 @@ import {
   CAMUNDA8_HOST_ENV,
   ENGINE_CONTROL_ENV,
   HEALTHY_ENGINE,
+  KIT_VIEW_HOST_ENV,
   LOGIN_REFUSED_ENGINE,
   ONE_ENGINE_BOARD_HOST_ENV,
   OWN_VIEW_HOST_ENV,
@@ -26,7 +27,10 @@ import {
 } from "./engines.js"
 import { startC8HostEngine } from "./c8-engine.js"
 import { startHostBackend, type HostBackend } from "./host-backend.js"
+import { buildKitViewDocument } from "./kit-view-document.js"
+import { kitViewServer } from "./kit-view-server.js"
 import { ownViewModule } from "./own-view-module.js"
+import { connectPlainServer } from "./plain-server.js"
 import { startStubEngine } from "./stub-engine.js"
 
 interface Deployment {
@@ -69,7 +73,8 @@ async function deploy(env: Record<string, string>, deps?: AppDeps): Promise<Depl
  * `HOST_SIM_REFUSED_URL`, the two with a refused profile of the other dialect via
  * `HOST_SIM_REFUSED_C8_URL` and `HOST_SIM_C8_ALONE_REFUSED_URL`, the
  * one with a module's own view via
- * `HOST_SIM_OWN_VIEW_URL`, the one with board files via `HOST_SIM_BOARD_URL`, the one with one
+ * `HOST_SIM_OWN_VIEW_URL`, a server that is not Pulse's with a view on the kit via
+ * `HOST_SIM_KIT_VIEW_URL`, the one with board files via `HOST_SIM_BOARD_URL`, the one with one
  * engine and a board via `HOST_SIM_ONE_ENGINE_BOARD_URL` and the stub engine's
  * scenario control via
  * `HOST_SIM_ENGINE_URL`, and the Camunda 8 deployment via `HOST_SIM_CAMUNDA8_URL` and its
@@ -175,6 +180,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     { ...engines, MCP_ACTIVE_MODULES: "engine,board" },
     { modules: [...MODULES, ownViewModule] },
   )
+  // A server that is not Pulse's (kit-view.spec.ts): no composition root, a document built on the
+  // kit that mounts with `mountView`, served as it was built.
+  const kitViewClient = await connectPlainServer(kitViewServer(await buildKitViewDocument()))
+  const kitView = await startHostBackend(kitViewClient)
   // Camunda 8 beside the stub (camunda8.spec.ts, camunda8-cockpit.spec.ts): a cluster under two
   // profiles of the client credentials grant, one a board names with its Operate, one no board
   // names; the cockpit reads each one's overview and incidents (#767 C2), its process (C4), its
@@ -198,6 +207,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[REFUSED_C8_HOST_ENV] = refusedC8.host.url
   process.env[C8_ALONE_REFUSED_HOST_ENV] = c8AloneRefused.host.url
   process.env[OWN_VIEW_HOST_ENV] = ownView.host.url
+  process.env[KIT_VIEW_HOST_ENV] = kitView.url
   process.env[BOARD_HOST_ENV] = boards.host.url
   process.env[ONE_ENGINE_BOARD_HOST_ENV] = oneEngineBoards.host.url
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
@@ -212,6 +222,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await refusedC8.close()
     await c8AloneRefused.close()
     await ownView.close()
+    await kitView.close()
+    await kitViewClient.close()
     await boards.close()
     await oneEngineBoards.close()
     await camunda8.close()
