@@ -22,6 +22,7 @@ import {
 } from "./chart-parts.js"
 import { slotSeries, type SlottedSeries } from "./chart-series.js"
 import { PLOT_HEIGHT } from "./chart-skeleton.js"
+import { figuresOf, stackOf, type Figures, type Stack } from "./chart-stack.js"
 import type {
   ChartPoint,
   ChartReference,
@@ -73,6 +74,8 @@ export interface PlotProps {
   placed: readonly PlacedLabel[]
   series: readonly SlottedSeries[]
   points: readonly ChartPoint[]
+  /** A bar chart's stack, its series on the ramp the parts of one whole; none on a line chart. */
+  stack: Stack | null
   unit: ChartUnit
   references: readonly ChartReference[]
   /** The labels' size in px, as the page sets them. */
@@ -111,10 +114,28 @@ export function PlotSvg({
 }
 
 /**
+ * The value axis over what a chart draws: round steps over the values its figures span and its
+ * references, zero among them, each tick's label in the chart's unit and the view's locale.
+ */
+function useValueAxis(
+  figures: Figures,
+  lines: readonly ChartReference[],
+  unit: ChartUnit,
+  height: number,
+) {
+  const locale = useUiLocale()
+  const values = figures.points.flatMap((p) => figures.spanned.map((key) => p.values[key]))
+  values.push(...lines.map((line) => line.value))
+  const ticks = niceTicks(spanOf(values), unit, axisIntervals(height))
+  return { ticks, tickLabels: ticks.map((t) => tickText(t, unit, ticks, locale)) }
+}
+
+/**
  * The frame both charts share: the legend, the measured plot as one tab stop with its tooltip,
- * the hidden table; the value axis in round steps over every series' values, zero among its
- * ticks, the point labels that fit. Before the width is measured (a server render) the plot
- * keeps its height empty, so nothing jumps once it draws.
+ * the hidden table; the value axis in round steps over every series' values (a stack's wholes),
+ * zero among its ticks, the point labels that fit. The tooltip and the table name a stack's parts
+ * and its whole. Before the width is measured (a server render) the plot keeps its height empty,
+ * so nothing jumps once it draws.
  */
 export function CartesianChart({
   name,
@@ -126,24 +147,24 @@ export function CartesianChart({
   points,
   unit = "count",
   references,
+  stack,
   height = PLOT_HEIGHT,
   className,
 }: CartesianChartProps & {
   name: "BarChart" | "LineChart"
   variant: "bar" | "line"
   Plot: ComponentType<PlotProps>
+  /** A bar chart's `ChartStack`, as a page passed it: checked here. */
+  stack?: unknown
 }) {
   const slotted = slotSeries(name, series)
+  const figures = figuresOf(name, slotted, points, stackOf(name, stack, unit, slotted))
   const lines = referencesOf(name, references)
-  const locale = useUiLocale()
   const [attach, width, labelPx] = useChartWidth()
-  const values = points.flatMap((p) => slotted.map((s) => p.values[s.key]))
-  values.push(...lines.map((line) => line.value))
-  const ticks = niceTicks(spanOf(values), unit, axisIntervals(height))
-  const tickLabels = ticks.map((t) => tickText(t, unit, ticks, locale))
+  const { ticks, tickLabels } = useValueAxis(figures, lines, unit, height)
   const geometry = width ? slots(points.length, gutterWidth(tickLabels), width) : null
   const { index, handlers } = useActivePoint(points.length, (x) => geometry?.indexAt(x) ?? 0)
-  const point = index === null ? undefined : points[index]
+  const point = index === null ? undefined : figures.points[index]
   const foot = plotTop(labelPx) + height
   const total = foot + POINT_AXIS
   return (
@@ -176,6 +197,7 @@ export function CartesianChart({
               )}
               series={slotted}
               points={points}
+              stack={figures.stack}
               unit={unit}
               references={lines}
               labelPx={labelPx}
@@ -186,7 +208,7 @@ export function CartesianChart({
         {geometry && width && point && index !== null && (
           <ChartTooltip
             point={point}
-            series={slotted}
+            series={figures.columns}
             unit={unit}
             variant={variant}
             x={geometry.center(index)}
@@ -197,8 +219,8 @@ export function CartesianChart({
       <ChartTable
         label={label}
         categoryLabel={categoryLabel}
-        series={slotted}
-        points={points}
+        series={figures.columns}
+        points={figures.points}
         unit={unit}
         references={lines}
       />

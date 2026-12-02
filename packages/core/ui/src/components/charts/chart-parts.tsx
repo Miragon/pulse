@@ -16,6 +16,7 @@ import {
 import type { ChartPoint, ChartReference, ChartUnit } from "../../format/chart-types.js"
 import { crisp, LABEL_PX, labelPxOf, type PlacedLabel } from "./chart-layout.js"
 import { ReferenceRows } from "./chart-references.js"
+import type { FigureColumn } from "./chart-stack.js"
 import { valueText, valueTextAt } from "./chart-values.js"
 
 /** The band under the plot for the point labels (13 px on its line and the gap above it). */
@@ -102,8 +103,12 @@ export function useActivePoint(count: number, indexAt: (x: number) => number) {
 /** The focus target and pointer surface of a plot: named by the chart, one tab stop. */
 export const PLOT_TARGET = cn("block rounded-sm", FOCUS_RING)
 
-/** A series' key in the legend and the tooltip: the mark it draws, small. */
-function SeriesKey({ slot, variant }: { slot: SeriesSlot; variant: "bar" | "line" }) {
+/**
+ * A series' key in the legend and the tooltip: the mark it draws, small. A stack's whole draws
+ * no mark of its own: its line keeps a bar key's room, so the figures stand in line.
+ */
+function SeriesKey({ slot, variant }: { slot: SeriesSlot | null; variant: "bar" | "line" }) {
+  if (slot === null) return <svg aria-hidden="true" width={12} height={12} className="shrink-0" />
   if (variant === "bar") {
     return (
       <svg
@@ -167,7 +172,10 @@ export function ChartLegend({
   )
 }
 
-/** The figures of one point: its name, then each series' value before its name. */
+/**
+ * The figures of one point: its name, then each series' value before its name, a stack's whole
+ * after its parts.
+ */
 function TooltipBody({
   point,
   series,
@@ -175,7 +183,7 @@ function TooltipBody({
   variant,
 }: {
   point: ChartPoint
-  series: readonly SlottedSeries[]
+  series: readonly FigureColumn[]
   unit: ChartUnit
   variant: "bar" | "line"
 }) {
@@ -217,7 +225,7 @@ export function ChartTooltip({
   width,
 }: {
   point: ChartPoint
-  series: readonly SlottedSeries[]
+  series: readonly FigureColumn[]
   unit: ChartUnit
   variant: "bar" | "line"
   x: number

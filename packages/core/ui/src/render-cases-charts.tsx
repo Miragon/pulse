@@ -23,6 +23,16 @@ const DAYS: ChartPoint[] = [
   { key: "d3", label: "Nov 24", values: { started: 7, ended: 11, incidents: 2 } },
 ]
 
+/**
+ * Ended instances per day in two disjoint parts, completed and cancelled (an instance ends one way
+ * only), with a lower bound and an unknown part among them, and open incidents beside them.
+ */
+const ENDED_DAYS: ChartPoint[] = [
+  { key: "d1", label: "Nov 22", values: { completed: 12, cancelled: 3 } },
+  { key: "d2", label: "Nov 23", values: { completed: { atLeast: 2000 }, cancelled: null } },
+  { key: "d3", label: "Nov 24", values: { completed: 7, cancelled: 4, incidents: 2 } },
+]
+
 /** A difference per day: above zero, below it, a lower bound of a negative value, unknown. */
 const NET_DAYS: ChartPoint[] = [
   { key: "d1", label: "Nov 22", values: { net: 40 } },
@@ -130,6 +140,23 @@ export const CHART_RENDER_CASES: RenderCase[] = [
           { key: "incidents", label: "Incidents", kind: "incident" },
         ]}
         points={DAYS}
+      />
+    ),
+  },
+  {
+    name: "BarChart stacked",
+    marker: "RC:BarChartStacked",
+    render: () => (
+      <BarChart
+        label="RC:BarChartStacked"
+        categoryLabel="Day"
+        series={[
+          { key: "completed", label: "Completed" },
+          { key: "cancelled", label: "Cancelled" },
+          { key: "incidents", label: "Incidents", kind: "incident" },
+        ]}
+        points={ENDED_DAYS}
+        stack={{ label: "Ended" }}
       />
     ),
   },

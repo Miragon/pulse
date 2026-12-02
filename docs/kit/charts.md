@@ -4,7 +4,7 @@ Six charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with n
 
 | Chart          | What it shows                                                                 |
 | -------------- | ----------------------------------------------------------------------------- |
-| `BarChart`     | Bars over days or categories, grouped, on an axis that holds zero             |
+| `BarChart`     | Bars over days or categories, grouped or stacked, on an axis that holds zero  |
 | `LineChart`    | Series over time, with a crosshair                                            |
 | `Sparkline`    | A KPI tile's trend                                                            |
 | `MeterRows`    | Labelled rows with a bar and the figure right aligned, for funnels and shares |
@@ -143,6 +143,22 @@ names each, whatever order you list them in.
 
 A reference is a finite number: a chart throws on a lower bound or an unknown value, which fails
 its section alone, so leave an unknown target out. `Sparkline` and `MeterRows` take none.
+
+## Stacked bars
+
+A `BarChart` with `stack` set to `{ label: "Ended" }` stacks its series on the ramp: you declare
+them disjoint parts of one whole and name it, completed and cancelled instances that make up the
+ended ones. Each point draws one bar as tall as its whole, the second series on the first with
+2 px of the surface between them; a whole too short to show both apart draws in its larger part's
+colour. An incident series is never a part, since an instance with an incident is also running: it
+draws as a bar of its own beside the stack. The tooltip and the table name each part and the whole,
+which is exact only while every part is: "at least" while a part is a lower bound, unknown while a
+part is unknown, and then the stack draws nothing. A stack takes counts of zero or more: another
+unit or a part below zero throws, which fails its section alone. The gap needs room: under 6 px a
+point neighbouring bars touch, and under forced colours a neighbour's edge can grey the gap; below a
+pixel a bar, a year of days on a phone, the bars cover each other and the gap, so chart fewer points
+there or use a `HeatGrid` or a `HeatCalendar`. Under forced colours a stack 2 px wide or narrower
+loses its second part's hollow, so only the gap and the order tell its parts apart.
 
 ## Heat grids
 
