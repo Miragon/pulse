@@ -347,11 +347,10 @@
     "engine_get_screen:instance:run": {
       "requests": {
         "prod-3": {
-          "GET /v2/element-instances/{key}": 998,
           "GET /v2/process-definitions/{key}/xml": 1,
           "GET /v2/process-instances/{key}": 1,
           "GET /v2/topology": 2,
-          "POST /v2/element-instances/search": 40,
+          "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
           "POST /v2/jobs/search": 31,
           "POST /v2/message-subscriptions/search": 1,
@@ -361,7 +360,7 @@
           "POST {token}": 1
         }
       },
-      "total": 1079
+      "total": 83
     },
     "engine_get_screen:instances": {
       "requests": {
@@ -498,11 +497,10 @@
     "engine_history_timeline_data:run": {
       "requests": {
         "prod-3": {
-          "GET /v2/element-instances/{key}": 998,
           "GET /v2/process-definitions/{key}/xml": 1,
           "GET /v2/process-instances/{key}": 1,
           "GET /v2/topology": 2,
-          "POST /v2/element-instances/search": 40,
+          "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
           "POST /v2/jobs/search": 31,
           "POST /v2/message-subscriptions/search": 1,
@@ -512,7 +510,7 @@
           "POST {token}": 1
         }
       },
-      "total": 1079
+      "total": 83
     },
     "engine_incidents_data": {
       "requests": {
@@ -550,11 +548,10 @@
     "engine_instance_detail_data:run": {
       "requests": {
         "prod-3": {
-          "GET /v2/element-instances/{key}": 998,
           "GET /v2/process-definitions/{key}/xml": 1,
           "GET /v2/process-instances/{key}": 1,
           "GET /v2/topology": 2,
-          "POST /v2/element-instances/search": 40,
+          "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
           "POST /v2/jobs/search": 31,
           "POST /v2/message-subscriptions/search": 1,
@@ -564,7 +561,7 @@
           "POST {token}": 1
         }
       },
-      "total": 1079
+      "total": 83
     },
     "engine_list_engines": {
       "requests": {},
@@ -970,11 +967,10 @@
     "engine_screen_instance_data:run": {
       "requests": {
         "prod-3": {
-          "GET /v2/element-instances/{key}": 998,
           "GET /v2/process-definitions/{key}/xml": 1,
           "GET /v2/process-instances/{key}": 1,
           "GET /v2/topology": 2,
-          "POST /v2/element-instances/search": 40,
+          "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
           "POST /v2/jobs/search": 31,
           "POST /v2/message-subscriptions/search": 1,
@@ -984,7 +980,7 @@
           "POST {token}": 1
         }
       },
-      "total": 1079
+      "total": 83
     },
     "engine_screen_instances_data": {
       "requests": {

@@ -4,22 +4,21 @@ import {
   lineOf,
   type RunOf,
   runActive,
-  runElementAt,
   runJobRow,
-  runPart,
   runSteps,
   runVariables,
 } from "./medium-c8-settlement.js"
 
 /**
  * The settlement run's own lists (medium-c8-settlement.ts) as medium-c8-routes.ts answers them: its
- * element instances, its jobs, its variables and an element instance by its key, each page made of
- * its rows alone, since the run holds 12,000 of each.
+ * element instances, its jobs and its variables, each page made of its rows alone, since the run
+ * holds 12,000 of each.
  */
 
 /**
- * A page of its element instances, every one or the active ones (`state`), in start order or the
- * newest first; undefined for another state, which the world does not answer.
+ * A page of its element instances, every one or the active ones (`state`), in start order, which is
+ * their keys' order, or the newest first; undefined for another state, which the world does not
+ * answer.
  */
 export function runElementPage(
   search: SearchBody,
@@ -52,9 +51,3 @@ export function runJobs(
 /** A page of its variables, its own and its lines', in their keys' order. */
 export const runVariablePage = (search: SearchBody, run: RunOf) =>
   rowsPage(search.cursor(), runVariables(run))
-
-/** Its element instance a key names; none for another of its keys. */
-export function runElement(run: RunOf, key: string) {
-  const part = runPart(Number(key) - run.key)
-  return part === undefined ? undefined : runElementAt(run, part)
-}

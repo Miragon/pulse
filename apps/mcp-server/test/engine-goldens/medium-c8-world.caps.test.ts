@@ -12,9 +12,10 @@ import { COUNTED, MediumCluster } from "./medium-c8-world.js"
  * would count reads no cluster sends: `shipping` once per tenant, its statistics per tenant agreeing
  * with the searches by tenant; eu's call activity past 10,000 incidents of its own, more of them in
  * the last hour than a scan of 1,000 holds, and no billing carrying the tag it binds by; the
- * settlement run's lists past 10,000 rows, a row by its key the one its list holds, whole; refund's
- * deleted latest version listed as the latest beside the version before it. On a small cluster
- * with all of them, read in-process, each search in a shape c8-core's client sends.
+ * settlement run's lists past 10,000 rows, a row by its key the one its list holds, whole, its steps
+ * in key order the ones its newest-first list holds; refund's deleted latest version listed as the
+ * latest beside the version before it. On a small cluster with all of them, read in-process, each
+ * search in a shape c8-core's client sends.
  */
 
 const cluster = new MediumCluster({
@@ -75,6 +76,16 @@ const [unbound] = cluster.versionsOf("shipping", TENANTS.eu)
 const unboundKey = cluster.definitionKeyOf(unbound)
 const run = cluster.runOf({ version: cluster.versionsOf("settlement")[0], n: 0, ended: false })!
 const RUN = String(run.key)
+
+/** The run's element instances in key order, as a read of the scopes off its read path walks them. */
+const elementsInKeyOrder = (page: Json) =>
+  pageOf(
+    ask("/v2/element-instances/search", {
+      filter: { processInstanceKey: RUN },
+      sort: [{ field: "elementInstanceKey", order: "ASC" }],
+      page,
+    }),
+  )
 
 /** The run's element instances, every one newest first or the active ones in start order. */
 const elements = (filter: Json, order: string) => (page: Json) =>
@@ -181,16 +192,28 @@ describe("the medium Camunda 8 cluster past every cap", () => {
     expect(variables.page).toMatchObject({ totalItems: COUNTED, hasMoreTotalItems: true })
     // The first 1,000 by key: the run's own two, then the settled lines', each scoped to its line.
     const scopes = variables.items.slice(2).map(({ scopeKey }) => String(scopeKey))
+    // Every step in key order, as a read of the scopes past the newest 10,000 walks them.
+    const inKeyOrder = walk(elementsInKeyOrder)
+    expect(inKeyOrder).toEqual([...steps].reverse())
+    const oldestRead = Math.min(...keys.slice(0, 10_000))
     for (const scope of [scopes[0], scopes.at(-1)!]) {
-      // Past the newest 10,000 steps, by its key the step the list holds.
+      // Past the newest 10,000 steps, older than each of them, in key order the step the list holds.
       const at = steps.findIndex(({ elementInstanceKey }) => elementInstanceKey === scope)
       expect(at).toBeGreaterThanOrEqual(10_000)
+      expect(Number(scope)).toBeLessThan(oldestRead)
       expect(steps[at]).toMatchObject({ elementId: "settle", state: "COMPLETED" })
-      expect(ask(`/v2/element-instances/${scope}`).body).toEqual(steps[at])
+      expect(inKeyOrder.find(({ elementInstanceKey }) => elementInstanceKey === scope)).toEqual(
+        steps[at],
+      )
     }
+    // A key of a variable names no step.
+    const variableKey = String(run.key + 16 + 3 * LINES)
+    expect(inKeyOrder.some(({ elementInstanceKey }) => elementInstanceKey === variableKey)).toBe(
+      false,
+    )
   })
 
-  it("gives the run's incidents, their element instances and jobs by key as its lists hold them", () => {
+  it("gives the run's incidents and their jobs by key as its lists hold them", () => {
     const open = walk((page) => incidents({ processInstanceKey: { $in: [RUN] } }, page))
     expect(open).toHaveLength(FAILED)
     const [newest] = open
@@ -199,7 +222,6 @@ describe("the medium Camunda 8 cluster past every cap", () => {
       ({ elementInstanceKey }) => elementInstanceKey === newest.elementInstanceKey,
     )
     expect(element).toMatchObject({ state: "ACTIVE", incidentKey: newest.incidentKey })
-    expect(ask(`/v2/element-instances/${String(newest.elementInstanceKey)}`).body).toEqual(element)
     // Their jobs by key, whole, as the jobs of their element instances.
     const failed = open.slice(0, 3)
     const jobs = (filter: Json) =>
@@ -222,8 +244,6 @@ describe("the medium Camunda 8 cluster past every cap", () => {
         completed: SETTLED,
       }),
     )
-    const variableKey = String(run.key + 16 + 3 * LINES)
-    expect(ask(`/v2/element-instances/${variableKey}`)).toMatchObject({ status: 404 })
   })
 
   it("lists refund's deleted latest version as the latest, beside the version before it", () => {

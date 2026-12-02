@@ -11,8 +11,9 @@ import type { Segment } from "./medium-segments.js"
  * body and the open lines) and 10,500 open jobs, each more than the 10,000 rows c8-core reads of
  * them, 12,002 variables past the 1,000 it reads and 210 incidents past the 200 it reads; the
  * scopes of the settled lines' variables lie off the read path (neither among the newest 10,000
- * steps nor active), so each is read by its key, and so are the jobs of the failed lines past the
- * 10,000 active element instances read. The rows are pure functions of the instance's key, its
+ * steps nor active), older than every step it reads, so they are read in the run's key order, two
+ * pages up to the last of them, and the jobs of the failed lines past the 10,000 active element
+ * instances read by their keys. The rows are pure functions of the instance's key, its
  * start, its definition and its tenant (`RunOf`), each made when a read takes it. Its keys after
  * the instance's own 16 (`STRIDE`): its lines' element instances, then their jobs, their incidents
  * and their variables, `LINES` keys each; the start event's and the body's are its parts 1 and 2.
@@ -113,12 +114,6 @@ export function runElementRow(run: RunOf, element: RunElement) {
     incidentKey: failed === undefined ? null : keyAt(run, offsetOf("incident", failed)),
     ...common(run),
   }
-}
-
-/** The element instance a part names; none for a line's job, incident or variable. */
-export function runElementAt(run: RunOf, part: RunPart) {
-  if (part.kind === "start" || part.kind === "body") return runElementRow(run, { kind: part.kind })
-  return part.kind === "line" ? runElementRow(run, { kind: "line", line: part.line }) : undefined
 }
 
 /** The run's element instances in start order (their keys' order): start, body, every line. */
