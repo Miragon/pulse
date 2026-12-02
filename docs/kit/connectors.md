@@ -24,6 +24,8 @@ reads a support desk's tickets per day.
 
 ## Nine steps
 
+[The `pulse-artifact` skill](../mcp/claude-artifacts.md#the-claude-code-plugin) follows them.
+
 1. **Clone and install.** Copy `templates/claude-artifact` out of a clone of the release's tag, as
    [Claude artifacts](../mcp/claude-artifacts.md#start-from-the-template) shows, and run
    `pnpm install`.
