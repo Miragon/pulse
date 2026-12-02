@@ -9,12 +9,14 @@
  * the cluster exported its two open incidents and pulse-order's starts and end, puts a recording
  * proxy in front of it and reads, with the clock held at one instant (`asOf`, the second after the
  * export), what `engine_status` of the whole cluster and of the named processes (`byKey`: one
- * deployed, one not) and the web app's verdict feed give of it, through the module's own tools, by
- * the default thresholds and at the two on the world's edge (critical from the open root incidents
- * the status counts, and from one more), and what `engine_process_stats` and the web app's process
- * screen give of pulse-order and pulse-dispatch (#767 B4); then it writes the cluster's answers and
- * what each surface gave. It fails where the recorded engine could not replay an answer
- * (recording-proxy.test-support.ts).
+ * deployed, one not), the web app's verdict feed and the chat overview's health give of it, through
+ * the module's own tools, by the default thresholds and at the two on the world's edge (critical
+ * from the open root incidents the status counts, and from one more), and what
+ * `engine_process_stats` and the web app's process screen give of pulse-order and pulse-dispatch
+ * (#767 B4); then the cockpit's routes beside the model's and the web app's reads of the same
+ * numbers (c8-cockpit-reads.test-support.ts), whose answers the routes' numbers tests replay; then
+ * it writes the cluster's answers and what each surface gave. It fails where the recorded engine
+ * could not replay an answer (recording-proxy.test-support.ts).
  */
 
 import fs from "node:fs"
@@ -39,15 +41,18 @@ const BY_KEY = ["pulse-order", "pulse-nowhere"]
 
 const ABOUT =
   "The answers of one cluster of Camunda 8 to the reads of engine_status, of the web app's " +
-  "verdict feed, of engine_process_stats and of the web app's process screen, under /v2, recorded " +
-  "by pnpm --filter @miragon/pulse-engine-connector record:c8-status from the world C8WorldSeed " +
-  "seeds on camunda/camunda:8.10.9 with H2 and no security, once it exported the world's two open " +
-  "incidents (pulse-order's charge, pulse-label's label) and pulse-order's four starts and one " +
-  "end: engine_status of the whole cluster and of byKey (a deployed process and one the cluster " +
-  "lacks) and the verdict feed at asOf by the default thresholds, what the status and the " +
-  "verdict judge critical from the open root incidents the status counts and from one more, and " +
-  "the numbers (the last 14 days by day in UTC) and process screens of pulse-order and " +
-  "pulse-dispatch."
+  "verdict feed, of the chat overview's health, of engine_process_stats, of the web app's process " +
+  "screen and of the cockpit's routes beside the model's and the web app's reads of the same " +
+  "numbers, under /v2, recorded by pnpm --filter @miragon/pulse-engine-connector record:c8-status " +
+  "from the world C8WorldSeed seeds on camunda/camunda:8.10.9 with H2 and no security, once it " +
+  "exported the world's two open incidents (pulse-order's charge, pulse-label's label) and " +
+  "pulse-order's four starts and one end: engine_status of the whole cluster and of byKey (a " +
+  "deployed process and one the cluster lacks), the verdict feed and the overview's health at " +
+  "asOf by the default thresholds, what the status, the verdict and the health judge critical " +
+  "from the open root incidents the status counts and from one more, and the numbers (the last " +
+  "14 days by day in UTC) and process screens of pulse-order and pulse-dispatch. The overview's " +
+  "processes, the cockpit's incidents, instance lists and causes have no expected form here: " +
+  "their numbers tests hold each to what the model and the web app show over the same answers."
 
 /** A world diagram, read from c8-core's world/ in the repository. */
 function worldDiagram(process: string): string {
