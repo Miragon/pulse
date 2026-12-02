@@ -14,6 +14,7 @@ import * as tones from "./tones/index.js"
 describe("the @miragon/pulse-ui entry", () => {
   it("exports exactly these runtime names", () => {
     expect(Object.keys(ui).sort()).toEqual([
+      "AlarmLabel",
       "Alert",
       "AlertDescription",
       "AlertTitle",

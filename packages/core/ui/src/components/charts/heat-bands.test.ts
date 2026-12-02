@@ -304,9 +304,9 @@ describe("heatRampOf", () => {
   })
 
   it("refuses another kind and incidents in another unit, in words that name the grid", () => {
-    expect(() => heatRampOf("Alarms", "alarm", "count")).toThrow(
+    expect(() => heatRampOf("Late", "danger", "count")).toThrow(
       new RangeError(
-        'A HeatGrid draws "Alarms" of kind "alarm" on the blue ramp: red is for open incidents only (kind "incident"), and no other kind exists.',
+        'A HeatGrid draws "Late" of kind "danger" on the blue ramp: red is for open incidents (kind "incident") and the page\'s alarm (kind "alarm") only, and no other kind exists.',
       ),
     )
     expect(() => heatRampOf("Incidents", "incident", "duration")).toThrow(

@@ -32,10 +32,13 @@ export interface ChartSeries {
   /** Its name in the legend, the tooltip and the head of its column in the table. */
   label: string
   /**
-   * `"incident"` paints the series in the danger tone: open incidents only, the one red a chart
-   * draws. Every other series takes the next step of the blue ramp (`--chart-1`, `--chart-2`).
+   * The one red a chart draws, in the danger tone: `"incident"` for open incidents, `"alarm"`
+   * for the page's own alarm (late shipments, a breached SLA; owner decision K3 of #768), named by
+   * its `label` in the page's words. A chart draws one alarm series, never beside an incident
+   * series, and throws on either. Every other series takes the next step of the blue ramp
+   * (`--chart-1`, `--chart-2`).
    */
-  kind?: "incident"
+  kind?: "incident" | "alarm"
 }
 
 /**
@@ -72,7 +75,8 @@ export interface ChartDomain {
  * the first series from the zero line and the second on it. Passing it declares the parts
  * disjoint parts of one whole, counted: nothing counted in both, so their sum is the whole ("Ended"
  * of completed and cancelled). An incident series is never a part, since an instance with an
- * incident is one of the running too: it draws as a bar of its own beside the stack.
+ * incident is one of the running too: it draws as a bar of its own beside the stack, and so does
+ * a page's alarm series.
  */
 export interface ChartStack {
   /** The whole's name: its column of the table and its line in the tooltip, after the parts. */

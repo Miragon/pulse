@@ -60,11 +60,12 @@ export interface HeatGridProps {
   /** What the values are; default counts. */
   unit?: ChartUnit
   /**
-   * `"incident"`: the cells count open incidents and take the red bands, the one red a chart
-   * draws. Every other grid takes the blue ramp; another kind, or incidents in a unit other than
-   * counts, throws.
+   * The red bands, the one red a chart draws: `"incident"` where the cells count open incidents,
+   * `"alarm"` where they count what the page alarms on (late shipments by day and hour), named by
+   * `label`. Every other grid takes the blue ramp; another kind, or a red one in a unit other
+   * than counts, throws.
    */
-  kind?: "incident"
+  kind?: "incident" | "alarm"
   className?: string
 }
 
@@ -255,15 +256,15 @@ function HeatPlot({ grid, rows, columns }: HeatPlotProps) {
  * A heat grid in the Pulse look, React and SVG: rows by columns of cells (weekdays by hours,
  * processes by days), each a value in the grid's `unit` drawn in one of at most five bands of the
  * blue ramp (`--chart-1` to `--chart-5`), in round steps from zero to the highest value, the
- * highest values on the strongest step; a grid of open incidents (`kind: "incident"`) takes the
- * red bands instead. A legend above names each band's bounds; an unknown value is hatched, never
- * the lightest band, and a lower bound draws in its bound's band with an arrow up in the middle of
- * its cell where the cell has the room, the top band then naming no end (`≥ 10`). The grid is one
- * tab stop: hovering a cell, or the arrow keys, Home and End (with Ctrl
- * or Cmd the grid's first and last cell) on it, shows the cell's exact figure in a tooltip; a
- * screen reader reads the grid as its table. Under forced colours each cell says its band by a
- * mark that fills it from its foot. It fills its container's width, measured, and never runs past
- * it.
+ * highest values on the strongest step; a grid of open incidents (`kind: "incident"`) or of the
+ * page's alarm (`kind: "alarm"`) takes the red bands instead. A legend above names each band's
+ * bounds; an unknown value is hatched, never the lightest band, and a lower bound draws in its
+ * bound's band with an arrow up in the middle of its cell where the cell has the room, the top
+ * band then naming no end (`≥ 10`). The grid is one tab stop: hovering a cell, or the arrow keys,
+ * Home and End (with Ctrl or Cmd the grid's first and last cell) on it, shows the cell's exact
+ * figure in a tooltip; a screen reader reads the grid as its table. Under forced colours each cell
+ * says its band by a mark that fills it from its foot. It fills its container's width, measured,
+ * and never runs past it.
  */
 export function HeatGrid(props: HeatGridProps) {
   const { label, categoryLabel, columns, rows, className } = props

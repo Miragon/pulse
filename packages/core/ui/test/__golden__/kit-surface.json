@@ -2,6 +2,12 @@
   "$comment": "The kit surface (K1 of #768): every name a customer's page builds on, with its declared type from the built declarations (scripts/kit-surface.mjs lists the entries, scripts/kit-surface-reader.mjs reads them). Written by the package's golden:update, never by hand; lint:ratchets lets a name leave only after a release whose golden marks it deprecated.",
   "entries": {
     "@miragon/pulse-ui": {
+      "AlarmLabel": {
+        "declared": "function AlarmLabel(__0: AlarmLabelProps): import(\"react\").JSX.Element"
+      },
+      "AlarmLabelProps": {
+        "declared": "interface AlarmLabelProps { alarm: PageAlarm; iconOnlyBelow?: \"md\" | \"sm\"; className?: string; }"
+      },
       "Alert": {
         "declared": "function Alert(__0: React.ComponentProps<\"div\"> & VariantProps<typeof alertVariants>): React.JSX.Element"
       },
@@ -90,7 +96,7 @@
         "declared": "interface ChartReference { value: number; label: string; }"
       },
       "ChartSeries": {
-        "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
+        "declared": "interface ChartSeries { key: string; label: string; kind?: \"alarm\" | \"incident\"; }"
       },
       "ChartSkeletonOptions": {
         "declared": "interface ChartSkeletonOptions { series: readonly ChartSeries[]; height?: number; }"
@@ -147,7 +153,10 @@
         "declared": "type Count = null | number | undefined | { atLeast: number; }"
       },
       "CountBadge": {
-        "declared": "function CountBadge(__0: CountBadgeProps): import(\"react\").JSX.Element"
+        "declared": "function CountBadge(__0: (CountBadgeProps & { alarm?: null; }) | CountBadgeAlarmProps): import(\"react\").JSX.Element"
+      },
+      "CountBadgeAlarmProps": {
+        "declared": "interface CountBadgeAlarmProps extends Omit<CountBadgeProps, \"diagram\" | \"situation\"> { alarm?: PageAlarm | null; situation?: undefined; diagram?: false; }"
       },
       "CountBadgeProps": {
         "declared": "interface CountBadgeProps { count?: Count; label: string; situation?: Situation; diagram?: boolean; stale?: boolean; size?: \"default\" | \"legend\"; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; className?: string; }"
@@ -156,7 +165,7 @@
         "declared": "function CountFigure(__0: CountFigureProps): import(\"react\").JSX.Element"
       },
       "CountFigureProps": {
-        "declared": "type CountFigureProps = { children: ReactNode; className?: string; } & ({ situation: Situation; label: string; } | { situation?: undefined; label?: undefined; })"
+        "declared": "type CountFigureProps = { children: ReactNode; className?: string; } & ({ situation: Situation; label: string; alarm?: null; } | { situation?: undefined; label?: undefined; alarm?: PageAlarm | null; })"
       },
       "CountMessages": {
         "declared": "interface CountMessages { atLeast: (params: { count: string; }) => string; unknown: string; }"
@@ -327,7 +336,7 @@
         "declared": "interface HeatCalendarDay { date: string; value: Count; }"
       },
       "HeatCalendarProps": {
-        "declared": "interface HeatCalendarProps { label: string; days: readonly HeatCalendarDay[]; from?: string; to?: string; unit?: ChartUnit; kind?: \"incident\"; className?: string; }"
+        "declared": "interface HeatCalendarProps { label: string; days: readonly HeatCalendarDay[]; from?: string; to?: string; unit?: ChartUnit; kind?: \"alarm\" | \"incident\"; className?: string; }"
       },
       "HeatGrid": {
         "declared": "function HeatGrid(props: HeatGridProps): import(\"react\").JSX.Element"
@@ -336,7 +345,7 @@
         "declared": "interface HeatGridColumn { key: string; label: string; description?: string; }"
       },
       "HeatGridProps": {
-        "declared": "interface HeatGridProps { label: string; categoryLabel: string; columns: readonly HeatGridColumn[]; rows: readonly ChartPoint[]; unit?: ChartUnit; kind?: \"incident\"; className?: string; }"
+        "declared": "interface HeatGridProps { label: string; categoryLabel: string; columns: readonly HeatGridColumn[]; rows: readonly ChartPoint[]; unit?: ChartUnit; kind?: \"alarm\" | \"incident\"; className?: string; }"
       },
       "HeatGridSkeletonOptions": {
         "declared": "interface HeatGridSkeletonOptions { rows: number; }"
@@ -429,7 +438,7 @@
         "declared": "const MICRO_LABEL = \"text-small font-semibold\""
       },
       "MeterRow": {
-        "declared": "interface MeterRow { key: string; label: ReactNode; value: Count; kind?: \"incident\"; }"
+        "declared": "interface MeterRow { key: string; label: ReactNode; value: Count; kind?: \"alarm\" | \"incident\"; }"
       },
       "MeterRows": {
         "declared": "function MeterRows(__0: MeterRowsProps): import(\"react\").JSX.Element"
@@ -463,6 +472,9 @@
       },
       "PAGE_ERROR_CODES": {
         "declared": "const PAGE_ERROR_CODES: readonly PageErrorCode[]"
+      },
+      "PageAlarm": {
+        "declared": "interface PageAlarm { tone: \"danger\" | \"warning\"; label: string; }"
       },
       "PageError": {
         "declared": "interface PageError { readonly code: PageErrorCode; readonly detail?: null | string; }"
@@ -513,7 +525,7 @@
         "declared": "const ROLE_TOKENS: readonly [ \"--background\", \"--card\", \"--popover\", \"--raised\", \"--muted\", \"--accent\", \"--secondary\", \"--foreground\", \"--muted-foreground\", \"--border\", \"--input\", \"--primary\", \"--primary-foreground\", \"--primary-hover\", \"--interaction\", \"--link\", \"--ring\", \"--focus\", \"--focus-width\", \"--success\", \"--warning\", \"--danger\", \"--info\", \"--success-soft\", \"--warning-soft\", \"--danger-soft\", \"--info-soft\", \"--success-surface\", \"--warning-surface\", \"--danger-surface\", \"--info-surface\", \"--success-ink\", \"--warning-ink\", \"--danger-ink\", \"--info-ink\", \"--destructive\", \"--chart-1\", \"--chart-2\", \"--chart-3\", \"--chart-4\", \"--chart-5\", \"--chart-danger-1\", \"--chart-danger-2\", \"--chart-danger-3\", \"--chart-danger-4\", \"--chart-danger-5\", \"--radius-sm\", \"--radius-md\", \"--radius-lg\", \"--radius-pill\", \"--shadow-1\", \"--shadow-2\", \"--shadow-3\", \"--scrim\", \"--motion-fast\", \"--motion-base\", \"--motion-slow\", \"--ease\", \"--font-sans\", \"--font-mono\", \"--text-title\", \"--text-section\", \"--text-body\", \"--text-dense\", \"--text-small\", \"--field-text\", \"--bar-h\", \"--toolbar-h\", \"--entry-h\", \"--control-h\", \"--control-h-xs\", \"--control-h-lg\", \"--row-h\", \"--cell-px\", \"--cell-py\", \"--gutter\", \"--section-gap\", \"--segment-h\", \"--button-radius\", \"--badge-h\" ]"
       },
       "RampSeriesFinding": {
-        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\"; message: string; }"
+        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\" | \"red\"; message: string; }"
       },
       "ReadFailure": {
         "declared": "type ReadFailure = keyof typeof READ_FAILURE_TONES"
@@ -998,7 +1010,7 @@
         "declared": "interface ChartReference { value: number; label: string; }"
       },
       "ChartSeries": {
-        "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
+        "declared": "interface ChartSeries { key: string; label: string; kind?: \"alarm\" | \"incident\"; }"
       },
       "ChartStack": {
         "declared": "interface ChartStack { label: string; }"
@@ -1025,7 +1037,7 @@
         "declared": "interface PercentFormatOptions { maximumFractionDigits?: number; minimumFractionDigits?: number; signed?: boolean; }"
       },
       "RampSeriesFinding": {
-        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\"; message: string; }"
+        "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\" | \"red\"; message: string; }"
       },
       "TimeOptions": {
         "declared": "interface TimeOptions { seconds?: boolean; milliseconds?: boolean; }"

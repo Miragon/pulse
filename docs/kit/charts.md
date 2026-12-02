@@ -158,7 +158,8 @@ them disjoint parts of one whole and name it, completed and cancelled instances 
 ended ones. Each point draws one bar as tall as its whole, the second series on the first with
 2 px of the surface between them; a whole too short to show both apart draws in its larger part's
 colour. An incident series is never a part, since an instance with an incident is also running: it
-draws as a bar of its own beside the stack. The tooltip and the table name each part and the whole,
+draws as a bar of its own beside the stack, and so does an alarm series. The tooltip and the table
+name each part and the whole,
 which is exact only while every part is: "at least" while a part is a lower bound, unknown while a
 part is unknown, and then the stack draws nothing. A stack takes counts of zero or more: another
 unit or a part below zero throws, which fails its section alone. The gap needs room: under 6 px a
@@ -220,8 +221,9 @@ first read runs, `heatGridSkeletonHeight({ rows })` holds the grid's room.
 
 `kind: "incident"` on a grid of counts takes the red bands, `--chart-danger-1` to
 `--chart-danger-5`, mixed from `--danger` toward `--card`, so your brand's `--danger` carries over:
-a tinted surface for open incidents only, by owner decision. Under forced colours a mark filling
-each cell from its foot says its band.
+a tinted surface for open incidents and, with `kind: "alarm"`, for counts of your page's alarm,
+named by the grid's `label`, both by owner decision. Under forced colours a mark filling each cell
+from its foot says its band.
 
 ## Calendars
 
@@ -243,7 +245,8 @@ const dateIn = (start: string, timeZone: string) => {
 ```
 
 Each day takes its band, legend, hatch and open top band as on a heat grid, red for
-`kind: "incident"`; a day outside the range draws no cell. A screen reader reads a row per day, its
+`kind: "incident"` or `"alarm"`; a day outside the range draws no cell. A screen reader reads a row
+per day, its
 date in full and its value, as the tooltip shows them; a row per week would leave each date to be
 pieced together. The arrow keys move a day up and down and a week across, Home and End to the
 row's ends, with Ctrl or Cmd to the year's. Where a week would get less than 12 px, a year on a
@@ -258,13 +261,16 @@ first. A range past 366 days throws; any 366 days from a week's last day take 54
   light, dark and high contrast and under protan, deutan and tritan vision.
 - **Two series at most.** A third series on the ramp throws: split the chart into a `ChartGroup`,
   or show the shares as `MeterRows`.
-- **Red for incidents only.** `kind: "incident"` paints a series red, outside the ramp's two:
-  open incidents, the one red a chart draws. Nothing on a chart is green.
+- **Red for incidents and your alarm.** `kind: "incident"` paints a series red, outside the
+  ramp's two: open incidents. `kind: "alarm"` paints your page's own alarm red, named by its
+  label, late shipments say, on a bar or line chart or a `MeterRows` row. A chart draws one
+  alarm, never beside incidents, and throws otherwise. An alarm on a chart is always red: an amber
+  series would hold no 3:1 on a light card. Nothing on a chart is green.
 - **The lighter steps.** `--chart-3` to `--chart-5` fall below 3:1 on a card: a fill that carries
   no figure alone, never a series.
 - **Forced colours.** The first series draws in the system's text colour, the second hollow
-  (dashed as a line), incidents in its highlight colour, a lower bound's arrow in its grey text
-  colour, or cut out of a filled mark in its canvas.
+  (dashed as a line), incidents and the alarm in its highlight colour, a lower bound's arrow in
+  its grey text colour, or cut out of a filled mark in its canvas.
 
 ## The table behind a chart
 
@@ -281,9 +287,9 @@ table nor tooltip.
 
 The kit's checks run in your page's tests:
 
-- `rampSeriesFindings(series)` lists a series the colours do not allow: a third on the ramp, or a
-  kind other than `"incident"` that data carried in. Expect none for every series list your page
-  builds from data.
+- `rampSeriesFindings(series)` lists a series the colours do not allow: a third on the ramp, an
+  alarm beside another red series, or another kind that data carried in. Expect none for every
+  series list your page builds from data.
 - `chartValueOf` reads an answer as the chart does: hold your read on a recorded answer to an
   unknown day that stays `null`, never 0.
 - `contrastFindings` with `ROLE_CONTRAST_PAIRS` of `@miragon/pulse-ui/testing` measures a brand

@@ -58,8 +58,9 @@ export const arrowRoom = (size: ArrowSize) => ({
 
 /**
  * A lower bound's arrow: its stem's middle and foot, its tip `size.height` above the foot, and
- * whether it lies on a filled mark (`onMark`): inside a bar of the first or the incident series,
- * or in a heat cell of a strong band, whose mark under forced colours covers its head. There it is
+ * whether it lies on a filled mark (`onMark`): inside a bar of the first or a red series (the
+ * incidents, the alarm), or in a heat cell of a strong band, whose mark under forced colours
+ * covers its head. There it is
  * cut out of the mark in the surface (`BOUND_CUT_FILL`, the canvas under forced colours:
  * `BOUND_ON_MARK`), which stands off it where the foreground and GrayText do not.
  */
@@ -121,7 +122,7 @@ export function arrowBox({ x, foot, size }: BoundArrow): Box {
 export const BAR_ARROW_WIDTH = 2 * (PLOT_ARROW.half + GROUND) + 1
 
 /** The slots whose bar forced colours fill (`BAR_FILL`): CanvasText, Highlight. */
-const FILLED: readonly SeriesSlot[] = ["first", "incident"]
+const FILLED: readonly SeriesSlot[] = ["first", "danger"]
 
 /** Where a bar lies across the plot: its left edge and its width. */
 export interface BarSpan {

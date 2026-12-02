@@ -73,7 +73,7 @@ describe("a stacked BarChart", () => {
   it("draws one stack a point, the parts in their slots, the incident bar beside it", () => {
     const { container } = stacked()
     const drawn = marks(container)
-    expect(drawn.map((m) => m.dataset.series)).toEqual(["first", "second", "incident"])
+    expect(drawn.map((m) => m.dataset.series)).toEqual(["first", "second", "danger"])
     expect(drawn.map((m) => m.getAttribute("class"))).toEqual([
       "fill-chart-1 forced-colors:fill-[CanvasText]",
       // Hollow under forced colours, inside the stack too.
@@ -128,7 +128,7 @@ describe("a stacked BarChart", () => {
 
   it("draws no stack where a part is unknown, the incident bar beside it still", () => {
     const { container } = stacked({ points: DAYS.slice(2) })
-    expect(marks(container).map((m) => m.dataset.series)).toEqual(["incident"])
+    expect(marks(container).map((m) => m.dataset.series)).toEqual(["danger"])
   })
 
   it("reads as its table: each part, the whole after them, the incidents, in words", () => {

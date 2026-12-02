@@ -260,7 +260,12 @@ nur hier dokumentiert):
   Incident-Anzahlen in einem `HeatGrid` und einem `HeatCalendar` ist eine getönte Fläche, als
   Ausnahme durch Owner-Entscheidung (K7, 2026-11-30): fünf Stufen, aus den Rollen `--danger` und
   `--card` gemischt, damit sie einer Marke folgen (`--chart-danger-1` bis `--chart-danger-5`,
-  `packages/core/ui/src/theme/heat-ramp.test.ts`).
+  `packages/core/ui/src/theme/heat-ramp.test.ts`). Rot trägt außer Incidents nur den einen Alarm,
+  den eine Seite selbst benennt (Owner-Entscheidung K3, 2026-11-30): eine Reihe `kind: "alarm"`
+  je Diagramm, nie neben Incidents oder einem zweiten Alarm
+  (`packages/core/ui/src/format/ramp-series.test.ts`). Ein `HeatGrid` und ein `HeatCalendar` der
+  Anzahlen dieses Alarms nehmen dieselbe getönte rote Rampe wie die der Incidents
+  (Owner-Entscheidung 2026-12-02, `packages/core/ui/src/components/charts/heat-alarm.test.tsx`).
 - Komet nur auf App-Ebene (Landing, Erststart, „keine Engines“: `KometMark`/`AppEmptyState`); eine
   Kundenmarke blendet ihn mit `--brand-mark-display: none` aus.
 - BPMN-Zoom-Leiste oben rechts, weil unten rechts das bpmn.io-Logo liegt (Lizenzpflicht).
@@ -496,7 +501,13 @@ for every workspace package.
      (`VERDICT_TONES`), a failed read's `READ_FAILURE_TONES`. Components use role names only
      (`scanColors`), every role pair holds WCAG AA
      (`packages/core/ui/src/theme/tone-contrast.test.ts`), and a brand override goes under `:root`
-     AND the dark scopes.
+     AND the dark scopes. A page of a customer's own names its own alarm (owner decision K3 of
+     #768, 2026-11-30) only as `danger` or `warning` with its words, through `alarm` on
+     `CountFigure` and `CountBadge` or an `AlarmLabel`, and on a chart as its one series of
+     `kind: "alarm"`, always red and never a tone; never green and never tinted but on the red
+     bands of a `HeatGrid` or `HeatCalendar` of its counts (the Data-Viz deviation;
+     `packages/core/ui/src/components/page-alarm.test.tsx`,
+     `packages/core/ui/src/components/charts/charts-alarm.test.tsx`).
    - **Numbers stay neutral** (D9): an alarming count shows its tone by an icon of its own shape
      and words (`CountFigure`, `CountBadge`; filled only on a BPMN diagram), never by a coloured
      number, a tinted pill or a tinted tile. A state in a cell or a count in a header is a

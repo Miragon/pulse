@@ -19,15 +19,15 @@ import {
 /**
  * The bands a `HeatGrid`'s cells take (owner decision K7 of #768, 2026-11-30): at most five, in
  * round steps over the grid's values from zero, each a step of one ramp, the blue data-viz ramp
- * (`--chart-1` to `--chart-5`) or, for a grid of open incidents, the red bands derived from
- * `--danger` (`--chart-danger-1` to `--chart-danger-5`). Pure, so the bounds and their words are
- * tested without a render; the cells that draw them are `heat-cells.tsx`'s.
+ * (`--chart-1` to `--chart-5`) or, for a grid of open incidents or of the page's alarm, the red
+ * bands derived from `--danger` (`--chart-danger-1` to `--chart-danger-5`). Pure, so the bounds and
+ * their words are tested without a render; the cells that draw them are `heat-cells.tsx`'s.
  */
 
 /** A ramp's step: 1 stands off the surface most (a grid's highest values), 5 is nearest to it. */
 export type RampStep = 1 | 2 | 3 | 4 | 5
 
-/** The ramp a grid's cells take: the blue data-viz ramp, or the incidents' red bands. */
+/** The ramp a grid's cells take: the blue data-viz ramp, or the red bands (incidents, an alarm). */
 export type HeatRamp = "blue" | "red"
 
 /** One band of a grid: the values from `from` to `to`, drawn in its ramp's `step`. */
@@ -60,9 +60,11 @@ const isLowerBound = (value: Count): boolean => typeof value === "object" && val
 
 /**
  * The ramp of a grid of `kind` in `unit`: blue, or red for `kind: "incident"`, whose cells count
- * open incidents. Red is for open incidents only, so a grid of another kind throws in the words
- * of the ramp check of `./format` (`rampSeriesFindings`, the rule's one home), and so does a grid
- * of incidents in a unit other than counts, each naming the `chart` (a `HeatCalendar` too).
+ * open incidents, and for `kind: "alarm"`, whose cells count what the page alarms on (late
+ * shipments a day). Red is for those two only, so a grid of another kind throws in the words of
+ * the ramp check of `./format` (`rampSeriesFindings`, the rule's one home), and so does a red grid
+ * in a unit other than counts, each naming the `chart` (a `HeatCalendar` too): its bands say how
+ * many, from none, and a measure (a delay, a share) is no alarm by itself.
  */
 export function heatRampOf(
   label: string,
@@ -75,8 +77,12 @@ export function heatRampOf(
   if (finding) throw new RangeError(finding.message)
   if (kind === undefined || kind === null) return "blue"
   if (unit !== "count") {
+    const counted =
+      kind === "alarm"
+        ? `"alarm" counts what the page alarms on`
+        : `"incident" counts open incidents`
     throw new RangeError(
-      `A ${chart} of kind "incident" counts open incidents: its unit is "count", never ${JSON.stringify(unit)}.`,
+      `A ${chart} of kind ${counted}: its unit is "count", never ${JSON.stringify(unit)}.`,
     )
   }
   return "red"

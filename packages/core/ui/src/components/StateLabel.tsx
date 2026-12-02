@@ -53,7 +53,7 @@ export interface StateLabelProps {
 }
 
 /** The container queries that drop the word from sight, never from a screen reader. */
-const ICON_ONLY_BELOW = { sm: "@max-sm:sr-only", md: "@max-md:sr-only" } as const
+export const ICON_ONLY_BELOW = { sm: "@max-sm:sr-only", md: "@max-md:sr-only" } as const
 
 /**
  * A state as a 16 px icon in its situation's tone and the state's word in the foreground (the
@@ -61,7 +61,7 @@ const ICON_ONLY_BELOW = { sm: "@max-sm:sr-only", md: "@max-md:sr-only" } as cons
  * one word in every Pulse UI. For a state in a table cell or a list; several in one cell sit
  * `gap-3` apart. A header's state may stay a `StatusBadge`. Its baseline is its word's (the icon
  * centred beside it), so it sits on the line of a term beside it (`Facts`). In a narrow table a
- * second state may show its icon alone (`iconOnlyBelow`).
+ * second state may show its icon alone (`iconOnlyBelow`). A page's own alarm is an `AlarmLabel`.
  */
 export function StateLabel({ state, children, iconOnlyBelow, className }: StateLabelProps) {
   const { stateLabel } = useUiMessages()

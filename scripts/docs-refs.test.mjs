@@ -796,9 +796,14 @@ const DOCS_BUDGETS = {
   // ground and half a pixel, so none overhangs its bar, in the foreground on its ground and its
   // forced colours' grey, cut out of a filled bar or a strong band's cell with a pixel of it all
   // around, with no legend entry and none on a meter row, and every plot of a group keeps the room
-  // any of them keeps under it for the arrows (#768, slice 17); the index 1190 since the template's
+  // any of them keeps under it for the arrows (#768, slice 17); 2740 since the page's own alarm is
+  // a chart's one red series, on a meter's row too, never beside incidents and never amber, a bar
+  // beside a stack, and the red bands of a grid and a calendar of its counts, by owner decision
+  // (#768, slice 6, K3); the index 1190 since the template's
   // connector page holds the English fallback its words described, 1210 since its kit surface
-  // holds what a view of your own server mounts and reads with (#768, slice 18).
+  // holds what a view of your own server mounts and reads with (#768, slice 18), 1270 since a
+  // page names its own alarm on a count, a badge, a state and a chart, there always red and never
+  // a tone (#768, slice 6, K3).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
   // declaration with the read's schema, and a pointer to when Claude Data fits better; 610 since
@@ -806,8 +811,8 @@ const DOCS_BUDGETS = {
   // beside the skill that builds such a page (slice 9); 630 since the tests hold each recorded
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
-  "kit/index.md": 1210,
-  "kit/charts.md": 2660,
+  "kit/index.md": 1270,
+  "kit/charts.md": 2740,
   "kit/connectors.md": 630,
   // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished
   // document of a server in any language mounted with mountView, the _meta of its tool, of the read

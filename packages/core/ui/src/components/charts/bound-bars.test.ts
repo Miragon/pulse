@@ -47,7 +47,7 @@ const across = (bar: BarSpan, arrow: BoundArrow | null | undefined) => {
 const span = (middle: number, width: number) => ({ x: middle - width / 2, width })
 /** Where a mark's left edge may lie past a whole pixel: every tenth of one. */
 const TENTHS = Array.from({ length: 10 }, (_, i) => i / 10)
-const SLOTS: readonly SeriesSlot[] = ["first", "second", "incident"]
+const SLOTS: readonly SeriesSlot[] = ["first", "second", "danger"]
 
 /** A plot of 160 px from its top at 10 to its foot at 170, its axis -100 to 300. */
 const y = scaleY({ min: -100, max: 300 }, 170, 160)
@@ -100,7 +100,7 @@ describe("a bar chart's arrows", () => {
       ...arrowAbove(60, 150),
       onMark: true,
     })
-    expect(barArrow(span(60, 24), -50, y, "incident")).toEqual({
+    expect(barArrow(span(60, 24), -50, y, "danger")).toEqual({
       ...arrowAbove(60, 150),
       onMark: true,
     })
@@ -221,7 +221,7 @@ describe("the room under a bar chart's plot", () => {
 describe("a stack's arrows", () => {
   const parts: SlottedSeries[] = [
     ...TWO,
-    { key: "incidents", label: "Open incidents", kind: "incident", slot: "incident" },
+    { key: "incidents", label: "Open incidents", kind: "incident", slot: "danger" },
   ]
   const stack = stackOf("BarChart", { label: "Ended" }, "count", parts) as Stack
   const one = slots(1, 40, 140)
@@ -250,7 +250,7 @@ describe("a stack's arrows", () => {
     )
     const [, besideBox] = group?.boxes ?? []
     const [left, right] = [besideBox?.left ?? 0, besideBox?.right ?? 0]
-    expect(group?.bounds).toEqual([barArrow({ x: left, width: right - left }, -5, y, "incident")])
+    expect(group?.bounds).toEqual([barArrow({ x: left, width: right - left }, -5, y, "danger")])
     expect(group?.bounds[0]?.foot).toBe(132 + BOUND_GAP + PLOT_ARROW.height)
   })
 
