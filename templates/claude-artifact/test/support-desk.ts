@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import type { ListedTool } from "@miragon/pulse-widget-shell/widgets"
 import { type FakeMcpServer, startFakeMcpServer } from "./fake-mcp-server.ts"
 
 /**
  * The `connector` example's server: a support desk's MCP server, a server of your own as the
  * template stands one in, on loopback. It lists its tools as test/support-desk.tools.json says,
- * each read-only where its `readOnlyHint` says so (the Pulse repository's guard holds the
- * variant's tools to that listing), and answers `desk_tickets_per_day` with one queue's tickets
+ * with their schemas, each read-only where its `readOnlyHint` says so (the Pulse repository's guard
+ * holds the variant's tools to that listing, and the example's recording keeps what it lists of
+ * them), and answers `desk_tickets_per_day`, as its output schema says, with one queue's tickets
  * now and per day, the same every time: a day whose numbers the desk lost (`null`) among them, and
  * the tickets waiting on the customer unknown. The example's recording,
  * `fixtures/first-line.json`, is what `pnpm record` writes against it with `VARIANT = "connector"`,
@@ -15,16 +17,11 @@ import { type FakeMcpServer, startFakeMcpServer } from "./fake-mcp-server.ts"
  * serves it and prints its MCP_URL.
  */
 
-/** A tool as the desk lists it. */
-export interface DeskTool {
-  readonly name: string
-  readonly annotations?: { readonly readOnlyHint?: boolean }
-}
-
 // A path, not a URL: under happy-dom a module's URL is no file URL.
+/** The desk's tools as it lists them, each with its schemas and annotations. */
 export const DESK_TOOLS = JSON.parse(
   readFileSync(join(import.meta.dirname, "support-desk.tools.json"), "utf8"),
-) as readonly DeskTool[]
+) as readonly ListedTool[]
 
 /** The queue's days, the oldest first: tickets opened and solved, `null` where the desk lost them. */
 const DAYS: readonly (readonly [date: string, opened: number | null, solved: number | null])[] = [
@@ -62,9 +59,7 @@ export function deskAnswer(args: unknown): unknown {
 export function startSupportDesk(): Promise<FakeMcpServer> {
   return startFakeMcpServer({
     tools: DESK_TOOLS.map((tool) => tool.name),
-    writes: DESK_TOOLS.filter((tool) => tool.annotations?.readOnlyHint !== true).map(
-      (tool) => tool.name,
-    ),
+    listing: DESK_TOOLS,
     answer: (_name, args) => deskAnswer(args),
   })
 }

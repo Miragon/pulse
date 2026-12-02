@@ -817,10 +817,12 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   once more with every engine variant's file deleted. ESLint, knip and dependency-cruiser skip
   `templates/`: their code rules are review knowledge, and `scripts/artifact-tools.test.mjs`
   holds the tools the artifact calls, each recorded answer to its tool's output golden by shape
-  and each call's arguments to its input schema, `scripts/artifact-connector.test.mjs` those of
-  a server of your own to no Pulse name and its stand-in's read-only listing, and
-  `scripts/artifact-connector-calls.test.mjs` a connector beside the page's own (`CONNECTORS`)
-  and its recorded calls a connector at a time.
+  and each call's arguments to its input schema (by widget-shell's built `toolCallFindings`, the
+  rule a copy's tests hold its recordings to, `scripts/artifact-arguments.mjs`),
+  `scripts/artifact-connector.test.mjs` those of a server of your own to no Pulse name and each
+  recorded call to its stand-in's listing by the same rule, and
+  `scripts/artifact-connector-calls.test.mjs` a connector beside the page's own (`CONNECTORS`) and
+  its recorded calls a connector at a time.
 - **Engines** (CI `Engines (<flavor>)`): CIB seven and Operaton in Testcontainers running
   `test:engines`, and Pulse for VS Code's e2e on each (`VS Code e2e (<flavor>)`: `test:e2e` under
   Xvfb on `engine:up`'s engine, for a pull request in the vscode-camunda7 scope, forks included);

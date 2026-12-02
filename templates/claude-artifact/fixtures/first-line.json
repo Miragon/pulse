@@ -1,9 +1,108 @@
 {
   "variant": "connector",
-  "asOf": "2026-12-01T20:45:36.519Z",
+  "asOf": "2026-12-02T03:14:57.653Z",
   "timeZone": "Europe/Berlin",
   "page": "first-line",
   "keepText": false,
+  "toolLists": [
+    {
+      "tools": [
+        {
+          "name": "desk_tickets_per_day",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "type": "string"
+              },
+              "days": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "queue"
+            ],
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "type": "string"
+              },
+              "queueName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "readAt": {
+                "type": "string"
+              },
+              "open": {
+                "type": "integer"
+              },
+              "waitingOnCustomer": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "escalated": {
+                "type": "integer"
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string"
+                    },
+                    "opened": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "solved": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "reopened": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "opened",
+                    "solved",
+                    "reopened"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "queue",
+              "queueName",
+              "readAt",
+              "open",
+              "waitingOnCustomer",
+              "escalated",
+              "days"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        }
+      ]
+    }
+  ],
   "calls": [
     {
       "tool": "desk_tickets_per_day",

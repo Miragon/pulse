@@ -6,11 +6,14 @@
 // set: MCP_TOKEN as its bearer token and each MCP_HEADER_<NAME> as a header of its own; for another
 // to MCP_URL_<ID> with MCP_TOKEN_<ID> and each MCP_HEADER_<ID>__<NAME>; each sent over https or to
 // a loopback host only (scripts/credentials.ts). It refuses a server that does not serve every tool
-// the page calls on that connector as a page reads them, listed and marked read-only, and every
-// error it passes on holds no credential's value, even where the server sent one back.
+// the page calls on that connector as a page reads them, listed and marked read-only, keeps what
+// the server listed of those tools for the recording (`toolList`), and every error it passes on
+// holds no credential's value, even where the server sent one back.
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import {
   pageToolRefusals,
+  recordedToolList,
+  type RecordedToolList,
   type ToolCaller,
   type ToolResult,
 } from "@miragon/pulse-widget-shell/widgets"
@@ -42,10 +45,15 @@ export const OWN_PAGE_CONNECTOR: PageConnector = {
 /** Every id of CONNECTORS, whose header variables are no header of the page's own connector. */
 export const CONNECTOR_IDS: readonly string[] = Object.keys(CONNECTORS)
 
-/** A connected server: its address and the caller of its tools, each answer as it came. */
+/**
+ * A connected server: its address, the caller of its tools, each answer as it came, and what it
+ * listed of the tools the page calls on it, as a recording keeps that (`recordedToolList`: their
+ * schemas and annotations, named by the connector's name beside the page's own).
+ */
 export interface PulseClient {
   readonly url: URL
   readonly callTool: ToolCaller
+  readonly toolList: RecordedToolList
   readonly close: () => Promise<void>
 }
 
@@ -134,5 +142,7 @@ export async function connectPulse(
       throw maskedError(error, mask)
     }
   }
-  return { url, callTool, close: () => client.close() }
+  const named = connector.id === OWN_CONNECTOR ? undefined : connector.name
+  const toolList = recordedToolList(listed, connector.tools, named)
+  return { url, callTool, toolList, close: () => client.close() }
 }

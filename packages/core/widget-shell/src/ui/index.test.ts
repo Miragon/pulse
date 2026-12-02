@@ -72,6 +72,7 @@ describe("the /widgets entry", () => {
       "readWebSession",
       "recordToolCalls",
       "recordedRead",
+      "recordedToolList",
       "servedFontBaseUrl",
       "useActionFeedback",
       "useCursorViewData",

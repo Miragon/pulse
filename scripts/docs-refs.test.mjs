@@ -778,10 +778,12 @@ const DOCS_BUDGETS = {
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
   // declaration with the read's schema, and a pointer to when Claude Data fits better; 610 since
   // a page reads a second connector, its variables, gate, recording and declaration (slice 10),
-  // beside the skill that builds such a page (slice 9).
+  // beside the skill that builds such a page (slice 9); 630 since the tests hold each recorded
+  // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
+  // read-only mark nothing verifies (slice 11).
   "kit/index.md": 1190,
   "kit/charts.md": 1570,
-  "kit/connectors.md": 610,
+  "kit/connectors.md": 630,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

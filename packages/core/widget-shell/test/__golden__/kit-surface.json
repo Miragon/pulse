@@ -54,17 +54,26 @@
       "RecordedToolResult": {
         "declared": "interface RecordedToolResult { content: { type: string; text: string; }[]; structuredContent?: Record<string, unknown>; isError?: boolean; _meta?: Record<string, unknown>; }"
       },
+      "RecordingFindingsOptions": {
+        "declared": "interface RecordingFindingsOptions { readonly listed?: readonly RecordedToolList[]; }"
+      },
       "RecordingModuleServer": {
         "declared": "interface RecordingModuleServer { server: ModuleServer; tools: ReadonlyMap<string, Registration<RecordedToolResult>>; prompts: ReadonlyMap<string, Registration<RecordedPromptResult>>; resources: ReadonlyMap<string, RecordedResource>; tool(name: string): Registration<RecordedToolResult>; resource(uri: string): RecordedResource; }"
       },
       "Registration": {
         "declared": "interface Registration<TResult> { name: string; config: RecordedConfig; call: (args?: Record<string, unknown>, ctx?: ServerContext) => Promise<TResult>; }"
       },
+      "recordingFindings": {
+        "declared": "function recordingFindings(recording: Pick<ToolRecording, \"calls\" | \"toolLists\">, options?: RecordingFindingsOptions): string[]"
+      },
       "recordingModuleServer": {
         "declared": "function recordingModuleServer(): RecordingModuleServer"
       },
       "testServerContext": {
         "declared": "function testServerContext(signal?: AbortSignal): ServerContext"
+      },
+      "toolCallFindings": {
+        "declared": "function toolCallFindings(call: Pick<RecordedToolCall, \"arguments\" | \"result\">, tool: ListedTool): string[]"
       }
     },
     "@miragon/pulse-widget-shell/widgets": {
@@ -89,8 +98,11 @@
       "LackingPath": {
         "declared": "interface LackingPath { readonly tool: string; readonly path: string; readonly connector?: string; }"
       },
+      "ListedSchema": {
+        "declared": "type ListedSchema = Readonly<Record<string, unknown>>"
+      },
       "ListedTool": {
-        "declared": "interface ListedTool { readonly name: string; readonly annotations?: { readonly readOnlyHint?: boolean; }; }"
+        "declared": "interface ListedTool { readonly name: string; readonly inputSchema?: ListedSchema; readonly outputSchema?: ListedSchema; readonly annotations?: { readonly readOnlyHint?: boolean; }; }"
       },
       "MountAppOptions": {
         "declared": "interface MountAppOptions extends Omit<BrowserHostOptions, \"callTool\"> { callTool?: ToolCaller; container?: HTMLElement; client?: QueryClient; }"
@@ -146,6 +158,9 @@
       "RecordedToolCall": {
         "declared": "interface RecordedToolCall { readonly tool: string; readonly arguments: Readonly<Record<string, unknown>>; readonly result: ToolResult; readonly connector?: string; }"
       },
+      "RecordedToolList": {
+        "declared": "interface RecordedToolList { readonly connector?: string; readonly tools: readonly ListedTool[]; }"
+      },
       "SectionRead": {
         "declared": "interface SectionRead<T> { readonly state: SectionStateValue<T>; readonly data: T | undefined; readonly error: Error | undefined; readonly at: Date | undefined; readonly loading: boolean; readonly retry: () => void; }"
       },
@@ -168,7 +183,7 @@
         "declared": "type ToolCaller = (name: string, args: Record<string, unknown>, options?: ToolCallOptions) => Promise<ToolResult>"
       },
       "ToolRecording": {
-        "declared": "interface ToolRecording { readonly asOf: string; readonly timeZone: string; readonly calls: readonly RecordedToolCall[]; }"
+        "declared": "interface ToolRecording { readonly asOf: string; readonly timeZone: string; readonly calls: readonly RecordedToolCall[]; readonly toolLists?: readonly RecordedToolList[]; }"
       },
       "ToolResult": {
         "declared": "interface ToolResult { content?: ReadonlyArray<{ type: string; text?: string; }>; structuredContent?: unknown; isError?: boolean; }"
@@ -196,6 +211,9 @@
       },
       "recordedRead": {
         "declared": "function recordedRead<T>(): <const R extends RecordedReadOf<T>>(read: R & Covering<T, R[\"paths\"][number]>) => R"
+      },
+      "recordedToolList": {
+        "declared": "function recordedToolList(listed: readonly ListedTool[], tools: readonly string[], connector?: string): RecordedToolList"
       },
       "usePageReads": {
         "declared": "function usePageReads(): PageReads"

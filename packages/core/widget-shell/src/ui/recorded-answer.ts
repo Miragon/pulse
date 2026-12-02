@@ -6,6 +6,7 @@
  * when it is recorded. Framework-free, for a recorder in Node; a page that reads live never holds
  * it.
  */
+import { isLeftOutText, leftOutTextOf } from "../protocol/left-out-text.js"
 import { recordedBpmn } from "./recorded-bpmn.js"
 
 type Scalar = string | number | boolean | bigint | symbol | null | undefined
@@ -154,9 +155,6 @@ function everyString(value: unknown, change: (text: string) => string): unknown 
   )
 }
 
-const placeholderOf = (n: number) => `Text left out of the recording (${String(n)})`
-const PLACEHOLDER = /^Text left out of the recording \(\d+\)$/
-
 /**
  * How a recording replaces free text: one placeholder per distinct text, numbered as met. A
  * placeholder stays as it is, so a recording recorded again from itself (`pnpm record -- --from`)
@@ -167,14 +165,14 @@ export function textReplacer(): (text: string) => string {
   const taken = new Set<string>()
   let next = 1
   return (text) => {
-    if (text === "" || PLACEHOLDER.test(text)) {
+    if (text === "" || isLeftOutText(text)) {
       taken.add(text)
       return text
     }
     const known = placeholders.get(text)
     if (known !== undefined) return known
-    while (taken.has(placeholderOf(next))) next += 1
-    const placeholder = placeholderOf(next)
+    while (taken.has(leftOutTextOf(next))) next += 1
+    const placeholder = leftOutTextOf(next)
     taken.add(placeholder)
     placeholders.set(text, placeholder)
     return placeholder

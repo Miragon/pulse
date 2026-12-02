@@ -1,6 +1,7 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { listedCallFindings, listedOf } from "./artifact-arguments.mjs"
 import {
   connectorFindings,
   ownCallsOf,
@@ -8,7 +9,7 @@ import {
   ownVariantsOf,
 } from "./artifact-connector.mjs"
 import { FIXTURES, pageConfigOf, TOOLS_FILE } from "./artifact-page.mjs"
-import { argumentFindings, shapeFindings, shapeOf } from "./artifact-shapes.mjs"
+import { shapeFindings, shapeOf } from "./artifact-shapes.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 
 /**
@@ -32,8 +33,11 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * skip templates/: this guard holds the names.
  *
  * The template's tests replay those recordings, so this guard also holds each recorded answer to
- * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS) and its
- * arguments to its input schema (scripts/artifact-shapes.mjs), or a published page breaks; so too
+ * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS;
+ * scripts/artifact-shapes.mjs) and its arguments to its input schema as the read-only golden lists
+ * the tool, by the rule a copy's tests hold its recordings to (scripts/artifact-arguments.mjs,
+ * which reads widget-shell's built `./testing`, so `pnpm build` runs first), or a published page
+ * breaks; so too
  * the loads of other processes scripts/test-template.sh records a copy from
  * (templates/fixtures/claude-artifact/*.json). What page.config.ts declares, its key among it, is
  * read and held by scripts/artifact-page.mjs.
@@ -362,15 +366,10 @@ export function recordedFindings(recordings, side = repoSide()) {
  * golden's shape, or an answer nothing holds; the data-keyed maps its answer holds join
  * `recordedMaps`.
  */
-function callFindings(
-  recording,
-  call,
-  { goldens, schemas, withoutGolden, dataMaps },
-  recordedMaps,
-) {
+function callFindings(recording, call, { goldens, tools, withoutGolden, dataMaps }, recordedMaps) {
   const { file } = recording
   const { tool, arguments: args, result } = call
-  const argLines = schemas.has(tool) ? argumentFindings(args, schemas.get(tool)) : []
+  const argLines = listedCallFindings(call, tools.get(tool))
   const findings = argLines.map((line) => `${file}: ${tool} ${line}; ${callRemedyOf(recording)}`)
   const names = goldenNamesOf(tool, args)
   const missing = names.find((name) => !goldens.has(name))
@@ -420,7 +419,10 @@ function answerOf(result) {
   return Array.isArray(lines) ? JSON.parse(lines.join("\n")) : undefined
 }
 
-/** The server's side: its output goldens' answers and read-only input schemas, by tool. */
+/**
+ * The server's side: its output goldens' answers and its read-only tools as listed
+ * (artifact-arguments.mjs' `listedOf`), by tool.
+ */
 export function repoSide() {
   const read = (file) => JSON.parse(readFileSync(path.join(REPO_ROOT, file), "utf8"))
   const tools = readdirSync(path.join(REPO_ROOT, OUTPUT_GOLDENS))
@@ -430,7 +432,7 @@ export function repoSide() {
     goldens: new Map(
       tools.map((tool) => [tool, answerOf(read(`${OUTPUT_GOLDENS}/${tool}.json`).result)]),
     ),
-    schemas: new Map(read(READ_ONLY_GOLDEN).map(({ name, inputSchema }) => [name, inputSchema])),
+    tools: new Map(read(READ_ONLY_GOLDEN).map((tool) => [tool.name, listedOf(tool)])),
     withoutGolden: WITHOUT_OUTPUT_GOLDEN,
     dataMaps: DATA_KEYED_MAPS,
   }

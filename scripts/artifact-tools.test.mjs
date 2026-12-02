@@ -2,8 +2,9 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
+import { listedOf } from "./artifact-arguments.mjs"
 import { ownServerListing } from "./artifact-connector.mjs"
-import { argumentFindings, LACKS } from "./artifact-shapes.mjs"
+import { LACKS } from "./artifact-shapes.mjs"
 import {
   answerRemedyOf,
   callRemedyOf,
@@ -26,7 +27,8 @@ import { appOnlyFeeds, fullSurface } from "./tool-surface.mjs"
  * variant's (scripts/artifact-tools.mjs says what is held and why): model tools of the read-only
  * floor, every one of them called by a recorded load of its variant and none beyond them, each
  * recorded answer held to its tool's output golden by shape and each call's arguments to its input
- * schema, the loads of other processes a copy records from included.
+ * schema (widget-shell's built `toolCallFindings`), the loads of other processes a copy records
+ * from included.
  */
 
 const tool = (name, _meta) => ({ name, inputSchema: {}, _meta })
@@ -65,7 +67,7 @@ const repoConfig = () => pageConfigOf(readFileSync(path.join(REPO_ROOT, TOOLS_FI
 const repoContext = () => ({
   surface: fullSurface(),
   appOnly: appOnlyFeeds(),
-  readOnly: new Set(repoSide().schemas.keys()),
+  readOnly: new Set(repoSide().tools.keys()),
   floors: variantFloors(),
   servers: repoConfig().servers,
   listed: ownServerListing(),
@@ -245,31 +247,49 @@ function assertBites(remedyOf, plant) {
 }
 
 describe("artifact-tools: the recorded answers and arguments against the server's goldens", () => {
-  it("holds arguments to the input schema: required, strict, typed, in its enum but engine's", () => {
-    const schema = {
-      properties: {
-        engine: { type: "string", enum: ["default"] },
-        key: { type: "string" },
-        bucket: { type: "string", enum: ["day", "hour"] },
-        version: { type: "integer" },
+  it("holds arguments to the input schema as the golden lists it: required, strict, typed, in its enum but engine's", () => {
+    const tool = {
+      name: "engine_t",
+      inputSchema: {
+        type: "object",
+        properties: {
+          engine: { type: "string", enum: ["default"] },
+          key: { type: "string" },
+          bucket: { type: "string", enum: ["day", "hour"] },
+          version: { type: "integer" },
+        },
+        required: ["key", "bucket"],
+        additionalProperties: false,
       },
-      required: ["key", "bucket"],
+      annotations: { readOnlyHint: true },
     }
+    const side = {
+      ...repoSide(),
+      tools: new Map([[tool.name, listedOf(tool)]]),
+      withoutGolden: { [tool.name]: "a planted tool" },
+    }
+    const recording = { file: "p.json" }
+    const findingsOf = (args) =>
+      recordedFindings([{ ...recording, calls: [{ tool: tool.name, arguments: args }] }], side)
+        .filter((line) => line.startsWith("p.json"))
+        .map((line) =>
+          line.slice("p.json: engine_t ".length, -`; ${callRemedyOf(recording)}`.length),
+        )
     const cases = [
       [{ key: "k", bucket: "day", engine: "playground", version: 2 }, []],
-      [undefined, ["arguments are undefined, not an object"]],
+      [undefined, ["passes its arguments as undefined, where the input schema takes object"]],
       [
         { bucket: "week", timeZone: "Europe/Berlin", version: 1.5, engine: 3 },
         [
           "lacks the required key",
           'passes bucket "week", not one of ["day","hour"]',
-          "passes timeZone, which the input schema does not take (strict input)",
-          "passes version as number, where the schema takes integer",
-          "passes engine as number, where the schema takes string",
+          "passes timeZone, which the input schema does not take (additionalProperties: false)",
+          "passes version as number, where the input schema takes integer",
+          "passes engine as number, where the input schema takes string",
         ],
       ],
     ]
-    for (const [args, expected] of cases) assert.deepEqual(argumentFindings(args, schema), expected)
+    for (const [args, expected] of cases) assert.deepEqual(findingsOf(args), expected)
   })
 
   it("holds answers to the golden's shape, values and data keys aside, null a wildcard", () => {
@@ -296,7 +316,7 @@ describe("artifact-tools: the recorded answers and arguments against the server'
     ]
     const findings = recordedFindings([{ file: "p.json", calls }], {
       goldens: new Map(Object.entries({ t: golden, engine_y: {} })),
-      schemas: new Map(),
+      tools: new Map(),
       withoutGolden: { engine_w: "why", engine_y: "why" },
       dataMaps: { t: ["endedAt", "m"] },
     })
@@ -356,12 +376,14 @@ describe("artifact-tools: the recorded answers and arguments against the server'
   })
 
   it("bites on the repo's recordings: a missing required key, an unknown key, a value outside an enum", () => {
-    const expected = assertBites(callRemedyOf, ({ tool, arguments: args }, { schemas }, expect) => {
-      const { required = [], properties = {} } = schemas.get(tool) ?? {}
+    const expected = assertBites(callRemedyOf, ({ tool, arguments: args }, { tools }, expect) => {
+      const { required = [], properties = {} } = tools.get(tool)?.inputSchema ?? {}
       delete args[required[0]]
       args.plantedKey = 1
       expect(` lacks the required ${required[0]}`)
-      expect(" passes plantedKey, which the input schema does not take (strict input)")
+      expect(
+        " passes plantedKey, which the input schema does not take (additionalProperties: false)",
+      )
       for (const [key, { enum: options }] of Object.entries(properties)) {
         if (!options || key === "engine" || !Object.hasOwn(args, key)) continue
         args[key] = "plantedOutsideEnum"

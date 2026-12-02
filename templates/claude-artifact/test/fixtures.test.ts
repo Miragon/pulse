@@ -1,3 +1,4 @@
+import { recordingFindings } from "@miragon/pulse-widget-shell/testing"
 import { createPageReader, playRecording } from "@miragon/pulse-widget-shell/widgets"
 import { describe, expect, it } from "vitest"
 import { pageOf, variantOf } from "../fixtures/fixture.ts"
@@ -13,9 +14,18 @@ import {
 
 /**
  * The recordings in fixtures/, each by the variant it names: it answers every call its variant's
- * reads make, on each connector of CONNECTORS, and holds only what recording it again keeps
- * (test/fixtures-text.test.ts plants the dashboard's free text into it).
+ * reads make, on each connector of CONNECTORS, holds only what recording it again keeps
+ * (test/fixtures-text.test.ts plants the dashboard's free text into it), and each call of it on
+ * each connector takes the tool list that connector's server gave the recorder (`toolLists`,
+ * widget-shell's `recordingFindings`). Those lists were written in the same run as the calls, so
+ * this catches a recording edited by hand, not a server that changed since: `pnpm record --
+ * --check` holds a recording to its servers now. A recording made before the lists holds none,
+ * and its check shows as skipped, naming it, never as passed.
  */
+
+/** The recordings that hold their servers' tool lists, and those made before the lists. */
+const LISTED = FILES.filter((name) => fixtureOf(name).toolLists !== undefined)
+const UNLISTED = FILES.filter((name) => !LISTED.includes(name))
 
 /** The connectors of CONNECTORS beside the page's own, by name: a recorded call may name these. */
 const OTHERS = PAGE_CONNECTORS.filter((each) => each !== ownConnectorOf(PAGE_CONNECTORS)).map(
@@ -58,6 +68,15 @@ describe("the recorded fixtures", () => {
       expect(named.filter((connector) => !OTHERS.includes(connector))).toEqual([])
     },
   )
+
+  for (const name of LISTED) {
+    it(`${name}: each call takes the tool list its server gave the recorder`, () => {
+      expect(recordingFindings(fixtureOf(name))).toEqual([])
+    })
+  }
+  for (const name of UNLISTED) {
+    it.skip(`${name} holds no tool list, recorded before them: record it again to check its calls`)
+  }
 
   it("refuses a tool outside PAGE_TOOLS as the runtime refuses one the page does not declare", async () => {
     const { callTool } = playRecording(fixtureOf(PAGE_RECORDING), { tools: PAGE_TOOLS })

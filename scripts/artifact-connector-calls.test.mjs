@@ -175,7 +175,7 @@ describe("artifact-connector: the connectors in the repo", () => {
     return pageToolFindings({
       surface: fullSurface(),
       appOnly: new Set(),
-      readOnly: new Set(repoSide().schemas.keys()),
+      readOnly: new Set(repoSide().tools.keys()),
       variant,
       variants,
       servers,

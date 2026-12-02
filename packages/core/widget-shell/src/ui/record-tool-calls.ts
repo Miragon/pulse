@@ -1,14 +1,18 @@
 /**
  * The writer of a recording (recording.ts): a recorder in Node runs a page's reads once against a
  * live server through `recordToolCalls`, which keeps of each answer what the page reads
- * (`RecordedRead`), each connection's by its own reads where the page names several, and refuses a
- * page that calls a tool the server does not mark read-only (`pageToolRefusals`). A page that reads
- * live never holds it.
+ * (`RecordedRead`), each connection's by its own reads where the page names several, refuses a
+ * page that calls a tool the server does not mark read-only (`pageToolRefusals`) and keeps what a
+ * server listed of the page's tools (`recordedToolList`). A page that reads live never holds it.
  */
+import type { ListedTool, RecordedToolList } from "../protocol/recording-format.js"
+import { subsetSchema } from "../protocol/schema-subset.js"
 import { decodeToolResult, type ToolResult } from "../protocol/tool-result.js"
 import type { ToolCaller } from "./browser-view-host.js"
 import { keptAnswer, textReplacer, type RecordedRead } from "./recorded-answer.js"
 import type { ConnectorCalls, RecordedToolCall } from "./recording.js"
+
+export type { ListedSchema, ListedTool, RecordedToolList } from "../protocol/recording-format.js"
 
 /** A result's text parts, each as its text. */
 function textParts(result: ToolResult): { type: string; text: string }[] {
@@ -136,10 +140,38 @@ export function recordToolCalls(
   return { callTool: recording, calls, lacking }
 }
 
-/** A tool as a server lists it (`tools/list`): its name and its annotations. */
-export interface ListedTool {
-  readonly name: string
-  readonly annotations?: { readonly readOnlyHint?: boolean }
+/**
+ * What a recording keeps of a server's `tools/list` (`listed`): each of `tools`, those the page
+ * calls on that server, that the server lists, in the order of `tools`, with its name, its input
+ * schema, its output schema where the server gives one, each cut to what the check of a copy's
+ * recording reads (`subsetSchema`: no title, description, example, default or bound at any depth),
+ * and its `readOnlyHint`, never its description or any other field, under `connector`, the
+ * connection's name (none for the page's own). A list of every tool would hold what the page never
+ * calls and change with each of them: a server lists dozens (the Pulse MCP server's read-only list
+ * 53 tools in some 50 KB), and the page's few are what a check of its calls reads
+ * (`recordingFindings` of `./testing`).
+ */
+export function recordedToolList(
+  listed: readonly ListedTool[],
+  tools: readonly string[],
+  connector?: string,
+): RecordedToolList {
+  const byName = new Map(listed.map((tool) => [tool.name, tool]))
+  const kept = tools.flatMap((name) => {
+    const tool = byName.get(name)
+    if (tool === undefined) return []
+    const { inputSchema, outputSchema } = tool
+    const readOnlyHint = tool.annotations?.readOnlyHint
+    return [
+      {
+        name,
+        ...(inputSchema === undefined ? {} : { inputSchema: subsetSchema(inputSchema) }),
+        ...(outputSchema === undefined ? {} : { outputSchema: subsetSchema(outputSchema) }),
+        ...(readOnlyHint === undefined ? {} : { annotations: { readOnlyHint } }),
+      },
+    ]
+  })
+  return connector === undefined ? { tools: kept } : { connector, tools: kept }
 }
 
 /**

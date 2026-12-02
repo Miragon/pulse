@@ -1,6 +1,7 @@
 // @ts-check
 import { readFileSync } from "node:fs"
 import path from "node:path"
+import { listedCallFindings } from "./artifact-arguments.mjs"
 import { FIXTURES, TOOLS_FILE } from "./artifact-page.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 
@@ -18,11 +19,15 @@ import { REPO_ROOT } from "./source-scan.mjs"
  *   capability with them (PAGE_TOOLS), so the declaration is what one load calls, no more and no
  *   less.
  * - The template's stand-in of that server (test/support-desk.ts, which serves the listing
- *   OWN_SERVER_LISTING) lists each tool read-only (`readOnlyHint: true`), as the recorder asks of
- *   a real one before it records a page: a page writes nothing.
+ *   OWN_SERVER_LISTING) lists each tool, and each recorded call of the variant takes its tool as
+ *   the stand-in lists it, by widget-shell's `toolCallFindings` (scripts/artifact-arguments.mjs),
+ *   the rule a copy's tests hold its recordings to: marked read-only (`readOnlyHint: true`), as the
+ *   recorder asks of a real server before it records a page, since a page writes nothing; its
+ *   arguments as the input schema takes them and its answer as the output schema does, on that
+ *   rule's subset of JSON Schema.
  *
- * No output golden holds such a tool's answer, since no Pulse server answers it: the template's
- * own tests read its recording through the page's schemas.
+ * No output golden holds such a tool's answer, since no Pulse server answers it: the stand-in's
+ * output schema does, and the template's own tests read its recording through the page's schemas.
  *
  * A page reads more connectors than its own where CONNECTORS of src/page.config.ts names them
  * beside `page`, each with its name, whose server it is and its tools, and a recording holds each
@@ -48,7 +53,7 @@ export function ownVariantsOf(servers = {}) {
   )
 }
 
-/** The tools the template's stand-in lists, `{ name, annotations }` each, at `root`. */
+/** The tools the template's stand-in lists, as `tools/list` gives them, at `root`. */
 export function ownServerListing(root = REPO_ROOT) {
   return JSON.parse(readFileSync(path.join(root, OWN_SERVER_LISTING), "utf8"))
 }
@@ -65,26 +70,42 @@ function pulseNameFindings(at, tool, pulseNames) {
 /** One tool's names against Pulse's (`pulseNames`) and the stand-in's listing (`listed`). */
 function toolFindings(at, tool, { pulseNames, listed }) {
   const findings = pulseNameFindings(at, tool, pulseNames)
-  const entry = listed.find((each) => each?.name === tool)
-  if (entry === undefined) {
+  if (!listed.some((each) => each?.name === tool)) {
     findings.push(`${at}: ${tool} is no tool the stand-in lists (${OWN_SERVER_LISTING})`)
-  } else if (entry.annotations?.readOnlyHint !== true) {
-    findings.push(
-      `${at}: ${OWN_SERVER_LISTING} lists ${tool} without readOnlyHint: true, which the ` +
-        "recorder refuses: a page calls only tools that read",
-    )
   }
   return findings
 }
 
-/** One recorded load of the variant against its tools: a call beyond them, a tool it skips. */
-function loadFindings(name, tools, { file, calls }) {
+/**
+ * What each call of a recorded load (`file`) of the variant's `tools` breaks of its tool as the
+ * stand-in lists it (`listed`), by widget-shell's rule, once per load and line.
+ */
+function listingFindings(file, tools, calls, listed) {
+  const lines = calls.flatMap((call) => {
+    const entry = tools.includes(call?.tool)
+      ? listed.find((each) => each?.name === call.tool)
+      : undefined
+    return listedCallFindings(call, entry).map(
+      (line) =>
+        `${file}: ${call.tool} ${line}, as ${OWN_SERVER_LISTING} lists it: correct the listing ` +
+        "to what your server lists, or record the load again against the stand-in",
+    )
+  })
+  return [...new Set(lines)]
+}
+
+/**
+ * One recorded load of the variant against its tools: a call beyond them, a tool it skips, and a
+ * call its tool as the stand-in lists it (`listed`) refuses.
+ */
+function loadFindings(name, tools, { file, calls }, listed) {
   if (!Array.isArray(calls))
     return [`${file}: no calls array of the recorded { tool, arguments, result }`]
   const called = new Set(calls.map((call) => call?.tool))
   const beyond = [...called].filter((tool) => !tools.includes(tool))
   const skipped = tools.filter((tool) => !called.has(tool))
   return [
+    ...listingFindings(file, tools, calls, listed),
     ...beyond.map(
       (tool) =>
         `${file}: the recorded load calls ${tool}, which VARIANT_TOOLS.${name} leaves out, so ` +
@@ -101,7 +122,8 @@ function loadFindings(name, tools, { file, calls }) {
 /**
  * What is wrong with own variant `name`'s `tools` (VARIANT_TOOLS' entry) against Pulse's tool
  * names (`pulseNames`, a Set), the stand-in's `listed` tools and the recorded loads of the variant
- * (`recordings`, `{ file, calls }[]`), one line each.
+ * (`recordings`, `{ file, calls }[]`), each call held to its tool as `listed` lists it, one line
+ * each. Throws where widget-shell is not built (scripts/artifact-arguments.mjs).
  */
 export function ownVariantFindings({ name, tools, pulseNames, listed, recordings }) {
   const at = `${TOOLS_FILE}: VARIANT_TOOLS.${name}`
@@ -116,7 +138,8 @@ export function ownVariantFindings({ name, tools, pulseNames, listed, recordings
   if (recordings.length === 0) {
     findings.push(`${FIXTURES}: no recorded load of the ${name} page shows what a load calls`)
   }
-  return [...findings, ...recordings.flatMap((recording) => loadFindings(name, tools, recording))]
+  const loads = recordings.flatMap((recording) => loadFindings(name, tools, recording, listed))
+  return [...findings, ...loads]
 }
 
 /**

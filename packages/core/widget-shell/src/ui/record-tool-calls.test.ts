@@ -2,14 +2,15 @@ import { describe, expect, it, vi } from "vitest"
 import type { ToolCaller } from "./browser-view-host.js"
 import { PageCallError } from "./page-reads/page-call-error.js"
 import { createPageReader } from "./page-reads/page-reader.js"
-import { pageToolRefusals, recordToolCalls } from "./record-tool-calls.js"
+import { pageToolRefusals, recordedToolList, recordToolCalls } from "./record-tool-calls.js"
 import type { RecordedRead } from "./recorded-answer.js"
 import { playRecording } from "./recording.js"
 
 /**
  * The writer of a recording: each answer kept as the page's read says, a tool's error with its
  * text, a call to a tool without a read refused unmade, the paths an answer lacks told; and the
- * refusal of a page that calls a tool the server does not mark read-only.
+ * refusal of a page that calls a tool the server does not mark read-only, and what a recording keeps
+ * of a server's tool list.
  */
 
 const WHOLE: RecordedRead = { paths: [""] }
@@ -164,5 +165,58 @@ describe("pageToolRefusals", () => {
         "it calls only tools that read",
       "engine_made_up is no tool of the server, so the page's call fails",
     ])
+  })
+})
+
+describe("recordedToolList", () => {
+  const listed = [
+    {
+      name: "desk_tickets_per_day",
+      title: "Tickets per day",
+      description: "A queue's tickets per day.",
+      inputSchema: {
+        type: "object",
+        title: "TicketsArgs",
+        properties: {
+          queue: {
+            type: "string",
+            title: "Queue",
+            description: "e.g. jane.doe@acme.example",
+            examples: ["Jane Doe"],
+            default: "first-line",
+            minLength: 1,
+          },
+        },
+      },
+      outputSchema: { type: "object", description: "Tickets per day" },
+      annotations: { title: "Tickets per day", readOnlyHint: true, openWorldHint: false },
+      _meta: { anything: 1 },
+    },
+    { name: "desk_close_ticket", inputSchema: { type: "object" } },
+    { name: "desk_queues" },
+  ]
+
+  it("keeps the page's tools the server lists, in the page's order, their schemas cut to the check's", () => {
+    const tools = ["desk_queues", "desk_tickets_per_day", "desk_made_up"]
+    // No title, description, example, default or bound at any depth, of the annotations only
+    // readOnlyHint: free text the check never reads stays out of a committed recording.
+    expect(recordedToolList(listed, tools)).toEqual({
+      tools: [
+        { name: "desk_queues" },
+        {
+          name: "desk_tickets_per_day",
+          inputSchema: { type: "object", properties: { queue: { type: "string" } } },
+          outputSchema: { type: "object" },
+          annotations: { readOnlyHint: true },
+        },
+      ],
+    })
+  })
+
+  it("names the connection beside the page's own", () => {
+    expect(recordedToolList(listed, ["desk_queues"], "Acme CRM")).toEqual({
+      connector: "Acme CRM",
+      tools: [{ name: "desk_queues" }],
+    })
   })
 })
