@@ -5,12 +5,14 @@ export interface C8EdgeVerdict {
   readonly criticalIncidents: number
   readonly verdict: unknown
   readonly engineStatus: string
+  readonly health: string
 }
 
 export interface C8ExpectedStatus {
   readonly engineStatus: unknown
   readonly engineStatusByKey: unknown
   readonly verdict: unknown
+  readonly health: unknown
   readonly atEdges: readonly C8EdgeVerdict[]
   readonly processStats: Readonly<Record<string, unknown>>
   readonly processScreens: Readonly<Record<string, unknown>>

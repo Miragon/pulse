@@ -542,12 +542,16 @@ for every workspace package.
      siblings), held to each other by
      `packages/connectors/c7/c7-core/src/testing/status-engine.test.ts`; a cluster's is
      `C8_STATUS_ENGINE`, which `record:c8-status` of the engine module records and
-     `engine_status` and the verdict feed build exactly
-     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts` and
-     `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`),
+     `engine_status`, the verdict feed and the chat overview's health build exactly
+     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
+     `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`
+     and `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`),
      and `engine_process_stats` too, its running and with incident those of the process screen it
      records beside, its open incidents the engine screen's list's
-     (`packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`).
+     (`packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`); over
+     its answers the cockpit's overview, incidents, instance lists and causes show the numbers the
+     model and the web app show, as its process, instance and history do over `C8_SCREEN_ENGINE`
+     (the numbers tests in `packages/connectors/engine/engine-connector/src/data/contract/`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`

@@ -238,19 +238,25 @@ key they name is that cluster's, and a screen built over them later reads the sa
 versions; one that reads more is recorded again with the others in one run, never joined from
 another recording.
 
-`C8_STATUS_ENGINE` is the same for a cluster's status (#767): one cluster's answers to the reads
-of the MCP server's `engine_status` and its verdict feed under `/v2`, the time they read at
-(`asOf`), the processes a status by key names (`byKey`) and what each gives (`expected`: the status
-of the whole cluster and of `byKey`, the verdict, what both judge at the two thresholds on the
-world's edge, and, for pulse-order and pulse-dispatch, the MCP server's `engine_process_stats` over
-the last 14 days by day in UTC beside the web app's process screen, #767 B4). The MCP server's own
-Camunda 8 wire gives each exactly
-(`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`, for
-the verdict
+`C8_STATUS_ENGINE` is the same for a cluster's status and the chat's cockpit on it (#767): one
+cluster's answers to the reads of the MCP server's `engine_status`, its verdict feed and the chat
+overview's health under `/v2`, the time they read at (`asOf`), the processes a status by key names
+(`byKey`) and what each gives (`expected`: the status of the whole cluster and of `byKey`, the
+verdict, the health, what the three judge at the two thresholds on the world's edge, and, for
+pulse-order and pulse-dispatch, the MCP server's `engine_process_stats` over the last 14 days by day
+in UTC beside the web app's process screen, #767 B4). The MCP server's own Camunda 8 wire gives each
+exactly (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
+for the verdict
 `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`, for
-a process's numbers `packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`) and
-its Camunda 8 suite holds a live cluster to its figures. A script
-records it: `record:c8-status` of the engine module starts `camunda/camunda:8.10.9` with H2 and no
-security, seeds the world with `C8WorldSeed`, waits until the cluster exported its two incidents
-and pulse-order's starts and end, and reads each surface through a proxy that keeps every request with its answer
+the health `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`,
+for a process's numbers `packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`)
+and its Camunda 8 suite holds a live cluster to its figures. Its answers hold the reads of the
+cockpit's overview, incidents, instance lists and causes beside the model's and the web app's reads
+of the same numbers too
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-cockpit-reads.test-support.ts`),
+which the routes' numbers tests hold equal over them (D2), without an expected form of their own. A
+script records it: `record:c8-status` of the engine module starts `camunda/camunda:8.10.9` with H2
+and no security, seeds the world with `C8WorldSeed`, waits until the cluster exported its two
+incidents and pulse-order's starts and end, and reads each surface through a proxy that keeps every
+request with its answer
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`).

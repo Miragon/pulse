@@ -94,7 +94,9 @@ build of the screens) records that status engine and those screens anew
 `RECORD_STATUS_WORLD=1`: `pnpm test` skips it, `test:engines` does not load it).
 `record:c8-status` (Docker) records c8-core's recorded status engine anew on a cluster of
 camunda/camunda:8.10.9 seeded with the kit's world, which the Camunda 8 suite holds a live
-cluster's `engine_status` and verdict feed to (`src/lib/core-adapter/c8-status.record.test.ts`,
+cluster's `engine_status` and verdict feed to, with the answers the cockpit's routes and the
+surfaces beside them read (`src/lib/core-adapter/c8-cockpit-reads.test-support.ts`), which their
+numbers tests in `src/data/contract/` replay (`src/lib/core-adapter/c8-status.record.test.ts`,
 which records only with `RECORD_C8_STATUS=1`).
 
 On a `camunda/camunda` image the same command runs the Camunda 8 suite instead
