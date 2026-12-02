@@ -1,5 +1,6 @@
 import {
   BarChart,
+  ChartGroup,
   HeatCalendar,
   HeatGrid,
   LineChart,
@@ -41,6 +42,11 @@ const NET_DAYS: ChartPoint[] = [
   { key: "d4", label: "Nov 25", values: { net: null } },
 ]
 const NET = [{ key: "net", label: "Net change" }]
+/** A second region's differences on the same days, for small multiples on one value axis. */
+const SOUTH_DAYS: ChartPoint[] = NET_DAYS.map((day, i) => ({
+  ...day,
+  values: { net: [120, 15, -40, 8][i] ?? null },
+}))
 
 /**
  * A number of the page's own: money, a lower bound of it and an unknown value among it. Euros,
@@ -279,6 +285,17 @@ export const CHART_RENDER_CASES: RenderCase[] = [
           { key: "rounded", label: "Rounded", value: -0 },
         ]}
       />
+    ),
+  },
+  {
+    name: "ChartGroup",
+    marker: "RC:ChartGroup",
+    render: () => (
+      <ChartGroup label="RC:ChartGroup" columns={2}>
+        <BarChart label="North" categoryLabel="Day" series={NET} points={NET_DAYS} />
+        <BarChart label="South" categoryLabel="Day" series={NET} points={SOUTH_DAYS} />
+        <LineChart label="Revenue" categoryLabel="Day" unit={EUR} series={NET} points={NET_DAYS} />
+      </ChartGroup>
     ),
   },
 ]

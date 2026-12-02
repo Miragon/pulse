@@ -160,6 +160,41 @@ pixel a bar, a year of days on a phone, the bars cover each other and the gap, s
 there or use a `HeatGrid` or a `HeatCalendar`. Under forced colours a stack 2 px wide or narrower
 loses its second part's hollow, so only the gap and the order tell its parts apart.
 
+## Small multiples
+
+A `ChartGroup` lays out bar and line charts as small multiples: `label` names it, `columns` sets
+two or three side by side from 600 or 900 px of its width, and `height` is every plot's. Its charts
+of one unit share one value axis over every value they draw, a lower bound at its bound, an unknown
+value not at all, so equal values stand equally tall; numbers of your own share one where their
+formats write alike. Their points lie on one axis joined by key, so a day stands at one place in
+each chart: a day one chart lacks draws as unknown there. A chart whose points join no order with
+the earlier charts' (another order, no day in common, days of its own where another has its own
+between the same two) draws them as it would alone, and the group lines up only the charts that
+join: no read fails a chart there. A key twice throws. Every plot starts after the widest axis
+labels and, with `columns` 2 or 3, below the tallest legend. Counts and a duration take two
+charts, each with its own axis, never a second axis on one chart; more than two series split the
+same way. Each chart keeps its legend, tooltip, table, references, stack and section; one still on
+its first read, or failed before it read, moves no axis. Nothing is added up across charts. A
+group of one chart draws as the chart alone, across the row, also when a read reorders its points;
+another `height` or a key twice throws there too. Name each chart with a `SectionHeading`, which
+stays while its section reads:
+
+```tsx
+<ChartGroup label="Orders per day by region" columns={2}>
+  {regions.map((region) => (
+    <div key={region.id}>
+      <SectionHeading as="h3" title={region.name} />
+      {/* The region's read, SectionState and BarChart, as Orders above */}
+      <RegionOrders region={region} />
+    </div>
+  ))}
+</ChartGroup>
+```
+
+`domain` on a `BarChart` or a `LineChart` takes its axis to `{ max, min }` at least, in its unit:
+`{ max: 100 }` for shares in percent. `min` is 0 or less, so a bar always grows from the zero line,
+and a value past the domain widens the axis.
+
 ## Heat grids
 
 A `HeatGrid` takes `columns`, each a `HeatGridColumn` `{ key, label, description }`, and `rows`,
@@ -214,8 +249,8 @@ first. A range past 366 days throws; any 366 days from a week's last day take 54
 - **The ramp.** A chart's first series takes `--chart-1`, its second `--chart-2`: one blue, both
   3:1 on every surface a chart sits on, told apart by lightness (the second line dashed too), in
   light, dark and high contrast and under protan, deutan and tritan vision.
-- **Two series at most.** A third series on the ramp throws: split the chart, or show the shares
-  as `MeterRows`.
+- **Two series at most.** A third series on the ramp throws: split the chart into a `ChartGroup`,
+  or show the shares as `MeterRows`.
 - **Red for incidents only.** `kind: "incident"` paints a series red, outside the ramp's two:
   open incidents, the one red a chart draws. Nothing on a chart is green.
 - **The lighter steps.** `--chart-3` to `--chart-5` fall below 3:1 on a card: a fill that carries

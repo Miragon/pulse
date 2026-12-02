@@ -1,4 +1,4 @@
-import { useCallback, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useCallback, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { FOCUS_RING } from "../../lib/focus-ring.js"
 import { cn } from "../../lib/utils.js"
@@ -146,21 +146,33 @@ function SeriesKey({ slot, variant }: { slot: SeriesSlot | null; variant: "bar" 
 /**
  * The legend of two series or more, above the plot, in its series' order; one series needs none,
  * the chart's heading names it. Hidden from a screen reader, which reads the same names as the
- * table's column heads.
+ * table's column heads. In a `ChartGroup` of columns it holds the `room` the group's tallest legend
+ * takes, empty where the chart has none, so the plots of a row start on one line.
  */
 export function ChartLegend({
   series,
   variant,
+  list,
+  room,
 }: {
   series: readonly SlottedSeries[]
   variant: "bar" | "line"
+  /** The list, for its chart to measure. */
+  list?: Ref<HTMLUListElement>
+  /** The height in px the legend holds at least, the group's tallest; none where its own is. */
+  room?: number
 }) {
-  if (series.length < 2) return null
+  const held = room === undefined ? undefined : { minHeight: room }
+  if (series.length < 2) {
+    return held && <div aria-hidden="true" data-slot="chart-legend-room" style={held} />
+  }
   return (
     <ul
+      ref={list}
       aria-hidden="true"
       data-slot="chart-legend"
       className="text-small text-muted-foreground m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0"
+      style={held}
     >
       {series.map((s) => (
         <li key={s.key} className="inline-flex min-w-0 items-center gap-1.5">

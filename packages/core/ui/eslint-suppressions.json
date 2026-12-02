@@ -50,9 +50,6 @@
     }
   },
   "src/components/charts/chart-frame.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }

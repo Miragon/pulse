@@ -19,7 +19,17 @@ export function formatNumber(
  * else their style's (2 for euros, 0 for yen, 3 for a decimal).
  */
 export function fractionDigitsOf(options: Intl.NumberFormatOptions): number {
-  return new Intl.NumberFormat(localeTag(), options).resolvedOptions().maximumFractionDigits ?? 0
+  return resolvedNumberOptions(options).maximumFractionDigits ?? 0
+}
+
+/**
+ * What {@link formatNumber} writes with `options`, as `Intl` resolves them in the view's locale:
+ * its style, currency, unit, unit display and digits, each default filled in.
+ */
+export function resolvedNumberOptions(
+  options: Intl.NumberFormatOptions,
+): Intl.ResolvedNumberFormatOptions {
+  return new Intl.NumberFormat(localeTag(), options).resolvedOptions()
 }
 
 /**

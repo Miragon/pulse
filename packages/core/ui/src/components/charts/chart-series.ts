@@ -21,8 +21,8 @@ export interface SlottedSeries extends ChartSeries {
  * The series in their given order, each with its slot. A chart takes at most two series on the
  * ramp and any number of incident series; a third series on the ramp would fall below 3:1 on
  * light or drop the lightness that tells it apart, so it throws, in the words of the ramp check
- * of `./format` (`rampSeriesFindings`, the rule's one home): split the chart, or show the shares
- * as `MeterRows`.
+ * of `./format` (`rampSeriesFindings`, the rule's one home): split the chart into small
+ * multiples of a `ChartGroup`, on one value axis, or show the shares as `MeterRows`.
  */
 export function slotSeries(chart: string, series: readonly ChartSeries[]): SlottedSeries[] {
   const past = rampSeriesFindings(series, chart).find((finding) => finding.rule === "ramp")

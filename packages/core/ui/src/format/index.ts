@@ -36,6 +36,7 @@ export {
 export { formatDuration } from "./duration.js"
 export { truncate, shortId } from "./text.js"
 export type {
+  ChartDomain,
   ChartNumberFormat,
   ChartPoint,
   ChartReference,

@@ -14,8 +14,11 @@ export interface PanelGridProps {
   readonly className?: string
 }
 
-/** The columns per setting, by the grid's own width (its container), never the window's. */
-const COLUMNS: Readonly<Record<NonNullable<PanelGridProps["columns"]>, string>> = {
+/**
+ * The columns per setting, by the grid's own width (its container, `@container/panels`), never
+ * the window's; a `ChartGroup` lays out its charts by the same.
+ */
+export const PANEL_COLUMNS: Readonly<Record<NonNullable<PanelGridProps["columns"]>, string>> = {
   1: "",
   2: "@min-[37.5rem]/panels:grid-cols-2",
   3: "@min-[37.5rem]/panels:grid-cols-2 @min-[56.25rem]/panels:grid-cols-3",
@@ -30,7 +33,7 @@ const COLUMNS: Readonly<Record<NonNullable<PanelGridProps["columns"]>, string>> 
 export function PanelGrid({ columns = 2, children, className }: PanelGridProps) {
   return (
     <div data-slot="panel-grid" className={cn("@container/panels min-w-0", className)}>
-      <div className={cn("gap-section grid grid-cols-1", COLUMNS[columns])}>{children}</div>
+      <div className={cn("gap-section grid grid-cols-1", PANEL_COLUMNS[columns])}>{children}</div>
     </div>
   )
 }

@@ -170,9 +170,10 @@ export {
 // Charts: React and SVG, no chart library; the blue ramp (--chart-1, --chart-2) and red for
 // incidents only, a tooltip, a legend for two series and a table for a screen reader each; the
 // heat grid on the ramp's five steps, a grid of incidents on the red bands (--chart-danger-*), and
-// the calendar of a year in weeks on the heat grid's cells.
+// the calendar of a year in weeks on the heat grid's cells; small multiples on one value axis.
 export { BarChart, type BarChartProps } from "./components/charts/BarChart.js"
 export { LineChart, type LineChartProps } from "./components/charts/LineChart.js"
+export { ChartGroup, type ChartGroupProps } from "./components/charts/ChartGroup.js"
 export {
   Sparkline,
   type SparklinePoint,
@@ -319,6 +320,7 @@ export {
   getFormatLocale,
   getFormatTimeZone,
   subscribeFormatLocale,
+  type ChartDomain,
   type ChartNumberFormat,
   type ChartPoint,
   type ChartPointsOptions,
