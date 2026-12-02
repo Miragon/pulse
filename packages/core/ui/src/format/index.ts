@@ -41,6 +41,7 @@ export type {
   ChartReference,
   ChartSeries,
   ChartUnit,
+  HeatCalendarDay,
   HeatGridColumn,
 } from "./chart-types.js"
 export { chartValueOf, chartPointsOf, type ChartPointsOptions } from "./chart-data.js"

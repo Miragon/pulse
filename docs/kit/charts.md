@@ -1,14 +1,15 @@
 # Charts
 
-Five charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with no chart library:
+Six charts in the Pulse look come with `@miragon/pulse-ui`, React and SVG with no chart library:
 
-| Chart       | What it shows                                                                 |
-| ----------- | ----------------------------------------------------------------------------- |
-| `BarChart`  | Bars over days or categories, grouped, on an axis that holds zero             |
-| `LineChart` | Series over time, with a crosshair                                            |
-| `Sparkline` | A KPI tile's trend                                                            |
-| `MeterRows` | Labelled rows with a bar and the figure right aligned, for funnels and shares |
-| `HeatGrid`  | Rows by columns of cells, each in one of five bands                           |
+| Chart          | What it shows                                                                 |
+| -------------- | ----------------------------------------------------------------------------- |
+| `BarChart`     | Bars over days or categories, grouped, on an axis that holds zero             |
+| `LineChart`    | Series over time, with a crosshair                                            |
+| `Sparkline`    | A KPI tile's trend                                                            |
+| `MeterRows`    | Labelled rows with a bar and the figure right aligned, for funnels and shares |
+| `HeatGrid`     | Rows by columns of cells, each in one of five bands                           |
+| `HeatCalendar` | A year in weeks on the heat grid's cells, a cell per day                      |
 
 Each stays inside its container's width, so it fits a 360 px view; a `Sparkline` is 112 px wide
 unless its `className` says `w-full`. The axis, the tooltip, the table and a screen reader's words
@@ -163,6 +164,34 @@ first read runs, `heatGridSkeletonHeight({ rows })` holds the grid's room.
 `--chart-danger-5`, mixed from `--danger` toward `--card`, so your brand's `--danger` carries over:
 a tinted surface for open incidents only, by owner decision. Under forced colours a mark filling
 each cell from its foot says its band.
+
+## Calendars
+
+A `HeatCalendar` draws a year in weeks on the heat grid's cells: a column per week, a row per
+weekday from the week's first day in the page's locale (Sunday in English, Monday in German), up
+to 53 weeks, the months over them. Its `days` are `HeatCalendarDay`s, `{ date, value }`, each date
+a day as the server counted it, `"2026-03-14"`; `from` and `to` set the range, by default the
+first and the last day given. The kit never puts an instant into a day: ask the server for each
+day's date, counted in `reader.timeZone`. Where it answers each day's start as an instant, take its
+date in that zone, never `start.slice(0, 10)`, its date in UTC:
+
+```ts
+const dateIn = (start: string, timeZone: string) => {
+  const digits = { year: "numeric", month: "2-digit", day: "2-digit" } as const
+  const day = new Intl.DateTimeFormat("en", { timeZone, ...digits })
+  const part = Object.fromEntries(day.formatToParts(new Date(start)).map((p) => [p.type, p.value]))
+  return `${part.year}-${part.month}-${part.day}` // "2026-03-14"
+}
+```
+
+Each day takes its band, legend, hatch and open top band as on a heat grid, red for
+`kind: "incident"`; a day outside the range draws no cell. A screen reader reads a row per day, its
+date in full and its value, as the tooltip shows them; a row per week would leave each date to be
+pieced together. The arrow keys move a day up and down and a week across, Home and End to the
+row's ends, with Ctrl or Cmd to the year's. Where a week would get less than 12 px, a year on a
+phone, the weeks scroll sideways in their own region, the weekdays beside it, the latest week
+first. A range past 366 days throws; any 366 days from a week's last day take 54 weeks.
+`heatGridSkeletonHeight({ rows: 7 })` holds its room.
 
 ## Colours
 

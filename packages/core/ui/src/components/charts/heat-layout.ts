@@ -1,9 +1,11 @@
+import type { CSSProperties } from "react"
 import { textWidth } from "./chart-layout.js"
 
 /**
  * The geometry of a `HeatGrid` in CSS pixels at the width its container measured: the gutter for
- * the row labels, each cell's box and the cell under a pointer. Pure, so it is tested at 360, 720
- * and 1240 px without a browser; the calendar of #768 lays its weeks out on the same cells.
+ * the row labels, each cell's box, the cell under a pointer and where a cell's tooltip stands.
+ * Pure, so it is tested at 360, 720 and 1240 px without a browser; a `HeatCalendar` lays its
+ * weeks out on the same cells.
  */
 
 /** The room the active cell's 2 px ring takes past the cells at the grid's top and right. */
@@ -102,6 +104,22 @@ export function heatGeometry(
 export function rowGutter(labels: readonly string[], width: number, labelPx: number): number {
   const widest = Math.max(0, ...labels.map((label) => textWidth(label, labelPx)))
   return Math.min(widest, Math.floor(width * GUTTER_SHARE)) + GUTTER_GAP
+}
+
+/**
+ * Where a cell's tooltip stands: beside the cell `box` on the side of the drawing `width` wide
+ * with more room, under the cell in the grid's upper half (`below`) and over it in the lower, the
+ * drawing `total` high, so it never covers the cell or runs past a 360 px view.
+ */
+export function tooltipPlace(
+  box: CellBox,
+  width: number,
+  total: number,
+  below: boolean,
+): CSSProperties {
+  const x = box.x + box.width / 2
+  const side = x <= width / 2 ? { left: x + 8 } : { right: width - x + 8 }
+  return { ...side, ...(below ? { top: box.y + box.height + 4 } : { bottom: total - box.y + 4 }) }
 }
 
 /** A row label in at most `room` px: whole, else cut short with an ellipsis, else nothing. */

@@ -85,3 +85,14 @@ export interface HeatGridColumn {
   /** The column in full, for a cell's tooltip and its column's head in the table; default its label. */
   description?: string
 }
+
+/**
+ * One day of a `HeatCalendar`: its date as the page counted it (`2026-03-14`, ISO 8601 with no
+ * time and no zone, so no time zone moves it to another day) and its value, a `Count` that
+ * `chartValueOf` reads from a tool's answer.
+ */
+export interface HeatCalendarDay {
+  /** The day's date, `YYYY-MM-DD`; anything else, an instant too, throws. */
+  date: string
+  value: Count
+}

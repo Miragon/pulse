@@ -24,9 +24,10 @@
  *                                                      surface it sits on
  *   --chart-3 … --chart-5                              fills that carry no figure
  *                                                      alone, never a series (below 3:1)
- *   --chart-danger-1 … --chart-danger-5                a heat grid's incident bands, mixed
- *                                                      from --danger toward --card, so
- *                                                      they follow both unless set here
+ *   --chart-danger-1 … --chart-danger-5                a heat grid's or calendar's incident
+ *                                                      bands, mixed from --danger toward
+ *                                                      --card, so they follow both unless
+ *                                                      set here
  *   --sidebar-*                                        a sidebar
  *   --radius-sm/-md/-lg, --shadow-1/-2/-3, --scrim     shape and depth
  *   --font-sans, --font-mono                           type

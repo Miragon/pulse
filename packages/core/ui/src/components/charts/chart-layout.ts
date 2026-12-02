@@ -48,8 +48,8 @@ const CHAR_EM: readonly (readonly [kind: RegExp, em: number])[] = [
 ]
 /** The widest: `W` in Lato, `m` and `%` in DejaVu Sans, a letter of another script. */
 const WIDE_EM = 1.04
-/** The space a label keeps to the next one on the axis. */
-const LABEL_GAP = 12
+/** The space a label keeps to the next one on the axis; a calendar's month labels keep it too. */
+export const LABEL_GAP = 12
 /** Between the axis' labels and the plot. */
 const GUTTER_GAP = 8
 

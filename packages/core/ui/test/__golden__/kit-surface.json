@@ -66,7 +66,7 @@
         "declared": "type CdTokenName = keyof typeof CD_TOKENS"
       },
       "ChartMessages": {
-        "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; unknown: string; }"
+        "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; unknown: string; day: string; }"
       },
       "ChartNumberFormat": {
         "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
@@ -307,6 +307,15 @@
       },
       "HOST_FONT_VARIABLES": {
         "declared": "const HOST_FONT_VARIABLES: { readonly \"--font-sans\": \"--host-font-sans\"; readonly \"--font-mono\": \"--host-font-mono\"; }"
+      },
+      "HeatCalendar": {
+        "declared": "function HeatCalendar(props: HeatCalendarProps): import(\"react\").JSX.Element"
+      },
+      "HeatCalendarDay": {
+        "declared": "interface HeatCalendarDay { date: string; value: Count; }"
+      },
+      "HeatCalendarProps": {
+        "declared": "interface HeatCalendarProps { label: string; days: readonly HeatCalendarDay[]; from?: string; to?: string; unit?: ChartUnit; kind?: \"incident\"; className?: string; }"
       },
       "HeatGrid": {
         "declared": "function HeatGrid(props: HeatGridProps): import(\"react\").JSX.Element"
@@ -987,6 +996,9 @@
       },
       "FormatLocale": {
         "declared": "interface FormatLocale { language: string; locale: string; timeZone?: string; }"
+      },
+      "HeatCalendarDay": {
+        "declared": "interface HeatCalendarDay { date: string; value: Count; }"
       },
       "HeatGridColumn": {
         "declared": "interface HeatGridColumn { key: string; label: string; description?: string; }"

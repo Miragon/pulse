@@ -56,6 +56,20 @@ function fixtureStrings(node: unknown, out = new Set<string>(), seen = new Set<u
   return out
 }
 
+/**
+ * A day in full as `Intl` writes it in German ("Samstag, 14. März 2026"), as a `HeatCalendar`'s
+ * table names its days: German words from the view's locale, never an English leak. Only these
+ * exact dates of 2025 to 2027 pass, so a date in English ("Saturday, March 14, 2026") still leaks.
+ */
+const GERMAN_DATE = /\p{L}+, \d{1,2}\. \p{L}+ \d{4}/gu
+const GERMAN_DAYS = new Set(
+  Array.from({ length: 3 * 366 }, (_, i) =>
+    new Intl.DateTimeFormat("de", { dateStyle: "full", timeZone: "UTC" }).format(
+      Date.UTC(2025, 0, 1 + i),
+    ),
+  ),
+)
+
 /** Text a German user would read that came neither from the catalog nor from props. */
 function leaks(element: ReactElement): string[] {
   const html = renderToStaticMarkup(
@@ -70,6 +84,7 @@ function leaks(element: ReactElement): string[] {
     const innermost = /⟦[^⟦⟧]*⟧/g
     while (innermost.test(rest)) rest = rest.replace(innermost, " ")
     rest = rest.replace(/RC:[\w:-]+/g, " ")
+    rest = rest.replace(GERMAN_DATE, (date) => (GERMAN_DAYS.has(date) ? " " : date))
     for (const fixture of fixtures) rest = rest.split(fixture).join(" ")
     if (/\p{L}/u.test(rest)) found.push(`${source}: "${value}" → "${rest.trim()}"`)
   }
@@ -138,6 +153,20 @@ describe("no English leaks into a German view", () => {
     expect(leaks(<Leaky name="Rechnung" />)).toEqual([
       'text: "Rechnung Load more" → "Load more"',
       'aria-label: "Close" → "Close"',
+    ])
+  })
+
+  it("lets a day pass that Intl writes in German, and catches one in English (gate self-test)", () => {
+    const Dated = ({ tag }: { tag: string }) => (
+      <span>
+        {new Intl.DateTimeFormat(tag, { dateStyle: "full", timeZone: "UTC" }).format(
+          Date.UTC(2026, 2, 14),
+        )}
+      </span>
+    )
+    expect(leaks(<Dated tag="de" />)).toEqual([])
+    expect(leaks(<Dated tag="en" />)).toEqual([
+      'text: "Saturday, March 14, 2026" → "Saturday, March 14, 2026"',
     ])
   })
 })

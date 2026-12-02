@@ -169,7 +169,8 @@ export {
 
 // Charts: React and SVG, no chart library; the blue ramp (--chart-1, --chart-2) and red for
 // incidents only, a tooltip, a legend for two series and a table for a screen reader each; the
-// heat grid on the ramp's five steps, a grid of incidents on the red bands (--chart-danger-*).
+// heat grid on the ramp's five steps, a grid of incidents on the red bands (--chart-danger-*), and
+// the calendar of a year in weeks on the heat grid's cells.
 export { BarChart, type BarChartProps } from "./components/charts/BarChart.js"
 export { LineChart, type LineChartProps } from "./components/charts/LineChart.js"
 export {
@@ -179,6 +180,7 @@ export {
 } from "./components/charts/Sparkline.js"
 export { MeterRows, type MeterRow, type MeterRowsProps } from "./components/charts/MeterRows.js"
 export { HeatGrid, type HeatGridProps } from "./components/charts/HeatGrid.js"
+export { HeatCalendar, type HeatCalendarProps } from "./components/charts/HeatCalendar.js"
 // A chart's room for its section's skeleton, a heat grid's too; its types and its data helpers
 // are framework-free and come with the formatters below.
 export {
@@ -323,6 +325,7 @@ export {
   type ChartReference,
   type ChartSeries,
   type ChartUnit,
+  type HeatCalendarDay,
   type HeatGridColumn,
   type ClockOptions,
   type Count,

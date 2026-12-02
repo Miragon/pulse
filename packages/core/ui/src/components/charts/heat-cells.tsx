@@ -1,14 +1,16 @@
 import { useId } from "react"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import type { ChartUnit } from "../../format/chart-types.js"
+import { PLOT } from "./chart-series.js"
 import { bandText, type HeatBand, type HeatRamp, type RampStep } from "./heat-bands.js"
-import type { CellBox } from "./heat-layout.js"
+import { cutLabel, type CellBox } from "./heat-layout.js"
 
 /**
- * The cells of a `HeatGrid`, which the calendar of #768 takes too: a cell per value in its band's
- * step of the grid's ramp, an unknown one hatched, the active one ringed, and the legend that names
- * each band. The fills are the ramp's role variables as SVG attributes, the edges and the forced
- * colours the plot's classes, so the cells add no class to a stylesheet that scans the kit.
+ * The cells of a `HeatGrid`, which a `HeatCalendar` takes too: a cell per value in its band's step
+ * of the grid's ramp, an unknown one hatched, the active one ringed, the row labels, and the
+ * legend that names each band. The fills are the ramp's role variables as SVG attributes, the
+ * edges and the forced colours the plot's classes, so the cells add no class to a stylesheet that
+ * scans the kit.
  */
 
 /** A band's fill: its step of the blue ramp (`--chart-3`) or the red bands (`--chart-danger-3`). */
@@ -153,6 +155,41 @@ export function RowFrame({ first, last }: { first: CellBox; last: CellBox }) {
       fill="none"
       className={EDGE}
     />
+  )
+}
+
+/**
+ * The row labels in a gutter `room` px wide, at its right edge, each cut short to it and centred
+ * on its row, the rows from `top` in steps of `rowStep`: a grid's rows, a calendar's weekdays.
+ */
+export function RowAxis({
+  rows,
+  room,
+  top,
+  rowStep,
+  labelPx,
+}: {
+  rows: readonly { key: string; label: string }[]
+  room: number
+  top: number
+  rowStep: number
+  labelPx: number
+}) {
+  return (
+    <g data-slot="heat-row-axis">
+      {rows.map((row, r) => (
+        <text
+          key={row.key}
+          x={room}
+          y={top + (r + 0.5) * rowStep}
+          dy="0.32em"
+          textAnchor="end"
+          className={PLOT.label}
+        >
+          {cutLabel(row.label, room, labelPx)}
+        </text>
+      ))}
+    </g>
   )
 }
 

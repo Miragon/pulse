@@ -64,6 +64,7 @@ describe("the @miragon/pulse-ui entry", () => {
       "GROUP_CARD_INSET",
       "GroupCard",
       "HOST_FONT_VARIABLES",
+      "HeatCalendar",
       "HeatGrid",
       "ICON_STROKE",
       "Icon",

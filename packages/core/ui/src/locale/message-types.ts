@@ -171,7 +171,7 @@ export interface CountMessages {
 /**
  * The words of the charts beyond their figures: a `BarChart`'s or a `LineChart`'s reference line
  * (a target, a limit), on the plot beside the line and in the row of the chart's table that names
- * it, and a `HeatGrid`'s legend.
+ * it, a `HeatGrid`'s legend and a `HeatCalendar`'s table.
  */
 export interface ChartMessages {
   /**
@@ -181,6 +181,8 @@ export interface ChartMessages {
   reference: (params: { label: string; value: string }) => string
   /** A `HeatGrid`'s hatched cells in its legend, "Unknown": values no read gave. */
   unknown: string
+  /** The head of a `HeatCalendar` table's first column, "Day": a row per day of its range. */
+  day: string
 }
 
 /**

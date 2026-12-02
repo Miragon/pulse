@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import { cn } from "../../lib/utils.js"
 import { chartValueOf } from "../../format/index.js"
@@ -13,7 +12,6 @@ import {
   TOOLTIP,
   useChartWidth,
 } from "./chart-parts.js"
-import { PLOT } from "./chart-series.js"
 import { valueTextAt } from "./chart-values.js"
 import {
   bandOf,
@@ -30,19 +28,19 @@ import {
   HeatLegend,
   HeatSwatch,
   isDense,
+  RowAxis,
   RowFrame,
   useHatchId,
 } from "./heat-cells.js"
-import { useActiveCell } from "./heat-keys.js"
+import { gridPath, useActiveCell } from "./heat-keys.js"
 import {
-  cutLabel,
   GUTTER_GAP,
   heatGeometry,
   rowGutter,
   rowStepOf,
   RING_ROOM,
+  tooltipPlace,
   type CellAt,
-  type CellBox,
   type HeatGeometry,
 } from "./heat-layout.js"
 
@@ -90,7 +88,8 @@ function useHeatGrid(
     ? heatGeometry({ width, labelPx }, rows.length, columns.length, gutter)
     : null
   const start = { row: 0, column: 0 }
-  const keys = useActiveCell(rows.length, columns.length, (x, y) => geometry?.cellAt(x, y) ?? start)
+  const path = gridPath(rows.length, columns.length)
+  const keys = useActiveCell(path, (x, y) => geometry?.cellAt(x, y) ?? start)
   const foot = geometry ? geometry.foot : RING_ROOM + rows.length * rowStepOf(labelPx)
   const bands = heatBands(values, unit)
   return {
@@ -104,17 +103,6 @@ function useHeatGrid(
     total: foot + POINT_AXIS,
     ...keys,
   }
-}
-
-/**
- * Where the tooltip stands: beside the cell `box` on the side of the drawing `width` wide with
- * more room, under the cell in the grid's upper half and over it in the lower, so it never covers
- * the cell or runs past a 360 px view.
- */
-function tooltipPlace(box: CellBox, width: number, total: number, below: boolean): CSSProperties {
-  const x = box.x + box.width / 2
-  const side = x <= width / 2 ? { left: x + 8 } : { right: width - x + 8 }
-  return { ...side, ...(below ? { top: box.y + box.height + 4 } : { bottom: total - box.y + 4 }) }
 }
 
 /** The active cell's figures: its row, then its value beside its band's key and its column. */
@@ -175,35 +163,6 @@ interface HeatPlotProps {
   columns: readonly HeatGridColumn[]
 }
 
-/** The row labels in the gutter, each cut short to it, centred on its row. */
-function RowAxis({
-  rows,
-  geometry,
-  labelPx,
-}: {
-  rows: readonly ChartPoint[]
-  geometry: HeatGeometry
-  labelPx: number
-}) {
-  const room = geometry.left - GUTTER_GAP
-  return (
-    <g data-slot="heat-row-axis">
-      {rows.map((row, r) => (
-        <text
-          key={row.key}
-          x={room}
-          y={geometry.top + (r + 0.5) * geometry.rowStep}
-          dy="0.32em"
-          textAnchor="end"
-          className={PLOT.label}
-        >
-          {cutLabel(row.label, room, labelPx)}
-        </text>
-      ))}
-    </g>
-  )
-}
-
 /**
  * One row's cells, each in its value's band, hatched where its value is unknown; cells too narrow
  * for an edge of their own draw edge to edge inside one frame around the row.
@@ -254,7 +213,13 @@ function HeatPlot({ grid, rows, columns }: HeatPlotProps) {
   return (
     <PlotSvg width={width} total={grid.total}>
       <HatchPattern id={hatch} />
-      <RowAxis rows={rows} geometry={geometry} labelPx={grid.labelPx} />
+      <RowAxis
+        rows={rows}
+        room={geometry.left - GUTTER_GAP}
+        top={geometry.top}
+        rowStep={geometry.rowStep}
+        labelPx={grid.labelPx}
+      />
       {rows.map((row, index) => (
         <HeatRow
           key={row.key}
