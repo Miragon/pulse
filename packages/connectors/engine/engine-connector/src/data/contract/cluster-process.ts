@@ -19,10 +19,13 @@
  *   null (B1), never a false split. Its affected activities are counted from them as Camunda 7
  *   counts its own: those of the latest diagram, and those over every version, so an activity
  *   only older versions have is named apart, never lost.
+ * - Its incidents per activity (`activities`, slice C7) are told from those counts, an undivided
+ *   container's own as its group's first page counts them (cluster-activities.ts), kept 30 s per
+ *   engine for every caller as the screens' reads are (`containerFloor`); where they are read, its
+ *   affected activities are those groups, those of the latest diagram among them.
  * - Null is what the contract does not hold or the cockpit reads only on Camunda 7: jobs without
- *   retries, and the incidents per activity (`activities`), whose rows Camunda 7's REST API alone
- *   serves the cockpit. Its Throughput, which reads a history per element, the widget leaves out
- *   and says why.
+ *   retries. Its Throughput, which reads a history per element, the widget leaves out and says
+ *   why.
  *
  * The versions and the list of processes are primary: a key no version of which is deployed, or a
  * tenant that holds none of it, is refused as on Camunda 7 (`unknownKeyError`,
@@ -34,16 +37,18 @@
  * each on its floor), they name the version they were summed onto, which the view says.
  */
 
-import type { DefinitionSummary, Incident } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, Incident, IncidentCount } from "@miragon/pulse-engine-core"
 import type { DefinitionRefData } from "@miragon/pulse-screens"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnActivityIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
+import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
   IncidentsByProcess,
   ProcessElementCounts,
   ProcessElementRow,
+  ProcessIncidentsActivity,
   ProcessIncidentsData,
 } from "../../view-models.js"
 import type { ActivityCountsData, ActivityCountsRow } from "../activity-counts-data.js"
@@ -57,8 +62,17 @@ import {
   buildProcessScreenData,
   type ProcessScreenFeedData,
 } from "../screens/process-screen-data.js"
+import { screenFloor } from "../screens/screen-floor.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
+import { clusterActivitiesOf, type OwnCount, raisedCount } from "./cluster-activities.js"
 import { enrichment, type Missed } from "./enrichment.js"
+
+/**
+ * An undivided container's own open incidents (`raisedCount`, a search and where it has more a
+ * count), by its process, tenant and element: kept 30 s per engine for every caller (owner
+ * decision Q9 of #767), so an open or a Refresh of the process within it reads none again.
+ */
+const containerFloor = screenFloor<IncidentCount>()
 
 /** What the route names: a process's key, and its tenant where it names one. */
 export interface ClusterProcessTarget {
@@ -194,17 +208,24 @@ function affectedOf(rows: readonly ProcessElementRow[]): number | null {
  * only older versions have too): null where the diagram, or the counts, are unread, or where a
  * container left undivided may hold one.
  */
-function activityScopeOf(xml: string | null, elements: ProcessElementCounts | null) {
+function activityScopeOf(
+  xml: string | null,
+  elements: ProcessElementCounts | null,
+  activities: readonly ProcessIncidentsActivity[] | null,
+) {
   const rows = elements?.activities
-  const affectedActivityCount = rows === undefined ? null : affectedOf(rows)
+  const affected = (held: (activityId: string) => boolean) => {
+    if (activities !== null) return activities.filter((a) => held(a.activityId)).length
+    return rows === undefined ? null : affectedOf(rows.filter((row) => held(row.activityId)))
+  }
+  const affectedActivityCount = affected(() => true)
   if (xml === null) {
     return { totalActivityCount: null, affectedDiagramActivityCount: null, affectedActivityCount }
   }
   const ids = new Set(bpmnActivityIds(xml))
   return {
     totalActivityCount: ids.size,
-    affectedDiagramActivityCount:
-      rows === undefined ? null : affectedOf(rows.filter((row) => ids.has(row.activityId))),
+    affectedDiagramActivityCount: affected((activityId) => ids.has(activityId)),
     affectedActivityCount,
   }
 }
@@ -267,6 +288,25 @@ function identityOf({ process, sharesKey, selected, xml }: Reads) {
   }
 }
 
+/**
+ * The process's incidents per activity from its counts per element and the scan of its key
+ * (cluster-activities.ts), an undivided container's own on its floor: null where they cannot be
+ * told, an enrichment.
+ */
+function activitiesOf(
+  engine: ResolvedContractEngine,
+  { process, scan }: Reads,
+  elements: ProcessElementCounts | null,
+  scanned: readonly Incident[],
+): Promise<ProcessIncidentsActivity[] | null> {
+  const rows = elements?.activities ?? null
+  const ownOf: OwnCount = (elementId) =>
+    containerFloor(engine, { ...process, elementId }, () =>
+      raisedCount(runtimeOf(engine), process, elementId),
+    )
+  return enrichment(clusterActivitiesOf(ownOf, rows, { read: scan, scanned }), { part: false })
+}
+
 /** The cockpit's process view of `target` on the cluster `engine`. */
 export async function buildClusterProcessData(
   engine: ResolvedContractEngine,
@@ -276,6 +316,7 @@ export async function buildClusterProcessData(
   const { process, screen, listed, scan, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
   const scanned = (scan?.items ?? []).filter(({ definition }) => isOf(process)(definition))
+  const activities = await activitiesOf(engine, reads, elements, scanned)
   const row = listed.definitions.find(({ latest }) => isOf(process)(latest))
   const incidents = incidentsOf(row, scanned, scan)
   const none = incidents.incidentCount === 0 && incidents.incidentCountAtLeast === undefined
@@ -285,9 +326,9 @@ export async function buildClusterProcessData(
     runningInstances: screen.versions.reduce((sum, { running }) => sum + running, 0),
     ...incidents,
     failedJobs: null,
-    ...activityScopeOf(xml, elements),
+    ...activityScopeOf(xml, elements, activities),
     latestIncident: scanned[0]?.createdAt ?? null,
-    activities: null,
+    activities,
     elements,
     siblingsWithIncidents: none ? siblingsOf(listed.definitions, process) : null,
     // The oldest read's time: each part may answer from its floor (30 s).

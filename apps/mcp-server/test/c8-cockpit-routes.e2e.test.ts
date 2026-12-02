@@ -6,17 +6,20 @@ import { type ClusterOperation, clusterAnswer } from "./engine-goldens/medium-c8
 import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
 
 /**
- * The chat's cockpit on a Camunda 8 cluster (#767, slices C2 to C5), over the real boot with a
- * camunda8 profile of the client credentials grant against a loopback cluster of the medium world
- * (four of its processes, payment's outage past 10,000 incidents) and its token endpoint: a server
- * of the cluster alone opens its overview by default, its incidents, a process, its instance list,
- * an instance and its history, through the cluster's search API. The overview's processes are the
- * web app's engine screen's (D2), its verdict and its total the ones `engine_status` judges, the
- * incidents' cards the model's incident list's, a process's running instances its process screen's
- * and its counts per element `engine_activity_counts`', the instance list's rows and counts the
- * model's process list's, each lower bound said as one; an instance and its history are the
- * model's instance screen's: its root incidents, its path counted whole. What every other view of
- * the cockpit does with such an engine, dialect-refusal.e2e.test.ts holds.
+ * The chat's cockpit on a Camunda 8 cluster (#767, slices C2 to C5 and C7), over the real boot
+ * with a camunda8 profile of the client credentials grant against a loopback cluster of the medium
+ * world (four of its processes, payment's outage past 10,000 incidents) and its token endpoint: a
+ * server of the cluster alone opens its overview by default, its incidents, a process, its instance
+ * list, an instance and its history, and a cause, through the cluster's search API. The overview's
+ * processes are the web app's engine screen's (D2), its verdict and its total the ones
+ * `engine_status` judges, the incidents' cards the model's incident list's, a process's running
+ * instances its process screen's, its counts per element and its incidents per activity
+ * `engine_activity_counts`', the instance list's rows and counts the model's process list's, each
+ * lower bound said as one; an instance and its history are the model's instance screen's: its root
+ * incidents, its path counted whole; a cause's count is the contract's past its scan; an incident
+ * by its id opens at the instance that holds it, the incident in focus, one the cluster does not
+ * hold open refused. What every other view of the cockpit does with such an engine,
+ * dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -29,7 +32,7 @@ const textOf = (result: unknown): string =>
 
 type Data = Record<string, unknown>
 
-describe("the cockpit's overview, incidents, process, instances and instance on a Camunda 8 cluster", () => {
+describe("the cockpit's overview, incidents, process, instances, instance, a cause and an incident on a Camunda 8 cluster", () => {
   const cluster = new MediumCluster({ keys: 4, outage: true })
   let c8: FakeC8Cluster
   let server: BootedServer
@@ -144,10 +147,17 @@ describe("the cockpit's overview, incidents, process, instances and instance on 
       runningInstances: versions.reduce((sum, { running }) => sum + running, 0),
       incidentCountAtLeast: true,
       failedJobs: null,
-      activities: null,
       engineId: ENGINE,
     })
     expect(data.incidentCount).toBeGreaterThanOrEqual(10_000)
+    // Its incidents per activity are those raised at each element as the counts count them (C7).
+    const groups = (data.activities as Data[]).map((a) => [a.activityId, a.incidentCount])
+    expect(groups).toEqual(
+      activities
+        .filter(({ incidents }) => Number(incidents) > 0)
+        .map(({ activityId, incidents }) => [activityId, incidents])
+        .sort((a, b) => Number(b[1]) - Number(a[1])),
+    )
     const rows = (data.elements as { activities: Data[] }).activities
     expect(rows.map(({ activityId, running }) => [activityId, running])).toEqual(
       activities.map(({ activityId, running }) => [activityId, running]),
@@ -238,5 +248,70 @@ describe("the cockpit's overview, incidents, process, instances and instance on 
       after: data.next,
     })
     expect(JSON.parse(textOf(later))).toMatchObject({ totalCount: null, suspendedCount: null })
+  })
+
+  it("opens a cause: its newest 1,000 listed, its count the contract's past them, a lower bound as one", async () => {
+    const cause = { activityId: "charge", incidentType: "JOB_NO_RETRIES" }
+    const opened = await call("engine_open_cockpit", { view: "cluster-detail", ...cause })
+    const { start } = opened.structuredContent as {
+      start: { view: { section: string }; data: Data }
+    }
+    expect(start.view.section).toBe("cluster-detail")
+    expect(start.data).toMatchObject({
+      ...cause,
+      incidentCountAtLeast: true,
+      scannedIncidentCount: 1_000,
+      firstSeen: null,
+      totalMatching: 1_000,
+      engineId: ENGINE,
+    })
+    expect(start.data.incidentCount).toBeGreaterThanOrEqual(10_000)
+    expect(start.data.processDefinitionKeys).toContain("payment")
+    expect(JSON.parse(textOf(opened))).toMatchObject({
+      view: "cluster-detail",
+      incidentCount: start.data.incidentCount,
+      incidentCountAtLeast: true,
+    })
+    const operations = sent.map(({ operation }) => operation)
+    expect(operations).toContain("POST /v2/incidents/search")
+  })
+
+  it("opens an incident by its id at the instance that holds it, the incident in focus", async () => {
+    const cause = await call("engine_open_cockpit", {
+      view: "cluster-detail",
+      activityId: "charge",
+      incidentType: "JOB_NO_RETRIES",
+    })
+    const [row] = (
+      cause.structuredContent as {
+        start: { data: { incidents: Array<{ incidentId: string; processInstanceId: string }> } }
+      }
+    ).start.data.incidents
+    const opened = await call("engine_open_cockpit", {
+      view: "incident-detail",
+      incidentId: row?.incidentId,
+    })
+    const { start } = opened.structuredContent as {
+      start: { view: Data; data: Data }
+    }
+    expect(start.view).toEqual({
+      section: "instance-detail",
+      processInstanceId: row?.processInstanceId,
+      incidentId: row?.incidentId,
+    })
+    expect(start.data).toMatchObject({ instance: { id: row?.processInstanceId }, engineId: ENGINE })
+    expect(JSON.parse(textOf(opened))).toMatchObject({
+      engine: ENGINE,
+      view: "instance-detail",
+      processInstanceId: row?.processInstanceId,
+      incidentId: row?.incidentId,
+    })
+    expect(sent.map(({ operation }) => operation)).toContain("GET /v2/incidents/{key}")
+    const refused = await server.client.callTool({
+      name: "engine_open_cockpit",
+      arguments: { view: "incident-detail", incidentId: "2251799813685382" },
+    })
+    expect(refused.isError).toBe(true)
+    expect(textOf(refused)).toMatch(/^\[UNKNOWN_INCIDENT\] Incident "2251799813685382" is not open/)
   })
 })

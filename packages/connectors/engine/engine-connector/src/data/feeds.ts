@@ -28,6 +28,7 @@ import { boardOf, type BoardEngineResolver, cachedBoardData } from "./board-data
 import type { VerdictThresholds } from "@miragon/pulse-c7-core"
 import { buildJobBacklogData } from "./job-backlog-data.js"
 import { buildActivityIncidentsData } from "./activity-incidents-data.js"
+import { buildClusterActivityIncidentsData } from "./contract/cluster-activity-incidents.js"
 import {
   clusterDetailFeed,
   healthFeed,
@@ -39,6 +40,7 @@ import {
   overviewFeed,
   processIncidentsFeed,
   processInstancesFeed,
+  routeFeed,
 } from "./route-feeds.js"
 
 /**
@@ -185,17 +187,19 @@ const jobBacklogFeed = dataFeed({
   }),
 })
 
-const activityIncidentsFeed = dataFeed({
+// A group's rows of the process route: Camunda 7's builder, a cluster's mapper (#767 C7).
+const activityIncidentsFeed = routeFeed({
   name: ENGINE_ACTIVITY_INCIDENTS_DATA,
   title: "Activity incidents data (internal)",
   description:
     "Internal JSON feed (no UI) for one activity's incident rows, cursor-paged. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
+  dialects: EVERY_DIALECT,
   shape: activityIncidentsPageShape,
-  read: async (filters, { client, engineId, ...urls }) => ({
+  c7: async (filters, { client, engineId, ...urls }) => ({
     ...(await buildActivityIncidentsData(client, { ...urls, ...filters })),
     engineId,
   }),
+  contract: (filters, engine) => buildClusterActivityIncidentsData(engine, filters),
 })
 
 const activityStatisticsFeed = dataFeed({

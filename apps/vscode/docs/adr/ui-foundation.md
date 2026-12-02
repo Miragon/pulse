@@ -4,8 +4,8 @@
 - Last reviewed: 2026-12-01 (amended and executed, D10's points 3 and 5 by Q3 of #767, owner
   decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
   own widgets over its view models, its overview and incidents first, then its process, then an
-  instance and its history, then its instance list); 2026-11-30 (executed, D2's point 2 on Camunda
-  8, #767: a cluster's verdict is
+  instance and its history, then its instance list, then a cause and a process's incidents by
+  activity); 2026-11-30 (executed, D2's point 2 on Camunda 8, #767: a cluster's verdict is
   the contract's `Verdicts` over its processes' open root incidents and its newest 1,000, as
   exported, none where it lists no process to the server; `engine_status` answers a cluster with
   Camunda 7's keys, what it cannot read `null` and named in `unread`, and the web app shows its
@@ -609,14 +609,19 @@ point 10: the screens' JSON forms as data for any page.
      C2): the chat opens a cluster's overview by default, a cause or an activity opens its process
      with its incidents in focus, and the web app's incidents page shows a cluster's. Executed for
      the process on 2026-12-01 (#767 C4): the chat's process of a cluster maps the process screen
-     and `engine_activity_counts`' counts per element, its jobs without retries and incidents by
-     activity `null` and its Throughput none, said in its words. Executed for an instance and its
-     history on 2026-12-01 (#767 C5): the web app's instance screen in the cockpit's instance view,
-     a board's instance or incident row opening it, its View process the process, its history the
-     newest steps of its path, no write. Executed for the instance list on 2026-12-01 (#767 C3): a
-     cluster's running instances, of a process across its versions in one tenant or of the cluster,
-     paged by cursor, the process's running instances opening it and a row its instance; only its
-     jobs, a cause and an incident's view stay Camunda 7's. Executed on 2026-11-21: the page's
+     and `engine_activity_counts`' counts per element, its jobs without retries `null` and its
+     Throughput none, said in its words. Executed for an instance and its history on 2026-12-01
+     (#767 C5): the web app's instance screen in the cockpit's instance view, a board's instance or
+     incident row opening it, its View process the process, its history the newest steps of its
+     path, no write. Executed for the instance list on 2026-12-01 (#767 C3): a cluster's running
+     instances, of a process across its versions in one tenant or of the cluster, paged by cursor,
+     the process's running instances opening it and a row its instance. Executed for a cause on
+     2026-12-01 (#767 C7): a cluster's cause view lists the incidents of an element and a type and
+     counts them past its scan by the contract, a cause or an activity opens it, and the process
+     groups its incidents by activity from its counts per element; a cluster's incident opens at
+     the instance that holds it, the incident in focus, since the incident view stays Camunda 7's,
+     also by its id alone (the chat's start of it, the web app's address of it), so only its jobs
+     stay Camunda 7's. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

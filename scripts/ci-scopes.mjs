@@ -225,8 +225,10 @@ export const ALSO_READ_BY = [
   // they share with Camunda 7's, #767 C2), the process's read of a cluster (its mapper in
   // src/data/contract over the process screen, the counts per element and the scan, #767 C4), an
   // instance's and its history's read of a cluster (their mappers in src/data/contract over the
-  // web app's instance screen, #767 C5), widget-shell's recording server, the suite's own support,
-  // manifest and vitest configs.
+  // web app's instance screen, #767 C5), a cause's and an activity's incidents (their mappers in
+  // src/data/contract, the cause view's arguments and its search by ids it shares with Camunda
+  // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7),
+  // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
   // off.
@@ -247,7 +249,7 @@ export const ALSO_READ_BY = [
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
           "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|cluster-(?:incident-scan|incident-groups|findings|judgement|verdict|status|scan)|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|incident-groups|findings|judgement|verdict|status|scan|detail-data)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
         ].join("|") +
         ")",

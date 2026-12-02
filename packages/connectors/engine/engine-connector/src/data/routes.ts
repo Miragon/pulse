@@ -238,13 +238,16 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         engine,
         ctx,
       ),
+    // A cluster's lower bounds as facts of their own; Camunda 7's names none.
     facts: (_, data) => ({
       activityId: data.activityId,
       incidentType: data.incidentType,
       messageSignature: data.messageSignature,
       incidentCount: data.incidentCount,
+      ...(data.incidentCountAtLeast === true ? { incidentCountAtLeast: true } : {}),
       scannedIncidentCount: data.scannedIncidentCount,
       lastHourCount: data.lastHourCount,
+      ...(data.lastHourCountAtLeast === true ? { lastHourCountAtLeast: true } : {}),
       processDefinitionKeys: data.processDefinitionKeys,
       sampleMessage: clip(data.representativeMessage, 140),
     }),
@@ -302,9 +305,11 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     takes: [],
     start: (view, engine, ctx) =>
       instanceDetailFeed.read({ processInstanceId: view.processInstanceId }, engine, ctx),
-    // A cluster's lower bounds and unread diagram as facts of their own; Camunda 7's names none.
-    facts: (_, data) => ({
+    // A cluster's lower bounds and unread diagram as facts of their own, and the incident in focus
+    // where its incident opened here (`START_REROUTED`); Camunda 7's names none of them.
+    facts: (view, data) => ({
       processInstanceId: data.instance.id,
+      ...(view.incidentId === undefined ? {} : { incidentId: view.incidentId }),
       businessKey: data.instance.businessKey,
       processDefinitionKey: data.definitionKey,
       state: instanceState(data.instance),

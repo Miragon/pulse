@@ -113,7 +113,8 @@ page and the image holds it, `docs/web/architecture.md`.
   Camunda 8's processes since 2026-11-21, since the page's screens read the engine contract in
   every dialect, and its incidents since 2026-12-01, the cockpit's incidents route reading a
   cluster (#767 C2), its jobs the Camunda 7 REST API alone; an incident known by its id alone
-  follows `INCIDENT_BY_ID`, the dialects the cockpit's incident view reads;
+  follows `INCIDENT_BY_ID`, the dialects `engine_open_cockpit` opens the incident view on (a
+  cluster's at its instance, `INCIDENT_AT_INSTANCE`, #767 C7);
   `test/nav-sections.test.tsx` holds the table to the routes `engine_open_cockpit` offers each
   dialect alone, to the screen feeds the server registers for it, both ways, and to the sections the
   cockpit's head shows an engine of each dialect, rendered; a dialect the page knows no screen of
@@ -303,7 +304,8 @@ page and the image holds it, `docs/web/architecture.md`.
   instances it called) lead to their incident in focus at the address under the instance that holds
   it ("Located in" and Open incident); the card in focus opens its text at once, its element selected
   and in the middle of the diagram (the call activity it lies under where it lies in a called
-  instance), and on Camunda 7 leads to every incident with its cause (the cockpit's cause view). A
+  instance), and leads to every incident with its cause (the cockpit's cause view, a Camunda 8
+  cluster's too since #767 C7). A
   card's text (`IncidentText`) is read only when it opens, through `engine_screen_incident_text_data`,
   once, its root cause's line marked by the index the contract gives (`RootCauses.lineOf`), a stack
   trace offered wherever an incident has a job; a text the engine no longer has (the feed's
@@ -317,8 +319,9 @@ page and the image holds it, `docs/web/architecture.md`.
   `src/screens/instance/instance-route.tsx` decides on
   the frame's one read of the engine list as the engine screen does (`src/screens/screen-shown.ts`:
   Camunda 7's and Camunda 8's engines, the cockpit's view of any other; an incident known by its id
-  alone Camunda 7's only (`INCIDENT_BY_ID`), which the cockpit's incident feed finds, so a Camunda 8
-  engine's is the cockpit's refusal); the page claims the cockpit's instance view,
+  alone where `INCIDENT_BY_ID` says, which the cockpit's incident feed finds on Camunda 7 and its
+  start on Camunda 8, which opens it at its instance, #767 C7); the page claims the cockpit's
+  instance view,
   its history and an incident (`ViewLocation.claims`), so a drill of the embedded cockpit to one of
   them shows the screen. A board's drill onto a Camunda 8 engine, whose incidents the cockpit's
   incident view does not read, names the instance and the incident it holds (the engine module's
@@ -483,7 +486,8 @@ page and the image holds it, `docs/web/architecture.md`.
   `forViews` tool of the admin golden of the tools/list payload, each with `readOnlyHint`. A new
   screen reads a screen feed of the engine module (`SCREEN_FEEDS`), never a write; a screen's
   diagram reads `engine_bpmn_xml_data`, and an incident the page knows by its id alone is found
-  through the cockpit's `engine_incident_detail_data`, both reads of every view.
+  through the cockpit's `engine_incident_detail_data` (a cluster's through `engine_open_cockpit`,
+  whose start opens it at its instance), each a read of every view.
 - The page's words live in `src/messages` (`en.ts`, `de.ts`; `test/messages.test.ts`), its brand
   gates in `test/brand-gates.test.ts` (invariant 6).
 - A case that converts between this browser's wall clock and an instant (`src/router/wall-clock.ts`

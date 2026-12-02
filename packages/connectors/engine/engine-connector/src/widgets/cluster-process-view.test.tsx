@@ -109,9 +109,9 @@ const OLDER_ONLY: ProcessIncidentsData = {
 
 /** Where a cluster's incidents show: the flow's counts per element, else the incidents overview. */
 const NOTE_EN =
-  "This view lists no incidents by activity for a Camunda 8 cluster. The process flow above counts them per element, and Running lists every element, those only older versions have too."
+  "Pulse could not tell this cluster's incidents by activity. The process flow above counts them per element, and Running lists every element, those only older versions have too."
 const UNCOUNTED_NOTE =
-  "This view lists no incidents by activity for a Camunda 8 cluster, and the process flow above shows no counts per element. Look at the incidents overview."
+  "Pulse could not tell this cluster's incidents by activity, and the process flow above shows no counts per element. Look at the incidents overview."
 
 /** The KPI tile of `label`. */
 const tile = (label: string) =>
@@ -259,7 +259,7 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
     renderProcess(CLUSTER_PROCESS, { locale: "de" })
     expect(
       screen.getByText(
-        "Für einen Camunda-8-Cluster listet diese Ansicht keine Incidents nach Aktivität auf. Der Prozessablauf darüber zählt sie je Element, und „Laufend“ listet jedes Element, auch die, die nur ältere Versionen haben.",
+        "Pulse konnte die Incidents dieses Clusters nicht nach Aktivität aufteilen. Der Prozessablauf darüber zählt sie je Element, und „Laufend“ listet jedes Element, auch die, die nur ältere Versionen haben.",
       ),
     ).toBeTruthy()
     await mode("Durchlauf", "Anzeige des Prozessablaufs")

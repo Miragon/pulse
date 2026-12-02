@@ -110,7 +110,8 @@ the copy follows. It configures the cluster as an operator does (a `camunda8` pr
 is in an `ENGINE_SECRET_*` variable) and runs the kit's read laws on the runtime the server builds
 over its own Camunda 8 wire, the board feed over c8-core's recorded board with the numbers of the
 kit's fake world, the cockpit's overview, incidents, process, instance list, an instance and its
-history over that world (`src/lib/core-adapter/c8-routes.test-support.ts`); a Camunda 7 tool and
+history over that world (`src/lib/core-adapter/c8-routes.test-support.ts`) and its causes and an
+incident at its instance (`src/lib/core-adapter/c8-causes.test-support.ts`); a Camunda 7 tool and
 the cockpit's jobs refuse the cluster with nothing sent;
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7

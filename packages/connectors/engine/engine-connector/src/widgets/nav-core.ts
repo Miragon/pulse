@@ -12,6 +12,11 @@ function tenantOf(intent: { tenantId?: string }): { tenantId?: string } {
   return intent.tenantId === undefined ? {} : { tenantId: intent.tenantId }
 }
 
+/** A drill's incident in focus as an instance's view names it: only where it names one. */
+function incidentOf(intent: { incidentId?: string }): { incidentId?: string } {
+  return intent.incidentId === undefined ? {} : { incidentId: intent.incidentId }
+}
+
 /** A drill's list narrowed to a tenant as a view names it: only where it narrows. */
 function onlyTenantOf(intent: { onlyTenant?: ListTenant }): { onlyTenant?: ListTenant } {
   return intent.onlyTenant === undefined ? {} : { onlyTenant: intent.onlyTenant }
@@ -58,6 +63,7 @@ export function intentToView(intent: NavIntent): CockpitView {
       return {
         section: "instance-detail",
         processInstanceId: intent.processInstanceId,
+        ...incidentOf(intent),
         ...labelOf(intent),
       }
     case "incident-detail":

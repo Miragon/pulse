@@ -12,12 +12,15 @@
  * copy of an incident, so every incident is a root incident. It stands on the screens' floor of
  * 30 s, per engine and process, which every caller shares (owner decision Q9: every caller reads a
  * cluster through the server's one client), as the one floored scan of Camunda 7's verdict feed
- * does per caller (screens/verdict-data.ts).
+ * does per caller (screens/verdict-data.ts). A cause's scan (`scanClusterCause`) walks the same way
+ * over the incidents of one element and type, the cockpit's cause view's (#767, slice C7).
  */
 
 import {
   BpmnProcessId,
+  ElementId,
   type Incident,
+  type IncidentFilter,
   type PageCursor,
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
@@ -39,9 +42,8 @@ export interface ClusterIncidentScan {
 
 const scanFloor = screenFloor<ClusterIncidentScan>()
 
-/** The newest open incidents `runtime` lists of `bpmnProcessId`'s versions, else of every process. */
-async function walk(runtime: ProcessRuntime, bpmnProcessId?: string): Promise<ClusterIncidentScan> {
-  const filter = bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) }
+/** The newest open incidents `runtime` lists by `filter`. */
+async function walk(runtime: ProcessRuntime, filter: IncidentFilter): Promise<ClusterIncidentScan> {
   const items: Incident[] = []
   let after: PageCursor | undefined
   for (;;) {
@@ -66,5 +68,20 @@ export function scanClusterIncidents(
   engine: ResolvedContractEngine,
   bpmnProcessId?: string,
 ): Promise<ClusterIncidentScan> {
-  return scanFloor(engine, { bpmnProcessId }, () => walk(runtimeOf(engine), bpmnProcessId))
+  const filter = bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) }
+  return scanFloor(engine, { bpmnProcessId }, () => walk(runtimeOf(engine), filter))
+}
+
+/**
+ * The newest open incidents of `engine`, a cluster, raised at `elementId` with the engine's type
+ * word `type` (C6's filters), across its processes: one scan in the floor's 30 s for every caller,
+ * walked on the caller's `runtime`, whose cache of versions the reads after it share.
+ */
+export function scanClusterCause(
+  engine: ResolvedContractEngine,
+  cause: { readonly elementId: string; readonly type: string },
+  runtime: ProcessRuntime = runtimeOf(engine),
+): Promise<ClusterIncidentScan> {
+  const filter = { elementId: ElementId(cause.elementId), type: cause.type }
+  return scanFloor(engine, cause, () => walk(runtime, filter))
 }

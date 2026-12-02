@@ -13,46 +13,81 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
 /**
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
- * takes `engine`. Today's table serves a cluster's overview and incidents (C2), its process (C4),
- * an instance and its history (C5) and its instance list (C3); this file plants marks in
- * `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7 alone, as
- * each slice that serves a cluster's route does, the routes a test names serving Camunda 8 too.
+ * takes `engine`. Today's table serves a cluster's overview and incidents (C2), a cause (C7), its
+ * process (C4), its instance list (C3), an instance and its history (C5), and opens its incident at
+ * its instance (C7, `START_REROUTED`); this file plants marks in `ROUTE_DIALECTS` over the table
+ * before C2, whose routes of one engine served Camunda 7 alone and none was rerouted, as each slice
+ * that serves a cluster's route does, the routes a test names serving Camunda 8 too.
  */
 
-/** Today's marks as the module has them, and the table the mock hands out, which a test plants. */
+/**
+ * Today's marks and reroutes as the module has them, and the tables the mock hands out, which a
+ * test plants, with the dialects each view opens on that they make (`START_DIALECTS`).
+ */
 interface Marks {
   real: Record<string, readonly string[]>
   table: Record<string, readonly string[]>
+  realRerouted: Record<string, readonly string[]>
+  rerouted: Record<string, readonly string[]>
+  start: Record<string, readonly string[]>
 }
 
-const marks = vi.hoisted((): Marks => ({ real: {}, table: {} }))
+const marks = vi.hoisted((): Marks => ({
+  real: {},
+  table: {},
+  realRerouted: {},
+  rerouted: {},
+  start: {},
+}))
 
 vi.mock("../view-models.dialects.js", async (importOriginal) => {
   const real = await importOriginal<typeof Dialects>()
   marks.real = { ...real.ROUTE_DIALECTS }
   marks.table = { ...real.ROUTE_DIALECTS }
+  marks.realRerouted = { ...real.START_REROUTED }
+  marks.rerouted = { ...real.START_REROUTED }
+  marks.start = { ...real.START_DIALECTS }
   return {
     ...real,
     ROUTE_DIALECTS: marks.table,
+    START_REROUTED: marks.rerouted,
+    START_DIALECTS: marks.start,
     routeServes: (section: CockpitSection, dialect: EngineDialect | undefined) =>
       marks.table[section]?.includes(dialect ?? "c7") === true,
+    reroutedOn: (section: CockpitSection, dialect: EngineDialect) =>
+      marks.rerouted[section]?.includes(dialect) === true,
   }
 })
 
-/** Today's marks as they are. */
+/** The dialects each view opens on, by the planted marks and reroutes. */
+function opened() {
+  for (const section of Object.keys(marks.table)) {
+    marks.start[section] = ["c7", "c8"].filter(
+      (dialect) =>
+        marks.table[section]?.includes(dialect) === true ||
+        marks.rerouted[section]?.includes(dialect) === true,
+    )
+  }
+}
+
+/** Today's marks and reroutes as they are. */
 function today() {
   Object.assign(marks.table, marks.real)
+  Object.assign(marks.rerouted, marks.realRerouted)
+  opened()
 }
 
 /**
- * The marks before C2, every route of one engine Camunda 7's alone, the routes of `sections`
- * serving Camunda 8 besides.
+ * The marks before C2, every route of one engine Camunda 7's alone and none rerouted, the routes
+ * of `sections` serving Camunda 8 besides.
  */
 function plant(...sections: CockpitSection[]) {
   for (const [section, dialects] of Object.entries(marks.real)) {
     marks.table[section] = section === "board" || section === "landing" ? dialects : ["c7"]
   }
   for (const section of sections) marks.table[section] = ["c7", "c8"]
+  for (const section of Object.keys(marks.rerouted)) marks.rerouted[section] = []
+  opened()
 }
 
 /** The cockpit tool on a server of the one Camunda 8 engine `c8`, whose runtime is a spy. */
@@ -86,9 +121,11 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
     expect(enumOf("view")).toEqual([
       "overview",
       "incidents",
+      "cluster-detail",
       "process-detail",
       "process-instances",
       "instance-detail",
+      "incident-detail",
       "history",
       "board",
       "landing",

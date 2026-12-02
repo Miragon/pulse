@@ -86,9 +86,9 @@ export function CockpitRoute({
 
 /**
  * One engine's view: self-fetching widgets scoped to `engine`, of either dialect where the route's
- * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview, the incidents
- * or an instance opens (a view that reads the engine, else the one closest to it), how the instance
- * list searches and pages, and how an instance's history reads it.
+ * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview, the
+ * incidents, a cause or an instance opens (a view that reads the engine, else the one closest to
+ * it), how the instance list searches and pages, and how an instance's history reads it.
  */
 function EngineRoute({
   view,
@@ -127,6 +127,7 @@ function EngineRoute({
           incidentType={view.incidentType}
           messageSignature={view.messageSignature}
           title={title}
+          dialect={dialect}
         />
       )
     case "process-detail":
@@ -138,6 +139,7 @@ function EngineRoute({
           engine={engine}
           focus={view.focus}
           title={title}
+          dialect={dialect}
         />
       )
     case "process-instances":

@@ -104,6 +104,14 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/contract/cluster-history.ts`,
       `${CONNECTOR}/src/data/screens/instance-screen-data.ts`,
       "packages/core/screens/src/builder/instance-screen.ts",
+      // A cause's and an activity's incidents on a cluster, and what they share (#767 C7).
+      `${CONNECTOR}/src/data/contract/cluster-cause.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-activities.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-activity-incidents.ts`,
+      `${CONNECTOR}/src/data/cluster-detail-data.ts`,
+      `${CONNECTOR}/src/data/id-search.ts`,
+      `${CONNECTOR}/src/data/start-reroute.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-causes.test-support.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

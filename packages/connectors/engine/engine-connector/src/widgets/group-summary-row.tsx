@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { CountBadge, GROUP_CARD_INSET, cn, formatNumber } from "@miragon/pulse-ui"
+import { type Count, CountBadge, GROUP_CARD_INSET, cn, formatCount } from "@miragon/pulse-ui"
 import { useT } from "../messages/use-t.js"
 
 export interface GroupSummaryStat {
@@ -16,6 +16,10 @@ const NARROW = {
     "@max-2xl/summary:order-last @max-2xl/summary:basis-full @max-2xl/summary:flex-wrap @max-2xl/summary:gap-x-3 @max-2xl/summary:gap-y-0",
   stat: "@max-2xl/summary:min-w-0 @max-2xl/summary:flex-row-reverse @max-2xl/summary:justify-end @max-2xl/summary:gap-1 @max-2xl/summary:text-left",
 } as const
+
+/** Whether a count of open incidents alarms: any, a lower bound above 0 too. */
+const alarms = (count: number | { atLeast: number }) =>
+  (typeof count === "number" ? count : count.atLeast) > 0
 
 /**
  * Shared summary-row anatomy, so the grouped incident lists stay pixel-identical. In a
@@ -46,9 +50,10 @@ export function GroupSummaryRow({
   stats?: GroupSummaryStat[]
   /**
    * The group's open incidents after the stats: a neutral count pill with the incident's icon,
-   * the count in words for a screen reader, never a coloured number; omit to render none.
+   * the count in words for a screen reader, never a coloured number; a lower bound (`≥ n`) where
+   * a Camunda 8 cluster stopped counting; omit to render none.
    */
-  incidents?: number
+  incidents?: Count
   /** Action cells (a drill, a cockpit link) after the pill, beside the toggle, never inside it. */
   actions?: ReactNode
   /** The title is a `GroupCard`'s toggle: the subline lines up with the name after its chevron. */
@@ -95,12 +100,12 @@ export function GroupSummaryRow({
             ))}
           </div>
         )}
-        {incidents !== undefined && (
+        {incidents !== undefined && incidents !== null && (
           <span data-slot="group-summary-count" className="flex min-w-14 justify-end">
             <CountBadge
               count={incidents}
-              situation={incidents > 0 ? "openIncident" : undefined}
-              label={t("procIncHeader.openIncidents", { count: formatNumber(incidents) })}
+              situation={alarms(incidents) ? "openIncident" : undefined}
+              label={t("procIncHeader.openIncidents", { count: formatCount(incidents) })}
             />
           </span>
         )}

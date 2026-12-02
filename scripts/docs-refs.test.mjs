@@ -674,8 +674,11 @@ const DOCS_BUDGETS = {
   // write whose View process opens the process, a board's instance and incident rows that open it,
   // what its leg proves; raised for the cockpit's instance list on a cluster, #767 C3: its row and
   // its feed's, where it opens and where its rows lead, the web app's instances page and what its
-  // leg proves).
-  "mcp/camunda8.md": 2020,
+  // leg proves; raised for a cause on a cluster, #767 C7: its row with how it counts past its scan
+  // and by a message signature, its feeds' row, the process's incidents by activity, where a
+  // cause's rows and an incident card open, an incident's row that opens at its instance, the
+  // chat's and the web app's incident by its id alone, and what its leg proves).
+  "mcp/camunda8.md": 2150,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -749,8 +752,9 @@ const DOCS_BUDGETS = {
   // what a cluster's process shows and leaves out (#767, C4), 5730 since a cluster's instance and
   // its history do, its waits and its newest steps in their rows (#767, C5), 5810 since its
   // instance list reads a cluster, a row says how it lists one and the bar names the tenant it
-  // reads (#767, C3).
-  "vscode/parity.md": 5810,
+  // reads (#767, C3), 5830 since a cause does and the process groups a cluster's incidents by
+  // activity (#767, C7).
+  "vscode/parity.md": 5830,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

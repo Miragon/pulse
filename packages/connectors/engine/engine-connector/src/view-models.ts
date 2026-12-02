@@ -5,12 +5,7 @@ import type { BoardStartData, LandingStartData } from "./view-models.board.js"
 import type { ClusterDetailData, EngineHealthData } from "./view-models.health.js"
 import type { ProcessElementCounts } from "./view-models.flow.js"
 import type { JobPanelData } from "./view-models.jobs.js"
-import type {
-  IncidentDetailExternalTask,
-  IncidentDetailJob,
-  IncidentDetailRootCause,
-  IncidentRootCause,
-} from "./view-models.incidents.js"
+import type { IncidentDetailData, IncidentRootCause } from "./view-models.incidents.js"
 
 /**
  * Page sizes the server and the widgets share: the start view is built with the size its widget
@@ -213,10 +208,11 @@ export type CockpitView =
       section: "instance-detail"
       processInstanceId: string
       /**
-       * The root incident in focus, which only a board's drill onto an incident of a Camunda 8
-       * engine opens (the cockpit's incident view reads Camunda 7 alone): the instance holds the
-       * incident, which a Camunda 8 cluster never copies to a caller, and opens on its incidents
-       * with that one first (#767 C5); in the web app its instance screen claims the place.
+       * The root incident in focus, which a drill onto an incident of a Camunda 8 engine opens
+       * (the cockpit's incident view reads Camunda 7 alone): a board's incident row, a cause's or an
+       * activity's (#767 C7, `incidentPlaceOf`). The instance holds the incident, which a Camunda 8
+       * cluster never copies to a caller, and opens on its incidents with that one first (#767 C5);
+       * in the web app its instance screen claims the place.
        */
       incidentId?: string
       label?: string
@@ -656,6 +652,11 @@ export interface IncidentsByProcess {
 export interface ProcessIncidentsActivity extends IncidentActivityFacts {
   /** Exact open root incidents raised at this activity over every version of the process. */
   incidentCount: number
+  /**
+   * `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting a container's own
+   * incidents (#767 C7). Camunda 7 leaves it out.
+   */
+  incidentCountAtLeast?: true
 }
 
 /** One page of an activity's incident rows (engine_activity_incidents_data), of one process. */
@@ -672,6 +673,8 @@ export interface ActivityIncidentsData {
    * which reads no total: a list's total is its first page's.
    */
   totalCount: number | null
+  /** `totalCount` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
+  totalCountAtLeast?: true
   /** The cursor of the next page (the feed's `after`); null on the last. */
   next: string | null
   engineId: string
@@ -723,7 +726,10 @@ export interface ProcessIncidentsData extends EngineVendorInfo {
    */
   affectedActivityCount?: number | null
   latestIncident: string | null
-  /** Null on a Camunda 8 cluster, whose incidents this view lists per activity nowhere. */
+  /**
+   * Null where a Camunda 8 cluster's counts per element were not read for the process alone, from
+   * which its incidents per activity are told (#767 C7).
+   */
   activities: ProcessIncidentsActivity[] | null
   /**
    * A Camunda 8 cluster's counts per element (#767, slice C4), which its diagram and its "Running"
@@ -734,52 +740,6 @@ export interface ProcessIncidentsData extends EngineVendorInfo {
   /** Read only for the empty state, to jump to where incidents are; null when not read. */
   siblingsWithIncidents: IncidentsByProcess[] | null
   /** When the server read these numbers (ISO), for the view's "As of"; absent in an older payload. */
-  fetchedAt?: string
-  engineId?: string
-}
-
-export interface IncidentDetailData extends EngineVendorInfo {
-  incidentId: string
-  incidentType: string
-  incidentMessage: string | null
-  incidentTimestamp: string
-  activityId: string
-  activityName: string | null
-
-  processDefinitionKey: string
-  processDefinitionId: string
-  processDefinitionName: string | null
-  processDefinitionVersion: number | null
-  processInstanceId: string
-  businessKey: string | null
-  cockpitInstanceUrl: string | null
-
-  /** Null when unreadable; `BpmnDiagram` reads the XML by this id from `engine_bpmn_xml_data`. */
-  diagramDefinitionId: string | null
-
-  // Null for external-task incidents
-  job: IncidentDetailJob | null
-  /** The failed external task of a `failedExternalTask` incident, null for every other. */
-  externalTask: IncidentDetailExternalTask | null
-  recovery: IncidentRecovery
-
-  instance: {
-    id: string
-    definitionId: string
-    businessKey: string | null
-    suspended: boolean
-    ended: boolean
-  }
-  activityTree: ActivityTree | null
-  variables: Record<string, VariableValue>
-
-  /**
-   * A delegated incident's root cause (a copy at a call activity): the failure in a called
-   * instance, by its element and its process; null for a root incident. Its names are enrichment.
-   */
-  rootCause: IncidentDetailRootCause | null
-
-  /** When the server read the incident (ISO), for its bar's "As of"; absent in an older payload. */
   fetchedAt?: string
   engineId?: string
 }

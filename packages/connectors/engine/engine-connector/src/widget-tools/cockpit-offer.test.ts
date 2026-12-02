@@ -66,14 +66,16 @@ describe("cockpitOffer over today's marks", () => {
     })
   })
 
-  it("on clusters alone it offers the overview, the incidents, the process, its instance list, an instance and its history, the board and the landing, opens the overview and takes `engine`", () => {
+  it("on clusters alone it offers the overview, the incidents, a cause, the process, its instance list, an instance, an incident at its instance and its history, the board and the landing, opens the overview and takes `engine`", () => {
     expect(cockpitOffer(registryOf([C8]))).toEqual({
       views: [
         "overview",
         "incidents",
+        "cluster-detail",
         "process-detail",
         "process-instances",
         "instance-detail",
+        "incident-detail",
         "history",
         "board",
         "landing",

@@ -139,7 +139,7 @@ function CardAction({
 export interface IncidentCardsProps {
   readonly engine: string
   readonly incidents: readonly IncidentCardData[]
-  /** Each card's cause as the cockpit's cause view takes it (Camunda 7); null elsewhere. */
+  /** Each card's cause as the cockpit's cause view takes it; null where none was read. */
   readonly causes: readonly IncidentCause[] | null
   /** The root incident in focus, by its id: its card open and in sight. */
   readonly focus?: string
@@ -152,7 +152,7 @@ export interface IncidentCardsProps {
  * An instance's root incidents as the blocks' cards, its own and those of the instances it called
  * ("Located in"), never a copy at a call activity. Each card's text reads only when it opens; a card
  * leads to its incident in focus, at the address under the instance that holds it. The card in focus
- * opens its text from the start and scrolls into sight, and on Camunda 7 leads to every incident with
+ * opens its text from the start and scrolls into sight, and on either dialect leads to every incident with
  * its cause (the cockpit's cause view). No card offers a write: the page writes nothing.
  */
 export function IncidentCards(props: IncidentCardsProps) {

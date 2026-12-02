@@ -1,18 +1,21 @@
 import { useState } from "react"
 import { GroupCard, SectionHeading, TableEmptyState } from "@miragon/pulse-ui"
 import { ViewDataState, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
-import type { IncidentsByProcess, ProcessIncidentsData } from "../../view-models.js"
+import type { EngineDialect, IncidentsByProcess, ProcessIncidentsData } from "../../view-models.js"
+import { incidentPlaceOf } from "../lib/incident-place.js"
 import { useNav } from "../navigation.js"
 import { ActivitySummary, ActivityTitle } from "./activity-summary.js"
 import { useDefinitionData, type DefinitionScope } from "./feed.js"
+import type { IncidentTarget } from "./incident-table.js"
 import { PagedIncidentTable } from "./paged-incident-table.js"
 import { EmptyStateWithSiblings } from "./empty-state.js"
 import { useT } from "../../messages/use-t.js"
 
 /**
- * Where a Camunda 8 cluster's incidents show, which this view lists per activity nowhere: the
- * process flow's counts per element where it draws them (its diagram, and under Running every
- * element, those only older versions have too), else the incidents overview.
+ * Where a Camunda 8 cluster's incidents show where this view could not group them per activity
+ * (`activities` null: its counts per element were not read for the process alone): the process
+ * flow's counts per element where it draws them (its diagram, and under Running every element,
+ * those only older versions have too), else the incidents overview.
  */
 function clusterNoteOf(data: ProcessIncidentsData) {
   const counted = data.elements !== undefined && data.elements !== null
@@ -23,8 +26,8 @@ function clusterNoteOf(data: ProcessIncidentsData) {
 
 /**
  * The list without a group: a process without open incidents (neutral, its siblings in the
- * incidents focus), or a Camunda 8 cluster's process with some (`activities` null), which says
- * that this view lists them per activity nowhere and where they show (`clusterNoteOf`).
+ * incidents focus), or a Camunda 8 cluster's process with some it could not group (`activities`
+ * null), which says where they show (`clusterNoteOf`).
  */
 function NoIncidentsState({
   data,
@@ -37,7 +40,7 @@ function NoIncidentsState({
 }) {
   const t = useT()
   const processName = data.processDefinitionName ?? data.processDefinitionKey
-  // A Camunda 8 cluster's incidents, which this view lists per activity nowhere: where they are.
+  // A Camunda 8 cluster's incidents this view could not group per activity: where they are.
   if (data.activities === null && (data.incidentCount > 0 || data.incidentCountAtLeast === true)) {
     return <TableEmptyState>{t(clusterNoteOf(data))}</TableEmptyState>
   }
@@ -57,10 +60,13 @@ function NoIncidentsState({
 
 export function ActivityIncidentList({
   emptyVariant = "note",
+  dialect,
   ...scope
 }: DefinitionScope & {
   /** "note" is the kit's neutral empty note; "siblings" the explorative empty state of the incidents focus. */
   emptyVariant?: "siblings" | "note"
+  /** The engine's dialect: where a row's incident opens (`incidentPlaceOf`). */
+  dialect?: EngineDialect | undefined
 }) {
   const t = useT()
   const go = useNav()
@@ -95,8 +101,8 @@ export function ActivityIncidentList({
     })
   }
 
-  function analyzeIncident(incidentId: string, activityName: string | null) {
-    go({ type: "incident-detail", incidentId, label: activityName ?? undefined })
+  function analyzeIncident(target: IncidentTarget, activityName: string | null) {
+    go(incidentPlaceOf({ ...target, activityName: target.label ?? activityName }, dialect))
   }
 
   function toggleExpanded(activityId: string) {
@@ -136,9 +142,7 @@ export function ActivityIncidentList({
                 activityId={activity.activityId}
                 engine={scope.engine}
                 vendor={data.engineVendor}
-                onAnalyze={({ incidentId, label }) =>
-                  analyzeIncident(incidentId, label ?? activity.activityName)
-                }
+                onAnalyze={(target) => analyzeIncident(target, activity.activityName)}
               />
             </GroupCard>
           ))

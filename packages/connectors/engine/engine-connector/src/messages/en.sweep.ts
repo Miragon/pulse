@@ -11,6 +11,10 @@ export const enSweep: MessageCatalog = {
     "The BPMN diagram cannot be rendered. Refresh the view, or open the model in your modeler.",
   "clusterDetail.affectedAcross": "in {keys}",
   "clusterDetail.affectedInstances": "Incidents",
+  "clusterDetail.countedByMessage": ({ count }) =>
+    isOne(count)
+      ? "No engine counts incidents by a message signature, so only the newest scanned incident is counted."
+      : `No engine counts incidents by a message signature, so only the newest ${String(count)} scanned are counted.`,
   "clusterDetail.failureMessage": "Error message",
   "clusterDetail.firstSeen": "first seen {time}",
   "clusterDetail.footerNoun": ({ count }) => (isOne(count) ? "incident" : "incidents"),
@@ -385,9 +389,9 @@ export const enSweep: MessageCatalog = {
   "procIncKpi.runningAria": "View running instances of {name}",
   "procIncKpi.failedJobsAria": "View jobs without retries of {name}",
   "procIncList.clusterNote":
-    "This view lists no incidents by activity for a Camunda 8 cluster. The process flow above counts them per element, and Running lists every element, those only older versions have too.",
+    "Pulse could not tell this cluster's incidents by activity. The process flow above counts them per element, and Running lists every element, those only older versions have too.",
   "procIncList.clusterNoteUncounted":
-    "This view lists no incidents by activity for a Camunda 8 cluster, and the process flow above shows no counts per element. Look at the incidents overview.",
+    "Pulse could not tell this cluster's incidents by activity, and the process flow above shows no counts per element. Look at the incidents overview.",
   "procIncList.groupedHeading": "Incidents by activity",
   "procIncList.loading": "Loading…",
   "procIncList.noData": "No data available",

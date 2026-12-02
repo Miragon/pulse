@@ -7,9 +7,11 @@
  * waits for the incident of the instance it called. The process's running instances are its
  * process screen's versions' summed, its diagram the screen's latest version, its counts per
  * element the badges the screen draws on each version, summed (as `engine_activity_counts` gives
- * them), and its open incidents the engine screen's row of it. The recording holds no search of a
- * process's incidents, so the scan beside them and each element's latest incident are unread:
- * enrichments, the process's latest incident null and its count the list's alone.
+ * them), its incidents per activity (#767 C7) the incidents those badges hold raised at each element,
+ * never a called instance's at the call activity, and its open incidents the engine screen's row
+ * of it. The recording holds no search of a process's incidents, so the scan beside them and each
+ * element's latest incident are unread: enrichments, the process's latest incident null and its
+ * count the list's alone.
  */
 
 import { afterEach, describe, expect, it } from "vitest"
@@ -52,6 +54,13 @@ function summed(...screens: readonly ProcessScreenData[]): Figures {
   return figures
 }
 
+/** The incidents raised at each element of `figures`, those that hold one, the most first. */
+const raisedOf = (figures: Figures) =>
+  Object.entries(figures)
+    .filter(([, [, held]]) => held > 0)
+    .map(([elementId, [, held]]) => [elementId, held] as const)
+    .sort((left, right) => right[1] - left[1])
+
 const figuresOf = (elements: ProcessElementCounts | null | undefined): Figures =>
   Object.fromEntries(
     (elements?.activities ?? []).map((row) => [
@@ -84,10 +93,12 @@ describe("the cockpit's process on the recorded cluster: the web app's screens' 
       runningInstances: latest.versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
       failedJobs: null,
-      activities: null,
       latestIncident: null,
     })
     expect(figuresOf(data.elements)).toStrictEqual(summed(...screens))
+    expect(data.activities?.map((a) => [a.activityId, a.incidentCount])).toEqual(
+      raisedOf(summed(...screens)),
+    )
     expect(data.elements).toMatchObject({
       definitionId: latest.selected?.id,
       version: latest.selected?.version,

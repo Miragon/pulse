@@ -9,7 +9,8 @@ import { callsOf, engineList, start, stopPage } from "./page.test-support.js"
  * The page's instance screen on the page (src/app.tsx, the router): an instance's address shows it
  * for an engine the page's screens serve, the cockpit's view for any other; the frame fills the
  * window for it; an incident the page knows by its id alone leads to the instance that holds its
- * root, the entry named anew.
+ * root, the entry named anew: through the cockpit's incident feed on Camunda 7, through the
+ * cockpit's start on a Camunda 8 cluster, which opens it at its instance (#767 C7).
  */
 
 afterEach(stopPage)
@@ -54,6 +55,22 @@ function server() {
             processInstanceId: "pi-caller",
             rootCause: { incidentId: "root-1", processInstanceId: "pi-called" },
           })
+        // A cluster's incident opens at the instance that holds it, the incident in focus.
+        case "engine_open_cockpit":
+          return args?.view === "incident-detail" && args.engine === "c8-dev"
+            ? result({
+                engineId: "c8-dev",
+                engines: LIST.engines,
+                start: {
+                  view: {
+                    section: "instance-detail",
+                    processInstanceId: "2251799813685367",
+                    incidentId: args.incidentId,
+                  },
+                  data: {},
+                },
+              })
+            : result({ args, engines: LIST.engines })
         default:
           return result({ args, engines: LIST.engines })
       }
@@ -132,14 +149,32 @@ describe("the instance screen on the page", () => {
     })
   })
 
-  it("leaves an incident of an engine its screens do not serve to the cockpit", async () => {
+  it("leads a cluster's incident it knows by its id alone to its instance through the cockpit's start", async () => {
     const env = await start(
       "/app/cockpit?view=incident-detail&engine=c8-dev&incidentId=1",
       server(),
       VIEWS,
     )
+    await waitFor(() => {
+      expect(env.browser.location.pathname).toBe(
+        "/app/engines/c8-dev/instances/2251799813685367/incidents/1",
+      )
+    })
+    expect(env.browser.writes.at(-1)?.entry).toBe("replace")
+    expect(callsOf(env.fetch, "engine_open_cockpit")).toEqual([
+      { view: "incident-detail", engine: "c8-dev", incidentId: "1" },
+    ])
+    expect(callsOf(env.fetch, "engine_incident_detail_data")).toEqual([])
+  })
+
+  it("leaves an incident of an engine its screens do not serve to the cockpit", async () => {
+    const env = await start(
+      "/app/cockpit?view=incident-detail&engine=legacy&incidentId=1",
+      server(),
+      VIEWS,
+    )
     expect(
-      await screen.findByRole("heading", { level: 1, name: "cockpit incident-detail c8-dev" }),
+      await screen.findByRole("heading", { level: 1, name: "cockpit incident-detail legacy" }),
     ).toBeTruthy()
     expect(callsOf(env.fetch, "engine_incident_detail_data")).toEqual([])
   })

@@ -18,7 +18,8 @@
  * incidents and process judge and count it as `engine_status`, the screens and
  * `engine_activity_counts` do, its instance list lists it as the model's list does, and its
  * instance and history read an instance as the web app's instance screen does
- * (c8-routes.test-support.ts);
+ * (c8-routes.test-support.ts), and its causes as the overview does, an incident opening at its
+ * instance (c8-causes.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
@@ -80,6 +81,7 @@ import { runtimeOf } from "../engine/engine-runtime.js"
 import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
+import { causesOfCluster } from "./c8-causes.test-support.js"
 import {
   incidentsOfCluster,
   instanceOfCluster,
@@ -326,8 +328,12 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     test("routes: the cockpit's overview judges and counts the kit world's cluster as engine_status and the engine screen do", () =>
       overviewOfCluster(clusterReadOf(prepared().server.call, ENGINE)))
 
-    test("routes: the cockpit's incidents count the kit world's cluster as the model's incident list does", () =>
-      incidentsOfCluster(clusterReadOf(prepared().server.call, ENGINE)))
+    // Their causes (#767, C7): the overview's counts, the instance screen's causes, the activity's
+    // rows, and an incident by its id opening at its instance.
+    test("routes: the cockpit's incidents and causes count the kit world's cluster as the model's incident list and the overview do", async () => {
+      await incidentsOfCluster(clusterReadOf(prepared().server.call, ENGINE))
+      await causesOfCluster(clusterReadOf(prepared().server.call, ENGINE))
+    })
 
     // The cockpit's process on a cluster (#767, C4): the process screen's, the counts per element.
     test("routes: the cockpit's process counts the kit world's cluster as the process screen and engine_activity_counts do", () =>

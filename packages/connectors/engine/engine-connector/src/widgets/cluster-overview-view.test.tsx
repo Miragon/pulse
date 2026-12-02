@@ -13,9 +13,8 @@ import type { CockpitDashboardData, EngineHealthData } from "../view-models.js"
 /**
  * The cockpit's overview of a Camunda 8 cluster (#767, slice C2), rendered: a count the cluster
  * stopped counting shows as a lower bound (`≥ n`), failed jobs as unknown ("—"), a cluster that
- * lists no process to the server no verdict but why; a cause opens its process with its incidents
- * in focus (the cause view reads Camunda 7 alone, C7), and a cause's hand-off explains, never plans
- * a fix on the read-only engine.
+ * lists no process to the server no verdict but why; a cause opens its cause view, which reads a
+ * cluster since C7, and a cause's hand-off explains, never plans a fix on the read-only engine.
  */
 
 let queryClient = createTestQueryClient()
@@ -104,7 +103,7 @@ describe("the overview of a Camunda 8 cluster", { timeout: 15_000 }, () => {
     ).toBeTruthy()
   })
 
-  it("opens a cause at its process, in its tenant, with its incidents in focus", () => {
+  it("opens a cause at its cause view, which reads a cluster (#767 C7), its scope whole", () => {
     const go = renderOn(<EngineHealthVerdict data={CLUSTER} engine="c8" dialect="c8" />)
     fireEvent.click(
       within(screen.getByRole("row", { name: "Failures at chargePayment" })).getByText(
@@ -112,10 +111,10 @@ describe("the overview of a Camunda 8 cluster", { timeout: 15_000 }, () => {
       ),
     )
     expect(go).toHaveBeenCalledWith({
-      type: "process-incidents",
-      processDefinitionKey: "pulse-order",
-      tenantId: "north",
-      label: "Order fulfillment",
+      type: "cluster-detail",
+      activityId: "chargePayment",
+      incidentType: "JOB_NO_RETRIES",
+      messageSignature: "connection timeout to wms",
     })
   })
 

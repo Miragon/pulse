@@ -30,11 +30,21 @@ export const NAV_SECTIONS: Readonly<Record<NavDialect, readonly NavSection[]>> =
 
 /**
  * Whether the page finds an incident of a dialect's engine by its id alone (a drill of the cockpit
- * to one, an old address of one): through the cockpit's incident view (`incident-detail`), which
- * reads Camunda 7's alone, so a Camunda 8 engine's is that view's refusal. Held by
- * `test/nav-sections.test.tsx` to the views `engine_open_cockpit` offers each dialect alone.
+ * to one, an old address of one): through the cockpit's incident view (`incident-detail`), whose
+ * feed reads Camunda 7's, and which `engine_open_cockpit` opens at the instance that holds a
+ * Camunda 8 cluster's (#767 C7, `INCIDENT_AT_INSTANCE`). Held by `test/nav-sections.test.tsx` to
+ * the views `engine_open_cockpit` offers each dialect alone.
  */
-export const INCIDENT_BY_ID: Readonly<Record<NavDialect, boolean>> = { c7: true, c8: false }
+export const INCIDENT_BY_ID: Readonly<Record<NavDialect, boolean>> = { c7: true, c8: true }
+
+/**
+ * Whether the page finds an incident of a dialect's engine by its id through the cockpit's start of
+ * its incident view, which opens at the instance that holds it, the incident in focus, rather than
+ * through the incident view's feed (`engine_incident_detail_data`), which reads Camunda 7's alone.
+ * Held by `test/nav-sections.test.tsx` to the dialects the server offers that view without its
+ * feed.
+ */
+export const INCIDENT_AT_INSTANCE: Readonly<Record<NavDialect, boolean>> = { c7: false, c8: true }
 
 /**
  * The cockpit's view whose place each section opens: the engine screen at the overview's place
@@ -59,6 +69,14 @@ export function sectionsOf(dialect: string | undefined): readonly NavSection[] {
 /** Whether the page finds an incident of an engine of `dialect` by its id; not for an unknown one. */
 export function incidentByIdOf(dialect: string | undefined): boolean {
   return known(dialect) && INCIDENT_BY_ID[dialect]
+}
+
+/**
+ * Whether the page finds an incident of an engine of `dialect` at the instance the cockpit opens it
+ * at (`INCIDENT_AT_INSTANCE`); not for an unknown one, which the incident view's feed reads.
+ */
+export function incidentAtInstanceOf(dialect: string | undefined): boolean {
+  return known(dialect) && INCIDENT_AT_INSTANCE[dialect]
 }
 
 /** The place a section of `engine` opens. */

@@ -73,6 +73,13 @@ const OUTAGE_KEY = cluster.definitionKeyOf(cluster.versionsOf("payment")[0])
  */
 const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
 
+/**
+ * A cause (#767 C7): the failed charges of every process, past 10,000 with payment's outage, so
+ * its count is a lower bound; by the outage's message signature too, which no engine counts by.
+ */
+const CHARGES = { activityId: "charge", incidentType: "JOB_NO_RETRIES" }
+const OUTAGE_SIGNATURE = "io.grpc.statusruntimeexception: unavailable: card gateway unreachable"
+
 /** A process's instance list and its incident list, payment's, whose first pages each fill. */
 const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
 const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: "payment" }
@@ -99,8 +106,11 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_activity_counts", { processDefinitionKey: PROCESS }],
   ["engine_activity_counts:outage", { processDefinitionKey: "payment" }],
+  ["engine_activity_incidents_data", { processDefinitionKey: "payment", activityId: "charge" }],
   ["engine_board_data", { board: "fleet" }],
   ["engine_bpmn_xml_data", { processDefinitionId: LATEST_KEY }],
+  ["engine_cluster_detail_data", CHARGES],
+  ["engine_cluster_detail_data:signature", { ...CHARGES, messageSignature: OUTAGE_SIGNATURE }],
   ["engine_cockpit_overview_data", {}],
   ["engine_get_board", { board: "fleet" }],
   ["engine_get_process_definition_xml", { processDefinitionId: LATEST_KEY }],
@@ -129,7 +139,10 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],
+  ["engine_open_cockpit:cluster-detail", { view: "cluster-detail", ...CHARGES }],
   ["engine_open_cockpit:history", { view: "history", processInstanceId: INSTANCE }],
+  // A cluster's incident by its id opens at its instance (#767 C7): its read, then the instance's.
+  ["engine_open_cockpit:incident", { view: "incident-detail", incidentId: INCIDENT }],
   ["engine_open_cockpit:incidents", { view: "incidents" }],
   ["engine_open_cockpit:instance", { view: "instance-detail", processInstanceId: INSTANCE }],
   ["engine_open_cockpit:instances", { view: "process-instances", processDefinitionKey: "payment" }],

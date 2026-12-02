@@ -184,6 +184,21 @@ function instanceSearch(cluster: MediumCluster, search: SearchBody): EngineReply
   )
 }
 
+/**
+ * The incidents a search takes by their element and their type, a cause's (#767 C7): a failed
+ * charge's type is `JOB_NO_RETRIES`, a refused mail's `UNHANDLED_ERROR_EVENT` (incidentRow).
+ */
+function incidentTake(search: SearchBody): Take {
+  const element = search.value("elementId")
+  const type = search.value("errorType")
+  const typeOf = (state: string) =>
+    state === "chargeFailed" ? "JOB_NO_RETRIES" : "UNHANDLED_ERROR_EVENT"
+  return (fact) =>
+    ownsIncident(fact) &&
+    (element === undefined || ELEMENT_OF[fact.state] === element) &&
+    (type === undefined || typeOf(fact.state) === type)
+}
+
 function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   search.sortedBy([
     ["creationTime", "DESC"],
@@ -194,9 +209,11 @@ function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply
     return refused("/v2/incidents/search", "The world holds open incidents alone.")
   }
   const versions = versionsNamed(cluster, search)
-  const element = search.value("elementId")
-  const take: Take = (fact) =>
-    ownsIncident(fact) && (element === undefined || ELEMENT_OF[fact.state] === element)
+  const take = incidentTake(search)
+  // A time window over when they were raised (#767 B3, C7's last hour).
+  const raised = search.range("creationTime", "incident")
+  const cut = (segment: Segment<ClusterInstance>) =>
+    raised === undefined ? segment : within(segment, [raised])
   const keys = search.values("processInstanceKey")
   const segments =
     keys === undefined
@@ -206,7 +223,7 @@ function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply
           .filter((instance) => !instance.ended && versions.includes(instance.version))
           .filter((instance) => take(cluster.factOf(instance)))
           .map((instance) => single(cluster, instance))
-  return segmentPage(search.cursor(), segments, NEWEST_INCIDENTS_FIRST, (instance) =>
+  return segmentPage(search.cursor(), segments.map(cut), NEWEST_INCIDENTS_FIRST, (instance) =>
     incidentRow(cluster, instance),
   )
 }

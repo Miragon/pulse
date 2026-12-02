@@ -50,6 +50,64 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
+    "description": "Internal JSON feed (no UI) for one activity's incident rows, cursor-paged. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "Activity id whose incidents to page",
+          "type": "string"
+        },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; omitted: none, else the key's first tenant by id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey",
+        "activityId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_activity_incidents_data",
+    "title": "Activity incidents data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
     "description": "Internal JSON feed (no UI) for one board of the server's board files (ENGINE_BOARDS_DIR), by its id: each engine's state and each tile's numbers, read from the engines the board names, kept for 30 seconds per caller.",
     "inputSchema": {
       "additionalProperties": false,
@@ -105,6 +163,67 @@
     },
     "name": "engine_bpmn_xml_data",
     "title": "BPMN XML data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for one failure cluster's detail. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "Activity id of the failure cluster.",
+          "type": "string"
+        },
+        "businessKeyLike": {
+          "description": "Narrow the incident list by business key or id (substring; % wildcards allowed).",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "incidentType": {
+          "description": "Incident type of the cluster, e.g. \"failedJob\".",
+          "type": "string"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "messageSignature": {
+          "description": "Normalized failure-message signature (as produced by the engine-health clusters). Omitted → all messages for this activity + type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "activityId",
+        "incidentType"
+      ],
+      "type": "object"
+    },
+    "name": "engine_cluster_detail_data",
+    "title": "Cluster detail data (internal)"
   },
   {
     "_meta": {
@@ -461,6 +580,10 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "activityId": {
+          "description": "cluster-detail (required): the failing activity id.",
+          "type": "string"
+        },
         "board": {
           "description": "board (required): its id, as engine_list_engines lists the boards.",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
@@ -477,6 +600,18 @@
           "enum": [
             "incidents"
           ],
+          "type": "string"
+        },
+        "incidentId": {
+          "description": "incident-detail (required).",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "cluster-detail (required).",
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "cluster-detail: a failure message signature (the overview's topCluster); omitted: all.",
           "type": "string"
         },
         "processDefinitionKey": {
@@ -496,9 +631,11 @@
           "enum": [
             "overview",
             "incidents",
+            "cluster-detail",
             "process-detail",
             "process-instances",
             "instance-detail",
+            "incident-detail",
             "history",
             "board",
             "landing"

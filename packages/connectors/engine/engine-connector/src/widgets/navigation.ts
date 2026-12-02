@@ -14,7 +14,12 @@ export type NavIntent =
   | ({ type: "process-detail" } & ProcessRef & Labelled)
   | { type: "process-instances"; processDefinitionKey?: string; onlyTenant?: ListTenant }
   | ({ type: "process-incidents" } & ProcessRef & Labelled)
-  | ({ type: "instance-detail"; processInstanceId: string } & Labelled)
+  | ({
+      type: "instance-detail"
+      processInstanceId: string
+      /** The root incident in focus: a Camunda 8 cluster's incident opens here (`incidentPlaceOf`). */
+      incidentId?: string
+    } & Labelled)
   | ({ type: "incident-detail"; incidentId: string } & Labelled)
   | { type: "jobs"; processDefinitionKey?: string; onlyTenant?: ListTenant; failedOnly?: boolean }
   // A board's tile: a route of one of the board's engines, which the cockpit then shows.
