@@ -91,8 +91,9 @@ widget-shell the page half of `./widgets`, `./claude-artifact`, `./testing`, and
 `scripts/kit-surface.mjs`: the names in the table above, a read's failures (`AnswerShapeError`,
 `PageCallError`), the reader and query client of a page's tests (`createPageReader`,
 `createTestQueryClient`), the helpers of its recordings (`recordedRead`, `pageToolRefusals`), the
-hints of a page outside Pulse and the types they name. Below 1.0 it still changes, under two
-rules:
+hints of a page outside Pulse, what a [view of your own server](./views.md) mounts and reads with
+(`mountView`, `useViewData`, `ViewDataState`) and the types they name. Below 1.0 it still changes,
+under two rules:
 
 - Every name of it is held with its declared type in a golden
   (`packages/core/ui/test/__golden__/kit-surface.json`,
@@ -101,11 +102,11 @@ rules:
 - A name leaves only after a release that marked it `@deprecated`: a renamed name stays exported
   under its old name, marked deprecated, for one release.
 
-The rest changes with Pulse: the chat half of `./widgets`, the rest of `./server`, pulse-ui's
-`./tones`, `./glossary` and `./testing`, and `./bpmn` for now, since whether a drawing of your own
-may rely on it is still open. The tone names pulse-ui's root entry exports, `SITUATION_TONES`
-among them, are kit names all the same, and a page still takes them for engine data only.
-`scripts/kit-surface.mjs` lists every entry and why it is in or out.
+The rest changes with Pulse: the rest of `./widgets`, which runs Pulse's views in a chat, the
+rest of `./server`, pulse-ui's `./tones`, `./glossary` and `./testing`, and `./bpmn` for now, since
+whether a drawing of your own may rely on it is still open. The tone names pulse-ui's root entry
+exports, `SITUATION_TONES` among them, are kit names all the same, and a page still takes them for
+engine data only. `scripts/kit-surface.mjs` lists every entry and why it is in or out.
 
 ## Versions
 

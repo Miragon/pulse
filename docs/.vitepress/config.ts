@@ -132,6 +132,7 @@ export default miragonDocs({
         { text: "Introduction", link: "/kit/" },
         { text: "Charts", link: "/kit/charts" },
         { text: "Your own connector", link: "/kit/connectors" },
+        { text: "MCP App views", link: "/kit/views" },
       ],
     },
   ],
