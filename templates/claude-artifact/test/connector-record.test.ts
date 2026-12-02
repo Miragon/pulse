@@ -5,6 +5,7 @@ import { promisify } from "node:util"
 import type { ToolCallOptions } from "@miragon/pulse-widget-shell/widgets"
 import { afterAll, describe, expect, it } from "vitest"
 import { ownConnectorCaller, type Fixture } from "../fixtures/fixture.ts"
+import { startOtherConnectors } from "./other-connectors.ts"
 import { copyOfPage, removeCopies } from "./page-copy.ts"
 import { recordingOf } from "./recordings.ts"
 import { DESK_TOOLS, startSupportDesk } from "./support-desk.ts"
@@ -13,8 +14,8 @@ import { DESK_TOOLS, startSupportDesk } from "./support-desk.ts"
  * `pnpm record` of the `connector` page against the example support desk (test/support-desk.ts),
  * in a copy of the page's sources set to that variant: the example's recording,
  * `fixtures/first-line.json`, is what it writes, a call naming the page's connector kept as the
- * page's own; and the recorder's caller refuses a read of another connector, since it reads one
- * server.
+ * page's own, while the stand-in of each other connector the page reads (test/other-connectors.ts)
+ * gets none; and the recorder's caller refuses a read of a connector it was not given.
  */
 
 const EXAMPLE = recordingOf("connector")
@@ -37,32 +38,37 @@ function exampleCopy(): string {
   return dir
 }
 
-describe.runIf(EXAMPLE !== undefined && EXAMPLE.page === SETTINGS.PAGE_KEY)(
-  "the connector example's recording",
-  () => {
-    it("is what pnpm record writes against the example desk, which lists its tools read-only", async () => {
-      expect(DESK_TOOLS.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true)
-      const desk = await startSupportDesk()
-      const dir = exampleCopy()
-      try {
-        const run = promisify(execFile)(process.execPath, ["scripts/record.ts"], {
-          cwd: dir,
-          env: { ...process.env, MCP_URL: desk.url, MCP_TOKEN: "" },
-        })
-        const { stdout } = await run
-        expect(stdout).toContain(`calls of ${SETTINGS.PAGE_KEY} (`)
-        const written = JSON.parse(
-          readFileSync(path.join(dir, "fixtures", `${SETTINGS.PAGE_KEY}.json`), "utf8"),
-        ) as Fixture
-        expect(written.calls).toEqual(EXAMPLE?.calls)
-        expect(written.calls.every((call) => call.connector === undefined)).toBe(true)
-        expect(desk.calls.map((call) => call.name)).toEqual(["desk_tickets_per_day"])
-      } finally {
-        await desk.close()
-      }
-    })
-  },
-)
+/** The example's recording, of the example desk alone, while the copy keeps it. */
+const KEPT =
+  EXAMPLE !== undefined &&
+  EXAMPLE.page === SETTINGS.PAGE_KEY &&
+  EXAMPLE.calls.every((call) => call.connector === undefined)
+
+describe.runIf(KEPT)("the connector example's recording", () => {
+  it("is what pnpm record writes against the example desk, which lists its tools read-only", async () => {
+    expect(DESK_TOOLS.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true)
+    const desk = await startSupportDesk()
+    const others = await startOtherConnectors()
+    const dir = exampleCopy()
+    try {
+      const run = promisify(execFile)(process.execPath, ["scripts/record.ts"], {
+        cwd: dir,
+        env: { ...process.env, ...others.env, MCP_URL: desk.url, MCP_TOKEN: "" },
+      })
+      const { stdout } = await run
+      expect(stdout).toContain(`calls of ${SETTINGS.PAGE_KEY} (`)
+      const written = JSON.parse(
+        readFileSync(path.join(dir, "fixtures", `${SETTINGS.PAGE_KEY}.json`), "utf8"),
+      ) as Fixture
+      expect(written.calls).toEqual(EXAMPLE?.calls)
+      expect(written.calls.every((call) => call.connector === undefined)).toBe(true)
+      expect(desk.calls.map((call) => call.name)).toEqual(["desk_tickets_per_day"])
+      expect(others.calls()).toEqual([])
+    } finally {
+      await Promise.all([desk.close(), others.close()])
+    }
+  })
+})
 
 describe("the recorder's caller", () => {
   it("sends a call naming the page's own connector as the page's own, and refuses another", async () => {

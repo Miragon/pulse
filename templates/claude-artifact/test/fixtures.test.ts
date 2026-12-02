@@ -1,9 +1,10 @@
 import { createPageReader, playRecording } from "@miragon/pulse-widget-shell/widgets"
 import { describe, expect, it } from "vitest"
 import { pageOf, variantOf } from "../fixtures/fixture.ts"
+import { ownConnectorOf, PAGE_CONNECTORS } from "../scripts/connectors.ts"
 import { variantReads } from "../src/data/page-reads.ts"
-import { CONNECTOR_NAME, PAGE_TOOLS, VARIANT } from "../src/page.config.ts"
-import { changedCalls, recordedAgain, toolsOf } from "./recorded-again.ts"
+import { PAGE_TOOLS, VARIANT } from "../src/page.config.ts"
+import { changedCalls, recordedAgain, replayOf } from "./recorded-again.ts"
 import {
   RECORDING_FILES as FILES,
   PAGE_RECORDING,
@@ -12,9 +13,14 @@ import {
 
 /**
  * The recordings in fixtures/, each by the variant it names: it answers every call its variant's
- * reads make, and holds only what recording it again keeps (test/fixtures-text.test.ts plants the
- * dashboard's free text into it).
+ * reads make, on each connector of CONNECTORS, and holds only what recording it again keeps
+ * (test/fixtures-text.test.ts plants the dashboard's free text into it).
  */
+
+/** The connectors of CONNECTORS beside the page's own, by name: a recorded call may name these. */
+const OTHERS = PAGE_CONNECTORS.filter((each) => each !== ownConnectorOf(PAGE_CONNECTORS)).map(
+  ({ name }) => name,
+)
 
 describe("the recorded fixtures", () => {
   it("hold the page's recording, named by PAGE_KEY, recorded for the page's variant", () => {
@@ -28,10 +34,7 @@ describe("the recorded fixtures", () => {
       const fixture = fixtureOf(name)
       expect(name).toBe(`${pageOf(fixture)}.json`)
       const { reads } = await variantReads(variantOf(fixture))
-      const { callTool, now, timeZone } = playRecording(fixture, {
-        tools: toolsOf(fixture),
-        connector: CONNECTOR_NAME,
-      })
+      const { callTool, now, timeZone } = replayOf(fixture)
       const reader = createPageReader(callTool, { now, timeZone })
       for (const [section, read] of Object.entries(reads)) {
         await expect(read(reader, pageOf(fixture)), section).resolves.toBeDefined()
@@ -49,8 +52,10 @@ describe("the recorded fixtures", () => {
       expect(await changedCalls(fixture)).toEqual([])
       expect((await recordedAgain(fixture)).lacking).toEqual([])
       expect(JSON.stringify(fixture)).not.toContain("extensionElements")
-      // A read that names the page's connector is recorded as the page's own, naming none.
-      expect(fixture.calls.filter((call) => call.connector !== undefined)).toEqual([])
+      // A read that names the page's connector is recorded as the page's own, naming none, one of
+      // another connector of CONNECTORS under its name.
+      const named = fixture.calls.flatMap(({ connector }) => connector ?? [])
+      expect(named.filter((connector) => !OTHERS.includes(connector))).toEqual([])
     },
   )
 

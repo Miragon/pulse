@@ -1,5 +1,6 @@
 import type { PageReader, RecordedRead } from "@miragon/pulse-widget-shell/widgets"
 import type { ToolName, Variant } from "../page.config.ts"
+import { OTHER_RECORDED_READS } from "./other-recorded-reads.ts"
 
 /** One read of a page: what it shows of its key (a process, your server's queue), by its reader. */
 export type PageRead = (reader: PageReader<ToolName>, key: string) => Promise<unknown>
@@ -10,6 +11,11 @@ export interface VariantReads {
   readonly reads: Readonly<Record<string, PageRead>>
   /** What a recording keeps of each tool the variant calls (`recordedRead`). */
   readonly recorded: Readonly<Record<string, RecordedRead>>
+  /**
+   * What a recording keeps of each tool the page calls on another connector of `CONNECTORS`,
+   * whatever the variant (`other-recorded-reads.ts`).
+   */
+  readonly others: Readonly<Record<string, RecordedRead>>
 }
 
 /** A module of src/data/ and the name it exports a variant's part under. */
@@ -44,8 +50,15 @@ async function exported<T>([file, name]: Export): Promise<T> {
   return module[name] as T
 }
 
-/** The reads of `variant`'s page and what a recording keeps of each tool it calls. */
+/**
+ * The reads of `variant`'s page and what a recording keeps of each tool it calls, on its own
+ * connector and on another.
+ */
 export async function variantReads(variant: Variant): Promise<VariantReads> {
   const { reads, recorded } = VARIANT_MODULES[variant]
-  return { reads: await exported(reads), recorded: await exported(recorded) }
+  return {
+    reads: await exported(reads),
+    recorded: await exported(recorded),
+    others: OTHER_RECORDED_READS,
+  }
 }

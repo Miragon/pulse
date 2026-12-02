@@ -60,6 +60,18 @@ The chart shows your server's numbers as it sent them, each through `chartValueO
 or rated against another server's ([Charts](./charts.md#data-from-any-mcp-server)). A copy may
 delete the engine variants' files: the repository builds and tests such a copy on every change.
 
+## A second connector
+
+A page reads a connector beside its own where `CONNECTORS` in `src/page.config.ts` names it: an
+id, its name, server and tools, each tool with a recorded read in
+`src/data/other-recorded-reads.ts`. A read of it names it,
+`{ connector: CONNECTORS.crm.name, schema }`, and its sections sit behind their own `PageGate`
+beside the page's, which names `CONNECTOR_NAME`, so a failure of one connector fails its sections
+alone, naming it. The recorder reaches it at `MCP_URL_CRM`, signed in by
+`MCP_TOKEN_CRM` or `MCP_HEADER_CRM__X_API_KEY`, and keeps each call under its connector's name;
+`pnpm dev` replays it so, and `?fail=crm/needs_reauth` fails it alone. Step 9 declares one entry
+per connector, `MCP_SERVERS`.
+
 ## When Claude Data fits better
 
 Claude Data charts your connected data in no steps; the nine steps buy what

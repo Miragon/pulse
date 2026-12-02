@@ -772,10 +772,12 @@ const DOCS_BUDGETS = {
   // connector page holds the English fallback its words described.
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
-  // declaration with the read's schema, and a pointer to when Claude Data fits better.
+  // declaration with the read's schema, and a pointer to when Claude Data fits better; 610 since
+  // a page reads a second connector, its variables, gate, recording and declaration (slice 10),
+  // beside the skill that builds such a page (slice 9).
   "kit/index.md": 1190,
   "kit/charts.md": 1570,
-  "kit/connectors.md": 500,
+  "kit/connectors.md": 610,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

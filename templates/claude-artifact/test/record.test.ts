@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest"
 import type { Fixture } from "../fixtures/fixture.ts"
 import { PAGE_TOOLS, VARIANT, VARIANT_SERVER } from "../src/page.config.ts"
 import { startFakeMcpServer } from "./fake-mcp-server.ts"
+import { startOtherConnectors } from "./other-connectors.ts"
 import { copyOfPage, removeCopies } from "./page-copy.ts"
 
 /**
@@ -13,7 +14,8 @@ import { copyOfPage, removeCopies } from "./page-copy.ts"
  * records a page over a server without engines, answering in text alone and signed in by a
  * header, and writes and prints no credential's value; a copy that still sets PROCESS_KEY records
  * nothing and says what to rename. The recorder runs in a copy of the page's sources, against a
- * fake server on loopback, so nothing it writes lands in fixtures/.
+ * fake server on loopback and a stand-in of each other connector the page reads
+ * (test/other-connectors.ts), so nothing it writes lands in fixtures/.
  */
 
 const API_KEY = "record-test-key-5c1a9e"
@@ -44,12 +46,14 @@ describe("pnpm record", () => {
       answerAs: "text",
       answer: (name, args) => ({ answered: name, args }),
     })
+    const others = await startOtherConnectors()
     const dir = copyOfPage()
     try {
-      const env = { MCP_URL: fake.url, MCP_HEADER_X_API_KEY: API_KEY }
+      const env = { ...others.env, MCP_URL: fake.url, MCP_HEADER_X_API_KEY: API_KEY }
       const { code, printed } = await record(dir, ["--page", PAGE], env)
       expect(code, printed).toBe(0)
-      expect(printed).toContain(`Recorded ${String(fake.calls.length)} calls of ${PAGE} (`)
+      const made = fake.calls.length + others.calls().length
+      expect(printed).toContain(`Recorded ${String(made)} calls of ${PAGE} (`)
       expect(printed).not.toContain(API_KEY)
       expect(fake.calls.length).toBeGreaterThan(0)
       expect(fake.calls.every((call) => call.headers["x-api-key"] === API_KEY)).toBe(true)
@@ -59,11 +63,13 @@ describe("pnpm record", () => {
       expect(recorded).toMatchObject({ variant: VARIANT, page: PAGE })
       expect(recorded).not.toHaveProperty("engine")
       expect(recorded).not.toHaveProperty("process")
-      expect(recorded.calls.length).toBe(fake.calls.length)
+      // The page's own calls name no connector; another's goes to its stand-in alone.
+      const own = recorded.calls.filter((call) => call.connector === undefined)
+      expect(own.length).toBe(fake.calls.length)
       const tools: readonly string[] = PAGE_TOOLS
-      expect(recorded.calls.filter((call) => !tools.includes(call.tool))).toEqual([])
+      expect(own.filter((call) => !tools.includes(call.tool))).toEqual([])
     } finally {
-      await fake.close()
+      await Promise.all([fake.close(), others.close()])
     }
   })
 
@@ -77,9 +83,10 @@ describe("pnpm record", () => {
         return { engine, data: { engine }, queueName: engine, answered: name }
       },
     })
+    const others = await startOtherConnectors()
     const dir = copyOfPage()
     try {
-      const env = { MCP_URL: fake.url, MCP_HEADER_X_API_KEY: API_KEY }
+      const env = { ...others.env, MCP_URL: fake.url, MCP_HEADER_X_API_KEY: API_KEY }
       const { code, printed } = await record(dir, ["--page", PAGE], env)
       expect(code, printed).toBe(1)
       expect(printed).toContain(
@@ -93,7 +100,7 @@ describe("pnpm record", () => {
       expect(printed).not.toContain(API_KEY)
       expect(existsSync(path.join(dir, "fixtures", `${PAGE}.json`))).toBe(false)
     } finally {
-      await fake.close()
+      await Promise.all([fake.close(), others.close()])
     }
   })
 
@@ -108,9 +115,11 @@ describe("pnpm record", () => {
         return { answered: name, engine, data: { engine }, queueName: engine, count }
       },
     })
+    const others = await startOtherConnectors()
     const dir = copyOfPage()
     try {
-      const env = { MCP_URL: fake.url, MCP_HEADER_X_TENANT_ID: "20", MCP_HEADER_X_TENANT: "deals" }
+      const tenant = { MCP_HEADER_X_TENANT_ID: "20", MCP_HEADER_X_TENANT: "deals" }
+      const env = { ...others.env, MCP_URL: fake.url, ...tenant }
       const { code, printed } = await record(dir, ["--page", PAGE], env)
       expect(code, printed).toBe(0)
       // A page of Pulse's names the engine the server read, in its line and in its recording; one
@@ -128,15 +137,16 @@ describe("pnpm record", () => {
       expect(text).toContain('"deals-engine-20"')
       expect(recorded.asOf).toContain("20")
     } finally {
-      await fake.close()
+      await Promise.all([fake.close(), others.close()])
     }
   })
 
   it("takes --process as --page's earlier name, and refuses the two naming two pages", async () => {
     const fake = await startFakeMcpServer({ tools: PAGE_TOOLS, answer: () => ({}) })
+    const others = await startOtherConnectors()
     const dir = copyOfPage()
     try {
-      const env = { MCP_URL: fake.url }
+      const env = { ...others.env, MCP_URL: fake.url }
       const two = await record(dir, ["--page", PAGE, "--process", "orders"], env)
       expect(two.code, two.printed).toBe(1)
       expect(two.printed).toContain("--page and --process name two pages: give one")
@@ -145,7 +155,7 @@ describe("pnpm record", () => {
       expect(earlier.code, earlier.printed).toBe(0)
       expect(existsSync(path.join(dir, "fixtures", `${PAGE}.json`))).toBe(true)
     } finally {
-      await fake.close()
+      await Promise.all([fake.close(), others.close()])
     }
   })
 

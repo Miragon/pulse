@@ -1,10 +1,12 @@
 import { cpSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { fileURLToPath } from "node:url"
 
-/** The template's folder, whose sources a copy takes. */
-export const ROOT = fileURLToPath(new URL("..", import.meta.url))
+/**
+ * The template's folder, whose sources a copy takes. A path, not a URL: under happy-dom a module's
+ * URL is no file URL, and a page's test makes copies too.
+ */
+export const ROOT = path.join(import.meta.dirname, "..")
 
 const copies: string[] = []
 

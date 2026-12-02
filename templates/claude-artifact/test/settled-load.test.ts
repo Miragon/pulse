@@ -113,6 +113,28 @@ describe("a recorded load agrees with itself", () => {
     },
   )
 
+  it.runIf(DASHBOARD !== undefined)(
+    "holds each connector's engine to itself alone, naming another connector's",
+    () => {
+      const fixture = DASHBOARD as Fixture
+      // A second Pulse connector reads another engine: its counts are its own, never the page's.
+      const settled = fixture.calls.filter((call) => call.tool === "engine_process_stats")
+      const second = unsettled(fixture).calls.map((call) => ({ ...call, connector: "Pulse test" }))
+      const lines = loadContradictions([...settled, ...second])
+      expect(lines).toHaveLength(3)
+      expect(lines.every((line) => line.startsWith(`Pulse test, ${pageOf(fixture)}: `))).toBe(true)
+      // Its incidents at the activities never meet the page's own engine's open incidents.
+      const busier = planted<ActivityCounts>(fixture, "engine_activity_counts", (answer) => ({
+        ...answer,
+        activities: [...answer.activities, { ...answer.activities[0], incidents: 5 }],
+      }))
+      const counts = busier.calls
+        .filter((call) => call.tool === "engine_activity_counts")
+        .map((call) => ({ ...call, connector: "Pulse test" }))
+      expect(loadContradictions([...settled, ...counts])).toEqual([])
+    },
+  )
+
   // The recorder records the page's variant: the dashboard's numbers are the camunda7 page's.
   it.runIf(VARIANT === "camunda7")("is refused by the recorder, which writes nothing", async () => {
     // The recorder in a copy of the page's sources, so a recording it should refuse never lands

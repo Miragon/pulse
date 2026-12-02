@@ -1,25 +1,26 @@
 // The dev server's half of the live page (`MCP_URL=… pnpm dev`, vite.config.ts): it answers the
-// page's calls at LIVE_CALL_PATH through the recorder's client of the Pulse MCP server at MCP_URL
-// (scripts/pulse-client.ts), connected at the first call, for a tool of PAGE_TOOLS alone, the
-// tools the published page declares, so the live page reads what the published one may. The
-// browser sends `{ name, arguments }` from the page's own origin and gets the tool's result back;
-// the credentials (MCP_TOKEN, each MCP_HEADER_<NAME>) go only from here to the server, never to the
-// browser, whose answers hold no credential's value even where the server sent one back and are
-// otherwise as they came (scripts/credential-mask.ts). A refusal answers with a page error code
-// (`not_allowed` for a tool PAGE_TOOLS leaves out, `unavailable` where the server cannot be reached
-// or does not serve the page's tools), which the page words as the published page would.
+// page's calls at LIVE_CALL_PATH through the recorder's client (scripts/pulse-client.ts) of the
+// server of the connector a call names, connected at its first call: the page's own at MCP_URL for
+// a tool of PAGE_TOOLS alone, another of CONNECTORS (src/page.config.ts) at MCP_URL_<ID> for a tool
+// of its entry alone, the tools the published page declares, so the live page reads what the
+// published one may. The browser sends `{ name, arguments, connector }` from the page's own origin
+// and gets the tool's result back; the credentials (MCP_TOKEN, each MCP_HEADER_<NAME>, and another
+// connector's by its id) go only from here to their server, never to the browser, whose answers
+// hold no credential's value even where a server sent one back and are otherwise as they came
+// (scripts/credential-mask.ts). A refusal answers with a page error code (`not_allowed` for a tool
+// or a connector the page does not declare, `unavailable` where the server cannot be reached, has
+// no address or does not serve the connector's tools), which the page words as the published page
+// would.
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { LIVE_CALL_PATH, type LiveAnswer } from "../fixtures/live-caller.ts"
-import { PAGE_TOOLS } from "../src/page.config.ts"
-import { credentialsOf } from "./credentials.ts"
+import { ownConnectorOf, PAGE_CONNECTORS, type PageConnector } from "./connectors.ts"
+import { credentialsOf, variablesOf } from "./credentials.ts"
 import { connectPulse, type PulseClient } from "./pulse-client.ts"
 
 export { LIVE_CALL_PATH }
 
 /** The largest call a page sends, in bytes: a tool's name and its arguments. */
 const MAX_CALL_BYTES = 64 * 1024
-
-const PAGE_TOOL_NAMES: ReadonlySet<string> = new Set(PAGE_TOOLS)
 
 class Refused extends Error {
   readonly status: number
@@ -51,8 +52,8 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8")
 }
 
-/** The call `request` asks for, else why the dev server makes none. */
-async function callOf(request: IncomingMessage) {
+/** The parsed body of a call: its tool, its arguments and the connector it names, unchecked. */
+async function sentOf(request: IncomingMessage) {
   if (request.method !== "POST") {
     throw new Refused(405, "tool_error", `${String(request.method)} is no call: the page POSTs.`)
   }
@@ -67,50 +68,108 @@ async function callOf(request: IncomingMessage) {
   ) {
     throw new Refused(403, "not_allowed", `A page of ${origin} calls nothing here.`)
   }
-  const parsed = JSON.parse(await bodyOf(request)) as { name?: unknown; arguments?: unknown }
+  const parsed = JSON.parse(await bodyOf(request)) as {
+    name?: unknown
+    arguments?: unknown
+    connector?: unknown
+  }
   const args = parsed.arguments ?? {}
   if (typeof args !== "object" || args === null || Array.isArray(args)) {
     throw new Refused(400, "tool_error", "A call's arguments are an object.")
   }
-  if (typeof parsed.name !== "string" || !PAGE_TOOL_NAMES.has(parsed.name)) {
-    throw new Refused(
-      403,
-      "not_allowed",
-      `The page does not declare ${String(parsed.name)} (PAGE_TOOLS of src/page.config.ts), so the dev server does not call it.`,
-    )
-  }
-  return { name: parsed.name, args: args as Record<string, unknown> }
+  return { ...parsed, args: args as Record<string, unknown> }
 }
 
 /**
- * The live page's middleware over the server `env` names (`MCP_URL`, `MCP_TOKEN`, each
- * `MCP_HEADER_<NAME>`) and its close, which ends the connection. `onFailure` hears each call the
+ * The call `request` asks for and the connector of `connectors` it goes to (none named: the page's
+ * own), else why the dev server makes none: a connector or a tool the page does not declare.
+ */
+async function callOf(request: IncomingMessage, connectors: readonly PageConnector[]) {
+  const { name, args, connector: named } = await sentOf(request)
+  const own = ownConnectorOf(connectors)
+  const connector = named === undefined ? own : connectors.find((each) => each.name === named)
+  if (connector === undefined) {
+    throw new Refused(
+      403,
+      "not_allowed",
+      `The page declares no connector ${String(named)} (CONNECTORS of src/page.config.ts), so the dev server calls none.`,
+    )
+  }
+  if (typeof name !== "string" || !connector.tools.includes(name)) {
+    const list = connector === own ? "PAGE_TOOLS" : `the tools of ${connector.name} in CONNECTORS`
+    throw new Refused(
+      403,
+      "not_allowed",
+      `The page does not declare ${String(name)} (${list} of src/page.config.ts), so the dev server does not call it.`,
+    )
+  }
+  return { name, args, connector }
+}
+
+/**
+ * What the terminal says the live page reads, a line per connector of `connectors`: the address
+ * its variable sets (`MCP_URL`, `MCP_URL_<ID>`) with the tools it may call, or that it has none.
+ */
+export function liveLines(
+  env: NodeJS.ProcessEnv,
+  connectors: readonly PageConnector[] = PAGE_CONNECTORS,
+): string[] {
+  const own = ownConnectorOf(connectors)
+  return connectors.map((connector) => {
+    const { url } = variablesOf(connector.id)
+    const address = env[url] ?? ""
+    const tools = connector === own ? "PAGE_TOOLS only" : `its tools in CONNECTORS only`
+    if (!URL.canParse(address)) {
+      return `the page reads ${connector.name} at no address: set ${url}, or its sections fail`
+    }
+    const at = new URL(address)
+    const whose = connector === own ? "" : `${connector.name} at `
+    return `the page reads ${whose}${at.origin}${at.pathname} (${tools})`
+  })
+}
+
+/**
+ * The live page's middleware over the servers `env` names (`MCP_URL`, `MCP_TOKEN`, each
+ * `MCP_HEADER_<NAME>`, and each other connector's by its id), one per connector of `connectors`
+ * (default CONNECTORS'), and its close, which ends every connection. `onFailure` hears each call a
  * server could not answer, for the terminal; no credential's value is ever in it.
  */
-export function liveCalls(env: NodeJS.ProcessEnv, onFailure: (line: string) => void = () => {}) {
+export function liveCalls(
+  env: NodeJS.ProcessEnv,
+  onFailure: (line: string) => void = () => {},
+  connectors: readonly PageConnector[] = PAGE_CONNECTORS,
+) {
   const { mask, maskAnswer } = credentialsOf(env)
-  let connecting: Promise<PulseClient> | undefined
-  const client = () =>
-    (connecting ??= connectPulse(env, "pulse-claude-artifact-dev").catch((error: unknown) => {
-      connecting = undefined
-      throw error
-    }))
+  const ids = connectors.map(({ id }) => id)
+  const connecting = new Map<string, Promise<PulseClient>>()
+  const client = (connector: PageConnector) => {
+    const open =
+      connecting.get(connector.id) ??
+      connectPulse(env, "pulse-claude-artifact-dev", connector, ids).catch((error: unknown) => {
+        connecting.delete(connector.id)
+        throw error
+      })
+    connecting.set(connector.id, open)
+    return open
+  }
+  /** Ends the connection to `connector`'s server, so its next call connects anew. */
+  const drop = (connector: PageConnector) => {
+    const stale = connecting.get(connector.id)
+    connecting.delete(connector.id)
+    void stale?.then((open) => open.close()).catch(() => undefined)
+  }
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     try {
-      const { name, args } = await callOf(request)
+      const { name, args, connector } = await callOf(request, connectors)
       let result
       try {
-        result = await (await client()).callTool(name, args)
+        result = await (await client(connector)).callTool(name, args)
       } catch (error) {
         // The next call connects anew, the server restarted say; this connection ends.
-        const stale = connecting
-        connecting = undefined
-        void stale?.then((open) => open.close()).catch(() => undefined)
-        throw new Refused(
-          502,
-          "unavailable",
-          error instanceof Error ? error.message : String(error),
-        )
+        drop(connector)
+        const text = error instanceof Error ? error.message : String(error)
+        const whose = connector.id === ownConnectorOf(connectors).id ? "" : `${connector.name}: `
+        throw new Refused(502, "unavailable", `${whose}${text}`)
       }
       answer(response, 200, { result: maskAnswer(result) })
     } catch (error) {
@@ -124,9 +183,11 @@ export function liveCalls(env: NodeJS.ProcessEnv, onFailure: (line: string) => v
     }
   }
   const close = async () => {
-    const open = await connecting?.catch(() => undefined)
-    connecting = undefined
-    await open?.close()
+    const open = await Promise.all(
+      [...connecting.values()].map((each) => each.catch(() => undefined)),
+    )
+    connecting.clear()
+    await Promise.all(open.map((each) => each?.close()))
   }
   return { handle, close }
 }
