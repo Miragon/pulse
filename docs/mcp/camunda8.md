@@ -135,7 +135,9 @@ redirect says whose host it points to; each failure names its engine. A diagram 
 note says (on Camunda 7 too); its elements with an incident, and a container with over 10,000 of its
 own, show their incidents together, running a lower bound. Its open incidents take a search per
 process with an instance with incident, eight at once; one that fails fails the read of its
-processes, as a failed statistics read does. Past 10,000 processes or 10,000 versions of one, its
+processes, as a failed statistics read does. An instance's read looks up by key each scope of its
+first 1,000 variables that is neither among its newest 10,000 steps nor active, eight at once: up
+to 1,000 requests. Past 10,000 processes or 10,000 versions of one, its
 lists fail rather than show a part, with
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
 `[unexpectedResponse]` and the web app's screens show under Details.
@@ -167,5 +169,6 @@ The editors' C8 adapter passed all twelve legs on 2026-11-29
 ([What is tested](../vscode/camunda8.md#what-is-tested)). A SaaS cluster takes the same profile with
 its API client's token endpoint and audience; no test has run on one. Beside the legs CI holds the
 server to a recorded board and recorded screens, a loopback cluster in `test:host` and `test:web`
-(the board and the screens, a count at its lower bound), and the error-path goldens of
-`apps/mcp-server/test/__golden__/error-paths-c8`.
+(the board and the screens, a count at its lower bound), the error-path goldens of
+`apps/mcp-server/test/__golden__/error-paths-c8` and a medium cluster's request counts
+(`apps/mcp-server/test/__golden__/request-counts-c8.json`).

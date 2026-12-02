@@ -677,8 +677,10 @@ const DOCS_BUDGETS = {
   // leg proves; raised for a cause on a cluster, #767 C7: its row with how it counts past its scan
   // and by a message signature, its feeds' row, the process's incidents by activity, where a
   // cause's rows and an incident card open, an incident's row that opens at its instance, the
-  // chat's and the web app's incident by its id alone, and what its leg proves).
-  "mcp/camunda8.md": 2150,
+  // chat's and the web app's incident by its id alone, and what its leg proves; raised for what an
+  // instance's read costs where its variables' scopes lie off its path, one request each by key,
+  // which the request counts of a medium cluster measured, #767).
+  "mcp/camunda8.md": 2190,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
