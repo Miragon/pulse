@@ -264,7 +264,8 @@ function CalendarRegion(props: RegionProps) {
  * starts on a week's last day), the months named over the weeks, each day of the range a cell in
  * one of at most five bands of the blue ramp from zero to the highest value (the red bands for
  * `kind: "incident"`), an unknown day hatched, a day outside the range no cell at all. A legend
- * above names each band's bounds; a lower bound draws in its bound's band. The weeks are one tab
+ * above names each band's bounds; a lower bound draws in its bound's band with an arrow up in its
+ * cell where the cell has the room. The weeks are one tab
  * stop: hovering a day, or the arrow keys (up and down a day, left and right a week), Home and End
  * on it (with Ctrl or Cmd its first and last day), shows the day's date and exact figure in a
  * tooltip; a screen reader reads its table, a row per day. Where the plot is too narrow for its

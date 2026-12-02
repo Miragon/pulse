@@ -216,6 +216,18 @@ export const crisp = (y: number) => Math.round(y) + 0.5
 const BAR_MIN = 1
 
 /**
+ * Where the bar of `value` ends on the scale `y` ({@link barFromZero}): at the value's y, a pixel
+ * past the zero line's row at least, above it for a value above zero and below it for one below;
+ * on the row's upper edge for zero, which draws no bar.
+ */
+export function barEnd(value: number, y: (value: number) => number): number {
+  const edge = Math.round(y(0))
+  if (value > 0) return Math.min(y(value), edge - BAR_MIN)
+  if (value < 0) return Math.max(y(value), edge + 1 + BAR_MIN)
+  return edge
+}
+
+/**
  * The bar of `value` (not zero) on the scale `y`, from the zero line to the value's y: up from
  * the hairline's upper edge for a value above zero, down from its lower edge for one below, so
  * the zero line (drawn {@link crisp}) shows between the bars of both signs and neither covers it.
@@ -229,8 +241,7 @@ export function barFromZero(
   y: (value: number) => number,
 ): string {
   const edge = Math.round(y(0))
-  if (value < 0) return barPath(x, width, Math.max(y(value), edge + 1 + BAR_MIN), edge + 1)
-  return barPath(x, width, Math.min(y(value), edge - BAR_MIN), edge)
+  return barPath(x, width, barEnd(value, y), value < 0 ? edge + 1 : edge)
 }
 
 /** The surface the crosshair keeps on either side of what it leaves room to. */

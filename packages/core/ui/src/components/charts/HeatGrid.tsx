@@ -2,6 +2,7 @@ import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import { cn } from "../../lib/utils.js"
 import { chartValueOf } from "../../format/index.js"
 import type { ChartPoint, ChartUnit, HeatGridColumn } from "../../format/chart-types.js"
+import { isAtLeast } from "./bound-marks.js"
 import { placeLabels } from "./chart-layout.js"
 import { PlotSvg } from "./chart-frame.js"
 import {
@@ -197,6 +198,7 @@ function HeatRow({
           ramp={ramp}
           step={bandOf(bands, row.values[column.key] ?? null, unit)?.step ?? null}
           hatch={hatch}
+          atLeast={isAtLeast(row.values[column.key])}
         />
       ))}
       {columns.length > 0 && isDense(first) && <RowFrame first={first} last={last} />}
@@ -255,8 +257,9 @@ function HeatPlot({ grid, rows, columns }: HeatPlotProps) {
  * blue ramp (`--chart-1` to `--chart-5`), in round steps from zero to the highest value, the
  * highest values on the strongest step; a grid of open incidents (`kind: "incident"`) takes the
  * red bands instead. A legend above names each band's bounds; an unknown value is hatched, never
- * the lightest band, and a lower bound draws in its bound's band, the top band then naming no end
- * (`≥ 10`). The grid is one tab stop: hovering a cell, or the arrow keys, Home and End (with Ctrl
+ * the lightest band, and a lower bound draws in its bound's band with an arrow up in the middle of
+ * its cell where the cell has the room, the top band then naming no end (`≥ 10`). The grid is one
+ * tab stop: hovering a cell, or the arrow keys, Home and End (with Ctrl
  * or Cmd the grid's first and last cell) on it, shows the cell's exact figure in a tooltip; a
  * screen reader reads the grid as its table. Under forced colours each cell says its band by a
  * mark that fills it from its foot. It fills its container's width, measured, and never runs past

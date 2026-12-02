@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useUiLocale } from "../../locale/locale-provider.js"
 import type {
   ChartPoint,
@@ -25,7 +25,7 @@ import { niceTicks, tickText } from "./chart-values.js"
  * A chart's axes, and what a `ChartGroup` around it shares: the round ticks over the span the
  * chart needs (and, in a group, the span of every chart of its unit), their labels, the plot's
  * height, where the plot starts after the labels, the points the chart lays on the group's one
- * point axis and the room its legend holds.
+ * point axis, the room its legend holds and the room its plot keeps under its lowest tick.
  */
 
 /** What a group hands its charts: its height, the shared axes, and how a chart reports its own. */
@@ -34,6 +34,10 @@ export interface ChartGroupValue extends SharedAxes {
   height: number
   /** A chart's axis as it draws it, or `undefined` once it no longer draws. */
   report: (id: string, axis: GroupedAxis | undefined) => void
+  /** The largest room any plot of the group keeps under its lowest tick's line, in px. */
+  room: number
+  /** The room a plot keeps there as it draws, or `undefined` once it no longer draws. */
+  reportRoom: (id: string, room: number | undefined) => void
 }
 
 /** The group a chart draws in; none outside a `ChartGroup`. */
@@ -45,18 +49,32 @@ export const ChartGroupContext = createContext<ChartGroupValue | null>(null)
  * first frame, and takes it back once the chart no longer draws (its section reads again with
  * nothing on screen, or it leaves the page): only what is drawn sets the group's axes.
  */
-function useReportedAxis(
-  report: ChartGroupValue["report"] | undefined,
+function useReported<T>(
+  report: ((id: string, value: T | undefined) => void) | undefined,
   id: string,
-  axis: GroupedAxis,
+  value: T,
 ) {
   useLayoutEffect(() => {
     if (report === undefined) return undefined
     return () => report(id, undefined)
   }, [report, id])
   useLayoutEffect(() => {
-    report?.(id, axis)
+    report?.(id, value)
   })
+}
+
+/**
+ * The room a plot keeps under its lowest tick's line, in px: its own `own` (a bar chart's, for
+ * the arrows that stand under its bars' ends below zero: `footRoom`) and, in a group, the largest
+ * any plot of the group keeps, told to the group before the browser paints as its axis is, and
+ * taken back once the plot no longer draws. So every plot of a group draws on one scale, the zero
+ * line on one row of each and equal values equally tall, whichever of them holds a lower bound.
+ */
+export function usePlotRoom(own: number): number {
+  const group = useContext(ChartGroupContext)
+  const id = useId()
+  useReported(group?.reportRoom, id, own)
+  return Math.max(own, group?.room ?? 0)
 }
 
 /**
@@ -134,6 +152,6 @@ export function useValueAxis(input: AxisInput) {
   const tickLabels = ticks.map((t) => tickText(t, unit, ticks, locale))
   const gutter = gutterWidth(tickLabels)
   const axis = { unit: key, span: own, gutter, points: input.points, legend: input.legend }
-  useReportedAxis(group?.report, input.id, axis)
+  useReported(group?.report, input.id, axis)
   return { ticks, tickLabels, height: plot, left: Math.max(gutter, group?.gutter ?? 0) }
 }

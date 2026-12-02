@@ -790,7 +790,13 @@ const DOCS_BUDGETS = {
   // below the tallest legend in columns, counts and a duration as two charts, a chart counted once
   // drawn, nothing added up, a group of one as the chart alone also when a read reorders it, each
   // chart named by a heading in an example, and a chart's domain, never above zero at its foot
-  // (#768, slice 16); the index 1190 since the template's
+  // (#768, slice 16); 2660 since a lower bound shows on the plot as an arrow up from its bar (from
+  // under the end of one below zero too narrow or short to hold it), its stack's whole, its line's
+  // point or a heat cell with room for it, none on a bar narrower than 11 px, the arrow with its
+  // ground and half a pixel, so none overhangs its bar, in the foreground on its ground and its
+  // forced colours' grey, cut out of a filled bar or a strong band's cell with a pixel of it all
+  // around, with no legend entry and none on a meter row, and every plot of a group keeps the room
+  // any of them keeps under it for the arrows (#768, slice 17); the index 1190 since the template's
   // connector page holds the English fallback its words described, 1210 since its kit surface
   // holds what a view of your own server mounts and reads with (#768, slice 18).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
@@ -801,7 +807,7 @@ const DOCS_BUDGETS = {
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
   "kit/index.md": 1210,
-  "kit/charts.md": 2480,
+  "kit/charts.md": 2660,
   "kit/connectors.md": 630,
   // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished
   // document of a server in any language mounted with mountView, the _meta of its tool, of the read

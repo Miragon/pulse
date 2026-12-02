@@ -143,6 +143,22 @@ export function heldAxes(
 }
 
 /**
+ * What a group holds once a plot has told it the room it keeps under its lowest tick's line
+ * (`undefined` once it no longer draws): the same map where nothing changed.
+ */
+export function heldRooms(
+  held: ReadonlyMap<string, number>,
+  id: string,
+  room: number | undefined,
+): ReadonlyMap<string, number> {
+  if (held.get(id) === room) return held
+  const next = new Map(held)
+  if (room === undefined) next.delete(id)
+  else next.set(id, room)
+  return next
+}
+
+/**
  * The plot's height a chart draws at: its own, default 160, or, in a group, the group's, which its
  * own may repeat (none, `undefined` or a page's `null`, takes it). One that names another throws,
  * which fails its section alone, in a group of one chart as in a group of many, so a page that

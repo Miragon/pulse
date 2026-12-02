@@ -1,6 +1,7 @@
 import { chartValueOf, type Count } from "../../format/index.js"
 import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
-import { barFromZero, barPath, barSlot, type Slots } from "./chart-layout.js"
+import { arrowAbove, BAR_ARROW_WIDTH, barArrow, isAtLeast, type BoundArrow } from "./bound-marks.js"
+import { barEnd, barFromZero, barPath, barSlot, type Slots } from "./chart-layout.js"
 import type { SeriesSlot, SlottedSeries } from "./chart-series.js"
 import { boundOf } from "./chart-values.js"
 import { describeValue } from "./reference-check.js"
@@ -223,12 +224,30 @@ interface BesideBar {
   d: string
 }
 
-/** What one point of a stacked chart draws: its stack's parts, the bars beside it, their boxes. */
+/**
+ * What one point of a stacked chart draws: its stack's parts, the bars beside it, their boxes, and
+ * the arrows of its lower bounds.
+ */
 export interface StackGroup {
   parts: StackPart[]
   beside: BesideBar[]
   /** Where the stack and the bars beside it lie, for a reference's words to keep clear of. */
   boxes: Box[]
+  /**
+   * An arrow up from the stack's top where its whole is a lower bound (from the zero line where
+   * every part is 0), and from each bar beside it that is one, each where its bar takes one
+   * (`BAR_ARROW_WIDTH`).
+   */
+  bounds: BoundArrow[]
+}
+
+/**
+ * Whether a point's whole is a lower bound: every part known, one of them a lower bound
+ * (`wholeOf`'s `{ atLeast }`), so the stack's top is its bound.
+ */
+function wholeIsBound(stack: Stack, point: ChartPoint): boolean {
+  const values = stack.parts.map((part) => partOf(point, part))
+  return values.every((value) => boundOf(value) !== null) && values.some(isAtLeast)
 }
 
 /**
@@ -247,7 +266,9 @@ export interface StackGroup {
  * unstacked bars do, and that edge can grey the gap's outer column. Under forced colours a stack
  * 2 px wide or narrower loses its second part's hollow, which its edge fills. Below a pixel a bar
  * (a year of days on a phone) the bars cover each other and the gap: the chart draws every point it
- * is given.
+ * is given. A whole that is a lower bound takes an arrow up from the stack's top, whichever part is
+ * one (the tooltip and the table say which), and so does an incident bar that is one, each where
+ * its bar is 11 px wide or more ({@link BAR_ARROW_WIDTH}), none on a narrower one.
  */
 export function stackGroups(
   stack: Stack,
@@ -265,10 +286,16 @@ export function stackGroups(
     const parts = stackParts(stack, point, { x: left, width }, y)
     const top = parts.at(-1)?.top
     const boxes: Box[] = top === undefined ? [] : [{ left, right: left + width, top, bottom: zero }]
+    const whole = wholeIsBound(stack, point) && width >= BAR_ARROW_WIDTH
+    const bounds = whole ? [arrowAbove(left + width / 2, top ?? barEnd(0, y))] : []
     const beside = stack.beside.flatMap((s, j) => {
-      const n = boundOf(chartValueOf(point.values[s.key] ?? null))
-      if (n === null || n === 0) return []
+      const value = point.values[s.key] ?? null
+      const n = boundOf(chartValueOf(value))
       const from = left + (j + 1) * (width + bar.gap)
+      const arrow =
+        n !== null && isAtLeast(value) ? barArrow({ x: from, width }, n, y, s.slot) : null
+      if (arrow) bounds.push(arrow)
+      if (n === null || n === 0) return []
       boxes.push({
         left: from,
         right: from + width,
@@ -277,6 +304,6 @@ export function stackGroups(
       })
       return [{ key: s.key, slot: s.slot, d: barFromZero(from, width, n, y) }]
     })
-    return { parts, beside, boxes }
+    return { parts, beside, boxes, bounds }
   })
 }
