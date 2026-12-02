@@ -1,18 +1,22 @@
 ---
 name: pulse-artifact
-description: Build a Claude artifact on Pulse, a live page in claude.ai (a dashboard, view or report on a Camunda 7, Operaton or CIB seven process engine, or on the screens and boards of a Camunda 8 cluster) that reads the engine through the Pulse MCP server as the viewer's connector, starting from a copy of the Pulse template on the pulse-ui components, whose agent file carries the rules and the publish checklist. Use it whenever such a page over an engine, its processes, incidents, instances or tasks is asked for.
+description: Build a Claude artifact on Pulse, a live page in claude.ai in the Pulse look (a dashboard, view or report) that reads a Camunda 7, Operaton or CIB seven process engine or the screens and boards of a Camunda 8 cluster through the Pulse MCP server, or charts what a read-only tool of your own MCP server answers (a support desk, a CRM, any remote server added in claude.ai as a connector), each through the viewer's connector, starting from a copy of the Pulse template on the pulse-ui components, whose agent file carries the rules and the publish checklist. Use it whenever such a page over an engine, its processes, incidents, instances or tasks, or over a connector of your own MCP server, is asked for; not for a chart of a CSV file, a spreadsheet or data pasted into the chat, which no connector serves.
 ---
 
 # Claude artifacts on Pulse
 
-A Claude artifact on Pulse is a page in claude.ai that reads a process engine through the
-viewer's own connector to the Pulse MCP server and shows it in the Pulse look: a process
-dashboard, a view, a report. It reads with the viewer's sign-in and toolset and writes nothing.
+A Claude artifact on Pulse is a page in claude.ai in the Pulse look: a process dashboard, a view,
+a report. It reads a process engine through the viewer's own connector to the Pulse MCP server,
+or, as the template's `connector` variant, charts what a read-only tool of your own MCP server
+answers through the viewer's connector to that server. It reads with the viewer's sign-in and
+writes nothing.
 
 **Use this skill** for such a page, built from the template and published as an artifact.
 **Not for:** an answer in the chat (call the engine tools, or open the cockpit with
-`engine_open_cockpit`), changing an engine (the chat or the Pulse CLI), a page unrelated to a
-process engine, or BPMN modelling.
+`engine_open_cockpit`), changing an engine or any other system (the chat or the Pulse CLI; a page
+writes nothing), a page that reads neither a process engine nor an MCP server through a connector
+(a chart of a CSV file, a spreadsheet or data pasted into the chat, a timer, a game), or BPMN
+modelling.
 
 ## Get the template
 
@@ -34,11 +38,11 @@ pnpm dev        # the example dashboard on the recorded fixtures, no server need
 
 <!-- x-release-please-end -->
 
-With `MCP_URL` set, `pnpm dev` renders the copy live against that Pulse MCP server, the tools of
+With `MCP_URL` set, `pnpm dev` renders the copy live against that MCP server, the tools of
 `PAGE_TOOLS` alone, its token staying in the dev server:
 `MCP_URL=http://localhost:8400/mcp pnpm dev` against `pnpm play` in a clone of the Pulse
-repository. That is the way to see a copy live before you publish it (the copy's README, "Your
-own process").
+repository, or your own server's address on the `connector` variant. That is the way to see a copy
+live before you publish it (the copy's README, "Your own process").
 
 The example is a dashboard of the playground's `miraveloLeasing` process, read in three calls:
 `engine_process_stats`, `engine_activity_counts` and `engine_get_process_definition_xml`. A page
@@ -74,6 +78,59 @@ instance, an instance list, a search or the open incidents, or a board reads `en
 `engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and
 `src/data/recorded-reads.ts` first.
 
+## Over your own connector
+
+A page of your own MCP server's data, a server that is not Pulse, takes the template's `connector`
+variant: it charts what a read-only tool of that server answers, through the viewer's connector to
+it, in the Pulse look. Its example reads a support desk's tickets opened and solved per day
+(`desk_tickets_per_day`) from the template's stand-in for that server.
+
+Before you start, check these with the person, and say which one fails before you clone:
+
+- **A remote server.** claude.ai reaches it from Anthropic's IP ranges over HTTPS on port 443; a
+  local MCP server, or one on another port, cannot be called.
+- **An Owner adds it.** On Team and Enterprise an Owner adds the custom connector (Organization
+  settings, Connectors) and turns on **Enable artifact connectors**; each viewer connects it at
+  claude.ai/customize/connectors and allows the page.
+- **Viewers in the organization.** No connector call runs for a viewer outside it, or for one who
+  opens a public link without signing in.
+- **Read-only tools.** Every tool the page calls carries `readOnlyHint`, or the recorder and the
+  live `pnpm dev` refuse it. Ask whoever runs the server to mark a tool that only reads, and never
+  call one that writes.
+- **One connector name.** The supported audience is Team or Enterprise with the connector an Owner
+  added, so every viewer knows it by the one name the page calls. What a viewer sees whose
+  connector has another name is not known yet: say so to whoever publishes the page.
+
+Then the nine steps of the UI kit's page https://miragon.github.io/pulse/kit/connectors, under
+the rules of the copy's `CLAUDE.md`, "Your own connector":
+
+1. Clone the release's tag and install, as above.
+2. In `src/page.config.ts` set `VARIANT = "connector"`, `PAGE_KEY` (what the reads pass the server,
+   which names the recording), `CONNECTOR_NAME` as claude.ai lists the connector (ask for it), and
+   the server's tools in the `connector` list of `VARIANT_TOOLS`.
+3. Write each read in `src/data/connector-reads.ts` with a zod schema, naming the connector:
+   `reader.call(tool, args, { connector: CONNECTOR_NAME, schema, asOf })`. A count the server may
+   not know is `z.number().nullable()`, so a renamed field fails its section loud.
+4. Record against a test tenant, `MCP_URL=https://… MCP_TOKEN=… pnpm record`, or with a header
+   credential as `MCP_HEADER_X_API_KEY=…`. The fields a section reads join
+   `src/data/connector-recorded-reads.ts`; delete the examples' recordings.
+5. Edit one section of `src/connector-sections/` and its words in `src/connector-messages.ts`:
+   English holds every key, German is optional and falls back to English.
+6. `pnpm shot`, then look at every screenshot in light, dark and at 390 px.
+7. `pnpm build`, `pnpm typecheck` and `pnpm test`.
+8. Publish `dist/index.html` as the page with `dist/app.js` and `dist/pulse-ui.css`.
+9. Declare `mcp`, one entry per server with exactly its tools.
+
+The data rules hold as on Pulse's variants: a chart's points come through `chartPointsOf` and
+`chartValueOf`, never `Number`, so a count the server does not know shows as unknown, never 0; a
+load makes at most three calls to each connector; and no number is added up, averaged or rated
+across two servers, Pulse's and yours included. The words follow the voice rules, while Pulse's
+glossary and its situation tones stay with engine data. A copy of this variant may delete the
+engine variants' files. Where the person wants a dashboard of connected data with no code, Claude
+Data builds one in claude.ai
+(https://support.claude.com/en/articles/17454700-get-started-with-claude-data); the template buys
+the Pulse look, a table behind each chart and tested code in their own repository.
+
 ## Then read the copy
 
 Read the copy's `CLAUDE.md`, then its `README.md`, before you change anything. They are written
@@ -81,10 +138,11 @@ for the release the copy pins: where they differ from this skill or from what yo
 another version, they win.
 
 - `CLAUDE.md`: the artifact runtime's rules, the values a copy sets (the process, the connector
-  and the tools the page calls), the data rules, which tool feeds which section, the look, where
-  the components are documented, and the checklist from the recording to the publish.
-- `README.md`: the commands, recording your own process, how the page reads, the font and what
-  the tests hold.
+  and the tools the page calls), the data rules, which tool feeds which section, the rules of a
+  page over your own connector, the look, where the components are documented, and the checklist
+  from the recording to the publish.
+- `README.md`: the commands, recording your own process or your own server, how the page reads,
+  the font and what the tests hold.
 
 Follow the checklist to its end: the page reads nothing until its `mcp` capability is declared
 after the first publish.

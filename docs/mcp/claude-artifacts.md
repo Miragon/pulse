@@ -58,8 +58,8 @@ The plugin `pulse-artifact` sits in the plugin marketplace `pulse` of this repos
 /plugin install pulse-artifact@pulse
 ```
 
-Its skill loads when you ask Claude for a dashboard, view or report on a process engine as a Claude
-artifact. The marketplace installs it from the latest release's tag, so the skill names only what
+Its skill loads when you ask Claude for a Claude artifact on a process engine or on your own MCP
+server. The marketplace installs it from the latest release's tag, so the skill names only what
 that release's template holds: it clones the template from that tag and hands over to the copy's
 `CLAUDE.md` and README. The plugin lives in
 [`apps/mcp-server/skills/pulse-artifact`](https://github.com/Miragon/pulse/tree/main/apps/mcp-server/skills/pulse-artifact)

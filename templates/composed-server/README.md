@@ -155,11 +155,14 @@ while the server listens on IPv4.
 claude mcp add --transport http my-mcp-server http://localhost:8400/mcp
 ```
 
-**claude.ai (custom connector):** needs a deployed server reachable over the
-public internet (Settings → Connectors → Add custom connector with your
-`https://…/mcp` URL); localhost is not reachable from Anthropic's
-infrastructure. To try a local build against a hosted assistant, tunnel it
-(`cloudflared tunnel --url http://localhost:8400`) and set `MCP_URL` to the
+**claude.ai (custom connector):** needs a deployed server reachable from the
+public internet over HTTPS on port 443; localhost is not reachable from
+Anthropic's infrastructure. On Pro and Max add it with your `https://…/mcp` URL
+under Customize → Connectors (claude.ai/customize/connectors) → + Add → Add
+custom connector. On Team and Enterprise an Owner adds it under Organization
+settings → Connectors → Add → Custom → Web, then each member connects it under
+Customize → Connectors. To try a local build against a hosted assistant, tunnel
+it (`cloudflared tunnel --url http://localhost:8400`) and set `MCP_URL` to the
 `https://` origin the tunnel prints, as the `setup-server` skill shows.
 
 ## Built for AI-assisted development
