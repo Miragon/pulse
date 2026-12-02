@@ -1,10 +1,12 @@
 import {
   BarChart,
+  HeatCalendar,
   HeatGrid,
   LineChart,
   MeterRows,
   Sparkline,
   type ChartPoint,
+  type HeatCalendarDay,
   type HeatGridColumn,
 } from "./index.js"
 import type { RenderCase } from "./render-cases-primitives.js"
@@ -47,6 +49,16 @@ const WEEKDAYS: ChartPoint[] = [
   { key: "mon", label: "Mon", description: "Monday", values: { night: 0, morning: 3, noon: 12 } },
   { key: "tue", label: "Tue", description: "Tuesday", values: { night: null, morning: 9 } },
   { key: "wed", label: "Wed", values: { night: 1, morning: { atLeast: 12 }, noon: 4 } },
+]
+
+/** A calendar's days: a lower bound, an unknown value, a day without a value, one past the range. */
+const MARCH: HeatCalendarDay[] = [
+  { date: "2026-03-10", value: 0 },
+  { date: "2026-03-11", value: 9 },
+  { date: "2026-03-12", value: { atLeast: 12 } },
+  { date: "2026-03-13", value: null },
+  { date: "2026-03-15", value: 4 },
+  { date: "2026-03-30", value: 7 },
 ]
 
 export const CHART_RENDER_CASES: RenderCase[] = [
@@ -215,6 +227,18 @@ export const CHART_RENDER_CASES: RenderCase[] = [
         rows={WEEKDAYS}
       />
     ),
+  },
+  {
+    name: "HeatCalendar",
+    marker: "RC:HeatCalendar",
+    render: () => (
+      <HeatCalendar label="RC:HeatCalendar" days={MARCH} from="2026-03-10" to="2026-03-16" />
+    ),
+  },
+  {
+    name: "HeatCalendar of incidents",
+    marker: "RC:HeatCalendarIncidents",
+    render: () => <HeatCalendar label="RC:HeatCalendarIncidents" kind="incident" days={MARCH} />,
   },
   {
     name: "MeterRows below zero",

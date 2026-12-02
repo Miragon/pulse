@@ -62,16 +62,21 @@ const isLowerBound = (value: Count): boolean => typeof value === "object" && val
  * The ramp of a grid of `kind` in `unit`: blue, or red for `kind: "incident"`, whose cells count
  * open incidents. Red is for open incidents only, so a grid of another kind throws in the words
  * of the ramp check of `./format` (`rampSeriesFindings`, the rule's one home), and so does a grid
- * of incidents in a unit other than counts.
+ * of incidents in a unit other than counts, each naming the `chart` (a `HeatCalendar` too).
  */
-export function heatRampOf(label: string, kind: unknown, unit: ChartUnit): HeatRamp {
+export function heatRampOf(
+  label: string,
+  kind: unknown,
+  unit: ChartUnit,
+  chart = "HeatGrid",
+): HeatRamp {
   const series = { key: label, label, kind } as ChartSeries
-  const [finding] = rampSeriesFindings([series], "A HeatGrid")
+  const [finding] = rampSeriesFindings([series], `A ${chart}`)
   if (finding) throw new RangeError(finding.message)
   if (kind === undefined || kind === null) return "blue"
   if (unit !== "count") {
     throw new RangeError(
-      `A HeatGrid of kind "incident" counts open incidents: its unit is "count", never ${JSON.stringify(unit)}.`,
+      `A ${chart} of kind "incident" counts open incidents: its unit is "count", never ${JSON.stringify(unit)}.`,
     )
   }
   return "red"

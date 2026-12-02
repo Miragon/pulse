@@ -772,7 +772,10 @@ const DOCS_BUDGETS = {
   // heat grid takes its row of the table and a section, its bands with their bounds' words, a
   // duration's band by its figure, the hatch of an unknown value, a lower bound's open top band,
   // its keys, its dense cells, its skeleton's room and the red bands of a grid of incidents, mixed
-  // from --danger, with their forced colours' mark (#768, K7); the index 1190 since the template's
+  // from --danger, with their forced colours' mark (#768, K7); 1880 since the calendar takes its
+  // row of the table and a section, its days as dates with an instant's date in the page's zone,
+  // its weeks from the locale's first day, its table of a row per day, its keys, its narrow plot's
+  // scrolling weeks and its year's limits (#768, K7); the index 1190 since the template's
   // connector page holds the English fallback its words described, 1210 since its kit surface
   // holds what a view of your own server mounts and reads with (#768, slice 18).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
@@ -783,7 +786,7 @@ const DOCS_BUDGETS = {
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
   "kit/index.md": 1210,
-  "kit/charts.md": 1570,
+  "kit/charts.md": 1880,
   "kit/connectors.md": 630,
   // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished
   // document of a server in any language mounted with mountView, the _meta of its tool, of the read
