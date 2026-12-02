@@ -1,38 +1,21 @@
 /**
- * A page's tool calls recorded once against a live server and replayed without one: the format and
- * its reader (`playRecording`, a caller for a page's dev build, its tests and its screenshots),
- * whose writer is `recordToolCalls` (record-tool-calls.ts, which a recorder runs in Node under
- * `createPageReader`). A page of several connections records and replays each by its name
- * (`ConnectorCalls`). Outside page-reads/: a page that reads live never holds it.
+ * A page's tool calls recorded once against a live server and replayed without one: the reader of
+ * the format (src/protocol/recording-format.ts, whose types it exports), `playRecording`, a caller
+ * for a page's dev build, its tests and its screenshots, whose writer is `recordToolCalls`
+ * (record-tool-calls.ts, which a recorder runs in Node under `createPageReader`). A page of several
+ * connections records and replays each by its name (`ConnectorCalls`). Outside page-reads/: a page
+ * that reads live never holds it.
  */
 import { hashKey } from "@tanstack/react-query"
 import { PAGE_ERROR_CODES, type PageErrorCode } from "@miragon/pulse-ui"
+import type { ToolRecording } from "../protocol/recording-format.js"
 import type { ToolResult } from "../protocol/tool-result.js"
 import type { ToolCaller } from "./browser-view-host.js"
 import { PageCallError, type PageCallSite } from "./page-reads/page-call-error.js"
 import type { RecordedRead } from "./recorded-answer.js"
 import type { ToolCallOptions } from "./view-host.js"
 
-/** One call of a recording, its answer as the page's read keeps it (`recordToolCalls`). */
-export interface RecordedToolCall {
-  readonly tool: string
-  readonly arguments: Readonly<Record<string, unknown>>
-  readonly result: ToolResult
-  /** The connection the call went to; absent for the page's own. */
-  readonly connector?: string
-}
-
-/**
- * The calls of one load of a page, all made in one run (ids are per engine boot, so recordings are
- * never joined): when they ran, the zone the days were counted in and every call with its answer.
- */
-export interface ToolRecording {
-  /** When the calls ran: the page's clock on replay, so relative times read as they did. */
-  readonly asOf: string
-  /** The IANA zone the days were counted in: the page's on replay, so the calls match. */
-  readonly timeZone: string
-  readonly calls: readonly RecordedToolCall[]
-}
+export type { RecordedToolCall, ToolRecording } from "../protocol/recording-format.js"
 
 /** A call that reached a replay, as the page made it. */
 export interface PlayedCall {

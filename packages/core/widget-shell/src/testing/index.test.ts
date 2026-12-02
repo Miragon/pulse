@@ -8,8 +8,13 @@ import * as testing from "./index.js"
  * without one; tsc refuses that re-export, TS1205).
  */
 describe("the /testing entry", () => {
-  it("exports exactly the recording module server and its server context", () => {
-    expect(Object.keys(testing).sort()).toEqual(["recordingModuleServer", "testServerContext"])
+  it("exports exactly the recording module server, its server context and the recording checks", () => {
+    expect(Object.keys(testing).sort()).toEqual([
+      "recordingFindings",
+      "recordingModuleServer",
+      "testServerContext",
+      "toolCallFindings",
+    ])
     for (const [name, value] of Object.entries(testing)) expect(value, name).toBeDefined()
   })
 })

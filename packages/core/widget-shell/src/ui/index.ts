@@ -74,9 +74,12 @@ export {
 } from "./recording.js"
 export {
   pageToolRefusals,
+  recordedToolList,
   recordToolCalls,
   type LackingPath,
+  type ListedSchema,
   type ListedTool,
+  type RecordedToolList,
   type RecordToolCallsOptions,
   type ToolCallRecorder,
 } from "./record-tool-calls.js"
