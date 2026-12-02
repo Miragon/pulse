@@ -107,6 +107,9 @@
       "MountAppOptions": {
         "declared": "interface MountAppOptions extends Omit<BrowserHostOptions, \"callTool\"> { callTool?: ToolCaller; container?: HTMLElement; client?: QueryClient; }"
       },
+      "MountViewOptions": {
+        "declared": "interface MountViewOptions { name: string | undefined; view: ViewComponent | undefined; connector?: string; }"
+      },
       "NEUTRAL_PAGE_HINTS": {
         "declared": "const NEUTRAL_PAGE_HINTS: PageHints"
       },
@@ -182,11 +185,29 @@
       "ToolCaller": {
         "declared": "type ToolCaller = (name: string, args: Record<string, unknown>, options?: ToolCallOptions) => Promise<ToolResult>"
       },
+      "ToolQueryOptions": {
+        "declared": "type ToolQueryOptions<TData> = Omit<UseQueryOptions<TData, Error, TData>, \"queryFn\" | \"queryKey\">"
+      },
       "ToolRecording": {
         "declared": "interface ToolRecording { readonly asOf: string; readonly timeZone: string; readonly calls: readonly RecordedToolCall[]; readonly toolLists?: readonly RecordedToolList[]; }"
       },
       "ToolResult": {
         "declared": "interface ToolResult { content?: ReadonlyArray<{ type: string; text?: string; }>; structuredContent?: unknown; isError?: boolean; }"
+      },
+      "ViewComponent": {
+        "declared": "type ViewComponent<TData = never> = (props: ViewProps<TData>) => ReactNode"
+      },
+      "ViewDataOptions": {
+        "declared": "interface ViewDataOptions<T> { enabled?: boolean; placeholderData?: ToolQueryOptions<T>[\"placeholderData\"]; isRefusal?: (error: unknown) => boolean; }"
+      },
+      "ViewDataResult": {
+        "declared": "interface ViewDataResult<T> { data: T | null; loading: boolean; error: Error | null; refetch: () => void; failureCount: number; failureReason: Error | null; isFetching: boolean; isPlaceholderData: boolean; }"
+      },
+      "ViewDataState": {
+        "declared": "function ViewDataState(__0: { loading: boolean; error: Error | null | undefined; onRetry: () => void; emptyText: string; loadingText?: string; skeleton?: ReactNode; errorTitle?: string; retryLabel?: string; errorTitleAs?: StateHeadingLevel; refreshing?: boolean; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element"
+      },
+      "ViewProps": {
+        "declared": "interface ViewProps<TData> { data: TData; }"
       },
       "createPageReader": {
         "declared": "function createPageReader(callTool: ToolCaller, options?: PageReaderOptions): PageReader"
@@ -199,6 +220,9 @@
       },
       "mountApp": {
         "declared": "function mountApp(App: ComponentType, options?: MountAppOptions): () => void"
+      },
+      "mountView": {
+        "declared": "function mountView(options: MountViewOptions): void"
       },
       "pageToolRefusals": {
         "declared": "function pageToolRefusals(pageTools: readonly string[], listed: readonly ListedTool[]): string[]"
@@ -220,6 +244,9 @@
       },
       "useSectionRead": {
         "declared": "function useSectionRead<T>(key: readonly unknown[], read: (reader: PageReader) => Promise<T>): SectionRead<T>"
+      },
+      "useViewData": {
+        "declared": "function useViewData<T>(initialData: T | null | undefined, key: readonly unknown[], tool: string, args: object, ready: boolean, options?: ViewDataOptions<T>): ViewDataResult<T>"
       }
     }
   },

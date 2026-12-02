@@ -21,7 +21,9 @@ export const EVERY_NAME = "every name"
  * The page half of `/widgets`: a page's own app outside a chat (`mountApp`), its section reads,
  * its gate and the words of its failures, the recordings it replays and records, the query client
  * a page's test hands to its mount (`MountAppOptions.client`), the hints of a page outside Pulse,
- * and every name of the entry their types name (the golden test fails on one the list misses).
+ * what a view of a customer's own server mounts and reads with (`mountView`, `useViewData`,
+ * `ViewDataState`; docs/kit/views.md, slice 18 of #768), and every name of the entry their types
+ * name (the golden test fails on one the list misses).
  */
 const PAGE_HALF = [
   "AnswerPath",
@@ -38,6 +40,8 @@ const PAGE_HALF = [
   "ListedTool",
   "mountApp",
   "MountAppOptions",
+  "mountView",
+  "MountViewOptions",
   "NEUTRAL_PAGE_HINTS",
   "PageCallError",
   "PageCallOptions",
@@ -68,10 +72,17 @@ const PAGE_HALF = [
   "ToolCallOptions",
   "ToolCaller",
   "ToolCallRecorder",
+  "ToolQueryOptions",
   "ToolRecording",
   "ToolResult",
   "usePageReads",
   "useSectionRead",
+  "useViewData",
+  "ViewComponent",
+  "ViewDataOptions",
+  "ViewDataResult",
+  "ViewDataState",
+  "ViewProps",
 ]
 
 /**
@@ -112,7 +123,7 @@ export const KIT_OUTSIDE = {
   },
   "@miragon/pulse-widget-shell": {
     "./widgets":
-      "The chat half: the view runtime of an MCP App view (mountView, mountViews, ViewDataState, the hand-offs). Slice 18 of #768 names what of it a view of a customer's own server builds on; until then it moves with the chat's work.",
+      "The rest of the chat half: Pulse's bundle root (mountViews, which reads the boot's prelude), the view host, the other query hooks, the host-bound UI and the hand-offs, which move with the chat's work. The kit holds what a view of a customer's own server mounts and reads with (docs/kit/views.md, slice 18 of #768); a further name joins the kit freely, and one that leaves it costs a release that marked it deprecated.",
     "./server": "The rest boots the composed server, the starter's job and not a page's.",
     "./testing/oidc":
       "A fake OpenID Connect provider for the tests of a server's sign-in, the starter's and not a page's.",
