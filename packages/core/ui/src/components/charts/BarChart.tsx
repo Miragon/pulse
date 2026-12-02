@@ -6,9 +6,12 @@ import {
   type CartesianChartProps,
   type PlotProps,
 } from "./chart-frame.js"
+import { usePlotRoom } from "./chart-axis.js"
 import { PointAxis, ValueAxis } from "./chart-parts.js"
 import { ReferenceMarks, usePlacedReferences } from "./chart-references.js"
 import { barBoxes, barMarks } from "./reference-marks.js"
+import { BoundMarks } from "./bound-arrows.js"
+import { arrowBox, barBounds, footRoom } from "./bound-marks.js"
 import { BAR_FILL, PLOT, type SlottedSeries } from "./chart-series.js"
 import { stackGroups, type StackGroup } from "./chart-stack.js"
 import type { ChartPoint, ChartStack } from "../../format/chart-types.js"
@@ -92,19 +95,38 @@ function StackBars({ group }: { group: StackGroup }) {
 }
 
 /**
+ * The bars on a plot from `foot` `height` px up: its scale, a stacked chart's groups, and the
+ * arrows of its lower bounds.
+ */
+function barsOn(props: PlotProps, foot: number, height: number) {
+  const y = scaleY(axisSpan(props.ticks), foot, height)
+  const groups = props.stack ? stackGroups(props.stack, props.points, props.geometry, y) : null
+  const arrows = groups
+    ? groups.flatMap((group) => group.bounds)
+    : barBounds(props.points, props.series, props.geometry, y)
+  return { y, groups, arrows }
+}
+
+/**
  * The drawing: the hovered group's band, the grid, the bars (a stack and the bars beside it per
- * point where the chart stacks), the reference lines over them with their words, the point
- * labels.
+ * point where the chart stacks), a lower bound's arrow over its bar or its stack where the bar
+ * takes one, the reference lines over them with their words, the point labels. Where an arrow
+ * stands under a bar's end past the lowest tick's line, the plot keeps that room under the line
+ * (`footRoom`, at most half its height), so the arrow never runs into the point labels, and none
+ * where no arrow needs it; in a group, the largest room any of its plots keeps
+ * ({@link usePlotRoom}).
  */
 function BarPlot(props: PlotProps) {
-  const { width, height, foot, total, geometry, ticks, tickLabels, active, stack } = props
-  const y = scaleY(axisSpan(ticks), foot, height)
-  const groups = stack ? stackGroups(stack, props.points, geometry, y) : null
-  const bars = barMarks(
-    groups
+  const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
+  const drawn = barsOn(props, foot, height)
+  const room = usePlotRoom(Math.min(footRoom(drawn.arrows, foot), height / 2))
+  const { y, groups, arrows } = room > 0 ? barsOn(props, foot - room, height - room) : drawn
+  const bars = barMarks([
+    ...(groups
       ? groups.flatMap((group) => group.boxes)
-      : barBoxes(props.points, props.series, geometry, y),
-  )
+      : barBoxes(props.points, props.series, geometry, y)),
+    ...arrows.map(arrowBox),
+  ])
   const placed = usePlacedReferences(props, y, bars)
   return (
     <PlotSvg width={width} total={total}>
@@ -133,6 +155,7 @@ function BarPlot(props: PlotProps) {
           />
         )
       })}
+      <BoundMarks arrows={arrows} />
       <ReferenceMarks placed={placed} left={geometry.left} right={width} />
       <PointAxis placed={props.placed} points={props.points} y={total - 6} />
     </PlotSvg>
@@ -144,12 +167,12 @@ function BarPlot(props: PlotProps) {
  * zero: started and ended per day, say. Each bar grows from the zero line, up for a value above
  * zero and down for one below it, a pixel past the line at least, at most 24 px wide with its
  * data end rounded and 2 px of the surface between the bars of a group; a value of 0 draws no
- * bar, a lower bound draws to its bound, a value nobody read draws nothing (the tooltip and the
- * table say which). With a `stack` the series on the ramp stack as the parts of one whole. The
- * axis keeps the labels that fit, the latest always. The plot is one tab stop: hovering a group,
- * or the arrow keys on it, shows the group's figures in a tooltip. A legend names two series or
- * more; a screen reader reads the chart as its table. It fills its container's width, measured,
- * and never runs past it.
+ * bar, a lower bound draws to its bound with an arrow up from its end where the bar is 11 px wide
+ * or more, a value nobody read draws nothing (the tooltip and the table say which). With a `stack` the series on the ramp stack as
+ * the parts of one whole. The axis keeps the labels that fit, the latest always. The plot is one
+ * tab stop: hovering a group, or the arrow keys on it, shows the group's figures in a tooltip. A
+ * legend names two series or more; a screen reader reads the chart as its table. It fills its
+ * container's width, measured, and never runs past it.
  */
 export function BarChart(props: BarChartProps) {
   return <CartesianChart name="BarChart" variant="bar" Plot={BarPlot} {...props} />

@@ -1,6 +1,8 @@
 import { useId } from "react"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import type { ChartUnit } from "../../format/chart-types.js"
+import { BoundMark } from "./bound-arrows.js"
+import { cellArrow } from "./bound-marks.js"
 import { PLOT } from "./chart-series.js"
 import { bandText, type HeatBand, type HeatRamp, type RampStep } from "./heat-bands.js"
 import { cutLabel, type CellBox } from "./heat-layout.js"
@@ -95,18 +97,22 @@ function innerOf(box: CellBox) {
 
 /**
  * One cell: in its band's step, its edge a hairline inside its box, or hatched where its value is
- * unknown (`step` `null`), never the lightest band, which is a value.
+ * unknown (`step` `null`), never the lightest band, which is a value. A lower bound (`atLeast`)
+ * takes an arrow up in its middle, on its ground, where the cell has the room (`cellArrow`), cut
+ * out of the band's mark under forced colours where the mark covers its head.
  */
 export function HeatCell({
   box,
   ramp,
   step,
   hatch,
+  atLeast = false,
 }: {
   box: CellBox
   ramp: HeatRamp
   step: RampStep | null
   hatch: string
+  atLeast?: boolean
 }) {
   const inner = innerOf(box)
   const dense = isDense(box)
@@ -122,6 +128,7 @@ export function HeatCell({
     )
   }
   const mark = inner.height * markShare(step)
+  const arrow = atLeast ? cellArrow(inner, mark) : null
   return (
     <g data-slot="heat-cell" data-band={step}>
       <rect {...inner} fill={heatFill(ramp, step)} className={dense ? DENSE_CELL : CELL} />
@@ -136,6 +143,7 @@ export function HeatCell({
           className={MARK}
         />
       )}
+      {arrow && <BoundMark arrow={arrow} />}
     </g>
   )
 }

@@ -7,6 +7,7 @@ import {
   type CartesianChartProps,
   type PlotProps,
 } from "./chart-frame.js"
+import { usePlotRoom } from "./chart-axis.js"
 import { PointAxis, ValueAxis } from "./chart-parts.js"
 import { ReferenceMarks, usePlacedReferences } from "./chart-references.js"
 import {
@@ -18,9 +19,11 @@ import {
   type SlottedSeries,
 } from "./chart-series.js"
 import type { ChartPoint } from "../../format/chart-types.js"
+import { BoundMarks } from "./bound-arrows.js"
+import { arrowBox, lineBounds } from "./bound-marks.js"
 import { boundOf } from "./chart-values.js"
 import { wordGaps } from "./reference-layout.js"
-import { lineMarks } from "./reference-marks.js"
+import { barMarks, lineMarks } from "./reference-marks.js"
 
 export interface LineChartProps extends CartesianChartProps {
   /**
@@ -48,17 +51,8 @@ function positions(
 /** A value with no neighbour that has one: a line cannot draw it, so it is a dot. */
 const lone = (at: readonly At[], i: number) => at[i] !== null && !at[i - 1] && !at[i + 1]
 
-/** One series: its line, broken at a missing value, a dot where a value stands alone. */
-function SeriesLine({
-  series,
-  at,
-  active,
-}: {
-  series: SlottedSeries
-  at: readonly At[]
-  active: number | null
-}) {
-  const hovered = active === null ? null : at[active]
+/** One series' line, broken at a missing value. */
+function SeriesLine({ series, at }: { series: SlottedSeries; at: readonly At[] }) {
   return (
     <g data-slot="chart-mark" data-series={series.slot}>
       <path
@@ -69,6 +63,26 @@ function SeriesLine({
         strokeDasharray={LINE_DASH[series.slot]}
         className={cn(LINE_STROKE[series.slot], LINE_WIDTH)}
       />
+    </g>
+  )
+}
+
+/**
+ * One series' dots, over every line and every arrow: a dot where a value stands alone, and the
+ * hovered point's, drawn over an arrow's foot.
+ */
+function SeriesDots({
+  series,
+  at,
+  active,
+}: {
+  series: SlottedSeries
+  at: readonly At[]
+  active: number | null
+}) {
+  const hovered = active === null ? null : at[active]
+  return (
+    <g data-series={series.slot}>
       {at.map((p, i) =>
         p && lone(at, i) && i !== active ? (
           <circle key={i} cx={p.x} cy={p.y} r={4} className={DOT_FILL[series.slot]} />
@@ -89,14 +103,23 @@ function SeriesLine({
 
 /**
  * The drawing: the grid, the crosshair at the hovered point (broken around the zero line, which
- * takes the same stroke, and around a reference line's words), the lines, the reference lines
- * over them with their words, the point labels.
+ * takes the same stroke, and around a reference line's words), the lines, the lower bounds' arrows
+ * over every line, the dots over the arrows, the reference lines over them with their words, the
+ * point labels. In a group the plot keeps the room under its lowest tick's line that a bar chart
+ * of the group keeps for its arrows ({@link usePlotRoom}), so its zero line stays on their row.
  */
 function LinePlot(props: PlotProps) {
   const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
-  const y = scaleY(axisSpan(ticks), foot, height)
-  const lines = props.series.map((s) => positions(s, props.points, geometry, y))
-  const placed = usePlacedReferences(props, y, lineMarks(lines))
+  const room = usePlotRoom(0)
+  const y = scaleY(axisSpan(ticks), foot - room, height - room)
+  const lines = props.series.map((series) => ({
+    series,
+    at: positions(series, props.points, geometry, y),
+  }))
+  const arrows = lines.flatMap(({ series, at }) => lineBounds(series, props.points, at))
+  const strokes = lineMarks(lines.map((line) => line.at))
+  const tips = barMarks(arrows.map(arrowBox))
+  const placed = usePlacedReferences(props, y, (box) => strokes(box) || tips(box))
   const crosshair = active === null ? null : Math.round(geometry.center(active)) + 0.5
   return (
     <PlotSvg width={width} total={total}>
@@ -104,15 +127,19 @@ function LinePlot(props: PlotProps) {
       {crosshair !== null && (
         <path
           data-slot="chart-crosshair"
-          d={crosshairPath(crosshair, { top: foot - height, bottom: foot }, [
+          d={crosshairPath(crosshair, { top: foot - height, bottom: foot - room }, [
             zeroGap(y(0)),
             ...wordGaps(placed, crosshair),
           ])}
           className={PLOT.crosshair}
         />
       )}
-      {props.series.map((s, i) => (
-        <SeriesLine key={s.key} series={s} at={lines[i] ?? []} active={active} />
+      {lines.map(({ series, at }) => (
+        <SeriesLine key={series.key} series={series} at={at} />
+      ))}
+      <BoundMarks arrows={arrows} />
+      {lines.map(({ series, at }) => (
+        <SeriesDots key={series.key} series={series} at={at} active={active} />
       ))}
       <ReferenceMarks placed={placed} left={geometry.left} right={width} />
       <PointAxis placed={props.placed} points={props.points} y={total - 6} />
@@ -123,10 +150,10 @@ function LinePlot(props: PlotProps) {
 /**
  * Series over time in the Pulse look, on a fixed axis that holds zero: a 2 px line per series,
  * the second dashed, broken where a point has no value, crossing the zero line where a value
- * falls below it. The plot is one tab stop: the pointer, or the arrow keys on it, move a
- * crosshair that snaps to the nearest point and shows every series' figure there in a tooltip. A
- * legend names two series or more; a screen reader reads the chart as its table. It fills its
- * container's width, measured, and never runs past it.
+ * falls below it, an arrow up from a lower bound's point. The plot is one tab stop: the pointer,
+ * or the arrow keys on it, move a crosshair that snaps to the nearest point and shows every
+ * series' figure there in a tooltip. A legend names two series or more; a screen reader reads the
+ * chart as its table. It fills its container's width, measured, and never runs past it.
  */
 export function LineChart(props: LineChartProps) {
   // Lines stack nothing, whatever `stack` a page without types passes: it is a bar chart's.

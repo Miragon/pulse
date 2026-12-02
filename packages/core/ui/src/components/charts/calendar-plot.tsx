@@ -1,6 +1,7 @@
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import { cn } from "../../lib/utils.js"
 import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
+import { isAtLeast } from "./bound-marks.js"
 import { cellOfDay, dayAt, type CalendarDays } from "./calendar-days.js"
 import {
   MONTH_BAND,
@@ -105,6 +106,7 @@ export function CalendarWeeks({
             ramp={drawing.ramp}
             step={bandOf(drawing.bands, point.values[VALUE] ?? null, drawing.unit)?.step ?? null}
             hatch={hatch}
+            atLeast={isAtLeast(point.values[VALUE])}
           />
         ))}
         {active && <ActiveRing box={geometry.cell(active)} />}

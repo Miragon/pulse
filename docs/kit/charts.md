@@ -100,14 +100,21 @@ A chart's value is a `Count`. `chartValueOf` passes a finite number as it is and
 `{ atLeast }` of one, and reads anything else as unknown, `null`: a missing field, `null`, the
 text `"12"`, `NaN`.
 
-| Value               | On the plot        | In the tooltip | Said and in the table                       |
-| ------------------- | ------------------ | -------------- | ------------------------------------------- |
-| `1234`              | Its bar or point   | `1,234`        | "1,234"                                     |
-| `{ atLeast: 2000 }` | Drawn to its bound | `≥ 2,000`      | "at least 2,000"                            |
-| `null`              | Nothing, never a 0 | `—`            | "count unknown", "no value" for other units |
+| Value               | On the plot                     | In the tooltip | Said and in the table                       |
+| ------------------- | ------------------------------- | -------------- | ------------------------------------------- |
+| `1234`              | Its bar or point                | `1,234`        | "1,234"                                     |
+| `{ atLeast: 2000 }` | Drawn to its bound, an arrow up | `≥ 2,000`      | "at least 2,000"                            |
+| `null`              | Nothing, never a 0              | `—`            | "count unknown", "no value" for other units |
 
 A lower bound comes only from a server that says its count stopped at a cap; a page never makes
-one up.
+one up. Its arrow points up from its bar (from under the end of a bar below zero too narrow or
+short to hold it), its stack's whole, its line's point or the middle of a heat cell with room for
+it: this or more. A bar narrower than 11 px, the arrow with its ground and half a pixel, draws
+none, as a month of days on a phone, so no arrow overhangs its bar into a neighbour; its tooltip
+and table still say "at least". It fills in the foreground on a ground of the surface, cut out in
+the surface where it lies on a filled bar or a strong band's cell with a pixel of it all around,
+never a series' colour, red or green, and needs no legend entry, since the tooltip writes the same
+`≥`. `MeterRows` draws none: its figure says `≥`.
 
 ## Units
 
@@ -165,19 +172,19 @@ loses its second part's hollow, so only the gap and the order tell its parts apa
 A `ChartGroup` lays out bar and line charts as small multiples: `label` names it, `columns` sets
 two or three side by side from 600 or 900 px of its width, and `height` is every plot's. Its charts
 of one unit share one value axis over every value they draw, a lower bound at its bound, an unknown
-value not at all, so equal values stand equally tall; numbers of your own share one where their
-formats write alike. Their points lie on one axis joined by key, so a day stands at one place in
-each chart: a day one chart lacks draws as unknown there. A chart whose points join no order with
-the earlier charts' (another order, no day in common, days of its own where another has its own
-between the same two) draws them as it would alone, and the group lines up only the charts that
-join: no read fails a chart there. A key twice throws. Every plot starts after the widest axis
-labels and, with `columns` 2 or 3, below the tallest legend. Counts and a duration take two
-charts, each with its own axis, never a second axis on one chart; more than two series split the
-same way. Each chart keeps its legend, tooltip, table, references, stack and section; one still on
-its first read, or failed before it read, moves no axis. Nothing is added up across charts. A
-group of one chart draws as the chart alone, across the row, also when a read reorders its points;
-another `height` or a key twice throws there too. Name each chart with a `SectionHeading`, which
-stays while its section reads:
+value not at all, so equal values stand equally tall, every plot keeping the room any of them keeps
+under it for a lower bound's arrows; numbers of your own share one where their formats write alike.
+Their points lie on one axis joined by key, so a day stands at one place in each chart: a day one
+chart lacks draws as unknown there. A chart whose points join no order with the earlier charts'
+(another order, no day in common, days of its own where another has its own between the same two)
+draws them as it would alone, and the group lines up only the charts that join: no read fails a
+chart there. A key twice throws. Every plot starts after the widest axis labels and, with `columns`
+2 or 3, below the tallest legend. Counts and a duration take two charts, each with its own axis,
+never a second axis on one chart; more than two series split the same way. Each chart keeps its
+legend, tooltip, table, references, stack and section; one still on its first read, or failed before
+it read, moves no axis. Nothing is added up across charts. A group of one chart draws as the chart
+alone, across the row, also when a read reorders its points; another `height` or a key twice throws
+there too. Name each chart with a `SectionHeading`, which stays while its section reads:
 
 ```tsx
 <ChartGroup label="Orders per day by region" columns={2}>
@@ -256,7 +263,8 @@ first. A range past 366 days throws; any 366 days from a week's last day take 54
 - **The lighter steps.** `--chart-3` to `--chart-5` fall below 3:1 on a card: a fill that carries
   no figure alone, never a series.
 - **Forced colours.** The first series draws in the system's text colour, the second hollow
-  (dashed as a line), incidents in its highlight colour.
+  (dashed as a line), incidents in its highlight colour, a lower bound's arrow in its grey text
+  colour, or cut out of a filled mark in its canvas.
 
 ## The table behind a chart
 

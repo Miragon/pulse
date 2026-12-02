@@ -5,6 +5,10 @@ import { rules } from "../../theme/theme-css.test-support.js"
 import { compiled } from "../bar-css.test-support.js"
 import {
   BAR_FILL,
+  BOUND_CUT_FILL,
+  BOUND_FILL,
+  BOUND_MARK,
+  BOUND_ON_MARK,
   DOT_FILL,
   LINE_DASH,
   LINE_STROKE,
@@ -57,6 +61,8 @@ describe("the marks' classes", () => {
     ...Object.values(METER_FILL),
     ...Object.values(PLOT),
     LINE_WIDTH,
+    BOUND_MARK,
+    BOUND_ON_MARK,
   ].flatMap((c) => c.split(/\s+/))
 
   it("each compile to a rule", async () => {
@@ -82,6 +88,7 @@ describe("the marks' classes", () => {
       "fill: CanvasText",
       "fill: Highlight",
       "stroke: CanvasText",
+      "fill: GrayText",
     ]) {
       expect(css, fragment).toContain(fragment)
     }
@@ -114,6 +121,51 @@ describe("a reference line", () => {
     expect(ground).toEqual(["stroke-card", "stroke-1", "forced-colors:stroke-[Canvas]"])
     const known = new Set(`${PLOT.ring} ${PLOT.grid}`.split(" "))
     expect(ground.filter((name) => !known.has(name))).toEqual([])
+  })
+})
+
+describe("a lower bound's arrow", () => {
+  /** A class's colour under forced colours, `fill` or `stroke`: the system colour it names. */
+  const forced = (classes: string, paint: "fill" | "stroke") =>
+    new RegExp(`forced-colors:${paint}-\\[(\\w+)\\]`).exec(classes)?.[1]
+
+  it("fills in the foreground, a role no slot takes, never a ramp step, a tone or green", () => {
+    expect(BOUND_FILL).toBe("var(--foreground)")
+    for (const slot of [...Object.values(BAR_FILL), ...Object.values(LINE_STROKE)]) {
+      expect(slot).not.toContain("foreground")
+    }
+    expect(`${BOUND_FILL} ${BOUND_MARK}`).not.toMatch(/chart-|danger|warning|success|info/)
+  })
+
+  it("fills under forced colours in GrayText, a system colour no slot paints a mark in", () => {
+    expect(forced(BOUND_MARK, "fill")).toBe("GrayText")
+    const slots = [...Object.values(BAR_FILL), ...Object.values(LINE_STROKE)].flatMap((c) => [
+      forced(c, "fill"),
+      forced(c, "stroke"),
+    ])
+    expect(slots).not.toContain("GrayText")
+    expect(new Set(slots)).toEqual(new Set(["CanvasText", "Canvas", "Highlight", undefined]))
+  })
+
+  it("lies on a ground of the surface, the ring's classes, never hollow", () => {
+    // The ring's surface as its stroke, painted under its fill: 1 px of the card around it.
+    expect(BOUND_MARK.split(" ").slice(0, 3)).toEqual(PLOT.ring.split(" "))
+    expect(BOUND_MARK).not.toMatch(/fill-\[?Canvas\]?(\s|$)|fill-none/)
+  })
+
+  it("is cut out of a filled mark in the surface, the canvas under forced colours", () => {
+    // GrayText on CanvasText or Highlight reads as the ground's outline alone: the canvas does not.
+    expect(BOUND_CUT_FILL).toBe("var(--card)")
+    expect([forced(BOUND_ON_MARK, "fill"), forced(BOUND_ON_MARK, "stroke")]).toEqual([
+      "Canvas",
+      "CanvasText",
+    ])
+    const unforced = (classes: string) => classes.split(" ").filter((c) => !c.includes("forced"))
+    expect(unforced(BOUND_ON_MARK)).toEqual(unforced(BOUND_MARK))
+    expect([forced(BAR_FILL.first, "fill"), forced(BAR_FILL.incident, "fill")]).toEqual([
+      "CanvasText",
+      "Highlight",
+    ])
   })
 })
 

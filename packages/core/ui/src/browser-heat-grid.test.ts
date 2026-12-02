@@ -82,8 +82,9 @@ const known = (cells: readonly Cell[]) => cells.filter((cell) => cell.band !== "
 const BANDS = ["5", "5", "1", "3", "unknown", "1", "3", "unknown", "5", "3", "1", "5"]
 
 /**
- * The colours a cell of `band` must paint in: its fill and edge, its mark's fill, and the ink at
- * its centre (under forced colours the mark's CanvasText where it fills half the cell or more).
+ * The colours a cell of `band` must paint in: its fill and edge, its mark's fill, and the ink a
+ * quarter of its width in at its middle's height, clear of a lower bound's arrow in its middle
+ * (under forced colours the mark's CanvasText where it fills half the cell or more).
  */
 function expected(probes: Probes, prefix: string, cell: Cell, forced: boolean) {
   if (!forced) {
@@ -104,7 +105,7 @@ async function expectBands(page: Page, id: string, prefix: string, forced: boole
     const name = `${id} ${String(cell.band)}`
     expect([cell.fill, cell.stroke], name).toEqual([want.fill, want.stroke])
     if (cell.mark !== null) expect(cell.mark, name).toBe(want.mark)
-    const x = (cell.left + cell.right) / 2
+    const x = cell.left + (cell.right - cell.left) / 4
     const y = (cell.top + cell.bottom) / 2 + 1
     expect(await pixelAt(page, x, y), name).toBe(await paint(page, want.ink))
   }

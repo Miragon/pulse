@@ -328,13 +328,13 @@ describe("stackGroups", () => {
     expect(boxes.some((box, i) => box.left < (boxes[i - 1]?.right ?? 0))).toBe(true)
   })
 
-  it("draws no incident bar for none, and no box where nothing is drawn", () => {
+  it("draws no incident bar for none, and no box or arrow where nothing is drawn", () => {
     const [group] = stackGroups(
       stack,
       [at({ completed: 0, cancelled: 0, incidents: 0 })],
       geometry,
       y,
     )
-    expect(group).toEqual({ parts: [], beside: [], boxes: [] })
+    expect(group).toEqual({ parts: [], beside: [], boxes: [], bounds: [] })
   })
 })

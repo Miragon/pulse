@@ -5,6 +5,8 @@ import { crisp, linePath, scaleY, slots, type Slots } from "./chart-layout.js"
 import { ChartTable, SparklineTooltip, type TipAnchor, useChartWidth } from "./chart-parts.js"
 import { DOT_FILL, LINE_STROKE, LINE_WIDTH, PLOT, type SlottedSeries } from "./chart-series.js"
 import type { ChartPoint, ChartUnit } from "../../format/chart-types.js"
+import { BoundMarks } from "./bound-arrows.js"
+import { isAtLeast, sparkArrow, sparkTop } from "./bound-marks.js"
 import { boundOf, spanOf } from "./chart-values.js"
 
 /** One point of a sparkline: a bucket of time and its value. */
@@ -64,9 +66,25 @@ function useInsideControl() {
 }
 
 /**
- * The line in its box: the ramp's first step on an axis that holds zero, a dot on the hovered
- * value or else the latest. A line that falls below zero draws its zero line, the plots' stronger
- * hairline, so a value under it reads as one; a line of counts keeps zero at its foot and no line.
+ * Where each value sits in the line's box, `null` where it has none: zero at the line's foot or
+ * between its values, room above for a dot and for a lower bound's arrow (`sparkTop`).
+ */
+function sparkPositions(values: readonly Count[], geometry: Slots, height: number) {
+  const span = spanOf(values)
+  const foot = height - INSET
+  const y = scaleY(span, foot, foot - sparkTop(values, span, foot, INSET))
+  const at = values.map((value, i) => {
+    const n = boundOf(value)
+    return n === null ? null : { x: geometry.center(i), y: y(n) }
+  })
+  return { span, y, at }
+}
+
+/**
+ * The line in its box: the ramp's first step on an axis that holds zero, a small arrow up from a
+ * lower bound's point, a dot on the hovered value or else the latest, over an arrow's foot. A line
+ * that falls below zero draws its zero line, the plots' stronger hairline, so a value under it
+ * reads as one; a line of counts keeps zero at its foot and no line.
  */
 function SparklineSvg({
   width,
@@ -81,11 +99,10 @@ function SparklineSvg({
   values: readonly Count[]
   active: number | null
 }) {
-  const span = spanOf(values)
-  const y = scaleY(span, height - INSET, height - 2 * INSET)
-  const at = values.map((value, i) => {
-    const n = boundOf(value)
-    return n === null ? null : { x: geometry.center(i), y: y(n) }
+  const { span, y, at } = sparkPositions(values, geometry, height)
+  const arrows = values.flatMap((value, i) => {
+    const p = at[i]
+    return p && isAtLeast(value) ? [sparkArrow(p.x, p.y)] : []
   })
   const dot = at[active ?? latestOf(at)] ?? null
   return (
@@ -108,6 +125,7 @@ function SparklineSvg({
         strokeLinejoin="round"
         className={cn(LINE_STROKE.first, LINE_WIDTH)}
       />
+      <BoundMarks arrows={arrows} />
       {dot && (
         <circle
           data-slot="chart-dot"
@@ -158,10 +176,12 @@ function useSparklineHover(geometry: Slots | null) {
 /**
  * A trend in a line, for a `KpiGrid` cell's `trend` beside its figure: the ramp's first step on
  * an axis that holds zero, no grid and no labels, a dot on the latest value; a line that falls
- * below zero draws a zero line, a value under it below the line. Hovering it (pressing it on
- * touch) shows a point's figure above the line, placed in the window so the tile's clipping frame
- * never cuts it; a screen reader reads it as its table (left out inside a button, whose own words
- * name it). 112 px wide by default and never wider than its box.
+ * below zero draws a zero line, a value under it below the line; a lower bound takes a small arrow
+ * up from its point, inside the box, which keeps room for it only where it needs it (over its
+ * point in a line under 14 px tall, too short for that room). Hovering it (pressing it on touch)
+ * shows a point's figure above the line, placed in the window so the tile's clipping frame never
+ * cuts it; a screen reader reads it as its table (left out inside a button, whose own words name
+ * it). 112 px wide by default and never wider than its box.
  */
 export function Sparkline({
   label,

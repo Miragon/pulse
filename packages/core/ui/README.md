@@ -322,11 +322,11 @@ cells, below). Each fills its container's width,
 measured with a `ResizeObserver`, and never runs past it, so it fits a 360 px view; the axis
 keeps the labels that fit (the latest always) and writes its numbers through the kit's
 formatters in the view's locale, in the chart's `unit` (below). Values are a `Count`: a lower
-bound `{ atLeast }` draws to its bound and says "at least", an unknown `null` draws nothing and
-is never a 0. You format the point labels (`formatDate`). The labels are laid out for the
-widest of Geist and the sans-serif fonts a page sets them in where Geist is not loaded (a Claude
-artifact sets them in the system's), each character by its kind, so none runs past the value
-axis' gutter or into its neighbour.
+bound `{ atLeast }` draws to its bound with an arrow up from it (below) and says "at least", an
+unknown `null` draws nothing and is never a 0. You format the point labels (`formatDate`). The
+labels are laid out for the widest of Geist and the sans-serif fonts a page sets them in where
+Geist is not loaded (a Claude artifact sets them in the system's), each character by its kind,
+so none runs past the value axis' gutter or into its neighbour.
 
 The `unit` says what the values are: `"count"` (the default), `"duration"` in milliseconds,
 `"percent"` in percent units (3.7 is 3.7 %, written by `formatPercent`), or a number of the
@@ -351,11 +351,49 @@ is below zero), a bar grows from it down as others grow up, a pixel past it at l
 and a line crosses it. The crosshair breaks around the zero line, so the two hairlines never
 read as one. A `Sparkline` that falls below zero draws its zero line; one of counts keeps zero at
 its foot and draws none. A lower bound of a negative value draws to its bound like any other, so
-the value lies at or above the end of its mark (`≥ -10`, "at least -10"), a duration below zero,
-a difference, reads with its sign (`-1m 30s`), and a negative zero reads 0. `MeterRows` shows
-parts of a whole and takes values of zero or more: a row or a `total` below zero is no part of
-one, so that row shows its figure and no bar, and no row says a share, the bars comparing the
-rows.
+the value lies at or above the end of its mark (`≥ -10`, "at least -10"), its arrow inside the
+bar over that end where the bar holds it (below), else 2 px under that end, so it never crosses
+the zero line or runs past its bar, a duration below zero, a difference, reads with its sign
+(`-1m 30s`), and a negative zero reads 0. `MeterRows` shows parts of a whole and takes values of
+zero or more: a row or a `total` below zero is no part of one, so that row shows its figure and no
+bar, and no row says a share, the bars comparing the rows.
+
+A lower bound shows on the plot as an arrow up from where its bound is drawn, the way a lower limit
+has long been plotted, so it reads "this or more" in its shape, while the tooltip writes `≥` and the
+table says "at least": 8 px wide and tall, a stem 2 px wide under a head that points up, standing 2
+px over a bar's end (a lower bound of 0, which draws no bar, over the zero line), a stacked bar's
+whole that is one, whichever part is, or a line's point, over every series' line and under its dot
+where one is drawn, and in the middle of a `HeatGrid`'s or a `HeatCalendar`'s cell that holds it (a
+6 px arrow in a cell 13 px wide, the 8 px one from 15 px, none in a narrower cell: a year of days,
+or a year's weeks under about 840 px). A bar, a stack or an incident bar beside it takes an arrow
+from 11 px wide: the arrow with its ground is 10 px, and its stem's middle stands on a whole pixel,
+up to half a pixel off the bar's middle, so it lies inside the bar's columns wherever the bar lies.
+A narrower bar (grouped bars or a month of days on a phone) draws none, as a cell too small for one,
+so no arrow overhangs its bar into a neighbour, above zero or below; its tooltip, the table and a
+screen reader still say "at least", and the axis still spans its bound. A mark holds an arrow where
+the arrow, its ground and a pixel of the mark on every side fit inside it wherever the arrow's
+pixels round to, so the mark shows around it: a bar below zero 13 px wide at least, a cell's band
+inside its edge 13 px for the 8 px arrow and 11 px for the 6 px one. A `Sparkline` draws a 6 px
+arrow and keeps room above its line for it only where it needs it; a line under 14 px tall has no
+room there, and the arrow comes down over its point, so a KPI tile's clipping strip never cuts it.
+The arrow fills in the foreground, the strongest neutral, which no series takes, never a ramp step,
+a status tone, red or green, on a ground of the surface 1 px around it, its joins round, so it reads
+over a bar, a line or a cell. On a filled mark that holds it, inside a bar of the first series or
+the incidents below zero or in a cell of the two strongest bands, it is cut out of the mark in the
+surface, which stands off the mark around it by 3:1 where the foreground does not (on `--chart-1` in
+dark); a bar below zero 11 or 12 px wide takes it under its end instead, never a cut-out that would
+run past the bar onto the surface. Under forced colours it fills in the system's grey text colour on
+its canvas, a colour no series takes there either, and on a filled mark the canvas in a ground of
+the text colour; in a cell of the middle band, whose mark ends under the arrow's head, its head lies
+on the canvas and its stem crosses the mark's edge. It is never a ring, as a dot's or a BPMN
+badge's. High contrast turns the muted foreground into the foreground, so there the zero line, the
+crosshair and a reference line take the arrow's colour, and its shape and its ground tell it apart.
+The axis still spans the bound, the arrow fits the room above the plot, and where an arrow stands
+under a bar's end past the lowest tick's line, the plot keeps that room under the line, so it never
+runs into the point labels, none where no arrow needs it, and in a `ChartGroup` every plot keeps the
+largest such room. The legend names no arrow: it marks values, not a series, and the tooltip on the
+same point writes the same `≥`. `MeterRows` draws none, since each row's figure on screen already
+says `≥`.
 
 A `BarChart` or a `LineChart` marks a target or a limit with `references`, each a `ChartReference`
 `{ value, label }`: a neutral dashed hairline across the plot, in the muted foreground as the zero
@@ -417,8 +455,9 @@ sum (`≥ 2,050`, "at least 2,050"), an unknown part makes it unknown (`—`, "c
 sum that leaves an unknown part out, as `MeterRows` counts its whole. A stack whose whole is unknown
 draws nothing, the incident bar beside it still, since its known parts alone would read as the whole
 and the unknown one as none; a lower bound draws to its bound, so the stack reaches its whole's
-bound. The axis spans the wholes and the incident series, and a reference line lies over the stacks,
-its words clear of them where a place allows. A stack takes counts of zero or more: another `unit`,
+bound, its arrow over the stack's top where the stack is 11 px wide or more (above). The axis spans
+the wholes and the incident series, and a reference line lies over the stacks, its words clear of
+them where a place allows. A stack takes counts of zero or more: another `unit`,
 whose values need not add up to a whole (a duration, a share, an average), a part below zero, which
 is no part of one, a stack without its `label` and a chart with no series on the ramp throw a
 RangeError that names what it got and fails the section alone; draw such values side by side, where
@@ -431,7 +470,9 @@ child, a chart or its section) draws it across the row. Its charts of one unit s
 axis: the same round ticks over the largest max and the smallest min any of them draws, counted as
 a chart's own axis counts them (a lower bound at its bound, which its bar reaches, an unknown value
 not at all, so no axis grows for a value nobody read), their references and their `domain` among
-them, the zero line on the same row of each plot, so equal values stand equally tall. Numbers of
+them, the zero line on the same row of each plot, so equal values stand equally tall; where a bar
+chart keeps room under its lowest tick's line for a lower bound's arrows, every plot of the group
+keeps the largest such room, so its zero line stays on that row and its scale with it. Numbers of
 the page's own share an axis where their formats write alike, their defaults resolved (`"eur"` and
 `"EUR"`, euros with their own 2 digits named or not), never euros with dollars or with whole euros.
 Their points lie on one point axis, the charts' points joined by key in the order they keep, so a
@@ -453,12 +494,12 @@ draws at the group's `height` (default 160); a chart that names another throws a
 fails its section alone, in a group of one chart too, so a page that draws one chart draws more. A
 chart counts from its first drawing on, so one whose section still reads its first answer, or
 failed before it read, moves no other chart's axis; one that keeps its data on screen after a later
-read failed still counts, and one that leaves takes its span and its points with it. Each chart
-keeps its legend, tooltip, table, references, stack and section state, and the group adds nothing
-up across them, since its charts may count different things: never sum or rate the numbers of
-different sources. A group of one chart draws as the chart alone at the group's height, across the
-row in any columns, whatever order or keys a read brings its points; a key twice fails it there
-too. Charts have no visible title of their own, so name each with a `SectionHeading` over its
+read failed still counts, and one that leaves takes its span, its points and its room with it.
+Each chart keeps its legend, tooltip, table, references, stack and section state, and the group
+adds nothing up across them, since its charts may count different things: never sum or rate the
+numbers of different sources. A group of one chart draws as the chart alone at the group's height,
+across the row in any columns, whatever order or keys a read brings its points; a key twice fails it
+there too. Charts have no visible title of their own, so name each with a `SectionHeading` over its
 section, which stays while it reads.
 
 `domain`, a `ChartDomain` `{ max, min }` in the chart's unit on a `BarChart` or a `LineChart` alone
@@ -552,7 +593,8 @@ one red a chart draws, and nothing is green. Two series is all the ramp holds at
 series on the ramp throws: split the chart into small multiples of a `ChartGroup`, or show the
 shares as `MeterRows`. Under forced
 colours the first series draws in the system's text colour, the second hollow (dashed as a
-line), incidents in its highlight. A legend names two series or more; hovering a point, or the
+line), incidents in its highlight, a lower bound's arrow in its grey text colour, cut out of a
+filled mark in its canvas. A legend names two series or more; hovering a point, or the
 arrow keys, Home and End on the focused plot (one tab stop), shows its figures in a tooltip (a
 `Sparkline`'s is placed in the window, so a KPI tile's clipping strip never cuts it); a screen
 reader reads each chart as a visually hidden table, each value in words ("at least 2,000",
@@ -642,7 +684,8 @@ open incidents, `kind: "incident"` in counts, takes the red bands instead, `--ch
 `--danger` and a host's card carry over, the one tinted surface red takes (owner decision K7 of
 #768), never a series and never a status surface. An unknown value is hatched, never the lightest
 band, which is a value, and the legend names the hatch. A lower bound draws in the band of its
-bound, says "at least" in the table and `≥` in the tooltip, and makes the top band name no end
+bound with its arrow in the middle of its cell where the cell has the room, says "at least" in
+the table and `≥` in the tooltip, and makes the top band name no end
 (`≥ 10`), since such a value may lie past every other. The grid is one tab stop: hovering a cell,
 or the arrow keys on it, Home and End to the row's first and last cell, with Ctrl or Cmd to the
 grid's first and last, rings the cell and shows its exact figure in a tooltip, and a screen reader
@@ -694,7 +737,8 @@ outside it draws no cell at all, never a band. The week starts on the day the vi
 (`Intl.Locale`'s week info: Sunday in `en` and `en-US`, Monday in `de` and `en-GB`, Monday where
 the runtime says nothing), in the formatters' tag (`setFormatLocale`) where it speaks the view's
 language, so its weeks and its dates read as the page's other dates do. Each day takes its band,
-the legend names the bands, a lower bound draws in its bound's band with the top band open, and
+the legend names the bands, a lower bound draws in its bound's band with its arrow and the top
+band open, and
 `kind: "incident"` takes the red bands, as on a `HeatGrid`. A screen reader reads its table, a row
 per day with its date in full (`Saturday, March 14, 2026`) and its value in words: every value with
 its date, as the tooltip shows it, where a row per week would leave each day's date to be pieced

@@ -3,6 +3,7 @@ import {
   domainOf,
   heightIn,
   heldAxes,
+  heldRooms,
   ownSpan,
   sameAxis,
   sharedAxesOf,
@@ -195,6 +196,15 @@ describe("sameAxis and heldAxes", () => {
     expect(moved).not.toBe(held)
     expect(moved.get("north")?.gutter).toBe(36)
     expect(heldAxes(moved, "north", undefined).size).toBe(0)
+  })
+
+  it("holds each plot's room under its lowest tick the same way, and drops a plot that leaves", () => {
+    const held = heldRooms(new Map(), "net", 11)
+    expect(held.get("net")).toBe(11)
+    expect(heldRooms(held, "net", 11)).toBe(held)
+    expect(heldRooms(held, "orders", undefined)).toBe(held)
+    expect(heldRooms(held, "net", 0).get("net")).toBe(0)
+    expect(heldRooms(held, "net", undefined).size).toBe(0)
   })
 })
 

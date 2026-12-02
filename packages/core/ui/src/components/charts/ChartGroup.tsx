@@ -3,7 +3,7 @@ import { flushSync } from "react-dom"
 import { cn } from "../../lib/utils.js"
 import { PANEL_COLUMNS } from "../PanelGrid.js"
 import { ChartGroupContext } from "./chart-axis.js"
-import { heldAxes, sharedAxesOf, type GroupedAxis } from "./chart-domain.js"
+import { heldAxes, heldRooms, sharedAxesOf, type GroupedAxis } from "./chart-domain.js"
 import { PLOT_HEIGHT } from "./chart-skeleton.js"
 
 export interface ChartGroupProps {
@@ -62,8 +62,10 @@ function useCellCount() {
  * every legend holds the tallest one's room, so the plots of a row start on one line. Each chart
  * keeps its own legend, tooltip, table, references, stack and section state, and the group adds
  * nothing up across them: its charts may count different things. Every chart takes the group's
- * height. A group of one chart draws as the chart alone, across the row in any columns, whatever
- * order or keys a read brings its points.
+ * height, and every plot the largest room any of them keeps under its lowest tick's line (a bar
+ * chart's for a lower bound's arrow under a bar below zero, `footRoom`), so the zero line stays on
+ * one row of each plot and equal values stand equally tall. A group of one chart draws as the
+ * chart alone, across the row in any columns, whatever order or keys a read brings its points.
  */
 export function ChartGroup({
   label,
@@ -76,12 +78,17 @@ export function ChartGroup({
   const report = useCallback((id: string, axis: GroupedAxis | undefined) => {
     setAxes((held) => heldAxes(held, id, axis))
   }, [])
+  const [rooms, setRooms] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const reportRoom = useCallback((id: string, room: number | undefined) => {
+    setRooms((held) => heldRooms(held, id, room))
+  }, [])
   const [grid, cells] = useCellCount()
   const side = cells === 1 ? 1 : columns
   const value = useMemo(() => {
     const shared = sharedAxesOf(axes)
-    return { height, report, ...shared, legend: side > 1 ? shared.legend : 0 }
-  }, [height, report, axes, side])
+    const room = Math.max(0, ...rooms.values())
+    return { height, report, reportRoom, room, ...shared, legend: side > 1 ? shared.legend : 0 }
+  }, [height, report, reportRoom, axes, rooms, side])
   return (
     <div
       role="group"
