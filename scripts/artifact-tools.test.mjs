@@ -84,6 +84,7 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
       variant: "camunda8",
       variants: { camunda7: ["engine_status", "a"], camunda8: ["engine_status"] },
       servers: undefined,
+      connectors: undefined,
       pageKey: undefined,
       retired: [],
     })
@@ -91,6 +92,7 @@ describe("artifact-tools: the tools a Claude artifact declares and calls", () =>
       variant: undefined,
       variants: undefined,
       servers: undefined,
+      connectors: undefined,
       pageKey: undefined,
       retired: [],
     })

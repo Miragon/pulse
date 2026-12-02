@@ -47,6 +47,41 @@ const serversOf = (init) =>
     }),
   )
 
+/**
+ * One entry of CONNECTORS as declared: its `name` and `server` where each is a string literal, its
+ * `tools` where they are an array literal (the page's own names CONNECTOR_NAME and PAGE_TOOLS, so
+ * neither is read).
+ * @returns {{ name?: string, server?: string, tools?: string[] }}
+ */
+function connectorOf(init) {
+  if (!init || !ts.isObjectLiteralExpression(init)) return {}
+  const fields = new Map(
+    init.properties.flatMap((property) =>
+      ts.isPropertyAssignment(property) ? [[keyOf(property), bare(property.initializer)]] : [],
+    ),
+  )
+  const text = (key) => {
+    const value = fields.get(key)
+    return value && ts.isStringLiteralLike(value) ? { [key]: value.text } : {}
+  }
+  const tools = fields.get("tools")
+  return {
+    ...text("name"),
+    ...text("server"),
+    ...(tools && ts.isArrayLiteralExpression(tools) ? { tools: entriesOf(tools) } : {}),
+  }
+}
+
+/** Each key of an object literal with its connector entry (connectorOf). */
+const connectorsOf = (init) =>
+  Object.fromEntries(
+    init.properties.flatMap((property) =>
+      ts.isPropertyAssignment(property)
+        ? [[keyOf(property), connectorOf(bare(property.initializer))]]
+        : [],
+    ),
+  )
+
 /** Each key of an object literal with the string entries of its array literal. */
 const variantsOf = (init) =>
   Object.fromEntries(
@@ -63,16 +98,24 @@ const variantsOf = (init) =>
  * What `source` (page.config.ts) declares: `variant`, VARIANT's string literal; `variants`, each
  * key of the object literal VARIANT_TOOLS with the string entries of its array literal; `servers`,
  * each key of the object literal VARIANT_SERVER with its string literal, whose server a variant
- * reads (`"pulse"` or `"own"`); `pageKey`, PAGE_KEY's string literal; each undefined without its
- * declaration, so the caller names the file; and `retired`, the names of RETIRED_CONFIG_NAMES it
- * still declares.
+ * reads (`"pulse"` or `"own"`); `connectors`, each key of the object literal CONNECTORS with its
+ * entry (connectorOf: the connectors the page reads, `page` its own); `pageKey`, PAGE_KEY's string
+ * literal; each undefined without its declaration, so the caller names the file; and `retired`,
+ * the names of RETIRED_CONFIG_NAMES it still declares.
  */
 export function pageConfigOf(source, file = TOOLS_FILE) {
   /**
    * @type {{ variant?: string, pageKey?: string, variants?: Record<string, string[]>,
-   *   servers?: Record<string, string> }}
+   *   servers?: Record<string, string>,
+   *   connectors?: Record<string, { name?: string, server?: string, tools?: string[] }> }}
    */
-  const config = { variant: undefined, variants: undefined, servers: undefined, pageKey: undefined }
+  const config = {
+    variant: undefined,
+    variants: undefined,
+    servers: undefined,
+    connectors: undefined,
+    pageKey: undefined,
+  }
   const retired = []
   /** Reads one declaration's initializer by the name it declares. */
   const declared = (name, init) => {
@@ -82,6 +125,7 @@ export function pageConfigOf(source, file = TOOLS_FILE) {
     } else if (ts.isObjectLiteralExpression(init)) {
       if (name === "VARIANT_TOOLS") config.variants = variantsOf(init)
       if (name === "VARIANT_SERVER") config.servers = serversOf(init)
+      if (name === "CONNECTORS") config.connectors = connectorsOf(init)
     }
   }
   const visit = (node) => {

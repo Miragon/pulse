@@ -27,6 +27,7 @@ const PAGE_HALF = [
   "AnswerPath",
   "AnswerShapeError",
   "BrowserHostOptions",
+  "ConnectorCalls",
   "createPageReader",
   "createTestQueryClient",
   "describePageFailure",

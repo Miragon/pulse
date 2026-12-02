@@ -1,6 +1,7 @@
 /**
  * The values a copy of the template sets: the page's variant, its key, the connector and the tools
- * the page calls. Plain TypeScript without imports, so the page, the tests and the scripts
+ * the page calls, and any connector it reads beside its own (`CONNECTORS`). Plain TypeScript
+ * without imports, so the page, the tests and the scripts
  * (`pnpm record`, `pnpm shot`, which Node runs with its type stripping) read the same values, and
  * publishing declares the page's `mcp` capability from this one file.
  */
@@ -77,13 +78,67 @@ export const VARIANT_SERVER = {
   connector: "own",
 } as const satisfies Record<Variant, "pulse" | "own">
 
-/**
- * Every tool the page calls, the variant's. Publishing the artifact declares exactly these in its
- * `mcp` capability, `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`,
- * so a call to a tool missing here fails as `not_allowed`. Add a tool to the variant's list before
- * a section calls it.
- */
-export const PAGE_TOOLS: readonly ToolName[] = VARIANT_TOOLS[VARIANT]
+/** A tool a page of any variant calls on its own connector. */
+type VariantTool = (typeof VARIANT_TOOLS)[Variant][number]
 
-/** A tool a page of any variant calls: its reads name only these (`PageReader<ToolName>`). */
-export type ToolName = (typeof VARIANT_TOOLS)[Variant][number]
+/**
+ * Every tool the page calls on its own connector, the variant's: its entry of `MCP_SERVERS`, so a
+ * call to a tool missing here fails as `not_allowed`. Add a tool to the variant's list before a
+ * section calls it.
+ */
+export const PAGE_TOOLS: readonly VariantTool[] = VARIANT_TOOLS[VARIANT]
+
+/**
+ * A connector the page reads: its display name as claude.ai lists it, whose server it is
+ * (`"pulse"` or `"own"`, as `VARIANT_SERVER` says of the variants) and the tools the page calls on
+ * it, each one that server marks read-only.
+ */
+export interface Connector {
+  readonly name: string
+  readonly server: "pulse" | "own"
+  readonly tools: readonly string[]
+}
+
+/**
+ * Every connector the page reads, by an id of yours in lower-case letters and digits, words joined
+ * by one underscore: `page`, the page's own (`CONNECTOR_NAME` with `PAGE_TOOLS`), and any you add
+ * beside it, none in the template, say
+ * `crm: { name: "Acme CRM", server: "own", tools: ["crm_deals_per_day"] }`. A read of another
+ * names it, `reader.call(tool, args, { connector: CONNECTORS.crm.name, schema })`, its sections
+ * sit behind a `PageGate` of their own beside the page's, and each of its tools takes a recorded
+ * read in src/data/other-recorded-reads.ts. `pnpm record` and the live `pnpm dev` reach the
+ * page's own at `MCP_URL` and another at `MCP_URL_<ID>`, its id in capitals (`MCP_URL_CRM`),
+ * signed in by `MCP_TOKEN_<ID>` or a header `MCP_HEADER_<ID>__<NAME>`
+ * (`MCP_HEADER_CRM__X_API_KEY`); they refuse a connector whose server does not mark its tools
+ * read-only, and a recording keeps each call under its connector's name. Publishing declares one
+ * entry of `mcp`'s servers each (`MCP_SERVERS`).
+ */
+export const CONNECTORS = {
+  page: { name: CONNECTOR_NAME, server: VARIANT_SERVER[VARIANT], tools: PAGE_TOOLS },
+} as const satisfies Readonly<Record<string, Connector>>
+
+/** The id of a connector of `CONNECTORS`, `page` the page's own. */
+export type ConnectorId = keyof typeof CONNECTORS
+
+/**
+ * The servers of the page's `mcp` capability, one entry per connector of `CONNECTORS` with exactly
+ * its tools: after the first publish, declare `{ "mcp": { "servers": MCP_SERVERS } }`, the page's
+ * own `{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }` first. The runtime refuses a call to a
+ * tool its connector's entry leaves out.
+ */
+export const MCP_SERVERS = Object.values(CONNECTORS).map(({ name, tools }) => ({
+  server: name,
+  tools,
+}))
+
+/**
+ * A tool the page calls on a connector of `CONNECTORS` beside its own, none in the template: each
+ * takes its recorded read in src/data/other-recorded-reads.ts.
+ */
+export type OtherToolName = (typeof CONNECTORS)[Exclude<ConnectorId, "page">]["tools"][number]
+
+/**
+ * A tool a page of any variant calls, on its own connector or another of `CONNECTORS`: its reads
+ * name only these (`PageReader<ToolName>`).
+ */
+export type ToolName = VariantTool | OtherToolName

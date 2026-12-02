@@ -59,9 +59,20 @@ function statsContradictions(key: unknown, stats: ProcessStats): string[] {
 /**
  * Where the recorded load `calls` contradicts itself, one line each naming both numbers; none on
  * a settled engine. A count the engine gives as a lower bound or unknown is never compared, and a
- * check whose call the load lacks (a page without it) is left out.
+ * check whose call the load lacks (a page without it) is left out. Each connector's calls are held
+ * to each other alone, since two connectors read two engines: a line of another connector than the
+ * page's own names it.
  */
 export function loadContradictions(calls: readonly RecordedToolCall[]): string[] {
+  const connectors = [...new Set(calls.map((call) => call.connector))]
+  return connectors.flatMap((connector) => {
+    const lines = engineContradictions(calls.filter((call) => call.connector === connector))
+    return connector === undefined ? lines : lines.map((line) => `${connector}, ${line}`)
+  })
+}
+
+/** Where the calls of one connector's engine contradict each other, one line each. */
+function engineContradictions(calls: readonly RecordedToolCall[]): string[] {
   const stats = answersOf<ProcessStats>(calls, "engine_process_stats")
   const counts = answersOf<ActivityCounts>(calls, "engine_activity_counts").filter(
     ({ args }) => args.version === undefined,

@@ -20,8 +20,8 @@ import type { Variant } from "./src/page.config.ts"
  * builds the same page on the fixtures into shots/dist for `pnpm shot`; `pnpm dev` serves it on
  * the fixtures as a module, as Vite's dev server does, and with MCP_URL set live: the page's calls
  * go to the dev server, which calls that Pulse MCP server through the recorder's client for the
- * tools of PAGE_TOOLS alone, its credentials staying here (scripts/live-calls.ts,
- * fixtures/live.tsx).
+ * tools of PAGE_TOOLS alone, and another connector of CONNECTORS at its MCP_URL_<ID> for its own
+ * tools alone, the credentials staying here (scripts/live-calls.ts, fixtures/live.tsx).
  * `resolve.dedupe` is widget-shell's `VIEW_BUNDLE_DEDUPE`, whole: the page's React, React Query,
  * pulse-ui and widget-shell must be ONE copy each, or the sections read contexts widget-shell's
  * mount never provided (no query client, the kit's English words). src/page.tsx is the variant's
@@ -99,8 +99,8 @@ function variantPage(): Plugin {
 }
 
 function artifactPage(): Plugin {
-  // The server `pnpm dev` reads live and its credentials (MCP_TOKEN, each MCP_HEADER_<NAME>), as
-  // the dev server started; none without it.
+  // The servers `pnpm dev` reads live and their credentials (MCP_TOKEN, each MCP_HEADER_<NAME>,
+  // and another connector's by its id), as the dev server started; none without MCP_URL.
   const env = { ...process.env }
   const address = env.MCP_URL ?? ""
   const live = address !== ""
@@ -113,7 +113,7 @@ function artifactPage(): Plugin {
         response.end(readFileSync(STYLESHEET))
       })
       if (!live) return
-      const { LIVE_CALL_PATH, liveCalls } = await import("./scripts/live-calls.ts")
+      const { LIVE_CALL_PATH, liveCalls, liveLines } = await import("./scripts/live-calls.ts")
       const { logger } = server.config
       const calls = liveCalls(env, (line) => logger.error(`live: ${line}`))
       server.middlewares.use(
@@ -121,8 +121,7 @@ function artifactPage(): Plugin {
         (request, response) => void calls.handle(request, response),
       )
       server.httpServer?.once("close", () => void calls.close())
-      const url = new URL(address)
-      logger.info(`  live: the page reads ${url.origin}${url.pathname} (PAGE_TOOLS only)`)
+      for (const line of liveLines(env)) logger.info(`  live: ${line}`)
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "index.html", source: pageContent() })

@@ -78,15 +78,25 @@ export function pageKeyRefusal(config: object): string | null {
  * `CONNECTOR_NAME` of src/page.config.ts), as the `connector` page's reads do, goes on as the
  * page's own, naming none, so its recording keeps no connector, as widget-shell's recording format
  * keeps none for the page's own; a copy that renames its connector replays it still. A call of
- * another connector is refused: the recorder reads one server, MCP_URL.
+ * another connector of `CONNECTORS` (`others`, their names) goes on naming it, so its recording
+ * keeps that name; a call of any other connector is refused, since the page declares none such.
  */
-export function ownConnectorCaller(callTool: ToolCaller, connector: string): ToolCaller {
+export function ownConnectorCaller(
+  callTool: ToolCaller,
+  connector: string,
+  others: readonly string[] = [],
+): ToolCaller {
   return async (tool, args, options) => {
     if (options?.connector === undefined) return callTool(tool, args, options)
+    if (others.includes(options.connector) && options.connector !== connector) {
+      return callTool(tool, args, options)
+    }
     if (options.connector !== connector) {
+      const read = [connector, ...others].join(", ")
       throw new Error(
-        `${tool} reads ${options.connector}, and the recorder reads ${connector} alone ` +
-          "(CONNECTOR_NAME of src/page.config.ts): a page records one connector's calls.",
+        `${tool} reads ${options.connector}, and the recorder reads ${read} alone ` +
+          "(CONNECTORS of src/page.config.ts): a page records the calls of the connectors it " +
+          "declares.",
       )
     }
     const { connector: _own, ...own } = options

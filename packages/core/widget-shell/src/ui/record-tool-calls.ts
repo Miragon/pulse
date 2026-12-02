@@ -1,13 +1,14 @@
 /**
  * The writer of a recording (recording.ts): a recorder in Node runs a page's reads once against a
  * live server through `recordToolCalls`, which keeps of each answer what the page reads
- * (`RecordedRead`), and refuses a page that calls a tool the server does not mark read-only
- * (`pageToolRefusals`). A page that reads live never holds it.
+ * (`RecordedRead`), each connection's by its own reads where the page names several, and refuses a
+ * page that calls a tool the server does not mark read-only (`pageToolRefusals`). A page that reads
+ * live never holds it.
  */
 import { decodeToolResult, type ToolResult } from "../protocol/tool-result.js"
 import type { ToolCaller } from "./browser-view-host.js"
 import { keptAnswer, textReplacer, type RecordedRead } from "./recorded-answer.js"
-import type { RecordedToolCall } from "./recording.js"
+import type { ConnectorCalls, RecordedToolCall } from "./recording.js"
 
 /** A result's text parts, each as its text. */
 function textParts(result: ToolResult): { type: string; text: string }[] {
@@ -45,6 +46,13 @@ export interface RecordToolCallsOptions {
    */
   readonly reads: Readonly<Record<string, RecordedRead>>
   /**
+   * Each connection beside the page's own, by the name a call gives it: a call that names one is
+   * kept as its entry's `reads` says (an entry without them refuses every call to it unmade), any
+   * other call as `reads` above, the page's own, so one tool keeps what the page reads of it on
+   * each connection.
+   */
+  readonly connectors?: Readonly<Record<string, ConnectorCalls>>
+  /**
    * Keep free text as it came (each read's `text`, a diagram's documentation and annotations).
    * Default false: each distinct text is replaced by a placeholder of its own.
    */
@@ -55,6 +63,8 @@ export interface RecordToolCallsOptions {
 export interface LackingPath {
   readonly tool: string
   readonly path: string
+  /** The connection whose answer lacked it; absent for the page's own. */
+  readonly connector?: string
 }
 
 /** A recorder of a page's calls (`recordToolCalls`). */
@@ -63,36 +73,58 @@ export interface ToolCallRecorder {
   readonly callTool: ToolCaller
   /** Every call answered, in the order answered, kept as its read says. */
   readonly calls: RecordedToolCall[]
-  /** The paths the reads name that an answer lacked, each once per tool. */
+  /** The paths the reads name that an answer lacked, each once per tool and connection. */
   readonly lacking: LackingPath[]
+}
+
+/**
+ * What a recording keeps of a call of `tool` on `connector` (none: the page's own): its entry's
+ * read in `connectors` where that names the connection, else its read in `reads`. Throws, naming
+ * the tool and the connection, where none says it.
+ */
+function readOf(
+  tool: string,
+  connector: string | undefined,
+  { reads, connectors = {} }: RecordToolCallsOptions,
+): RecordedRead {
+  const entry =
+    connector !== undefined && Object.hasOwn(connectors, connector)
+      ? connectors[connector]
+      : undefined
+  const named = entry === undefined ? reads : (entry.reads ?? {})
+  const read = Object.hasOwn(named, tool) ? named[tool] : undefined
+  if (read !== undefined) return read
+  const on = entry === undefined ? "" : ` on ${String(connector)}`
+  throw new Error(
+    `${tool}${on} has no read in the recorder's reads: name what the page reads of it`,
+  )
 }
 
 /**
  * Records every call that `callTool` answers, in the order answered, kept as `reads` says (the
  * paths the page reads, nothing else; its free text replaced unless `keepText`; its diagrams
  * without what the engine runs): the calls of a recording, which a recorder sorts and writes with
- * its `asOf` and zone. A call to another connection than the caller's own keeps its name; a
- * refused call records nothing, and a call to a tool `reads` does not name is refused unmade.
+ * its `asOf` and zone. A call to another connection than the caller's own keeps its name and, where
+ * `connectors` names that connection, its entry's reads; a refused call records nothing, and a call
+ * to a tool its reads do not name is refused unmade.
  */
 export function recordToolCalls(
   callTool: ToolCaller,
-  { reads, keepText = false }: RecordToolCallsOptions,
+  options: RecordToolCallsOptions,
 ): ToolCallRecorder {
   const calls: RecordedToolCall[] = []
   const lacking: LackingPath[] = []
-  const text = keepText ? null : textReplacer()
-  const recording: ToolCaller = async (tool, args, options) => {
-    const read = Object.hasOwn(reads, tool) ? reads[tool] : undefined
-    if (read === undefined) {
-      throw new Error(`${tool} has no read in the recorder's reads: name what the page reads of it`)
-    }
-    const result = await callTool(tool, args, options)
+  const text = options.keepText === true ? null : textReplacer()
+  const recording: ToolCaller = async (tool, args, callOptions) => {
+    const connector = callOptions?.connector
+    const read = readOf(tool, connector, options)
+    const result = await callTool(tool, args, callOptions)
+    const at = connector === undefined ? { tool } : { tool, connector }
     const lack = (path: string) => {
-      if (!lacking.some((each) => each.tool === tool && each.path === path)) {
-        lacking.push({ tool, path })
-      }
+      const same = (each: LackingPath) =>
+        each.tool === tool && each.path === path && each.connector === connector
+      if (!lacking.some(same)) lacking.push({ ...at, path })
     }
-    const connector = options?.connector
     calls.push({
       tool,
       arguments: args,

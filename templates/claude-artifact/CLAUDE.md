@@ -20,10 +20,12 @@ runtime knows the viewer's connector by (as claude.ai lists it under Customize, 
 example `Miragon-ai-cloud`), Pulse's on the engine variants and your server's on `connector`,
 which the `mcp` declaration names too; and `VARIANT_TOOLS`, every tool each variant calls, whose
 list of `VARIANT` is `PAGE_TOOLS`. `VARIANT_SERVER` says whose server each variant reads, Pulse's
-or your own. Ask for the connector's name when you do not know it, and for the engine when the
-page's process could be either: a Camunda 8 cluster takes `camunda8`. The page's title is in
-`src/page.html`. The other variants' files stay in a copy, out of its build: `src/page.tsx` is the
-variant's page alone (`VARIANT_PAGES` of `vite.config.ts`), and a copy may delete the other
+or your own. `CONNECTORS` lists every connector the page reads by an id, `page` its own and any
+beside it ("A second connector" below), and `MCP_SERVERS`, built from it, is the `mcp`
+declaration's servers. Ask for the connector's name when you do not know it, and for the engine
+when the page's process could be either: a Camunda 8 cluster takes `camunda8`. The page's title is
+in `src/page.html`. The other variants' files stay in a copy, out of its build: `src/page.tsx` is
+the variant's page alone (`VARIANT_PAGES` of `vite.config.ts`), and a copy may delete the other
 variants' files. `PROCESS_KEY` is `PAGE_KEY`'s name before: a copy that still sets it renames it,
 since nothing reads it and `pnpm dev`, `build`, `test`, `record` and `shot` refuse it.
 
@@ -52,12 +54,13 @@ since nothing reads it and `pnpm dev`, `build`, `test`, `record` and `shot` refu
   start page passes them as its `pageHints`, since that default leads to Pulse's start page. In a
   chat's view a section's read that names a connector fails in its place unless the bundle names
   the view's own server so (`mountViews`' `connector`).
-- **Capabilities.** After the first publish, declare
-  `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }` from
-  `src/page.config.ts`, with exactly the names of `PAGE_TOOLS`: the runtime refuses a call to a
-  tool the declaration leaves out (`not_in_manifest`). A declaration is always the full set, so a
-  new tool in `PAGE_TOOLS` means declaring again, every tool included. Load the
-  `artifact-capabilities` skill before you declare where it is available.
+- **Capabilities.** After the first publish, declare `{ "mcp": { "servers": MCP_SERVERS } }`
+  from `src/page.config.ts`, on a page of one connector
+  `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`, with exactly
+  each connector's tools: the runtime refuses a call to a tool the declaration leaves out
+  (`not_in_manifest`). A declaration is always the full set, so a new tool in `PAGE_TOOLS` or in
+  `CONNECTORS` means declaring again, every tool included. Load the `artifact-capabilities` skill
+  before you declare where it is available.
 
 ## Data
 
@@ -142,11 +145,13 @@ keeps the ids, names and numbers the page reads as they came: record against a t
 test tenant, never one that holds a person's data, and ask which one to record against when you
 do not know. A credential never goes into a recording or a line the recorder prints: a load whose
 answers hold one is refused, nothing written, naming each tool and field that holds it (a value of
-fewer than 8 characters counts only whole, `scripts/credential-mask.ts`). Never edit a recording by hand; record it
-again (`--from` an earlier one where no server is at hand).
+fewer than 8 characters counts only whole, `scripts/credential-mask.ts`). A connector beside the
+page's own signs in by its own variables ("A second connector" below). Never edit a recording by
+hand; record it again (`--from` an earlier one where no server is at hand).
 
-A read of another connector (declared in `mcp` beside the page's own) names it and checks its
-answer, `reader.call(tool, args, { connector, schema })`: `schema` is a Standard Schema validator,
+A read of another connector (an entry of `CONNECTORS` beside the page's own, "A second
+connector" below) names it and checks its answer, `reader.call(tool, args, { connector, schema })`:
+`schema` is a Standard Schema validator,
 a zod schema say (zod is installed already), whose output the call resolves, typed, so the answer
 is described once. An answer it refuses fails its section as an unexpected answer that names the
 connector, its issues under Details and no Try again: fix the schema, or the read. Where that
@@ -184,7 +189,7 @@ the recording with your server's, and delete the example's.
   may have written under `text` in the recorded reads, which the recorder replaces unless
   `--keep-text`.
 - **The capability block with each server:** one entry of `mcp`'s `servers` for each server the
-  page reads, each with exactly its tools, here
+  page reads, each with exactly its tools: `MCP_SERVERS`, here
   `{ "mcp": { "servers": [{ "server": CONNECTOR_NAME, "tools": PAGE_TOOLS }] } }`.
 - **The supported audience:** Team or Enterprise, with the connector added by an Owner, so every
   viewer knows it by the one name `CONNECTOR_NAME` says. What a viewer sees whose connector has
@@ -192,6 +197,31 @@ the recording with your server's, and delete the example's.
 - **Words** follow the voice rules in English; German is optional, a key it lacks shows in English
   (`translatorOf`). The product's glossary, `COUNT_TERMS` and `SITUATION_TONES` are Pulse's words
   for engine data, never for yours, whose counts stay neutral (`test/brand.test.ts`).
+
+## A second connector
+
+A page of any variant reads a connector beside its own where `CONNECTORS` names it: an id in
+lower-case letters and digits, words joined by one underscore, with the connector's name as
+claude.ai lists it, whose server it is (`"pulse"` or `"own"`) and the tools the page calls there,
+each one that server marks read-only.
+
+- **A read names it:** `reader.call(tool, args, { connector: CONNECTORS.crm.name, schema })`, a
+  schema on every read as above, and its tool takes a recorded read in
+  `src/data/other-recorded-reads.ts`, whatever the variant (`OtherToolName` makes a missing one a
+  type error there). The connector's sections sit behind a `PageGate` of their own
+  (`connector={CONNECTORS.crm.name}`) beside the page's, which names the page's own connector
+  (`connector={CONNECTOR_NAME}`), so a refusal of one connector closes its sections alone.
+- **Its own variables:** `pnpm record` and the live `pnpm dev` reach it at `MCP_URL_<ID>`, its id in
+  capitals, with `MCP_TOKEN_<ID>` or `MCP_HEADER_<ID>__<NAME>` (`MCP_HEADER_CRM__X_API_KEY`), under
+  the page's own rules: https or loopback only, each credential sent to its own server alone and
+  masked in every line and recording, a tool the server does not mark read-only refused
+  (`scripts/connectors.ts`). Ask for the address and a test tenant of each connector.
+- **A recording per connector:** each call is kept under its connector's name and replayed so;
+  `?fail=crm/needs_reauth` fails that connector alone in `pnpm dev`. Never join two recordings:
+  record the whole page again. The tests that run the recorder start a stand-in of each connector
+  (`test/other-connectors.ts`), so a page over several passes `pnpm test` as a page of one does.
+- **Budget and numbers:** at most three calls a load to each connector, and never a sum, mean or
+  rate across connectors.
 
 ## The look
 
@@ -201,13 +231,13 @@ the recording with your server's, and delete the example's.
   nothing (`test/brand.test.ts`, which runs the kit's brand gates over `src/`). Light and dark
   follow the viewer's `data-theme`, else the OS, through that stylesheet alone.
 - **Sections.** Each reads through widget-shell's `useSectionRead` and renders through
-  `SectionState` in a `Panel`, behind the page's one `PageGate`, so one failing section never
-  blanks the page: copy one of `src/sections/` (the process screen's `src/screen-sections/`, the
-  `connector` page's `src/connector-sections/`) for a new one. Pass `state={section.state}` whole
-  and derive what the content shows inside its children: content that throws on an answer then
-  fails its section alone as an answer the page
-  did not expect, the thrown text under Details and no Try again, until the page's Refresh brings
-  an answer it shows; never catch it in the section yourself. Its key names everything its read
+  `SectionState` in a `Panel`, behind the `PageGate` of its connector, so one failing section
+  never blanks the page: copy one of `src/sections/` (the process screen's
+  `src/screen-sections/`, the `connector` page's `src/connector-sections/`) for a new one. Pass
+  `state={section.state}` whole and derive what the content shows inside its children: content
+  that throws on an answer then fails its section alone as an answer the page did not expect, the
+  thrown text under Details and no Try again, until the page's Refresh brings an answer it shows;
+  never catch it in the section yourself. Its key names everything its read
   depends on besides the reader (`["stats", processKey]`): sections with one key share one read,
   so two different reads never share a key.
 - **Dates, durations, numbers and ids** only through the `format*` helpers and `shortId`, never
@@ -254,7 +284,7 @@ A search from the copy's root skips pnpm's symlink: search `node_modules/@mirago
    belongs.
 4. `pnpm build`, `pnpm typecheck` and `pnpm test` pass; commit `pnpm-lock.yaml` with the rest.
 5. Publish `dist/index.html` with `dist/app.js` and `dist/pulse-ui.css`, then declare `mcp` from
-   `src/page.config.ts`.
+   `src/page.config.ts` (`MCP_SERVERS`, one server per connector).
 6. Open it in claude.ai, allow the access when claude.ai asks, and hold its numbers to the
    cockpit's process detail (`engine_open_cockpit` in the chat), the process screen's to the web
    app's process screen (or `engine_get_screen` in the chat), a page of your own server's to what

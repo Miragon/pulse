@@ -41,15 +41,18 @@ artifact's connector (`fixtures/dev.tsx`), so it needs no engine and no server. 
 it in German, `?fail=engine_process_stats` fails that tool with a server's error,
 `?fail=needs_reauth` refuses every call with that code, `?fail=engine_process_stats:unavailable`
 refuses one tool, and `?delay=800` shows the loading states. The codes are the page's, onto which
-widget-shell's README maps the runtime's (see [Publish](#publish)).
+widget-shell's README maps the runtime's (see [Publish](#publish)). On a page that reads a second
+connector ([A second connector](#a-second-connector)), its id and a slash fail on that one:
+`?fail=crm/needs_reauth` (`fixtures/replay.ts`).
 
 With `MCP_URL` set, `pnpm dev` renders the page live, the way to see a copy live before you
 publish it: `MCP_URL=http://localhost:8400/mcp pnpm dev` against the Pulse MCP server that
 `pnpm play` serves in a clone of the Pulse repository, or any other (`MCP_TOKEN` when it asks for
 a bearer token, a header as [Your own process](#your-own-process) says). The dev server answers
 the page's calls through the recorder's client of that server, the tools of `PAGE_TOOLS` only
-(`fixtures/live.tsx`, `scripts/live-calls.ts`), and the credentials stay in the dev server; the
-page counts on this machine's clock and time zone.
+(`fixtures/live.tsx`, `scripts/live-calls.ts`), a second connector's at its own address
+(`MCP_URL_<ID>`), and the credentials stay in the dev server; the page counts on this machine's
+clock and time zone.
 
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
@@ -208,6 +211,45 @@ A copy of this variant may delete the engine variants' files, `src/app.tsx`, `sr
 repository builds and tests such a copy on every change. The UI kit's docs take the same steps:
 [Your own connector](https://miragon.github.io/pulse/kit/connectors).
 
+## A second connector
+
+A page of any variant may read a connector beside its own: Pulse's numbers beside your CRM's, say,
+or two of your servers. `CONNECTORS` in `src/page.config.ts` lists every connector the page reads
+by an id of yours, `page` its own; add one beside it, its name as claude.ai lists it, whose server
+it is and the tools the page calls there:
+
+```ts
+export const CONNECTORS = {
+  page: { name: CONNECTOR_NAME, server: VARIANT_SERVER[VARIANT], tools: PAGE_TOOLS },
+  crm: { name: "Acme CRM", server: "own", tools: ["crm_deals_per_day"] },
+} as const satisfies Readonly<Record<string, Connector>>
+```
+
+1. A read of it names it, `reader.call(tool, args, { connector: CONNECTORS.crm.name, schema })`,
+   and its tool takes a recorded read in `src/data/other-recorded-reads.ts`, whatever the variant:
+   `pnpm typecheck` fails while one is missing. Put its sections behind a gate of their own,
+   `<PageGate connector={CONNECTORS.crm.name}>`, beside the page's gate, which covers the page's
+   own connector alone (`connector={CONNECTOR_NAME}`), so a refusal of one connector closes its
+   sections alone.
+2. Record: the recorder reads the page's own connector at `MCP_URL` and this one at
+   `MCP_URL_CRM`, its id in capitals, signed in by `MCP_TOKEN_CRM` or a header as
+   `MCP_HEADER_CRM__X_API_KEY` (two underscores before the header's name), under the same rules as
+   the page's own. It refuses a connector whose server does not mark its tools read-only, sends
+   each credential to its own server alone, and keeps each call under its connector's name, so one
+   tool on two connectors stays two answers (`scripts/connectors.ts`).
+3. `pnpm dev` replays each connector on its own (`?fail=crm/needs_reauth`), and live with
+   `MCP_URL_CRM` set reads it there.
+4. Publish with one entry of `mcp`'s servers per connector, `MCP_SERVERS` ([Publish](#publish)).
+
+The page shows each connector's numbers as it sent them, and never adds up or rates the numbers of
+two connectors. The tests that run the recorder start a stand-in of each connector beside the
+page's own (`test/other-connectors.ts`), and `test/fixtures.test.ts` records each recording again
+connector by connector, so a copy that adds one passes its own `pnpm test` once it records.
+`test/connector-two-servers.record.test.ts` and `test/connector-two-servers.replay.test.tsx`
+record and replay such a page over two stand-ins of the support desk (`test/two-desks.ts`), and
+`test/connector-two-servers.bar.test.ts` runs that page's own typecheck and tests; the three run
+while a copy keeps the `connector` example and reads no connector beside its own.
+
 ## How the page reads
 
 The page reads through widget-shell's page reads, which its README describes ("A page's reads"
@@ -236,8 +278,9 @@ for every caller). Every read of the engine variants serves an engine of every d
    `dist/pulse-ui.css` as its files.
 3. After the first publish, declare the `mcp` capability as
    `{ "mcp": { "servers": [{ "server": "<CONNECTOR_NAME>", "tools": [<PAGE_TOOLS>] }] } }`, with
-   exactly the tools of `PAGE_TOOLS` in `src/page.config.ts`. The runtime refuses a call to a
-   tool it does not name.
+   exactly the tools of `PAGE_TOOLS` in `src/page.config.ts`, and one entry more for each
+   connector beside the page's own: `MCP_SERVERS` holds them all, built from `CONNECTORS`. The
+   runtime refuses a call to a tool its connector's entry does not name.
 
 The runtime's refusals reach the page as pulse-ui's page error codes, which `?fail=` takes too.
 Which runtime code becomes which page code, and what the viewer is told for each, is the table of
@@ -287,7 +330,9 @@ credentials to the dev server, against a fake server. Against one too, `test/rec
 holds the recorder to a recording named by its page, from a server without engines, and to no
 credential in a line or a recording, and refuses a copy that still sets `PROCESS_KEY`, which
 `test/page-key.test.ts` holds `pnpm dev` and `pnpm build` to as well;
-`test/credentials.test.ts` holds the credentials' rules, `test/credential-mask.test.ts` how a
+`test/credentials.test.ts` holds the credentials' rules, `test/credentials-connectors.test.ts`
+each connector's variables and `MCP_SERVERS`, `test/live-dev-connectors.test.ts` the live
+`pnpm dev` over two connectors, `test/credential-mask.test.ts` how a
 value is found in a line and an answer, and `test/text-answers.test.ts` reads an answer in text
 alone, or a top-level array, as the page's reads do. How a section reads, the
 gate, the Refresh, the recorder and the runtime's caller are widget-shell's, held by its own

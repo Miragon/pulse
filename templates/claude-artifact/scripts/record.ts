@@ -6,23 +6,26 @@
 // Connects to the page's MCP server, Pulse's or your own (MCP_URL, default
 // http://localhost:8400/mcp, which `pnpm play` serves in the Pulse repo; MCP_TOKEN, when set, as
 // its bearer token, and each MCP_HEADER_<NAME> as a header of its own, sent over https or to a
-// loopback host only: scripts/credentials.ts), refuses to record a page that calls a tool the
-// server does not mark read-only (PAGE_TOOLS of src/page.config.ts), runs every read the page of
-// its variant makes (src/data/page-reads.ts: the dashboard's three calls, the process screen's two,
-// or the `connector` page's one) in ONE run through widget-shell's page reader, the one the page
-// reads through, with the clock fixed at the start and the days counted in the time zone, and
-// writes fixtures/<key>.json in widget-shell's recording format (`recordToolCalls`): the variant,
-// the time zone, the page it records (`page`, its key), the engine an answer names (none on a
-// server without engines), whether it kept free text (`keepText`, which test/fixtures.test.ts
-// holds) and each call with its answer, kept as the variant's recorded reads say (the fields the
-// page reads; free text replaced unless --keep-text; the diagram without what the engine runs or
-// evaluates), a read that names the page's own connector recorded as the page's own
-// (`ownConnectorCaller`). Ids are per engine boot, so
-// a recording is never joined with another; record the whole page again instead. A load whose
-// numbers contradict each other (scripts/settled-load.ts: an engine still settling, read at
-// moments apart) is refused and nothing written, and so is a load whose answers hold a
-// credential's value (scripts/credential-mask.ts), naming each tool and field that holds one; no
-// line printed holds one either.
+// loopback host only: scripts/credentials.ts), and to each other connector of CONNECTORS the page
+// reads (MCP_URL_<ID>, MCP_TOKEN_<ID>, each MCP_HEADER_<ID>__<NAME>: scripts/connectors.ts),
+// refuses to record a page that calls a tool a server does not mark read-only (the tools of each
+// connector, PAGE_TOOLS on the page's own), runs every read the page of its variant makes
+// (src/data/page-reads.ts: the dashboard's three calls, the process screen's two, or the
+// `connector` page's one) in ONE run through widget-shell's page reader, the one the page reads
+// through, with the clock fixed at the start and the days counted in the time zone, and writes
+// fixtures/<key>.json in widget-shell's recording format (`recordToolCalls`): the variant, the
+// time zone, the page it records (`page`, its key), the engine an answer of the page's own
+// connector names (none on a server without engines), whether it kept free text (`keepText`,
+// which test/fixtures.test.ts holds) and each call with its answer, kept as the variant's recorded
+// reads say (the fields the page reads; free text replaced unless --keep-text; the diagram without
+// what the engine runs or evaluates), a read that names the page's own connector recorded as the
+// page's own (`ownConnectorCaller`) and one of another connector under that connector's name, kept
+// as src/data/other-recorded-reads.ts says. Ids are per engine boot, so a recording is never joined
+// with another; record the whole page again instead. A load whose numbers contradict each other
+// (scripts/settled-load.ts: an engine still settling, read at moments apart) is refused and nothing
+// written, and so is a load whose answers hold a credential's value of any connector
+// (scripts/credential-mask.ts), naming each tool and field that holds one; no line printed holds
+// one either.
 // `--from fixtures/<key>.json` records the same reads from an earlier recording of the page's
 // variant instead of a server, on its clock and zone: a recording made before the recorded reads
 // changed keeps then only what the page reads now. A copy that still sets PROCESS_KEY, the name
@@ -45,9 +48,10 @@ import {
 } from "../fixtures/fixture.ts"
 import { variantReads } from "../src/data/page-reads.ts"
 import * as config from "../src/page.config.ts"
-import { CONNECTOR_NAME, VARIANT } from "../src/page.config.ts"
+import { VARIANT } from "../src/page.config.ts"
+import { connectServers, ownConnectorOf, PAGE_CONNECTORS, recordedReadsOf } from "./connectors.ts"
 import { credentialsOf } from "./credentials.ts"
-import { connectPulse, PulseRefusal } from "./pulse-client.ts"
+import { PulseRefusal } from "./pulse-client.ts"
 import { loadContradictions } from "./settled-load.ts"
 
 const { values } = parseArgs({
@@ -62,12 +66,12 @@ const { values } = parseArgs({
 })
 
 /**
- * The credentials of the environment: `mask` keeps their values out of every line the recorder
- * prints, `heldIn` says where an answer the recording would keep holds one.
+ * The credentials of the environment, every connector's: `mask` keeps their values out of every
+ * line the recorder prints, `heldIn` says where an answer the recording would keep holds one.
  */
 const { mask, heldIn } = credentialsOf(process.env)
 
-/** Where the answers come from: a live server, or an earlier recording (`--from`). */
+/** Where the answers come from: the live servers, or an earlier recording (`--from`). */
 interface Source {
   readonly callTool: ToolCaller
   readonly asOf: Date
@@ -101,17 +105,17 @@ function recordingSource(file: string): Source {
   }
 }
 
-/** The server's tools, each answer as it came (a tool's `isError` answer too), checked first. */
+/** The servers' tools, each answer as it came (a tool's `isError` answer too), checked first. */
 async function serverSource(): Promise<Source> {
-  const client = await connectPulse(process.env, "pulse-claude-artifact-recorder").catch(
+  const servers = await connectServers(process.env, "pulse-claude-artifact-recorder").catch(
     (error: unknown) => fail(error instanceof PulseRefusal ? error.lines : [String(error)]),
   )
   return {
-    callTool: client.callTool,
+    callTool: servers.callTool,
     asOf: new Date(),
     timeZone: undefined,
     page: undefined,
-    close: client.close,
+    close: servers.close,
   }
 }
 
@@ -124,16 +128,18 @@ if (values.page !== undefined && values.process !== undefined && values.page !==
 const source = values.from === undefined ? await serverSource() : recordingSource(values.from)
 /** The page's key: `--page` (or `--process`), else the earlier recording's, else PAGE_KEY. */
 const key = values.page ?? values.process ?? source.page ?? config.PAGE_KEY
-/** The reads of the page's variant and what its recording keeps of each tool. */
-const { reads, recorded } = await variantReads(VARIANT)
+/** The reads of the page's variant and what its recording keeps of each tool, per connector. */
+const { reads, ...recorded } = await variantReads(VARIANT)
 const { callTool, calls, lacking } = recordToolCalls(source.callTool, {
-  reads: recorded,
+  ...recordedReadsOf(recorded),
   keepText: values["keep-text"],
 })
 
 // Without --time-zone the reader counts in the recording's zone, else in this machine's, the one
 // its dates render in.
-const reader = createPageReader(ownConnectorCaller(callTool, CONNECTOR_NAME), {
+const own = ownConnectorOf(PAGE_CONNECTORS)
+const others = PAGE_CONNECTORS.filter((connector) => connector !== own).map(({ name }) => name)
+const reader = createPageReader(ownConnectorCaller(callTool, own.name, others), {
   now: () => source.asOf,
   timeZone: values["time-zone"] ?? source.timeZone,
 })
@@ -148,13 +154,22 @@ await source.close()
 const failed = outcomes.flatMap((outcome, i) =>
   outcome.status === "rejected" ? [`${Object.keys(reads)[i]}: ${String(outcome.reason)}`] : [],
 )
-/** The engine the server read, as the dashboard's answers name it, or a screen's form does. */
+/**
+ * The engine the server read, as the dashboard's answers name it, or a screen's form does: of the
+ * page's own connector, whose engine the recording names.
+ */
 const engineOf = (call: RecordedToolCall) => {
+  if (call.connector !== undefined) return undefined
   const answer = call.result.structuredContent as
     { engine?: unknown; data?: { engine?: unknown } } | undefined
   return answer?.engine ?? answer?.data?.engine
 }
 const engine = calls.map(engineOf).find((id): id is string => typeof id === "string")
+/** A call's place in the recording: by tool, its connector (the page's own first), its arguments. */
+const byCall = (a: RecordedToolCall, b: RecordedToolCall) =>
+  a.tool.localeCompare(b.tool) ||
+  (a.connector ?? "").localeCompare(b.connector ?? "") ||
+  JSON.stringify(a.arguments).localeCompare(JSON.stringify(b.arguments))
 const fixture: Fixture = {
   variant: VARIANT,
   asOf: source.asOf.toISOString(),
@@ -162,12 +177,11 @@ const fixture: Fixture = {
   page: key,
   ...(engine === undefined ? {} : { engine }),
   keepText: values["keep-text"],
-  calls: calls.sort(
-    (a, b) =>
-      a.tool.localeCompare(b.tool) ||
-      JSON.stringify(a.arguments).localeCompare(JSON.stringify(b.arguments)),
-  ),
+  calls: calls.sort(byCall),
 }
+/** A call's tool in a line, with the connector it went to where it is not the page's own. */
+const named = ({ tool, connector }: { tool: string; connector?: string }) =>
+  connector === undefined ? tool : `${tool} on ${connector}`
 // A load whose numbers contradict each other was read while the engine still changed.
 const contradictions = loadContradictions(calls)
 if (contradictions.length > 0) {
@@ -178,18 +192,18 @@ if (contradictions.length > 0) {
     ...contradictions.map((line) => `  ${line}`),
   ])
 }
-// A credential goes to the server only: a recording whose answers hold one, which the server sent
-// back (an error's text, a field the page reads), is never written. The recorder's own values (the
-// clock, the zone, the page's key, the arguments) are no answer, so a short value they hold, a
-// tenant's id say, refuses nothing.
+// A credential goes to its server only: a recording whose answers hold one, which a server sent
+// back (an error's text, a field the page reads), is never written, whichever connector's it is.
+// The recorder's own values (the clock, the zone, the page's key, the arguments) are no answer, so
+// a short value they hold, a tenant's id say, refuses nothing.
 const held =
   values.from === undefined
-    ? calls.flatMap(({ tool, result }) => heldIn(result).map((at) => ({ tool, ...at })))
+    ? calls.flatMap((call) => heldIn(call.result).map((at) => ({ call, ...at })))
     : []
 if (held.length > 0) {
   fail([
     "An answer holds a credential's value, so the recording would hold it. Nothing was written: a credential never goes into a recording.",
-    ...held.map(({ tool, path, variable }) => `  ${tool}, ${path}: ${variable}`),
+    ...held.map(({ call, path, variable }) => `  ${named(call)}, ${path}: ${variable}`),
     "Find out why the server answers with it, an error that quotes the request say, and record again once it does not.",
   ])
 }
@@ -201,9 +215,9 @@ const on = engine === undefined ? "" : ` on ${mask(engine)}`
 console.log(
   `Recorded ${String(calls.length)} calls of ${key}${on} (${fixture.timeZone}) into ${file.pathname}, ${text}`,
 )
-for (const { tool, path } of lacking) {
+for (const { tool, path, connector } of lacking) {
   console.warn(
-    `  the page reads ${path} of ${tool}, which its answer lacks: adapt the page's types`,
+    `  the page reads ${path} of ${named({ tool, connector })}, which its answer lacks: adapt the page's types`,
   )
 }
 for (const failure of failed) console.warn(mask(`  a section fails on the fixtures: ${failure}`))

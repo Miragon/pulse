@@ -77,6 +77,9 @@
       "BrowserHostOptions": {
         "declared": "interface BrowserHostOptions { callTool: ToolCaller; followUp?: Exclude<FollowUp, \"chat\">; startPage?: string; locale?: string; publicBase?: string; pageHints?: PageHints; timeZone?: string; documentTheme?: boolean; now?: () => Date; connector?: string; }"
       },
+      "ConnectorCalls": {
+        "declared": "interface ConnectorCalls { readonly reads?: Readonly<Record<string, RecordedRead>>; readonly tools?: readonly string[]; readonly fail?: readonly string[]; }"
+      },
       "DescribePageFailureOptions": {
         "declared": "interface DescribePageFailureOptions { readonly followUp?: FollowUp; readonly pageHints?: PageHints | undefined; }"
       },
@@ -84,7 +87,7 @@
         "declared": "type FollowUp = \"chat\" | \"copy\" | \"none\""
       },
       "LackingPath": {
-        "declared": "interface LackingPath { readonly tool: string; readonly path: string; }"
+        "declared": "interface LackingPath { readonly tool: string; readonly path: string; readonly connector?: string; }"
       },
       "ListedTool": {
         "declared": "interface ListedTool { readonly name: string; readonly annotations?: { readonly readOnlyHint?: boolean; }; }"
@@ -123,7 +126,7 @@
         "declared": "interface PageReads { readonly refresh: () => void; readonly readAt: Date | undefined; readonly reading: boolean; readonly now: () => Date; }"
       },
       "PlayRecordingOptions": {
-        "declared": "interface PlayRecordingOptions { readonly fail?: readonly string[]; readonly delayMs?: number; readonly tools?: readonly string[]; readonly connector?: string; readonly onCall?: (call: PlayedCall) => void; }"
+        "declared": "interface PlayRecordingOptions { readonly fail?: readonly string[]; readonly delayMs?: number; readonly tools?: readonly string[]; readonly connector?: string; readonly connectors?: Readonly<Record<string, ConnectorCalls>>; readonly onCall?: (call: PlayedCall) => void; }"
       },
       "PlayedCall": {
         "declared": "interface PlayedCall { readonly tool: string; readonly args: Record<string, unknown>; readonly options: ToolCallOptions; }"
@@ -132,7 +135,7 @@
         "declared": "interface PlayedRecording { readonly callTool: ToolCaller; readonly timeZone: string; readonly now: () => Date; }"
       },
       "RecordToolCallsOptions": {
-        "declared": "interface RecordToolCallsOptions { readonly reads: Readonly<Record<string, RecordedRead>>; readonly keepText?: boolean; }"
+        "declared": "interface RecordToolCallsOptions { readonly reads: Readonly<Record<string, RecordedRead>>; readonly connectors?: Readonly<Record<string, ConnectorCalls>>; readonly keepText?: boolean; }"
       },
       "RecordedRead": {
         "declared": "interface RecordedRead { readonly paths: readonly string[]; readonly text?: readonly string[]; readonly bpmn?: readonly string[]; }"
@@ -189,7 +192,7 @@
         "declared": "function playRecording(recording: ToolRecording, options?: PlayRecordingOptions): PlayedRecording"
       },
       "recordToolCalls": {
-        "declared": "function recordToolCalls(callTool: ToolCaller, __1: RecordToolCallsOptions): ToolCallRecorder"
+        "declared": "function recordToolCalls(callTool: ToolCaller, options: RecordToolCallsOptions): ToolCallRecorder"
       },
       "recordedRead": {
         "declared": "function recordedRead<T>(): <const R extends RecordedReadOf<T>>(read: R & Covering<T, R[\"paths\"][number]>) => R"

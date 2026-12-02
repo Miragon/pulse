@@ -1,7 +1,12 @@
 // @ts-check
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { ownVariantsOf, ownVariantFindings } from "./artifact-connector.mjs"
+import {
+  connectorFindings,
+  ownCallsOf,
+  ownServerFindings,
+  ownVariantsOf,
+} from "./artifact-connector.mjs"
 import { FIXTURES, pageConfigOf, TOOLS_FILE } from "./artifact-page.mjs"
 import { argumentFindings, shapeFindings, shapeOf } from "./artifact-shapes.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
@@ -83,11 +88,18 @@ function floorFindings(at, tools, known, floor) {
     )
 }
 
-/** What is wrong with one variant's `tools` against the server's side, one line each. */
-function variantToolFindings(name, tools, { known, appOnly, readOnly, floors }) {
+/**
+ * What is wrong with one variant's `tools` against the server's side, one line each, each at `at`
+ * (the variant's entry of VARIANT_TOOLS, or a Pulse connector's of CONNECTORS).
+ */
+function variantToolFindings(
+  name,
+  tools,
+  { known, appOnly, readOnly, floors },
+  at = `${TOOLS_FILE}: VARIANT_TOOLS.${name}`,
+) {
   const findings = []
   const seen = new Set()
-  const at = `${TOOLS_FILE}: VARIANT_TOOLS.${name}`
   for (const tool of tools) {
     if (seen.has(tool)) findings.push(`${at} names ${tool} twice`)
     seen.add(tool)
@@ -116,7 +128,10 @@ function variantToolFindings(name, tools, { known, appOnly, readOnly, floors }) 
  * (`{ file, variant, calls }[]`, `calls` the recorded `{ tool }`s or not an array), one line each.
  * A variant `servers` (VARIANT_SERVER's entries) marks `"own"` reads a server of your own: its
  * tools and its loads are held to scripts/artifact-connector.mjs' rules, the stand-in's `listed`
- * tools among them, never to Pulse's floor; a variant `servers` leaves out is Pulse's.
+ * tools among them, never to Pulse's floor; a variant `servers` leaves out is Pulse's. These hold
+ * a recording's calls of the page's own connector; its calls of another, and CONNECTORS
+ * (`connectors`), are held a connector at a time (`connectorFindings`), the page's own recording
+ * (`pageKey`'s) calling every tool of each.
  */
 export function pageToolFindings({
   variants,
@@ -125,13 +140,18 @@ export function pageToolFindings({
   appOnly,
   readOnly,
   floors = {},
-  recordings,
+  recordings: all,
   servers = /** @type {Record<string, string>} */ ({}),
   listed = /** @type {{ name: string, annotations?: { readOnlyHint?: boolean } }[]} */ ([]),
+  connectors = /** @type {Record<string, import("./artifact-connector.mjs").DeclaredConnector> | undefined} */ (
+    undefined
+  ),
+  pageKey = /** @type {string | undefined} */ (undefined),
 }) {
   const known = new Map(surface.map((tool) => [tool.name, tool]))
   const own = ownVariantsOf(servers)
   const side = { known, appOnly, readOnly, floors }
+  const recordings = all.map(ownCallsOf)
   const pulse = Object.fromEntries(Object.entries(variants).filter(([name]) => !own.has(name)))
   const findings = Object.entries(pulse).flatMap(([name, tools]) =>
     variantToolFindings(name, tools, side),
@@ -148,12 +168,21 @@ export function pageToolFindings({
     findings.push(...coverageFindings(name, tools, recordings, called.get(name)))
   }
   const pulseNames = new Set(known.keys())
-  for (const name of [...own].filter((each) => Object.hasOwn(variants, each))) {
-    const loads = recordings.filter((each) => each.variant === name)
-    const tools = variants[name]
-    findings.push(...ownVariantFindings({ name, tools, pulseNames, listed, recordings: loads }))
-  }
-  return findings
+  const ofOwnServers = { own, variants, recordings, pulseNames, listed }
+  const ofConnectors = { connectors, pageKey, recordings: all, pulseNames, side }
+  return [...findings, ...ownServerFindings(ofOwnServers), ...connectorsFindings(ofConnectors)]
+}
+
+/**
+ * What is wrong with CONNECTORS (`connectors`) and the recordings' calls of a connector beside
+ * the page's own (artifact-connector.mjs' connectorFindings), a Pulse connector's tools held to
+ * the read-only floor (`side`) as a variant's, the page's own recording `pageKey`'s.
+ */
+function connectorsFindings({ connectors, pageKey, recordings, pulseNames, side }) {
+  const pageFile = pageKey === undefined ? undefined : `${FIXTURES}/${pageKey}.json`
+  const pulseFindings = (id, tools) =>
+    variantToolFindings(id, tools, { ...side, floors: {} }, `${TOOLS_FILE}: CONNECTORS.${id}`)
+  return connectorFindings({ connectors, recordings, pageFile, pulseNames, pulseFindings })
 }
 
 /** What is wrong with one recording against its variant's tools; its calls join `called`. */
@@ -193,13 +222,21 @@ function coverageFindings(name, tools, recordings, called = new Set()) {
 }
 
 /**
- * The recorded loads of the template at `root`, `{ file, variant, page, server, calls }` per
- * fixtures/*.json (`page` the one a recording names, by its process in one made before the keys;
- * `server` whose server its variant reads, VARIANT_SERVER's `"pulse"` or `"own"`, Pulse's where
- * it names none), and those of other processes a copy records from.
+ * The recorded loads of the template at `root`,
+ * `{ file, variant, page, server, connectors, calls }` per fixtures/*.json (`page` the one a
+ * recording names, by its process in one made before the keys; `server` whose server its variant
+ * reads, VARIANT_SERVER's `"pulse"` or `"own"`, Pulse's where it names none; `connectors` whose
+ * server each connector of CONNECTORS beside the page's own is, by its name, which a call that
+ * names it went to), and those of other processes a copy records from.
  */
 export function recordingsOf(root) {
-  const { servers = {} } = pageConfigOf(readFileSync(path.join(root, TOOLS_FILE), "utf8"))
+  const config = pageConfigOf(readFileSync(path.join(root, TOOLS_FILE), "utf8"))
+  const { servers = {} } = config
+  const connectors = Object.fromEntries(
+    Object.values(config.connectors ?? {}).flatMap(({ name, server }) =>
+      name === undefined ? [] : [[name, server ?? "own"]],
+    ),
+  )
   return [FIXTURES, OTHER_FIXTURES].flatMap((fixtures) => {
     const dir = path.join(root, fixtures)
     if (!existsSync(dir)) return []
@@ -211,7 +248,7 @@ export function recordingsOf(root) {
         const recording = JSON.parse(readFileSync(path.join(root, file), "utf8"))
         const { variant = DEFAULT_VARIANT, page = recording.process, calls } = recording
         const server = servers[variant] ?? "pulse"
-        return { file, variant, page, server, calls }
+        return { file, variant, page, server, connectors, calls }
       })
   })
 }
@@ -294,16 +331,28 @@ export const answerRemedyOf = (recording) =>
   "shows to the golden's world (apps/mcp-server/test/engine-goldens)"
 
 /**
- * The recorded calls against the server's side; a tool off the floor is pageToolFindings'. A load
- * of a server of your own (`server` "own", recordingsOf's) answers no Pulse tool, so no golden of
- * Pulse's holds it.
+ * Whether `call` of `recording` went to a Pulse server: the page's own call where the recording's
+ * variant reads Pulse (`server`), one that names a connector where CONNECTORS marks that one
+ * `"pulse"` (recordingsOf's `connectors`).
+ */
+const toPulse = (recording, call) =>
+  call?.connector === undefined
+    ? recording.server !== "own"
+    : recording.connectors?.[call.connector] === "pulse"
+
+/**
+ * The recorded calls against the server's side; a tool off the floor is pageToolFindings'. A call
+ * of a server of your own (`server` "own", recordingsOf's, or a connector CONNECTORS marks so)
+ * answers no Pulse tool, so no golden of Pulse's holds it.
  */
 export function recordedFindings(recordings, side = repoSide()) {
   const recordedMaps = new Set()
   const findings = recordings
-    .filter((each) => each.server !== "own" && Array.isArray(each.calls))
+    .filter((each) => Array.isArray(each.calls))
     .flatMap((recording) =>
-      recording.calls.flatMap((call) => callFindings(recording, call, side, recordedMaps)),
+      recording.calls
+        .filter((call) => toPulse(recording, call))
+        .flatMap((call) => callFindings(recording, call, side, recordedMaps)),
     )
   return [...findings, ...sideFindings(side, recordedMaps)]
 }

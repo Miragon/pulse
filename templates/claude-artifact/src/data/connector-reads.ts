@@ -8,8 +8,10 @@ import { CONNECTOR_NAME, type ToolName } from "../page.config.ts"
  * server, the example a support desk's `desk_tickets_per_day`, called once a load, which two reads
  * check each with a schema of their own. Framework-free, so the recorder (`scripts/record.ts`, in
  * Node, through `createPageReader`) runs the very same reads and the fixtures hold exactly the
- * calls the page makes. Each read names the connector it calls (`CONNECTOR_NAME`), so a failure
- * says whose answer it was, and checks the answer with a zod schema, a Standard Schema validator:
+ * calls the page makes. Each read names the connector it calls (`CONNECTOR_NAME`, or another of
+ * `CONNECTORS` that serves the same tool, by its name), so a failure says whose answer it was and
+ * a recording keeps it under that connector, and checks the answer with a zod schema, a Standard
+ * Schema validator:
  * an answer the schema refuses fails the sections of that read alone, as an unexpected answer of
  * the connector, without Try again. The page shows the server's numbers as they came: it never
  * adds them up, averages them or rates one against another, and a count the server does not know
@@ -57,20 +59,29 @@ const argumentsOf = (key: string) => ({ queue: key, days: DAYS })
 
 /**
  * The queue now: its name, its open tickets and those waiting on the customer, dated by the
- * server's `readAt`, which the bar's freshness names.
+ * server's `readAt`, which the bar's freshness names. Of the page's own connector, or of
+ * `connector`, another of `CONNECTORS` that serves the same tool.
  */
-export function readNow(reader: Reader, key: string): Promise<TicketsNowAnswer> {
+export function readNow(
+  reader: Reader,
+  key: string,
+  connector: string = CONNECTOR_NAME,
+): Promise<TicketsNowAnswer> {
   return reader.call(TOOL, argumentsOf(key), {
-    connector: CONNECTOR_NAME,
+    connector,
     schema: TicketsNow,
     asOf: (answer) => answer.readAt,
   })
 }
 
 /** The tickets opened and solved on each of the last 14 days: the same call, its days checked. */
-export function readPerDay(reader: Reader, key: string): Promise<TicketsPerDayAnswer> {
+export function readPerDay(
+  reader: Reader,
+  key: string,
+  connector: string = CONNECTOR_NAME,
+): Promise<TicketsPerDayAnswer> {
   return reader.call(TOOL, argumentsOf(key), {
-    connector: CONNECTOR_NAME,
+    connector,
     schema: TicketsPerDay,
     asOf: (answer) => answer.readAt,
   })

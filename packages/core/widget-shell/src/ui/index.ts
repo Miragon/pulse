@@ -65,6 +65,7 @@ export {
 } from "./page-reads/index.js"
 export {
   playRecording,
+  type ConnectorCalls,
   type PlayedCall,
   type PlayedRecording,
   type PlayRecordingOptions,
