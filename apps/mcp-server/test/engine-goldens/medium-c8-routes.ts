@@ -23,7 +23,7 @@ import {
   ownsIncident,
 } from "./medium-c8-world.js"
 import { type ClusterTake, ELEMENT_AT } from "./medium-c8-processes.js"
-import { runElement, runElementPage, runJobs, runVariablePage } from "./medium-c8-run-reads.js"
+import { runElementPage, runJobs, runVariablePage } from "./medium-c8-run-reads.js"
 import { lineOf } from "./medium-c8-settlement.js"
 import { type Segment, type SortKey, within } from "./medium-segments.js"
 
@@ -152,31 +152,39 @@ function definitionSearch(cluster: MediumCluster, search: SearchBody): EngineRep
   )
 }
 
-/** The element instances of one instance: its path in start order, or the newest first. */
+const NEWEST_ELEMENTS_FIRST = [
+  ["startDate", "DESC"],
+  ["elementInstanceKey", "DESC"],
+] as const
+const IN_START_ORDER = [
+  ["startDate", "ASC"],
+  ["elementInstanceKey", "ASC"],
+] as const
+const IN_KEY_ORDER = [["elementInstanceKey", "ASC"]] as const
+
+const byKey = (rows: ReturnType<typeof elementRows>) =>
+  [...rows].sort((a, b) => Number(BigInt(a.elementInstanceKey) - BigInt(b.elementInstanceKey)))
+
+/**
+ * The element instances of one instance: its path in start order, the newest first, or in key
+ * order, as a read of the scopes past its newest steps walks them (the run's start order is its
+ * keys' order).
+ */
 function elementSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
-  const newestFirst =
-    search.sortedBy(
-      [
-        ["startDate", "DESC"],
-        ["elementInstanceKey", "DESC"],
-      ],
-      [
-        ["startDate", "ASC"],
-        ["elementInstanceKey", "ASC"],
-      ],
-    ) === 0
+  const order = search.sortedBy(NEWEST_ELEMENTS_FIRST, IN_START_ORDER, IN_KEY_ORDER)
   const key = search.value("processInstanceKey")
   const state = search.value("state")
   if (key === undefined) return unscoped("/v2/element-instances/search")
   const run = instanceAt(cluster, key).map((instance) => cluster.runOf(instance))[0]
   if (run !== undefined) {
-    const page = runElementPage(search, run, state, newestFirst)
+    const page = runElementPage(search, run, state, order === 0)
     return page ?? refused("/v2/element-instances/search", "The run lists all or ACTIVE ones.")
   }
   const rows = instanceAt(cluster, key)
     .flatMap((instance) => elementRows(cluster, instance))
     .filter((row) => state === undefined || row.state === state)
-  return listPage(search.cursor(), newestFirst ? [...rows].reverse() : rows)
+  const ordered = order === 0 ? [...rows].reverse() : order === 2 ? byKey(rows) : rows
+  return listPage(search.cursor(), ordered)
 }
 
 /** The jobs of an instance: the settlement run's those of the lines the keys name. */
@@ -299,17 +307,6 @@ function routesOf(cluster: MediumCluster): Readonly<Record<string, Route>> {
       return found("Process instance", key, held && instanceRow(cluster, held))
     },
     "POST /v2/element-instances/search": (search) => elementSearch(cluster, search),
-    "GET /v2/element-instances/{key}": (_, key) => {
-      const owner = cluster.rowAt(key)?.instance
-      const run = owner && cluster.runOf(owner)
-      if (run !== undefined) return found("Element instance", key, runElement(run, key))
-      const rows = owner === undefined ? [] : elementRows(cluster, owner)
-      return found(
-        "Element instance",
-        key,
-        rows.find((row) => row.elementInstanceKey === key),
-      )
-    },
     "POST /v2/incidents/search": (search) => incidentSearch(cluster, search),
     "GET /v2/incidents/{key}": (_, key) => {
       const at = cluster.rowAt(key)

@@ -6,9 +6,12 @@ import { Present } from "./present.js"
 import type { Rows, SearchFilter, SearchPage, Window } from "./views.js"
 
 type Parse<Item> = (json: JsonObject) => Item
+type Enough<Item> = (page: readonly Item[]) => boolean
 
 const PAGE_SIZE = 500
 const MOST_KEYS = 1_000
+
+export const MOST_PAGES = MOST_ROWS / PAGE_SIZE
 
 export class CamundaSearch {
   constructor(private readonly http: CamundaTransport) {}
@@ -45,6 +48,7 @@ export class CamundaSearch {
     path: string,
     query: SearchFilter,
     parse: Parse<Item>,
+    enough: Enough<Item> = () => false,
   ): Promise<Rows<Item>> {
     const items: Item[] = []
     let after: string | undefined
@@ -56,7 +60,7 @@ export class CamundaSearch {
       if (page.items.length > room) {
         return { items, cut: true }
       }
-      if (page.items.length < limit || page.endCursor === undefined) {
+      if (page.items.length < limit || page.endCursor === undefined || enough(page.items)) {
         return { items, cut: false }
       }
       after = page.endCursor

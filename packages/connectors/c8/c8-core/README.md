@@ -76,7 +76,13 @@ reads and gives one failure the same kind.
   latest version was deleted (`versionsOfEach`), each sending nothing for no id, since a cluster
   reads an empty `$in` as no condition. A call bound to a version tag asks for its process's
   versions with that tag, the tag a filter of the search (`versionsTagged`, never every version of
-  the process), once per process and tag of the calling version's diagram. A lookup by key reads a
+  the process), once per process and tag of the calling version's diagram. The element instance
+  search takes no list of keys (8.9 and 8.10 refuse `$in` on `elementInstanceKey`, 8.9 an `$or`), so
+  where more scopes of an instance's variables are older than its newest 10,000 steps than the walk
+  has pages at most (`MOST_PAGES`, 20; `ScopeWalk`), those are read by walking its element instances
+  in key order (`elementsUpTo`) up to the page that holds the last of them, 10,000 rows at most. 20
+  or fewer, for which a walk could cost as many requests as their lookups, and any other scope it
+  lacks are read by key. A lookup by key reads a
   404 with the title `NOT_FOUND` as none, and so a key the transport refuses as a path value before
   sending it (`.`, `..`, an empty segment); any other failure fails the read.
 - **The readers (`src/reading`) and mappings (`src/mapping`).** One reader per question of the

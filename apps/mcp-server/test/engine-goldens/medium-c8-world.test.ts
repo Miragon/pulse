@@ -211,9 +211,23 @@ describe("the medium Camunda 8 cluster", () => {
     expect(elements.map(({ elementId, incidentKey }) => [elementId, incidentKey])).toEqual([
       [incident.elementId, incident.incidentKey],
     ])
-    expect(ask(`/v2/element-instances/${String(elements[0].elementInstanceKey)}`).body).toEqual(
-      elements[0],
-    )
+    // Every step in key order, as a read of the scopes past the newest steps walks them.
+    const steps = (sort: Json[]) =>
+      pageOf(
+        ask("/v2/element-instances/search", {
+          filter: { processInstanceKey: key },
+          sort,
+          page: { limit: 500 },
+        }),
+      ).items
+    const inKeyOrder = steps([{ field: "elementInstanceKey", order: "ASC" }])
+    const newestFirst = steps([
+      { field: "startDate", order: "DESC" },
+      { field: "elementInstanceKey", order: "DESC" },
+    ])
+    const keyOf = (step: Json) => BigInt(String(step.elementInstanceKey))
+    expect(inKeyOrder).toEqual([...newestFirst].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1)))
+    expect(inKeyOrder).toContainEqual(elements[0])
     const definition = ask(`/v2/process-definitions/${p04Key}`).body as Json
     expect(definition).toMatchObject({ processDefinitionId: "process-04", version: p04[0].version })
     for (const unknown of [String(Number(key) + PART.task), "9007199254740991"]) {

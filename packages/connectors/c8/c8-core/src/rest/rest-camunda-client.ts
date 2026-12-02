@@ -1,3 +1,4 @@
+import { Keys } from "../mapping/keys.js"
 import type { CamundaTransport } from "../port/camunda-transport.js"
 import type { CamundaClient } from "./camunda-client.js"
 import { CamundaSearch } from "./camunda-search.js"
@@ -38,6 +39,7 @@ const IN_START_ORDER = [
   { field: "startDate", order: "ASC" },
   { field: "elementInstanceKey", order: "ASC" },
 ]
+const IN_KEY_ORDER = [{ field: "elementInstanceKey", order: "ASC" }]
 const NEWEST_ELEMENTS_FIRST = [
   { field: "startDate", order: "DESC" },
   { field: "elementInstanceKey", order: "DESC" },
@@ -181,6 +183,15 @@ export class RestCamundaClient implements CamundaClient {
       "/element-instances/search",
       { filter: { processInstanceKey: instanceKey, state: "ACTIVE" }, sort: IN_START_ORDER },
       (json) => CamundaViews.elementInstance(json),
+    )
+  }
+
+  elementsUpTo(instanceKey: string, lastKey: string): Promise<Rows<ElementInstanceView>> {
+    return this.search.rowsAfter(
+      "/element-instances/search",
+      { filter: { processInstanceKey: instanceKey }, sort: IN_KEY_ORDER },
+      (json) => CamundaViews.elementInstance(json),
+      (page) => page.some((element) => Keys.atMost(lastKey, element.key)),
     )
   }
 

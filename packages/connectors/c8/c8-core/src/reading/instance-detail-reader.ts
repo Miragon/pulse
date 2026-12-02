@@ -164,11 +164,9 @@ export class InstanceDetailReader {
     const missing = Keys.only([...scopeKeys]).filter(
       (key) => key !== instance.key && !elements.has(key),
     )
-    const found = await FewAtOnce.map(missing, (key) => this.scopes.of(key))
-    for (const scope of found) {
-      if (scope !== undefined) {
-        elements.set(scope.key, scope)
-      }
+    const oldest = reads.history.cut ? Keys.least(path.map((step) => step.key)) : undefined
+    for (const scope of await this.scopes.of(instance.key, missing, oldest)) {
+      elements.set(scope.key, scope)
     }
     return elements
   }

@@ -202,9 +202,10 @@ export const ALSO_READ_BY = [
   },
   // What the Camunda 8 legs run (engines-camunda8.yml), read from the suites' imports: the C8
   // adapter's conformance suite with the support it imports or reads (the cluster's start and
-  // settings, the realm, the seed, the recorded board, the security checks), its src, manifest and
-  // vitest configs; c8-core's src and world (the runtime, the seed and the recordings, the diagrams
-  // the suites deploy); engine-core's src (the contract and its conformance kit); the transport
+  // settings, the realm, the seed, the recorded board, the security checks, the walk of an
+  // instance's element instances in key order), its src, manifest and vitest configs; c8-core's src
+  // and world (the runtime, the seed and the recordings, the diagrams the suites deploy);
+  // engine-core's src (the contract and its conformance kit); the transport
   // with its OAuth client; the board and the screens packages (the numbers both suites compare);
   // and the MCP server's Camunda 8 suite: the profile format and the module's configuration it
   // reads a camunda8 profile by (module.ts, plugin.ts, engine-profile*.ts, engine-config-error.ts,
@@ -239,7 +240,7 @@ export const ALSO_READ_BY = [
           "connectors/c8/c8-core/(?:src|world)/",
           "connectors/c7/c7-core/src/(?:dates|util)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|recorded-board|security-checks|seed-world)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|recorded-board|scope-walk|security-checks|seed-world)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",

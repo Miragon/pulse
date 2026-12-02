@@ -23,10 +23,11 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
   "POST /v2/process-definitions/statistics/process-instances": ["no filter"],
   "POST /v2/process-definitions/statistics/process-instances-by-version": ["processDefinitionId"],
   "POST /v2/process-definitions/{key}/statistics/element-instances": ["no filter"],
-  // elementHistory, activeElements
+  // elementHistory, activeElements, elementsUpTo
   "POST /v2/element-instances/search": [
     "processInstanceKey; sort startDate DESC, elementInstanceKey DESC",
     "processInstanceKey, state; sort startDate ASC, elementInstanceKey ASC",
+    "processInstanceKey; sort elementInstanceKey ASC",
   ],
   // jobsOf, jobsByKey
   "POST /v2/jobs/search": ["elementInstanceKey $in, processInstanceKey", "jobKey $in"],

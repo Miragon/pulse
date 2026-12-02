@@ -38,11 +38,11 @@ import {
  * ended count and the incident counts per process and per version as lower bounds; a container past
  * 10,000 incidents of its own left undivided; a cause whose last hour its scan does not reach,
  * counted by when its incidents rose; an instance whose steps, active element instances, jobs,
- * incidents and variables pass what c8-core reads of them, cut there, each variable's scope off the
- * read path and each incident's job past the active element instances read by its key. Each call
- * shows the caps it crosses and no other (`CAPS`, request-counts-c8-caps.ts), a lower bound, an
- * undivided container, a cut. A version's element statistics answer after the reads beside them, as
- * a cluster's aggregation does, so reads that race them count alike in every run. Each call's
+ * incidents and variables pass what c8-core reads of them, cut there, the variables' scopes off the
+ * read path walked in key order, each incident's job past the active elements read by its key. Each
+ * call shows the caps it crosses and no other (`CAPS`, request-counts-c8-caps.ts), a lower bound,
+ * an undivided container, a cut. A version's element statistics answer after the reads beside them,
+ * as a cluster's aggregation does, so reads that race them count alike in every run. Each call's
  * requests are counted per engine and operation, the token endpoint's as `POST {token}`, under the
  * goldens' fixed clock and in UTC. A later page of a process's list is counted after its first page
  * on the same server, as the model pages it, so the floor of the process the list reads holds

@@ -678,8 +678,9 @@ const DOCS_BUDGETS = {
   // and by a message signature, its feeds' row, the process's incidents by activity, where a
   // cause's rows and an incident card open, an incident's row that opens at its instance, the
   // chat's and the web app's incident by its id alone, and what its leg proves; raised for what an
-  // instance's read costs where its variables' scopes lie off its path, one request each by key,
-  // which the request counts of a medium cluster measured, #767).
+  // instance's read costs where its variables' scopes lie off its path, which the request counts of
+  // a medium cluster measured, #767, held since for the walk in key order that reads them where
+  // more than 20 lie past its newest steps).
   "mcp/camunda8.md": 2190,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
