@@ -1,12 +1,13 @@
 import { createServer, type IncomingHttpHeaders, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
+import type { ListedTool } from "@miragon/pulse-widget-shell/widgets"
 
 /**
  * A Pulse MCP server as the recorder and the live page's dev server meet it, on loopback, or any
  * other MCP server: Streamable HTTP with JSON answers, stateless (no session), the 2025
- * `initialize` handshake. It lists `tools`, each read-only unless named in `writes`, and answers a
- * call of a listed tool with `answer`, as `answerAs` says. It keeps every call it got with the
- * headers it came with, so a test sees what reached the server.
+ * `initialize` handshake. It lists `tools`, each read-only unless named in `writes` (or each as
+ * `listing` lists it), and answers a call of a listed tool with `answer`, as `answerAs` says. It
+ * keeps every call it got with the headers it came with, so a test sees what reached the server.
  */
 export interface FakeMcpServer {
   readonly url: string
@@ -27,6 +28,12 @@ export interface FakeCall {
 export interface FakeMcpServerOptions {
   readonly tools: readonly string[]
   readonly writes?: readonly string[]
+  /**
+   * The tools as `tools/list` gives them, each with its schemas and annotations, in place of the
+   * entries `tools` and `writes` make (an object's input schema, read-only unless a write): a
+   * stand-in that lists its tools as the server it stands in for does.
+   */
+  readonly listing?: readonly ListedTool[]
   /** The answer to a call of a listed tool; it sees the request's headers, to send one back. */
   readonly answer: (
     name: string,
@@ -87,11 +94,13 @@ export async function startFakeMcpServer(options: FakeMcpServerOptions): Promise
       }
     }
     if (method === "tools/list") {
-      const tools = options.tools.map((name) => ({
-        name,
-        inputSchema: { type: "object" },
-        annotations: { readOnlyHint: !options.writes?.includes(name) },
-      }))
+      const tools =
+        options.listing ??
+        options.tools.map((name) => ({
+          name,
+          inputSchema: { type: "object" },
+          annotations: { readOnlyHint: !options.writes?.includes(name) },
+        }))
       return { tools }
     }
     if (method === "tools/call" && options.tools.includes(String(params.name))) {

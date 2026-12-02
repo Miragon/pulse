@@ -2,7 +2,8 @@ import { execFile } from "node:child_process"
 import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { promisify } from "node:util"
-import type { ToolCallOptions } from "@miragon/pulse-widget-shell/widgets"
+import { recordingFindings } from "@miragon/pulse-widget-shell/testing"
+import { recordedToolList, type ToolCallOptions } from "@miragon/pulse-widget-shell/widgets"
 import { afterAll, describe, expect, it } from "vitest"
 import { ownConnectorCaller, type Fixture } from "../fixtures/fixture.ts"
 import { startOtherConnectors } from "./other-connectors.ts"
@@ -14,8 +15,10 @@ import { DESK_TOOLS, startSupportDesk } from "./support-desk.ts"
  * `pnpm record` of the `connector` page against the example support desk (test/support-desk.ts),
  * in a copy of the page's sources set to that variant: the example's recording,
  * `fixtures/first-line.json`, is what it writes, a call naming the page's connector kept as the
- * page's own, while the stand-in of each other connector the page reads (test/other-connectors.ts)
- * gets none; and the recorder's caller refuses a read of a connector it was not given.
+ * page's own, with what the desk lists of its tool, while the stand-in of each other connector the
+ * page reads (test/other-connectors.ts) gets none; the recording takes the desk's tool list as it
+ * lists it now (`recordingFindings`); and the recorder's caller refuses a read of a connector it
+ * was not given.
  */
 
 const EXAMPLE = recordingOf("connector")
@@ -61,6 +64,9 @@ describe.runIf(KEPT)("the connector example's recording", () => {
         readFileSync(path.join(dir, "fixtures", `${SETTINGS.PAGE_KEY}.json`), "utf8"),
       ) as Fixture
       expect(written.calls).toEqual(EXAMPLE?.calls)
+      expect(written.toolLists).toEqual(EXAMPLE?.toolLists)
+      expect(written.toolLists).toEqual([recordedToolList(DESK_TOOLS, ["desk_tickets_per_day"])])
+      expect(recordingFindings(written, { listed: [{ tools: DESK_TOOLS }] })).toEqual([])
       expect(written.calls.every((call) => call.connector === undefined)).toBe(true)
       expect(desk.calls.map((call) => call.name)).toEqual(["desk_tickets_per_day"])
       expect(others.calls()).toEqual([])

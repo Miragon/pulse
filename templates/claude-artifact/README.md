@@ -82,8 +82,9 @@ clock and time zone.
    A server that signs in by a header of its own takes it as `MCP_HEADER_<NAME>`, an underscore
    of the name for each hyphen: `MCP_HEADER_X_API_KEY=… pnpm record` sends `x-api-key`. The
    recorder sends `MCP_TOKEN` and each header over https or to a loopback host only, and never
-   prints one or writes it into a recording: a load whose answers hold one is refused, nothing
-   written, and the recorder names each tool and field that holds it (`scripts/credentials.ts`).
+   prints one or writes it into a recording: a load whose answers or tool lists hold one is
+   refused, nothing written, and the recorder names each tool and field that holds it
+   (`scripts/credentials.ts`).
    A value of fewer than 8 characters, a tenant's id say, counts only whole, as a string of an
    answer or a word of a line, so the answers' numbers, dates and names stay as they came
    (`scripts/credential-mask.ts`).
@@ -91,8 +92,10 @@ clock and time zone.
    The recorder (`scripts/record.ts`) refuses a page that calls a tool the server does not mark
    read-only, then runs every read once, the clock fixed at its start and the days in this
    machine's time zone (`--time-zone Europe/Berlin` names another), and writes
-   `fixtures/<key>.json`, which names the page it records (`page`) and the engine an answer names
-   (`engine`, none from a server without engines); delete the example's,
+   `fixtures/<key>.json`, which names the page it records (`page`), the engine an answer names
+   (`engine`, none from a server without engines) and what each server lists of the tools the page
+   calls (`toolLists`: their schemas cut to what the check below reads, and `readOnlyHint`); delete
+   the example's,
    `fixtures/miraveloLeasing.json`. Record a settled engine: the playground seeds its engine for a
    minute or two after it first answers, until `docker logs pulse-cibseven-1` says
    `Seed orchestrator done.`, and the recorder refuses a load whose numbers contradict each other
@@ -107,7 +110,9 @@ clock and time zone.
    Ids, names and numbers stay as they came, and a copy commits its recordings: record against a
    test engine or a test tenant, never one that holds a person's data.
    `pnpm record -- --from fixtures/<key>.json` records the reads again from an earlier recording,
-   kept to what the page reads now.
+   kept to what the page reads now. `pnpm record -- --check` holds `fixtures/<key>.json` to what
+   its servers list now, calling no tool and writing nothing: whether a server changed a tool the
+   page calls since it was recorded, which the tests cannot see.
 
 3. Edit the sections in `src/sections/` where your process asks for it: a section with nothing to
    show says so on its own; `MCP_URL=http://localhost:8400/mcp pnpm dev` shows them live. Their
@@ -324,7 +329,16 @@ whose content throws to itself, `test/connector-record.test.ts` the example's re
 or the fixtures and `dist/index.html` to no host but Google Fonts', and `test/fixtures.test.ts` each
 recording to what recording it again (`--from`) keeps: the fields the page reads, nothing the
 diagram's engine runs, and an incident's message or the diagram's documentation as it came only
-where the recording says `keepText`. `test/settled-load.test.ts` holds each recording to numbers
+where the recording says `keepText`. It also holds each call to the tool list its server gave the
+recorder (widget-shell's `recordingFindings`): a tool the list lacks or does not mark read-only,
+arguments its input schema refuses or does not name, an answer its output schema refuses or a field
+it does not name, by key paths and JSON types alone, so no `$ref`, no bound and no answer's
+required key is checked, and a server that marks a writing tool read-only is not caught (MCP calls
+annotations untrusted). Those lists come from the run that recorded the calls, so this catches a
+recording edited by hand, not a server that changed since: `pnpm record -- --check` does
+(`test/record-check.test.ts`). A recording made before the lists holds none, and its check shows as
+skipped; `test/connector-record.test.ts` holds the example's to the desk's list now as well.
+`test/settled-load.test.ts` holds each recording to numbers
 that agree, and `test/live-dev.test.ts` the live `pnpm dev` to the tools of `PAGE_TOOLS` and its
 credentials to the dev server, against a fake server. Against one too, `test/record.test.ts`
 holds the recorder to a recording named by its page, from a server without engines, and to no

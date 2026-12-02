@@ -11,6 +11,41 @@
       "required": ["queue"],
       "additionalProperties": false
     },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "queue": { "type": "string" },
+        "queueName": { "type": ["string", "null"] },
+        "readAt": { "type": "string" },
+        "open": { "type": "integer" },
+        "waitingOnCustomer": { "type": ["integer", "null"] },
+        "escalated": { "type": "integer" },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string" },
+              "opened": { "type": ["integer", "null"] },
+              "solved": { "type": ["integer", "null"] },
+              "reopened": { "type": "integer" }
+            },
+            "required": ["date", "opened", "solved", "reopened"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "queue",
+        "queueName",
+        "readAt",
+        "open",
+        "waitingOnCustomer",
+        "escalated",
+        "days"
+      ],
+      "additionalProperties": false
+    },
     "annotations": { "readOnlyHint": true }
   }
 ]

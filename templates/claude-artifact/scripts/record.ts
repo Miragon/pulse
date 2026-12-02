@@ -1,7 +1,8 @@
 // Records the fixtures of one page:
 // `pnpm record [-- --page <key>] [--time-zone <zone>] [--keep-text] [--from <recording>]`
 // (default: PAGE_KEY of src/page.config.ts, this machine's time zone; `--process <key>` is the
-// name `--page` had before, on the engine variants a page's key being its process).
+// name `--page` had before, on the engine variants a page's key being its process), or checks
+// the page's recording against its servers now: `pnpm record -- --check [--page <key>]`.
 //
 // Connects to the page's MCP server, Pulse's or your own (MCP_URL, default
 // http://localhost:8400/mcp, which `pnpm play` serves in the Pulse repo; MCP_TOKEN, when set, as
@@ -16,7 +17,9 @@
 // fixtures/<key>.json in widget-shell's recording format (`recordToolCalls`): the variant, the
 // time zone, the page it records (`page`, its key), the engine an answer of the page's own
 // connector names (none on a server without engines), whether it kept free text (`keepText`,
-// which test/fixtures.test.ts holds) and each call with its answer, kept as the variant's recorded
+// which test/fixtures.test.ts holds), what each server listed of the page's tools on it
+// (`toolLists`: their schemas and annotations, which widget-shell's `recordingFindings` holds the
+// calls to in test/fixtures.test.ts) and each call with its answer, kept as the variant's recorded
 // reads say (the fields the page reads; free text replaced unless --keep-text; the diagram without
 // what the engine runs or evaluates), a read that names the page's own connector recorded as the
 // page's own (`ownConnectorCaller`) and one of another connector under that connector's name, kept
@@ -27,16 +30,24 @@
 // (scripts/credential-mask.ts), naming each tool and field that holds one; no line printed holds
 // one either.
 // `--from fixtures/<key>.json` records the same reads from an earlier recording of the page's
-// variant instead of a server, on its clock and zone: a recording made before the recorded reads
-// changed keeps then only what the page reads now. A copy that still sets PROCESS_KEY, the name
-// PAGE_KEY had before, records nothing until it renames it.
-import { readFileSync, writeFileSync } from "node:fs"
+// variant instead of a server, on its clock and zone, and keeps its tool lists (none where it held
+// none): a recording made before the recorded reads changed keeps then only what the page reads
+// now. A copy that still sets PROCESS_KEY, the name PAGE_KEY had before, records nothing until it
+// renames it.
+// `--check` connects to the same servers and holds fixtures/<key>.json to what each lists now
+// (widget-shell's `recordingFindings` with `listed`): a tool a server no longer lists or no longer
+// marks read-only, an argument its input schema no longer takes, a field its output schema no
+// longer names. It calls no tool and writes nothing, and exits 1 on a finding: the one check of a
+// committed recording against a server that changed since, which its tests cannot see.
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
+import { recordingFindings } from "@miragon/pulse-widget-shell/testing"
 import {
   createPageReader,
   playRecording,
   recordToolCalls,
   type RecordedToolCall,
+  type RecordedToolList,
   type ToolCaller,
 } from "@miragon/pulse-widget-shell/widgets"
 import {
@@ -62,6 +73,7 @@ const { values } = parseArgs({
     "time-zone": { type: "string" },
     "keep-text": { type: "boolean", default: false },
     from: { type: "string" },
+    check: { type: "boolean", default: false },
   },
 })
 
@@ -71,12 +83,16 @@ const { values } = parseArgs({
  */
 const { mask, heldIn } = credentialsOf(process.env)
 
-/** Where the answers come from: the live servers, or an earlier recording (`--from`). */
+/**
+ * Where the answers come from, with what the servers listed of the page's tools: the live servers,
+ * or an earlier recording (`--from`).
+ */
 interface Source {
   readonly callTool: ToolCaller
   readonly asOf: Date
   readonly timeZone: string | undefined
   readonly page: string | undefined
+  readonly toolLists: readonly RecordedToolList[] | undefined
   readonly close: () => Promise<void>
 }
 
@@ -101,6 +117,7 @@ function recordingSource(file: string): Source {
     asOf,
     timeZone: earlier.timeZone,
     page: pageOf(earlier),
+    toolLists: earlier.toolLists,
     close,
   }
 }
@@ -115,8 +132,32 @@ async function serverSource(): Promise<Source> {
     asOf: new Date(),
     timeZone: undefined,
     page: undefined,
+    toolLists: servers.toolLists,
     close: servers.close,
   }
+}
+
+/**
+ * `--check`: the recording of the page `key` held to what its servers list now, none of its tools
+ * called and nothing written; exits 1 on a finding, as on a server that refuses the page.
+ */
+async function check(key: string): Promise<never> {
+  const name = `fixtures/${key}.json`
+  const file = new URL(`../${name}`, import.meta.url)
+  if (!existsSync(file)) fail([`${name} is missing: record the page first (pnpm record).`])
+  const recording = JSON.parse(readFileSync(file, "utf8")) as Fixture
+  const servers = await serverSource()
+  await servers.close()
+  const findings = recordingFindings(recording, { listed: servers.toolLists ?? [] })
+  if (findings.length > 0) {
+    fail([
+      `${name} no longer fits what its servers list now:`,
+      ...findings.map((line) => `  ${line}`),
+      "Adapt the page to what the server lists now, then record it again (pnpm record).",
+    ])
+  }
+  console.log(mask(`${name} fits what its servers list now, by key paths and JSON types.`))
+  process.exit(0)
 }
 
 // A copy that still sets PROCESS_KEY, or two keys on the command line, say so before it connects.
@@ -124,6 +165,12 @@ const refusal = pageKeyRefusal(config)
 if (refusal !== null) fail([refusal])
 if (values.page !== undefined && values.process !== undefined && values.page !== values.process) {
   fail(["--page and --process name two pages: give one (--process is --page's earlier name)."])
+}
+if (values.check) {
+  if (values.from !== undefined) {
+    fail(["--check reads the servers and --from an earlier recording: give one."])
+  }
+  await check(values.page ?? values.process ?? config.PAGE_KEY)
 }
 const source = values.from === undefined ? await serverSource() : recordingSource(values.from)
 /** The page's key: `--page` (or `--process`), else the earlier recording's, else PAGE_KEY. */
@@ -177,6 +224,7 @@ const fixture: Fixture = {
   page: key,
   ...(engine === undefined ? {} : { engine }),
   keepText: values["keep-text"],
+  ...(source.toolLists === undefined ? {} : { toolLists: source.toolLists }),
   calls: calls.sort(byCall),
 }
 /** A call's tool in a line, with the connector it went to where it is not the page's own. */
@@ -192,18 +240,26 @@ if (contradictions.length > 0) {
     ...contradictions.map((line) => `  ${line}`),
   ])
 }
-// A credential goes to its server only: a recording whose answers hold one, which a server sent
-// back (an error's text, a field the page reads), is never written, whichever connector's it is.
-// The recorder's own values (the clock, the zone, the page's key, the arguments) are no answer, so
-// a short value they hold, a tenant's id say, refuses nothing.
+// A credential goes to its server only: a recording whose answers or tool lists hold one, which a
+// server sent back (an error's text, a field the page reads, a schema), is never written,
+// whichever connector's it is. The recorder's own values (the clock, the zone, the page's key, the
+// arguments) are no answer, so a short value they hold, a tenant's id say, refuses nothing.
+/** A server's tool list in a line, by its connector where it is not the page's own. */
+const listNamed = ({ connector }: RecordedToolList) =>
+  `the tool list${connector === undefined ? "" : ` of ${connector}`}`
 const held =
   values.from === undefined
-    ? calls.flatMap((call) => heldIn(call.result).map((at) => ({ call, ...at })))
+    ? [
+        ...calls.flatMap((call) => heldIn(call.result).map((at) => ({ at: named(call), ...at }))),
+        ...(source.toolLists ?? []).flatMap((list) =>
+          heldIn(list.tools).map((at) => ({ at: listNamed(list), ...at, path: `tools${at.path}` })),
+        ),
+      ]
     : []
 if (held.length > 0) {
   fail([
-    "An answer holds a credential's value, so the recording would hold it. Nothing was written: a credential never goes into a recording.",
-    ...held.map(({ call, path, variable }) => `  ${named(call)}, ${path}: ${variable}`),
+    "An answer or a tool list holds a credential's value, so the recording would hold it. Nothing was written: a credential never goes into a recording.",
+    ...held.map(({ at, path, variable }) => `  ${at}, ${path}: ${variable}`),
     "Find out why the server answers with it, an error that quotes the request say, and record again once it does not.",
   ])
 }

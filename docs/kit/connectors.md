@@ -50,7 +50,9 @@ reads a support desk's tickets per day.
    into `src/connector-messages.ts`, German optional, falling back to English.
 6. **`pnpm shot`**, then look at every screenshot in light, dark and at 390 px.
 7. **`pnpm build`, `pnpm typecheck` and `pnpm test`.** The tests hold a load to three calls per
-   connector, an unknown day to "—" and a refused answer to its own section.
+   connector, an unknown day to "—", a refused answer to its own section, and each recorded call
+   to its recorded tool list (`recordingFindings`), `pnpm record -- --check` to your server's now.
+   Nothing verifies `readOnlyHint`.
 8. **Publish the three files**, `dist/index.html` as the page with `dist/app.js` and
    `dist/pulse-ui.css`.
 9. **Declare `mcp`**, one entry per server with exactly its tools:

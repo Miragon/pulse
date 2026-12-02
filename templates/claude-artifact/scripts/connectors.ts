@@ -4,8 +4,14 @@
 // calls on it read-only before any call goes out. A call goes to the server of the connector it
 // names, the page's own where it names none, and the recording keeps what the page reads of each
 // connector's calls by that connector's tools (`recordedReadsOf`): the variant's recorded reads
-// for the page's own, src/data/other-recorded-reads.ts for another.
-import type { ConnectorCalls, RecordedRead, ToolCaller } from "@miragon/pulse-widget-shell/widgets"
+// for the page's own, src/data/other-recorded-reads.ts for another; and of each server what it
+// listed of the page's tools there (`toolLists`).
+import type {
+  ConnectorCalls,
+  RecordedRead,
+  RecordedToolList,
+  ToolCaller,
+} from "@miragon/pulse-widget-shell/widgets"
 import type { VariantReads } from "../src/data/page-reads.ts"
 import { CONNECTORS } from "../src/page.config.ts"
 import { connectorIdRefusal, OWN_CONNECTOR } from "./credentials.ts"
@@ -78,10 +84,15 @@ export function recordedReadsOf(
   }
 }
 
-/** The connected servers of the page's connectors: a caller over all of them, and their close. */
+/**
+ * The connected servers of the page's connectors: a caller over all of them, what each listed of
+ * the page's tools on it, and their close.
+ */
 export interface ConnectedServers {
   /** Sends a call to the server of the connector it names, the page's own where it names none. */
   readonly callTool: ToolCaller
+  /** Each server's list of the page's tools on it, the page's own first, as a recording keeps it. */
+  readonly toolLists: readonly RecordedToolList[]
   readonly close: () => Promise<void>
 }
 
@@ -142,5 +153,6 @@ export async function connectServers(
     }
     return client.callTool(tool, args)
   }
-  return { callTool, close: () => closeAll(clients) }
+  const toolLists = clients.map((client) => client.toolList)
+  return { callTool, toolLists, close: () => closeAll(clients) }
 }

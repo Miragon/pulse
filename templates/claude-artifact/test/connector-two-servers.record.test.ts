@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
+import { recordingFindings } from "@miragon/pulse-widget-shell/testing"
 import { afterAll, describe, expect, it } from "vitest"
 import { removeCopies } from "./page-copy.ts"
 import {
@@ -19,7 +20,8 @@ import {
 /**
  * `pnpm record` of a page over two connectors (test/two-desks.ts: the `connector` page with a
  * second support desk of CONNECTORS beside its own): each connector's reads recorded under its
- * name, the second's credentials (MCP_TOKEN_<ID>, MCP_HEADER_<ID>__<NAME>) sent to its server alone
+ * name with its server's tool list, each call taking it (`recordingFindings`), the second's
+ * credentials (MCP_TOKEN_<ID>, MCP_HEADER_<ID>__<NAME>) sent to its server alone
  * and held in no recording, a tool that is not read-only on either connector refused before any
  * call, and the recording recorded again from itself (`--from`) without a server. The replay of
  * such a recording is test/connector-two-servers.replay.test.tsx's, the copy's own bar
@@ -43,16 +45,25 @@ describe.runIf(TWO_DESKS)("pnpm record of a page over two connectors", () => {
       const text = recordingText(dir)
       expect(text).not.toContain(SECOND_TOKEN)
       expect(text).not.toContain(SECOND_KEY)
-      const { calls } = writtenIn(dir)
+      const { calls, toolLists } = writtenIn(dir)
       // One tool on two connectors: the page's own first, naming none, then the second's.
       expect(calls.map((call) => [call.tool, call.connector])).toEqual([
         ["desk_tickets_per_day", undefined],
         ["desk_tickets_per_day", SECOND_DESK.name],
       ])
+      // Each server's list of the page's tools on it, under its connector, each call taking it.
+      expect(
+        toolLists?.map((list) => [list.connector, list.tools.map(({ name }) => name)]),
+      ).toEqual([
+        [undefined, ["desk_tickets_per_day"]],
+        [SECOND_DESK.name, ["desk_tickets_per_day"]],
+      ])
+      expect(recordingFindings(writtenIn(dir))).toEqual([])
       const opened = calls.map((call) => (call.result.structuredContent as { open: number }).open)
       expect(opened).toEqual([37, 12])
-      // Each answer kept as the page reads it: a field it does not read is left out on both.
-      expect(text).not.toContain("escalated")
+      // Each answer kept as the page reads it: a field it does not read is left out on both (the
+      // desk's tool list names it, as its output schema does).
+      expect(JSON.stringify(writtenIn(dir).calls)).not.toContain("escalated")
       // The second's credentials reached the second server alone.
       expect(desks.own.calls).toHaveLength(1)
       expect(desks.own.calls[0]?.headers).not.toHaveProperty("authorization")
@@ -66,6 +77,7 @@ describe.runIf(TWO_DESKS)("pnpm record of a page over two connectors", () => {
       const again = await record(dir, ["--from", `fixtures/${KEY}.json`], {})
       expect(again.code, again.printed).toBe(0)
       expect(writtenIn(dir).calls).toEqual(calls)
+      expect(writtenIn(dir).toolLists).toEqual(toolLists)
     } finally {
       await desks.close()
     }

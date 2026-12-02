@@ -144,10 +144,20 @@ to a loopback host only (`scripts/credentials.ts`). A copy commits its recording
 keeps the ids, names and numbers the page reads as they came: record against a test engine or a
 test tenant, never one that holds a person's data, and ask which one to record against when you
 do not know. A credential never goes into a recording or a line the recorder prints: a load whose
-answers hold one is refused, nothing written, naming each tool and field that holds it (a value of
-fewer than 8 characters counts only whole, `scripts/credential-mask.ts`). A connector beside the
-page's own signs in by its own variables ("A second connector" below). Never edit a recording by
-hand; record it again (`--from` an earlier one where no server is at hand).
+answers or tool lists hold one is refused, nothing written, naming each tool and field that holds
+it (a value of fewer than 8 characters counts only whole, `scripts/credential-mask.ts`). A
+connector beside the page's own signs in by its own variables ("A second connector" below). A
+recording also keeps what each server listed of the page's tools (`toolLists`): their schemas cut
+to what the check reads, an `enum` or `const` as the server wrote it, and `readOnlyHint`, no title,
+description, example or default. `test/fixtures.test.ts` holds every call to those lists through
+widget-shell's `recordingFindings`, by key paths and JSON types alone (a key a schema does not
+name, a type, an enum; no `$ref`, no bound, no answer's required key). The lists come from the run
+that recorded the calls, so a finding there means the recording was edited or is out of step with
+them, never that the server changed: `pnpm record -- --check` holds the recording to what its
+servers list now, calls no tool and writes nothing, so run it before you trust a recording against
+a server that may have changed. A recording made before the lists holds none, and its check shows
+as skipped. Never edit a recording by hand; record it again (`--from` an earlier one where no
+server is at hand, which keeps its lists).
 
 A read of another connector (an entry of `CONNECTORS` beside the page's own, "A second
 connector" below) names it and checks its answer, `reader.call(tool, args, { connector, schema })`:
@@ -170,7 +180,9 @@ the recording with your server's, and delete the example's.
 
 - **Every tool `readOnlyHint`.** The recorder and the live `pnpm dev` refuse a tool the server
   does not list with `readOnlyHint: true` (`pageToolRefusals`): a page writes nothing. Ask whoever
-  runs the server to mark a tool that only reads, never call one that does not.
+  runs the server to mark a tool that only reads, never call one that does not. The hint is the
+  server's own claim, untrusted under MCP, and nothing here catches a server that lies with it.
+  `pnpm record -- --check` says whether the server still lists your page's tools as recorded.
 - **A `schema` on every read**, naming the connector:
   `reader.call(tool, args, { connector: CONNECTOR_NAME, schema, asOf })`. Describe each count as
   `z.number().nullable()`, so a field the server renamed fails the section loud as an answer of
