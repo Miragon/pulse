@@ -410,6 +410,14 @@ recorded on a server whose `tools/list` gives `tools`: a tool it does not list, 
 (`engine_process_stats:unavailable`), `tools` refuses an undeclared tool `not_allowed` and `delayMs`
 shows the skeletons. A call it holds no answer for answers a tool error that names it.
 
+A page of several connections records and replays each on its own terms: both functions take
+`connectors`, an entry per connection by the name a call gives it (`ConnectorCalls`), whose
+`reads` keep a call of it in `recordToolCalls` and whose `tools` and `fail` hold its calls in
+`playRecording`. The options' own `reads`, `tools` and `fail` keep holding for the page's own
+connection and for any connection without an entry. A recording keeps each call's connection
+(`connector`, none for the page's own), so one tool on two connections stays two answers, and a
+recording made before `connectors` replays as it did.
+
 ## A Claude artifact
 
 `@miragon/pulse-widget-shell/claude-artifact` mounts a page of its own as a Claude artifact, a page
