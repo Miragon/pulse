@@ -782,7 +782,14 @@ const DOCS_BUDGETS = {
   // beside the stack, says the whole exact, at least or unknown, refuses a stack of another unit
   // or below zero, names the room its gap needs, pointing a year of days to a heat grid or the
   // calendar, and the width below which forced colours lose the second part's hollow (#768,
-  // slice 15); the index 1190 since the template's
+  // slice 15); 2480 since bar and line charts stand as small multiples in a group, its charts of
+  // one unit on one value axis, formats that write alike on one, their points joined by key on one
+  // time axis, a day one chart lacks unknown there, a chart whose points join no order with the
+  // earlier charts' drawn as alone so no read fails it there, a key twice refused, every plot
+  // below the tallest legend in columns, counts and a duration as two charts, a chart counted once
+  // drawn, nothing added up, a group of one as the chart alone also when a read reorders it, each
+  // chart named by a heading in an example, and a chart's domain, never above zero at its foot
+  // (#768, slice 16); the index 1190 since the template's
   // connector page holds the English fallback its words described, 1210 since its kit surface
   // holds what a view of your own server mounts and reads with (#768, slice 18).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
@@ -793,7 +800,7 @@ const DOCS_BUDGETS = {
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
   "kit/index.md": 1210,
-  "kit/charts.md": 2120,
+  "kit/charts.md": 2480,
   "kit/connectors.md": 630,
   // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished
   // document of a server in any language mounted with mountView, the _meta of its tool, of the read

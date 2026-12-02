@@ -1,8 +1,7 @@
-import type { ComponentType, ReactNode } from "react"
-import { useUiLocale } from "../../locale/locale-provider.js"
+import { useId, type ComponentType, type ReactNode } from "react"
 import { cn } from "../../lib/utils.js"
+import { useLegendRoom, usePointAxis, useValueAxis } from "./chart-axis.js"
 import {
-  gutterWidth,
   placeLabels,
   plotTop,
   slots,
@@ -11,7 +10,6 @@ import {
   type Span,
 } from "./chart-layout.js"
 import {
-  axisIntervals,
   ChartLegend,
   ChartTable,
   ChartTooltip,
@@ -21,15 +19,14 @@ import {
   useChartWidth,
 } from "./chart-parts.js"
 import { slotSeries, type SlottedSeries } from "./chart-series.js"
-import { PLOT_HEIGHT } from "./chart-skeleton.js"
-import { figuresOf, stackOf, type Figures, type Stack } from "./chart-stack.js"
+import { figuresOf, stackOf, type Stack } from "./chart-stack.js"
 import type {
+  ChartDomain,
   ChartPoint,
   ChartReference,
   ChartSeries,
   ChartUnit,
 } from "../../format/chart-types.js"
-import { niceTicks, spanOf, tickText } from "./chart-values.js"
 import { referencesOf } from "./reference-check.js"
 
 /** What `BarChart` and `LineChart` take: the same props, a different drawing. */
@@ -39,7 +36,12 @@ export interface CartesianChartProps {
   /** What the points are ("Day", "Hour"): the head of the table's first column. */
   categoryLabel: string
   series: readonly ChartSeries[]
-  /** The points along the axis, in their order (the oldest first). */
+  /**
+   * The points along the axis, in their order (the oldest first). In a `ChartGroup` they lie on
+   * the group's one point axis, every chart's points joined by key: a point another chart has
+   * and this one lacks draws as unknown here. Points that join no order with those of the charts
+   * before it draw as they are, as alone; a key twice throws there.
+   */
   points: readonly ChartPoint[]
   /** What the values are; default counts. */
   unit?: ChartUnit
@@ -51,7 +53,19 @@ export interface CartesianChartProps {
    * throws.
    */
   references?: readonly ChartReference[]
-  /** The plot's height in px, default 160; the axis' labels add their line below it. */
+  /**
+   * The values the value axis spans at least, `{ max, min }` in the chart's `unit` (`min` 0 or
+   * less, default 0, so a bar always grows from the zero line): the axis runs in round steps over
+   * the domain, the values and the references, so a value past the domain widens the axis, never
+   * cut off. Charts of one unit and height whose values stay inside one domain draw one value
+   * axis. A `max` below 0, a `min` above it or an end that is not a finite number throws.
+   */
+  domain?: ChartDomain
+  /**
+   * The plot's height in px, default 160; the axis' labels add their line below it. In a
+   * `ChartGroup` the group's height, which a chart's own may only repeat: another throws, in a
+   * group of one chart too.
+   */
   height?: number
   className?: string
 }
@@ -114,26 +128,11 @@ export function PlotSvg({
 }
 
 /**
- * The value axis over what a chart draws: round steps over the values its figures span and its
- * references, zero among them, each tick's label in the chart's unit and the view's locale.
- */
-function useValueAxis(
-  figures: Figures,
-  lines: readonly ChartReference[],
-  unit: ChartUnit,
-  height: number,
-) {
-  const locale = useUiLocale()
-  const values = figures.points.flatMap((p) => figures.spanned.map((key) => p.values[key]))
-  values.push(...lines.map((line) => line.value))
-  const ticks = niceTicks(spanOf(values), unit, axisIntervals(height))
-  return { ticks, tickLabels: ticks.map((t) => tickText(t, unit, ticks, locale)) }
-}
-
-/**
  * The frame both charts share: the legend, the measured plot as one tab stop with its tooltip,
  * the hidden table; the value axis in round steps over every series' values (a stack's wholes),
- * zero among its ticks, the point labels that fit. The tooltip and the table name a stack's parts
+ * its references and its domain, zero among its ticks; in a `ChartGroup` over every chart of its
+ * unit, the plot after the group's widest labels and under its tallest legend, the points on the
+ * group's one point axis; the point labels that fit. The tooltip and the table name a stack's parts
  * and its whole. Before the width is measured (a server render) the plot keeps its height empty,
  * so nothing jumps once it draws.
  */
@@ -148,7 +147,8 @@ export function CartesianChart({
   unit = "count",
   references,
   stack,
-  height = PLOT_HEIGHT,
+  domain,
+  height,
   className,
 }: CartesianChartProps & {
   name: "BarChart" | "LineChart"
@@ -158,18 +158,31 @@ export function CartesianChart({
   stack?: unknown
 }) {
   const slotted = slotSeries(name, series)
-  const figures = figuresOf(name, slotted, points, stackOf(name, stack, unit, slotted))
+  const id = useId()
+  const laid = usePointAxis(name, id, points)
+  const figures = figuresOf(name, slotted, laid, stackOf(name, stack, unit, slotted))
   const lines = referencesOf(name, references)
   const [attach, width, labelPx] = useChartWidth()
-  const { ticks, tickLabels } = useValueAxis(figures, lines, unit, height)
-  const geometry = width ? slots(points.length, gutterWidth(tickLabels), width) : null
-  const { index, handlers } = useActivePoint(points.length, (x) => geometry?.indexAt(x) ?? 0)
+  const legend = useLegendRoom(width, slotted)
+  const axis = useValueAxis({
+    chart: name,
+    id,
+    figures,
+    references: lines,
+    unit,
+    height,
+    domain,
+    points,
+    legend: legend.own,
+  })
+  const geometry = width ? slots(laid.length, axis.left, width) : null
+  const { index, handlers } = useActivePoint(laid.length, (x) => geometry?.indexAt(x) ?? 0)
   const point = index === null ? undefined : figures.points[index]
-  const foot = plotTop(labelPx) + height
+  const foot = plotTop(labelPx) + axis.height
   const total = foot + POINT_AXIS
   return (
     <div data-slot={`${variant}-chart`} className={cn("flex min-w-0 flex-col gap-2", className)}>
-      <ChartLegend series={slotted} variant={variant} />
+      <ChartLegend series={slotted} variant={variant} list={legend.list} room={legend.room} />
       <div ref={attach} className="relative min-w-0">
         <div
           role="group"
@@ -182,21 +195,21 @@ export function CartesianChart({
           {geometry && width && (
             <Plot
               width={width}
-              height={height}
+              height={axis.height}
               foot={foot}
               total={total}
               geometry={geometry}
-              ticks={ticks}
-              tickLabels={tickLabels}
+              ticks={axis.ticks}
+              tickLabels={axis.tickLabels}
               placed={placeLabels(
-                points.map((p) => p.label),
+                laid.map((p) => p.label),
                 geometry.center,
                 geometry.step,
                 0,
                 width,
               )}
               series={slotted}
-              points={points}
+              points={laid}
               stack={figures.stack}
               unit={unit}
               references={lines}

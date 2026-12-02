@@ -53,6 +53,21 @@ export interface ChartReference {
 }
 
 /**
+ * The values a `BarChart`'s or a `LineChart`'s value axis spans at least, in the chart's `unit`:
+ * from `min` (0 by default, never above it, so a bar always grows from the zero line) to `max` (0
+ * or more). The axis runs in round steps over the domain, the values and the references together,
+ * so a value past the domain widens the axis and is never cut off. Charts of one unit and one
+ * height whose values stay inside one domain draw one value axis, equal values equally tall:
+ * `ChartGroup` gives its charts of one unit the domain of them all.
+ */
+export interface ChartDomain {
+  /** The highest value the axis reaches at least: 0 or more. */
+  max: number
+  /** The lowest value it reaches at least: 0 or less, default 0. */
+  min?: number
+}
+
+/**
  * The whole a `BarChart`'s series on the ramp are parts of, which stacks them: one bar a point,
  * the first series from the zero line and the second on it. Passing it declares the parts
  * disjoint parts of one whole, counted: nothing counted in both, so their sum is the whole ("Ended"

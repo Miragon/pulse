@@ -55,7 +55,7 @@ export function rampSeriesFindings(
       findings.push({
         key,
         rule: "ramp",
-        message: `${chart} draws at most ${String(RAMP_SERIES_MAX)} series on the blue ramp, plus incidents in red, and "${key}" is past them. Split the chart, or show the shares as MeterRows.`,
+        message: `${chart} draws at most ${String(RAMP_SERIES_MAX)} series on the blue ramp, plus incidents in red, and "${key}" is past them. Split the chart into small multiples of a ChartGroup, or show the shares as MeterRows.`,
       })
     }
   }

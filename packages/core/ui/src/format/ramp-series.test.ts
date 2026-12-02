@@ -29,20 +29,20 @@ describe("rampSeriesFindings", () => {
         key: "c",
         rule: "ramp",
         message:
-          'BarChart draws at most 2 series on the blue ramp, plus incidents in red, and "c" is past them. Split the chart, or show the shares as MeterRows.',
+          'BarChart draws at most 2 series on the blue ramp, plus incidents in red, and "c" is past them. Split the chart into small multiples of a ChartGroup, or show the shares as MeterRows.',
       },
       {
         key: "d",
         rule: "ramp",
         message:
-          'BarChart draws at most 2 series on the blue ramp, plus incidents in red, and "d" is past them. Split the chart, or show the shares as MeterRows.',
+          'BarChart draws at most 2 series on the blue ramp, plus incidents in red, and "d" is past them. Split the chart into small multiples of a ChartGroup, or show the shares as MeterRows.',
       },
     ])
   })
 
   it('says "A chart" where it is not told which', () => {
     expect(rampSeriesFindings(series("a", "b", "c")).map((f) => f.message)).toEqual([
-      'A chart draws at most 2 series on the blue ramp, plus incidents in red, and "c" is past them. Split the chart, or show the shares as MeterRows.',
+      'A chart draws at most 2 series on the blue ramp, plus incidents in red, and "c" is past them. Split the chart into small multiples of a ChartGroup, or show the shares as MeterRows.',
     ])
   })
 

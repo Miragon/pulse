@@ -1,6 +1,6 @@
 import { formatNumber } from "../../format/index.js"
 import type { ChartNumberFormat } from "../../format/chart-types.js"
-import { fractionDigitsOf } from "../../format/numbers.js"
+import { fractionDigitsOf, resolvedNumberOptions } from "../../format/numbers.js"
 
 /**
  * A number of the page's own unit (`{ number: { style: "currency", currency: "EUR" } }`) as a
@@ -39,6 +39,19 @@ const numberOptions = (format: ChartNumberFormat): Intl.NumberFormatOptions => {
 /** The fraction digits a page's number is written in: its own, else its style's (2 for euros). */
 export function numberDigits(format: ChartNumberFormat): number {
   return fractionDigitsOf(numberOptions(format))
+}
+
+/**
+ * What a page's number writes its axis in, its defaults resolved as `Intl` resolves them: its
+ * style, currency, unit and unit display, and its digits. Two formats that write alike share it
+ * (`"eur"` and `"EUR"`, euros with their own 2 digits named or not, a unit's `"short"` display
+ * named or not), so a `ChartGroup` gives them one value axis; euros apart from dollars, and from
+ * euros in whole digits, whose axis steps no finer than a euro.
+ */
+export function numberAxisKey(format: ChartNumberFormat): string {
+  const resolved = resolvedNumberOptions(numberOptions(format))
+  const { style, currency, unit, unitDisplay, maximumFractionDigits } = resolved
+  return JSON.stringify([style, currency, unit, unitDisplay, maximumFractionDigits])
 }
 
 /**

@@ -65,6 +65,15 @@
       "CdTokenName": {
         "declared": "type CdTokenName = keyof typeof CD_TOKENS"
       },
+      "ChartDomain": {
+        "declared": "interface ChartDomain { max: number; min?: number; }"
+      },
+      "ChartGroup": {
+        "declared": "function ChartGroup(__0: ChartGroupProps): import(\"react\").JSX.Element"
+      },
+      "ChartGroupProps": {
+        "declared": "interface ChartGroupProps { label: string; columns?: 1 | 2 | 3; height?: number; children: ReactNode; className?: string; }"
+      },
       "ChartMessages": {
         "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; unknown: string; day: string; }"
       },
@@ -973,6 +982,9 @@
       }
     },
     "@miragon/pulse-ui/format": {
+      "ChartDomain": {
+        "declared": "interface ChartDomain { max: number; min?: number; }"
+      },
       "ChartNumberFormat": {
         "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
       },
@@ -1088,7 +1100,7 @@
   },
   "reached": {
     "CartesianChartProps": {
-      "declared": "interface CartesianChartProps { label: string; categoryLabel: string; series: readonly ChartSeries[]; points: readonly ChartPoint[]; unit?: ChartUnit; references?: readonly ChartReference[]; height?: number; className?: string; }"
+      "declared": "interface CartesianChartProps { label: string; categoryLabel: string; series: readonly ChartSeries[]; points: readonly ChartPoint[]; unit?: ChartUnit; references?: readonly ChartReference[]; domain?: ChartDomain; height?: number; className?: string; }"
     },
     "ColumnSizer": {
       "declared": "interface ColumnSizer { min: number; widths: ColumnWidths | undefined; widthOf: (key: string) => number | undefined; resize: (cell: Element, key: string, width: number, persist: boolean) => void; fit: (cell: Element, key: string) => void; reset: () => void; persist: () => void; }"

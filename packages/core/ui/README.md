@@ -424,6 +424,49 @@ is no part of one, a stack without its `label` and a chart with no series on the
 RangeError that names what it got and fails the section alone; draw such values side by side, where
 a value below zero hangs from the zero line. A `LineChart` takes no stack.
 
+`ChartGroup` lays out `BarChart`s and `LineChart`s as small multiples in a group named by its
+`label` (`role="group"`): one under the other by default, or `columns` 2 or 3 side by side from 600
+or 900 px of the group's own width, as a `PanelGrid` sets its panels; a group of one cell (one
+child, a chart or its section) draws it across the row. Its charts of one unit share one value
+axis: the same round ticks over the largest max and the smallest min any of them draws, counted as
+a chart's own axis counts them (a lower bound at its bound, which its bar reaches, an unknown value
+not at all, so no axis grows for a value nobody read), their references and their `domain` among
+them, the zero line on the same row of each plot, so equal values stand equally tall. Numbers of
+the page's own share an axis where their formats write alike, their defaults resolved (`"eur"` and
+`"EUR"`, euros with their own 2 digits named or not), never euros with dollars or with whole euros.
+Their points lie on one point axis, the charts' points joined by key in the order they keep, so a
+day stands at one place in each chart: a day one chart lacks draws as unknown there (no bar, the
+line broken, "unknown" in its table). Whether points join is the data's, which every read may
+change, so no answer fails a chart through the point axis: a chart whose points join no order with
+those of the charts before it (another order, no day in common, or days of its own where another
+chart has days of its own between the same two) draws on its own points, as it would alone, and the
+group lines up the charts that join; a chart whose points change order or keys from one drawing to
+the next draws them as they join now, on the group's axis where they join and as alone where they
+do not, never laid on its old ones. A key twice in one chart, two points named alike, throws a
+RangeError that fails its section alone. Every plot starts after the widest value axis'
+labels of the group, every unit's, and in a group of `columns` 2 or 3 with two cells or more, at any
+width, every legend holds the tallest one's room, empty where a chart has none, so the plots of a
+row start on one line: counts and a duration go into two charts
+of a group, each with its own unit and axis (K6 of #768), never a second axis on one chart, and a
+chart of more than two series on the ramp splits into charts of one group the same way. Every chart
+draws at the group's `height` (default 160); a chart that names another throws a RangeError and
+fails its section alone, in a group of one chart too, so a page that draws one chart draws more. A
+chart counts from its first drawing on, so one whose section still reads its first answer, or
+failed before it read, moves no other chart's axis; one that keeps its data on screen after a later
+read failed still counts, and one that leaves takes its span and its points with it. Each chart
+keeps its legend, tooltip, table, references, stack and section state, and the group adds nothing
+up across them, since its charts may count different things: never sum or rate the numbers of
+different sources. A group of one chart draws as the chart alone at the group's height, across the
+row in any columns, whatever order or keys a read brings its points; a key twice fails it there
+too. Charts have no visible title of their own, so name each with a `SectionHeading` over its
+section, which stays while it reads.
+
+`domain`, a `ChartDomain` `{ max, min }` in the chart's unit on a `BarChart` or a `LineChart` alone
+or in a group, takes its axis to the domain at least (`{ max: 100 }` for shares in percent): `min`
+is 0 or less, by default 0, so a bar always grows from the zero line and never from a cut-off axis,
+and a value past the domain widens the axis, never cut off. A `max` below 0, a `min` above it or an
+end that is not a finite number throws a RangeError that names it.
+
 ```tsx
 import {
   BarChart,
@@ -506,7 +549,8 @@ fixed order: a chart's first series takes `--chart-1`, its second `--chart-2`, b
 surface and told apart by lightness (the second line dashed too), measured in light, dark, high
 contrast and under protan, deutan and tritan vision; a series of `kind: "incident"` is red, the
 one red a chart draws, and nothing is green. Two series is all the ramp holds at 3:1, so a third
-series on the ramp throws: split the chart, or show the shares as `MeterRows`. Under forced
+series on the ramp throws: split the chart into small multiples of a `ChartGroup`, or show the
+shares as `MeterRows`. Under forced
 colours the first series draws in the system's text colour, the second hollow (dashed as a
 line), incidents in its highlight. A legend names two series or more; hovering a point, or the
 arrow keys, Home and End on the focused plot (one tab stop), shows its figures in a tooltip (a

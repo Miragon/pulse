@@ -31,6 +31,7 @@ describe("the @miragon/pulse-ui entry", () => {
       "CardFooter",
       "CardHeader",
       "CardTitle",
+      "ChartGroup",
       "Checkbox",
       "ConditionChip",
       "CopyableId",
