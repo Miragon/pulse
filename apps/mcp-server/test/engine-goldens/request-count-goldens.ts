@@ -6,7 +6,8 @@ import { assertGolden, GOLDEN_DIR, UPDATE_COMMAND } from "../golden.js"
 /**
  * What the request-count goldens share, Camunda 7's (request-counts.golden.test.ts) and Camunda 8's
  * (request-counts-c8.golden.test.ts): a call's requests counted per engine and operation, what its
- * world could not answer as asked, and the golden that holds the counts, written only by
+ * world could not answer as asked, what a world answers that no call reached (Camunda 8's), and
+ * the golden that holds the counts, written only by
  * `golden:update`, compared call by call, so a change names the call, the engine, the operation
  * and both numbers, and whole once every call has run.
  */
@@ -18,6 +19,10 @@ export interface CountedRequest {
   readonly status: number
   /** The parameters or fields it sent that the world's answer did not read. */
   readonly unread: readonly string[]
+  /** What the world's answer looked for: each filter field, order or shape it answers (`unreached`). */
+  readonly answerable?: readonly string[]
+  /** Those of them the request asked by. */
+  readonly asked?: readonly string[]
 }
 
 /** Requests per engine and operation, both sorted, and their total. */
@@ -52,6 +57,31 @@ export function unanswered(sent: readonly CountedRequest[], missing: readonly st
     ]
   })
   return [...new Set(problems)].sort()
+}
+
+/**
+ * What a world answers that no counted request reached: each of its `operations` no request sent,
+ * and per operation each filter field, order or shape its answers looked for that none of its
+ * requests asked by, as `<operation> <field>`. It sees only what the world answers and as finely as
+ * the world names it: a read the world lacks fails the call where it is sent (`unanswered`) and is
+ * unseen where no call sends it; fields named one by one leave their combinations unseen, where
+ * the world names no shapes of them; it tells a field's values apart only where the world names
+ * them (a tenant each), and not how many rows an answer held.
+ */
+export function unreached(operations: readonly string[], sent: readonly CountedRequest[]) {
+  const reached = new Set(sent.map(({ operation }) => operation))
+  const missed = operations.filter((operation) => !reached.has(operation))
+  const shapes = new Map<string, { answerable: Set<string>; asked: Set<string> }>()
+  for (const { operation, answerable = [], asked = [] } of sent) {
+    const shape = shapes.get(operation) ?? { answerable: new Set(), asked: new Set() }
+    answerable.forEach((name) => shape.answerable.add(name))
+    asked.forEach((name) => shape.asked.add(name))
+    shapes.set(operation, shape)
+  }
+  const unasked = [...shapes].flatMap(([operation, { answerable, asked }]) =>
+    [...answerable].filter((name) => !asked.has(name)).map((name) => `${operation} ${name}`),
+  )
+  return [...missed, ...unasked].sort()
 }
 
 /** A request-count golden: each call's counts by its name, and Camunda 7's fleet of engines. */

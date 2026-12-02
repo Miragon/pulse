@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { EngineReply } from "./fake-c8-cluster.js"
-import { answerOf } from "./medium-c8-routes.js"
+import { answerOf, clusterOperations } from "./medium-c8-routes.js"
+import { COMPOSED, SEARCH_SHAPES } from "./medium-c8-shapes.js"
 import { COUNTED, MediumCluster, PART } from "./medium-c8-world.js"
 
 /**
@@ -8,7 +9,8 @@ import { COUNTED, MediumCluster, PART } from "./medium-c8-world.js"
  * golden of Camunda 8 would count reads no cluster sends: it has the owner's size, each count is
  * the length of the list it counts up to 10,000 and a lower bound beyond, each page holds the rows
  * of the order asked for, the statistics agree with the searches, each object read by its key is
- * the one the searches hold, and a request it cannot answer as asked says so. On a small cluster
+ * the one the searches hold, a request it cannot answer as asked says so, and every search but the
+ * two whose filter a call composes declares its shapes (medium-c8-shapes.ts). On a small cluster
  * with payment's outage, read in-process.
  */
 
@@ -238,7 +240,7 @@ describe("the medium Camunda 8 cluster", () => {
     ).toBe(1)
   })
 
-  it("says what it cannot answer as asked: a field, an operator, an order, a page field, a path", () => {
+  it("says what it cannot answer as asked: a field, an operator, an order, a page field, a shape, a path", () => {
     const unread = (target: string, body: Json) =>
       answerOf(cluster, { method: "POST", target, body: JSON.stringify(body) }).unread
     const search = "/v2/process-instances/search"
@@ -248,10 +250,22 @@ describe("the medium Camunda 8 cluster", () => {
     ).toEqual(["filter.businessId"])
     expect(unread(search, { sort: [{ field: "endDate", order: "DESC" }] })).toEqual(["sort"])
     expect(unread(search, { sort: NEWEST_FIRST, page: { from: 0 } })).toEqual(["page.from"])
+    // A fixed read in a shape c8-core's client does not send: latestOf names its processes by $in.
+    const latestOf = { processDefinitionId: "payment", isLatestVersion: true }
+    expect(unread("/v2/process-definitions/search", { filter: latestOf })).toEqual([
+      "undeclared shape isLatestVersion, processDefinitionId",
+    ])
     const lacking = answerOf(cluster, { method: "GET", target: "/v2/decision-definitions/1" })
     expect([lacking.operation, lacking.reply.status]).toEqual([
       "unanswered: GET /v2/decision-definitions/{key}",
       404,
     ])
+  })
+
+  it("declares the shapes of every search but the two whose filter a call composes", () => {
+    const searches = clusterOperations(cluster).filter((operation) => operation.startsWith("POST"))
+    const unshaped = searches.filter((operation) => !Object.hasOwn(SEARCH_SHAPES, operation))
+    expect(unshaped.sort()).toEqual([...COMPOSED].sort())
+    expect(Object.keys(SEARCH_SHAPES).every((operation) => searches.includes(operation))).toBe(true)
   })
 })

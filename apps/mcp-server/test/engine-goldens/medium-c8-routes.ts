@@ -1,7 +1,6 @@
 import { problemOf, topologyOf } from "./c8-cluster-world.js"
 import type { EngineAnswer, EngineReply, SentRequest } from "./fake-c8-cluster.js"
 import {
-  businessIdOf,
   definitionRow,
   diagramOf,
   elementRows,
@@ -10,39 +9,49 @@ import {
   instanceRow,
   jobRows,
   processStatistics,
-  startOf,
   taskRows,
   variableRows,
   versionStatistics,
 } from "./medium-c8-rows.js"
+import { instanceAt, instanceSearch, single, versionsNamed } from "./medium-c8-instance-search.js"
 import { listPage, SearchBody, segmentPage } from "./medium-c8-search.js"
+import { shapeOf } from "./medium-c8-shapes.js"
 import {
   type ClusterInstance,
   type MediumCluster,
+  type OpenIncident,
   ownsIncident,
-  showsIncident,
 } from "./medium-c8-world.js"
-import type { Take } from "./medium-query.js"
+import { type ClusterTake, ELEMENT_AT } from "./medium-c8-processes.js"
+import { runElement, runElementPage, runJobs, runVariablePage } from "./medium-c8-run-reads.js"
+import { lineOf } from "./medium-c8-settlement.js"
 import { type Segment, type SortKey, within } from "./medium-segments.js"
-import { ELEMENT_OF, TIMES, type Version } from "./medium-world.js"
 
 /**
  * The REST answers of the medium Camunda 8 cluster (medium-c8-world.ts) under `/v2`, as a cluster
  * on 8.9 gives them: every search by the filter fields Pulse sends, in the order it asks for, paged
  * by cursor (the statistics by offset), each count to 10,000 and `hasMoreTotalItems` beyond; an
  * object by its key, the cluster's NOT_FOUND for a key it never gave; a version's element
- * statistics after the reads beside them (`AGGREGATION_MS`). Every request is recorded as
- * its operation, `METHOD <template>` with the path's keys as `{key}`, with the status of its answer
- * and what the route did not read of its body (medium-c8-search.ts); a request no route answers is
- * the cluster's 404 and recorded as `unanswered: METHOD <path>`.
+ * statistics after the reads beside them (`AGGREGATION_MS`); the settlement run's lists page by
+ * page (medium-c8-run-reads.ts). Every request is recorded as its operation, `METHOD <template>`
+ * with the path's keys as `{key}`, with the status of its answer, what the route did not read of
+ * its body, and the filter fields and orders the route answers and those the request asked by
+ * (medium-c8-search.ts), for a search of a fixed shape its shapes (medium-c8-shapes.ts), a shape
+ * it does not declare unread; a request no route answers is the cluster's 404 and recorded as
+ * `unanswered: METHOD <path>`. The instance search is medium-c8-instance-search.ts'.
  */
 
-/** One request as the golden counts it. */
+/**
+ * One request as the golden counts it: its operation and status, what of its body the route did
+ * not read, and the filter fields and orders the route answers, those the request asked by.
+ */
 export interface ClusterOperation {
   readonly engine: string
   readonly operation: string
   readonly status: number
   readonly unread: readonly string[]
+  readonly answerable: readonly string[]
+  readonly asked: readonly string[]
 }
 
 type Route = (search: SearchBody, key: string) => EngineReply
@@ -56,10 +65,6 @@ const TOPOLOGY = topologyOf("8.9.28")
  */
 const AGGREGATION_MS = 100
 
-const NEWEST_FIRST: readonly SortKey[] = [
-  { key: "start", descending: true },
-  { key: "id", descending: false },
-]
 const NEWEST_INCIDENTS_FIRST: readonly SortKey[] = [
   { key: "incident", descending: true },
   { key: "id", descending: false },
@@ -74,129 +79,26 @@ const refused = (path: string, why: string) => problemOf(400, "INVALID_ARGUMENT"
 /** A search without the instance it reads within. */
 const unscoped = (path: string) => refused(path, "The world answers this search per instance.")
 
-/** The instance a key names, none for another row's key or one the cluster never gave. */
-function instanceAt(cluster: MediumCluster, key: string): ClusterInstance[] {
-  const row = cluster.rowAt(key)
-  return row?.part === 0 ? [row.instance] : []
-}
-
-/** One instance as a segment, so a sort places it as any other. */
-const single = (cluster: MediumCluster, instance: ClusterInstance): Segment<ClusterInstance> => ({
-  count: 1,
-  row: () => instance,
-  keys: {
-    start: () => startOf(instance),
-    ...(instance.ended ? { end: () => TIMES.ended(instance.version, instance.n) } : {}),
-    incident: () => startOf(instance) + TIMES.incidentAfter,
-    id: () => cluster.keyNumberOf(instance),
-  },
-})
-
-/**
- * The versions a search names by key or by process, of the default tenant, the world's one; every
- * version without either.
- */
-function versionsNamed(cluster: MediumCluster, search: SearchBody): readonly Version[] {
-  const keys = search.values("processDefinitionKey")
-  const processes = search.values("processDefinitionId")
-  const tenant = search.value("tenantId")
-  if (tenant !== undefined && tenant !== "<default>") return []
-  return cluster.versions.filter(
-    (version) =>
-      (keys === undefined || keys.includes(cluster.definitionKeyOf(version))) &&
-      (processes === undefined || processes.includes(version.key)),
-  )
-}
-
-/** The root a business id names and the instance it called, which carries its business id. */
-function byBusinessId(cluster: MediumCluster, businessId: string): ClusterInstance[] {
-  const roots = instanceAt(cluster, businessId.replace(/^bk-/, "")).filter(
-    (instance) => businessIdOf(cluster, instance) === businessId,
-  )
-  return roots.flatMap((root) => [root, ...[cluster.calledBy(root) ?? []].flat()])
-}
-
-/**
- * The instances a search names by their keys, by the keys of the instances that called them or by
- * their business id, those all of them name; undefined where it names none.
- */
-function namedInstances(cluster: MediumCluster, search: SearchBody) {
-  const keys = search.values("processInstanceKey")
-  const parents = search.values("parentProcessInstanceKey")
-  const businessId = search.value("businessId")
-  const lists = [
-    keys?.flatMap((key) => instanceAt(cluster, key)),
-    parents?.flatMap((key) =>
-      instanceAt(cluster, key).flatMap((parent) => [cluster.calledBy(parent) ?? []].flat()),
-    ),
-    businessId === undefined ? undefined : byBusinessId(cluster, businessId),
-  ].filter((list) => list !== undefined)
-  const same = (a: ClusterInstance) => (b: ClusterInstance) => cluster.keyOf(a) === cluster.keyOf(b)
-  return lists.length === 0
-    ? undefined
-    : lists.reduce((kept, list) => kept.filter((instance) => list.some(same(instance))))
-}
-
-/** The element an instance is active at, where the search asks for one. */
-function activeElement(search: SearchBody): string | undefined {
-  return search.value("elementInstanceState") === "ACTIVE" ? search.value("elementId") : undefined
-}
-
-/**
- * The time windows of an instance search (#767 B3, B4): its start's range and its end's, which
- * holds ended instances alone; none of either takes every segment whole.
- */
-function windowsOf(search: SearchBody) {
-  const started = search.range("startDate", "start")
-  const endedIn = search.range("endDate", "end")
-  const bounds = [started, endedIn].filter((bound) => bound !== undefined)
-  const cut = (segment: Segment<ClusterInstance>) =>
-    bounds.length === 0 ? segment : within(segment, bounds)
-  return { ended: endedIn === undefined ? search.exists("endDate") : true, cut }
-}
-
-function instanceSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
-  search.sortedBy([
-    ["startDate", "DESC"],
-    ["processInstanceKey", "ASC"],
-  ])
-  const versions = versionsNamed(cluster, search)
-  const { ended, cut } = windowsOf(search)
-  const withIncident = search.flag("hasIncident")
-  const element = activeElement(search)
-  const take: Take = (fact) =>
-    (withIncident === undefined || showsIncident(fact) === withIncident) &&
-    (element === undefined || ELEMENT_OF[fact.state] === element)
-  const takesEnded = ended !== false && withIncident !== true && element === undefined
-  const takes = (instance: ClusterInstance) =>
-    versions.includes(instance.version) &&
-    (instance.ended ? takesEnded : ended !== true && take(cluster.factOf(instance)))
-  const named = namedInstances(cluster, search)
-  const segments =
-    named === undefined
-      ? versions.flatMap((version) => [
-          ...(ended === true ? [] : cluster.running(version, take)),
-          ...(takesEnded ? [cluster.endedOf(version)] : []),
-        ])
-      : named.filter(takes).map((instance) => single(cluster, instance))
-  return segmentPage(search.cursor(), segments.map(cut), NEWEST_FIRST, (instance) =>
-    instanceRow(cluster, instance),
-  )
+/** The type of the incident an instance in a state holds (incidentRow, medium-c8-settlement.ts). */
+const INCIDENT_TYPES: Readonly<Record<string, string>> = {
+  chargeFailed: "JOB_NO_RETRIES",
+  notifyFailed: "UNHANDLED_ERROR_EVENT",
+  unbound: "CALLED_ELEMENT_ERROR",
+  settling: "JOB_NO_RETRIES",
 }
 
 /**
  * The incidents a search takes by their element and their type, a cause's (#767 C7): a failed
- * charge's type is `JOB_NO_RETRIES`, a refused mail's `UNHANDLED_ERROR_EVENT` (incidentRow).
+ * charge's or a settlement line's type is `JOB_NO_RETRIES`, a refused mail's
+ * `UNHANDLED_ERROR_EVENT`, a call that binds no process `CALLED_ELEMENT_ERROR`.
  */
-function incidentTake(search: SearchBody): Take {
+function incidentTake(search: SearchBody): ClusterTake {
   const element = search.value("elementId")
   const type = search.value("errorType")
-  const typeOf = (state: string) =>
-    state === "chargeFailed" ? "JOB_NO_RETRIES" : "UNHANDLED_ERROR_EVENT"
   return (fact) =>
     ownsIncident(fact) &&
-    (element === undefined || ELEMENT_OF[fact.state] === element) &&
-    (type === undefined || typeOf(fact.state) === type)
+    (element === undefined || ELEMENT_AT[fact.state] === element) &&
+    (type === undefined || INCIDENT_TYPES[fact.state] === type)
 }
 
 function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
@@ -212,22 +114,26 @@ function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply
   const take = incidentTake(search)
   // A time window over when they were raised (#767 B3, C7's last hour).
   const raised = search.range("creationTime", "incident")
-  const cut = (segment: Segment<ClusterInstance>) =>
+  const cut = (segment: Segment<OpenIncident>) =>
     raised === undefined ? segment : within(segment, [raised])
   const keys = search.values("processInstanceKey")
   const segments =
     keys === undefined
-      ? versions.flatMap((version) => cluster.running(version, take))
+      ? versions.flatMap((version) => cluster.incidents(version, take))
       : keys
           .flatMap((key) => instanceAt(cluster, key))
           .filter((instance) => !instance.ended && versions.includes(instance.version))
           .filter((instance) => take(cluster.factOf(instance)))
-          .map((instance) => single(cluster, instance))
-  return segmentPage(search.cursor(), segments.map(cut), NEWEST_INCIDENTS_FIRST, (instance) =>
-    incidentRow(cluster, instance),
+          .map((instance) => cluster.incidentsIn(single(cluster, instance)))
+  return segmentPage(search.cursor(), segments.map(cut), NEWEST_INCIDENTS_FIRST, (incident) =>
+    incidentRow(cluster, incident),
   )
 }
 
+/**
+ * The deployed versions a search names: the latest ones, a process's, by version newest first. A
+ * search by a version tag (eu's call binds billing by one) finds none: no version carries a tag.
+ */
 function definitionSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const latest = search.flag("isLatestVersion")
   const processes = search.values("processDefinitionId")
@@ -262,21 +168,39 @@ function elementSearch(cluster: MediumCluster, search: SearchBody): EngineReply 
   const key = search.value("processInstanceKey")
   const state = search.value("state")
   if (key === undefined) return unscoped("/v2/element-instances/search")
+  const run = instanceAt(cluster, key).map((instance) => cluster.runOf(instance))[0]
+  if (run !== undefined) {
+    const page = runElementPage(search, run, state, newestFirst)
+    return page ?? refused("/v2/element-instances/search", "The run lists all or ACTIVE ones.")
+  }
   const rows = instanceAt(cluster, key)
     .flatMap((instance) => elementRows(cluster, instance))
     .filter((row) => state === undefined || row.state === state)
   return listPage(search.cursor(), newestFirst ? [...rows].reverse() : rows)
 }
 
-/** The jobs of one instance's elements, or the jobs their keys name. */
+/** The jobs of an instance: the settlement run's those of the lines the keys name. */
+function jobsOf(
+  cluster: MediumCluster,
+  instance: ClusterInstance,
+  elements: readonly string[] | undefined,
+  jobKeys: readonly string[] | undefined,
+) {
+  const run = cluster.runOf(instance)
+  return run === undefined ? jobRows(cluster, instance) : runJobs(run, elements, jobKeys)
+}
+
+/** The jobs of one instance's elements, or the jobs their keys name, each instance's once. */
 function jobSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const key = search.value("processInstanceKey")
   const elements = search.values("elementInstanceKey")
   const jobKeys = search.values("jobKey")
   const owners = jobKeys?.flatMap((jobKey) => [cluster.rowAt(jobKey)?.instance ?? []].flat())
   if (key === undefined && owners === undefined) return unscoped("/v2/jobs/search")
-  const rows = [...(owners ?? instanceAt(cluster, key ?? ""))]
-    .flatMap((instance) => jobRows(cluster, instance))
+  const instances = owners ?? instanceAt(cluster, key ?? "")
+  const once = new Map(instances.map((instance) => [cluster.keyOf(instance), instance]))
+  const rows = [...once.values()]
+    .flatMap((instance) => jobsOf(cluster, instance, elements, jobKeys))
     .filter(
       (job) =>
         (key === undefined || job.processInstanceKey === key) &&
@@ -307,12 +231,18 @@ function subscriptionSearch(search: SearchBody): EngineReply {
     : listPage(search.cursor(), [])
 }
 
-/** The variables of the instances a search names, by their keys. */
+/** The variables of the instances a search names, by their keys; the settlement run's alone. */
 function variableSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const keys = search.values("processInstanceKey")
   if (keys === undefined) return unscoped("/v2/variables/search")
-  const rows = keys
-    .flatMap((key) => instanceAt(cluster, key))
+  const instances = keys.flatMap((key) => instanceAt(cluster, key))
+  const runs = instances.map((instance) => cluster.runOf(instance))
+  const [run] = runs
+  if (instances.length === 1 && run !== undefined) return runVariablePage(search, run)
+  if (runs.some((each) => each !== undefined)) {
+    return refused("/v2/variables/search", "The world answers the run's variables alone.")
+  }
+  const rows = instances
     .flatMap((instance) => variableRows(cluster, instance))
     .sort((a, b) => Number(a.variableKey) - Number(b.variableKey))
   return listPage(search.cursor(), rows)
@@ -329,12 +259,15 @@ function routesOf(cluster: MediumCluster): Readonly<Record<string, Route>> {
   return {
     "GET /v2/topology": () => TOPOLOGY,
     "POST /v2/process-definitions/search": (search) => definitionSearch(cluster, search),
+    // A row per process and tenant that runs an instance.
     "POST /v2/process-definitions/statistics/process-instances": (search) =>
       listPage(
         search.offset(),
         cluster
           .processes()
-          .map((process) => processStatistics(cluster, process))
+          .flatMap((process) =>
+            cluster.tenantsOf(process).map((tenant) => processStatistics(cluster, process, tenant)),
+          )
           .filter(
             (row) =>
               row.activeInstancesWithIncidentCount + row.activeInstancesWithoutIncidentCount > 0,
@@ -368,6 +301,8 @@ function routesOf(cluster: MediumCluster): Readonly<Record<string, Route>> {
     "POST /v2/element-instances/search": (search) => elementSearch(cluster, search),
     "GET /v2/element-instances/{key}": (_, key) => {
       const owner = cluster.rowAt(key)?.instance
+      const run = owner && cluster.runOf(owner)
+      if (run !== undefined) return found("Element instance", key, runElement(run, key))
       const rows = owner === undefined ? [] : elementRows(cluster, owner)
       return found(
         "Element instance",
@@ -377,8 +312,11 @@ function routesOf(cluster: MediumCluster): Readonly<Record<string, Route>> {
     },
     "POST /v2/incidents/search": (search) => incidentSearch(cluster, search),
     "GET /v2/incidents/{key}": (_, key) => {
-      const owner = cluster.rowAt(key)?.instance
-      const row = owner === undefined ? undefined : incidentRow(cluster, owner)
+      const at = cluster.rowAt(key)
+      const run = at && cluster.runOf(at.instance)
+      const line = run === undefined ? undefined : lineOf(run, key, "incident")
+      const row =
+        at === undefined ? undefined : incidentRow(cluster, { instance: at.instance, line })
       return found("Incident", key, row?.incidentKey === key ? row : undefined)
     },
     "POST /v2/jobs/search": (search) => jobSearch(cluster, search),
@@ -404,12 +342,22 @@ export function answerOf(
   const route = routes[template]
   if (route === undefined) {
     const reply = problemOf(404, "Not Found", `No endpoint ${template}.`, request.target)
-    return { reply, operation: `unanswered: ${template}`, unread: [] }
+    return { reply, operation: `unanswered: ${template}`, unread: [], answerable: [], asked: [] }
   }
   const search = new SearchBody(JSON.parse(request.body ?? "{}") as Record<string, unknown>)
   const reply = route(search, key)
-  return { reply, operation: template, unread: search.unread() }
+  const shaped = shapeOf(template, search.shape())
+  return {
+    reply,
+    operation: template,
+    unread: [...search.unread(), ...shaped.unread],
+    answerable: [...search.answerable(), ...shaped.answerable],
+    asked: [...search.asked(), ...shaped.asked],
+  }
 }
+
+/** The operations a cluster answers, by method and path template. */
+export const clusterOperations = (cluster: MediumCluster) => Object.keys(routesOf(cluster))
 
 /** The answer of the cluster `engine`, each request recorded in `sent`. */
 export function clusterAnswer(
@@ -419,8 +367,8 @@ export function clusterAnswer(
 ): EngineAnswer {
   const routes = routesOf(cluster)
   return (request) => {
-    const { reply, operation, unread } = answerOf(cluster, request, routes)
-    sent.push({ engine, operation, status: reply.status ?? 200, unread })
+    const { reply, ...answered } = answerOf(cluster, request, routes)
+    sent.push({ engine, status: reply.status ?? 200, ...answered })
     return reply
   }
 }

@@ -9,13 +9,15 @@ import {
   holdCountGolden,
   readCountGolden,
   unanswered,
+  unreached,
 } from "./request-count-goldens.js"
 
 /**
  * What the request-count goldens of both dialects share (request-count-goldens.ts) counts and
- * compares as they rely on: per engine and operation, every problem of a world named once, a
- * difference named by its engine, its operation and both numbers, and the golden held whole only
- * after a run that measured every call (in a scratch directory, outside `golden:update`).
+ * compares as they rely on: per engine and operation, every problem of a world named once, what a
+ * world answers that no request reached named by operation and field, a difference named by its
+ * engine, its operation and both numbers, and the golden held whole only after a run that measured
+ * every call (in a scratch directory, outside `golden:update`).
  */
 
 const request = (engine: string, operation: string, status = 200, unread: string[] = []) =>
@@ -68,6 +70,23 @@ describe("the request-count goldens' rules", () => {
     ])
     expect(differences(now, now)).toEqual([])
     expect(differences(now, undefined)).toEqual(["a GET /x: 2, was 0", "c GET /x: 1, was 0"])
+  })
+
+  it("names each operation, filter field and order a world answers that no request asked by", () => {
+    const shaped = (engine: string, operation: string, answerable: string[], asked: string[]) =>
+      ({ ...request(engine, operation), answerable, asked }) satisfies CountedRequest
+    const sent = [
+      shaped("a", "POST /y", ["filter.tenantId", "filter.x", "sort x DESC"], ["filter.x"]),
+      // Another engine's request of the same operation asks by its order: asked across engines.
+      shaped("b", "POST /y", ["filter.tenantId", "filter.x", "sort x DESC"], ["sort x DESC"]),
+      request("a", "GET /x/{key}"),
+    ]
+    expect(unreached(["GET /x/{key}", "GET /z/{key}", "POST /y"], sent)).toEqual([
+      "GET /z/{key}",
+      "POST /y filter.tenantId",
+    ])
+    const tenant = shaped("b", "POST /y", ["filter.tenantId"], ["filter.tenantId"])
+    expect(unreached(["GET /x/{key}", "POST /y"], [...sent, tenant])).toEqual([])
   })
 
   it("reads a golden as checked in, and none before its first update", () => {

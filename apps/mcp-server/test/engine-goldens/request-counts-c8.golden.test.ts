@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { bootServer, type BootedServer } from "../boot-server.js"
 import { type FakeC8Cluster, startC8Cluster } from "./fake-c8-cluster.js"
 import { NOW } from "./goldens.js"
-import { type ClusterOperation, clusterAnswer } from "./medium-c8-routes.js"
+import { type ClusterOperation, clusterAnswer, clusterOperations } from "./medium-c8-routes.js"
+import { TENANTS } from "./medium-c8-processes.js"
 import { MediumCluster, PART } from "./medium-c8-world.js"
+import { CAPS, capsOf } from "./request-counts-c8-caps.js"
 import {
   type Counted,
   countedOf,
@@ -14,45 +16,68 @@ import {
   holdCountGolden,
   readCountGolden,
   unanswered,
+  unreached,
 } from "./request-count-goldens.js"
 
 /**
- * The request-count golden of Camunda 8 (#767, slice A2): how many requests each read of the
- * server sends a Camunda 8 cluster of the owner's medium size, per operation of the Orchestration
- * Cluster REST API, the counterpart of Camunda 7's (request-counts.golden.test.ts). Every tool and
- * feed a server of clusters alone lists on the full surface (admin, deployments allowed), which
- * the dialect-refusal suite classifies, is called once, each on a server booted for it alone
- * (`createApp`), so every floor, cache and token starts empty, against two loopback clusters
- * (medium-c8-world.ts, its laws in medium-c8-world.test.ts) behind the client credentials grant:
- * the default `prod-1` holds the medium engine's world (304 versions of 31 processes, 28,909
- * running instances, 212,003 ended, a cluster counting each to 10,000) and `payment`, whose
- * latest version runs 15,500 instances with 13,175 open incidents; `prod-2` holds fewer
- * processes, for the board. So these cap paths run: the capped running and with-incident counts,
- * answered exactly from the statistics, the ended count as a lower bound, and the incident counts
- * per process and per version as lower bounds. Two do not: a container's split past 10,000
- * incidents of its own (it sends what the uncapped split sends) and a page read past the 10,000th
- * row. A version's element statistics answer after the reads beside them, as a cluster's
- * aggregation does, so reads that race them count alike in every run. Each call's requests are
- * counted per engine and operation, the token endpoint's as `POST {token}`, under the goldens'
- * fixed clock and in UTC. A later page of a process's list is counted after its first page on the
- * same server, as the model pages it, so the floor of the process the list reads holds
- * (`AFTER_FIRST`). The world answers each read as asked or the call fails: a route it
- * lacks, a filter field, operator, order or page field it would not answer as asked, an answer of
- * 400 or more. The golden is one file, `__golden__/request-counts-c8.json`, held whole once every
- * call has run and written only by
- * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
+ * The request-count golden of Camunda 8 (#767, slice A2 and its follow-up): how many requests each
+ * read of the server sends a Camunda 8 cluster of the owner's medium size, per operation of the
+ * Orchestration Cluster REST API, the counterpart of Camunda 7's (request-counts.golden.test.ts).
+ * Every tool and feed a server of clusters alone lists on the full surface (admin, deployments
+ * allowed), which the dialect-refusal suite classifies, is called once, each on a server booted for
+ * it alone (`createApp`), so every floor, cache and token starts empty, against three loopback
+ * clusters (medium-c8-world.ts, its laws in medium-c8-world.test.ts and
+ * medium-c8-world.caps.test.ts) behind the client credentials grant: the default `prod-1` holds the
+ * medium engine's world (304 versions of 31 processes, 28,909 running instances, 212,003 ended, a
+ * cluster counting each to 10,000) and `payment`, whose latest version runs 15,500 instances with
+ * 13,175 open incidents; `prod-2` holds fewer processes, for the board; `prod-3` holds the medium
+ * engine's world with `shipping` in the tenants eu and us, the settlement run and `refund`, whose
+ * latest version was deleted (medium-c8-processes.ts, medium-c8-settlement.ts), read by the calls
+ * past every cap and by each tool and feed that takes a tenant, once with one. So every cap path
+ * runs: the capped running and with-incident counts, answered exactly from the statistics; the
+ * ended count and the incident counts per process and per version as lower bounds; a container past
+ * 10,000 incidents of its own left undivided; a cause whose last hour its scan does not reach,
+ * counted by when its incidents rose; an instance whose steps, active element instances, jobs,
+ * incidents and variables pass what c8-core reads of them, cut there, each variable's scope off the
+ * read path and each incident's job past the active element instances read by its key. Each call
+ * shows the caps it crosses and no other (`CAPS`, request-counts-c8-caps.ts), a lower bound, an
+ * undivided container, a cut. A version's element statistics answer after the reads beside them, as
+ * a cluster's aggregation does, so reads that race them count alike in every run. Each call's
+ * requests are counted per engine and operation, the token endpoint's as `POST {token}`, under the
+ * goldens' fixed clock and in UTC. A later page of a process's list is counted after its first page
+ * on the same server, as the model pages it, so the floor of the process the list reads holds
+ * (`AFTER_FIRST`). The world answers each read as asked or the call fails: a route it lacks, a
+ * filter field, operator, order or page field it would not answer as asked, a fixed read's search
+ * in a shape it does not declare (medium-c8-shapes.ts), an answer of 400 or more. What the clusters
+ * answer that no counted call asks by fails the golden too (`unreached`): a route, a fixed read's
+ * shape, a field or an order of the instance and incident searches, a tenant. So each read of
+ * c8-core's client the clusters answer is counted, and each field and order of the two searches
+ * whose filter a call composes; unseen are a combination of those fields whose every field another
+ * call asks by, a read the clusters lack until a call sends it, a value of a field but a tenant,
+ * and how many rows an answer holds (where they pass a cap, `CAPS` and the laws hold it). The
+ * golden is one file, `__golden__/request-counts-c8.json`, held whole once every call has run and
+ * written only by `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
 const GOLDEN = "request-counts-c8"
 
-/** The clusters: each one's number of the medium engine's processes, and payment's outage. */
+/**
+ * The clusters: each one's number of the medium engine's processes and the processes of its own it
+ * holds (medium-c8-processes.ts). `prod-3` holds the ones past every cap, so they move no count of
+ * a read on `prod-1`: eu's fresh incidents would be the newest any scan there reads.
+ */
 const SHAPES = {
   "prod-1": { keys: 30, outage: true },
   "prod-2": { keys: 12, outage: false },
+  "prod-3": { keys: 30, outage: false, tenants: true, settlement: true, retired: true },
 } as const
 
 const DEFAULT = "prod-1"
-const cluster = new MediumCluster(SHAPES[DEFAULT])
+const CAPPED = "prod-3"
+const WORLDS: Record<string, MediumCluster> = Object.fromEntries(
+  Object.entries(SHAPES).map(([id, shape]) => [id, new MediumCluster(shape)]),
+)
+const cluster = WORLDS[DEFAULT]
 
 /**
  * What the calls read on `prod-1`: process-28, which calls billing, in its 19 versions; on its
@@ -80,6 +105,23 @@ const LATER_PAGE: Record<string, unknown> = { screen: "incidents" }
 const CHARGES = { activityId: "charge", incidentType: "JOB_NO_RETRIES" }
 const OUTAGE_SIGNATURE = "io.grpc.statusruntimeexception: unavailable: card gateway unreachable"
 
+/**
+ * What the calls read past every cap on `prod-3`: shipping in each of its tenants, eu's call that
+ * binds no billing (a container past 10,000 incidents of its own, a cause with more of them in the
+ * last hour than its scan holds), and the settlement run, whose lists pass 10,000 rows each.
+ */
+const ON_CAPPED = { engine: CAPPED }
+const SHIPPING = { ...ON_CAPPED, processDefinitionKey: "shipping" }
+const IN_EU = { ...SHIPPING, tenantId: TENANTS.eu }
+const IN_US = { ...SHIPPING, tenantId: TENANTS.us }
+const UNBOUND = { ...ON_CAPPED, activityId: "callBilling", incidentType: "CALLED_ELEMENT_ERROR" }
+const RUN_VERSION = WORLDS[CAPPED].versionsOf("settlement")[0]
+const RUN = WORLDS[CAPPED].keyOf({ version: RUN_VERSION, n: 0, ended: false })
+
+/** The running instances of process-28's latest version, and a condition on a variable's value. */
+const LATEST_RUNNING = { definitionId: LATEST_KEY, scope: "running" }
+const ORDER_OF_INSTANCE = { name: "orderId", operator: "equals", value: `bk-${INSTANCE}` }
+
 /** A process's instance list and its incident list, payment's, whose first pages each fill. */
 const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
 const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: "payment" }
@@ -106,11 +148,17 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_activity_counts", { processDefinitionKey: PROCESS }],
   ["engine_activity_counts:outage", { processDefinitionKey: "payment" }],
+  // A key in two tenants: in eu alone, its call activity undivided; summed over both.
+  ["engine_activity_counts:tenant", IN_EU],
+  ["engine_activity_counts:tenants", SHIPPING],
   ["engine_activity_incidents_data", { processDefinitionKey: "payment", activityId: "charge" }],
+  ["engine_activity_incidents_data:tenant", { ...IN_EU, activityId: "callBilling" }],
   ["engine_board_data", { board: "fleet" }],
   ["engine_bpmn_xml_data", { processDefinitionId: LATEST_KEY }],
   ["engine_cluster_detail_data", CHARGES],
   ["engine_cluster_detail_data:signature", { ...CHARGES, messageSignature: OUTAGE_SIGNATURE }],
+  // More of the cause in the last hour than its scan holds: that hour counted by when they rose.
+  ["engine_cluster_detail_data:unbound", UNBOUND],
   ["engine_cockpit_overview_data", {}],
   ["engine_get_board", { board: "fleet" }],
   ["engine_get_process_definition_xml", { processDefinitionId: LATEST_KEY }],
@@ -121,8 +169,10 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:incidents-later", LATER_PAGE],
   ["engine_get_screen:incidents-process", PROCESS_INCIDENTS],
   ["engine_get_screen:incidents-process-later", PROCESS_INCIDENTS],
+  ["engine_get_screen:incidents-tenant", { screen: "incidents", ...IN_EU }],
   ["engine_get_screen:incidents-version", { screen: "incidents", processDefinitionId: LATEST_KEY }],
   ["engine_get_screen:instance", { screen: "instance", processInstanceId: INSTANCE }],
+  ["engine_get_screen:instance:run", { ...ON_CAPPED, screen: "instance", processInstanceId: RUN }],
   [
     "engine_get_screen:instances",
     { screen: "instances", processDefinitionId: LATEST_KEY, scope: "running" },
@@ -130,12 +180,16 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:instances-engine", { screen: "instances", scope: "running" }],
   ["engine_get_screen:instances-process", PROCESS_INSTANCES],
   ["engine_get_screen:instances-process-later", PROCESS_INSTANCES],
+  ["engine_get_screen:instances-tenant", { screen: "instances", ...IN_US, scope: "running" }],
   ["engine_get_screen:process", { screen: "process", processDefinitionKey: PROCESS }],
   ["engine_get_screen:process:outage", { screen: "process", processDefinitionKey: "payment" }],
+  ["engine_get_screen:process:tenant", { screen: "process", ...IN_EU }],
   ["engine_health_data", {}],
   ["engine_history_timeline_data", { processInstanceId: INSTANCE }],
+  ["engine_history_timeline_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_incidents_data", {}],
   ["engine_instance_detail_data", { processInstanceId: INSTANCE }],
+  ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],
@@ -151,23 +205,36 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
     "engine_open_cockpit:process:outage",
     { view: "process-detail", processDefinitionKey: "payment" },
   ],
+  ["engine_open_cockpit:process:tenant", { view: "process-detail", ...IN_EU }],
   ["engine_process_incidents_data", { processDefinitionKey: PROCESS }],
   ["engine_process_incidents_data:outage", { processDefinitionKey: "payment" }],
+  ["engine_process_incidents_data:tenant", IN_EU],
   ["engine_process_instances_data", {}],
   ["engine_process_instances_data:process", { processDefinitionKey: PROCESS }],
   ["engine_process_instances_data:process-later", { processDefinitionKey: PROCESS }],
+  ["engine_process_instances_data:tenant", { ...SHIPPING, onlyTenant: TENANTS.us }],
   ["engine_process_stats", { processDefinitionKey: PROCESS, bucket: "day" }],
   ["engine_process_stats:outage", { processDefinitionKey: "payment", bucket: "hour" }],
+  ["engine_process_stats:tenant", { ...IN_EU, bucket: "hour" }],
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_find_data:key", { text: INSTANCE }],
   ["engine_screen_incident_text_data", { incident: INCIDENT }],
   ["engine_screen_incidents_data", {}],
   ["engine_screen_instance_data", { instance: INSTANCE }],
-  ["engine_screen_instances_data", { definitionId: LATEST_KEY, scope: "running" }],
+  ["engine_screen_instance_data:run", { ...ON_CAPPED, instance: RUN }],
+  ["engine_screen_instances_data", LATEST_RUNNING],
   ["engine_screen_instances_data:outage", { definitionId: OUTAGE_KEY, scope: "withIncident" }],
+  // An instance by the value of a variable: orderId holds its business id.
+  ["engine_screen_instances_data:variables", { ...LATEST_RUNNING, variables: [ORDER_OF_INSTANCE] }],
   ["engine_screen_process_data", { process: PROCESS }],
   ["engine_screen_process_data:outage", { process: "payment" }],
+  [
+    "engine_screen_process_data:tenant",
+    { ...ON_CAPPED, process: "shipping", tenantId: TENANTS.us },
+  ],
   ["engine_screen_processes_data", {}],
+  // Refund's latest version was deleted: its versions are read to find the one the list shows.
+  ["engine_screen_processes_data:retired", ON_CAPPED],
   ["engine_screen_variable_names_data", { definitionId: LATEST_KEY }],
   ["engine_screen_verdict_data", {}],
   ["engine_status", {}],
@@ -183,7 +250,7 @@ const counter = (title: string, filter: Record<string, unknown>) => ({
 const BOARD = {
   schemaVersion: 1,
   title: "Fleet",
-  engines: Object.keys(SHAPES),
+  engines: [DEFAULT, "prod-2"],
   rows: [
     {
       row: [
@@ -213,7 +280,10 @@ const BOARD = {
 /** The token endpoint's operation: the client credentials grant, one per connection's token. */
 const TOKEN = "POST {token}"
 
-const UNANSWERED = "extend medium-c8-routes.ts so the cluster answers it as asked"
+const UNANSWERED =
+  "extend medium-c8-routes.ts (a fixed read's shape: medium-c8-shapes.ts) so the cluster answers it as asked"
+const UNREACHED =
+  "add a call that sends it, or drop what no read sends from medium-c8-routes.ts or medium-c8-shapes.ts"
 
 const textOf = (result: unknown) =>
   ((result as { content?: Array<{ text?: string }> }).content ?? [])
@@ -227,7 +297,14 @@ let boards: string
 /** Every request since the last reset: the clusters' as recorded, then each token request. */
 function requests(): ClusterOperation[] {
   const tokens = Object.entries(clusters).flatMap(([engine, { tokenEndpoint }]) =>
-    tokenEndpoint.requests.map(() => ({ engine, operation: TOKEN, status: 200, unread: [] })),
+    tokenEndpoint.requests.map(() => ({
+      engine,
+      operation: TOKEN,
+      status: 200,
+      unread: [],
+      answerable: [],
+      asked: [],
+    })),
   )
   return [...sent, ...tokens]
 }
@@ -269,6 +346,7 @@ const boot = () =>
 async function callOk(server: BootedServer, tool: string, args: Record<string, unknown>) {
   const result = await server.client.callTool({ name: tool, arguments: args })
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
+  return textOf(result)
 }
 
 /** The cursor the first page `tool` reads with `args` hands out on `server`: a screen's or a feed's. */
@@ -296,6 +374,8 @@ async function laterPageCursor(): Promise<string> {
 
 const golden = readCountGolden(GOLDEN)
 const measured: { calls: Record<string, Counted> } = { calls: {} }
+/** Every cluster request of every counted call: what the clusters answer that no call reached. */
+const reached: ClusterOperation[] = []
 
 const ABOUT =
   "Requests per call and operation against the medium Camunda 8 clusters of " +
@@ -309,8 +389,7 @@ beforeAll(async () => {
   boards = fs.mkdtempSync(path.join(os.tmpdir(), "request-counts-c8-"))
   fs.writeFileSync(path.join(boards, "fleet.board.json"), JSON.stringify(BOARD))
   const started = await Promise.all(
-    Object.entries(SHAPES).map(async ([id, shape]) => {
-      const world = id === DEFAULT ? cluster : new MediumCluster(shape)
+    Object.entries(WORLDS).map(async ([id, world]) => {
       return [id, await startC8Cluster(clusterAnswer(world, id, sent))] as const
     }),
   )
@@ -328,6 +407,10 @@ afterAll(async () => {
 describe("the requests each read sends a medium Camunda 8 cluster", () => {
   afterAll(() => {
     holdCountGolden({ name: GOLDEN, about: ABOUT, calls: CALLS.map(([name]) => name) }, measured)
+    // Once every call ran: each operation, filter field and order the clusters answer was asked.
+    if (CALLS.every(([name]) => Object.hasOwn(measured.calls, name))) {
+      expect(unreached(clusterOperations(cluster), reached), UNREACHED).toEqual([])
+    }
   })
 
   it("calls every tool and feed a server of clusters lists", async () => {
@@ -343,15 +426,18 @@ describe("the requests each read sends a medium Camunda 8 cluster", () => {
 
   it.each(CALLS)("%s", async (name, args) => {
     const server = await boot()
+    let text: string
     try {
       const first = AFTER_FIRST[name]
       const after = first === undefined ? {} : { after: await nextOf(server, first) }
       reset()
-      await callOk(server, name.split(":")[0], { ...args, ...after })
+      text = await callOk(server, name.split(":")[0], { ...args, ...after })
     } finally {
       await server.close()
     }
+    expect(capsOf(text), `${name} shows other caps than it crosses`).toEqual(CAPS[name] ?? [])
     expect(unanswered(requests()), UNANSWERED).toEqual([])
+    reached.push(...sent)
     const counted = countedOf(requests())
     measured.calls[name] = counted
     expectAsGolden(name, counted, golden.calls[name])
