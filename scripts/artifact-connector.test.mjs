@@ -24,11 +24,16 @@ import { fullSurface } from "./tool-surface.mjs"
 /**
  * The tools of a Claude artifact's variant of a server of your own (the template's `connector`
  * variant, scripts/artifact-connector.mjs says what is held and why): no tool named as a Pulse
- * tool is, each recorded load calling exactly the variant's tools, the template's stand-in of the
- * server listing each read-only; and neither Pulse's floor nor its goldens hold them.
+ * tool is, each recorded load calling exactly the variant's tools, each call taking its tool as
+ * the template's stand-in of the server lists it (read-only, its schemas) by widget-shell's
+ * `toolCallFindings`; and neither Pulse's floor nor its goldens hold them. Needs widget-shell
+ * built (scripts/artifact-arguments.mjs).
  */
 
 const at = `${TOOLS_FILE}: VARIANT_TOOLS.connector`
+/** What a finding of a call against the stand-in's listing says to do. */
+const REMEDY =
+  "correct the listing to what your server lists, or record the load again against the stand-in"
 const PULSE = new Set(["engine_status", "engine_list_incidents"])
 const readOnly = (name) => ({ name, annotations: { readOnlyHint: true } })
 /** One recorded load of the connector page calling `tools`. */
@@ -53,7 +58,7 @@ const repo = () => ({
 function repoFindings({ config, listed, recordings }) {
   const { variant = "", variants = {}, servers = {} } = config
   const pulseSide = { surface: fullSurface(), appOnly: new Set(), floors: {} }
-  const readOnlyFloor = new Set(repoSide().schemas.keys())
+  const readOnlyFloor = new Set(repoSide().tools.keys())
   return pageToolFindings({
     ...pulseSide,
     readOnly: readOnlyFloor,
@@ -91,13 +96,13 @@ describe("artifact-connector: a variant of a server of your own", () => {
     const pulseName = (tool) =>
       `${at}: ${tool} is named as a Pulse tool is, so a page would call Pulse where it means ` +
       "your server: name your server's tools as it lists them"
+    // The write by widget-shell's words, once per load though the load calls it twice.
     const write =
-      `${at}: ${OWN_SERVER_LISTING} lists desk_write without readOnlyHint: true, which the ` +
-      "recorder refuses: a page calls only tools that read"
+      `${FIXTURES}/a.json: desk_write is not marked read-only (readOnlyHint: true), and a page ` +
+      `calls only tools that read, as ${OWN_SERVER_LISTING} lists it: ${REMEDY}`
     assert.deepEqual(findingsOf(tools, listed, [load("a", ...tools)]), [
       pulseName("engine_status"),
       pulseName("engine_my_report"),
-      write,
       `${at}: desk_gone is no tool the stand-in lists (${OWN_SERVER_LISTING})`,
       `${at} names desk_write twice`,
       write,
@@ -123,6 +128,36 @@ describe("artifact-connector: a variant of a server of your own", () => {
     ])
     assert.deepEqual(findingsOf(tools, listed, []), [
       `${FIXTURES}: no recorded load of the connector page shows what a load calls`,
+    ])
+  })
+
+  it("holds each call to its tool's schemas as the stand-in lists them, by widget-shell's rule", () => {
+    const tickets = {
+      ...readOnly("desk_tickets_per_day"),
+      inputSchema: {
+        type: "object",
+        properties: { queue: { type: "string" } },
+        required: ["queue"],
+        additionalProperties: false,
+      },
+      outputSchema: { type: "object", properties: { open: { type: "integer" } } },
+    }
+    const call = (args, structuredContent) => ({
+      tool: tickets.name,
+      arguments: args,
+      result: { structuredContent },
+    })
+    const fits = { ...load("fits"), calls: [call({ queue: "q" }, { open: 3 })] }
+    assert.deepEqual(findingsOf([tickets.name], [tickets], [fits]), [])
+    const broken = { ...load("broken"), calls: [call({ team: "t" }, { open: "3", opened: 1 })] }
+    const line = (what) =>
+      `${FIXTURES}/broken.json: desk_tickets_per_day ${what}, as ${OWN_SERVER_LISTING} lists ` +
+      `it: ${REMEDY}`
+    assert.deepEqual(findingsOf([tickets.name], [tickets], [broken]), [
+      line("lacks the required queue"),
+      line("passes team, which the input schema does not take (additionalProperties: false)"),
+      line("answers with open as string, where the output schema takes integer"),
+      line("answers with opened, which the output schema does not name, so the server may drop it"),
     ])
   })
 
@@ -161,7 +196,7 @@ describe("artifact-connector: in the repo", () => {
     assert.deepEqual(repoFindings({ config, listed, recordings }), [])
   })
 
-  it("bites: a Pulse tool's name, the stand-in's write and a load that calls one tool more", () => {
+  it("bites: a Pulse tool's name, the stand-in's write, an argument it does not take and a load that calls one tool more", () => {
     const { config, listed, recordings } = repo()
     const variants = config.variants ?? {}
     const [tool = ""] = variants.connector ?? []
@@ -173,21 +208,32 @@ describe("artifact-connector: in the repo", () => {
       ],
       recordings: recordings.map((each) =>
         each.server === "own"
-          ? { ...each, calls: [...each.calls, { tool: "engine_status" }, { tool: "desk_x" }] }
+          ? {
+              ...each,
+              calls: [
+                ...each.calls.map((call) => ({
+                  ...call,
+                  arguments: { ...call.arguments, team: "t" },
+                })),
+                { tool: "engine_status" },
+                { tool: "desk_x" },
+              ],
+            }
           : each,
       ),
     }
     const own = recordings.filter((each) => each.server === "own").map((each) => each.file)
     assert.deepEqual(repoFindings(planted), [
-      `${at}: ${OWN_SERVER_LISTING} lists ${tool} without readOnlyHint: true, which the ` +
-        "recorder refuses: a page calls only tools that read",
       `${at}: engine_status is named as a Pulse tool is, so a page would call Pulse where it ` +
         "means your server: name your server's tools as it lists them",
-      ...own.map(
-        (file) =>
-          `${file}: the recorded load calls desk_x, which VARIANT_TOOLS.connector leaves out, ` +
+      ...own.flatMap((file) => [
+        `${file}: ${tool} is not marked read-only (readOnlyHint: true), and a page calls only ` +
+          `tools that read, as ${OWN_SERVER_LISTING} lists it: ${REMEDY}`,
+        `${file}: ${tool} passes team, which the input schema does not take ` +
+          `(additionalProperties: false), as ${OWN_SERVER_LISTING} lists it: ${REMEDY}`,
+        `${file}: the recorded load calls desk_x, which VARIANT_TOOLS.connector leaves out, ` +
           "so the published page's call fails",
-      ),
+      ]),
     ])
   })
 })

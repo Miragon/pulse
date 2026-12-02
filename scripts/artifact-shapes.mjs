@@ -2,8 +2,10 @@
 
 /**
  * The JSON shapes scripts/artifact-tools.mjs holds a Claude artifact's recordings to: a recorded
- * answer's key paths and types against its tool's output golden, and a recorded call's arguments
- * against its tool's input schema (the root has no JSON Schema validator).
+ * answer's key paths and types against its tool's output golden, an answer the server gave in
+ * another world, so held by its shape rather than a schema. A recorded call's arguments are held
+ * to its tool's input schema by widget-shell's `toolCallFindings` (`./testing`), the rule a copy's
+ * own tests hold its recordings to (`recordingFindings`).
  */
 
 /** The words of a key path a golden lacks, with what may cause it. */
@@ -55,37 +57,4 @@ export function shapeFindings(recorded, golden) {
     }
   }
   return findings
-}
-
-/**
- * What `args` breaks of its tool's input `schema`: a required key, strict input, a JSON type or an
- * enum, but `engine`'s, which lists the golden's profiles. The root has no JSON Schema validator.
- */
-export function argumentFindings(args, { properties = {}, required = [] }) {
-  if (typeOf(args) !== "object") return [`arguments are ${typeOf(args)}, not an object`]
-  const findings = required
-    .filter((key) => !Object.hasOwn(args, key))
-    .map((key) => `lacks the required ${key}`)
-  for (const [key, value] of Object.entries(args)) {
-    const finding = argumentFinding(key, value, properties)
-    if (finding !== undefined) findings.push(finding)
-  }
-  return findings
-}
-
-/** What one argument breaks of its property's schema; undefined where it takes it. */
-function argumentFinding(key, value, properties) {
-  if (!Object.hasOwn(properties, key)) {
-    return `passes ${key}, which the input schema does not take (strict input)`
-  }
-  const { type = [], enum: enums } = properties[key]
-  const types = [type].flat()
-  const own = [typeOf(value), Number.isInteger(value) && "integer"]
-  if (types.length > 0 && !types.some((each) => own.includes(each))) {
-    return `passes ${key} as ${own[0]}, where the schema takes ${types.join(" or ")}`
-  }
-  if (enums && key !== "engine" && !enums.includes(value)) {
-    return `passes ${key} ${JSON.stringify(value)}, not one of ${JSON.stringify(enums)}`
-  }
-  return undefined
 }

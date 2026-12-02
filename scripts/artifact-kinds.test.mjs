@@ -46,7 +46,7 @@ const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
       }),
     }),
   ),
-  schemas: new Map(),
+  tools: new Map(),
   withoutGolden: {},
   dataMaps: {},
 })
