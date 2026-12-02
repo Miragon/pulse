@@ -1,4 +1,12 @@
-import { BarChart, LineChart, MeterRows, Sparkline, type ChartPoint } from "./index.js"
+import {
+  BarChart,
+  HeatGrid,
+  LineChart,
+  MeterRows,
+  Sparkline,
+  type ChartPoint,
+  type HeatGridColumn,
+} from "./index.js"
 import type { RenderCase } from "./render-cases-primitives.js"
 
 /**
@@ -28,6 +36,18 @@ const NET = [{ key: "net", label: "Net change" }]
  * format locale (a duration's `3m 7s` would).
  */
 const EUR = { number: { style: "currency", currency: "EUR" } } as const
+
+/** A heat grid's columns and rows: a lower bound at the top, an unknown value, a missing key. */
+const QUARTERS: HeatGridColumn[] = [
+  { key: "night", label: "0:00", description: "0:00 to 6:00" },
+  { key: "morning", label: "6:00", description: "6:00 to 12:00" },
+  { key: "noon", label: "12:00", description: "12:00 to 18:00" },
+]
+const WEEKDAYS: ChartPoint[] = [
+  { key: "mon", label: "Mon", description: "Monday", values: { night: 0, morning: 3, noon: 12 } },
+  { key: "tue", label: "Tue", description: "Tuesday", values: { night: null, morning: 9 } },
+  { key: "wed", label: "Wed", values: { night: 1, morning: { atLeast: 12 }, noon: 4 } },
+]
 
 export const CHART_RENDER_CASES: RenderCase[] = [
   {
@@ -173,6 +193,26 @@ export const CHART_RENDER_CASES: RenderCase[] = [
           { key: "escalated", label: "Escalated", value: null },
           { key: "incidents", label: "Open incidents", value: 3, kind: "incident" },
         ]}
+      />
+    ),
+  },
+  {
+    name: "HeatGrid",
+    marker: "RC:HeatGrid",
+    render: () => (
+      <HeatGrid label="RC:HeatGrid" categoryLabel="Day" columns={QUARTERS} rows={WEEKDAYS} />
+    ),
+  },
+  {
+    name: "HeatGrid of incidents",
+    marker: "RC:HeatGridIncidents",
+    render: () => (
+      <HeatGrid
+        label="RC:HeatGridIncidents"
+        categoryLabel="Day"
+        kind="incident"
+        columns={QUARTERS}
+        rows={WEEKDAYS}
       />
     ),
   },

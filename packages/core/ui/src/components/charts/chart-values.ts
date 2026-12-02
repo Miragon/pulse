@@ -5,6 +5,7 @@ import {
   formatPercent,
   type Count,
 } from "../../format/index.js"
+import { durationWritten } from "../../format/duration.js"
 import { EMPTY, NBSP } from "../../format/locale.js"
 import { compactCountText, countText, countWords } from "../../lib/count-words.js"
 import type { UiMessages } from "../../locale/message-types.js"
@@ -59,8 +60,11 @@ export function percentText(percent: number, digits: number): string {
   return formatPercent(percent, { maximumFractionDigits: fraction })
 }
 
-/** The fraction digits an axis stepping by `step` needs, so each tick reads apart: 0.05 takes 2. */
-function stepDigits(step: number): number {
+/**
+ * The fraction digits an axis stepping by `step` needs, so each tick reads apart: 0.05 takes 2; a
+ * heat grid's bands take them too.
+ */
+export function stepDigits(step: number): number {
   return Number.isFinite(step) && step > 0 ? Math.max(0, -Math.floor(Math.log10(step))) : 0
 }
 
@@ -74,10 +78,30 @@ function durationText(ms: number): string {
   return `${formatNumber(-1).replace(formatNumber(1), "")}${formatDuration(-ms)}`
 }
 
-function unitText(n: number, unit: Exclude<ChartUnit, "count">): string {
+/**
+ * The milliseconds a chart's duration text says for `ms`: whole in its two largest units toward
+ * zero, as `formatDuration` writes it (1,700 ms reads `1s`, so 1,000; -1,700 ms reads `-1s`, so
+ * -1,000), a heat grid's place for the value, so its band and its figure agree.
+ */
+export function durationShown(ms: number): number {
+  if (Math.round(ms) >= 0) return durationWritten(Math.max(0, ms))
+  return -durationWritten(-ms)
+}
+
+function unitText(n: number, unit: Exclude<ChartUnit, "count">, digits: number): string {
   if (unit === "duration") return durationText(n)
-  if (unit === "percent") return percentText(n, 1)
+  if (unit === "percent") return percentText(n, digits)
   return numberText(n, numberFormatOf(unit))
+}
+
+/**
+ * Where a value is written: the view's locale, and the fraction digits a percentage takes, one on
+ * every chart but a heat grid, whose bands may step finer (`0.05%`), so no two cells in different
+ * bands read alike.
+ */
+export interface ValueAt {
+  locale: string
+  digits: number
 }
 
 /**
@@ -94,13 +118,23 @@ export function valueText(
   words: ValueWords,
   locale: string,
 ): ValueText {
+  return valueTextAt(value, unit, words, { locale, digits: 1 })
+}
+
+/** A value as {@link valueText} writes it, a percentage in at least `at.digits` fraction digits. */
+export function valueTextAt(
+  value: Count,
+  unit: ChartUnit,
+  words: ValueWords,
+  { locale, digits }: ValueAt,
+): ValueText {
   const read = chartValueOf(value)
   if (unit === "count") {
     return { shown: countText(read, locale), spoken: countWords(read, words.count, locale) }
   }
   const n = boundOf(read)
   if (n === null) return { shown: EMPTY, spoken: words.common.noValue }
-  const text = unitText(n, unit)
+  const text = unitText(n, unit, digits)
   if (!isLowerBound(read)) return { shown: text, spoken: text }
   return { shown: `≥${NBSP}${text}`, spoken: words.count.atLeast({ count: text }) }
 }

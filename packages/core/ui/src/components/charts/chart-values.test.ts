@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { setFormatLocale } from "../../format/index.js"
 import { UI_MESSAGES } from "../../locale/ui-messages.js"
-import { boundOf, niceTicks, percentText, spanOf, tickText, valueText } from "./chart-values.js"
+import {
+  boundOf,
+  durationShown,
+  niceTicks,
+  percentText,
+  spanOf,
+  tickText,
+  valueText,
+} from "./chart-values.js"
 
 const NBSP = " "
 
@@ -219,4 +227,38 @@ describe("tickText", () => {
       "0.1%",
     ])
   })
+})
+
+describe("durationShown", () => {
+  const shown = (ms: number) => valueText(ms, "duration", UI_MESSAGES.en, "en").shown
+  /** Around each step the kit's duration form changes its units at, either way, and between. */
+  const AROUND = [1, 999, 1000, 1500, 59_999, 60_000, 3_599_999, 3_600_000, 86_399_999, 86_400_000]
+  const VALUES = AROUND.flatMap((n) => [n - 0.6, n - 0.4, n, n + 0.4, n + 0.5, n + 777.7])
+    .concat([0, -0.4, -0.5, 1.5, 2 * 86_400_000 + 5_400_000])
+    .flatMap((n) => [n, -n])
+
+  it("says the milliseconds a duration's figure says, whole in its units toward zero", () => {
+    expect([1700, -1700, 1999.6, 999.6, 0.4, -0.4].map(durationShown)).toEqual([
+      1000, -1000, 2000, 1000, 0, 0,
+    ])
+    expect(durationShown(90 * 60_000 + 59_999)).toBe(90 * 60_000)
+    expect(durationShown(-(2 * 86_400_000 + 5_400_000))).toBe(-(2 * 86_400_000 + 3_600_000))
+  })
+
+  it.each([
+    ["en", "en-US"],
+    ["de", "de-DE"],
+  ] as const)(
+    "reads as the value it stands for, the least such in size, in %s",
+    (language, locale) => {
+      setFormatLocale({ language, locale })
+      for (const ms of VALUES) {
+        const n = durationShown(ms)
+        expect(shown(n), String(ms)).toBe(shown(ms))
+        expect(durationShown(n), String(ms)).toBe(n)
+        // A millisecond nearer zero reads otherwise: the figure says no more than it stands for.
+        if (n !== 0) expect(shown(n - Math.sign(n)), String(ms)).not.toBe(shown(ms))
+      }
+    },
+  )
 })

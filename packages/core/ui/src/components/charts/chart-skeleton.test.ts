@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { chartSkeletonHeight, type ChartSeries } from "../../index.js"
+import { chartSkeletonHeight, heatGridSkeletonHeight, type ChartSeries } from "../../index.js"
 import { PLOT_TOP } from "./chart-layout.js"
 import { POINT_AXIS } from "./chart-parts.js"
 
@@ -32,5 +32,24 @@ describe("chartSkeletonHeight", () => {
   it("follows the plot's height the chart gets", () => {
     expect(chartSkeletonHeight({ series: [STARTED], height: 240 })).toBe(274)
     expect(chartSkeletonHeight({ series: [STARTED, ENDED], height: 96 })).toBe(158)
+  })
+})
+
+/**
+ * A heat grid's room: its legend's line, its rows of 24 px with the active cell's ring above them
+ * and the column labels under them, whatever its width (browser-chart-room.test.ts measures it).
+ */
+describe("heatGridSkeletonHeight", () => {
+  it("is the legend, a row of 24 px each, the ring's room and the column labels", () => {
+    expect(heatGridSkeletonHeight({ rows: 7 })).toBe(
+      Math.ceil(13 * 1.5 + 8 + 2 + 7 * 24 + POINT_AXIS),
+    )
+    expect(heatGridSkeletonHeight({ rows: 7 })).toBe(222)
+    expect(heatGridSkeletonHeight({ rows: 8 }) - heatGridSkeletonHeight({ rows: 7 })).toBe(24)
+  })
+
+  it("draws no legend for a grid without rows", () => {
+    expect(heatGridSkeletonHeight({ rows: 0 })).toBe(2 + POINT_AXIS)
+    expect(heatGridSkeletonHeight({ rows: -3 })).toBe(2 + POINT_AXIS)
   })
 })

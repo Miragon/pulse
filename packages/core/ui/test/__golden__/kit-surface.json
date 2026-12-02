@@ -66,7 +66,7 @@
         "declared": "type CdTokenName = keyof typeof CD_TOKENS"
       },
       "ChartMessages": {
-        "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; }"
+        "declared": "interface ChartMessages { reference: (params: { label: string; value: string; }) => string; unknown: string; }"
       },
       "ChartNumberFormat": {
         "declared": "interface ChartNumberFormat { style?: \"currency\" | \"decimal\" | \"unit\"; currency?: string; unit?: string; unitDisplay?: \"long\" | \"narrow\" | \"short\"; maximumFractionDigits?: number; }"
@@ -308,6 +308,18 @@
       "HOST_FONT_VARIABLES": {
         "declared": "const HOST_FONT_VARIABLES: { readonly \"--font-sans\": \"--host-font-sans\"; readonly \"--font-mono\": \"--host-font-mono\"; }"
       },
+      "HeatGrid": {
+        "declared": "function HeatGrid(props: HeatGridProps): import(\"react\").JSX.Element"
+      },
+      "HeatGridColumn": {
+        "declared": "interface HeatGridColumn { key: string; label: string; description?: string; }"
+      },
+      "HeatGridProps": {
+        "declared": "interface HeatGridProps { label: string; categoryLabel: string; columns: readonly HeatGridColumn[]; rows: readonly ChartPoint[]; unit?: ChartUnit; kind?: \"incident\"; className?: string; }"
+      },
+      "HeatGridSkeletonOptions": {
+        "declared": "interface HeatGridSkeletonOptions { rows: number; }"
+      },
       "ICON_STROKE": {
         "declared": "const ICON_STROKE = 2.5"
       },
@@ -477,7 +489,7 @@
         "declared": "const READ_FAILURE_TONES: { readonly unreachable: \"danger\"; readonly refused: \"warning\"; readonly unauthorized: \"warning\"; readonly forbidden: \"warning\"; }"
       },
       "ROLE_TOKENS": {
-        "declared": "const ROLE_TOKENS: readonly [ \"--background\", \"--card\", \"--popover\", \"--raised\", \"--muted\", \"--accent\", \"--secondary\", \"--foreground\", \"--muted-foreground\", \"--border\", \"--input\", \"--primary\", \"--primary-foreground\", \"--primary-hover\", \"--interaction\", \"--link\", \"--ring\", \"--focus\", \"--focus-width\", \"--success\", \"--warning\", \"--danger\", \"--info\", \"--success-soft\", \"--warning-soft\", \"--danger-soft\", \"--info-soft\", \"--success-surface\", \"--warning-surface\", \"--danger-surface\", \"--info-surface\", \"--success-ink\", \"--warning-ink\", \"--danger-ink\", \"--info-ink\", \"--destructive\", \"--chart-1\", \"--chart-2\", \"--chart-3\", \"--chart-4\", \"--chart-5\", \"--radius-sm\", \"--radius-md\", \"--radius-lg\", \"--radius-pill\", \"--shadow-1\", \"--shadow-2\", \"--shadow-3\", \"--scrim\", \"--motion-fast\", \"--motion-base\", \"--motion-slow\", \"--ease\", \"--font-sans\", \"--font-mono\", \"--text-title\", \"--text-section\", \"--text-body\", \"--text-dense\", \"--text-small\", \"--field-text\", \"--bar-h\", \"--toolbar-h\", \"--entry-h\", \"--control-h\", \"--control-h-xs\", \"--control-h-lg\", \"--row-h\", \"--cell-px\", \"--cell-py\", \"--gutter\", \"--section-gap\", \"--segment-h\", \"--button-radius\", \"--badge-h\" ]"
+        "declared": "const ROLE_TOKENS: readonly [ \"--background\", \"--card\", \"--popover\", \"--raised\", \"--muted\", \"--accent\", \"--secondary\", \"--foreground\", \"--muted-foreground\", \"--border\", \"--input\", \"--primary\", \"--primary-foreground\", \"--primary-hover\", \"--interaction\", \"--link\", \"--ring\", \"--focus\", \"--focus-width\", \"--success\", \"--warning\", \"--danger\", \"--info\", \"--success-soft\", \"--warning-soft\", \"--danger-soft\", \"--info-soft\", \"--success-surface\", \"--warning-surface\", \"--danger-surface\", \"--info-surface\", \"--success-ink\", \"--warning-ink\", \"--danger-ink\", \"--info-ink\", \"--destructive\", \"--chart-1\", \"--chart-2\", \"--chart-3\", \"--chart-4\", \"--chart-5\", \"--chart-danger-1\", \"--chart-danger-2\", \"--chart-danger-3\", \"--chart-danger-4\", \"--chart-danger-5\", \"--radius-sm\", \"--radius-md\", \"--radius-lg\", \"--radius-pill\", \"--shadow-1\", \"--shadow-2\", \"--shadow-3\", \"--scrim\", \"--motion-fast\", \"--motion-base\", \"--motion-slow\", \"--ease\", \"--font-sans\", \"--font-mono\", \"--text-title\", \"--text-section\", \"--text-body\", \"--text-dense\", \"--text-small\", \"--field-text\", \"--bar-h\", \"--toolbar-h\", \"--entry-h\", \"--control-h\", \"--control-h-xs\", \"--control-h-lg\", \"--row-h\", \"--cell-px\", \"--cell-py\", \"--gutter\", \"--section-gap\", \"--segment-h\", \"--button-radius\", \"--badge-h\" ]"
       },
       "RampSeriesFinding": {
         "declared": "interface RampSeriesFinding { key: string; rule: \"kind\" | \"ramp\"; message: string; }"
@@ -890,6 +902,9 @@
       "getFormatTimeZone": {
         "declared": "function getFormatTimeZone(): string"
       },
+      "heatGridSkeletonHeight": {
+        "declared": "function heatGridSkeletonHeight(__0: HeatGridSkeletonOptions): number"
+      },
       "isToneVariant": {
         "declared": "function isToneVariant(value: unknown): value is ToneVariant"
       },
@@ -972,6 +987,9 @@
       },
       "FormatLocale": {
         "declared": "interface FormatLocale { language: string; locale: string; timeZone?: string; }"
+      },
+      "HeatGridColumn": {
+        "declared": "interface HeatGridColumn { key: string; label: string; description?: string; }"
       },
       "PercentFormatOptions": {
         "declared": "interface PercentFormatOptions { maximumFractionDigits?: number; minimumFractionDigits?: number; signed?: boolean; }"

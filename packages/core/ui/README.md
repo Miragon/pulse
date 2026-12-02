@@ -193,7 +193,7 @@ beside these modules the same way:
 | Components                            | `WidgetHeader` (a view's `ViewBar`, the 28 px hero only with `size="app"`), `KpiGrid` (neutral tiles: no tint, no coloured dot; an alarming count is its value's `CountFigure`; its labels quiet at 400 as a fact's term; a tile that opens a view ends its label with the drill's arrow; a flat header row), `NavTabs` with `NavTab` (a named `nav` between views in the line-tab look: links through `asChild` or buttons, `aria-current`, an icon and a `TabCount` per item, wrapping where it has no room), `StatusBadge`/`CountPill` (a state in words; a count goes into a `StateLabel`, `CountFigure` or `CountBadge`; when the numbers were read goes into the bar's `freshness`), `SectionHeading` (a section's title, 13 px at 600 in the foreground as the webview's, `as` naming its outline level at every call, `"span"` for a card's caption, its hint quiet), `FilterBar` (a `Toolbar` with a `SearchField` and toggle chips), `GroupCard` (a `<button aria-expanded>` around its chevron and title, its summary's other controls beside it; `GROUP_CARD_INSET` lines a further line up with the title), `PagedListFooter` (focus moves on to the first new row after Load more), `EmptyState` (compact by default, `size="page"` for an app surface)/`ErrorState` (the guide's status box), `DrillButton` (a drill outside tables, a card's way into its view: a table row opens itself), `SideNav` with `SideNavGroup`, `SideNavList` and `SideNavItem` (an app's side navigation in the editors' look: a named `nav` of links through `asChild`, named groups, nested items, the current one `aria-current` with its 2 px left edge in `--interaction`, a quiet note in an item's name)                |
 | Building blocks from the webview      | Props and callbacks only, no host inside, their words in the kit's catalogs: `ViewBar` (a view's 40 px bar: a host's lead (a page's menu), back (named and titled where it goes with `backLabel`), icon, title, state, facts, actions, the access chip, the host's live control and freshness stamp; it wraps, never drops; `ViewBarSlots` adds a host's lead and its actions to every bar below it), `StatusStrip` (a notice docked under the bar, an alert for danger, actions with a busy state), `Facts` (a description list), `StateLabel` (a state as a tone icon of its own shape and its one word; `iconOnlyBelow` shows a second state's icon alone in a narrow table, its word read out and in its title; a count in a view's header is one too, never a tinted badge), `CountBadge` (a neutral number, an alarming one with a tone icon and words; filled only on a diagram), `CountFigure` (a count as a plain figure, an alarming one with its tone's icon of its own shape and why it alarms in words: a table cell, a fact, a KPI tile), `Toolbar` (the bar of controls above a list), `CopyableId` (an id with a copy button, the copy the host's), `ConditionChip` (a removable, editable filter condition), `LoadingState` (a busy status with a spinner)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | List and form pieces                  | `DataTable` (a sticky head of one-line captions, 28 px rows, a row target that opens on a click or Enter and copies on Ctrl or Cmd+C (text selected in it copies as selected), named by `rowLabel`, a hidden hint telling a screen reader that Enter opens it and what Ctrl or Cmd+C copies (its ID, or a table's `copyHint`), one tab stop and the arrows between rows, `DataTableRow` for a row composed by hand (with `href` a link to what it opens: Ctrl or Cmd with a click or Enter and a middle click open it in a new tab), a selection column through `rowSelection`, a `fill` column that takes the room the others leave, rows composed by hand whose `fit` columns fit their one line as drawn rows do, column sizing through `useColumnSizing` with the widths kept where you say and each sized head named by its caption alone, its grip outlined in `Highlight` under forced colours; the grips, the column menu and the selection box come with those two, so a table without them loads none), `Th`/`Td`, `TableEmptyState`, `NamedId` (one line in a table cell, cut first where the table has no room, the name alone under 28rem), `Icon`, `Section` (a collapsible section, its title the 13 px heading at the level you pass, in the foreground like a `SectionHeading`), `RowCard`, `Field`, `SearchField`, `NativeSelect`, `SegmentedControl`, `LogText` (engine text by its `kind`, a `message` in the sans and the foreground, `code` in mono and quiet, its whole under a disclosure that breaks a long unbroken token anywhere; `line` for a table row: one line, whole in its title and, where its column cuts it, a disclosure that opens on it in the column's width, never widening it) |
-| Charts                                | `BarChart`, `LineChart`, `Sparkline` and `MeterRows` in the Pulse look (see Charts below), and `chartSkeletonHeight` (the room a `BarChart` or `LineChart` takes once drawn, from the `series` and `height` it gets, for its section's skeleton)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Charts                                | `BarChart`, `LineChart`, `Sparkline`, `MeterRows` and `HeatGrid` in the Pulse look (see Charts below), `chartSkeletonHeight` (the room a `BarChart` or `LineChart` takes once drawn, from the `series` and `height` it gets, for its section's skeleton) and `heatGridSkeletonHeight` (a `HeatGrid`'s, from its `rows`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Tone, type and focus                  | The tone model (`TONE_*`, `resolveTone`, `ToneVariant`, and the names of `./tones` below), the type scale (`TYPE_SCALE`, `MICRO_LABEL`, a field's text `FIELD_TEXT`), the focus ring (`FOCUS_RING`, `FOCUS_RING_INSET`; under forced colours an outline while focus is visible, none at rest) and `cn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Locale, toasts, formatters            | `LocaleProvider`, `useLocale`, `createUseT` and the kit's own catalogs in English and German; `ToastProvider`, `useToast`; the formatters of `./format` below, in the locale `setFormatLocale` sets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Formatters without React (`./format`) | Any runtime, no import: dates and times (`formatTimestamp`, `formatDate`, `formatTime`, `formatClock`, `formatInstant`, `formatRelativeTime`), the one duration form (`formatDuration`: `420ms`, `3m 7s`, `2d 3h`), numbers (`formatNumber`, `formatPercent`, `formatPercentPoints`, `formatPeriod`), counts that may be a lower bound or unknown (`formatCount`: `1,234`, `≥ 2,000`, `—`; `formatCompactCount`: `1.2k`, `10k+`), `shortId` and `truncate`, and the zone they render dates in (`getFormatTimeZone`, the zone a read counts days in), so the framework-free cores (the VS Code extension's core beside its React webview) show a date, a duration or a count as the MCP views do; a chart's data from rows the kit did not shape, its types (`ChartPoint`, `ChartSeries`, `ChartUnit`, `ChartNumberFormat`) and helpers (`chartValueOf`, `chartPointsOf`, `rampSeriesFindings`; see Charts below); the root entry exports the same names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -313,10 +313,11 @@ function Tasks({ read }: { read: Read<Task[]> }) {
 
 ## Charts
 
-Four charts in the Pulse look, React and SVG with no chart library: `BarChart` (bars over days
+Five charts in the Pulse look, React and SVG with no chart library: `BarChart` (bars over days
 or categories, grouped, on a fixed axis that holds zero), `LineChart` (series over time with a
-crosshair), `Sparkline` (a KPI tile's trend) and `MeterRows` (labelled rows with a bar in
-percent and the figure right aligned, for funnels and shares). Each fills its container's width,
+crosshair), `Sparkline` (a KPI tile's trend), `MeterRows` (labelled rows with a bar in
+percent and the figure right aligned, for funnels and shares) and `HeatGrid` (rows by columns of
+cells, each in one of five bands, below). Each fills its container's width,
 measured with a `ResizeObserver`, and never runs past it, so it fits a 360 px view; the axis
 keeps the labels that fit (the latest always) and writes its numbers through the kit's
 formatters in the view's locale, in the chart's `unit` (below). Values are a `Count`: a lower
@@ -490,8 +491,9 @@ key, rule and words: one past the ramp's two, which the chart refuses, and a kin
 `"incident"`, which data can carry where the types do not; a page's test expects none.
 `chartSkeletonHeight({ series, height })` takes the chart's `series` and `height` and gives the
 room a `BarChart` or `LineChart` takes once drawn, its legend counted from two series on, for the
-skeleton its section shows while the first read runs. The chart types and every helper but
-`chartSkeletonHeight` come framework-free from `./format` too.
+skeleton its section shows while the first read runs; `heatGridSkeletonHeight({ rows })` does the
+same for a `HeatGrid`. The chart types and every helper but the two skeleton heights come
+framework-free from `./format` too.
 
 ```tsx
 import {
@@ -532,6 +534,70 @@ const euros: ChartUnit = { number: { style: "currency", currency: "EUR" } }
   unit={euros}
   series={[{ key: "revenue", label: "Revenue" }]}
   points={points}
+/>
+```
+
+A `HeatGrid` draws rows by columns of cells, weekdays by hours or processes by days, each a value
+in the grid's `unit`: its `columns` are `HeatGridColumn`s `{ key, label, description }` (a type of
+`./format` too), its `rows` `ChartPoint`s with one value per column key, so `chartPointsOf` builds
+them from a tool's answer. Each cell takes one of at most five bands from zero, or from the lowest
+value below it, to the highest value: one per value where five or fewer of the unit's finest steps
+lie in that span (`0`, `1`, `2` counts; `€0.00`, `€0.01`), else round steps as an axis takes them,
+whole counts each to the last count before the next (`0–4`, `5–9`, `10–12`), other units each to
+where the next starts, written `20%–< 40%`, so a value on a bound reads as the next band's. A
+round step that would hold both a zero and the highest value is split at the highest. The legend
+above writes each band's bounds in the grid's unit, percentages in the digits the step needs
+(`0.05%`), as the tooltip and the table write each cell. A duration draws where its figure says,
+since the kit writes it whole toward zero (1,700 ms reads `1s`), and its bands are bounded only
+where the kit writes a bound as it is (0 to 2 s takes `0–< 1s` and `1s–2s`, never a bound at
+1,500 ms, which reads `1s`). So the bounds, and cells of different bands, read apart, except
+values finer than the unit's last digit: one that rounds onto a bound reads as it (0.0999 % reads
+`0.1%` in the band `0.05%–< 0.1%`), and a grid of euros from 0 to 0.004 reads `€0.00` in both
+its bands. A top band whose highest value reads as its lowest says what holds (`≥ 0.2%`). The
+highest values take the step that stands off the surface most, `--chart-1`, the lowest
+`--chart-5`, and fewer bands spread over the ramp (three take `--chart-5`, `--chart-3` and
+`--chart-1`). A grid of
+open incidents, `kind: "incident"` in counts, takes the red bands instead, `--chart-danger-1` to
+`--chart-danger-5`: five steps mixed from the roles `--danger` and `--card`, so a brand's
+`--danger` and a host's card carry over, the one tinted surface red takes (owner decision K7 of
+#768), never a series and never a status surface. An unknown value is hatched, never the lightest
+band, which is a value, and the legend names the hatch. A lower bound draws in the band of its
+bound, says "at least" in the table and `≥` in the tooltip, and makes the top band name no end
+(`≥ 10`), since such a value may lie past every other. The grid is one tab stop: hovering a cell,
+or the arrow keys on it, Home and End to the row's first and last cell, with Ctrl or Cmd to the
+grid's first and last, rings the cell and shows its exact figure in a tooltip, and a screen reader
+reads the grid as its table, a row per row and a column per column; a year's days as tab stops
+would take hundreds of presses to pass. Rows are 24 px at any width, so
+`heatGridSkeletonHeight({ rows })` gives the room the grid takes once drawn for its section's
+skeleton. Every cell has a hairline edge in the border role, which high contrast turns to its
+strong edge, so a cell of the lightest band stands off the card; a cell under 4 px wide (a year of
+days in a phone's width) draws edge to edge with its neighbours inside one such frame per row, so
+the row stays a strip of its bands. Under forced colours, where the browser leaves an SVG's colours
+alone, a cell is the system's canvas inside a CanvasText edge and its band a CanvasText mark that
+fills it from its foot, none for the lowest band and the whole cell for the highest, the hatch in
+CanvasText. Neighbouring bands stay 4 or more apart in OKLab lightness and distance for normal
+vision and under protan, deutan and tritan vision: half the distance bar of 8 two series keep and
+40 % of their lightness bar of 10, the least the blue ramp's own steps keep, since a band is read
+beside its neighbours and every value is in the table and on focus. The red bands keep 6. Another
+kind, or incidents in a unit other than counts, throws.
+
+```tsx
+import { chartPointsOf, formatDate, formatTime, HeatGrid } from "@miragon/pulse-ui"
+
+// A column per hour of the day, a row per day, each day's open incidents by the hour's start.
+const columns = answer.hours.map((hour) => ({ key: hour.start, label: formatTime(hour.start) }))
+const rows = chartPointsOf(answer.days, {
+  key: (day) => day.start,
+  label: (day) => formatDate(day.start),
+  values: (day) => day.incidentsByHour,
+})
+
+<HeatGrid
+  label="Open incidents per day and hour"
+  categoryLabel="Day"
+  kind="incident"
+  columns={columns}
+  rows={rows}
 />
 ```
 

@@ -168,7 +168,8 @@ export {
 } from "./components/SideNav.js"
 
 // Charts: React and SVG, no chart library; the blue ramp (--chart-1, --chart-2) and red for
-// incidents only, a tooltip, a legend for two series and a table for a screen reader each.
+// incidents only, a tooltip, a legend for two series and a table for a screen reader each; the
+// heat grid on the ramp's five steps, a grid of incidents on the red bands (--chart-danger-*).
 export { BarChart, type BarChartProps } from "./components/charts/BarChart.js"
 export { LineChart, type LineChartProps } from "./components/charts/LineChart.js"
 export {
@@ -177,11 +178,14 @@ export {
   type SparklineProps,
 } from "./components/charts/Sparkline.js"
 export { MeterRows, type MeterRow, type MeterRowsProps } from "./components/charts/MeterRows.js"
-// A chart's room for its section's skeleton; its types and its data helpers are framework-free
-// and come with the formatters below.
+export { HeatGrid, type HeatGridProps } from "./components/charts/HeatGrid.js"
+// A chart's room for its section's skeleton, a heat grid's too; its types and its data helpers
+// are framework-free and come with the formatters below.
 export {
   chartSkeletonHeight,
+  heatGridSkeletonHeight,
   type ChartSkeletonOptions,
+  type HeatGridSkeletonOptions,
 } from "./components/charts/chart-skeleton.js"
 
 // Hooks
@@ -319,6 +323,7 @@ export {
   type ChartReference,
   type ChartSeries,
   type ChartUnit,
+  type HeatGridColumn,
   type ClockOptions,
   type Count,
   type PercentFormatOptions,

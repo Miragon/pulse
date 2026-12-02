@@ -110,6 +110,31 @@ function hex(value: string): Rgba {
 
 const TRANSPARENT: Rgba = { r: 0, g: 0, b: 0, a: 0 }
 
+/** A function's arguments, split at its own commas: a colour mixed in keeps its own. */
+function argumentsOf(args: string): string[] {
+  const parts = [""]
+  let depth = 0
+  for (const char of args) {
+    if (char === "," && depth === 0) parts.push("")
+    else parts[parts.length - 1] += char
+    if (char === "(") depth += 1
+    if (char === ")") depth -= 1
+  }
+  return parts.map((part) => part.trim())
+}
+
+/**
+ * `color-mix(in srgb, <a> <p>%, <b>)` as `[whole, a, p, b]`, either colour a mix of its own (a red
+ * band toward the dark card), else `null`.
+ */
+function colorMix(value: string): [string, string, string, string] | null {
+  const inner = /^color-mix\((.+)\)$/.exec(value)?.[1]
+  const [space, first, second, ...rest] = argumentsOf(inner ?? "")
+  const share = /^(.+) (\d+(?:\.\d+)?)%$/.exec(first ?? "")
+  if (space !== "in srgb" || !share?.[1] || !share[2] || !second || rest.length > 0) return null
+  return [value, share[1], share[2], second]
+}
+
 /**
  * A role value → colour. theme.css uses var(--cd-*), color-mix(in srgb, …) and
  * transparent; a brand may also use #rrggbb.
@@ -124,7 +149,7 @@ export function colour(value: string): Rgba {
     return hex(cd)
   }
   if (v.startsWith("#")) return hex(v)
-  const mix = /^color-mix\(in srgb, (.+) (\d+(?:\.\d+)?)%, (.+)\)$/.exec(v)
+  const mix = colorMix(v)
   if (mix) {
     const a = colour(mix[1])
     const b = colour(mix[3])
@@ -190,6 +215,17 @@ export function role(name: string, mode: Mode): string {
   const value = (mode === "dark" ? DARK[name] : undefined) ?? LIGHT[name] ?? ROOT[name]
   if (!value) throw new Error(`role ${name} is not defined for ${mode}`)
   return value
+}
+
+/**
+ * A role's value with the roles it names put in as `mode` sets them: the red bands, the one role
+ * derived from others (`--danger` toward `--card`, K7 of #768); every other role names `--cd-*`
+ * tokens only, so its value is its own.
+ */
+export function roleValue(name: string, mode: Mode): string {
+  return role(name, mode).replace(/var\((--(?!cd-)[a-z0-9-]+)\)/g, (_, ref: string) =>
+    roleValue(ref, mode),
+  )
 }
 
 /** A surface role resolved to an opaque colour: translucent surfaces sit on --background. */
