@@ -314,8 +314,8 @@ function Tasks({ read }: { read: Read<Task[]> }) {
 ## Charts
 
 Six charts in the Pulse look, React and SVG with no chart library: `BarChart` (bars over days
-or categories, grouped, on a fixed axis that holds zero), `LineChart` (series over time with a
-crosshair), `Sparkline` (a KPI tile's trend), `MeterRows` (labelled rows with a bar in
+or categories, grouped or stacked, on a fixed axis that holds zero), `LineChart` (series over
+time with a crosshair), `Sparkline` (a KPI tile's trend), `MeterRows` (labelled rows with a bar in
 percent and the figure right aligned, for funnels and shares), `HeatGrid` (rows by columns of
 cells, each in one of five bands, below) and `HeatCalendar` (a year in weeks on the heat grid's
 cells, below). Each fills its container's width,
@@ -388,6 +388,41 @@ type refuses one, and a page without types that passes `{ atLeast }`, `null`, `"
 label or a single reference outside a list gets a RangeError that names it and fails its section
 alone. `Sparkline` takes none, as it has no axis and no room for the words, nor does `MeterRows`,
 whose bars are shares of one whole; a KPI tile says its target in its own words.
+
+A `BarChart` stacks its series on the ramp with `stack`, a `ChartStack` `{ label }`: you declare
+them disjoint parts of one whole, counted, and name it (`stack={{ label: "Ended" }}` over completed
+and cancelled instances). Each point draws one bar, the bar of its whole: its top at the whole, a
+pixel past the zero line at least, as a bar's, so equal wholes stand equally tall and no part
+reaches past the whole or the axis' end. A reference line at the whole lies on a whole pixel row
+while the top lies at the value, so the top meets the line within half a pixel of its row. In the
+bar the first series stands on the zero line and the second on it, 2 px of the surface between them
+(under forced colours the second hollow, its edge inside its box), the stack's end rounded and the
+end between its parts square. The gap lies under the second part; where that leaves the second part
+less than a pixel, the first part gives up the room, never the whole, and a whole too short to hold
+a pixel of each part and the gap (4.5 px) draws as one bar in its larger part's slot. Every bar of a
+stacked chart is one whole number of pixels wide at every point, the bar's width rounded down, and
+each point's bars start on a whole pixel, so where a point has 6 px (a month of days on a phone) a
+fifth of the slot stays air and every stack keeps its gap in every mode. In a narrower slot the bars
+of neighbouring points touch, as unstacked bars do, and under forced colours a neighbouring stack's
+hollow edge, half a pixel past its box, can grey the gap's outer pixel column; below a pixel a bar
+(a year of days on a phone) they cover each other and the gap, since the chart draws every point it
+is given: chart fewer points there, or a `HeatGrid` or a `HeatCalendar`. Under forced colours a
+stack 2 px wide or narrower loses its second part's hollow, which its edge fills (grey at 2 px, as
+solid as the first part at 1 px), so only the gap and the order tell its parts apart. A series of
+`kind: "incident"` is never a part, since an instance with an incident is one of the running too: it
+draws as a bar of its own beside the stack. The legend names the series as before; the tooltip and
+the table name each part, then the whole under its label, then the incident series. The whole is the
+parts' sum only while every part is exact: a lower bound among them makes it at least the bounds'
+sum (`≥ 2,050`, "at least 2,050"), an unknown part makes it unknown (`—`, "count unknown"), never a
+sum that leaves an unknown part out, as `MeterRows` counts its whole. A stack whose whole is unknown
+draws nothing, the incident bar beside it still, since its known parts alone would read as the whole
+and the unknown one as none; a lower bound draws to its bound, so the stack reaches its whole's
+bound. The axis spans the wholes and the incident series, and a reference line lies over the stacks,
+its words clear of them where a place allows. A stack takes counts of zero or more: another `unit`,
+whose values need not add up to a whole (a duration, a share, an average), a part below zero, which
+is no part of one, a stack without its `label` and a chart with no series on the ramp throw a
+RangeError that names what it got and fails the section alone; draw such values side by side, where
+a value below zero hangs from the zero line. A `LineChart` takes no stack.
 
 ```tsx
 import {

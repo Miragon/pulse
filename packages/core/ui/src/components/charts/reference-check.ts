@@ -15,9 +15,9 @@ const BARE = "\u0000"
 /**
  * A value as a refusal names it: as JSON, a number that is not finite (`NaN`) and a BigInt
  * (`500n`) as their text, unquoted, so neither reads as a string a page passed; a value JSON has
- * no text for by its type, one that holds itself so.
+ * no text for by its type, one that holds itself so. A stack's refusals name theirs so too.
  */
-function describe(value: unknown): string {
+export function describeValue(value: unknown): string {
   try {
     const text = JSON.stringify(value, (_, v: unknown) => {
       if (typeof v === "bigint") return `${BARE}${String(v)}n${BARE}`
@@ -47,13 +47,13 @@ export function referencesOf(chart: string, references: unknown): readonly Chart
   if (references === undefined || references === null) return NONE
   if (!Array.isArray(references)) {
     throw new RangeError(
-      `${chart} takes its references as a list, [{ value, label }, …], never ${describe(references)}.`,
+      `${chart} takes its references as a list, [{ value, label }, …], never ${describeValue(references)}.`,
     )
   }
   const refused = references.findIndex((reference) => !drawable(reference))
   if (refused >= 0) {
     throw new RangeError(
-      `${chart}'s reference is { value, label }, a finite number in the chart's unit and its words, never ${describe(references[refused])}: a lower bound or an unknown value has no line to draw, and a line without words says nothing.`,
+      `${chart}'s reference is { value, label }, a finite number in the chart's unit and its words, never ${describeValue(references[refused])}: a lower bound or an unknown value has no line to draw, and a line without words says nothing.`,
     )
   }
   return references as readonly ChartReference[]

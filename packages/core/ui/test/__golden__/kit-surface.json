@@ -24,7 +24,7 @@
         "declared": "function BarChart(props: BarChartProps): import(\"react\").JSX.Element"
       },
       "BarChartProps": {
-        "declared": "interface BarChartProps extends CartesianChartProps { series: CartesianChartProps[\"series\"]; }"
+        "declared": "interface BarChartProps extends CartesianChartProps { series: CartesianChartProps[\"series\"]; stack?: ChartStack; }"
       },
       "BoundTranslate": {
         "declared": "type BoundTranslate = (key: string, params?: Record<string, unknown>) => string"
@@ -85,6 +85,9 @@
       },
       "ChartSkeletonOptions": {
         "declared": "interface ChartSkeletonOptions { series: readonly ChartSeries[]; height?: number; }"
+      },
+      "ChartStack": {
+        "declared": "interface ChartStack { label: string; }"
       },
       "ChartUnit": {
         "declared": "type ChartUnit = \"count\" | \"duration\" | \"percent\" | { number: ChartNumberFormat; }"
@@ -984,6 +987,9 @@
       },
       "ChartSeries": {
         "declared": "interface ChartSeries { key: string; label: string; kind?: \"incident\"; }"
+      },
+      "ChartStack": {
+        "declared": "interface ChartStack { label: string; }"
       },
       "ChartUnit": {
         "declared": "type ChartUnit = \"count\" | \"duration\" | \"percent\" | { number: ChartNumberFormat; }"

@@ -324,6 +324,7 @@ export {
   type ChartPointsOptions,
   type ChartReference,
   type ChartSeries,
+  type ChartStack,
   type ChartUnit,
   type HeatCalendarDay,
   type HeatGridColumn,

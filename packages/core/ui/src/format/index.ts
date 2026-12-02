@@ -40,6 +40,7 @@ export type {
   ChartPoint,
   ChartReference,
   ChartSeries,
+  ChartStack,
   ChartUnit,
   HeatCalendarDay,
   HeatGridColumn,

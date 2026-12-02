@@ -52,6 +52,18 @@ export interface ChartReference {
   label: string
 }
 
+/**
+ * The whole a `BarChart`'s series on the ramp are parts of, which stacks them: one bar a point,
+ * the first series from the zero line and the second on it. Passing it declares the parts
+ * disjoint parts of one whole, counted: nothing counted in both, so their sum is the whole ("Ended"
+ * of completed and cancelled). An incident series is never a part, since an instance with an
+ * incident is one of the running too: it draws as a bar of its own beside the stack.
+ */
+export interface ChartStack {
+  /** The whole's name: its column of the table and its line in the tooltip, after the parts. */
+  label: string
+}
+
 /** One point on a chart's axis: a bucket of time (a day, an hour) or a category. */
 export interface ChartPoint {
   /** Unique among the chart's points. */

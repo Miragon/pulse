@@ -10,7 +10,8 @@ import { PointAxis, ValueAxis } from "./chart-parts.js"
 import { ReferenceMarks, usePlacedReferences } from "./chart-references.js"
 import { barBoxes, barMarks } from "./reference-marks.js"
 import { BAR_FILL, PLOT, type SlottedSeries } from "./chart-series.js"
-import type { ChartPoint } from "../../format/chart-types.js"
+import { stackGroups, type StackGroup } from "./chart-stack.js"
+import type { ChartPoint, ChartStack } from "../../format/chart-types.js"
 import { boundOf } from "./chart-values.js"
 
 export interface BarChartProps extends CartesianChartProps {
@@ -19,6 +20,17 @@ export interface BarChartProps extends CartesianChartProps {
    * group, and any incident series in the danger tone. A third series on the ramp throws.
    */
   series: CartesianChartProps["series"]
+  /**
+   * Stacks the series on the ramp as the parts of one whole, which you declare disjoint and
+   * name (`{ label: "Ended" }` over completed and cancelled): one bar a point as tall as its
+   * whole, the first series from the zero line and the second on it, 2 px of the surface between
+   * them where a point has 6 px; an incident series a bar of its own beside the stack, never a
+   * part. The tooltip and the table name each part
+   * and the whole after them, exact only while every part is: "at least" while a part is a lower
+   * bound, unknown while a part is, and then the stack draws nothing. Counts only: another
+   * `unit`, a part below zero or a stack without its `label` throws.
+   */
+  stack?: ChartStack
 }
 
 /**
@@ -60,13 +72,39 @@ function BarGroup({
 }
 
 /**
- * The drawing: the hovered group's band, the grid, the bars, the reference lines over them with
- * their words, the point labels.
+ * The marks of one point of a stacked chart: its stack's parts, the first on the zero line, each
+ * in its series' slot (the second hollow under forced colours), and the incident bars beside it.
+ */
+function StackBars({ group }: { group: StackGroup }) {
+  return (
+    <g>
+      {[...group.parts, ...group.beside].map((mark) => (
+        <path
+          key={mark.key}
+          data-slot="chart-mark"
+          data-series={mark.slot}
+          d={mark.d}
+          className={BAR_FILL[mark.slot]}
+        />
+      ))}
+    </g>
+  )
+}
+
+/**
+ * The drawing: the hovered group's band, the grid, the bars (a stack and the bars beside it per
+ * point where the chart stacks), the reference lines over them with their words, the point
+ * labels.
  */
 function BarPlot(props: PlotProps) {
-  const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
+  const { width, height, foot, total, geometry, ticks, tickLabels, active, stack } = props
   const y = scaleY(axisSpan(ticks), foot, height)
-  const bars = barMarks(barBoxes(props.points, props.series, geometry, y))
+  const groups = stack ? stackGroups(stack, props.points, geometry, y) : null
+  const bars = barMarks(
+    groups
+      ? groups.flatMap((group) => group.boxes)
+      : barBoxes(props.points, props.series, geometry, y),
+  )
   const placed = usePlacedReferences(props, y, bars)
   return (
     <PlotSvg width={width} total={total}>
@@ -81,16 +119,20 @@ function BarPlot(props: PlotProps) {
         />
       )}
       <ValueAxis ticks={ticks} labels={tickLabels} y={y} left={geometry.left} right={width} />
-      {props.points.map((point, index) => (
-        <BarGroup
-          key={point.key}
-          point={point}
-          index={index}
-          series={props.series}
-          geometry={geometry}
-          y={y}
-        />
-      ))}
+      {props.points.map((point, index) => {
+        const group = groups?.[index]
+        if (group) return <StackBars key={point.key} group={group} />
+        return (
+          <BarGroup
+            key={point.key}
+            point={point}
+            index={index}
+            series={props.series}
+            geometry={geometry}
+            y={y}
+          />
+        )
+      })}
       <ReferenceMarks placed={placed} left={geometry.left} right={width} />
       <PointAxis placed={props.placed} points={props.points} y={total - 6} />
     </PlotSvg>
@@ -103,10 +145,11 @@ function BarPlot(props: PlotProps) {
  * zero and down for one below it, a pixel past the line at least, at most 24 px wide with its
  * data end rounded and 2 px of the surface between the bars of a group; a value of 0 draws no
  * bar, a lower bound draws to its bound, a value nobody read draws nothing (the tooltip and the
- * table say which). The axis keeps the labels that fit, the latest always. The plot is one tab
- * stop: hovering a group, or the arrow keys on it, shows the group's figures in a tooltip. A
- * legend names two series or more; a screen reader reads the chart as its table. It fills its
- * container's width, measured, and never runs past it.
+ * table say which). With a `stack` the series on the ramp stack as the parts of one whole. The
+ * axis keeps the labels that fit, the latest always. The plot is one tab stop: hovering a group,
+ * or the arrow keys on it, shows the group's figures in a tooltip. A legend names two series or
+ * more; a screen reader reads the chart as its table. It fills its container's width, measured,
+ * and never runs past it.
  */
 export function BarChart(props: BarChartProps) {
   return <CartesianChart name="BarChart" variant="bar" Plot={BarPlot} {...props} />

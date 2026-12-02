@@ -129,5 +129,8 @@ function LinePlot(props: PlotProps) {
  * container's width, measured, and never runs past it.
  */
 export function LineChart(props: LineChartProps) {
-  return <CartesianChart name="LineChart" variant="line" Plot={LinePlot} {...props} />
+  // Lines stack nothing, whatever `stack` a page without types passes: it is a bar chart's.
+  return (
+    <CartesianChart name="LineChart" variant="line" Plot={LinePlot} {...props} stack={undefined} />
+  )
 }
