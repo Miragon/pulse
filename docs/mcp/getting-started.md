@@ -6,9 +6,8 @@ it on your own engine. Commands and configs call the server `pulse`.
 
 ## Connect your Claude in 30 seconds
 
-The hosted [playground](https://pulse-playground.miragon.ai/mcp) runs a seeded CIB seven engine
-with live demo traffic. It is read-only and needs no login. Every night at 22:00 UTC the engine
-reseeds.
+The hosted [playground](https://pulse-playground.miragon.ai/mcp) runs a CIB seven engine with live
+demo traffic, read-only and without login; it reseeds every night at 22:00 UTC.
 
 ::: code-group
 
@@ -17,18 +16,20 @@ claude mcp add --transport http pulse https://pulse-playground.miragon.ai/mcp
 ```
 
 ```txt [claude.ai]
-Settings → Connectors → Add custom connector
 URL: https://pulse-playground.miragon.ai/mcp
+Pro, Max: Customize → Connectors (claude.ai/customize/connectors) → + Add → Add custom connector
+Team, Enterprise, an Owner first: Organization settings → Connectors → Add → Custom → Web
+then each member: Customize → Connectors → Connect
 ```
 
 :::
 
 Then ask _"Which processes have open incidents right now?"_ and drill into the widgets. Claude
-Desktop needs a bridge, described in [Usage](usage.md#connect-your-assistant).
+Desktop needs a bridge ([Usage](usage.md#connect-your-assistant)).
 
-Without an assistant of your own, open the playground in the official [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
+Without an assistant, open the playground in the official [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
 (Node.js 22.19 or later): `npx @modelcontextprotocol/inspector --server-url https://pulse-playground.miragon.ai/mcp --transport http`.
-Its Tools tab calls every tool, its Apps tab renders the widgets; it has no chat, so a hand-off to the chat does nothing.
+Its Tools tab calls every tool, its Apps tab renders the widgets; without a chat, a hand-off does nothing.
 
 ## Run it on your own engine
 

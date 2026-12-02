@@ -5,16 +5,15 @@ You use Pulse by pointing an MCP-aware AI assistant at it and asking questions i
 ## Connect your assistant
 
 Point the assistant at your deployment's `/mcp` endpoint, or at the hosted
-[playground](https://pulse-playground.miragon.ai/mcp) to try it without any
-setup. The playground is public and therefore **read-only**: you can ask
-anything, but it never changes the engine.
+[playground](https://pulse-playground.miragon.ai/mcp) to try it first. The
+playground is public and therefore **read-only**: it never changes the engine.
 
-| Host               | How to connect                                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| claude.ai          | Settings → Connectors → **Add custom connector**, URL `https://pulse-playground.miragon.ai/mcp` (needs a public HTTPS endpoint) |
-| Claude Code        | `claude mcp add --transport http pulse https://pulse-playground.miragon.ai/mcp`                                                 |
-| Claude Desktop     | stdio only: bridge the HTTP endpoint with `mcp-remote` (below)                                                                  |
-| Any other MCP host | add it as a streamable-HTTP server                                                                                              |
+| Host               | How to connect                                                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| claude.ai          | URL `https://pulse-playground.miragon.ai/mcp` (public HTTPS). Pro, Max: Customize → Connectors → + Add → **Add custom connector**. Team, Enterprise: an Owner adds it in Organization settings → Connectors, then each member connects it in Customize → Connectors |
+| Claude Code        | `claude mcp add --transport http pulse https://pulse-playground.miragon.ai/mcp`                                                                                                                                                                                     |
+| Claude Desktop     | stdio only: bridge the HTTP endpoint with `mcp-remote` (below)                                                                                                                                                                                                      |
+| Any other MCP host | add it as a streamable-HTTP server                                                                                                                                                                                                                                  |
 
 Claude Desktop validates `claude_desktop_config.json` against the stdio shape,
 so a bare `"url"` entry is dropped silently. Open Settings → Developer → Edit
@@ -40,9 +39,8 @@ Config, add the bridge, and restart the app:
 For a server on your own machine, use `http://127.0.0.1:8400/mcp` there: `127.0.0.1` rather than
 `localhost`, which Node may resolve to IPv6 while the server listens on IPv4.
 
-Once connected, you'll see the Camunda tools available in the
-assistant. Try asking _"show me the open incidents"_. Claude calls
-`engine_open_cockpit` on its incidents view and shows the cockpit there.
+Once connected, ask _"show me the open incidents"_: Claude calls `engine_open_cockpit` and shows
+the cockpit on its incidents view.
 
 ## What you can ask
 

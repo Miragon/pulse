@@ -10,8 +10,9 @@ import { repoTextFiles } from "./check-package-scripts.mjs"
  * stranger's code, an image off the GitHub Container Registry pulls nothing (nothing
  * publishes to Docker Hub), a technical name of the retired operate CLI points to an
  * archived product, a package of the retired MCP toolkit installs a library Pulse no longer
- * builds on, and a retired package of an engine family installs a release that never gets a fix
- * again. No other gate reads them, so this guard reads every tracked text file (and every
+ * builds on, a retired package of an engine family installs a release that never gets a fix
+ * again, and claude.ai's old place for a custom connector sends a reader to a menu without it.
+ * No other gate reads them, so this guard reads every tracked text file (and every
  * untracked one git does not ignore) and fails on them.
  */
 
@@ -83,6 +84,14 @@ const RULES = [
     pattern: new RegExp(
       String.raw`\b(?:import|export)\b[^;\n]*\b(?:${c7CoreNames().join("|")})\b[^;\n]*\bfrom\s*["']@miragon/pulse-engine-core["']`,
     ),
+  },
+  // claude.ai adds a custom connector under Customize, Connectors, and a Team or Enterprise Owner
+  // under Organization settings, Connectors (support.claude.com, article 11175166): Settings,
+  // Connectors holds no Add custom connector any more. Another host's Settings stay.
+  {
+    name: "claude.ai's old connector place",
+    pattern:
+      /(?<!Organization )Settings\s*(?:→|>)\s*Connectors\s*(?:→|>)\s*\**Add custom connector/,
   },
 ]
 
@@ -215,6 +224,8 @@ describe("the name rules", () => {
       'export { causeOf } from "@miragon/pulse-engine-core"',
       "c7-core name imported from engine-core",
     ],
+    ["Settings → Connectors → Add custom connector", "claude.ai's old connector place"],
+    ["Settings > Connectors > **Add custom connector**", "claude.ai's old connector place"],
   ]) {
     it(`${text} is ${rule}`, () => {
       assert.ok(rulesMatching(text).includes(rule), rulesMatching(text).join(", "))
@@ -277,6 +288,11 @@ describe("the name rules", () => {
     "@miragon/pulse-engine-clients",
     'import { engineClient } from "./support/engine-client.mjs"',
     "apps/vscode/src/adapters/c7/engine-rest/engine-client.ts",
+    // claude.ai's places today, and another host's Settings.
+    "Customize → Connectors → + Add → Add custom connector",
+    "an Owner first: Organization settings → Connectors → Add → Custom → Web",
+    "Open Settings → Developer → Edit Config",
+    "ChatGPT: Settings → Connectors → Advanced",
     // The toolkit as the origin of ported code stays citable.
     "ported from mcp-toolkit's examples/test/helpers/golden.ts",
     "the outline `Button` at that scale (Miragon/mcp-toolkit#194)",
