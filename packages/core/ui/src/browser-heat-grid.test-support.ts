@@ -65,6 +65,20 @@ const TYPES: Readonly<Record<string, string>> = {
 }
 
 /**
+ * A page of the heat cells: its script, the element whose drawing says it rendered, the
+ * viewport's width, and whether it takes touch. The heat grids' by default;
+ * `browser-heat-calendar.test.ts` brings its own.
+ */
+export interface HeatPage {
+  js: string
+  ready: string
+  width: number
+  touch?: boolean
+}
+
+const HEAT_GRIDS: HeatPage = { js: PAGE_JS, ready: '#year [role="group"] svg', width: 720 }
+
+/**
  * The page over the browser bundle in a fresh context, its root's attributes `root`, under forced
  * colours where `forced`: every file it asks for that the bundle lacks, and every error it throws,
  * land in `problems`.
@@ -73,8 +87,10 @@ export async function openHeatPage(
   { browser, bundle }: { browser: Browser; bundle: BrowserBundle },
   root: string,
   forced = false,
+  heat: HeatPage = HEAT_GRIDS,
 ) {
-  const context = await browser.newContext({ viewport: { width: 720, height: 1400 } })
+  const viewport = { width: heat.width, height: 1400 }
+  const context = await browser.newContext({ viewport, hasTouch: heat.touch === true })
   const page = await context.newPage()
   if (forced) await page.emulateMedia({ forcedColors: "active" })
   const problems: string[] = []
@@ -82,7 +98,7 @@ export async function openHeatPage(
   const files: Record<string, string> = {
     ...bundle.files,
     "index.html": indexHtml(root),
-    "page.js": PAGE_JS,
+    "page.js": heat.js,
   }
   await page.route("**/*", (route) => {
     const file = new URL(route.request().url()).pathname.slice(1) || "index.html"
@@ -94,7 +110,7 @@ export async function openHeatPage(
     return route.fulfill({ body, contentType: TYPES[file.slice(file.lastIndexOf(".") + 1)] })
   })
   await page.goto(`${ORIGIN}/`)
-  await page.locator('#year [role="group"] svg').waitFor()
+  await page.locator(heat.ready).waitFor()
   return { page, problems, close: () => context.close() }
 }
 

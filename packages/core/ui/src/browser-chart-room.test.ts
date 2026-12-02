@@ -13,8 +13,9 @@ import {
  * `chartSkeletonHeight` is the room a chart takes once it draws, measured where it is laid out:
  * a page over the browser bundle (pulse-ui.js and its stylesheet) in Chromium, the Playwright pin
  * CI installs, with a bar chart of one series, one of two and a line chart of a plot's own height;
- * `heatGridSkeletonHeight` likewise for a heat grid of a week's seven days, 360 px wide. A
- * section's skeleton that holds it keeps the page from jumping when the chart arrives.
+ * `heatGridSkeletonHeight` likewise for a heat grid of a week's seven days, 360 px wide, and with
+ * `{ rows: 7 }` for a calendar of a year, 360 px wide, its weeks scrolling. A section's skeleton
+ * that holds it keeps the page from jumping when the chart arrives.
  */
 
 const ORIGIN = "http://chart-room.pulse-ui.test"
@@ -31,7 +32,7 @@ const CHARTS: Readonly<Record<string, ChartSkeletonOptions>> = {
 }
 
 const PAGE_JS = `
-import { BarChart, HeatGrid, LineChart, createElement as h, createRoot } from "./pulse-ui.js"
+import { BarChart, HeatCalendar, HeatGrid, LineChart, createElement as h, createRoot } from "./pulse-ui.js"
 
 const points = Array.from({ length: 7 }, (_, i) => ({
   key: "d" + i, label: "Nov " + (20 + i), values: { started: i * 3, ended: 7 - i },
@@ -41,6 +42,9 @@ const two = ${JSON.stringify(TWO)}
 const chart = (id, Chart, props) =>
   h("div", { id }, h(Chart, { label: id, categoryLabel: "Day", points, ...props }))
 const hours = Array.from({ length: 24 }, (_, i) => ({ key: "h" + i, label: i + ":00" }))
+const year = Array.from({ length: 365 }, (_, i) => ({
+  date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), value: (i * 5) % 17,
+}))
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, d) => ({
   key: label, label, values: Object.fromEntries(hours.map((hour, i) => [hour.key, (i + d) % 9])),
 }))
@@ -52,6 +56,8 @@ createRoot(document.getElementById("root")).render(
     chart("line", LineChart, { series: two, height: 96 }),
     h("div", { id: "heat", style: { width: "360px" } },
       h(HeatGrid, { label: "heat", categoryLabel: "Day", columns: hours, rows: days })),
+    h("div", { id: "calendar", style: { width: "360px" } },
+      h(HeatCalendar, { label: "calendar", days: year })),
   ),
 )
 `
@@ -103,6 +109,7 @@ describe("a chart's room", () => {
     await page.goto(`${ORIGIN}/`)
     await page.getByRole("group", { name: "line" }).locator("svg").waitFor()
     await page.getByRole("group", { name: "heat" }).locator("svg").waitFor()
+    await page.getByRole("group", { name: "calendar" }).locator("svg").waitFor()
     for (const [id, options] of Object.entries(CHARTS)) {
       const drawn = await page
         .locator(`#${id} > [data-slot$="-chart"]`)
@@ -117,6 +124,11 @@ describe("a chart's room", () => {
     const heatRoom = heatGridSkeletonHeight({ rows: 7 })
     expect(heat, "heat").toBeGreaterThan(heatRoom - 1)
     expect(heat, "heat").toBeLessThanOrEqual(heatRoom)
+    const calendar = await page
+      .locator('#calendar > [data-slot="heat-calendar"]')
+      .evaluate((year) => year.getBoundingClientRect().height)
+    expect(calendar, "calendar").toBeGreaterThan(heatRoom - 1)
+    expect(calendar, "calendar").toBeLessThanOrEqual(heatRoom)
     expect(problems).toEqual([])
     await context.close()
   })
