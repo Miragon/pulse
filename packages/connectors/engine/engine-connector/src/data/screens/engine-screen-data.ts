@@ -21,7 +21,7 @@ import type { EngineScreenData } from "@miragon/pulse-screens"
 import { EngineScreen, ScreenJson } from "@miragon/pulse-screens/builder"
 import { buildEngineCockpitUrl, webAppUrlOf } from "../../lib/engine/cockpit-url.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
+import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { screenFloor } from "./screen-floor.js"
 
@@ -54,10 +54,23 @@ interface EngineProcesses {
 }
 
 /**
+ * An engine's list of processes, and when the oldest count it took from another part of its call
+ * was sent (`sharedSince`), which it names and its floor ages from where that is older than its
+ * start.
+ */
+interface FlooredProcesses {
+  readonly processes: EngineProcesses
+  readonly readAt: number
+}
+
+/**
  * The floor of an engine's list of processes: every list the engine gave stays for it, until a
  * write tool answers on the engine, after which every caller reads the counts anew.
  */
-const processesFloor = screenFloor<EngineProcesses>({ dropOnWrite: true })
+const processesFloor = screenFloor<FlooredProcesses>({
+  dropOnWrite: true,
+  readAt: ({ readAt }) => readAt,
+})
 
 /** The floor of what an engine says it is: what it said stays; where it said nothing, nothing. */
 const infoFloor = screenFloor<EngineInfo>()
@@ -74,14 +87,19 @@ interface ProcessesRead {
  * root incidents, a Camunda 8 cluster's incident search per process in trouble), read at `now`
  * through `runtime`: one read in the floor's 30 s, which the engine screen and the verdict share.
  */
-export function readEngineProcesses(
+export async function readEngineProcesses(
   engine: RuntimeEngine,
   { now = () => new Date(), runtime }: ProcessesRead = {},
 ): Promise<EngineProcesses> {
-  return processesFloor(engine, {}, async () => {
-    const asOf = now()
-    return { asOf, definitions: await partOf(engine, runtime).listDefinitions() }
+  const { processes } = await processesFloor(engine, {}, async () => {
+    const began = now()
+    const part = partOf(engine, runtime)
+    const definitions = await part.listDefinitions()
+    const readAt = sharedSince(part)
+    const asOf = readAt < began.getTime() ? new Date(readAt) : began
+    return { processes: { asOf, definitions }, readAt }
   })
+  return processes
 }
 
 /**

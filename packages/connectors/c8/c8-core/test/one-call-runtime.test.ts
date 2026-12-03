@@ -4,7 +4,7 @@ import {
   type ProcessRuntime,
   TenantId,
 } from "@miragon/pulse-engine-core"
-import { describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import { C8Runtime } from "../src/c8-runtime.js"
 import {
   FakeCamundaRest,
@@ -115,5 +115,30 @@ describe("a runtime", () => {
       "POST /process-definitions/100/statistics/element-instances",
       "POST /process-definitions/100/statistics/element-instances",
     ])
+  })
+})
+
+describe("a part of a runtime for one call", () => {
+  const wordsOf = () => ({ message: "failed" })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test("names when the oldest count it took from another part was sent", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 1000 })
+    const camunda = new FakeCamundaRest(ORDER_VERSIONS)
+    const call = C8Runtime.over(camunda, { wordsOf, forOneCall: true })
+    const [screen, counts] = [call.part(), call.part()]
+    const order = BpmnProcessId("order")
+
+    const read = await screen.listVersions(order, null)
+    vi.setSystemTime(5000)
+
+    expect(await counts.listVersions(order, null)).toEqual(read)
+    expect(routesOf(camunda)).toHaveLength(4)
+    expect(counts.sharedSince()).toBe(1000)
+    expect(screen.sharedSince()).toBe(Infinity)
+    expect(C8Runtime.over(camunda, { wordsOf }).part().sharedSince()).toBe(Infinity)
   })
 })

@@ -36,11 +36,12 @@ reads and gives one failure the same kind.
   without the share (`SharedReads`). So such a runtime must never outlive its call: kept across
   calls, a write or a seeding, it answers a later read from an earlier count. A runtime that lives
   longer, an editor host's one per connection, keeps no count, which would go stale there. `part()`
-  gives a part of the runtime's call a runtime of its own over the same client and caches (the
+  gives a part of the runtime's call a runtime of its own over the same counts and caches (the
   version floor, the diagrams, the definitions' names): a part shares every answer the others read,
-  and where it waited on another part's read that failed, it reads once itself, as a runtime of its
-  own would (the names of versions it waited on together, through one search where they are more
-  than eight); the asks of one part share its own read's failure too.
+  names when the oldest count it took from another part was sent (`sharedSince()`, so what it builds
+  can age from that read), and where it waited on another part's read that failed, it reads once
+  itself, as a runtime of its own would (the names of versions it waited on together, through one
+  search where they are more than eight); the asks of one part share its own read's failure too.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,

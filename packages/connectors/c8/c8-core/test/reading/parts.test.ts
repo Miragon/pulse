@@ -5,7 +5,6 @@ import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
 import { Diagrams } from "../../src/reading/diagrams.js"
 import { SharedReads } from "../../src/reading/shared-reads.js"
 import { VersionFloor } from "../../src/reading/version-floor.js"
-import type { CamundaClient } from "../../src/rest/index.js"
 import {
   clientWith,
   FakeCamundaRest,
@@ -108,7 +107,7 @@ describe("the reads the parts of a call share", () => {
 describe("a runtime's caches, read by two parts of a call", () => {
   test("read the cluster's version once, and again for the part whose wait failed", async () => {
     const { camunda, client } = clientWith([failingOnce("GET /topology", VERSION)])
-    const shared = new SharedReads<CamundaClient>()
+    const shared = new SharedReads<undefined>()
     const [first, second] = [new VersionFloor(client, shared, {}), new VersionFloor(client, shared)]
 
     const [failed, read] = await Promise.allSettled([first.checked(), second.checked()])

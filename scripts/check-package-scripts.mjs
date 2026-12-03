@@ -142,8 +142,9 @@ export const MUTATED_PACKAGES = {
     "version floor, the instance filters and how the cluster's answers map onto the contract's " +
     "read models, which the editor hosts and the MCP server read Camunda 8 through, so a " +
     "surviving mutant is a wrong answer on every surface; only src/mapping, the instance " +
-    "filters, the version floor and the failure kinds are mutated, not the REST client, the " +
-    "readers or src/testing",
+    "filters, the version floor with the shared reads that keep its read " +
+    "(src/reading/shared-reads.ts, added 2026-12-03 when the version floor's rule moved there) " +
+    "and the failure kinds are mutated, not the REST client, the readers or src/testing",
   "packages/core/ui":
     "owner decision 2026-11-30 (K11 of Miragon/pulse#768): a chart's data helpers in ./format " +
     "decide what a page built on the kit draws from data Pulse did not shape, whether a value " +

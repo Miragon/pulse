@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { OneCallClient } from "../../src/reading/one-call-client.js"
-import { FakeCamundaRest, page, type RestRoute } from "../support/fake-transport.js"
+import { FakeCamundaRest, page, problem, type RestRoute } from "../support/fake-transport.js"
 import { incident, instance } from "../support/rows.js"
 
 const VERSIONS = { route: "POST /process-definitions/search", answer: page([]) }
@@ -94,5 +94,49 @@ describe("the client of one call", () => {
       "POST /incidents/search",
       "POST /incidents/search",
     ])
+  })
+})
+
+describe("the parts of one call's client", () => {
+  test("share each count, and name when the oldest count another part sent was sent", async () => {
+    let clock = 1000
+    const camunda = new FakeCamundaRest([PROCESSES, BY_VERSION, ELEMENTS])
+    const call = new OneCallClient(camunda, () => clock)
+    const [first, second] = [call.part(), call.part()]
+
+    await first.processStatistics()
+    clock = 1500
+    await first.versionStatistics("order")
+    clock = 2000
+    await second.elementStatistics("100")
+    await second.processStatistics()
+    await second.versionStatistics("order")
+    await first.elementStatistics("100")
+
+    expect(routesOf(camunda)).toEqual([PROCESSES.route, BY_VERSION.route, ELEMENTS.route])
+    expect(call.sharedSince()).toBe(Infinity)
+    expect(second.sharedSince()).toBe(1000)
+    expect(first.sharedSince()).toBe(2000)
+  })
+
+  test("name nothing for a part that read a count itself, another part's read failing", async () => {
+    let asked = 0
+    const camunda = new FakeCamundaRest([
+      {
+        route: PROCESSES.route,
+        answer: () => ((asked += 1) === 1 ? problem(500, "INTERNAL", "restarting") : { items: [] }),
+      },
+    ])
+    const call = new OneCallClient(camunda)
+    const [first, second] = [call.part(), call.part()]
+
+    const [failed, read] = await Promise.allSettled([
+      first.processStatistics(),
+      second.processStatistics(),
+    ])
+
+    expect([failed.status, read.status]).toEqual(["rejected", "fulfilled"])
+    expect(routesOf(camunda)).toEqual([PROCESSES.route, PROCESSES.route])
+    expect(second.sharedSince()).toBe(Infinity)
   })
 })

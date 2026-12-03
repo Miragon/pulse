@@ -1,3 +1,4 @@
+import type { CamundaTransport } from "../port/camunda-transport.js"
 import {
   type DefinitionView,
   type ElementStatisticsView,
@@ -10,29 +11,50 @@ import {
   type VersionStatisticsView,
   type Window,
 } from "../rest/index.js"
-import { SharedReads } from "./shared-reads.js"
+import { CallCounts } from "./call-counts.js"
+import type { SharedReads } from "./shared-reads.js"
+
+interface Sent<Answer> {
+  readonly answer: Answer
+  readonly at: number
+  readonly by: OneCallClient
+}
 
 export class OneCallClient extends RestCamundaClient {
-  private readonly counts = new SharedReads()
+  private oldest = Infinity
+
+  constructor(
+    private readonly transport: CamundaTransport,
+    private readonly now: () => number = () => Date.now(),
+    private readonly counts = new CallCounts(),
+  ) {
+    super(transport)
+  }
+
+  part(): OneCallClient {
+    return new OneCallClient(this.transport, this.now, this.counts)
+  }
+
+  sharedSince(): number {
+    return this.oldest
+  }
 
   override versionsOf(bpmnProcessId: string): Promise<readonly DefinitionView[]> {
-    return this.counts.read(OneCallClient.keyOf("versions", bpmnProcessId), () =>
-      super.versionsOf(bpmnProcessId),
-    )
+    return this.readOnce(this.counts.versions, bpmnProcessId, () => super.versionsOf(bpmnProcessId))
   }
 
   override processStatistics(): Promise<readonly ProcessStatisticsView[]> {
-    return this.counts.read(OneCallClient.keyOf("processes"), () => super.processStatistics())
+    return this.readOnce(this.counts.processes, undefined, () => super.processStatistics())
   }
 
   override versionStatistics(bpmnProcessId: string): Promise<readonly VersionStatisticsView[]> {
-    return this.counts.read(OneCallClient.keyOf("process", bpmnProcessId), () =>
+    return this.readOnce(this.counts.byVersion, bpmnProcessId, () =>
       super.versionStatistics(bpmnProcessId),
     )
   }
 
   override elementStatistics(definitionKey: string): Promise<readonly ElementStatisticsView[]> {
-    return this.counts.read(OneCallClient.keyOf("elements", definitionKey), () =>
+    return this.readOnce(this.counts.elements, definitionKey, () =>
       super.elementStatistics(definitionKey),
     )
   }
@@ -41,7 +63,7 @@ export class OneCallClient extends RestCamundaClient {
     if (!OneCallClient.counted(window)) {
       return super.instances(filter, window)
     }
-    return this.counts.read(OneCallClient.keyOf("instances", filter), () =>
+    return this.readOnce(this.counts.instances, JSON.stringify(filter), () =>
       super.instances(filter, window),
     )
   }
@@ -50,16 +72,29 @@ export class OneCallClient extends RestCamundaClient {
     if (!OneCallClient.counted(window)) {
       return super.incidents(filter, window)
     }
-    return this.counts.read(OneCallClient.keyOf("incidents", filter), () =>
+    return this.readOnce(this.counts.incidents, JSON.stringify(filter), () =>
       super.incidents(filter, window),
     )
   }
 
-  private static counted(window: Window): boolean {
-    return window.limit === 0
+  private readOnce<Key, Answer>(
+    counts: SharedReads<Key>,
+    key: Key,
+    read: () => Promise<Answer>,
+  ): Promise<Answer> {
+    const sent = counts.read(key, async (): Promise<Sent<Answer>> => {
+      const at = this.now()
+      return { answer: await read(), at, by: this }
+    })
+    return sent.then(({ answer, at, by }) => {
+      if (by !== this) {
+        this.oldest = Math.min(this.oldest, at)
+      }
+      return answer
+    })
   }
 
-  private static keyOf(read: string, asked?: unknown): string {
-    return JSON.stringify([read, asked ?? null])
+  private static counted(window: Window): boolean {
+    return window.limit === 0
   }
 }

@@ -22,3 +22,13 @@ export function partOf(
   if (runtime === undefined) return runtimeOf(engine)
   return runtime instanceof C8Runtime ? runtime.part() : runtime
 }
+
+/**
+ * When the oldest count `runtime` took from another part of its call was sent, a cluster's part
+ * (`C8Runtime.sharedSince`); never (`Infinity`) where it took none. What the part built names that
+ * time where it is older than its own start, and its floor ages from it (invariant 7: a view
+ * names the older of its reads), never from its own later start.
+ */
+export function sharedSince(runtime: ProcessRuntime): number {
+  return runtime instanceof C8Runtime ? runtime.sharedSince() : Infinity
+}

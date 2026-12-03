@@ -31,7 +31,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
+import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
 import { createOwnerCache } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { boundFailureText } from "../../lib/mcp/failure-text.js"
@@ -53,10 +53,15 @@ import { enrichment, type Missed } from "./enrichment.js"
 /** Answers an engine keeps; past it the least recently used one goes. */
 const COUNTS_PER_ENGINE = 32
 
-/** An answer, and whether every enrichment of it was read: only such an answer stays. */
+/**
+ * An answer, whether every enrichment of it was read (only such an answer stays) and when the
+ * oldest count it took from another part of its call was sent (`sharedSince`), which it names
+ * and its floor ages from where that is older than its own start.
+ */
 interface Answer {
   readonly data: ActivityCountsData
   readonly whole: boolean
+  readonly readAt: number
 }
 
 /** The floor under the answers: per configured engine and arguments, every caller's. */
@@ -66,6 +71,7 @@ const countsFloor = createOwnerCache<Answer>({
   ttlMs: SCREEN_FLOOR_MS,
   now: () => Date.now(),
   keep: ({ whole }) => whole,
+  readAt: ({ readAt }) => readAt,
   shared: true,
 })
 
@@ -181,12 +187,13 @@ async function readActivityCounts(
     }))
     .sort((left, right) => byLoad(left.row, right.row))
   const key = args.processDefinitionKey
+  const readAt = sharedSince(runtime)
   const data: ActivityCountsData = {
     engine: engine.engineId,
     processDefinitionKey: key,
     ...counted.tenants,
     processDefinitionName: diagram.name ?? bpmnProcessNameOf(readBpmnNames(xml ?? ""), key),
-    asOf: new Date(nowMs).toISOString(),
+    asOf: new Date(Math.min(nowMs, readAt)).toISOString(),
     definitionId: diagram.id,
     version: diagram.version,
     versionsCounted: counted.versions.length,
@@ -196,7 +203,7 @@ async function readActivityCounts(
     ),
     activities: rows.map(({ row }) => row),
   }
-  return { data, whole: !missed.part }
+  return { data, whole: !missed.part, readAt }
 }
 
 /** How the counts are read: when, and the runtime of the call. */

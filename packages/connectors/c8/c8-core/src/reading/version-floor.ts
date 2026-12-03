@@ -9,12 +9,12 @@ const FLOOR_MINOR = 9
 export class VersionFloor {
   constructor(
     private readonly client: CamundaClient,
-    private readonly shared = new SharedReads<CamundaClient>(),
+    private readonly shared = new SharedReads<undefined>(),
     private readonly part: object = {},
   ) {}
 
   checked(): Promise<string> {
-    return this.shared.read(this.client, () => this.read(), this.part)
+    return this.shared.read(undefined, () => this.read(), this.part)
   }
 
   private async read(): Promise<string> {

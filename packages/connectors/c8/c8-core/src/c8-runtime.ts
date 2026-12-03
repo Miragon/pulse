@@ -64,7 +64,7 @@ interface C8Readers {
 }
 
 interface C8Shares {
-  readonly versions: SharedReads<CamundaClient>
+  readonly versions: SharedReads<undefined>
   readonly diagrams: SharedReads
   readonly refs: SharedReads
 }
@@ -84,7 +84,7 @@ export class C8Runtime implements ProcessRuntime {
     const client =
       options.forOneCall === true ? new OneCallClient(transport) : new RestCamundaClient(transport)
     const shares: C8Shares = {
-      versions: new SharedReads<CamundaClient>(),
+      versions: new SharedReads<undefined>(),
       diagrams: new SharedReads(),
       refs: new SharedReads(),
     }
@@ -92,7 +92,12 @@ export class C8Runtime implements ProcessRuntime {
   }
 
   part(): C8Runtime {
-    return new C8Runtime(this.client, this.shares, this.failures)
+    const client = this.client instanceof OneCallClient ? this.client.part() : this.client
+    return new C8Runtime(client, this.shares, this.failures)
+  }
+
+  sharedSince(): number {
+    return this.client instanceof OneCallClient ? this.client.sharedSince() : Infinity
   }
 
   refusedVariableConditions(): readonly VariableConditionKind[] {
