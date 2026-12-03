@@ -1,0 +1,119 @@
+import {
+  BpmnProcessId,
+  DefinitionId,
+  type ProcessRuntime,
+  TenantId,
+} from "@miragon/pulse-engine-core"
+import { describe, expect, test } from "vitest"
+import { C8Runtime } from "../src/c8-runtime.js"
+import {
+  FakeCamundaRest,
+  page,
+  problem,
+  type RestRoute,
+  searchOf,
+  TOPOLOGY,
+} from "./support/fake-transport.js"
+import { definition } from "./support/rows.js"
+
+function routesOf(camunda: FakeCamundaRest): string[] {
+  return camunda.requests.map((request) => request.route)
+}
+
+function runtimeWith(routes: readonly RestRoute[], forOneCall?: boolean) {
+  const camunda = new FakeCamundaRest(routes)
+  const wordsOf = () => ({ message: "failed" })
+  const runtime: ProcessRuntime = C8Runtime.over(camunda, {
+    wordsOf,
+    ...(forOneCall === undefined ? {} : { forOneCall }),
+  })
+  return { camunda, runtime }
+}
+
+const ORDER_VERSIONS: readonly RestRoute[] = [
+  TOPOLOGY,
+  { route: "POST /process-definitions/search", answer: page([definition("100", "order", 1)]) },
+  {
+    route: "POST /process-definitions/statistics/process-instances-by-version",
+    answer: {
+      items: [
+        {
+          processDefinitionId: "order",
+          processDefinitionKey: "100",
+          processDefinitionVersion: 1,
+          activeInstancesWithoutIncidentCount: 1,
+          activeInstancesWithIncidentCount: 1,
+        },
+      ],
+    },
+  },
+  {
+    route: "POST /incidents/search",
+    when: (body) => searchOf(body).filter.processDefinitionKey === "100",
+    answer: page([], { totalItems: 1 }),
+  },
+]
+
+describe("a runtime", () => {
+  test("for one call reads a process's versions and their counts once for every read", async () => {
+    const { camunda, runtime } = runtimeWith(ORDER_VERSIONS, true)
+    const order = BpmnProcessId("order")
+
+    const [first, second] = await Promise.all([
+      runtime.listVersions(order, null),
+      runtime.listVersions(order, TenantId("eu")),
+    ])
+    expect(await runtime.listVersions(order, null)).toEqual(first)
+
+    expect(first).toMatchObject([{ running: 2, withIncident: 1, incidents: 1 }])
+    expect(second).toEqual([])
+    expect(routesOf(camunda)).toEqual([
+      "GET /topology",
+      "POST /process-definitions/search",
+      "POST /process-definitions/statistics/process-instances-by-version",
+      "POST /incidents/search",
+    ])
+  })
+
+  test.each([undefined, false])(
+    "that lives longer (forOneCall %s) reads every count anew",
+    async (forOneCall) => {
+      const { camunda, runtime } = runtimeWith(ORDER_VERSIONS, forOneCall)
+
+      await runtime.listVersions(BpmnProcessId("order"), null)
+      await runtime.listVersions(BpmnProcessId("order"), null)
+
+      expect(routesOf(camunda).filter((route) => route !== "GET /topology")).toHaveLength(6)
+    },
+  )
+
+  test("for one call reads a count again where its read failed, sharing only an answer", async () => {
+    let asked = 0
+    const { camunda, runtime } = runtimeWith(
+      [
+        TOPOLOGY,
+        {
+          route: "POST /process-definitions/100/statistics/element-instances",
+          answer: () =>
+            (asked += 1) === 1 ? problem(500, "INTERNAL", "restarting") : { items: [] },
+        },
+      ],
+      true,
+    )
+    const latest = DefinitionId("100")
+
+    const [failed, waited] = await Promise.allSettled([
+      runtime.getElementStatistics(latest),
+      runtime.getElementStatistics(latest),
+    ])
+
+    expect(failed.status).toBe("rejected")
+    expect(waited).toEqual({ status: "fulfilled", value: [] })
+    expect(await runtime.getElementStatistics(latest)).toEqual([])
+    expect(routesOf(camunda)).toEqual([
+      "GET /topology",
+      "POST /process-definitions/100/statistics/element-instances",
+      "POST /process-definitions/100/statistics/element-instances",
+    ])
+  })
+})

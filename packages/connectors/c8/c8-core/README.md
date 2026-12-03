@@ -27,7 +27,15 @@ reads and gives one failure the same kind.
   surface's `wordsOf(error, kind)`, so each surface names its engine in it as it does elsewhere.
   That option differs from the `failureOf` of c7-core's `C7Runtime`, which builds the
   `RuntimeError` itself: here c8-core decides the kind and builds the error, and `wordsOf` only
-  words it, so one failure has one kind on every surface.
+  words it, so one failure has one kind on every surface. A runtime built for one call
+  (`forOneCall: true`, the MCP server's, one per call) also reads each count once for every read
+  of that call that asks for it (`OneCallClient`: a process's versions search, the process and
+  version statistics, a version's element statistics, a count of instances or incidents by the
+  same filter), the first read's answer while it holds and kept for the runtime's life; a read
+  that fails is forgotten, and each read that waited on it reads once itself, as it would have
+  without the share (`SharedReads`). So such a runtime must never outlive its call: kept across
+  calls, a write or a seeding, it answers a later read from an earlier count. A runtime that lives
+  longer, an editor host's one per connection, keeps no count, which would go stale there.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,

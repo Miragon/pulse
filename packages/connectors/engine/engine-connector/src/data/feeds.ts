@@ -1,3 +1,4 @@
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { z } from "zod"
 import { activityIncidentsPageShape, activityStatisticsShape } from "../feed-contracts.js"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
@@ -55,9 +56,14 @@ import {
 
 export type FeedInput<TShape extends z.ZodRawShape> = z.output<z.ZodObject<TShape>>
 
-/** What a read needs besides its engine: the deployment's health thresholds. */
+/**
+ * What a read needs besides its engine: the deployment's health thresholds, and the runtime the
+ * call read through before the read where it holds one (a start rerouted to another route's view),
+ * which the read reads through too.
+ */
 export interface ReadContext {
   healthThresholds: VerdictThresholds
+  runtime?: ProcessRuntime
 }
 
 /** An app-only JSON feed: the widget's refresh, paging and navigation. */

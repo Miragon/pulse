@@ -188,7 +188,8 @@ export const instanceDetailFeed = routeFeed({
   shape: { processInstanceId: z.string().describe("The process instance ID") },
   c7: (target, { client, engineId, ...urls }) =>
     buildInstanceDetailData(client, engineId, target, urls),
-  contract: (target, engine) => buildClusterInstanceData(engine, target),
+  // A cluster's incident opened here read it through the call's runtime (`ReadContext.runtime`).
+  contract: (target, engine, { runtime }) => buildClusterInstanceData(engine, target, { runtime }),
 })
 
 export const historyTimelineFeed = routeFeed({

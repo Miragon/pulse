@@ -5,7 +5,9 @@
  * the counts it builds), reads them through the call's runtime where a floor holds no answer, so
  * the cluster's version (GET /v2/topology) and the versions its incidents name are read once a
  * call. Each part built a runtime of its own before, two or three a call, each reading the
- * cluster's version again. The cockpit's process (cluster-process.runtime.test.ts) is held apart.
+ * cluster's version again; a cluster's incident, which the cockpit opens at its instance, read the
+ * incident through one and the instance through another. The cockpit's process
+ * (cluster-process.runtime.test.ts) is held apart.
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -15,6 +17,7 @@ import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
   ENGINE_INCIDENTS_DATA,
+  ENGINE_OPEN_COCKPIT,
   ENGINE_PROCESS_INSTANCES_DATA,
   ENGINE_PROCESS_STATS,
   ENGINE_SCREEN_INCIDENTS_DATA,
@@ -52,6 +55,21 @@ describe("the runtime a Camunda 8 cluster's routes and feeds read through", () =
     const built = vi.fn(() => worldRuntime())
     const answer = await clusterServer(built).result(tool, args)
     expect(answer.isError, JSON.stringify(answer)).not.toBe(true)
+    expect(built).toHaveBeenCalledTimes(1)
+  })
+
+  // The incident's read opens the instance route, which reads through the runtime it read through.
+  it("is one per call: engine_open_cockpit's incident, opened at its instance", async () => {
+    const [incident] = (await worldRuntime().searchIncidents({}, { limit: 1 })).items
+    const built = vi.fn(() => worldRuntime())
+    const answer = await clusterServer(built).result(ENGINE_OPEN_COCKPIT, {
+      view: "incident-detail",
+      incidentId: incident.id,
+    })
+    expect(answer.isError, JSON.stringify(answer)).not.toBe(true)
+    expect(answer.structuredContent).toMatchObject({
+      start: { view: { section: "instance-detail" } },
+    })
     expect(built).toHaveBeenCalledTimes(1)
   })
 })

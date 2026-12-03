@@ -36,8 +36,10 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
   (`runtimeErrorOf`, `src/lib/engine/runtime-errors.ts`). Only `src/lib/engine`,
   `src/lib/core-adapter` and `src/data` import engine-core, by its main entry. A Camunda 8
   engine's runtime is c8-core's `C8Runtime` (`c8RuntimeOf`) over the module's own Camunda 8 wire
-  (`src/lib/engine/c8-connection.ts`), its failures in their own words
-  (`src/lib/engine/c8-errors.ts`); only `src/lib/engine` imports c8-core, by its main entry.
+  (`src/lib/engine/c8-connection.ts`), built for one call (`forOneCall`) and never kept past it (an
+  engine suite takes one per read), so the parts of a call that read through it read each count
+  once, its failures in their own words (`src/lib/engine/c8-errors.ts`); only `src/lib/engine`
+  imports c8-core, by its main entry.
 - **Engine providers** (`src/engine-provider.ts`, `src/providers/`).
 - **Toolsets** (`src/lib/mcp/toolsets.ts`): `read-only` / `operations` / `admin`, the module's
   `toolsets` vocabulary.

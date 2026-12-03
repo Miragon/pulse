@@ -37,6 +37,7 @@ import { ElementStatisticsReader } from "./reading/element-statistics-reader.js"
 import { IncidentSearch } from "./reading/incident-search.js"
 import { InstanceDetailReader } from "./reading/instance-detail-reader.js"
 import { InstanceSearch } from "./reading/instance-search.js"
+import { OneCallClient } from "./reading/one-call-client.js"
 import { VariableNameReader } from "./reading/variable-name-reader.js"
 import { VersionFloor } from "./reading/version-floor.js"
 import { type CamundaClient, RestCamundaClient } from "./rest/index.js"
@@ -46,6 +47,7 @@ const REFUSED_CONDITIONS: readonly VariableConditionKind[] = ["ordering", "date"
 
 export interface C8RuntimeOptions {
   readonly wordsOf: C8WordsOf
+  readonly forOneCall?: boolean
 }
 
 interface C8Readers {
@@ -68,7 +70,8 @@ export class C8Runtime implements ProcessRuntime {
   ) {}
 
   static over(transport: CamundaTransport, options: C8RuntimeOptions): C8Runtime {
-    const client = new RestCamundaClient(transport)
+    const client =
+      options.forOneCall === true ? new OneCallClient(transport) : new RestCamundaClient(transport)
     const diagrams = new Diagrams(client)
     const refs = new DefinitionRefsCache(client)
     const readers: C8Readers = {

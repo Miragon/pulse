@@ -47,7 +47,12 @@ export function c7RuntimeOf(client: Client): C7Runtime {
   return RUNTIMES.c7(client)
 }
 
-/** The runtime of `engine`: C7Runtime over the client its call resolved, else its backend's own. */
+/**
+ * The runtime of `engine`: C7Runtime over the client its call resolved, else its backend's own.
+ * It is that call's runtime: never keep it past the call. A cluster's keeps each count it read for
+ * its life (`c8RuntimeOf`), so one kept across calls, a write or a seeding answers a later read from
+ * an earlier one; code that reads outside a call (an engine suite) takes one per read.
+ */
 export function runtimeOf(
   engine: Pick<ResolvedEngine, "client" | "provider"> | ResolvedContractEngine,
 ): ProcessRuntime {
@@ -57,11 +62,17 @@ export function runtimeOf(
 
 /**
  * The runtime of a Camunda 8 engine for one call: c8-core's `C8Runtime` over the transport of its
- * connection (built once at boot), each request aborting with the call's signal.
+ * connection (built once at boot), each request aborting with the call's signal. It reads for that
+ * call alone (`forOneCall`), so the parts of the call that read through it share each count it
+ * reads (a statistics, a count of instances or incidents, a version's element statistics, a
+ * process's versions): the call reads each once, and the next call reads them anew through a
+ * runtime of its own. It keeps those counts for its life, so it must never outlive its call: a
+ * runtime kept longer answers a read made after a change (a deployment, an instance that ended)
+ * from the count it read before.
  */
 export function c8RuntimeOf(connection: C8Connection): ContractRuntime {
   const wordsOf = c8WordsOf(connection)
-  return (signal) => C8Runtime.over(connection.transport(signal), { wordsOf })
+  return (signal) => C8Runtime.over(connection.transport(signal), { wordsOf, forOneCall: true })
 }
 
 /** The sign-in of a Camunda 8 engine: the profiles refuse every other auth type at configuration. */

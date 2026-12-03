@@ -1,7 +1,8 @@
 /**
  * The engine contract's conformance kit over the MCP server's own Camunda 8 wire: the runtime the
  * server runs on a Camunda 8 engine (`runtimeOf` on what `resolveRuntimeEngine` resolves: c8-core's
- * `C8Runtime` over `createC8Connection`, its token source and its words), configured as an
+ * `C8Runtime` over `createC8Connection`, its token source and its words), one per read as the
+ * server builds one per call (c8-runtime-per-read.test-support.ts), configured as an
  * operator configures it (a `camunda8` profile of ENGINES_JSON through the module's
  * configuration, its secret in the ENGINE_SECRET_* variable `auth.passwordEnv` or
  * `auth.clientSecretEnv` names), against a local cluster in Testcontainers
@@ -102,6 +103,7 @@ import {
 } from "./c8-cluster.test-support.js"
 import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
+import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
 
@@ -241,9 +243,11 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       if (C8_MULTI_TENANT) await openC8Tenants(cluster)
       const config = configurationOf(cluster, boardsDir)
       const registry = createConfiguredEngineRegistry(engineConfigSchema.parse(config))
+      const runtime = (id: string) =>
+        runtimePerRead(() => runtimeOf(resolveRuntimeEngine(id, registry)))
       const harness = {
-        runtime: runtimeOf(resolveRuntimeEngine(ENGINE, registry)),
-        unreachableRuntime: runtimeOf(resolveRuntimeEngine("unreachable", registry)),
+        runtime: runtime(ENGINE),
+        unreachableRuntime: runtime("unreachable"),
         world: await seedWorld(cluster),
       }
       suite = {

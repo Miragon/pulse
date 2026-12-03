@@ -149,17 +149,21 @@ function causesOf(
   })
 }
 
-/** The instance screen of `instanceId` on `engine`, read at `now`. */
+/**
+ * The instance screen of `instanceId` on `engine`, read at `now` through `handed`, the runtime the
+ * call read through before where it holds one.
+ */
 export async function buildInstanceScreenData(
   engine: RuntimeEngine,
   instanceId: string,
   now: () => Date = () => new Date(),
+  handed?: ProcessRuntime,
 ): Promise<InstanceScreenFeedData> {
   // When the reads began, the detail's first: the screen's "As of".
   const asOf = now()
   const id = InstanceId(instanceId)
   // One runtime for the screen's reads, so a cluster's diagrams and version are read once.
-  const runtime = runtimeOf(engine)
+  const runtime = handed ?? runtimeOf(engine)
   const read = await detailOf(engine, runtime, id)
   const model = await InstanceScreen.read(
     engine.engineId,

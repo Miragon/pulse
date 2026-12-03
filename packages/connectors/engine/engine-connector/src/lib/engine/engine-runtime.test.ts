@@ -227,6 +227,22 @@ describe("c8RuntimeOf: the runtime of a Camunda 8 engine, per call", () => {
     ])
   })
 
+  it("shares a count among the reads of its call, and the next call reads it anew", async () => {
+    const statistics = "POST /v2/process-definitions/100/statistics/element-instances"
+    const { platform, runtime } = c8({
+      "GET /v2/topology": () => json(TOPOLOGY),
+      [statistics]: () => json({ items: [] }),
+    })
+    const call = runtime()
+    const latest = DefinitionId("100")
+    await Promise.all([call.getElementStatistics(latest), call.getElementStatistics(latest)])
+    await call.getElementStatistics(latest)
+    expect(await runtime().getElementStatistics(latest)).toEqual([])
+    const sent = platform.sent.map(({ method, path }) => `${method} ${path}`)
+    // Once for the three reads of the first call, once for the next call's.
+    expect(sent.filter((request) => request === statistics)).toHaveLength(2)
+  })
+
   it("fails in the server's Camunda 8 words", async () => {
     const { runtime } = c8({ "GET /v2/topology": () => problem(500, "INTERNAL", "boom") })
     await expect(runtime().describeEngine()).rejects.toMatchObject({

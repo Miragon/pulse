@@ -23,6 +23,7 @@
  * cluster does not know fails with the screen's refusal (`UNKNOWN_INSTANCE`). Nothing writes.
  */
 
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type {
   IncidentCardData,
   InstanceScreenData,
@@ -179,13 +180,23 @@ function headOf(screen: InstanceScreenData) {
   }
 }
 
-/** The cockpit's instance `processInstanceId` on the cluster `engine`, read at `now`. */
+/** How the instance is read: when it began, and the runtime of the call where it holds one. */
+interface InstanceRead {
+  readonly now?: () => Date
+  /** The runtime the call read through before (a rerouted start's); else one of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
+/**
+ * The cockpit's instance `processInstanceId` on the cluster `engine`, read at `now` through the
+ * call's `runtime` where it names one.
+ */
 export async function buildClusterInstanceData(
   engine: ResolvedContractEngine,
   { processInstanceId }: { processInstanceId: string },
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime }: InstanceRead = {},
 ): Promise<InstanceDetailData> {
-  const { screen, names } = await readClusterInstance(engine, processInstanceId, now)
+  const { screen, names } = await readClusterInstance(engine, processInstanceId, now, runtime)
   const read = diagramRead(screen)
   const tasks = screen.waits
     .filter((wait) => wait.kind === "userTask" && wait.liesIn === null)
