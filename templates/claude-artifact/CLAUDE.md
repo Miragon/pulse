@@ -257,10 +257,14 @@ each one that server marks read-only.
   locale and the zone `mountClaudeArtifact` sets, and write a `Count` as it is. A relative time
   counts from `usePageReads().now()`, the page's clock (the recording's on the fixtures).
 - **A status is a tone from `SITUATION_TONES`, never a colour:** running is `info`, never green;
-  open incidents and jobs without retries `danger`. A state in a cell is a `StateLabel`.
+  open incidents and jobs without retries `danger`. A state in a cell is a `StateLabel`. An
+  alarm of your page's own (a late shipment, a breached SLA) is `alarm: { tone, label }`,
+  `danger` or `warning` in your words, on a `CountFigure` or `CountBadge`, as a state an
+  `AlarmLabel`, never green and never a tint.
 - **Numbers stay neutral.** Tiles carry no tint; an alarming count is a `CountFigure` with its
-  `situation` and `label`. Charts draw at most two series on the blue ramp, red only for
-  incidents, never green (`rampSeriesFindings` checks a series list built from data).
+  `situation` and `label`, or its `alarm`. Charts draw at most two series on the blue ramp, red
+  only for incidents or your page's one alarm (`kind: "alarm"`, never beside incidents), never
+  green (`rampSeriesFindings` checks a series list built from data).
 - **A chart's data** comes from rows through `chartPointsOf`, each value through `chartValueOf`,
   never `Number`, which reads an unknown count as 0; its skeleton holds `chartSkeletonHeight` of
   the series the chart takes.

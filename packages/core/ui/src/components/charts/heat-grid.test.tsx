@@ -178,7 +178,7 @@ describe("HeatGrid", () => {
 
   it("throws for a kind it does not draw, and for incidents in another unit", () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
-    expect(() => grid({ kind: "alarm" as "incident" })).toThrow(/red is for open incidents only/)
+    expect(() => grid({ kind: "danger" as "incident" })).toThrow(/red is for open incidents \(/)
     expect(() => grid({ kind: "incident", unit: "percent" })).toThrow(/its unit is "count"/)
   })
 })

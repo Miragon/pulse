@@ -82,10 +82,10 @@ describe("stackOf", () => {
     )
   })
 
-  it("refuses a stack with no series on the ramp: an incident series is never a part", () => {
+  it("refuses a stack with no series on the ramp: a red series is never a part", () => {
     expect(() =>
       stackOf("BarChart", { label: "Ended" }, "count", slotSeries("BarChart", [SERIES[0]])),
-    ).toThrow(/has none: an incident series is never a part\.$/)
+    ).toThrow(/has none: a red series, open incidents or the page's alarm, is never a part\.$/)
   })
 })
 
@@ -146,7 +146,7 @@ describe("figuresOf", () => {
       ["Completed", "first"],
       ["Cancelled", "second"],
       ["Ended", null],
-      ["Open incidents", "incident"],
+      ["Open incidents", "danger"],
     ])
     expect(figures.points.map((p) => p.values.whole)).toEqual([110, null])
     expect(figures.points[0]?.values).toMatchObject({ completed: 60, cancelled: 50 })
@@ -233,7 +233,7 @@ describe("stackGroups", () => {
   it("puts each incident bar beside the stack, the boxes the stack's and the bars'", () => {
     const [group] = stackGroups(stack, points, geometry, y)
     expect(group?.parts.map((p) => p.key)).toEqual(["completed", "cancelled"])
-    expect(group?.beside.map((b) => [b.key, b.slot])).toEqual([["incidents", "incident"]])
+    expect(group?.beside.map((b) => [b.key, b.slot])).toEqual([["incidents", "danger"]])
     const [stacked, beside] = group?.boxes ?? []
     expect(stacked).toMatchObject({ top: 58, bottom: 170 })
     expect(beside).toMatchObject({ top: y(5), bottom: 170 })

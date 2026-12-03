@@ -27,7 +27,7 @@ describe("slotSeries", () => {
         { key: "started", label: "Started" },
         { key: "ended", label: "Ended" },
       ]).map((s) => s.slot),
-    ).toEqual(["incident", "first", "second"])
+    ).toEqual(["danger", "first", "second"])
   })
 
   it("refuses a third series on the ramp and names it, in the words of the ramp check", () => {
@@ -39,6 +39,26 @@ describe("slotSeries", () => {
     const [finding] = rampSeriesFindings(series, "LineChart")
     expect(finding?.message).toMatch(/LineChart draws at most 2 series on the blue ramp.*"c"/)
     expect(() => slotSeries("LineChart", series)).toThrow(new RangeError(finding?.message))
+  })
+
+  it("draws the page's alarm on the danger slot, as an incident series, outside the ramp", () => {
+    expect(
+      slotSeries("LineChart", [
+        { key: "shipped", label: "Shipped" },
+        { key: "late", label: "Late", kind: "alarm" },
+        { key: "returned", label: "Returned" },
+      ]).map((s) => s.slot),
+    ).toEqual(["first", "danger", "second"])
+  })
+
+  it("refuses the page's alarm beside open incidents, in the words of the ramp check", () => {
+    const series: ChartSeries[] = [
+      { key: "late", label: "Late", kind: "alarm" },
+      { key: "incidents", label: "Open incidents", kind: "incident" },
+    ]
+    const [finding] = rampSeriesFindings(series, "BarChart")
+    expect(finding?.rule).toBe("red")
+    expect(() => slotSeries("BarChart", series)).toThrow(new RangeError(finding?.message))
   })
 
   it("draws a kind it does not know on the ramp, where the ramp check names it", () => {
@@ -162,7 +182,7 @@ describe("a lower bound's arrow", () => {
     ])
     const unforced = (classes: string) => classes.split(" ").filter((c) => !c.includes("forced"))
     expect(unforced(BOUND_ON_MARK)).toEqual(unforced(BOUND_MARK))
-    expect([forced(BAR_FILL.first, "fill"), forced(BAR_FILL.incident, "fill")]).toEqual([
+    expect([forced(BAR_FILL.first, "fill"), forced(BAR_FILL.danger, "fill")]).toEqual([
       "CanvasText",
       "Highlight",
     ])

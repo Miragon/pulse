@@ -1,16 +1,16 @@
 import type { ChartSeries } from "../../format/chart-types.js"
-import { rampSeriesFindings } from "../../format/ramp-series.js"
+import { isRedKind, rampSeriesFindings } from "../../format/ramp-series.js"
 
 /**
  * Which colour each series takes, in one fixed order: the first series on the blue ramp
  * `--chart-1`, the second `--chart-2`, told apart by lightness (theme.css documents the steps
- * and `chart-ramp.test.ts` measures them in light and dark), and an incident series in
- * `--danger`, the one red. Never green, never another tone. Under forced colours the browser
- * repaints nothing in an SVG, so each slot names its system colours: the first in CanvasText,
- * the second hollow (Canvas inside a CanvasText edge on a bar, dashed on a line), incidents in
- * Highlight.
+ * and `chart-ramp.test.ts` measures them in light and dark), and a red series (open incidents,
+ * or the page's alarm) in `--danger`, the one red. Never green, never another tone. Under forced
+ * colours the browser repaints nothing in an SVG, so each slot names its system colours: the
+ * first in CanvasText, the second hollow (Canvas inside a CanvasText edge on a bar, dashed on a
+ * line), the red one in Highlight.
  */
-export type SeriesSlot = "first" | "second" | "incident"
+export type SeriesSlot = "first" | "second" | "danger"
 
 /** A series with the slot its colour comes from. */
 export interface SlottedSeries extends ChartSeries {
@@ -19,17 +19,18 @@ export interface SlottedSeries extends ChartSeries {
 
 /**
  * The series in their given order, each with its slot. A chart takes at most two series on the
- * ramp and any number of incident series; a third series on the ramp would fall below 3:1 on
- * light or drop the lightness that tells it apart, so it throws, in the words of the ramp check
- * of `./format` (`rampSeriesFindings`, the rule's one home): split the chart into small
+ * ramp and any number of incident series, or the page's one alarm series instead; a third series
+ * on the ramp would fall below 3:1 on light or drop the lightness that tells it apart, and an
+ * alarm beside another red series would read as it, so either throws, in the words of the ramp
+ * check of `./format` (`rampSeriesFindings`, the rule's one home): split the chart into small
  * multiples of a `ChartGroup`, on one value axis, or show the shares as `MeterRows`.
  */
 export function slotSeries(chart: string, series: readonly ChartSeries[]): SlottedSeries[] {
-  const past = rampSeriesFindings(series, chart).find((finding) => finding.rule === "ramp")
+  const past = rampSeriesFindings(series, chart).find((finding) => finding.rule !== "kind")
   if (past) throw new RangeError(past.message)
   let ramp = 0
   return series.map((s) => {
-    if (s.kind === "incident") return { ...s, slot: "incident" as const }
+    if (isRedKind(s.kind)) return { ...s, slot: "danger" as const }
     ramp += 1
     return { ...s, slot: ramp === 1 ? ("first" as const) : ("second" as const) }
   })
@@ -39,21 +40,21 @@ export function slotSeries(chart: string, series: readonly ChartSeries[]): Slott
 export const BAR_FILL: Readonly<Record<SeriesSlot, string>> = {
   first: "fill-chart-1 forced-colors:fill-[CanvasText]",
   second: "fill-chart-2 forced-colors:fill-[Canvas] forced-colors:stroke-[CanvasText]",
-  incident: "fill-danger forced-colors:fill-[Highlight]",
+  danger: "fill-danger forced-colors:fill-[Highlight]",
 }
 
 /** A line's stroke, and a legend key's, per slot. */
 export const LINE_STROKE: Readonly<Record<SeriesSlot, string>> = {
   first: "stroke-chart-1 forced-colors:stroke-[CanvasText]",
   second: "stroke-chart-2 forced-colors:stroke-[CanvasText]",
-  incident: "stroke-danger forced-colors:stroke-[Highlight]",
+  danger: "stroke-danger forced-colors:stroke-[Highlight]",
 }
 
 /** A line's dot (the hovered point, a point alone between gaps), per slot. */
 export const DOT_FILL: Readonly<Record<SeriesSlot, string>> = {
   first: "fill-chart-1 forced-colors:fill-[CanvasText]",
   second: "fill-chart-2 forced-colors:fill-[CanvasText]",
-  incident: "fill-danger forced-colors:fill-[Highlight]",
+  danger: "fill-danger forced-colors:fill-[Highlight]",
 }
 
 /**
@@ -63,17 +64,18 @@ export const DOT_FILL: Readonly<Record<SeriesSlot, string>> = {
 export const LINE_DASH: Readonly<Record<SeriesSlot, string | undefined>> = {
   first: undefined,
   second: "6 4",
-  incident: undefined,
+  danger: undefined,
 }
 
 /**
- * A meter row's fill, per slot (a row is on the ramp's first step or an incident). Under forced
- * colours theme.css paints every row's fill CanvasText and its track's outline, as a progress
- * bar's: a row names what it counts, so its colour tells nothing its words do not.
+ * A meter row's fill, per slot (a row is on the ramp's first step or red: an incident, or the
+ * page's alarm). Under forced colours theme.css paints every row's fill CanvasText and its
+ * track's outline, as a progress bar's: a row names what it counts, so its colour tells nothing
+ * its words do not.
  */
-export const METER_FILL: Readonly<Record<"first" | "incident", string>> = {
+export const METER_FILL: Readonly<Record<"first" | "danger", string>> = {
   first: "bg-chart-1",
-  incident: "bg-danger",
+  danger: "bg-danger",
 }
 
 /**
@@ -120,9 +122,10 @@ export const BOUND_MARK =
 
 /**
  * The arrow's fill where it lies on a filled mark (`BoundArrow.onMark`: a bar of the first series
- * or the incidents below zero, a heat cell of the strongest bands): cut out of the mark in the
- * surface, the card, which stands off the ramp's first two steps and the danger tone by 3:1 at
- * least where the foreground does not (on `--chart-1` in dark), as an SVG attribute.
+ * or a red one, the incidents or the alarm, below zero, a heat cell of the strongest bands): cut
+ * out of the mark in the surface, the card, which stands off the ramp's first two steps and the
+ * danger tone by 3:1 at least where the foreground does not (on `--chart-1` in dark), as an SVG
+ * attribute.
  */
 export const BOUND_CUT_FILL = "var(--card)"
 

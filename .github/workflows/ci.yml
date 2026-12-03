@@ -554,13 +554,14 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
 
-      # Always on: they read the Markdown at the root (CLAUDE.md) too, whose change runs no scope.
-      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, pnpm filters)
+      # Always on: they read the Markdown at the root (CLAUDE.md) too, whose change runs no scope;
+      # lint:github holds the guards ALWAYS_ON_GUARDS lists to this step (check-github-config-guards.mjs).
+      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, Markdown tables, pnpm filters)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
         run: |
-          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs
+          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs scripts/markdown-tables.test.mjs
           pnpm lint:package-scripts
 
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}

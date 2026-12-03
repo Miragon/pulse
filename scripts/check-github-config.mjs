@@ -54,7 +54,9 @@
  *   (check-github-config-vscode-e2e.mjs);
  * - the requirable check "Engines" runs under exactly `if: ${{ !cancelled() }}`, needs every engine
  *   matrix and e2e job of ci.yml and runs one step that fails on any need whose result is neither
- *   success nor skipped (check-github-config-engines.mjs).
+ *   success nor skipped (check-github-config-engines.mjs);
+ * - every guard ALWAYS_ON_GUARDS lists runs in a step of ci.yml on every pull request, since a
+ *   change of Markdown no scope reads skips the TypeScript job (check-github-config-guards.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -67,6 +69,7 @@ import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { parse } from "yaml"
 import { checkEnginesResult } from "./check-github-config-engines.mjs"
+import { checkAlwaysOnGuards } from "./check-github-config-guards.mjs"
 import { checkVscodeE2e, ENGINE_SCRIPT } from "./check-github-config-vscode-e2e.mjs"
 import { SCOPES } from "./ci-scopes.mjs"
 import { STANZAS, templateManifests } from "./template-pins.mjs"
@@ -1950,6 +1953,7 @@ export function checkRepo(root) {
     ),
     ...checkDocsDeploy(workflows),
     ...checkCiScopes(workflows.get(CI_WORKFLOW)),
+    ...checkAlwaysOnGuards(workflows.get(CI_WORKFLOW)),
     ...checkCamunda8Legs(
       workflows,
       exists(CAMUNDA8_SETTINGS)
@@ -1981,6 +1985,7 @@ if (isMain) {
       "gate, the channels' publish workflows (the CLI, Orca, the " +
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
       "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
+      "the guards over Markdown on every pull request, " +
       "the Camunda 8 legs, Pulse for VS Code's e2e jobs and the Engines check hold.",
   )
 }

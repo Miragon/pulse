@@ -64,7 +64,7 @@ const rowsOf = (name: string) =>
   )
 const marksOf = (name: string) =>
   [...chartOf(name).querySelectorAll('[data-slot="chart-mark"] path, path[data-slot="chart-mark"]')]
-    .filter((m) => m.getAttribute("data-series") !== "incident")
+    .filter((m) => m.getAttribute("data-series") !== "danger")
     .map((m) => m.getAttribute("d") ?? "")
 const arrowsOf = (name: string) =>
   [...chartOf(name).querySelectorAll('[data-slot="chart-bound"]')].map((arrow) => {

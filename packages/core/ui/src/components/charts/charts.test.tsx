@@ -111,7 +111,7 @@ describe("BarChart", () => {
     expect(marks(container).map((m) => [m.dataset.series, m.getAttribute("class")])).toEqual([
       ["first", expect.stringContaining("fill-chart-1")],
       ["second", expect.stringContaining("fill-chart-2")],
-      ["incident", expect.stringContaining("fill-danger")],
+      ["danger", expect.stringContaining("fill-danger")],
     ])
   })
 

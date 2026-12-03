@@ -179,7 +179,7 @@ describe("HeatCalendar", () => {
     expect(() => calendar({ days: twice })).toThrow(/one value a day: 2026-03-11/)
     expect(() => calendar({ from: "2025-01-01" })).toThrow(/from 1 to 366 days/)
     expect(() => calendar({ from: TO, to: FROM })).toThrow(/from 1 to 366 days/)
-    expect(() => calendar({ kind: "alarm" as "incident" })).toThrow(/A HeatCalendar/)
+    expect(() => calendar({ kind: "danger" as "incident" })).toThrow(/A HeatCalendar/)
     expect(() => calendar({ kind: "incident", unit: "duration" })).toThrow(/its unit is "count"/)
   })
 })

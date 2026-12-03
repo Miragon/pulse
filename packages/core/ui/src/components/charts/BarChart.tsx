@@ -20,15 +20,16 @@ import { boundOf } from "./chart-values.js"
 export interface BarChartProps extends CartesianChartProps {
   /**
    * One or two series on the blue ramp, told apart by lightness and by their place in each
-   * group, and any incident series in the danger tone. A third series on the ramp throws.
+   * group, and any incident series in the danger tone, or the page's one alarm series instead. A
+   * third series on the ramp, or an alarm beside another red series, throws.
    */
   series: CartesianChartProps["series"]
   /**
    * Stacks the series on the ramp as the parts of one whole, which you declare disjoint and
    * name (`{ label: "Ended" }` over completed and cancelled): one bar a point as tall as its
    * whole, the first series from the zero line and the second on it, 2 px of the surface between
-   * them where a point has 6 px; an incident series a bar of its own beside the stack, never a
-   * part. The tooltip and the table name each part
+   * them where a point has 6 px; an incident or alarm series a bar of its own beside the stack,
+   * never a part. The tooltip and the table name each part
    * and the whole after them, exact only while every part is: "at least" while a part is a lower
    * bound, unknown while a part is, and then the stack draws nothing. Counts only: another
    * `unit`, a part below zero or a stack without its `label` throws.
@@ -76,7 +77,7 @@ function BarGroup({
 
 /**
  * The marks of one point of a stacked chart: its stack's parts, the first on the zero line, each
- * in its series' slot (the second hollow under forced colours), and the incident bars beside it.
+ * in its series' slot (the second hollow under forced colours), and the red bars beside it.
  */
 function StackBars({ group }: { group: StackGroup }) {
   return (

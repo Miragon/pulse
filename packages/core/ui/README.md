@@ -191,7 +191,7 @@ beside these modules the same way:
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Primitives                            | The shadcn-based `Button`, `Card`, `Table`, `Tabs` (with `TabCount`), `Dialog`, `Alert`, `Input`, `Textarea`, `Label`, `Checkbox`, `Switch`, `Progress`, …                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Components                            | `WidgetHeader` (a view's `ViewBar`, the 28 px hero only with `size="app"`), `KpiGrid` (neutral tiles: no tint, no coloured dot; an alarming count is its value's `CountFigure`; its labels quiet at 400 as a fact's term; a tile that opens a view ends its label with the drill's arrow; a flat header row), `NavTabs` with `NavTab` (a named `nav` between views in the line-tab look: links through `asChild` or buttons, `aria-current`, an icon and a `TabCount` per item, wrapping where it has no room), `StatusBadge`/`CountPill` (a state in words; a count goes into a `StateLabel`, `CountFigure` or `CountBadge`; when the numbers were read goes into the bar's `freshness`), `SectionHeading` (a section's title, 13 px at 600 in the foreground as the webview's, `as` naming its outline level at every call, `"span"` for a card's caption, its hint quiet), `FilterBar` (a `Toolbar` with a `SearchField` and toggle chips), `GroupCard` (a `<button aria-expanded>` around its chevron and title, its summary's other controls beside it; `GROUP_CARD_INSET` lines a further line up with the title), `PagedListFooter` (focus moves on to the first new row after Load more), `EmptyState` (compact by default, `size="page"` for an app surface)/`ErrorState` (the guide's status box), `DrillButton` (a drill outside tables, a card's way into its view: a table row opens itself), `SideNav` with `SideNavGroup`, `SideNavList` and `SideNavItem` (an app's side navigation in the editors' look: a named `nav` of links through `asChild`, named groups, nested items, the current one `aria-current` with its 2 px left edge in `--interaction`, a quiet note in an item's name)                |
-| Building blocks from the webview      | Props and callbacks only, no host inside, their words in the kit's catalogs: `ViewBar` (a view's 40 px bar: a host's lead (a page's menu), back (named and titled where it goes with `backLabel`), icon, title, state, facts, actions, the access chip, the host's live control and freshness stamp; it wraps, never drops; `ViewBarSlots` adds a host's lead and its actions to every bar below it), `StatusStrip` (a notice docked under the bar, an alert for danger, actions with a busy state), `Facts` (a description list), `StateLabel` (a state as a tone icon of its own shape and its one word; `iconOnlyBelow` shows a second state's icon alone in a narrow table, its word read out and in its title; a count in a view's header is one too, never a tinted badge), `CountBadge` (a neutral number, an alarming one with a tone icon and words; filled only on a diagram), `CountFigure` (a count as a plain figure, an alarming one with its tone's icon of its own shape and why it alarms in words: a table cell, a fact, a KPI tile), `Toolbar` (the bar of controls above a list), `CopyableId` (an id with a copy button, the copy the host's), `ConditionChip` (a removable, editable filter condition), `LoadingState` (a busy status with a spinner)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Building blocks from the webview      | Props and callbacks only, no host inside, their words in the kit's catalogs: `ViewBar` (a view's 40 px bar: a host's lead (a page's menu), back (named and titled where it goes with `backLabel`), icon, title, state, facts, actions, the access chip, the host's live control and freshness stamp; it wraps, never drops; `ViewBarSlots` adds a host's lead and its actions to every bar below it), `StatusStrip` (a notice docked under the bar, an alert for danger, actions with a busy state), `Facts` (a description list), `StateLabel` (a state as a tone icon of its own shape and its one word; `iconOnlyBelow` shows a second state's icon alone in a narrow table, its word read out and in its title; a count in a view's header is one too, never a tinted badge), `CountBadge` (a neutral number, an alarming one with a tone icon and words; filled only on a diagram), `CountFigure` (a count as a plain figure, an alarming one with its tone's icon of its own shape and why it alarms in words: a table cell, a fact, a KPI tile), a page's own alarm (`PageAlarm`: its `tone`, `"danger"` or `"warning"`, and its `label` in the page's words; `alarm` on `CountFigure` and on `CountBadge` (`CountBadgeAlarmProps`), its words read and in the title, never filled; `AlarmLabel`, a `StateLabel` of it, `iconOnlyBelow` too; never green, never a tint), `Toolbar` (the bar of controls above a list), `CopyableId` (an id with a copy button, the copy the host's), `ConditionChip` (a removable, editable filter condition), `LoadingState` (a busy status with a spinner)                                                                                                                       |
 | List and form pieces                  | `DataTable` (a sticky head of one-line captions, 28 px rows, a row target that opens on a click or Enter and copies on Ctrl or Cmd+C (text selected in it copies as selected), named by `rowLabel`, a hidden hint telling a screen reader that Enter opens it and what Ctrl or Cmd+C copies (its ID, or a table's `copyHint`), one tab stop and the arrows between rows, `DataTableRow` for a row composed by hand (with `href` a link to what it opens: Ctrl or Cmd with a click or Enter and a middle click open it in a new tab), a selection column through `rowSelection`, a `fill` column that takes the room the others leave, rows composed by hand whose `fit` columns fit their one line as drawn rows do, column sizing through `useColumnSizing` with the widths kept where you say and each sized head named by its caption alone, its grip outlined in `Highlight` under forced colours; the grips, the column menu and the selection box come with those two, so a table without them loads none), `Th`/`Td`, `TableEmptyState`, `NamedId` (one line in a table cell, cut first where the table has no room, the name alone under 28rem), `Icon`, `Section` (a collapsible section, its title the 13 px heading at the level you pass, in the foreground like a `SectionHeading`), `RowCard`, `Field`, `SearchField`, `NativeSelect`, `SegmentedControl`, `LogText` (engine text by its `kind`, a `message` in the sans and the foreground, `code` in mono and quiet, its whole under a disclosure that breaks a long unbroken token anywhere; `line` for a table row: one line, whole in its title and, where its column cuts it, a disclosure that opens on it in the column's width, never widening it) |
 | Charts                                | `BarChart`, `LineChart`, `Sparkline`, `MeterRows`, `HeatGrid` and `HeatCalendar` in the Pulse look (see Charts below), `chartSkeletonHeight` (the room a `BarChart` or `LineChart` takes once drawn, from the `series` and `height` it gets, for its section's skeleton) and `heatGridSkeletonHeight` (a `HeatGrid`'s, from its `rows`; a `HeatCalendar`'s with seven)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Tone, type and focus                  | The tone model (`TONE_*`, `resolveTone`, `ToneVariant`, and the names of `./tones` below), the type scale (`TYPE_SCALE`, `MICRO_LABEL`, a field's text `FIELD_TEXT`), the focus ring (`FOCUS_RING`, `FOCUS_RING_INSET`; under forced colours an outline while focus is visible, none at rest) and `cn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -365,9 +365,10 @@ px over a bar's end (a lower bound of 0, which draws no bar, over the zero line)
 whole that is one, whichever part is, or a line's point, over every series' line and under its dot
 where one is drawn, and in the middle of a `HeatGrid`'s or a `HeatCalendar`'s cell that holds it (a
 6 px arrow in a cell 13 px wide, the 8 px one from 15 px, none in a narrower cell: a year of days,
-or a year's weeks under about 840 px). A bar, a stack or an incident bar beside it takes an arrow
-from 11 px wide: the arrow with its ground is 10 px, and its stem's middle stands on a whole pixel,
-up to half a pixel off the bar's middle, so it lies inside the bar's columns wherever the bar lies.
+or a year's weeks under about 840 px). A bar, a stack or an incident or alarm bar beside it takes an
+arrow from 11 px wide: the arrow with its ground is 10 px, and its stem's middle stands on a whole
+pixel, up to half a pixel off the bar's middle, so it lies inside the bar's columns wherever the bar
+lies.
 A narrower bar (grouped bars or a month of days on a phone) draws none, as a cell too small for one,
 so no arrow overhangs its bar into a neighbour, above zero or below; its tooltip, the table and a
 screen reader still say "at least", and the axis still spans its bound. A mark holds an arrow where
@@ -378,16 +379,17 @@ arrow and keeps room above its line for it only where it needs it; a line under 
 room there, and the arrow comes down over its point, so a KPI tile's clipping strip never cuts it.
 The arrow fills in the foreground, the strongest neutral, which no series takes, never a ramp step,
 a status tone, red or green, on a ground of the surface 1 px around it, its joins round, so it reads
-over a bar, a line or a cell. On a filled mark that holds it, inside a bar of the first series or
-the incidents below zero or in a cell of the two strongest bands, it is cut out of the mark in the
-surface, which stands off the mark around it by 3:1 where the foreground does not (on `--chart-1` in
-dark); a bar below zero 11 or 12 px wide takes it under its end instead, never a cut-out that would
-run past the bar onto the surface. Under forced colours it fills in the system's grey text colour on
-its canvas, a colour no series takes there either, and on a filled mark the canvas in a ground of
-the text colour; in a cell of the middle band, whose mark ends under the arrow's head, its head lies
-on the canvas and its stem crosses the mark's edge. It is never a ring, as a dot's or a BPMN
-badge's. High contrast turns the muted foreground into the foreground, so there the zero line, the
-crosshair and a reference line take the arrow's colour, and its shape and its ground tell it apart.
+over a bar, a line or a cell. On a filled mark that holds it, inside a bar of the first series, the
+incidents or the alarm below zero or in a cell of the two strongest bands, it is cut out of the mark
+in the surface, which stands off the mark around it by 3:1 where the foreground does not (on
+`--chart-1` in dark); a bar below zero 11 or 12 px wide takes it under its end instead, never a
+cut-out that would run past the bar onto the surface. Under forced colours it fills in the system's
+grey text colour on its canvas, a colour no series takes there either, and on a filled mark the
+canvas in a ground of the text colour; in a cell of the middle band, whose mark ends under the
+arrow's head, its head lies on the canvas and its stem crosses the mark's edge. It is never a
+ring, as a dot's or a BPMN badge's. High contrast turns the muted foreground into the foreground,
+so there the zero line, the crosshair and a reference line take the arrow's colour, and its shape
+and its ground tell it apart.
 The axis still spans the bound, the arrow fits the room above the plot, and where an arrow stands
 under a bar's end past the lowest tick's line, the plot keeps that room under the line, so it never
 runs into the point labels, none where no arrow needs it, and in a `ChartGroup` every plot keeps the
@@ -448,16 +450,17 @@ is given: chart fewer points there, or a `HeatGrid` or a `HeatCalendar`. Under f
 stack 2 px wide or narrower loses its second part's hollow, which its edge fills (grey at 2 px, as
 solid as the first part at 1 px), so only the gap and the order tell its parts apart. A series of
 `kind: "incident"` is never a part, since an instance with an incident is one of the running too: it
-draws as a bar of its own beside the stack. The legend names the series as before; the tooltip and
-the table name each part, then the whole under its label, then the incident series. The whole is the
-parts' sum only while every part is exact: a lower bound among them makes it at least the bounds'
-sum (`≥ 2,050`, "at least 2,050"), an unknown part makes it unknown (`—`, "count unknown"), never a
-sum that leaves an unknown part out, as `MeterRows` counts its whole. A stack whose whole is unknown
-draws nothing, the incident bar beside it still, since its known parts alone would read as the whole
-and the unknown one as none; a lower bound draws to its bound, so the stack reaches its whole's
-bound, its arrow over the stack's top where the stack is 11 px wide or more (above). The axis spans
-the wholes and the incident series, and a reference line lies over the stacks, its words clear of
-them where a place allows. A stack takes counts of zero or more: another `unit`,
+draws as a bar of its own beside the stack, and so does a series of `kind: "alarm"`. The legend
+names the series as before; the tooltip and the table name each part, then the whole under its
+label, then the incident or alarm series. The whole is the parts' sum only while every part is
+exact: a lower bound among them makes it at least the bounds' sum (`≥ 2,050`, "at least 2,050"), an
+unknown part makes it unknown (`—`, "count unknown"), never a sum that leaves an unknown part out,
+as `MeterRows` counts its whole. A stack whose whole is unknown draws nothing, the incident or alarm
+bar beside it still, since its known parts alone would read as the whole and the unknown one as
+none; a lower bound draws to its bound, so the stack reaches its whole's bound, its arrow over the
+stack's top where the stack is 11 px wide or more (above). The axis spans the wholes and the
+incident or alarm series, and a reference line lies over the stacks, its words clear of them where
+a place allows. A stack takes counts of zero or more: another `unit`,
 whose values need not add up to a whole (a duration, a share, an average), a part below zero, which
 is no part of one, a stack without its `label` and a chart with no series on the ramp throw a
 RangeError that names what it got and fails the section alone; draw such values side by side, where
@@ -589,12 +592,16 @@ The colours are the theme's data-viz ramp, one blue from `--cd-blau` to `--cd-in
 fixed order: a chart's first series takes `--chart-1`, its second `--chart-2`, both 3:1 on every
 surface and told apart by lightness (the second line dashed too), measured in light, dark, high
 contrast and under protan, deutan and tritan vision; a series of `kind: "incident"` is red, the
-one red a chart draws, and nothing is green. Two series is all the ramp holds at 3:1, so a third
-series on the ramp throws: split the chart into small multiples of a `ChartGroup`, or show the
-shares as `MeterRows`. Under forced
+one red a chart draws, and nothing is green. A page's own alarm (owner decision K3 of #768) is a
+series of `kind: "alarm"`, named by its label in the page's words, on the same red, a `MeterRows`
+row of either kind too: a chart draws one alarm and never beside an incident series, since the
+two would read as one, and throws in the ramp check's words otherwise. It takes no tone: an amber
+series would hold no 3:1 on a light card (`--warning` on white is 1.83:1). Two series is all the
+ramp holds at 3:1, so a third series on the ramp throws: split the chart into small multiples of
+a `ChartGroup`, or show the shares as `MeterRows`. Under forced
 colours the first series draws in the system's text colour, the second hollow (dashed as a
-line), incidents in its highlight, a lower bound's arrow in its grey text colour, cut out of a
-filled mark in its canvas. A legend names two series or more; hovering a point, or the
+line), incidents and the alarm in its highlight, a lower bound's arrow in its grey text colour,
+cut out of a filled mark in its canvas. A legend names two series or more; hovering a point, or the
 arrow keys, Home and End on the focused plot (one tab stop), shows its figures in a tooltip (a
 `Sparkline`'s is placed in the window, so a KPI tile's clipping strip never cuts it); a screen
 reader reads each chart as a visually hidden table, each value in words ("at least 2,000",
@@ -609,8 +616,9 @@ per row in the rows' order, each value through `chartValueOf`, which passes a fi
 lower bound `{ atLeast }` of one (a negative zero as 0) and reads anything else as unknown
 (`null`, a missing field, the text `"12"`, `NaN`), never as the 0 of `Number(null)`.
 `rampSeriesFindings(series, chart)` lists the series a chart's colours do not allow, each with its
-key, rule and words: one past the ramp's two, which the chart refuses, and a kind other than
-`"incident"`, which data can carry where the types do not; a page's test expects none.
+key, rule and words: one past the ramp's two and an alarm beside another red series (`red`),
+which the chart refuses, and a kind other than `"incident"` and `"alarm"`, which data can carry
+where the types do not; a page's test expects none.
 `chartSkeletonHeight({ series, height })` takes the chart's `series` and `height` and gives the
 room a `BarChart` or `LineChart` takes once drawn, its legend counted from two series on, for the
 skeleton its section shows while the first read runs; `heatGridSkeletonHeight({ rows })` does the
@@ -682,10 +690,11 @@ highest values take the step that stands off the surface most, `--chart-1`, the 
 open incidents, `kind: "incident"` in counts, takes the red bands instead, `--chart-danger-1` to
 `--chart-danger-5`: five steps mixed from the roles `--danger` and `--card`, so a brand's
 `--danger` and a host's card carry over, the one tinted surface red takes (owner decision K7 of
-#768), never a series and never a status surface. An unknown value is hatched, never the lightest
-band, which is a value, and the legend names the hatch. A lower bound draws in the band of its
-bound with its arrow in the middle of its cell where the cell has the room, says "at least" in
-the table and `≥` in the tooltip, and makes the top band name no end
+#768), never a series and never a status surface; a grid of a page's own alarm, `kind: "alarm"` in
+counts, takes them too, named by its `label` (owner decision of 2026-12-02). An unknown value is
+hatched, never the lightest band, which is a value, and the legend names the hatch. A lower bound
+draws in the band of its bound with its arrow in the middle of its cell where the cell has the room,
+says "at least" in the table and `≥` in the tooltip, and makes the top band name no end
 (`≥ 10`), since such a value may lie past every other. The grid is one tab stop: hovering a cell,
 or the arrow keys on it, Home and End to the row's first and last cell, with Ctrl or Cmd to the
 grid's first and last, rings the cell and shows its exact figure in a tooltip, and a screen reader
@@ -702,7 +711,8 @@ CanvasText. Neighbouring bands stay 4 or more apart in OKLab lightness and dista
 vision and under protan, deutan and tritan vision: half the distance bar of 8 two series keep and
 40 % of their lightness bar of 10, the least the blue ramp's own steps keep, since a band is read
 beside its neighbours and every value is in the table and on focus. The red bands keep 6. Another
-kind, or incidents in a unit other than counts, throws.
+kind, or a red one in a unit other than counts, throws: the bands say how many from none, and a
+measure is no alarm by itself.
 
 ```tsx
 import { chartPointsOf, formatDate, formatTime, HeatGrid } from "@miragon/pulse-ui"
@@ -738,8 +748,8 @@ outside it draws no cell at all, never a band. The week starts on the day the vi
 the runtime says nothing), in the formatters' tag (`setFormatLocale`) where it speaks the view's
 language, so its weeks and its dates read as the page's other dates do. Each day takes its band,
 the legend names the bands, a lower bound draws in its bound's band with its arrow and the top
-band open, and
-`kind: "incident"` takes the red bands, as on a `HeatGrid`. A screen reader reads its table, a row
+band open, and `kind: "incident"` or `"alarm"` takes the red bands, as on a `HeatGrid`. A screen
+reader reads its table, a row
 per day with its date in full (`Saturday, March 14, 2026`) and its value in words: every value with
 its date, as the tooltip shows it, where a row per week would leave each day's date to be pieced
 together from its row and its column, and a day outside the range would be an empty cell. The

@@ -125,9 +125,11 @@ The data rules hold as on Pulse's variants: a chart's points come through `chart
 `chartValueOf`, never `Number`, so a count the server does not know shows as unknown, never 0; a
 load makes at most three calls to each connector; and no number is added up, averaged or rated
 across two servers, Pulse's and yours included. The words follow the voice rules, while Pulse's
-glossary and its situation tones stay with engine data. A copy of this variant may delete the
-engine variants' files. Where the person wants a dashboard of connected data with no code, Claude
-Data builds one in claude.ai
+glossary and its situation tones stay with engine data: your page's own alarm is `alarm` on a
+`CountFigure` or `CountBadge` or an `AlarmLabel`, danger or warning in your words, never green,
+and on a chart one series of `kind: "alarm"`, always red, never a tone. A copy of this variant
+may delete the engine variants' files. Where the person wants a dashboard of connected data with
+no code, Claude Data builds one in claude.ai
 (https://support.claude.com/en/articles/17454700-get-started-with-claude-data); the template buys
 the Pulse look, a table behind each chart and tested code in their own repository.
 

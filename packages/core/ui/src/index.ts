@@ -149,8 +149,15 @@ export {
 } from "./components/StatusStrip.js"
 export { Facts, type Fact, type FactsProps } from "./components/Facts.js"
 export { StateLabel, type StateLabelProps, type StateLabelState } from "./components/StateLabel.js"
-export { CountBadge, type CountBadgeProps } from "./components/CountBadge.js"
+export {
+  CountBadge,
+  type CountBadgeAlarmProps,
+  type CountBadgeProps,
+} from "./components/CountBadge.js"
 export { CountFigure, type CountFigureProps } from "./components/CountFigure.js"
+// A page's own alarm (K3 of #768): its tone and words on a count, a badge and an AlarmLabel.
+export { AlarmLabel, type AlarmLabelProps } from "./components/AlarmLabel.js"
+export type { PageAlarm } from "./components/page-alarm.js"
 export { Toolbar, type ToolbarProps } from "./components/Toolbar.js"
 export { CopyableId, type CopyableIdProps } from "./components/CopyableId.js"
 export { ConditionChip, type ConditionChipProps } from "./components/ConditionChip.js"
@@ -168,9 +175,10 @@ export {
 } from "./components/SideNav.js"
 
 // Charts: React and SVG, no chart library; the blue ramp (--chart-1, --chart-2) and red for
-// incidents only, a tooltip, a legend for two series and a table for a screen reader each; the
-// heat grid on the ramp's five steps, a grid of incidents on the red bands (--chart-danger-*), and
-// the calendar of a year in weeks on the heat grid's cells; small multiples on one value axis.
+// incidents or the page's alarm only, a tooltip, a legend for two series and a table for a screen
+// reader each; the heat grid on the ramp's five steps, a grid of incidents or of the page's alarm
+// on the red bands (--chart-danger-*), and the calendar of a year in weeks on the heat grid's
+// cells; small multiples on one value axis.
 export { BarChart, type BarChartProps } from "./components/charts/BarChart.js"
 export { LineChart, type LineChartProps } from "./components/charts/LineChart.js"
 export { ChartGroup, type ChartGroupProps } from "./components/charts/ChartGroup.js"

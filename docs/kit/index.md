@@ -60,12 +60,16 @@ compiled with Tailwind v4 (pulse-ui's README, "Minimal example").
 - **Pulse's words.** `SITUATION_TONES`, from the root entry or `./tones`, gives each situation on
   an engine its tone, and `./glossary` holds the one word for each thing and count of every Pulse
   UI. A page takes them for engine data, never for data of its own, whose counts stay neutral.
+  An alarm of its own, late shipments say, is `alarm: { tone, label }`, `danger` or `warning` in
+  its words, on `CountFigure` and `CountBadge`, as a state an `AlarmLabel`. A chart's alarm is one
+  series of `kind: "alarm"`, always red, no tone. Never green, and tinted only on a heat grid's
+  red bands.
 - **Pulse's gates.** pulse-ui's `./testing` holds the brand gates your page's tests run
   (`catalogTextFindings`, `contrastFindings`, `scanColors`), whose rules change with Pulse's.
 - **The brand.** The theme's `--cd-*` tokens are Miragon's corporate design: your brand sets role
   variables only (pulse-ui's README, "Your own brand").
-- **A chart's colours.** Two series on the blue ramp, red for open incidents only, never green
-  ([Charts](./charts.md#colours)).
+- **A chart's colours.** Two series on the blue ramp, red for open incidents or your one alarm
+  only, never green ([Charts](./charts.md#colours)).
 
 ## Your page's words
 

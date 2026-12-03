@@ -140,24 +140,24 @@ function paintsOf(css: Readonly<Record<string, string>>, forced: boolean): Recor
     return {
       first: { fill: css.canvastext, stroke: "none" },
       second: { fill: css.canvas, stroke: css.canvastext },
-      incident: { fill: css.highlight, stroke: "none" },
+      danger: { fill: css.highlight, stroke: "none" },
     }
   }
   return {
     first: { fill: css["chart-1"], stroke: "none" },
     second: { fill: css["chart-2"], stroke: "none" },
-    incident: { fill: css.danger, stroke: "none" },
+    danger: { fill: css.danger, stroke: "none" },
   }
 }
 
 /** The week's marks by point: the unknown part's day draws its incident bar alone. */
 const WEEK_SLOTS = [
-  ["first", "second", "incident"],
+  ["first", "second", "danger"],
   ["first", "second"],
-  ["first", "second", "incident"],
-  ["incident"],
+  ["first", "second", "danger"],
+  ["danger"],
   ["first", "second"],
-  ["first", "second", "incident"],
+  ["first", "second", "danger"],
 ]
 
 /**
@@ -179,8 +179,8 @@ function expectMarks(chart: Drawn, paints: Record<string, Paint>, mode: string) 
       expect(second.right - first.right, at).toBeCloseTo(0)
       expect(first.top - second.bottom, at).toBeCloseTo(2.5)
     }
-    const incident = group.find((mark) => mark.slot === "incident")
-    const stack = group.find((mark) => mark.slot !== "incident")
+    const incident = group.find((mark) => mark.slot === "danger")
+    const stack = group.find((mark) => mark.slot !== "danger")
     if (incident && stack) expect(incident.left, at).toBeGreaterThan(stack.right)
   }
 }
@@ -209,7 +209,7 @@ function widthsOf(chart: Drawn) {
     ...new Set(
       chart.groups
         .flat()
-        .filter((mark) => (mark.slot === "incident") === incident)
+        .filter((mark) => (mark.slot === "danger") === incident)
         .map((mark) => Math.round((mark.right - mark.left) * 100) / 100),
     ),
   ]
@@ -305,9 +305,9 @@ describe("a stacked bar chart, painted in every mode", () => {
         const equal = await chartOf(page, "equal")
         expect(equal.groups.map((g) => g.map((mark) => mark.slot))).toEqual([
           ["first"],
-          ["first", "second", "incident"],
+          ["first", "second", "danger"],
           ["first", "second"],
-          ["first", "second", "incident"],
+          ["first", "second", "danger"],
         ])
         expectMarks(equal, paints, `${mode} equal`)
         // 1,000 + 0, 999 + 1, 995 + 5 and 990 + 10 reach one top, on the target's row: the line
@@ -315,7 +315,7 @@ describe("a stacked bar chart, painted in every mode", () => {
         // pixel; at another value the top lies within half a pixel of the line's row.
         const [line = 0] = equal.lines
         const tops = equal.groups.map((g) =>
-          Math.min(...g.filter((mark) => mark.slot !== "incident").map((mark) => mark.top)),
+          Math.min(...g.filter((mark) => mark.slot !== "danger").map((mark) => mark.top)),
         )
         for (const top of tops) {
           expect(top, `${mode} equal`).toBeCloseTo(tops[0] ?? 0)

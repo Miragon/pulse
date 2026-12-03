@@ -4,6 +4,7 @@ import type { ChartUnit } from "../../format/chart-types.js"
 import { NBSP } from "../../format/locale.js"
 import { cn } from "../../lib/utils.js"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
+import { isRedKind, rampSeriesFindings } from "../../format/ramp-series.js"
 import { METER_FILL } from "./chart-series.js"
 import { boundOf, percentText, valueText } from "./chart-values.js"
 
@@ -19,8 +20,12 @@ export interface MeterRow {
    * zero shows its figure, no bar and no share, and the rows say no share at all.
    */
   value: Count
-  /** `"incident"` paints the bar in the danger tone: open incidents only. Default the blue ramp. */
-  kind?: "incident"
+  /**
+   * Paints the bar in the danger tone: `"incident"` for open incidents, `"alarm"` for the page's
+   * own alarm (late shipments), one alarm row and never beside an incident row, as a chart's
+   * series. Default the blue ramp.
+   */
+  kind?: "incident" | "alarm"
 }
 
 export interface MeterRowsProps {
@@ -129,7 +134,10 @@ function MeterRowView({ row, whole, unit }: { row: MeterRow; whole: Whole; unit:
         {fill !== null && fill > 0 && (
           <div
             data-slot="meter-fill"
-            className={cn("rounded-pill h-full", METER_FILL[row.kind ?? "first"])}
+            className={cn(
+              "rounded-pill h-full",
+              METER_FILL[isRedKind(row.kind) ? "danger" : "first"],
+            )}
             style={{ width: `${String(Math.min(1, fill) * 100)}%` }}
           />
         )}
@@ -148,11 +156,23 @@ function meterUnit(unit: ChartUnit): ChartUnit {
 }
 
 /**
+ * The rows as a chart's series hold them: the page's alarm alone in red, never beside an incident
+ * row or a second alarm, in the words of the ramp check (`rampSeriesFindings`, the rule's one
+ * home). A meter's rows take no ramp limit: each is the first step, named by its words.
+ */
+function checkRed(rows: readonly MeterRow[]): void {
+  const series = rows.map(({ key, kind }) => ({ key, label: key, kind }))
+  const red = rampSeriesFindings(series, "MeterRows").find((finding) => finding.rule === "red")
+  if (red) throw new RangeError(red.message)
+}
+
+/**
  * Shares of a whole, one row per part, for funnels and outcomes: the part's name, its count
  * and its share on one line, a bar of that share under them on the blue ramp over a quiet track,
- * an incident row's in red. The figures are the rows' text, so a screen reader reads the list as
- * it is (a lower bound and an unknown count in words) and needs no tooltip or table; the bars
- * are their picture. A share above the whole fills its bar and says its percentage; a lower
+ * an incident row's or the page's alarm row's in red, the alarm never beside another red row, and
+ * a row of a kind no meter knows on the ramp. The figures are the rows' text, so a screen reader
+ * reads the list as it is (a lower bound and an unknown count in words) and needs no tooltip or
+ * table; the bars are their picture. A share above the whole fills its bar and says its percentage; a lower
  * bound's share is one too (`≥ 40%`), and no part reads as 0 % or as all unless it is. A whole
  * that is not exact (a lower bound, unknown, or the sum of rows one of which is) has no share
  * that holds: the rows say none, and the bars compare them, the largest a full bar. Nor has a
@@ -163,6 +183,7 @@ function meterUnit(unit: ChartUnit): ChartUnit {
  */
 export function MeterRows({ label, rows, total, unit = "count", className }: MeterRowsProps) {
   const rowUnit = meterUnit(unit)
+  checkRed(rows)
   const whole = wholeOf(rows, total)
   return (
     <ul

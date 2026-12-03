@@ -28,7 +28,8 @@ import { barMarks, lineMarks } from "./reference-marks.js"
 export interface LineChartProps extends CartesianChartProps {
   /**
    * One or two series on the blue ramp (the second dashed) and any incident series in the
-   * danger tone. A third series on the ramp throws.
+   * danger tone, or the page's one alarm series instead. A third series on the ramp, or an alarm
+   * beside another red series, throws.
    */
   series: CartesianChartProps["series"]
 }

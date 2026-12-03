@@ -10,8 +10,8 @@ import type { Box } from "./reference-layout.js"
 /**
  * A `BarChart`'s stack (`ChartStack`): its series on the ramp drawn as the parts of one whole the
  * page declares, one bar a point, the whole's figure after the parts' in the tooltip and the table,
- * an incident series a bar of its own beside the stack. Pure, so the refusals, the whole's honesty
- * and the drawing's geometry are tested without a render.
+ * a red series (open incidents, the page's alarm) a bar of its own beside the stack. Pure, so the
+ * refusals, the whole's honesty and the drawing's geometry are tested without a render.
  */
 
 /** A stack as a chart draws it. */
@@ -20,7 +20,10 @@ export interface Stack {
   label: string
   /** The parts, the series on the ramp in their order: the first stands on the zero line. */
   parts: readonly SlottedSeries[]
-  /** The incident series, each a bar of its own beside the stack, never a part. */
+  /**
+   * The red series (open incidents, the page's alarm), each a bar of its own beside the stack,
+   * never a part.
+   */
   beside: readonly SlottedSeries[]
   /** The whole's key among a point's figures, one no series takes. */
   key: string
@@ -52,16 +55,16 @@ export function stackOf(
       `${chart} stacks counts only, never the unit ${describeValue(unit)}: only counts of disjoint parts add up to their whole. Draw the series unstacked.`,
     )
   }
-  const parts = series.filter((s) => s.slot !== "incident")
+  const parts = series.filter((s) => s.slot !== "danger")
   if (parts.length === 0) {
     throw new RangeError(
-      `${chart} stacks its series on the ramp, and it has none: an incident series is never a part.`,
+      `${chart} stacks its series on the ramp, and it has none: a red series, open incidents or the page's alarm, is never a part.`,
     )
   }
   const keys = new Set(series.map((s) => s.key))
   let key = "whole"
   while (keys.has(key)) key = `${key}_`
-  return { label, parts, beside: series.filter((s) => s.slot === "incident"), key }
+  return { label, parts, beside: series.filter((s) => s.slot === "danger"), key }
 }
 
 /** A part's value at a point, as the chart reads it. */
@@ -217,7 +220,7 @@ export function stackParts(
   ]
 }
 
-/** An incident bar beside a stack: its series' slot and its outline from the zero line. */
+/** A red bar beside a stack (incidents, the alarm): its series' slot and its outline from zero. */
 interface BesideBar {
   key: string
   slot: SeriesSlot
@@ -251,24 +254,26 @@ function wholeIsBound(stack: Stack, point: ChartPoint): boolean {
 }
 
 /**
- * Each point's group in its slot of `geometry`: the stack first, then each incident series' bar
- * beside it in their order, 2 px of the surface between them as between grouped bars; an incident
- * bar from the zero line, either way, as an unstacked bar. Every bar of the chart is one whole
- * number of pixels wide, the width of `barSlot`'s bar rounded down, a pixel at least: never wider
- * than that bar, and where the bars fill their slot the widest one width that never overlaps a
- * neighbour. Each group, centred in its slot, starts on a whole pixel, so every group has the same
- * shape at every point. With up to two incident series beside a stack, while a point has a pixel a
- * bar, no bar shares a column with another, and where a point has 6 px (a month of days on a phone)
- * a fifth of its slot stays air, so a stack keeps its gap in every mode, a neighbour's hollow edge
- * under forced colours, half a pixel past its box, falling on the air; a third incident series
- * keeps `barSlot`'s pixel between bars and can reach the next point's column from 6 to 9 px a
- * point, as unstacked bars can. In a narrower slot the bars of neighbouring points touch, as
- * unstacked bars do, and that edge can grey the gap's outer column. Under forced colours a stack
- * 2 px wide or narrower loses its second part's hollow, which its edge fills. Below a pixel a bar
- * (a year of days on a phone) the bars cover each other and the gap: the chart draws every point it
- * is given. A whole that is a lower bound takes an arrow up from the stack's top, whichever part is
- * one (the tooltip and the table say which), and so does an incident bar that is one, each where
- * its bar is 11 px wide or more ({@link BAR_ARROW_WIDTH}), none on a narrower one.
+ * Each point's group in its slot of `geometry`: the stack first, then each red series' bar beside
+ * it in their order (incidents, or the page's one alarm), 2 px of the surface between them as
+ * between grouped bars; a red bar from the zero line, either way, as an unstacked bar. Every bar of
+ * the chart is one whole number of pixels wide, the width of `barSlot`'s bar rounded down, a pixel
+ * at least: never wider than that bar, and where the bars fill their slot the widest one width that
+ * never overlaps a neighbour. Each group, centred in its slot, starts on a whole pixel, so every
+ * group has the same shape at every point. With up to two incident series beside a stack, while a
+ * point has a pixel a bar, no bar shares a column with another, and where a point has 6 px (a month
+ * of days on a phone) a fifth of its slot stays air, so a stack keeps its gap in every mode, a
+ * neighbour's hollow edge under forced colours, half a pixel past its box, falling on the air; a
+ * third incident series keeps `barSlot`'s pixel between bars and can reach the next point's column
+ * from 6 to 9 px a point, as unstacked bars can. In a narrower slot the bars of neighbouring points
+ * touch, as unstacked bars do, and that edge can grey the gap's outer column. Under forced colours
+ * a stack 2 px wide or narrower loses its second part's hollow, which its edge fills. Below a pixel
+ * a bar (a year of days on a phone) the bars cover each other and the gap: the chart draws every
+ * point it is given. A whole that is a lower bound takes an arrow up from the stack's top,
+ * whichever part is one (the tooltip and the table say which), and so does an incident or alarm bar
+ * that is one, each where its bar is 11 px wide or more ({@link BAR_ARROW_WIDTH}), none on a
+ * narrower one, by the bars' one rule (`barArrow`), so an alarm's arrow stands where an incident's
+ * would.
  */
 export function stackGroups(
   stack: Stack,

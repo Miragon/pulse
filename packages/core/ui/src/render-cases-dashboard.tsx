@@ -9,14 +9,16 @@ import {
   useUiMessages,
   type PageErrorCode,
 } from "./index.js"
+import { ALARM_RENDER_CASES } from "./render-cases-alarm.js"
 import type { RenderCase } from "./render-cases-primitives.js"
 
 /**
  * SSR render cases for the dashboard blocks (Miragon/pulse#664), aggregated by `render-cases.tsx`:
  * a section's read in each of its states (loading, a failure, nothing found, data, a refresh that
- * failed over data) and the panels of a page, so the render half of the i18n guard sees every
- * word they bring. `FreshnessStamp` has no case here: its title is a formatted instant, the
- * formatters' words, which `FreshnessStamp.test.tsx` holds in both languages.
+ * failed over data), the panels of a page and a page's own alarm (`render-cases-alarm.tsx`), so
+ * the render half of the i18n guard sees every word they bring. `FreshnessStamp` has no case
+ * here: its title is a formatted instant, the formatters' words, which `FreshnessStamp.test.tsx`
+ * holds in both languages.
  */
 
 const noop = (): void => {}
@@ -142,4 +144,5 @@ export const DASHBOARD_RENDER_CASES: RenderCase[] = [
       </PanelGrid>
     ),
   },
+  ...ALARM_RENDER_CASES,
 ]

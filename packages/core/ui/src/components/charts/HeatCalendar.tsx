@@ -50,11 +50,12 @@ export interface HeatCalendarProps {
   /** What the values are; default counts. */
   unit?: ChartUnit
   /**
-   * `"incident"`: the days count open incidents and take the red bands, the one red a chart draws.
-   * Every other calendar takes the blue ramp; another kind, or incidents in a unit other than
+   * The red bands, the one red a chart draws: `"incident"` where the days count open incidents,
+   * `"alarm"` where they count what the page alarms on (late shipments a day), named by `label`.
+   * Every other calendar takes the blue ramp; another kind, or a red one in a unit other than
    * counts, throws.
    */
-  kind?: "incident"
+  kind?: "incident" | "alarm"
   className?: string
 }
 
@@ -263,15 +264,14 @@ function CalendarRegion(props: RegionProps) {
  * `en`, Monday in `de` and `en-GB`), up to 53 weeks of the range (54 where a range of 366 days
  * starts on a week's last day), the months named over the weeks, each day of the range a cell in
  * one of at most five bands of the blue ramp from zero to the highest value (the red bands for
- * `kind: "incident"`), an unknown day hatched, a day outside the range no cell at all. A legend
- * above names each band's bounds; a lower bound draws in its bound's band with an arrow up in its
- * cell where the cell has the room. The weeks are one tab
- * stop: hovering a day, or the arrow keys (up and down a day, left and right a week), Home and End
- * on it (with Ctrl or Cmd its first and last day), shows the day's date and exact figure in a
- * tooltip; a screen reader reads its table, a row per day. Where the plot is too narrow for its
- * weeks at 12 px each (a year at 360 px), they scroll sideways in that one named region, the
- * weekdays staying beside them and the latest week in view first, so the page never does; the
- * pointer never moves them.
+ * `kind: "incident"` and `"alarm"`), an unknown day hatched, a day outside the range no cell at
+ * all. A legend above names each band's bounds; a lower bound draws in its bound's band with an
+ * arrow up in its cell where the cell has the room. The weeks are one tab stop: hovering a day, or
+ * the arrow keys (up and down a day, left and right a week), Home and End on it (with Ctrl or Cmd
+ * its first and last day), shows the day's date and exact figure in a tooltip; a screen reader
+ * reads its table, a row per day. Where the plot is too narrow for its weeks at 12 px each (a year
+ * at 360 px), they scroll sideways in that one named region, the weekdays staying beside them and
+ * the latest week in view first, so the page never does; the pointer never moves them.
  */
 export function HeatCalendar(props: HeatCalendarProps) {
   const { label, kind, unit = "count", className } = props
