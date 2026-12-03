@@ -48,8 +48,9 @@ export interface ProcessScreenRequestData extends ProcessRequestData {
 
 /**
  * The reads the builder takes of `engine`: the versions of the process already read, its runtime's
- * other reads, the diagram through the one XML cache (per engine and caller), none where the
- * engine has none.
+ * other reads, the diagram through the one XML cache (per engine and caller), on a miss through the
+ * same runtime, whose element statistics and called processes read it too (so a cluster's screen
+ * reads the diagram and the cluster's version once), none where the engine has none.
  */
 function readsOf(
   engine: RuntimeEngine,
@@ -60,7 +61,7 @@ function readsOf(
     listVersions: () => Promise.resolve(versions),
     getElementStatistics: (id) => runtime.getElementStatistics(id),
     getCalledProcesses: (version) => runtime.getCalledProcesses(version),
-    getDiagramXml: async (id) => (await diagramXmlOf(engine, id)) ?? undefined,
+    getDiagramXml: async (id) => (await diagramXmlOf(engine, id, runtime)) ?? undefined,
   }
 }
 
