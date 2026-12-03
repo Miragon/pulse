@@ -14,7 +14,7 @@ const CAPPED = page([], { totalItems: 10000, hasMoreTotalItems: true })
 
 function instancesWith(routes: readonly RestRoute[]) {
   const { camunda, client } = clientWith(routes)
-  return { camunda, instances: new InstanceSearch(client) }
+  return { camunda, instances: new InstanceSearch(client, new DefinitionRefsCache(client)) }
 }
 
 describe("a time window", () => {

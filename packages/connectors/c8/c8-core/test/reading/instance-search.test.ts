@@ -6,13 +6,14 @@ import {
   PageCursor,
 } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
+import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
 import { InstanceSearch } from "../../src/reading/instance-search.js"
 import { clientWith, page, type RestRoute } from "../support/fake-transport.js"
 import { instance } from "../support/rows.js"
 
 function readerWith(routes: readonly RestRoute[]) {
   const { camunda, client } = clientWith(routes)
-  return { camunda, instances: new InstanceSearch(client) }
+  return { camunda, instances: new InstanceSearch(client, new DefinitionRefsCache(client)) }
 }
 
 describe("the instance search", () => {

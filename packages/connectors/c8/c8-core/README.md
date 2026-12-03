@@ -101,7 +101,8 @@ reads and gives one failure the same kind.
   lookups, and those it did not list are read by key (`DefinitionLookup`); a row of the search is
   the lookup by its key, every version a search listed names later pages without a request, and a
   version deleted while its instances run is named as any other (both answer it, `DRAINING` or
-  `DELETED`); concurrent readers of one version share its read; it fills a page from the cluster's
+  `DELETED`); readers of one version share its read, a page's incidents and a capped running count
+  of that version alike (one `DefinitionRefsCache` a runtime); it fills a page from the cluster's
   next pages where it drops a row whose version the cluster no longer answers, skipping at most 100
   such rows a page before it fails in words (`PastTheCapError`): each refill that leaves a page
   short skips one at least, so a page costs at most 101 searches however its windows shrink, and

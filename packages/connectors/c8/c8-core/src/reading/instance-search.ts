@@ -13,6 +13,7 @@ import { PageCursors } from "../mapping/page-cursors.js"
 import { DateWindows } from "../mapping/date-windows.js"
 import { Tenants } from "../mapping/tenants.js"
 import { type CamundaClient, PastTheCapError } from "../rest/index.js"
+import type { DefinitionRefsCache } from "./definition-refs-cache.js"
 import { InstanceFilters } from "./instance-filters.js"
 
 interface RunningCounts {
@@ -21,7 +22,10 @@ interface RunningCounts {
 }
 
 export class InstanceSearch {
-  constructor(private readonly client: CamundaClient) {}
+  constructor(
+    private readonly client: CamundaClient,
+    private readonly refs: DefinitionRefsCache,
+  ) {}
 
   async search(filter: InstanceFilter, page: PageRequest): Promise<Page<InstanceSummary>> {
     const query = InstanceFilters.of(filter)
@@ -93,7 +97,7 @@ export class InstanceSearch {
     definitionId: DefinitionId,
     bpmnProcessId: BpmnProcessId | undefined,
   ): Promise<readonly RunningCounts[] | undefined> {
-    const process = bpmnProcessId ?? (await this.client.definition(definitionId))?.bpmnProcessId
+    const process = bpmnProcessId ?? (await this.refs.of(definitionId))?.bpmnProcessId
     if (process === undefined) {
       return undefined
     }

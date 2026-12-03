@@ -985,14 +985,14 @@
     "engine_screen_instances_data:outage": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}": 1,
           "GET /v2/topology": 1,
           "POST /v2/process-definitions/statistics/process-instances-by-version": 2,
           "POST /v2/process-instances/search": 4,
           "POST {token}": 1
         }
       },
-      "total": 10
+      "total": 9
     },
     "engine_screen_instances_data:variables": {
       "requests": {
