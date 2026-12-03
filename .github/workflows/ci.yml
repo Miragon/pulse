@@ -554,14 +554,16 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
 
-      # Always on: they read the Markdown at the root (CLAUDE.md) too, whose change runs no scope;
-      # lint:github holds the guards ALWAYS_ON_GUARDS lists to this step (check-github-config-guards.mjs).
-      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, Markdown tables, pnpm filters)
+      # Always on: they read Markdown whose change skips the TypeScript job (CLAUDE.md, a package's
+      # README, most pages under docs/); lint:github holds the guards ALWAYS_ON_GUARDS lists to this
+      # step (check-github-config-guards.mjs). None reads in a describe callback, where Node 22
+      # exits 0 on a throw (check-github-config.guards.test.mjs).
+      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, Markdown tables, the docs sidebar, engine-core's admission, the Camunda 8 and e2e CI scopes, the list of these guards, pnpm filters)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
         run: |
-          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs scripts/markdown-tables.test.mjs
+          node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs scripts/markdown-tables.test.mjs scripts/docs-sidebar.test.mjs scripts/engine-core-admission.test.mjs scripts/ci-scopes.camunda8.test.mjs scripts/ci-scopes.vscode-camunda7.test.mjs scripts/ci-scopes.vscode-camunda8.test.mjs scripts/check-github-config.guards.test.mjs
           pnpm lint:package-scripts
 
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { describe, it } from "node:test"
+import { before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
 import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
@@ -116,8 +116,16 @@ describe("the vscode-camunda7 scope", () => {
 })
 
 describe("the vscode-camunda7 scope, read from what the e2e's job runs", () => {
-  const reads = scriptReads(workspace, jobRuns())
-  const bundled = bundledPackages(workspace, APP)
+  /** @type {string[]} */
+  let reads = []
+  /** @type {string[]} */
+  let bundled = []
+  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
+  // still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  before(() => {
+    reads = scriptReads(workspace, jobRuns())
+    bundled = bundledPackages(workspace, APP)
+  })
 
   it("walks the job's scripts, their imports and the files they read", () => {
     assert.deepEqual(

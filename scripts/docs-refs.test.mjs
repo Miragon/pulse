@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { afterEach, describe, it } from "node:test"
+import { afterEach, before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { TEST_FILE } from "./pack-contents.mjs"
 import { budgetFinding, contentWords } from "./docs-words.mjs"
@@ -187,7 +187,12 @@ const looksLikeTool = (token) =>
   (/^engine_/.test(token) || /(?:^|_)show_/.test(token) || token.endsWith("_data"))
 
 describe("tool names in the docs", () => {
-  const tools = new Set(fullSurface().map((tool) => tool.name))
+  let tools = new Set()
+  // Each suite reads in a hook, never while it is built: Node 22 prints a throw there as not ok
+  // and still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  before(() => {
+    tools = new Set(fullSurface().map((tool) => tool.name))
+  })
   // A short form (`open_cockpit`, `bpmn_xml_data`) names the module's tool.
   const known = (name) => tools.has(name) || tools.has(`engine_${name}`)
 
@@ -427,14 +432,18 @@ function installedPathProblems(token, context) {
 }
 
 describe("installed package paths in the template docs", () => {
-  const libraries = new Map(
-    publishedLibraries(REPO_ROOT).map((library) => [library.manifest.name, library]),
-  )
-  const context = { root: REPO_ROOT, libraries, declared: templateDeclares }
+  let context
   const problemsOf = (token) => installedPathProblems(token, context)
-  const templateRefs = docFiles
-    .filter((file) => file.startsWith("templates/composed-server/"))
-    .flatMap((file) => backticked(file))
+  let templateRefs = []
+  before(() => {
+    const libraries = new Map(
+      publishedLibraries(REPO_ROOT).map((library) => [library.manifest.name, library]),
+    )
+    context = { root: REPO_ROOT, libraries, declared: templateDeclares }
+    templateRefs = docFiles
+      .filter((file) => file.startsWith("templates/composed-server/"))
+      .flatMap((file) => backticked(file))
+  })
 
   it("cite only files the installed packages ship, where pnpm links them", () => {
     const wrong = templateRefs.flatMap((ref) =>
@@ -562,24 +571,30 @@ const OFFICIAL_TYPINGS = [
 /** The declaration files under a package's dist (`.d.ts`, `.d.mts`, `.d.cts`). */
 const isDeclaration = (file) => /\.d\.[cm]?ts$/.test(file)
 
+// This guard's own fixtures name identifiers on purpose (`useNoSuchHook`), and old-names' name
+// retired ones (`useCallTool`, `MCPServer`): they declare none.
+const FIXTURE_SOURCES = new Set([
+  fileURLToPath(import.meta.url),
+  path.join(REPO_ROOT, "scripts", "old-names.test.mjs"),
+])
+const isSource = (file) => /\.(?:tsx?|mts|mjs|cjs)$/.test(file) && !FIXTURE_SOURCES.has(file)
+
 describe("identifiers in the skills and the nested agent files", () => {
-  const typingsDirs = OFFICIAL_TYPINGS.map(([from, name, sibling = "."]) =>
-    path.join(fs.realpathSync(path.join(REPO_ROOT, from, "node_modules", name)), sibling, "dist"),
-  )
-  const typings = typingsDirs.flatMap((dir) => walk(dir, isDeclaration))
-  // This guard's own fixtures name identifiers on purpose (`useNoSuchHook`), and old-names' name
-  // retired ones (`useCallTool`, `MCPServer`): they declare none.
-  const FIXTURE_SOURCES = new Set([
-    fileURLToPath(import.meta.url),
-    path.join(REPO_ROOT, "scripts", "old-names.test.mjs"),
-  ])
-  const isSource = (file) => /\.(?:tsx?|mts|mjs|cjs)$/.test(file) && !FIXTURE_SOURCES.has(file)
-  const words = wordsOf([
-    ...["apps", "packages", "scripts", "templates"].flatMap((dir) =>
-      walk(path.join(REPO_ROOT, dir), isSource),
-    ),
-    ...typings,
-  ])
+  let typingsDirs = []
+  let typings = []
+  let words = new Set()
+  before(() => {
+    typingsDirs = OFFICIAL_TYPINGS.map(([from, name, sibling = "."]) =>
+      path.join(fs.realpathSync(path.join(REPO_ROOT, from, "node_modules", name)), sibling, "dist"),
+    )
+    typings = typingsDirs.flatMap((dir) => walk(dir, isDeclaration))
+    words = wordsOf([
+      ...["apps", "packages", "scripts", "templates"].flatMap((dir) =>
+        walk(path.join(REPO_ROOT, dir), isSource),
+      ),
+      ...typings,
+    ])
+  })
 
   it("reads the typings of every official package it names", () => {
     const empty = typingsDirs.filter((dir) => walk(dir, isDeclaration).length === 0)
