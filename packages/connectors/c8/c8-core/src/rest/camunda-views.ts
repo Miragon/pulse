@@ -134,6 +134,7 @@ export class CamundaViews {
       key: json.requiredString("incidentKey"),
       instanceKey: json.requiredString("processInstanceKey"),
       definitionKey: json.requiredString("processDefinitionKey"),
+      bpmnProcessId: json.requiredString("processDefinitionId"),
       elementId: json.requiredString("elementId"),
       type: json.requiredString("errorType"),
       message: json.optionalString("errorMessage") ?? "",

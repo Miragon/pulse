@@ -91,6 +91,16 @@ export class SearchBody {
     return value
   }
 
+  /**
+   * The operators a filter field names (`$in`), none for a plain value, undefined where the filter
+   * names no such field: what a cluster parses before it reads, so nothing is marked.
+   */
+  operators(name: string): string[] | undefined {
+    const condition = this.filter[name]
+    if (condition === undefined) return undefined
+    return isRecord(condition) ? Object.keys(condition) : []
+  }
+
   /** A field that is true or false. */
   flag(name: string): boolean | undefined {
     this.looked.add(`filter.${name}`)

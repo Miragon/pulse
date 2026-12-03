@@ -190,7 +190,9 @@ adapter once per process.
   - Incidents come newest first (`creationTime` descending, then `incidentKey`), filtered on the
     cluster and paged by its cursor, so a page holds its limit until the last. An incident
     names its version from one read per definition (`DefinitionRefsCache`, which reads a
-    missing or failed one again), a draining version's as any other's. A row whose version the
+    missing or failed one again), a draining version's as any other's: up to eight versions a
+    page has not read by key, more by a search of their processes' versions, since the
+    definition search takes no list of keys on 8.9 or 8.10 (2026-12-03). A row whose version the
     cluster no longer answers, which no open incident has, is left out and the page filled from
     the next pages by the cluster's cursor, each asking for the rows still missing. A page skips
     at most 100 such rows before it fails in words, however its windows shrink: each refill that

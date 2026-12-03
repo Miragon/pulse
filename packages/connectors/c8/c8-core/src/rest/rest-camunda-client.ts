@@ -1,7 +1,7 @@
 import { Keys } from "../mapping/keys.js"
 import type { CamundaTransport } from "../port/camunda-transport.js"
 import type { CamundaClient } from "./camunda-client.js"
-import { CamundaSearch } from "./camunda-search.js"
+import { CamundaSearch, type Enough } from "./camunda-search.js"
 import { CamundaViews } from "./camunda-views.js"
 import { JsonObject } from "./json-object.js"
 import { PastTheCapError } from "./past-the-cap-error.js"
@@ -96,6 +96,18 @@ export class RestCamundaClient implements CamundaClient {
       ),
     )
     return PastTheCapError.whole(rows, "versions of the processes whose latest version was deleted")
+  }
+
+  versionsAmong(
+    bpmnProcessIds: readonly string[],
+    enough: Enough<DefinitionView>,
+  ): Promise<Rows<DefinitionView>> {
+    return this.search.rowsAfter(
+      "/process-definitions/search",
+      { filter: { processDefinitionId: { $in: bpmnProcessIds } }, sort: NEWEST_VERSIONS_FIRST },
+      (json) => CamundaViews.definition(json),
+      enough,
+    )
   }
 
   versionsTagged(bpmnProcessId: string, versionTag: string): Promise<readonly DefinitionView[]> {

@@ -92,13 +92,22 @@ reads and gives one failure the same kind.
   latest version names it, at its newest version not deleted, `KeptVersions`: where the cluster
   marks only deleted versions of a process the latest, as it does once a deleted version's
   instances ended, one search per 1,000 such processes reads their versions; the incident search
-  names each incident's version by one read per definition, at most eight at once (`FewAtOnce`), a
-  version deleted while its instances run included, and fills a page from the cluster's next pages
-  where it drops a row whose version the cluster no longer answers, skipping at most 100 such rows
-  a page before it fails in words (`PastTheCapError`): each refill that leaves a page short skips
-  one at least, so a page costs at most 101 searches however its windows shrink, and 100 rows are
-  as many as the largest page a surface asks for, the server's tools and its status's scan 100, a
-  board's list 50; it asks for an element as `elementId` and a type as `errorType`
+  names the versions of a page's incidents it has not read yet by key where they are eight or
+  fewer, all at once (`FewAtOnce`), else by one search of their processes' versions per 1,000
+  processes, newest first (`versionsAmong`), since the definition search takes no list of keys
+  (8.9 and 8.10 refuse `$in` and `$eq` on `processDefinitionKey` and an `$or` with 400): the walk
+  stops at the page that holds the last of them, or after a page that leaves it with no more of
+  them found than pages read (`VersionWalk`), so it costs at most one request more than their
+  lookups, and those it did not list are read by key (`DefinitionLookup`); a row of the search is
+  the lookup by its key, every version a search listed names later pages without a request, and a
+  version deleted while its instances run is named as any other (both answer it, `DRAINING` or
+  `DELETED`); readers of one version share its read, a page's incidents and a capped running count
+  of that version alike (one `DefinitionRefsCache` a runtime); it fills a page from the cluster's
+  next pages where it drops a row whose version the cluster no longer answers, skipping at most 100
+  such rows a page before it fails in words (`PastTheCapError`): each refill that leaves a page
+  short skips one at least, so a page costs at most 101 searches however its windows shrink, and
+  100 rows are as many as the largest page a surface asks for, the server's tools and its status's
+  scan 100, a board's list 50; it asks for an element as `elementId` and a type as `errorType`
   (`IncidentFilters`), none without a request for a type that is no word of the cluster's kind,
   upper case, digits and underscores, which the cluster would refuse or read as another word; its
   count is the search's total without a row, a lower bound past 10,000; an incident by its key

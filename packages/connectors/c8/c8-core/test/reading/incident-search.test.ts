@@ -10,6 +10,7 @@ const INCIDENT = {
   incidentKey: "7",
   processInstanceKey: "1",
   processDefinitionKey: "100",
+  processDefinitionId: "order",
   elementId: "Task",
   errorType: "JOB_NO_RETRIES",
   errorMessage:
@@ -66,10 +67,10 @@ describe("the incident search", () => {
     ).toHaveLength(1)
   })
 
-  test("names the versions of a page at most eight at once, each in its row's order", async () => {
+  test("names up to eight versions of a page by their keys, all at once, each in its row's order", async () => {
     let running = 0
     let most = 0
-    const keys = Array.from({ length: 20 }, (_, index) => String(100 + index))
+    const keys = Array.from({ length: FewAtOnce.READS }, (_, index) => String(100 + index))
     const versionRead = (key: string) => async () => {
       running += 1
       most = Math.max(most, running)

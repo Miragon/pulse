@@ -20,6 +20,7 @@ function failure(incidentKey: string, elementId: string, errorMessage: string) {
     incidentKey,
     processInstanceKey: `1${incidentKey}`,
     processDefinitionKey: "100",
+    processDefinitionId: "order",
     elementId,
     errorType: "JOB_NO_RETRIES",
     errorMessage,

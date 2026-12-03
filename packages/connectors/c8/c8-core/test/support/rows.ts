@@ -55,6 +55,7 @@ export function incident(key: string, extra: object = {}) {
     incidentKey: key,
     processInstanceKey: "200",
     processDefinitionKey: "100",
+    processDefinitionId: "order",
     elementId: "Charge",
     errorType: "JOB_NO_RETRIES",
     errorMessage: "Card expired",

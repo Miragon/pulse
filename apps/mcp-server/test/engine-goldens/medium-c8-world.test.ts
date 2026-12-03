@@ -238,6 +238,39 @@ describe("the medium Camunda 8 cluster", () => {
     }
   })
 
+  it("refuses a definition search by keys as 8.9 and 8.10 do, and lists processes' versions as their GETs", () => {
+    const search = "/v2/process-definitions/search"
+    const refusal = (filter: Json) =>
+      answerOf(cluster, { method: "POST", target: search, body: JSON.stringify({ filter }) }).reply
+    const unparsed = (field: string) => ({
+      status: 400,
+      body: { title: "Bad Request", detail: `Request property [filter.${field}] cannot be parsed` },
+    })
+    expect(refusal({ processDefinitionKey: { $in: [p04Key] } })).toMatchObject(
+      unparsed("processDefinitionKey"),
+    )
+    expect(refusal({ processDefinitionKey: { $eq: p04Key } })).toMatchObject(
+      unparsed("processDefinitionKey"),
+    )
+    expect(refusal({ $or: [{ processDefinitionId: "process-04" }] })).toMatchObject(unparsed("$or"))
+    // The versions of a page's processes, newest first, as c8-core's versionsAmong reads them.
+    const versions = pageOf(
+      ask(search, {
+        filter: { processDefinitionId: { $in: ["process-04", "payment"] } },
+        sort: [{ field: "version", order: "DESC" }],
+        page: { limit: 500 },
+      }),
+    ).items
+    expect(versions.map(({ version }) => version)).toEqual(
+      [...p04, ...cluster.versionsOf("payment")]
+        .map(({ version }) => version)
+        .sort((a, b) => b - a),
+    )
+    for (const row of versions) {
+      expect(ask(`/v2/process-definitions/${String(row.processDefinitionKey)}`).body).toEqual(row)
+    }
+  })
+
   it("hands a called instance its caller's business id, so the search by it finds both", () => {
     const caller = { version: cluster.versionsOf("process-01")[0], n: 5, ended: false }
     const called = cluster.calledBy(caller)!

@@ -94,6 +94,7 @@ export type IncidentView = {
   readonly key: string
   readonly instanceKey: string
   readonly definitionKey: string
+  readonly bpmnProcessId: string
   readonly elementId: string
   readonly type: string
   readonly message: string

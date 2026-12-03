@@ -34,7 +34,7 @@ const PER_TENANT: RestRoute = {
 
 function instancesWith(routes: readonly RestRoute[]) {
   const { camunda, client } = clientWith(routes)
-  return { camunda, instances: new InstanceSearch(client) }
+  return { camunda, instances: new InstanceSearch(client, new DefinitionRefsCache(client)) }
 }
 
 describe("the instance search of a tenant", () => {

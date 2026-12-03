@@ -1,12 +1,22 @@
 import { BpmnProcessId, DefinitionId, ElementId, InstanceId } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
+import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
 import { InstanceSearch } from "../../src/reading/instance-search.js"
-import { clientWith, page, problem, type RestRoute } from "../support/fake-transport.js"
+import {
+  clientWith,
+  type FakeCamundaRest,
+  page,
+  problem,
+  type RestRoute,
+} from "../support/fake-transport.js"
 import { definition } from "../support/rows.js"
+
+const READS_OF_100 = (camunda: FakeCamundaRest) =>
+  camunda.requests.filter(({ route }) => route === "GET /process-definitions/100")
 
 function readerWith(routes: readonly RestRoute[]) {
   const { camunda, client } = clientWith(routes)
-  return { camunda, instances: new InstanceSearch(client) }
+  return { camunda, instances: new InstanceSearch(client, new DefinitionRefsCache(client)) }
 }
 
 const STATISTICS = "POST /process-definitions/statistics/process-instances"
@@ -68,6 +78,49 @@ describe("the instance counts", () => {
     expect(
       await instances.count({ definitionId: DefinitionId("100"), lifecycle: "running" }),
     ).toEqual({ count: 20005 })
+  })
+
+  const RUNNING_OF_100 = { definitionId: DefinitionId("100"), lifecycle: "running" } as const
+  const WITH_INCIDENT = { ...RUNNING_OF_100, withIncident: true }
+  const WITHOUT_INCIDENT = { ...RUNNING_OF_100, withIncident: false }
+
+  test.each([
+    [
+      "at once",
+      (instances: InstanceSearch) =>
+        Promise.all([instances.count(WITH_INCIDENT), instances.count(WITHOUT_INCIDENT)]),
+    ],
+    [
+      "one after the other",
+      async (instances: InstanceSearch) => [
+        await instances.count(WITH_INCIDENT),
+        await instances.count(WITHOUT_INCIDENT),
+      ],
+    ],
+  ] as const)("of one version in both scopes %s read that version once", async (_, both) => {
+    const { camunda, instances } = readerWith([
+      { route: "POST /process-instances/search", answer: CAPPED },
+      { route: "GET /process-definitions/100", answer: definition("100", "order", 1) },
+      BY_VERSION,
+    ])
+
+    expect(await both(instances)).toEqual([{ count: 5 }, { count: 20000 }])
+    expect(READS_OF_100(camunda)).toHaveLength(1)
+  })
+
+  test("of one version fail where that version's read fails, and read it again next time", async () => {
+    const { camunda, instances } = readerWith([
+      { route: "POST /process-instances/search", answer: CAPPED },
+      { route: "GET /process-definitions/100", answer: problem(500, "INTERNAL", "down") },
+    ])
+
+    await expect(instances.count(RUNNING_OF_100)).rejects.toMatchObject({
+      failure: { status: 500 },
+    })
+    await expect(instances.count(RUNNING_OF_100)).rejects.toMatchObject({
+      failure: { status: 500 },
+    })
+    expect(READS_OF_100(camunda)).toHaveLength(2)
   })
 
   test("of one version of a named process read that version's row without reading the version", async () => {

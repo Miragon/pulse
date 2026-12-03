@@ -22,6 +22,7 @@ import {
   IncidentId,
   type InstanceDetail,
   InstanceId,
+  type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import type { IncidentCardData, InstanceScreenData } from "@miragon/pulse-screens"
 import {
@@ -90,9 +91,13 @@ function contractCauses(detail: InstanceDetail | undefined): Map<IncidentId, Inc
 }
 
 /** The detail of `instanceId` on `engine`, with its root incidents' causes. */
-async function detailOf(engine: RuntimeEngine, instanceId: InstanceId): Promise<DetailRead> {
+async function detailOf(
+  engine: RuntimeEngine,
+  runtime: ProcessRuntime,
+  instanceId: InstanceId,
+): Promise<DetailRead> {
   if (!("client" in engine)) {
-    const detail = await runtimeOf(engine).getInstanceDetail(instanceId)
+    const detail = await runtime.getInstanceDetail(instanceId)
     return { detail, causes: contractCauses(detail) }
   }
   const read = await c7RuntimeOf(engine.client).getInstanceDetailWithCauses(instanceId)
@@ -101,15 +106,19 @@ async function detailOf(engine: RuntimeEngine, instanceId: InstanceId): Promise<
 
 /**
  * The reads the builder takes of `engine`: the instance's `detail` as read, its runtime's, the
- * diagram through the one XML cache (per engine and caller), none where the engine has none.
+ * diagram through the one XML cache (per engine and caller), on a miss through the same runtime,
+ * none where the engine has none.
  */
-function readsOf(engine: RuntimeEngine, detail: InstanceDetail | undefined): InstanceScreenReads {
-  const runtime = runtimeOf(engine)
+function readsOf(
+  engine: RuntimeEngine,
+  runtime: ProcessRuntime,
+  detail: InstanceDetail | undefined,
+): InstanceScreenReads {
   return {
     getInstanceDetail: () => Promise.resolve(detail),
     getCalledProcesses: (id) => runtime.getCalledProcesses(id),
     searchInstances: (filter, page) => runtime.searchInstances(filter, page),
-    getDiagramXml: async (id) => (await diagramXmlOf(engine, id)) ?? undefined,
+    getDiagramXml: async (id) => (await diagramXmlOf(engine, id, runtime)) ?? undefined,
   }
 }
 
@@ -149,11 +158,13 @@ export async function buildInstanceScreenData(
   // When the reads began, the detail's first: the screen's "As of".
   const asOf = now()
   const id = InstanceId(instanceId)
-  const read = await detailOf(engine, id)
+  // One runtime for the screen's reads, so a cluster's diagrams and version are read once.
+  const runtime = runtimeOf(engine)
+  const read = await detailOf(engine, runtime, id)
   const model = await InstanceScreen.read(
     engine.engineId,
     id,
-    readsOf(engine, read.detail),
+    readsOf(engine, runtime, read.detail),
     () => asOf,
   )
   if (model === undefined) throw new UnknownInstanceError(instanceId, engine.engineId)

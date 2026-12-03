@@ -70,16 +70,17 @@ export class C8Runtime implements ProcessRuntime {
   static over(transport: CamundaTransport, options: C8RuntimeOptions): C8Runtime {
     const client = new RestCamundaClient(transport)
     const diagrams = new Diagrams(client)
+    const refs = new DefinitionRefsCache(client)
     const readers: C8Readers = {
       floor: new VersionFloor(client),
       diagrams,
       definitions: new DefinitionReader(client),
       statistics: new ElementStatisticsReader(client, diagrams),
       calls: new CalledProcessReader(client, diagrams),
-      instances: new InstanceSearch(client),
+      instances: new InstanceSearch(client, refs),
       variableNames: new VariableNameReader(client),
       details: new InstanceDetailReader(client, diagrams),
-      incidents: new IncidentSearch(client, new DefinitionRefsCache(client)),
+      incidents: new IncidentSearch(client, refs),
     }
     return new C8Runtime(client, readers, new C8Failures(transport, options.wordsOf))
   }
