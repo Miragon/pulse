@@ -198,7 +198,8 @@ describe("a part of a runtime", () => {
       { route: "POST /process-definitions/search", answer: page([]) },
       { route: "POST /process-definitions/statistics/process-instances", answer: { items: [] } },
     ])
-    const runtime = C8Runtime.over(camunda, { wordsOf, forOneCall: true })
+    const call = {}
+    const runtime = C8Runtime.over(camunda, { wordsOf, currentCall: () => call })
     const part = runtime.part()
 
     await Promise.all([runtime.listDefinitions(), part.listDefinitions()])

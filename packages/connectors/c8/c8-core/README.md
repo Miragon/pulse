@@ -27,21 +27,23 @@ reads and gives one failure the same kind.
   surface's `wordsOf(error, kind)`, so each surface names its engine in it as it does elsewhere.
   That option differs from the `failureOf` of c7-core's `C7Runtime`, which builds the
   `RuntimeError` itself: here c8-core decides the kind and builds the error, and `wordsOf` only
-  words it, so one failure has one kind on every surface. A runtime built for one call
-  (`forOneCall: true`, the MCP server's, one per call) also reads each count once for every read
-  of that call that asks for it (`OneCallClient`: a process's versions search, the process and
-  version statistics, a version's element statistics, a count of instances or incidents by the
-  same filter), the first read's answer while it holds and kept for the runtime's life; a read
-  that fails is forgotten, and each read that waited on it reads once itself, as it would have
-  without the share (`SharedReads`). So such a runtime must never outlive its call: kept across
-  calls, a write or a seeding, it answers a later read from an earlier count. A runtime that lives
-  longer, an editor host's one per connection, keeps no count, which would go stale there. `part()`
-  gives a part of the runtime's call a runtime of its own over the same counts and caches (the
-  version floor, the diagrams, the definitions' names): a part shares every answer the others read,
-  names when the oldest count it took from another part was sent (`sharedSince()`, so what it builds
-  can age from that read), and where it waited on another part's read that failed, it reads once
-  itself, as a runtime of its own would (the names of versions it waited on together, through one
-  search where they are more than eight); the asks of one part share its own read's failure too.
+  words it, so one failure has one kind on every surface. A runtime given the call under way
+  (`currentCall`, the MCP server's tool call) also reads each count once for every read of the
+  call it was built in that asks for it (`OneCallClient`: a process's versions search, the process
+  and version statistics, a version's element statistics, a count of instances or incidents by the
+  same filter), the first read's answer while it holds; a read that fails is forgotten, and each
+  read that waited on it reads once itself, as it would have without the share (`SharedReads`). A
+  read from outside that call (the runtime kept into a later call, or read outside any) and every
+  read of a runtime built outside any call share no count and read it anew, so a runtime kept
+  across a write or a seeding never answers a later read from an earlier call's count. A runtime
+  without it, an editor host's one per connection, keeps no count, which would go stale there.
+  `part()` gives a part of the runtime's call a runtime of its own over the same counts and caches
+  (the version floor, the diagrams, the definitions' names): a part shares every answer the others
+  read, names when the oldest count it took from another part was sent (`sharedSince()`, so what
+  it builds can age from that read), and where it waited on another part's read that failed, it
+  reads once itself, as a runtime of its own would (the names of versions it waited on together,
+  through one search where they are more than eight); the asks of one part share its own read's
+  failure too.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,
@@ -70,7 +72,8 @@ reads and gives one failure the same kind.
   `@miragon/pulse-http`, copies those fields and words its own failures; this package imports no
   transport. The C8 adapter's wire is `CamundaHttp` over its `CamundaWire`; the server's is
   `createC8Connection` of the engine module (`src/lib/engine/c8-connection.ts`), its words
-  `src/lib/engine/c8-errors.ts`.
+  `src/lib/engine/c8-errors.ts`. `CurrentCall` is how a surface names the call under way (an
+  object per call, none outside any): the server's is widget-shell's `currentMcpCall`.
 - **The REST client (`src/rest`).** `RestCamundaClient` has one method per call of `/v2` the reads
   need, and `CamundaViews` checks each field of an answer, so an answer of another shape fails as
   an `UnexpectedAnswerError`. A walk reads 500 rows a request, a search by its cursor and a

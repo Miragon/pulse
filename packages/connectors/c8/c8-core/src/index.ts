@@ -12,4 +12,5 @@ export type {
   CamundaTransportReason,
 } from "./port/camunda-failure.js"
 export type { CamundaTransport } from "./port/camunda-transport.js"
+export type { CurrentCall } from "./port/current-call.js"
 export { type CamundaClient, RestCamundaClient, UnexpectedAnswerError } from "./rest/index.js"

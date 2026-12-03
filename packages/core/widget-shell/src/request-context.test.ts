@@ -7,18 +7,19 @@ import {
   type McpMiddlewareHost,
 } from "./request-context.js"
 
-type Middleware = (ctx: unknown, next: () => Promise<void>) => Promise<void>
+type Middleware = (ctx: unknown, next: () => Promise<unknown>) => Promise<unknown>
 
-/** Minimal server double capturing what `installMcpRequestContext` registers. */
+/** Minimal server double capturing what `installMcpRequestContext` registers, by pattern. */
 function fakeServer() {
   const middlewares: Middleware[] = []
-  const server: McpMiddlewareHost = {
-    use: (_pattern, fn) => {
-      middlewares.push(fn)
-      return server
-    },
+  const patterns: string[] = []
+  const use = (pattern: string, fn: Middleware) => {
+    patterns.push(pattern)
+    middlewares.push(fn)
+    return server
   }
-  return { server, middlewares }
+  const server = { use } as McpMiddlewareHost
+  return { server, middlewares, patterns }
 }
 
 /** What the installed middleware hands the handler for `ctx`. */
@@ -76,11 +77,11 @@ describe("callerCacheKey", () => {
 })
 
 describe("installMcpRequestContext", () => {
-  it("registers exactly one middleware, even when installed twice", () => {
-    const { server, middlewares } = fakeServer()
+  it("registers the request's and the tool call's middleware once, even when installed twice", () => {
+    const { server, patterns } = fakeServer()
     installMcpRequestContext(server)
     installMcpRequestContext(server)
-    expect(middlewares).toHaveLength(1)
+    expect(patterns).toEqual(["mcp:*", "mcp:tools/call"])
   })
 
   it("derives the OAuth caller and the Authorization header for downstream handlers", async () => {

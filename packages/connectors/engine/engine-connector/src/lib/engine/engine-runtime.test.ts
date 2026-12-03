@@ -4,6 +4,7 @@ import { C8Runtime } from "@miragon/pulse-c8-core"
 import { DefinitionId } from "@miragon/pulse-engine-core"
 import { FakeEngine as ContractFake, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { type Flavor, FLAVORS } from "@miragon/pulse-profile"
+import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { providerForEntry } from "../../providers/index.js"
 import {
   clientFor,
@@ -233,11 +234,15 @@ describe("c8RuntimeOf: the runtime of a Camunda 8 engine, per call", () => {
       "GET /v2/topology": () => json(TOPOLOGY),
       [statistics]: () => json({ items: [] }),
     })
-    const call = runtime()
     const latest = DefinitionId("100")
-    await Promise.all([call.getElementStatistics(latest), call.getElementStatistics(latest)])
-    await call.getElementStatistics(latest)
-    expect(await runtime().getElementStatistics(latest)).toEqual([])
+    await runWithMcpRequestInfo({}, async () => {
+      const call = runtime()
+      await Promise.all([call.getElementStatistics(latest), call.getElementStatistics(latest)])
+      await call.getElementStatistics(latest)
+    })
+    expect(await runWithMcpRequestInfo({}, () => runtime().getElementStatistics(latest))).toEqual(
+      [],
+    )
     const sent = platform.sent.map(({ method, path }) => `${method} ${path}`)
     // Once for the three reads of the first call, once for the next call's.
     expect(sent.filter((request) => request === statistics)).toHaveLength(2)

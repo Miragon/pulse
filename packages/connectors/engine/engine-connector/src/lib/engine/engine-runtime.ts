@@ -14,6 +14,7 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
 import { C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { currentMcpCall } from "@miragon/pulse-widget-shell/server"
 import type { EngineAuth, EngineClientSettings, EngineEntry } from "../../engine-provider.js"
 import { fetchDefinitionXml } from "../bpmn/definition-xml.js"
 import { enginePortFor, noneIfMissing } from "../core-adapter/engine-port.js"
@@ -49,9 +50,8 @@ export function c7RuntimeOf(client: Client): C7Runtime {
 
 /**
  * The runtime of `engine`: C7Runtime over the client its call resolved, else its backend's own.
- * It is that call's runtime: never keep it past the call. A cluster's keeps each count it read for
- * its life (`c8RuntimeOf`), so one kept across calls, a write or a seeding answers a later read from
- * an earlier one; code that reads outside a call (an engine suite) takes one per read.
+ * It is that call's runtime, bound to its signal. A cluster's shares a count only among the reads
+ * of the tool call it was built in (`c8RuntimeOf`), so one kept past it reads every count anew.
  */
 export function runtimeOf(
   engine: Pick<ResolvedEngine, "client" | "provider"> | ResolvedContractEngine,
@@ -62,17 +62,20 @@ export function runtimeOf(
 
 /**
  * The runtime of a Camunda 8 engine for one call: c8-core's `C8Runtime` over the transport of its
- * connection (built once at boot), each request aborting with the call's signal. It reads for that
- * call alone (`forOneCall`), so the parts of the call that read through it share each count it
- * reads (a statistics, a count of instances or incidents, a version's element statistics, a
- * process's versions): the call reads each once, and the next call reads them anew through a
- * runtime of its own. It keeps those counts for its life, so it must never outlive its call: a
- * runtime kept longer answers a read made after a change (a deployment, an instance that ended)
- * from the count it read before.
+ * connection (built once at boot), each request aborting with the call's signal. It reads for the
+ * tool call it was built in (`currentMcpCall`, which the boot opens around each tool call), so the
+ * parts of that call that read through it share each count it reads (a statistics, a count of
+ * instances or incidents, a version's element statistics, a process's versions): the call reads
+ * each once, and the next call reads them anew. A read from outside that call (a runtime kept past
+ * it, read in a later call or outside any) or through a runtime built outside any call shares no
+ * count and reads it anew, so no change (a deployment, an instance that ended) hides behind an
+ * earlier call's count. The work a call started that is still out when it answered stays in that
+ * call and serves no other.
  */
 export function c8RuntimeOf(connection: C8Connection): ContractRuntime {
   const wordsOf = c8WordsOf(connection)
-  return (signal) => C8Runtime.over(connection.transport(signal), { wordsOf, forOneCall: true })
+  return (signal) =>
+    C8Runtime.over(connection.transport(signal), { wordsOf, currentCall: currentMcpCall })
 }
 
 /** The sign-in of a Camunda 8 engine: the profiles refuse every other auth type at configuration. */

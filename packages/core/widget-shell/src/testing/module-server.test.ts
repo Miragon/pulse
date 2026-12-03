@@ -2,6 +2,7 @@ import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/e
 import { ResourceTemplate } from "@modelcontextprotocol/server"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
+import { currentMcpCall, getMcpRequestInfo, runWithMcpRequestInfo } from "../request-context.js"
 import { strictToolInput } from "../widget-tool-bindings.js"
 import { recordingModuleServer, testServerContext } from "./module-server.js"
 
@@ -38,6 +39,31 @@ describe("recordingModuleServer", () => {
     expect((await recording.tool("x_none").call({}, ctx)).content[0].text).toBe("none")
     await recording.tool("x_some").call({ q: "a" }, ctx)
     expect(seen).toEqual([[ctx], [{ q: "a" }, ctx]])
+  })
+
+  it("runs each call of a tool as a tool call of its own, as the boot does, with its caller", async () => {
+    const recording = recordingModuleServer()
+    const seen: { call: unknown; caller: unknown }[] = []
+    recording.server.registerTool("x_probe", {}, () => {
+      seen.push({ call: currentMcpCall(), caller: getMcpRequestInfo()?.authUserId })
+      return ok("probed")
+    })
+    let prompted: unknown = "sentinel"
+    recording.server.registerPrompt("x_draft", {}, () => {
+      prompted = currentMcpCall()
+      return { messages: [] }
+    })
+
+    await recording.tool("x_probe").call()
+    await runWithMcpRequestInfo({ authUserId: "ada" }, () => recording.tool("x_probe").call())
+    await recording.prompts.get("x_draft")?.call()
+
+    const [first, second] = seen
+    expect(first.call).toBeTypeOf("object")
+    expect(second.call).toBeTypeOf("object")
+    expect(second.call).not.toBe(first.call)
+    expect(seen.map(({ caller }) => caller)).toEqual([undefined, "ada"])
+    expect(prompted).toBeUndefined()
   })
 
   it("hands a call without ctx one whose signal is live", async () => {

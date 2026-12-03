@@ -12,7 +12,7 @@ export type { McpHttpApp, ToolAnnotations } from "./mcp-server.js"
 export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
 
 // Tool authoring: the registrar, the view and feed bindings and results, the server i18n, the
-// BPMN-name readers and the per-caller request info.
+// BPMN-name readers, the per-caller request info and the tool call under way.
 export { withToolErrors } from "./tool-errors.js"
 export { createToolRegistrar, type ToolConfig, type ToolRegistrar } from "./tool-registrar.js"
 export {
@@ -46,6 +46,7 @@ export {
 } from "./protocol/bpmn-names.js"
 export {
   callerCacheKey,
+  currentMcpCall,
   getMcpRequestInfo,
   runWithMcpRequestInfo,
   type McpRequestInfo,
