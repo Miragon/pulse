@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { describe, it } from "node:test"
+import { before, describe, it } from "node:test"
 import ts from "typescript"
 import { repoTextFiles } from "./check-package-scripts.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
@@ -285,24 +285,42 @@ function runByBoth(topics, laws, bothRun, runtimes) {
   })
 }
 
-describe("engine-core's admission rule", () => {
+/** What the rule reads: the exports, the port's members, the table, the laws and the runtimes. */
+function readRule() {
   const exported = exportedNames(`${CORE}/src/index.ts`)
   const members = runtimeMembers()
   const rows = admittedAhead()
-  const listed = rows.flatMap(({ names }) => names)
-  const laws = Object.fromEntries(Object.entries(LAW_SETS).map(([set, at]) => [set, lawNames(at)]))
-  const bothRun = setsBothRun()
-  const runtimes = Object.fromEntries(
-    Object.entries(RUNTIMES).map(([dialect, runtime]) => [dialect, classMembers(runtime)]),
-  )
+  return {
+    exported,
+    members,
+    rows,
+    listed: rows.flatMap(({ names }) => names),
+    laws: Object.fromEntries(Object.entries(LAW_SETS).map(([set, at]) => [set, lawNames(at)])),
+    bothRun: setsBothRun(),
+    runtimes: Object.fromEntries(
+      Object.entries(RUNTIMES).map(([dialect, runtime]) => [dialect, classMembers(runtime)]),
+    ),
+  }
+}
+
+describe("engine-core's admission rule", () => {
+  /** @type {ReturnType<typeof readRule>} */
+  let rule
+  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
+  // still exits 0, so a README that is gone would pass the always-on step of ci.yml.
+  before(() => {
+    rule = readRule()
+  })
 
   it("reads the kit, the suites and the table: the read and tenant laws run on both dialects", () => {
+    const { exported, members, rows, laws, bothRun } = rule
     assert.ok(exported.length > 40 && members.length > 15 && rows.length > 0)
     assert.deepEqual([...bothRun], ["read", "tenant"])
     assert.ok(laws.read.length > 50 && laws.command.length > 0 && laws.tenant.length > 0)
   })
 
   it("classifies each export and each port member once: proven, outside the rule or listed", () => {
+    const { exported, members, listed } = rule
     const classified = [
       ...Object.keys(PROVEN),
       ...Object.keys(OUTSIDE_THE_RULE),
@@ -328,6 +346,7 @@ describe("engine-core's admission rule", () => {
   })
 
   it("proves each proven name by laws both dialects run", () => {
+    const { laws, bothRun, runtimes } = rule
     const failures = Object.entries(PROVEN).flatMap(([name, topics]) => {
       const why = unproven(topics, laws, bothRun, runtimes)
       return why === undefined ? [] : [`${name}: ${why}`]
@@ -336,6 +355,7 @@ describe("engine-core's admission rule", () => {
   })
 
   it("names in each row of the table the laws that admit it, which one dialect alone runs yet", () => {
+    const { rows, laws, bothRun, runtimes } = rule
     for (const { row, topics } of rows) {
       assert.ok(topics.length > 0, `the row names no law that admits it: ${row}`)
       assert.equal(

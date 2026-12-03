@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { describe, it } from "node:test"
+import { before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
 import { SCOPES, scopesFor } from "./ci-scopes.mjs"
@@ -240,7 +240,13 @@ function suiteReads() {
 }
 
 describe("the camunda8 scope, read from the suites' imports", () => {
-  const reads = suiteReads()
+  /** @type {string[]} */
+  let reads = []
+  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
+  // still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  before(() => {
+    reads = suiteReads()
+  })
 
   it("walks the suites, their support and the files they read", () => {
     for (const file of [

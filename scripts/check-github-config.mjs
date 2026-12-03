@@ -56,7 +56,8 @@
  *   matrix and e2e job of ci.yml and runs one step that fails on any need whose result is neither
  *   success nor skipped (check-github-config-engines.mjs);
  * - every guard ALWAYS_ON_GUARDS lists runs in a step of ci.yml on every pull request, since a
- *   change of Markdown no scope reads skips the TypeScript job (check-github-config-guards.mjs).
+ *   change of Markdown outside the TypeScript scope skips the job that runs `pnpm test`
+ *   (check-github-config-guards.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
