@@ -83,6 +83,24 @@ export function fieldWarnings(value: unknown, fields: readonly string[] | undefi
     .join("")
 }
 
+/**
+ * `render` of a JSON answer's value, or `asReceived` of its text where the value is nested deeper
+ * than `JSON.stringify` recurses (a RangeError, from some 2,000 levels): such an answer is printed
+ * or written as received, as one that does not parse. The combined pages of `--all` have no text.
+ */
+export function orAsReceived<T>(
+  result: Extract<OperationResult, { kind: "json" }>,
+  render: (value: unknown) => T,
+  asReceived: (text: string) => T,
+): T {
+  try {
+    return render(result.value)
+  } catch (error) {
+    if (error instanceof RangeError && result.text !== undefined) return asReceived(result.text)
+    throw error
+  }
+}
+
 function renderJsonResult(value: unknown, options: RenderOptions): Rendered {
   const xml = unwrapXml(value, options.unwrap)
   if (xml !== undefined) return { stdout: withNewline(xml) }
@@ -140,7 +158,11 @@ export function renderResult(result: OperationResult, options: RenderOptions): R
         ...(result.note === undefined ? {} : { stderr: `Note: ${result.note}\n` }),
       }
     case "json":
-      return renderJsonResult(result.value, options)
+      return orAsReceived(
+        result,
+        (value) => renderJsonResult(value, options),
+        (text) => ({ stdout: withNewline(text) }),
+      )
     case "text":
       return { stdout: withNewline(result.text) }
     case "binary":

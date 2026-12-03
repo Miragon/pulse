@@ -39,12 +39,16 @@ function sourceOf(raw: string): string {
 
 /**
  * Parses a `--body <json|@file|->` value: inline JSON, a JSON file or stdin. Integers beyond 2^53
- * (Long variables) are kept exactly.
+ * (Long variables) are kept exactly. A value nested deeper than `JSON.stringify` recurses (a
+ * RangeError, from some 2,000 levels) cannot be sent and is refused here, as text that does not
+ * parse is.
  */
 export async function readBody(raw: string, deps: InputDeps): Promise<unknown> {
   const text = await bodyText(raw, deps)
   try {
-    return parseJson(text, "bigint")
+    const value = parseJson(text, "bigint")
+    stringifyJson(value)
+    return value
   } catch (error) {
     const reason = (error as Error).message
     throw usageError(`Invalid JSON in --body${sourceOf(raw)}: ${reason}`, BODY_HINT)
