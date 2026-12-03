@@ -177,7 +177,7 @@ function saysNothing({ rows, counts }: EngineInstanceListData): boolean {
  */
 async function processesOf(engine: ResolvedContractEngine, now: () => Date) {
   try {
-    return await readEngineProcesses(engine, now)
+    return await readEngineProcesses(engine, { now })
   } catch {
     return null
   }
@@ -276,7 +276,7 @@ async function firstEnginePage(
 ): Promise<ListedPage> {
   const list = await buildEngineInstanceListData(engine, request, now)
   if (!saysNothing(list)) return { list, name: null }
-  const processes = await readEngineProcesses(engine, now)
+  const processes = await readEngineProcesses(engine, { now })
   if (processes.definitions.length === 0) return unlistedOf(processes.asOf, undefined, undefined)
   return { list, name: null }
 }

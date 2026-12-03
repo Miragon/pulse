@@ -16,7 +16,7 @@
  * part the engine did not give is kept for no one.
  */
 
-import type { DefinitionSummary, EngineInfo } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, EngineInfo, ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { EngineScreenData } from "@miragon/pulse-screens"
 import { EngineScreen, ScreenJson } from "@miragon/pulse-screens/builder"
 import { buildEngineCockpitUrl, webAppUrlOf } from "../../lib/engine/cockpit-url.js"
@@ -61,18 +61,25 @@ const processesFloor = screenFloor<EngineProcesses>({ dropOnWrite: true })
 /** The floor of what an engine says it is: what it said stays; where it said nothing, nothing. */
 const infoFloor = screenFloor<EngineInfo>()
 
+/** How a read of the list of processes is made: when it began, and the runtime of the call. */
+interface ProcessesRead {
+  readonly now?: () => Date
+  /** The call's runtime, which its other reads share; on a miss a runtime of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
 /**
  * The list of processes of `engine` with their counts (Camunda 7's definition statistics with the
- * root incidents, a Camunda 8 cluster's incident search per process in trouble), read at `now`:
- * one read in the floor's 30 s, which the engine screen and the verdict share.
+ * root incidents, a Camunda 8 cluster's incident search per process in trouble), read at `now`
+ * through `runtime`: one read in the floor's 30 s, which the engine screen and the verdict share.
  */
 export function readEngineProcesses(
   engine: RuntimeEngine,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime }: ProcessesRead = {},
 ): Promise<EngineProcesses> {
   return processesFloor(engine, {}, async () => {
     const asOf = now()
-    return { asOf, definitions: await runtimeOf(engine).listDefinitions() }
+    return { asOf, definitions: await (runtime ?? runtimeOf(engine)).listDefinitions() }
   })
 }
 
@@ -90,7 +97,7 @@ export async function buildEngineScreenData(
   now: () => Date = () => new Date(),
 ): Promise<EngineScreenFeedData> {
   const [{ asOf, definitions }, info] = await Promise.all([
-    readEngineProcesses(engine, now),
+    readEngineProcesses(engine, { now }),
     readEngineInfo(engine),
   ])
   const model = EngineScreen.of({ engine: engine.engineId, asOf, definitions, info })

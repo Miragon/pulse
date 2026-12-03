@@ -159,7 +159,7 @@ async function build(
   const nowMs = now().getTime()
   const missed: Missed = { part: false }
   const [{ asOf, definitions }, scan, day] = await Promise.all([
-    readEngineProcesses(engine, now),
+    readEngineProcesses(engine, { now }),
     scanClusterIncidents(engine),
     dayCounts(runtime, nowMs, missed),
   ])

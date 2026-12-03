@@ -1,7 +1,8 @@
 /**
  * `engine_activity_counts` on an engine the server reads through the engine contract, a Camunda 8
  * cluster (#767, slice B2), in the form Camunda 7's answer takes (activity-counts-data.ts), read
- * through one runtime a call (`runtimeOf`, c8-core's `C8Runtime`). What it counts, its versions
+ * through one runtime a call (`runtimeOf`, c8-core's `C8Runtime`), the caller's where it hands its
+ * own (the cockpit's process, cluster-process.ts). What it counts, its versions
  * in each tenant or the one `tenantId` names, is `countedVersionsOf`'s. Per element the counts the
  * web app's process screen draws for one version, summed over the versions that run something
  * (`readContractElementCounts`, D2), and the newest incident raised there among the newest 200 of
@@ -160,8 +161,8 @@ async function readActivityCounts(
   engine: ResolvedContractEngine,
   args: ActivityCountsArgs,
   nowMs: number,
+  runtime: ProcessRuntime,
 ): Promise<Answer> {
-  const runtime = runtimeOf(engine)
   const missed: Missed = { part: false }
   const counted = await countedVersionsOf(engine, runtime, args)
   const { diagram } = counted
@@ -198,14 +199,21 @@ async function readActivityCounts(
   return { data, whole: !missed.part }
 }
 
+/** How the counts are read: when, and the runtime of the call. */
+interface CountsRead {
+  readonly nowMs?: number
+  /** The call's runtime, which its other reads share; on a miss a runtime of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
 /**
  * The counts of `args` on `engine`, kept for 30 s per configured engine and arguments, the tenant
- * among them, for every caller.
+ * among them, for every caller, read through the call's `runtime` where it names one.
  */
 export async function buildContractActivityCounts(
   engine: ResolvedContractEngine,
   args: ActivityCountsArgs,
-  nowMs?: number,
+  { nowMs, runtime }: CountsRead = {},
 ): Promise<ActivityCountsData> {
   const id = JSON.stringify([
     args.processDefinitionKey,
@@ -213,7 +221,7 @@ export async function buildContractActivityCounts(
     args.version ?? null,
   ])
   const answer = await countsFloor(engine.backend, id, () =>
-    readActivityCounts(engine, args, nowMs ?? Date.now()),
+    readActivityCounts(engine, args, nowMs ?? Date.now(), runtime ?? runtimeOf(engine)),
   )
   return answer.data
 }

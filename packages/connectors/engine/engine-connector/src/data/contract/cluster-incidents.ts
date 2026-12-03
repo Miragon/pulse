@@ -219,8 +219,8 @@ export async function buildClusterIncidentsData(
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
   const [{ asOf, definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine, now),
-    scanClusterIncidents(engine, key),
+    readEngineProcesses(engine, { now }),
+    scanClusterIncidents(engine, { bpmnProcessId: key }),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },

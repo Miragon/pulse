@@ -703,24 +703,24 @@
     "engine_open_cockpit:process": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}/xml": 18,
-          "GET /v2/topology": 4,
+          "GET /v2/process-definitions/{key}/xml": 17,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 87,
-          "POST /v2/process-definitions/search": 6,
+          "POST /v2/process-definitions/search": 5,
           "POST /v2/process-definitions/statistics/process-instances": 1,
           "POST /v2/process-definitions/statistics/process-instances-by-version": 2,
           "POST /v2/process-definitions/{key}/statistics/element-instances": 20,
           "POST {token}": 1
         }
       },
-      "total": 139
+      "total": 134
     },
     "engine_open_cockpit:process:outage": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}": 4,
-          "GET /v2/process-definitions/{key}/xml": 3,
-          "GET /v2/topology": 4,
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 47,
           "POST /v2/process-definitions/search": 3,
           "POST /v2/process-definitions/statistics/process-instances": 1,
@@ -729,14 +729,14 @@
           "POST {token}": 1
         }
       },
-      "total": 68
+      "total": 62
     },
     "engine_open_cockpit:process:tenant": {
       "requests": {
         "prod-3": {
-          "GET /v2/process-definitions/{key}": 4,
-          "GET /v2/process-definitions/{key}/xml": 3,
-          "GET /v2/topology": 5,
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 54,
           "POST /v2/process-definitions/search": 5,
           "POST /v2/process-definitions/statistics/process-instances": 1,
@@ -745,29 +745,29 @@
           "POST {token}": 1
         }
       },
-      "total": 78
+      "total": 71
     },
     "engine_process_incidents_data": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}/xml": 18,
-          "GET /v2/topology": 4,
+          "GET /v2/process-definitions/{key}/xml": 17,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 87,
-          "POST /v2/process-definitions/search": 6,
+          "POST /v2/process-definitions/search": 5,
           "POST /v2/process-definitions/statistics/process-instances": 1,
           "POST /v2/process-definitions/statistics/process-instances-by-version": 2,
           "POST /v2/process-definitions/{key}/statistics/element-instances": 20,
           "POST {token}": 1
         }
       },
-      "total": 139
+      "total": 134
     },
     "engine_process_incidents_data:outage": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}": 4,
-          "GET /v2/process-definitions/{key}/xml": 3,
-          "GET /v2/topology": 4,
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 47,
           "POST /v2/process-definitions/search": 3,
           "POST /v2/process-definitions/statistics/process-instances": 1,
@@ -776,14 +776,14 @@
           "POST {token}": 1
         }
       },
-      "total": 68
+      "total": 62
     },
     "engine_process_incidents_data:tenant": {
       "requests": {
         "prod-3": {
-          "GET /v2/process-definitions/{key}": 4,
-          "GET /v2/process-definitions/{key}/xml": 3,
-          "GET /v2/topology": 5,
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
           "POST /v2/incidents/search": 54,
           "POST /v2/process-definitions/search": 5,
           "POST /v2/process-definitions/statistics/process-instances": 1,
@@ -792,7 +792,7 @@
           "POST {token}": 1
         }
       },
-      "total": 78
+      "total": 71
     },
     "engine_process_instances_data": {
       "requests": {

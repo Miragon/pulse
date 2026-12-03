@@ -60,16 +60,24 @@ async function walk(runtime: ProcessRuntime, filter: IncidentFilter): Promise<Cl
   }
 }
 
+/** What a scan reads: one process's versions, else the whole cluster, and the call's runtime. */
+interface ScanRead {
+  readonly bpmnProcessId?: string
+  /** The call's runtime, whose cache of versions its other reads share; on a miss one of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
 /**
  * The newest open incidents of `engine`, a cluster, of one process's versions in every tenant
- * (`bpmnProcessId`), else of the whole cluster: one scan in the floor's 30 s for every caller.
+ * (`bpmnProcessId`), else of the whole cluster: one scan in the floor's 30 s for every caller,
+ * walked on the call's `runtime` where it names one.
  */
 export function scanClusterIncidents(
   engine: ResolvedContractEngine,
-  bpmnProcessId?: string,
+  { bpmnProcessId, runtime }: ScanRead = {},
 ): Promise<ClusterIncidentScan> {
   const filter = bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) }
-  return scanFloor(engine, { bpmnProcessId }, () => walk(runtimeOf(engine), filter))
+  return scanFloor(engine, { bpmnProcessId }, () => walk(runtime ?? runtimeOf(engine), filter))
 }
 
 /**

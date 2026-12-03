@@ -86,7 +86,7 @@ export async function buildIncidentListData(
   const [rows, processes] = await Promise.all([
     after === undefined ? pageFloor(engine, request, readPage) : readPage(),
     request.process === undefined && IncidentList.readsProcesses({ definitionId, after })
-      ? readEngineProcesses(engine, now)
+      ? readEngineProcesses(engine, { now })
       : undefined,
   ])
   const model = IncidentList.of({

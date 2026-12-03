@@ -59,7 +59,7 @@ export async function buildClusterOverviewData(
   now: () => Date = () => new Date(),
 ): Promise<CockpitDashboardData> {
   const [{ definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine, now),
+    readEngineProcesses(engine, { now }),
     scanClusterIncidents(engine),
   ])
   if (definitions.length === 0) {

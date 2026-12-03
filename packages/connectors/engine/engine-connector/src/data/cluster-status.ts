@@ -115,7 +115,9 @@ async function scanned(
   keys: readonly string[],
 ): Promise<ClusterIncidentScan> {
   if (keys.length === 0) return scanClusterIncidents(engine)
-  const scans = await Promise.all(keys.map((key) => scanClusterIncidents(engine, key)))
+  const scans = await Promise.all(
+    keys.map((key) => scanClusterIncidents(engine, { bpmnProcessId: key })),
+  )
   return {
     items: scans.flatMap(({ items }) => items),
     truncated: scans.some(({ truncated }) => truncated),
