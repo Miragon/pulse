@@ -28,7 +28,8 @@ type AppStart = (view: CockpitView, ctx: NamedReadContext) => Promise<CockpitSta
  * The start view with its data: a failed primary read fails the call, never a view of zeros. An
  * engine route reads the engine the call resolved, of any dialect (`resolveRuntimeEngine`), at the
  * view it opens at there (`openedStartView`: a Camunda 8 cluster's incident at its instance, #767
- * C7), an app route the engines it names (`named`).
+ * C7, read through the runtime the incident was read through), an app route the engines it names
+ * (`named`).
  */
 export function buildCockpitStart(
   view: EngineView,
@@ -47,9 +48,10 @@ export async function buildCockpitStart(
     return { view, data: await start(view, source as NamedReadContext) } as CockpitStart
   }
   const engine = source as RuntimeEngine
-  const opened = await openedStartView(view, engine)
+  const { view: opened, runtime } = await openedStartView(view, engine)
   const start = COCKPIT_ROUTES[opened.section].start as EngineStart
-  return { view: opened, data: await start(opened, engine, { healthThresholds }) } as CockpitStart
+  const ctx: ReadContext = { healthThresholds, ...(runtime === undefined ? {} : { runtime }) }
+  return { view: opened, data: await start(opened, engine, ctx) } as CockpitStart
 }
 
 /** The start view's facts for the model (`CockpitRoute.facts`), with what the call names. */

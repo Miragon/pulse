@@ -489,12 +489,14 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
         "the version floor, the instance filters and how the cluster's answers map onto the " +
         "contract's read models, which the editor hosts and the MCP server read Camunda 8 " +
         "through, so a surviving mutant is a wrong answer on every surface; only src/mapping, " +
-        "the instance filters, the version floor and the failure kinds are mutated, not the " +
-        "REST client, the readers or src/testing",
+        "the instance filters, the version floor with the shared reads that keep its read " +
+        "(src/reading/shared-reads.ts, added 2026-12-03 when the version floor's rule moved " +
+        "there) and the failure kinds are mutated, not the REST client, the readers or " +
+        "src/testing",
     )
   })
 
-  it("c8-core's config mutates its mappings, the instance filters, the version floor and the failure kinds, never src/testing, as its reason says", () => {
+  it("c8-core's config mutates its mappings, the instance filters, the version floor with its shared reads and the failure kinds, never src/testing, as its reason says", () => {
     const config = JSON.parse(
       readFileSync(
         path.join(repoRoot, "packages/connectors/c8/c8-core/stryker.config.json"),
@@ -504,6 +506,7 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
     assert.deepEqual(config.mutate, [
       "src/mapping/**/*.ts",
       "src/reading/instance-filters.ts",
+      "src/reading/shared-reads.ts",
       "src/reading/version-floor.ts",
       "src/c8-failures.ts",
     ])

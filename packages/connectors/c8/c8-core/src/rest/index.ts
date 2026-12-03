@@ -12,10 +12,12 @@ export type {
   InstanceView,
   JobView,
   MessageSubscriptionView,
+  ProcessStatisticsView,
   Rows,
   SearchFilter,
   SearchPage,
   UserTaskView,
   VariableView,
+  VersionStatisticsView,
   Window,
 } from "./views.js"

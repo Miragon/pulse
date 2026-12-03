@@ -158,10 +158,13 @@ async function build(
   const runtime = runtimeOf(engine)
   const nowMs = now().getTime()
   const missed: Missed = { part: false }
-  const [{ asOf, definitions }, scan, day] = await Promise.all([
+  // The day's counts, which the health does without, ask first: where the parts share a read that
+  // fails (the cluster's version), they fail, and the processes and the scan, which waited on that
+  // read, read it once themselves (`partOf`).
+  const [day, { asOf, definitions }, scan] = await Promise.all([
+    dayCounts(runtime, nowMs, missed),
     readEngineProcesses(engine, { now, runtime }),
     scanClusterIncidents(engine, { runtime }),
-    dayCounts(runtime, nowMs, missed),
   ])
   const judged = judgeCluster({ definitions, keys: [], incidents: scan.items, thresholds })
   const clusters = await clusterCauses(

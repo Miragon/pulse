@@ -1,0 +1,34 @@
+/**
+ * The runtime a part of a call reads through (#767, the follow-up of #827): the call reads a
+ * cluster through ONE runtime (`runtimeOf`) and hands it to its parts, each of which reads through a
+ * part of its own of it, at the place where it built a runtime of its own before #827.
+ */
+
+import { C8Runtime } from "@miragon/pulse-c8-core"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { runtimeOf } from "./engine-runtime.js"
+
+/**
+ * The runtime a part of a call reads `engine` through: where the call hands it its `runtime`, a
+ * cluster's part of its own (`C8Runtime.part`), which shares what the call read (the cluster's
+ * version, the diagrams, the versions rows name, the counts) and reads once itself a read another
+ * part sent that failed, as it did through a runtime of its own (any other runtime as it is); else
+ * a runtime of its own.
+ */
+export function partOf(
+  engine: Parameters<typeof runtimeOf>[0],
+  runtime: ProcessRuntime | undefined,
+): ProcessRuntime {
+  if (runtime === undefined) return runtimeOf(engine)
+  return runtime instanceof C8Runtime ? runtime.part() : runtime
+}
+
+/**
+ * When the oldest count `runtime` took from another part of its call was sent, a cluster's part
+ * (`C8Runtime.sharedSince`); never (`Infinity`) where it took none. What the part built names that
+ * time where it is older than its own start, and its floor ages from it (invariant 7: a view
+ * names the older of its reads), never from its own later start.
+ */
+export function sharedSince(runtime: ProcessRuntime): number {
+  return runtime instanceof C8Runtime ? runtime.sharedSince() : Infinity
+}

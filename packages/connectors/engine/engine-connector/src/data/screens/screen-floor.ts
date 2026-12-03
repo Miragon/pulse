@@ -46,6 +46,8 @@ export interface ScreenFloorOptions<T> {
   readonly keep?: (value: T) => boolean
   /** Whether a write tool's answer on the engine drops every caller's answers; default: no. */
   readonly dropOnWrite?: boolean
+  /** When the oldest read an answer holds was sent, which it ages from; default: its own start. */
+  readonly readAt?: (value: T) => number
 }
 
 /**
@@ -55,6 +57,7 @@ export interface ScreenFloorOptions<T> {
 export function screenFloor<T>({
   keep = () => true,
   dropOnWrite = false,
+  readAt,
 }: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
   const options = {
     maxEntries: SCREEN_FLOOR_ENTRIES,
@@ -63,6 +66,7 @@ export function screenFloor<T>({
     now: () => Date.now(),
     keep,
     dropOnWrite,
+    ...(readAt === undefined ? {} : { readAt }),
   }
   const perCaller = createOwnerCache<T>(options)
   const perEngine = createOwnerCache<T>({ ...options, shared: true })

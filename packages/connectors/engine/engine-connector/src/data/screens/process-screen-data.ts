@@ -22,7 +22,7 @@ import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { ProcessScreen, type ProcessScreenReads, ScreenJson } from "@miragon/pulse-screens/builder"
 import { buildProcessCockpitUrl } from "../../lib/engine/cockpit-url.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { processOf, type ProcessRequestData, UnknownProcessError } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
@@ -128,6 +128,6 @@ export function buildProcessScreenData(
     version: request.version ?? null,
   }
   return processFloor(engine, args, () =>
-    readProcessScreen(engine, request, now, runtime ?? runtimeOf(engine)),
+    readProcessScreen(engine, request, now, partOf(engine, runtime)),
   )
 }

@@ -31,10 +31,10 @@ import {
   type VariableConditionKindCode,
 } from "@miragon/pulse-screens"
 import { InstanceList, ScreenJson } from "@miragon/pulse-screens/builder"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { listedProcessOf, type ProcessRequestData } from "./listed-process.js"
-import { screenFloor } from "./screen-floor.js"
+import { type ScreenFloor, screenFloor } from "./screen-floor.js"
 
 /** What the feed takes: the version, the list's filter and the cursor of a later page. */
 export interface InstanceListRequestData {
@@ -103,8 +103,9 @@ interface ListRead {
 function listRuntimeOf(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
-  runtime: ProcessRuntime = runtimeOf(engine),
+  called?: ProcessRuntime,
 ) {
+  const runtime = partOf(engine, called)
   const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
   for (const condition of request.variables ?? []) {
     const kind = kindOf(condition)
@@ -123,12 +124,31 @@ function listedBy(request: EngineInstanceListRequestData) {
   }
 }
 
+/**
+ * A list and when the oldest count it took from another part of its call was sent (a capped
+ * count's statistics, `sharedSince`), which its floor ages from where that is older than its start.
+ */
+interface Floored<List> {
+  readonly list: List
+  readonly readAt: number
+}
+
+/** `list`, read through `runtime`, naming the oldest count it took where that is older. */
+function flooredOf<List extends { readonly asOf: string }>(
+  list: List,
+  runtime: ProcessRuntime,
+): Floored<List> {
+  const readAt = sharedSince(runtime)
+  if (readAt >= Date.parse(list.asOf)) return { list, readAt }
+  return { list: { ...list, asOf: new Date(readAt).toISOString() }, readAt }
+}
+
 /** The instance list of `request` on `engine`, read at `now`. */
 async function readInstanceList(
   engine: RuntimeEngine,
   request: InstanceListRequestData,
   now: () => Date,
-): Promise<InstanceListData> {
+): Promise<Floored<InstanceListData>> {
   const runtime = listRuntimeOf(engine, request)
   const model = await InstanceList.read(
     engine.engineId,
@@ -136,7 +156,7 @@ async function readInstanceList(
     runtime,
     now,
   )
-  return ScreenJson.instanceList(model)
+  return flooredOf(ScreenJson.instanceList(model), runtime)
 }
 
 /** The whole engine's instance list of `request` on `engine`, read at `now`. */
@@ -145,10 +165,10 @@ async function readEngineInstanceList(
   request: EngineInstanceListRequestData,
   now: () => Date,
   called?: ProcessRuntime,
-): Promise<EngineInstanceListData> {
+): Promise<Floored<EngineInstanceListData>> {
   const runtime = listRuntimeOf(engine, request, called)
   const model = await InstanceList.readEngine(engine.engineId, listedBy(request), runtime, now)
-  return ScreenJson.engineInstanceList(model)
+  return flooredOf(ScreenJson.engineInstanceList(model), runtime)
 }
 
 /** The list of `request`'s process across its versions in its tenant on `engine`, read at `now`. */
@@ -157,7 +177,7 @@ async function readProcessInstanceList(
   request: ProcessInstanceListRequestData,
   now: () => Date,
   called?: ProcessRuntime,
-): Promise<ProcessInstanceListData> {
+): Promise<Floored<ProcessInstanceListData>> {
   const runtime = listRuntimeOf(engine, request, called)
   const process = await listedProcessOf(engine, runtime, request)
   const model = await InstanceList.readProcess(
@@ -166,14 +186,28 @@ async function readProcessInstanceList(
     runtime,
     now,
   )
-  return ScreenJson.processInstanceList(model)
+  return flooredOf(ScreenJson.processInstanceList(model), runtime)
 }
 
-const listFloor = screenFloor<InstanceListData>()
+/** Each list's floor ages from its oldest read: a count another part of its call read before. */
+const readAt = ({ readAt: at }: Floored<unknown>) => at
 
-const engineListFloor = screenFloor<EngineInstanceListData>()
+const listFloor = screenFloor<Floored<InstanceListData>>({ readAt })
 
-const processListFloor = screenFloor<ProcessInstanceListData>()
+const engineListFloor = screenFloor<Floored<EngineInstanceListData>>({ readAt })
+
+const processListFloor = screenFloor<Floored<ProcessInstanceListData>>({ readAt })
+
+/** The list of a first page off its floor, a later page read each time. */
+async function listOf<List>(
+  floor: ScreenFloor<Floored<List>>,
+  engine: RuntimeEngine,
+  request: { readonly after?: string },
+  read: () => Promise<Floored<List>>,
+): Promise<List> {
+  const { list } = await (request.after === undefined ? floor(engine, request, read) : read())
+  return list
+}
 
 /**
  * The instance list of `request` on `engine`, read at `now`: its first page one read in the floor's
@@ -184,8 +218,7 @@ export function buildInstanceListData(
   request: InstanceListRequestData,
   now: () => Date = () => new Date(),
 ): Promise<InstanceListData> {
-  const read = () => readInstanceList(engine, request, now)
-  return request.after === undefined ? listFloor(engine, request, read) : read()
+  return listOf(listFloor, engine, request, () => readInstanceList(engine, request, now))
 }
 
 /**
@@ -198,8 +231,9 @@ export function buildEngineInstanceListData(
   request: EngineInstanceListRequestData,
   { now = () => new Date(), runtime }: ListRead = {},
 ): Promise<EngineInstanceListData> {
-  const read = () => readEngineInstanceList(engine, request, now, runtime)
-  return request.after === undefined ? engineListFloor(engine, request, read) : read()
+  return listOf(engineListFloor, engine, request, () =>
+    readEngineInstanceList(engine, request, now, runtime),
+  )
 }
 
 /**
@@ -212,6 +246,7 @@ export function buildProcessInstanceListData(
   request: ProcessInstanceListRequestData,
   { now = () => new Date(), runtime }: ListRead = {},
 ): Promise<ProcessInstanceListData> {
-  const read = () => readProcessInstanceList(engine, request, now, runtime)
-  return request.after === undefined ? processListFloor(engine, request, read) : read()
+  return listOf(processListFloor, engine, request, () =>
+    readProcessInstanceList(engine, request, now, runtime),
+  )
 }

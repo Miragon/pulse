@@ -14,6 +14,7 @@
 import type { BoardReads } from "@miragon/pulse-board/builder"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
+import { partOf } from "../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { cancellationOf } from "../lib/engine/runtime-errors.js"
 import type { HeldRead } from "../lib/engine/per-engine.js"
@@ -90,7 +91,10 @@ export function boardReadsOf(
       floored(floors.searchInstances, [filter, page], () => runtime.searchInstances(filter, page)),
     getDiagramXml: (definitionId) =>
       logged(log, () =>
-        unheld(async () => (await diagramXmlOf(engine, definitionId, runtime)) ?? undefined),
+        unheld(
+          async () =>
+            (await diagramXmlOf(engine, definitionId, partOf(engine, runtime))) ?? undefined,
+        ),
       ),
     getElementStatistics: (definitionId) =>
       floored(floors.getElementStatistics, [definitionId], () =>

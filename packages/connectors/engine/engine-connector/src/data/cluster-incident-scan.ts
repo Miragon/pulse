@@ -25,6 +25,7 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
+import { partOf } from "../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { screenFloor } from "./screens/screen-floor.js"
 
@@ -77,7 +78,7 @@ export function scanClusterIncidents(
   { bpmnProcessId, runtime }: ScanRead = {},
 ): Promise<ClusterIncidentScan> {
   const filter = bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) }
-  return scanFloor(engine, { bpmnProcessId }, () => walk(runtime ?? runtimeOf(engine), filter))
+  return scanFloor(engine, { bpmnProcessId }, () => walk(partOf(engine, runtime), filter))
 }
 
 /**

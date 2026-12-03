@@ -1,21 +1,20 @@
 import type { CamundaClient } from "../rest/index.js"
 import { BelowTheFloorError } from "./below-the-floor-error.js"
+import { SharedReads } from "./shared-reads.js"
 
 const VERSION = /^(\d+)\.(\d+)/
 const FLOOR_MAJOR = 8
 const FLOOR_MINOR = 9
 
 export class VersionFloor {
-  private version: Promise<string> | undefined
-
-  constructor(private readonly client: CamundaClient) {}
+  constructor(
+    private readonly client: CamundaClient,
+    private readonly shared = new SharedReads<undefined>(),
+    private readonly part: object = {},
+  ) {}
 
   checked(): Promise<string> {
-    this.version ??= this.read().catch((error: unknown) => {
-      this.version = undefined
-      throw error
-    })
-    return this.version
+    return this.shared.read(undefined, () => this.read(), this.part)
   }
 
   private async read(): Promise<string> {
