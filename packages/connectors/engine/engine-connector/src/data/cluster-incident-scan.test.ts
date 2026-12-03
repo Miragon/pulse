@@ -137,7 +137,9 @@ describe("scanClusterIncidents", () => {
   it("reads a process's incidents in every tenant by its BPMN process id", async () => {
     const base = new FakeEngine(FakeWorld.seed().state)
     const search = vi.spyOn(base, "searchIncidents")
-    const scan = await scanClusterIncidents(clusterOf(() => base).engine, "pulse-label")
+    const scan = await scanClusterIncidents(clusterOf(() => base).engine, {
+      bpmnProcessId: "pulse-label",
+    })
     expect(search).toHaveBeenCalledWith({ bpmnProcessId: "pulse-label" }, { limit: 100 })
     expect(scan.items.map(({ definition }) => definition.bpmnProcessId)).toEqual(["pulse-label"])
   })
@@ -149,7 +151,7 @@ describe("scanClusterIncidents", () => {
     await as("ada", () => scanClusterIncidents(engine))
     await as("bob", () => scanClusterIncidents(engine))
     expect(search).toHaveBeenCalledTimes(1)
-    await as("bob", () => scanClusterIncidents(engine, "pulse-order"))
+    await as("bob", () => scanClusterIncidents(engine, { bpmnProcessId: "pulse-order" }))
     expect(search).toHaveBeenCalledTimes(2)
     vi.setSystemTime(new Date("2026-11-30T12:00:30Z"))
     await as("ada", () => scanClusterIncidents(engine))

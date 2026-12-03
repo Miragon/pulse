@@ -27,7 +27,11 @@
  * Every list is cut as Camunda 7's is (`MAX_STATUS_ROWS`), each cut named in `truncated`.
  */
 
-import type { DefinitionSummary, VerdictThresholds } from "@miragon/pulse-engine-core"
+import type {
+  DefinitionSummary,
+  ProcessRuntime,
+  VerdictThresholds,
+} from "@miragon/pulse-engine-core"
 import {
   clusterStatusRule,
   type EngineStatusArgs,
@@ -112,20 +116,26 @@ function firstRows<T>(rows: readonly T[], label: string, notes: string[]): reado
 /** The newest incidents of the whole cluster, or of each named process (`keys`), merged. */
 async function scanned(
   engine: ResolvedContractEngine,
+  runtime: ProcessRuntime,
   keys: readonly string[],
 ): Promise<ClusterIncidentScan> {
-  if (keys.length === 0) return scanClusterIncidents(engine)
-  const scans = await Promise.all(keys.map((key) => scanClusterIncidents(engine, key)))
+  if (keys.length === 0) return scanClusterIncidents(engine, { runtime })
+  const scans = await Promise.all(
+    keys.map((key) => scanClusterIncidents(engine, { bpmnProcessId: key, runtime })),
+  )
   return {
     items: scans.flatMap(({ items }) => items),
     truncated: scans.some(({ truncated }) => truncated),
   }
 }
 
-/** What the cluster says it is, and how long it took to say. */
-async function timedVersion(engine: ResolvedContractEngine) {
+/**
+ * What the cluster says it is, and how long it took to say: the call's first read through its
+ * runtime, so its reads beside it wait for the version it reads.
+ */
+async function timedVersion(runtime: ProcessRuntime) {
   const started = Date.now()
-  const { version } = await runtimeOf(engine).describeEngine()
+  const { version } = await runtime.describeEngine()
   return { version, latencyMs: Date.now() - started }
 }
 
@@ -163,10 +173,11 @@ export async function clusterStatusForModel(
   thresholds: VerdictThresholds,
 ) {
   const keys = keysOf(args)
+  const runtime = runtimeOf(engine)
   const [version, { definitions }, scan] = await Promise.all([
-    timedVersion(engine),
-    readEngineProcesses(engine),
-    scanned(engine, keys),
+    timedVersion(runtime),
+    readEngineProcesses(engine, { runtime }),
+    scanned(engine, runtime, keys),
   ])
   const judged = judgeCluster({ definitions, keys, incidents: scan.items, thresholds })
   const notes = scanNotes(scan, judged)

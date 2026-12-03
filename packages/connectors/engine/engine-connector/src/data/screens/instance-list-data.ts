@@ -19,7 +19,7 @@
  * its own; the feed always names a version.
  */
 
-import { DefinitionId, PageCursor } from "@miragon/pulse-engine-core"
+import { DefinitionId, PageCursor, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import {
   VariableConditionTypes,
   type EngineInstanceListData,
@@ -89,12 +89,22 @@ export function filterOf({
   }
 }
 
+/** How a list is read: when its first page began, and the runtime of the call. */
+interface ListRead {
+  readonly now?: () => Date
+  /** The call's runtime, which its other reads share; without it a runtime of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
 /**
- * The runtime of `engine` the list of `request` reads, refused before anything is read where the
- * request holds a condition of a kind the engine refuses.
+ * The runtime the list of `request` reads on `engine`, the call's where it names one, refused
+ * before anything is read where the request holds a condition of a kind the engine refuses.
  */
-function listRuntimeOf(engine: RuntimeEngine, request: EngineInstanceListRequestData) {
-  const runtime = runtimeOf(engine)
+function listRuntimeOf(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  runtime: ProcessRuntime = runtimeOf(engine),
+) {
   const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
   for (const condition of request.variables ?? []) {
     const kind = kindOf(condition)
@@ -134,8 +144,9 @@ async function readEngineInstanceList(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
   now: () => Date,
+  called?: ProcessRuntime,
 ): Promise<EngineInstanceListData> {
-  const runtime = listRuntimeOf(engine, request)
+  const runtime = listRuntimeOf(engine, request, called)
   const model = await InstanceList.readEngine(engine.engineId, listedBy(request), runtime, now)
   return ScreenJson.engineInstanceList(model)
 }
@@ -145,8 +156,9 @@ async function readProcessInstanceList(
   engine: RuntimeEngine,
   request: ProcessInstanceListRequestData,
   now: () => Date,
+  called?: ProcessRuntime,
 ): Promise<ProcessInstanceListData> {
-  const runtime = listRuntimeOf(engine, request)
+  const runtime = listRuntimeOf(engine, request, called)
   const process = await listedProcessOf(engine, runtime, request)
   const model = await InstanceList.readProcess(
     engine.engineId,
@@ -177,27 +189,29 @@ export function buildInstanceListData(
 }
 
 /**
- * The whole engine's instance list of `request` on `engine`, read at `now`, as a version's is:
- * its first page one read in the floor's 30 s, a later page read each time.
+ * The whole engine's instance list of `request` on `engine`, read at `now` through the call's
+ * `runtime` where it names one, as a version's is: its first page one read in the floor's 30 s, a
+ * later page read each time.
  */
 export function buildEngineInstanceListData(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime }: ListRead = {},
 ): Promise<EngineInstanceListData> {
-  const read = () => readEngineInstanceList(engine, request, now)
+  const read = () => readEngineInstanceList(engine, request, now, runtime)
   return request.after === undefined ? engineListFloor(engine, request, read) : read()
 }
 
 /**
- * The list of `request`'s process across its versions in its tenant on `engine`, read at `now`, as
- * a version's is: its first page one read in the floor's 30 s, a later page read each time.
+ * The list of `request`'s process across its versions in its tenant on `engine`, read at `now`
+ * through the call's `runtime` where it names one, as a version's is: its first page one read in
+ * the floor's 30 s, a later page read each time.
  */
 export function buildProcessInstanceListData(
   engine: RuntimeEngine,
   request: ProcessInstanceListRequestData,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime }: ListRead = {},
 ): Promise<ProcessInstanceListData> {
-  const read = () => readProcessInstanceList(engine, request, now)
+  const read = () => readProcessInstanceList(engine, request, now, runtime)
   return request.after === undefined ? processListFloor(engine, request, read) : read()
 }

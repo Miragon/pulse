@@ -26,6 +26,7 @@ import {
   type DefinitionRef,
   type DefinitionSummary,
   type Incident,
+  type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { IncidentList } from "@miragon/pulse-screens/builder"
@@ -184,9 +185,12 @@ const UNJUDGED: Counted = {
   processes: [],
 }
 
-/** The counts and cards of `list` over the scan's `rows`, the `unlisted` processes' cards too. */
+/**
+ * The counts and cards of `list` over the scan's `rows`, the `unlisted` processes' cards too, their
+ * versions named through the call's runtime, the one a scan read now names them through.
+ */
 async function countedOf(
-  engine: ResolvedContractEngine,
+  { engine, runtime }: { engine: ResolvedContractEngine; runtime: ProcessRuntime },
   list: ReturnType<typeof IncidentList.of>,
   rows: readonly Incident[],
   unlisted: ReadonlySet<DefinitionSummary>,
@@ -194,7 +198,7 @@ async function countedOf(
   const cards = cardsOf(list.processes ?? [], rows)
   const names = await namesOfVersions(
     engine,
-    runtimeOf(engine),
+    runtime,
     cards.flatMap(({ groups }) => groups.map(([newest]) => newest.definition.id)),
     { part: false },
   )
@@ -218,9 +222,11 @@ export async function buildClusterIncidentsData(
 ): Promise<IncidentsDashboardData> {
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
+  // One runtime for the call's reads, so the versions the scan names are named once.
+  const runtime = runtimeOf(engine)
   const [{ asOf, definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine, now),
-    scanClusterIncidents(engine, key),
+    readEngineProcesses(engine, { now, runtime }),
+    scanClusterIncidents(engine, { bpmnProcessId: key, runtime }),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },
@@ -240,5 +246,5 @@ export async function buildClusterIncidentsData(
     page: { items: rows },
     definitions: [...countingScanned(listed, rows), ...unlisted],
   })
-  return { ...(await countedOf(engine, list, rows, new Set(unlisted))), ...frame }
+  return { ...(await countedOf({ engine, runtime }, list, rows, new Set(unlisted))), ...frame }
 }

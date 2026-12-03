@@ -28,7 +28,11 @@
  * that lists no process from one that runs none or a search that matches nothing.
  */
 
-import { RuntimeError, type DefinitionSummary } from "@miragon/pulse-engine-core"
+import {
+  RuntimeError,
+  type DefinitionSummary,
+  type ProcessRuntime,
+} from "@miragon/pulse-engine-core"
 import type {
   EngineInstanceListData,
   InstanceScopeCode,
@@ -37,6 +41,7 @@ import type {
 } from "@miragon/pulse-screens"
 import { InstanceList } from "@miragon/pulse-screens/builder"
 import type { ProcessInstancesFeedArgs } from "../../feed-contracts.js"
+import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
   InstancesCount,
@@ -151,6 +156,16 @@ interface ListedPage {
   readonly onlyTenant?: ListTenant
 }
 
+/**
+ * The engine of a call, its first page's time and its one runtime, which the list and the engine
+ * screen's processes read through where their floors hold no answer.
+ */
+interface ListCall {
+  readonly engine: ResolvedContractEngine
+  readonly now: () => Date
+  readonly runtime: ProcessRuntime
+}
+
 /** A key's list as the view asks for it: the key and the tenant it names, if any. */
 interface KeyAsked {
   readonly key: string
@@ -175,9 +190,9 @@ function saysNothing({ rows, counts }: EngineInstanceListData): boolean {
  * `now`; null where the read failed, since a key's list reads on without them: they name a process
  * and its tenants and tell whether the cluster lists any, never the list's rows or counts.
  */
-async function processesOf(engine: ResolvedContractEngine, now: () => Date) {
+async function processesOf({ engine, now, runtime }: ListCall) {
   try {
-    return await readEngineProcesses(engine, now)
+    return await readEngineProcesses(engine, { now, runtime })
   } catch {
     return null
   }
@@ -190,15 +205,16 @@ async function processesOf(engine: ResolvedContractEngine, now: () => Date) {
  * asked for the runs in none and the key names a tenant.
  */
 async function keyListOf(
-  engine: ResolvedContractEngine,
+  { engine, runtime }: ListCall,
   request: ListRequest,
   { key, onlyTenant }: KeyAsked,
 ): Promise<ProcessInstanceListData> {
-  const list = await buildProcessInstanceListData(engine, {
-    ...request,
-    process: key,
-    tenantId: typeof onlyTenant === "string" ? onlyTenant : undefined,
-  })
+  const tenantId = typeof onlyTenant === "string" ? onlyTenant : undefined
+  const list = await buildProcessInstanceListData(
+    engine,
+    { ...request, process: key, tenantId },
+    { runtime },
+  )
   if (onlyTenant === null && list.process.tenantId !== undefined) {
     throw new UnknownProcessError(key, null, engine.engineId)
   }
@@ -244,14 +260,13 @@ function unlistedOf(asOf: Date, key: string | undefined, onlyTenant: ListTenant 
  * list reads on: its name the first row's, its tenant named.
  */
 async function firstKeyPage(
-  engine: ResolvedContractEngine,
+  call: ListCall,
   request: ListRequest,
   { key, onlyTenant }: KeyAsked,
-  now: () => Date,
 ): Promise<ListedPage> {
-  const processes = await processesOf(engine, now)
+  const processes = await processesOf(call)
   if (processes?.definitions.length === 0) return unlistedOf(processes.asOf, key, onlyTenant)
-  const list = await keyListOf(engine, request, { key, onlyTenant })
+  const list = await keyListOf(call, request, { key, onlyTenant })
   const read = list.process.tenantId ?? null
   const ofKey = processes?.definitions.filter(({ latest }) => latest.bpmnProcessId === key)
   const named = ofKey?.find(({ latest }) => latest.tenantId === read)?.latest.name
@@ -270,13 +285,12 @@ async function firstKeyPage(
  * know. A list with rows never reads them.
  */
 async function firstEnginePage(
-  engine: ResolvedContractEngine,
+  { engine, now, runtime }: ListCall,
   request: ListRequest,
-  now: () => Date,
 ): Promise<ListedPage> {
-  const list = await buildEngineInstanceListData(engine, request, now)
+  const list = await buildEngineInstanceListData(engine, request, { now, runtime })
   if (!saysNothing(list)) return { list, name: null }
-  const processes = await readEngineProcesses(engine, now)
+  const processes = await readEngineProcesses(engine, { now, runtime })
   if (processes.definitions.length === 0) return unlistedOf(processes.asOf, undefined, undefined)
   return { list, name: null }
 }
@@ -287,22 +301,21 @@ async function firstEnginePage(
  * process its key names on the floor its first page filled.
  */
 async function pageOf(
-  engine: ResolvedContractEngine,
+  call: ListCall,
   args: ProcessInstancesFeedArgs,
   request: ListRequest,
-  now: () => Date,
 ): Promise<ListedPage> {
+  const { engine, now, runtime } = call
   const key = args.processDefinitionKey === "" ? undefined : args.processDefinitionKey
   const asked = key === undefined ? undefined : { key, onlyTenant: args.onlyTenant }
   if (request.after === undefined) {
-    return asked === undefined
-      ? firstEnginePage(engine, request, now)
-      : firstKeyPage(engine, request, asked, now)
+    return asked === undefined ? firstEnginePage(call, request) : firstKeyPage(call, request, asked)
   }
   if (asked === undefined) {
-    return { list: await buildEngineInstanceListData(engine, request, now), name: null }
+    const list = await buildEngineInstanceListData(engine, request, { now, runtime })
+    return { list, name: null }
   }
-  const list = await keyListOf(engine, request, asked)
+  const list = await keyListOf(call, request, asked)
   return {
     list,
     name: list.rows[0]?.definition.name ?? null,
@@ -321,7 +334,8 @@ export async function buildClusterInstancesData(
   const search = trimmed === "" ? undefined : trimmed
   const scope: ListedScope = args.withIncidents === true ? "withIncident" : "running"
   const request: ListRequest = { scope, businessKey: search, after: args.after }
-  const { list, name, onlyTenant } = await pageOf(engine, args, request, now)
+  const call: ListCall = { engine, now, runtime: runtimeOf(engine) }
+  const { list, name, onlyTenant } = await pageOf(call, args, request)
   const instances = list.rows.map(rowOf)
   return {
     processDefinitionKey:

@@ -30,6 +30,7 @@
  */
 
 import type { EngineStatus, VerdictThresholds } from "@miragon/pulse-c7-core"
+import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type {
   ResolvedContractEngine,
   ResolvedEngine,
@@ -70,9 +71,10 @@ async function clusterVerdictOf(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
 ): Promise<ClusterVerdictData> {
+  const runtime = runtimeOf(engine)
   const [{ definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine),
-    scanClusterIncidents(engine),
+    readEngineProcesses(engine, { runtime }),
+    scanClusterIncidents(engine, { runtime }),
   ])
   const { status } = judgeCluster({ definitions, keys: [], incidents: scan.items, thresholds })
   return { status }

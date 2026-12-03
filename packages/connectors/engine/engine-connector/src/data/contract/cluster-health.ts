@@ -159,8 +159,8 @@ async function build(
   const nowMs = now().getTime()
   const missed: Missed = { part: false }
   const [{ asOf, definitions }, scan, day] = await Promise.all([
-    readEngineProcesses(engine, now),
-    scanClusterIncidents(engine),
+    readEngineProcesses(engine, { now, runtime }),
+    scanClusterIncidents(engine, { runtime }),
     dayCounts(runtime, nowMs, missed),
   ])
   const judged = judgeCluster({ definitions, keys: [], incidents: scan.items, thresholds })

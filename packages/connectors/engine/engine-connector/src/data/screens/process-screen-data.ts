@@ -77,14 +77,21 @@ function webAppOf(engine: RuntimeEngine, screen: ProcessScreenData): ProcessWebA
   return url === null ? null : { url, vendor: engine.provider.branding.displayName }
 }
 
-/** The process screen of `request` on `engine`, read at `now`. */
+/** How the screen is read: when it began, and the runtime of the call. */
+interface ScreenRead {
+  readonly now?: () => Date
+  /** The call's runtime, which its other reads share; on a miss a runtime of its own. */
+  readonly runtime?: ProcessRuntime
+}
+
+/** The process screen of `request` on `engine`, read at `now` through `runtime`. */
 async function readProcessScreen(
   engine: RuntimeEngine,
   request: ProcessScreenRequestData,
   now: () => Date,
+  runtime: ProcessRuntime,
 ): Promise<ProcessScreenFeedData> {
   const { process, tenantId, version } = request
-  const runtime = runtimeOf(engine)
   const named = await processOf(runtime, request)
   const model = await ProcessScreen.read(
     engine.engineId,
@@ -106,16 +113,21 @@ const processFloor = screenFloor<ProcessScreenFeedData>({
   keep: ({ unread }) => unread.length === 0,
 })
 
-/** The process screen of `request` on `engine`: one read in the floor's 30 s, else read at `now`. */
+/**
+ * The process screen of `request` on `engine`: one read in the floor's 30 s, else read at `now`
+ * through the call's `runtime` where it names one.
+ */
 export function buildProcessScreenData(
   engine: RuntimeEngine,
   request: ProcessScreenRequestData,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime }: ScreenRead = {},
 ): Promise<ProcessScreenFeedData> {
   const args = {
     process: request.process,
     tenantId: request.tenantId ?? null,
     version: request.version ?? null,
   }
-  return processFloor(engine, args, () => readProcessScreen(engine, request, now))
+  return processFloor(engine, args, () =>
+    readProcessScreen(engine, request, now, runtime ?? runtimeOf(engine)),
+  )
 }

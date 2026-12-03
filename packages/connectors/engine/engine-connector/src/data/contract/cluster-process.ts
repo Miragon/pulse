@@ -35,9 +35,18 @@
  * has none, `engine_activity_counts` would fold every tenant, so they are null. Where their own read
  * found another latest version than the process screen (a version deployed between the two reads,
  * each on its floor), they name the version they were summed onto, which the view says.
+ *
+ * Every part reads through ONE runtime a call where its floor holds no answer, so the cluster's
+ * version, the diagram and each version the incidents name are read once a call, as the process and
+ * instance screens read their diagram once.
  */
 
-import type { DefinitionSummary, Incident, IncidentCount } from "@miragon/pulse-engine-core"
+import type {
+  DefinitionSummary,
+  Incident,
+  IncidentCount,
+  ProcessRuntime,
+} from "@miragon/pulse-engine-core"
 import type { DefinitionRefData } from "@miragon/pulse-screens"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnActivityIds } from "../../lib/bpmn/bpmn-parse.js"
@@ -74,6 +83,16 @@ import { enrichment, type Missed } from "./enrichment.js"
  */
 const containerFloor = screenFloor<IncidentCount>()
 
+/**
+ * The engine of a call and its one runtime, which each part of the view reads through where its
+ * floor holds no answer, so the cluster's version and each version the parts name (their diagram,
+ * the versions their incidents fall in) are read once a call.
+ */
+interface Call {
+  readonly engine: ResolvedContractEngine
+  readonly runtime: ProcessRuntime
+}
+
 /** What the route names: a process's key, and its tenant where it names one. */
 export interface ClusterProcessTarget {
   readonly processDefinitionKey: string
@@ -92,13 +111,16 @@ const isOf =
   (ref: { readonly bpmnProcessId: string; readonly tenantId: string | null }) =>
     ref.bpmnProcessId === process.key && ref.tenantId === process.tenantId
 
-/** The process screen of the target; a key or tenant without a version refused as Camunda 7 words it. */
+/**
+ * The process screen of the target through the call's `runtime`; a key or tenant without a version
+ * refused as Camunda 7 words it.
+ */
 async function screenOf(
-  engine: ResolvedContractEngine,
+  { engine, runtime }: Call,
   { processDefinitionKey: key, tenantId }: ClusterProcessTarget,
 ): Promise<ProcessScreenFeedData> {
   try {
-    return await buildProcessScreenData(engine, { process: key, tenantId })
+    return await buildProcessScreenData(engine, { process: key, tenantId }, { runtime })
   } catch (error: unknown) {
     if (!(error instanceof UnknownProcessError)) throw error
     throw tenantId === undefined ? unknownKeyError(key) : unknownProcessError(key, tenantId)
@@ -165,24 +187,22 @@ const elementCountsOf = (counts: ActivityCountsData): ProcessElementCounts => ({
 })
 
 /**
- * The process's counts per element, `engine_activity_counts`' answer for its key in its tenant;
- * none where they would not be its alone (a process of none whose key other tenants deploy too,
- * which the tool folds) or their read failed.
+ * The process's counts per element, `engine_activity_counts`' answer for its key in its tenant,
+ * read through the call's runtime; none where they would not be its alone (a process of none whose
+ * key other tenants deploy too, which the tool folds) or their read failed.
  */
 function countsOf(
-  engine: ResolvedContractEngine,
+  { engine, runtime }: Call,
   process: Process,
   sharesKey: boolean,
   missed: Missed,
 ): Promise<ActivityCountsData | null> {
   if (process.tenantId === null && sharesKey) return Promise.resolve(null)
-  return enrichment(
-    buildContractActivityCounts(engine, {
-      processDefinitionKey: process.key,
-      ...(process.tenantId === null ? {} : { tenantId: process.tenantId }),
-    }),
-    missed,
-  )
+  const args = {
+    processDefinitionKey: process.key,
+    ...(process.tenantId === null ? {} : { tenantId: process.tenantId }),
+  }
+  return enrichment(buildContractActivityCounts(engine, args, { runtime }), missed)
 }
 
 /**
@@ -248,17 +268,14 @@ interface Reads {
   readonly counts: ActivityCountsData | null
 }
 
-/** The process's reads on `engine`: its screen, the list and the scan at once, then the rest. */
-async function readsOf(
-  engine: ResolvedContractEngine,
-  target: ClusterProcessTarget,
-  missed: Missed,
-): Promise<Reads> {
+/** The process's reads in `call`: its screen, the list and the scan at once, then the rest. */
+async function readsOf(call: Call, target: ClusterProcessTarget, missed: Missed): Promise<Reads> {
+  const { engine, runtime } = call
   const key = target.processDefinitionKey
   const [screen, listed, scan] = await Promise.all([
-    screenOf(engine, target),
-    readEngineProcesses(engine),
-    enrichment(scanClusterIncidents(engine, key), missed),
+    screenOf(call, target),
+    readEngineProcesses(engine, { runtime }),
+    enrichment(scanClusterIncidents(engine, { bpmnProcessId: key, runtime }), missed),
   ])
   const { selected } = screen
   // A screen that found the process shows a version of it.
@@ -268,8 +285,8 @@ async function readsOf(
     ({ latest }) => latest.bpmnProcessId === key && latest.tenantId !== process.tenantId,
   )
   const [xml, counts] = await Promise.all([
-    enrichment(diagramXmlOf(engine, selected.id), missed),
-    countsOf(engine, process, sharesKey, missed),
+    enrichment(diagramXmlOf(engine, selected.id, runtime), missed),
+    countsOf(call, process, sharesKey, missed),
   ])
   return { process, sharesKey, screen, selected, listed, scan, xml, counts }
 }
@@ -294,7 +311,7 @@ function identityOf({ process, sharesKey, selected, xml }: Reads) {
  * told, an enrichment.
  */
 function activitiesOf(
-  engine: ResolvedContractEngine,
+  { engine, runtime }: Call,
   { process, scan }: Reads,
   elements: ProcessElementCounts | null,
   scanned: readonly Incident[],
@@ -302,21 +319,22 @@ function activitiesOf(
   const rows = elements?.activities ?? null
   const ownOf: OwnCount = (elementId) =>
     containerFloor(engine, { ...process, elementId }, () =>
-      raisedCount(runtimeOf(engine), process, elementId),
+      raisedCount(runtime, process, elementId),
     )
   return enrichment(clusterActivitiesOf(ownOf, rows, { read: scan, scanned }), { part: false })
 }
 
-/** The cockpit's process view of `target` on the cluster `engine`. */
+/** The cockpit's process view of `target` on the cluster `engine`, read through one runtime. */
 export async function buildClusterProcessData(
   engine: ResolvedContractEngine,
   target: ClusterProcessTarget,
 ): Promise<ProcessIncidentsData> {
-  const reads = await readsOf(engine, target, { part: false })
+  const call: Call = { engine, runtime: runtimeOf(engine) }
+  const reads = await readsOf(call, target, { part: false })
   const { process, screen, listed, scan, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
   const scanned = (scan?.items ?? []).filter(({ definition }) => isOf(process)(definition))
-  const activities = await activitiesOf(engine, reads, elements, scanned)
+  const activities = await activitiesOf(call, reads, elements, scanned)
   const row = listed.definitions.find(({ latest }) => isOf(process)(latest))
   const incidents = incidentsOf(row, scanned, scan)
   const none = incidents.incidentCount === 0 && incidents.incidentCountAtLeast === undefined

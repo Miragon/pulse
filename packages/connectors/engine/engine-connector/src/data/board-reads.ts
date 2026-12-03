@@ -90,7 +90,7 @@ export function boardReadsOf(
       floored(floors.searchInstances, [filter, page], () => runtime.searchInstances(filter, page)),
     getDiagramXml: (definitionId) =>
       logged(log, () =>
-        unheld(async () => (await diagramXmlOf(engine, definitionId)) ?? undefined),
+        unheld(async () => (await diagramXmlOf(engine, definitionId, runtime)) ?? undefined),
       ),
     getElementStatistics: (definitionId) =>
       floored(floors.getElementStatistics, [definitionId], () =>
