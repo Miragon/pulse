@@ -1,19 +1,58 @@
-export class SharedReads {
-  private readonly shared = new Map<string, Promise<unknown>>()
+interface Shared {
+  readonly part: object
+  readonly answer: Promise<unknown>
+}
 
-  read<Answer>(key: string, read: () => Promise<Answer>): Promise<Answer> {
-    const known = this.shared.get(key) as Promise<Answer> | undefined
-    if (known === undefined) {
-      return this.start(key, read)
-    }
-    return known.catch(() => this.read(key, read))
+type Kept<Answer> = (answer: Answer) => boolean
+
+export class SharedReads<Key = string> {
+  private readonly shared = new Map<Key, Shared>()
+
+  has(key: Key): boolean {
+    return this.shared.has(key)
   }
 
-  private start<Answer>(key: string, read: () => Promise<Answer>): Promise<Answer> {
-    const answer = SharedReads.started(read)
-    this.shared.set(key, answer)
-    answer.catch(() => this.shared.delete(key))
-    return answer
+  othersOf<Answer>(key: Key, part: object): Promise<Answer> | undefined {
+    const known = this.shared.get(key)
+    return known === undefined || known.part === part
+      ? undefined
+      : (known.answer as Promise<Answer>)
+  }
+
+  read<Answer>(
+    key: Key,
+    read: () => Promise<Answer>,
+    part: object = {},
+    kept: Kept<Answer> = () => true,
+  ): Promise<Answer> {
+    const known = this.shared.get(key)
+    if (known === undefined) {
+      const answer = SharedReads.started(read)
+      this.share(key, answer, part, kept)
+      return answer
+    }
+    const answer = known.answer as Promise<Answer>
+    if (known.part === part) {
+      return answer
+    }
+    return answer.catch(() => this.read(key, read, part, kept))
+  }
+
+  share<Answer>(
+    key: Key,
+    answer: Promise<Answer>,
+    part: object,
+    kept: Kept<Answer> = () => true,
+  ): void {
+    this.shared.set(key, { part, answer })
+    answer.then(
+      (value) => {
+        if (!kept(value)) {
+          this.shared.delete(key)
+        }
+      },
+      () => this.shared.delete(key),
+    )
   }
 
   private static async started<Answer>(read: () => Promise<Answer>): Promise<Answer> {

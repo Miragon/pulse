@@ -31,7 +31,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import { createOwnerCache } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { boundFailureText } from "../../lib/mcp/failure-text.js"
@@ -221,7 +221,7 @@ export async function buildContractActivityCounts(
     args.version ?? null,
   ])
   const answer = await countsFloor(engine.backend, id, () =>
-    readActivityCounts(engine, args, nowMs ?? Date.now(), runtime ?? runtimeOf(engine)),
+    readActivityCounts(engine, args, nowMs ?? Date.now(), partOf(engine, runtime)),
   )
   return answer.data
 }

@@ -32,7 +32,8 @@ import {
 } from "@miragon/pulse-screens/builder"
 import { buildInstanceCockpitUrl } from "../../lib/engine/cockpit-url.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { c7RuntimeOf, runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { c7RuntimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 
 /** An instance in the engine's own web app: its address and its vendor's name, which the link names. */
@@ -163,7 +164,7 @@ export async function buildInstanceScreenData(
   const asOf = now()
   const id = InstanceId(instanceId)
   // One runtime for the screen's reads, so a cluster's diagrams and version are read once.
-  const runtime = handed ?? runtimeOf(engine)
+  const runtime = partOf(engine, handed)
   const read = await detailOf(engine, runtime, id)
   const model = await InstanceScreen.read(
     engine.engineId,

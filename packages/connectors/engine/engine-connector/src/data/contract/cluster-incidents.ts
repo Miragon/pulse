@@ -32,6 +32,7 @@ import {
 import { IncidentList } from "@miragon/pulse-screens/builder"
 import type { IncidentsDashboardFilters } from "../../feed-contracts.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
   IncidentsDashboardActivity,
@@ -198,7 +199,7 @@ async function countedOf(
   const cards = cardsOf(list.processes ?? [], rows)
   const names = await namesOfVersions(
     engine,
-    runtime,
+    partOf(engine, runtime),
     cards.flatMap(({ groups }) => groups.map(([newest]) => newest.definition.id)),
     { part: false },
   )

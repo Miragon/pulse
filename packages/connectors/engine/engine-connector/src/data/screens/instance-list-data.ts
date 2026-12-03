@@ -31,7 +31,7 @@ import {
   type VariableConditionKindCode,
 } from "@miragon/pulse-screens"
 import { InstanceList, ScreenJson } from "@miragon/pulse-screens/builder"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { listedProcessOf, type ProcessRequestData } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
@@ -103,8 +103,9 @@ interface ListRead {
 function listRuntimeOf(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
-  runtime: ProcessRuntime = runtimeOf(engine),
+  called?: ProcessRuntime,
 ) {
+  const runtime = partOf(engine, called)
   const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
   for (const condition of request.variables ?? []) {
     const kind = kindOf(condition)

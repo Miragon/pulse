@@ -38,6 +38,7 @@ import { IncidentSearch } from "./reading/incident-search.js"
 import { InstanceDetailReader } from "./reading/instance-detail-reader.js"
 import { InstanceSearch } from "./reading/instance-search.js"
 import { OneCallClient } from "./reading/one-call-client.js"
+import { SharedReads } from "./reading/shared-reads.js"
 import { VariableNameReader } from "./reading/variable-name-reader.js"
 import { VersionFloor } from "./reading/version-floor.js"
 import { type CamundaClient, RestCamundaClient } from "./rest/index.js"
@@ -62,30 +63,36 @@ interface C8Readers {
   readonly incidents: IncidentSearch
 }
 
+interface C8Shares {
+  readonly versions: SharedReads<CamundaClient>
+  readonly diagrams: SharedReads
+  readonly refs: SharedReads
+}
+
 export class C8Runtime implements ProcessRuntime {
+  private readonly readers: C8Readers
+
   private constructor(
     private readonly client: CamundaClient,
-    private readonly readers: C8Readers,
+    private readonly shares: C8Shares,
     private readonly failures: C8Failures,
-  ) {}
+  ) {
+    this.readers = C8Runtime.readersOf(client, shares, this)
+  }
 
   static over(transport: CamundaTransport, options: C8RuntimeOptions): C8Runtime {
     const client =
       options.forOneCall === true ? new OneCallClient(transport) : new RestCamundaClient(transport)
-    const diagrams = new Diagrams(client)
-    const refs = new DefinitionRefsCache(client)
-    const readers: C8Readers = {
-      floor: new VersionFloor(client),
-      diagrams,
-      definitions: new DefinitionReader(client),
-      statistics: new ElementStatisticsReader(client, diagrams),
-      calls: new CalledProcessReader(client, diagrams),
-      instances: new InstanceSearch(client, refs),
-      variableNames: new VariableNameReader(client),
-      details: new InstanceDetailReader(client, diagrams),
-      incidents: new IncidentSearch(client, refs),
+    const shares: C8Shares = {
+      versions: new SharedReads<CamundaClient>(),
+      diagrams: new SharedReads(),
+      refs: new SharedReads(),
     }
-    return new C8Runtime(client, readers, new C8Failures(transport, options.wordsOf))
+    return new C8Runtime(client, shares, new C8Failures(transport, options.wordsOf))
+  }
+
+  part(): C8Runtime {
+    return new C8Runtime(this.client, this.shares, this.failures)
   }
 
   refusedVariableConditions(): readonly VariableConditionKind[] {
@@ -171,6 +178,22 @@ export class C8Runtime implements ProcessRuntime {
       return await work()
     } catch (error: unknown) {
       throw this.failures.errorOf(error)
+    }
+  }
+
+  private static readersOf(client: CamundaClient, shares: C8Shares, part: object): C8Readers {
+    const diagrams = new Diagrams(client, shares.diagrams, part)
+    const refs = new DefinitionRefsCache(client, shares.refs, part)
+    return {
+      floor: new VersionFloor(client, shares.versions, part),
+      diagrams,
+      definitions: new DefinitionReader(client),
+      statistics: new ElementStatisticsReader(client, diagrams),
+      calls: new CalledProcessReader(client, diagrams),
+      instances: new InstanceSearch(client, refs),
+      variableNames: new VariableNameReader(client),
+      details: new InstanceDetailReader(client, diagrams),
+      incidents: new IncidentSearch(client, refs),
     }
   }
 }

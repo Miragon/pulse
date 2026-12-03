@@ -21,6 +21,7 @@ import type { EngineScreenData } from "@miragon/pulse-screens"
 import { EngineScreen, ScreenJson } from "@miragon/pulse-screens/builder"
 import { buildEngineCockpitUrl, webAppUrlOf } from "../../lib/engine/cockpit-url.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { screenFloor } from "./screen-floor.js"
 
@@ -79,7 +80,7 @@ export function readEngineProcesses(
 ): Promise<EngineProcesses> {
   return processesFloor(engine, {}, async () => {
     const asOf = now()
-    return { asOf, definitions: await (runtime ?? runtimeOf(engine)).listDefinitions() }
+    return { asOf, definitions: await partOf(engine, runtime).listDefinitions() }
   })
 }
 
@@ -91,21 +92,26 @@ function readEngineInfo(
   engine: RuntimeEngine,
   runtime: ProcessRuntime,
 ): Promise<EngineInfo | undefined> {
-  return infoFloor(engine, {}, () => runtime.describeEngine()).catch(() => undefined)
+  return infoFloor(engine, {}, () => partOf(engine, runtime).describeEngine()).catch(
+    () => undefined,
+  )
 }
 
 /**
  * The engine screen of `engine` from its parts, each on its floor and read through one runtime: its
  * list of processes, read at `now` (the screen's time), and beside it what the engine says it is.
+ * What the engine says it is asks first, so where the parts share a read that fails (a cluster's
+ * version), it is the part the screen does without that failed, and the list, which waited on
+ * that read, reads it once itself (`partOf`).
  */
 export async function buildEngineScreenData(
   engine: RuntimeEngine,
   now: () => Date = () => new Date(),
 ): Promise<EngineScreenFeedData> {
   const runtime = runtimeOf(engine)
-  const [{ asOf, definitions }, info] = await Promise.all([
-    readEngineProcesses(engine, { now, runtime }),
+  const [info, { asOf, definitions }] = await Promise.all([
     readEngineInfo(engine, runtime),
+    readEngineProcesses(engine, { now, runtime }),
   ])
   const model = EngineScreen.of({ engine: engine.engineId, asOf, definitions, info })
   return { ...ScreenJson.engine(model), webApp: webAppOf(engine) }

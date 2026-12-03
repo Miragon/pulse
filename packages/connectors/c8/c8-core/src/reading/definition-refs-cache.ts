@@ -8,34 +8,63 @@ import { DefinitionRefs } from "../mapping/definition-refs.js"
 import { VersionWalk } from "../mapping/version-walk.js"
 import type { CamundaClient, DefinitionView } from "../rest/index.js"
 import { FewAtOnce } from "./few-at-once.js"
+import { SharedReads } from "./shared-reads.js"
 
 type Named = Promise<DefinitionRef | undefined>
 
-export class DefinitionRefsCache {
-  private readonly known = new Map<string, Named>()
+interface Waited {
+  readonly key: string
+  readonly ref: DefinitionRef | undefined
+  readonly failed: boolean
+}
 
-  constructor(private readonly client: CamundaClient) {}
+export class DefinitionRefsCache {
+  constructor(
+    private readonly client: CamundaClient,
+    private readonly shared = new SharedReads(),
+    private readonly part: object = {},
+  ) {}
 
   of(definitionKey: string): Named {
-    return this.known.get(definitionKey) ?? this.keep(definitionKey, this.read(definitionKey))
+    return this.shared.read(
+      definitionKey,
+      () => this.read(definitionKey),
+      this.part,
+      (definition) => DefinitionRefsCache.named(definition),
+    )
   }
 
   async ofEach(
     asked: readonly VersionAsked[],
   ): Promise<ReadonlyMap<string, DefinitionRef | undefined>> {
-    const lookup = DefinitionLookup.of(asked, (key) => this.known.has(key), FewAtOnce.READS)
+    const lookup = DefinitionLookup.of(asked, (key) => this.shared.has(key), FewAtOnce.READS)
     for (const sought of lookup.searched) {
       this.search(sought)
     }
-    return new Map(
-      await Promise.all(lookup.keys.map(async (key) => [key, await this.of(key)] as const)),
+    const waited = await Promise.all(lookup.keys.map((key) => this.waitedOn(key)))
+    const failed = new Set(waited.filter(({ failed }) => failed).map(({ key }) => key))
+    const again =
+      failed.size === 0 ? undefined : await this.ofEach(asked.filter(({ key }) => failed.has(key)))
+    return new Map(waited.map(({ key, ref }) => [key, failed.has(key) ? again?.get(key) : ref]))
+  }
+
+  private async waitedOn(key: string): Promise<Waited> {
+    const others = this.shared.othersOf<DefinitionRef | undefined>(key, this.part)
+    if (others === undefined) {
+      return { key, ref: await this.of(key), failed: false }
+    }
+    return others.then(
+      (ref) => ({ key, ref, failed: false }),
+      () => ({ key, ref: undefined, failed: true }),
     )
   }
 
   private search(sought: SoughtVersions): void {
     const found = this.versionsOf(sought)
     for (const key of sought.keys) {
-      this.known.set(key, this.forgottenUnlessNamed(key, DefinitionRefsCache.refOf(found, key)))
+      this.shared.share(key, DefinitionRefsCache.refOf(found, key), this.part, (definition) =>
+        DefinitionRefsCache.named(definition),
+      )
     }
   }
 
@@ -60,33 +89,18 @@ export class DefinitionRefsCache {
   }
 
   private remember(view: DefinitionView): void {
-    if (!this.known.has(view.key)) {
-      this.known.set(view.key, Promise.resolve(DefinitionRefs.of(view)))
-    }
-  }
-
-  private keep(key: string, read: Named): Named {
-    const kept = this.forgottenUnlessNamed(key, read)
-    this.known.set(key, kept)
-    return kept
-  }
-
-  private async forgottenUnlessNamed(key: string, read: Named): Named {
-    try {
-      const definition = await read
-      if (definition === undefined) {
-        this.known.delete(key)
-      }
-      return definition
-    } catch (error: unknown) {
-      this.known.delete(key)
-      throw error
+    if (!this.shared.has(view.key)) {
+      this.shared.share(view.key, Promise.resolve(DefinitionRefs.of(view)), this.part)
     }
   }
 
   private async read(key: string): Named {
     const definition = await this.client.definition(key)
     return definition === undefined ? undefined : DefinitionRefs.of(definition)
+  }
+
+  private static named(definition: DefinitionRef | undefined): boolean {
+    return definition !== undefined
   }
 
   private static async refOf(

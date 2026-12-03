@@ -36,9 +36,10 @@
  * found another latest version than the process screen (a version deployed between the two reads,
  * each on its floor), they name the version they were summed onto, which the view says.
  *
- * Every part reads through ONE runtime a call where its floor holds no answer, so the cluster's
- * version, the diagram and each version the incidents name are read once a call, as the process and
- * instance screens read their diagram once.
+ * Every part reads through a part of its own of ONE runtime a call (`partOf`) where its floor holds
+ * no answer, so the cluster's version, the diagram, each version the incidents name and each count
+ * are read once a call, as the process and instance screens read their diagram once; a part that
+ * waited on another part's read that failed reads it once itself.
  */
 
 import type {
@@ -52,6 +53,7 @@ import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/se
 import { bpmnActivityIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
   IncidentsByProcess,
@@ -285,7 +287,7 @@ async function readsOf(call: Call, target: ClusterProcessTarget, missed: Missed)
     ({ latest }) => latest.bpmnProcessId === key && latest.tenantId !== process.tenantId,
   )
   const [xml, counts] = await Promise.all([
-    enrichment(diagramXmlOf(engine, selected.id, runtime), missed),
+    enrichment(diagramXmlOf(engine, selected.id, partOf(engine, runtime)), missed),
     countsOf(call, process, sharesKey, missed),
   ])
   return { process, sharesKey, screen, selected, listed, scan, xml, counts }
@@ -319,7 +321,7 @@ function activitiesOf(
   const rows = elements?.activities ?? null
   const ownOf: OwnCount = (elementId) =>
     containerFloor(engine, { ...process, elementId }, () =>
-      raisedCount(runtime, process, elementId),
+      raisedCount(partOf(engine, runtime), process, elementId),
     )
   return enrichment(clusterActivitiesOf(ownOf, rows, { read: scan, scanned }), { part: false })
 }
