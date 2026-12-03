@@ -61,7 +61,14 @@ reads and gives one failure the same kind.
   need, and `CamundaViews` checks each field of an answer, so an answer of another shape fails as
   an `UnexpectedAnswerError`. A walk reads 500 rows a request, a search by its cursor and a
   statistics read by offset (on Elasticsearch a search refuses a page that ends past 10,000 rows,
-  while the statistics answered every offset tried, over a few rows), up to 10,000 rows. An
+  while the statistics answered every offset tried, over a few rows), up to 10,000 rows. A search
+  by its cursor walks on to a page shorter than it asked for and never stops on a count: a row it
+  read can leave its filter before the next page (an element instance that completes), and the
+  count then no longer says how many rows are still to come. An instance's jobs come in pages one
+  row larger than the keys of element instances or jobs one search names, 500 at least and so
+  1,001 at most, so the one job most element instances hold ends the walk on its first page (8.9
+  and 8.10 answer such a page whole and row for row as its pages of 500, on H2 and Elasticsearch
+  alike; Elasticsearch fails one past 10,000 rows). An
   instance's lists say where a walk stopped (`truncated`), and a capped running count, which the
   statistics make exact, stays a lower bound where they hold more and where it has a time window,
   which the statistics know nothing of (a window is a range of `$gte` and `$lt` over `startDate`,

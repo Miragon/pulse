@@ -8,6 +8,11 @@ import type { Rows, SearchFilter, SearchPage, Window } from "./views.js"
 type Parse<Item> = (json: JsonObject) => Item
 export type Enough<Item> = (page: readonly Item[]) => boolean
 
+interface Walk<Item> {
+  readonly enough?: Enough<Item>
+  readonly expects?: number
+}
+
 const PAGE_SIZE = 500
 
 export const MOST_KEYS = 1_000
@@ -49,13 +54,14 @@ export class CamundaSearch {
     path: string,
     query: SearchFilter,
     parse: Parse<Item>,
-    enough: Enough<Item> = () => false,
+    { enough = () => false, expects = 0 }: Walk<Item> = {},
   ): Promise<Rows<Item>> {
+    const pageSize = Math.max(PAGE_SIZE, expects + 1)
     const items: Item[] = []
     let after: string | undefined
     for (;;) {
       const room = MOST_ROWS - items.length
-      const limit = room > PAGE_SIZE ? PAGE_SIZE : room + 1
+      const limit = room > pageSize ? pageSize : room + 1
       const page = await this.page(path, query, { limit, ...Present.fields({ after }) }, parse)
       items.push(...page.items.slice(0, room))
       if (page.items.length > room) {

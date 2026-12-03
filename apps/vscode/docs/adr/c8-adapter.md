@@ -125,10 +125,12 @@ adapter once per process.
   the reads need; `CamundaViews` turns each answer into a checked view, field by field, so an answer of
   another shape fails as `unexpectedResponse`. A walk reads 500 rows a request, a search by its
   cursor and a statistics read by offset, up to 10,000 rows, and a search over keys asks for at
-  most 1,000 at a time. An instance's rows say when they cut (its detail's `truncated`), and a
-  capped running count, which the statistics make exact, stays a lower bound where they hold
-  more; the definitions, their versions, the versions a call names and the statistics, whose
-  lists in the contract carry no cut, fail past 10,000 rows as `unexpectedResponse` in c8-core's
+  most 1,000 at a time; a search for an instance's jobs by such keys reads pages one row larger
+  than its keys, so 1,001 at most, and a search by its cursor ends on a short page, never on a
+  count. An instance's rows say when they cut (its detail's `truncated`), and a capped running
+  count, which the statistics make exact, stays a lower bound where they hold more; the
+  definitions, their versions, the versions a call names and the statistics, whose lists in the
+  contract carry no cut, fail past 10,000 rows as `unexpectedResponse` in c8-core's
   words (`PastTheCapError`), never a list that stops there. On a medium cluster each of them is
   one request, a walk at most 20. A lookup by key reads a 404 with the title `NOT_FOUND` as none
   (an 8.10 endpoint on 8.9 answers `Not Found`, which fails), and a key the transport refuses
