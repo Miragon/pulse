@@ -176,10 +176,9 @@ export class InstanceDetailReader {
     members: readonly MemberDetail[],
   ): Promise<Rows<JobView>> {
     const known = members.flatMap((member) => member.jobs)
+    const knownKeys = new Set(known.map((job) => job.key))
     const missing = incidents.flatMap((incident) =>
-      incident.jobKey === undefined || known.some((job) => job.key === incident.jobKey)
-        ? []
-        : [incident.jobKey],
+      incident.jobKey === undefined || knownKeys.has(incident.jobKey) ? [] : [incident.jobKey],
     )
     const found = await this.client.jobsByKey(missing)
     return { items: [...known, ...found.items], cut: found.cut }
@@ -195,14 +194,30 @@ export class InstanceDetailReader {
   }
 
   private static incidentsOf(reads: TreeReads): Incident[] {
+    const members = InstanceDetailReader.firstByKey(reads.members, (member) => member.instance.key)
+    const jobs = InstanceDetailReader.firstByKey(reads.jobs.items, (job) => job.key)
     return reads.incidents.items.flatMap((view) => {
-      const member = reads.members.find((candidate) => candidate.instance.key === view.instanceKey)
+      const member = members.get(view.instanceKey)
       if (member === undefined) {
         return []
       }
-      const job = reads.jobs.items.find((candidate) => candidate.key === view.jobKey)
+      const job = view.jobKey === undefined ? undefined : jobs.get(view.jobKey)
       return [Incidents.of(view, DefinitionRefs.ofInstance(member.instance), job)]
     })
+  }
+
+  private static firstByKey<Row>(
+    rows: readonly Row[],
+    keyOf: (row: Row) => string,
+  ): ReadonlyMap<string, Row> {
+    const byKey = new Map<string, Row>()
+    for (const row of rows) {
+      const key = keyOf(row)
+      if (!byKey.has(key)) {
+        byKey.set(key, row)
+      }
+    }
+    return byKey
   }
 
   private static runOf(element: ElementInstanceView): ElementRun[] {
