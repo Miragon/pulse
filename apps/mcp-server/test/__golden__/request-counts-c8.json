@@ -349,7 +349,7 @@
           "GET /v2/topology": 1,
           "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
-          "POST /v2/jobs/search": 31,
+          "POST /v2/jobs/search": 12,
           "POST /v2/message-subscriptions/search": 1,
           "POST /v2/process-instances/search": 1,
           "POST /v2/user-tasks/search": 1,
@@ -357,7 +357,7 @@
           "POST {token}": 1
         }
       },
-      "total": 82
+      "total": 63
     },
     "engine_get_screen:instances": {
       "requests": {
@@ -498,7 +498,7 @@
           "GET /v2/topology": 1,
           "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
-          "POST /v2/jobs/search": 31,
+          "POST /v2/jobs/search": 12,
           "POST /v2/message-subscriptions/search": 1,
           "POST /v2/process-instances/search": 1,
           "POST /v2/user-tasks/search": 1,
@@ -506,7 +506,7 @@
           "POST {token}": 1
         }
       },
-      "total": 82
+      "total": 63
     },
     "engine_incidents_data": {
       "requests": {
@@ -548,7 +548,7 @@
           "GET /v2/topology": 1,
           "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
-          "POST /v2/jobs/search": 31,
+          "POST /v2/jobs/search": 12,
           "POST /v2/message-subscriptions/search": 1,
           "POST /v2/process-instances/search": 1,
           "POST /v2/user-tasks/search": 1,
@@ -556,7 +556,7 @@
           "POST {token}": 1
         }
       },
-      "total": 82
+      "total": 63
     },
     "engine_list_engines": {
       "requests": {},
@@ -962,7 +962,7 @@
           "GET /v2/topology": 1,
           "POST /v2/element-instances/search": 42,
           "POST /v2/incidents/search": 1,
-          "POST /v2/jobs/search": 31,
+          "POST /v2/jobs/search": 12,
           "POST /v2/message-subscriptions/search": 1,
           "POST /v2/process-instances/search": 1,
           "POST /v2/user-tasks/search": 1,
@@ -970,7 +970,7 @@
           "POST {token}": 1
         }
       },
-      "total": 82
+      "total": 63
     },
     "engine_screen_instances_data": {
       "requests": {

@@ -297,6 +297,9 @@ describe("the medium Camunda 8 cluster", () => {
     ).toEqual(["filter.businessId"])
     expect(unread(search, { sort: [{ field: "endDate", order: "DESC" }] })).toEqual(["sort"])
     expect(unread(search, { sort: NEWEST_FIRST, page: { from: 0 } })).toEqual(["page.from"])
+    // A page past the spec's 10,000 rows, which Elasticsearch fails; c8-core asks 1,001 at most.
+    expect(unread(search, { sort: NEWEST_FIRST, page: { limit: 10_000 } })).toEqual([])
+    expect(unread(search, { sort: NEWEST_FIRST, page: { limit: 10_001 } })).toEqual(["page.limit"])
     // A fixed read in a shape c8-core's client does not send: latestOf names its processes by $in.
     const latestOf = { processDefinitionId: "payment", isLatestVersion: true }
     expect(unread("/v2/process-definitions/search", { filter: latestOf })).toEqual([

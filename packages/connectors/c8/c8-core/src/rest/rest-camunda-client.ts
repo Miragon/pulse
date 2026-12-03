@@ -106,7 +106,7 @@ export class RestCamundaClient implements CamundaClient {
       "/process-definitions/search",
       { filter: { processDefinitionId: { $in: bpmnProcessIds } }, sort: NEWEST_VERSIONS_FIRST },
       (json) => CamundaViews.definition(json),
-      enough,
+      { enough },
     )
   }
 
@@ -203,7 +203,7 @@ export class RestCamundaClient implements CamundaClient {
       "/element-instances/search",
       { filter: { processInstanceKey: instanceKey }, sort: IN_KEY_ORDER },
       (json) => CamundaViews.elementInstance(json),
-      (page) => page.some((element) => Keys.atMost(lastKey, element.key)),
+      { enough: (page) => page.some((element) => Keys.atMost(lastKey, element.key)) },
     )
   }
 
@@ -224,14 +224,18 @@ export class RestCamundaClient implements CamundaClient {
         "/jobs/search",
         { filter: { processInstanceKey: instanceKey, elementInstanceKey: { $in: keys } } },
         (json) => CamundaViews.job(json),
+        { expects: keys.length },
       ),
     )
   }
 
   jobsByKey(jobKeys: readonly string[]): Promise<Rows<JobView>> {
     return this.search.inChunks(jobKeys, (keys) =>
-      this.search.rowsAfter("/jobs/search", { filter: { jobKey: { $in: keys } } }, (json) =>
-        CamundaViews.job(json),
+      this.search.rowsAfter(
+        "/jobs/search",
+        { filter: { jobKey: { $in: keys } } },
+        (json) => CamundaViews.job(json),
+        { expects: keys.length },
       ),
     )
   }

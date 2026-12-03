@@ -16,8 +16,8 @@ import {
  * it answers, is marked too (`answerable`), and which of them the search sent (`asked`), so the
  * golden finds a field or an order the world answers that no counted call asks for; its `shape`
  * names the fields, their operators and the order together (medium-c8-shapes.ts). A page is a
- * cluster's: its rows, the total counted to 10,000 and `hasMoreTotalItems` beyond, and cursors
- * that are the rows' offsets.
+ * cluster's: its rows, 10,000 at most by cursor, the total counted to 10,000 and
+ * `hasMoreTotalItems` beyond, and cursors that are the rows' offsets.
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -45,6 +45,9 @@ export interface Window {
 
 /** The limit a cluster takes without one. */
 const DEFAULT_LIMIT = 100
+
+/** The largest page a search answers: the spec's maximum, past which Elasticsearch fails one. */
+const MOST_A_PAGE = 10_000
 
 /** An order as the golden names it: `sort startDate DESC, processInstanceKey ASC`. */
 const orderName = (order: ReadonlyArray<readonly [string, "ASC" | "DESC"]>) =>
@@ -195,10 +198,11 @@ export class SearchBody {
     return at
   }
 
-  /** A page by cursor: its limit, and where the cursor of the page before it ended. */
+  /** A page by cursor: its limit, up to 10,000, and where the cursor of the page before it ended. */
   cursor(): Window {
-    this.read.add("page.limit").add("page.after")
     const { limit = DEFAULT_LIMIT, after } = this.page
+    this.read.add("page.after")
+    if (Number(limit) <= MOST_A_PAGE) this.read.add("page.limit")
     return { first: after === undefined ? 0 : Number(after), limit: Number(limit) }
   }
 
