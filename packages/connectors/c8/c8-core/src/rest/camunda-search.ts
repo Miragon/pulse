@@ -6,10 +6,11 @@ import { Present } from "./present.js"
 import type { Rows, SearchFilter, SearchPage, Window } from "./views.js"
 
 type Parse<Item> = (json: JsonObject) => Item
-type Enough<Item> = (page: readonly Item[]) => boolean
+export type Enough<Item> = (page: readonly Item[]) => boolean
 
 const PAGE_SIZE = 500
-const MOST_KEYS = 1_000
+
+export const MOST_KEYS = 1_000
 
 export const MOST_PAGES = MOST_ROWS / PAGE_SIZE
 

@@ -131,10 +131,35 @@ function incidentSearch(cluster: MediumCluster, search: SearchBody): EngineReply
 }
 
 /**
+ * A definition search a cluster on 8.9 and 8.10 refuses before it reads, as a probe of
+ * camunda/camunda 8.9.28 and 8.10.9 answered: its `processDefinitionKey` takes one key and no
+ * operator (`$in`, `$eq`), and it takes no `$or`; none for one it parses.
+ */
+function unparsedDefinitionSearch(search: SearchBody): EngineReply | undefined {
+  const operators = search.operators("processDefinitionKey") ?? []
+  const field =
+    operators.length > 0
+      ? "processDefinitionKey"
+      : search.operators("$or") === undefined
+        ? undefined
+        : "$or"
+  if (field === undefined) return undefined
+  return problemOf(
+    400,
+    "Bad Request",
+    `Request property [filter.${field}] cannot be parsed`,
+    "/v2/process-definitions/search",
+  )
+}
+
+/**
  * The deployed versions a search names: the latest ones, a process's, by version newest first. A
  * search by a version tag (eu's call binds billing by one) finds none: no version carries a tag.
+ * A search by a list of keys is refused as a cluster refuses it (`unparsedDefinitionSearch`).
  */
 function definitionSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
+  const unparsed = unparsedDefinitionSearch(search)
+  if (unparsed !== undefined) return unparsed
   const latest = search.flag("isLatestVersion")
   const processes = search.values("processDefinitionId")
   const tagged = search.value("versionTag") !== undefined

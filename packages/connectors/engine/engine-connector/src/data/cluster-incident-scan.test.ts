@@ -48,6 +48,21 @@ const incidentRow = (n: number) => ({
   state: "ACTIVE",
 })
 
+/** The version the cluster still answers, by its key and among the versions of its process. */
+const KEPT_DEFINITION = {
+  processDefinitionKey: KEPT_VERSION,
+  processDefinitionId: "pulse-order",
+  version: 1,
+  tenantId: "<default>",
+}
+
+/** The versions of the processes a search names: the kept one where it names pulse-order. */
+function versionSearch({ body }: { readonly body: string }) {
+  const { filter } = JSON.parse(body) as { filter: { processDefinitionId: { $in: string[] } } }
+  const items = filter.processDefinitionId.$in.includes("pulse-order") ? [KEPT_DEFINITION] : []
+  return json({ items, page: { totalItems: items.length, hasMoreTotalItems: false } })
+}
+
 /**
  * A cluster of `total` open incidents behind c8-core's runtime, paged by its cursor, a third of them
  * of versions it no longer answers (deleted while their instances run), and the pages the scan asked.
@@ -56,13 +71,8 @@ function clusterWithGoneVersions(total: number) {
   const asked: number[] = []
   const platform = c8Platform({
     "GET /v2/topology": () => json({ gatewayVersion: "8.10.9", brokers: [] }),
-    [`GET /v2/process-definitions/${KEPT_VERSION}`]: () =>
-      json({
-        processDefinitionKey: KEPT_VERSION,
-        processDefinitionId: "pulse-order",
-        version: 1,
-        tenantId: "<default>",
-      }),
+    [`GET /v2/process-definitions/${KEPT_VERSION}`]: () => json(KEPT_DEFINITION),
+    "POST /v2/process-definitions/search": versionSearch,
     "POST /v2/incidents/search": ({ body }) => {
       const { limit, after } = (JSON.parse(body) as { page: { limit: number; after?: string } })
         .page

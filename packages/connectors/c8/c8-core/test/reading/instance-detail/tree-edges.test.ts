@@ -10,6 +10,7 @@ describe("the instance detail", () => {
       incidentKey: "7",
       processInstanceKey: "1",
       processDefinitionKey: "100",
+      processDefinitionId: "order",
       elementId: "Charge",
       errorType: "JOB_NO_RETRIES",
       errorMessage: "card declined",

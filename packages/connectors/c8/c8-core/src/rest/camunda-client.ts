@@ -1,3 +1,4 @@
+import type { Enough } from "./camunda-search.js"
 import type {
   DefinitionView,
   ElementInstanceView,
@@ -23,6 +24,10 @@ export interface CamundaClient {
   latestOf(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]>
   versionsOf(bpmnProcessId: string): Promise<readonly DefinitionView[]>
   versionsOfEach(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]>
+  versionsAmong(
+    bpmnProcessIds: readonly string[],
+    enough: Enough<DefinitionView>,
+  ): Promise<Rows<DefinitionView>>
   versionsTagged(bpmnProcessId: string, versionTag: string): Promise<readonly DefinitionView[]>
   definition(key: string): Promise<DefinitionView | undefined>
   processStatistics(): Promise<readonly ProcessStatisticsView[]>

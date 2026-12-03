@@ -182,6 +182,7 @@ describe("the rows of an instance", () => {
         key: "9",
         instanceKey: "200",
         definitionKey: "100",
+        bpmnProcessId: "order",
         elementId: "Charge",
         type: "JOB_NO_RETRIES",
         message: "",
