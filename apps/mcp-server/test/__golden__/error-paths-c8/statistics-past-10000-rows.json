@@ -21,7 +21,6 @@
       },
       "sent": [
         "GET /v2/topology",
-        "GET /v2/topology",
         "POST /v2/process-definitions/search",
         "POST /v2/process-definitions/statistics/process-instances",
         "POST /v2/process-definitions/statistics/process-instances",

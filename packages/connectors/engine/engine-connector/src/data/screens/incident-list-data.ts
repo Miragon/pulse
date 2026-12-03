@@ -72,8 +72,9 @@ export async function buildIncidentListData(
   const definitionId =
     request.definitionId === undefined ? undefined : DefinitionId(request.definitionId)
   const after = request.after === undefined ? undefined : PageCursor(request.after)
+  // One runtime for the call's reads: the page, the process it names and the processes.
+  const runtime = runtimeOf(engine)
   const readPage = async (): Promise<ListedPage> => {
-    const runtime = runtimeOf(engine)
     const { process: key, tenantId } = request
     const process =
       key === undefined
@@ -86,7 +87,7 @@ export async function buildIncidentListData(
   const [rows, processes] = await Promise.all([
     after === undefined ? pageFloor(engine, request, readPage) : readPage(),
     request.process === undefined && IncidentList.readsProcesses({ definitionId, after })
-      ? readEngineProcesses(engine, { now })
+      ? readEngineProcesses(engine, { now, runtime })
       : undefined,
   ])
   const model = IncidentList.of({

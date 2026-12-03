@@ -83,22 +83,29 @@ export function readEngineProcesses(
   })
 }
 
-/** What `engine` says it is, one read in the floor's 30 s; nothing where it says nothing. */
-function readEngineInfo(engine: RuntimeEngine): Promise<EngineInfo | undefined> {
-  return infoFloor(engine, {}, () => runtimeOf(engine).describeEngine()).catch(() => undefined)
+/**
+ * What `engine` says it is, one read in the floor's 30 s through the call's `runtime`; nothing
+ * where it says nothing.
+ */
+function readEngineInfo(
+  engine: RuntimeEngine,
+  runtime: ProcessRuntime,
+): Promise<EngineInfo | undefined> {
+  return infoFloor(engine, {}, () => runtime.describeEngine()).catch(() => undefined)
 }
 
 /**
- * The engine screen of `engine` from its parts, each on its floor: its list of processes, read at
- * `now` (the screen's time), and beside it what the engine says it is.
+ * The engine screen of `engine` from its parts, each on its floor and read through one runtime: its
+ * list of processes, read at `now` (the screen's time), and beside it what the engine says it is.
  */
 export async function buildEngineScreenData(
   engine: RuntimeEngine,
   now: () => Date = () => new Date(),
 ): Promise<EngineScreenFeedData> {
+  const runtime = runtimeOf(engine)
   const [{ asOf, definitions }, info] = await Promise.all([
-    readEngineProcesses(engine, { now }),
-    readEngineInfo(engine),
+    readEngineProcesses(engine, { now, runtime }),
+    readEngineInfo(engine, runtime),
   ])
   const model = EngineScreen.of({ engine: engine.engineId, asOf, definitions, info })
   return { ...ScreenJson.engine(model), webApp: webAppOf(engine) }

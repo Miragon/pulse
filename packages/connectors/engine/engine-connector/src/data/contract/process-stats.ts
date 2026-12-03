@@ -238,7 +238,7 @@ async function readCounts(
       processDefinitionKey,
       ...(tenantId === undefined ? {} : { tenantId }),
     }),
-    readEngineProcesses(engine),
+    readEngineProcesses(engine, { runtime }),
     readTotals(count, query.range, nowMs),
   ])
   const missed: Missed = { part: false }

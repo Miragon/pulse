@@ -65,7 +65,7 @@ async function versionsOf(
 ): Promise<VersionSummary[]> {
   const process = BpmnProcessId(key)
   if (tenantId !== undefined) return [...(await runtime.listVersions(process, TenantId(tenantId)))]
-  const { definitions } = await readEngineProcesses(engine)
+  const { definitions } = await readEngineProcesses(engine, { runtime })
   const tenants = [
     ...new Set(
       definitions.flatMap(({ latest }) => (latest.bpmnProcessId === key ? [latest.tenantId] : [])),

@@ -80,7 +80,7 @@ export async function processOf(
 function listReadsOf(engine: RuntimeEngine, runtime: ProcessRuntime): TenantReads {
   return {
     listVersions: (bpmnProcessId, tenantId) => runtime.listVersions(bpmnProcessId, tenantId),
-    listDefinitions: async () => (await readEngineProcesses(engine)).definitions,
+    listDefinitions: async () => (await readEngineProcesses(engine, { runtime })).definitions,
   }
 }
 

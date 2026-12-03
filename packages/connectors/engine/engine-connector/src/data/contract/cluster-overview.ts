@@ -17,6 +17,7 @@
  */
 
 import type { DefinitionSummary, VerdictThresholds } from "@miragon/pulse-engine-core"
+import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
@@ -51,16 +52,17 @@ function rowOf(process: DefinitionSummary, sharesKey: boolean): DefinitionStat {
 
 /**
  * The overview's processes of the cluster `engine`, counted as the health judges by `thresholds`,
- * read at `now` on the engine screen's and the scan's floors.
+ * read at `now` on the engine screen's and the scan's floors, through one runtime a call.
  */
 export async function buildClusterOverviewData(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
   now: () => Date = () => new Date(),
 ): Promise<CockpitDashboardData> {
+  const runtime = runtimeOf(engine)
   const [{ definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine, { now }),
-    scanClusterIncidents(engine),
+    readEngineProcesses(engine, { now, runtime }),
+    scanClusterIncidents(engine, { runtime }),
   ])
   if (definitions.length === 0) {
     return { summary: UNLISTED, definitions: [], engineId: engine.engineId }
