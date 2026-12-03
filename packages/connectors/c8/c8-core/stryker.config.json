@@ -8,6 +8,7 @@
   "mutate": [
     "src/mapping/**/*.ts",
     "src/reading/instance-filters.ts",
+    "src/reading/one-call-client.ts",
     "src/reading/shared-reads.ts",
     "src/reading/version-floor.ts",
     "src/c8-failures.ts"

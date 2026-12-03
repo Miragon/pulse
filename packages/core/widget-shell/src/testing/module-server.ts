@@ -1,8 +1,9 @@
 /**
  * A `ModuleServer` for a module's own tests: it records each tool and prompt by name and each
- * resource by URI, as the module passed it, and runs its callback the way the SDK does. It
- * validates no args and checks nothing the boot checks (strict input, view bindings, owners,
- * reserved URIs): `createComposedServer` does that.
+ * resource by URI, as the module passed it, and runs its callback the way the SDK does, a tool's
+ * as one tool call of its own (`currentMcpCall`), as the boot does. It validates no args and
+ * checks nothing the boot checks (strict input, view bindings, owners, reserved URIs):
+ * `createComposedServer` does that.
  */
 import type {
   ReadResourceResult,
@@ -16,6 +17,7 @@ import type {
   ToolAnnotations,
 } from "@modelcontextprotocol/server"
 import type { ModuleServer } from "../module-server.js"
+import { runAsMcpCall } from "../request-context.js"
 
 /** What a module passed to `registerTool` or `registerPrompt`. */
 export interface RecordedConfig {
@@ -92,11 +94,13 @@ function recorder<TResult>(
     if (into.has(name)) throw new Error(`${kind} ${name} is already registered`)
     const run = callback as Callback
     const takesArgs = config[schemaKey] !== undefined
+    // A tool's callback runs as one tool call of its own, as the boot runs it (`mcp:tools/call`).
+    const scoped = kind === "Tool" ? runAsMcpCall : <T>(fn: () => T): T => fn()
     into.set(name, {
       name,
       config,
       call: async (args = {}, ctx = testServerContext()) =>
-        (await (takesArgs ? run(args, ctx) : run(ctx))) as TResult,
+        (await scoped(() => (takesArgs ? run(args, ctx) : run(ctx)))) as TResult,
     })
     return { ...config, enabled: true }
   }

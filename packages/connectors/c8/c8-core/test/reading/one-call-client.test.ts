@@ -19,9 +19,12 @@ const ELEMENTS = {
 const INSTANCES = { route: "POST /process-instances/search", answer: page([instance("7")]) }
 const INCIDENTS = { route: "POST /incidents/search", answer: page([incident("9")]) }
 
+const CALL = { call: "one" }
+const IN_ONE_CALL = () => CALL
+
 function clientWith(routes: readonly RestRoute[]) {
   const camunda = new FakeCamundaRest(routes)
-  return { camunda, client: new OneCallClient(camunda) }
+  return { camunda, client: new OneCallClient(camunda, IN_ONE_CALL) }
 }
 
 function routesOf(camunda: FakeCamundaRest): string[] {
@@ -101,7 +104,7 @@ describe("the parts of one call's client", () => {
   test("share each count, and name when the oldest count another part sent was sent", async () => {
     let clock = 1000
     const camunda = new FakeCamundaRest([PROCESSES, BY_VERSION, ELEMENTS])
-    const call = new OneCallClient(camunda, () => clock)
+    const call = new OneCallClient(camunda, IN_ONE_CALL, () => clock)
     const [first, second] = [call.part(), call.part()]
 
     await first.processStatistics()
@@ -127,7 +130,7 @@ describe("the parts of one call's client", () => {
         answer: () => ((asked += 1) === 1 ? problem(500, "INTERNAL", "restarting") : { items: [] }),
       },
     ])
-    const call = new OneCallClient(camunda)
+    const call = new OneCallClient(camunda, IN_ONE_CALL)
     const [first, second] = [call.part(), call.part()]
 
     const [failed, read] = await Promise.allSettled([

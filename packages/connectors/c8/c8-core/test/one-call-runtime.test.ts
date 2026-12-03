@@ -6,6 +6,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { C8Runtime } from "../src/c8-runtime.js"
+import type { CurrentCall } from "../src/port/current-call.js"
 import {
   FakeCamundaRest,
   page,
@@ -20,12 +21,15 @@ function routesOf(camunda: FakeCamundaRest): string[] {
   return camunda.requests.map((request) => request.route)
 }
 
-function runtimeWith(routes: readonly RestRoute[], forOneCall?: boolean) {
+const CALL = { call: "one" }
+const IN_ONE_CALL: CurrentCall = () => CALL
+
+function runtimeWith(routes: readonly RestRoute[], currentCall?: CurrentCall) {
   const camunda = new FakeCamundaRest(routes)
   const wordsOf = () => ({ message: "failed" })
   const runtime: ProcessRuntime = C8Runtime.over(camunda, {
     wordsOf,
-    ...(forOneCall === undefined ? {} : { forOneCall }),
+    ...(currentCall === undefined ? {} : { currentCall }),
   })
   return { camunda, runtime }
 }
@@ -56,7 +60,7 @@ const ORDER_VERSIONS: readonly RestRoute[] = [
 
 describe("a runtime", () => {
   test("for one call reads a process's versions and their counts once for every read", async () => {
-    const { camunda, runtime } = runtimeWith(ORDER_VERSIONS, true)
+    const { camunda, runtime } = runtimeWith(ORDER_VERSIONS, IN_ONE_CALL)
     const order = BpmnProcessId("order")
 
     const [first, second] = await Promise.all([
@@ -75,17 +79,39 @@ describe("a runtime", () => {
     ])
   })
 
-  test.each([undefined, false])(
-    "that lives longer (forOneCall %s) reads every count anew",
-    async (forOneCall) => {
-      const { camunda, runtime } = runtimeWith(ORDER_VERSIONS, forOneCall)
+  test("that lives longer, built without a call, reads every count anew", async () => {
+    const { camunda, runtime } = runtimeWith(ORDER_VERSIONS)
 
-      await runtime.listVersions(BpmnProcessId("order"), null)
-      await runtime.listVersions(BpmnProcessId("order"), null)
+    await runtime.listVersions(BpmnProcessId("order"), null)
+    await runtime.listVersions(BpmnProcessId("order"), null)
 
-      expect(routesOf(camunda).filter((route) => route !== "GET /topology")).toHaveLength(6)
-    },
-  )
+    expect(routesOf(camunda).filter((route) => route !== "GET /topology")).toHaveLength(6)
+  })
+
+  test("held past the call it was built in, reads a process's versions anew after a deployment", async () => {
+    let deployed = false
+    let current: object | undefined = CALL
+    const { runtime } = runtimeWith(
+      [
+        TOPOLOGY,
+        {
+          route: "POST /process-definitions/search",
+          answer: () => page(deployed ? [definition("100", "order", 1)] : []),
+        },
+        ...ORDER_VERSIONS.slice(2),
+      ],
+      () => current,
+    )
+    const order = BpmnProcessId("order")
+
+    expect(await runtime.listVersions(order, null)).toEqual([])
+    deployed = true
+    expect(await runtime.listVersions(order, null)).toEqual([])
+    current = { call: "next" }
+    expect(await runtime.listVersions(order, null)).toMatchObject([
+      { running: 2, withIncident: 1, incidents: 1 },
+    ])
+  })
 
   test("for one call reads a count again where its read failed, sharing only an answer", async () => {
     let asked = 0
@@ -98,7 +124,7 @@ describe("a runtime", () => {
             (asked += 1) === 1 ? problem(500, "INTERNAL", "restarting") : { items: [] },
         },
       ],
-      true,
+      IN_ONE_CALL,
     )
     const latest = DefinitionId("100")
 
@@ -128,7 +154,7 @@ describe("a part of a runtime for one call", () => {
   test("names when the oldest count it took from another part was sent", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: 1000 })
     const camunda = new FakeCamundaRest(ORDER_VERSIONS)
-    const call = C8Runtime.over(camunda, { wordsOf, forOneCall: true })
+    const call = C8Runtime.over(camunda, { wordsOf, currentCall: IN_ONE_CALL })
     const [screen, counts] = [call.part(), call.part()]
     const order = BpmnProcessId("order")
 

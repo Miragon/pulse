@@ -11,6 +11,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
+import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
 import { buildClusterInstancesData } from "./cluster-instances.js"
@@ -83,10 +84,13 @@ function clusterMovingAt(moving: string) {
     dialect: "c8",
     engineId: "c8",
     provider: { branding: { displayName: "Camunda 8" } },
-    backend: { runtime: () => C8Runtime.over(transport, { wordsOf, forOneCall: true }) },
+    backend: { runtime: () => C8Runtime.over(transport, { wordsOf, currentCall: currentMcpCall }) },
   } as unknown as ResolvedContractEngine
   return { engine, sent }
 }
+
+/** `build` as one tool call, the scope the server reads a cluster in (`currentMcpCall`). */
+const inACall = <T>(build: () => Promise<T>): Promise<T> => runWithMcpRequestInfo({}, build)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: T0 })
@@ -103,16 +107,18 @@ describe("an answer that took a count another part of its call read", () => {
     )
     const args = { processDefinitionKey: "pulse-order" }
 
-    const view = await buildClusterProcessData(engine, args)
+    const view = await inACall(() => buildClusterProcessData(engine, args))
     expect(Date.now()).toBe(T0 + LATER)
     expect(view.fetchedAt).toBe(new Date(T0).toISOString())
     // The counts' floor answers with the counts the process screen read, and names their time.
-    expect((await buildContractActivityCounts(engine, args)).asOf).toBe(view.fetchedAt)
+    expect((await inACall(() => buildContractActivityCounts(engine, args))).asOf).toBe(
+      view.fetchedAt,
+    )
 
     // 30 s after that read, the floor holds it no longer: the next call reads the counts anew.
     vi.setSystemTime(T0 + 30_000)
     const read = sent.length
-    expect((await buildContractActivityCounts(engine, args)).asOf).toBe(
+    expect((await inACall(() => buildContractActivityCounts(engine, args))).asOf).toBe(
       new Date(T0 + 30_000).toISOString(),
     )
     expect(sent.length).toBeGreaterThan(read)
@@ -124,14 +130,14 @@ describe("an answer that took a count another part of its call read", () => {
     )
     const args = { processDefinitionKey: "pulse-order" }
 
-    const list = await buildClusterInstancesData(engine, args)
+    const list = await inACall(() => buildClusterInstancesData(engine, args))
     expect(Date.now()).toBe(T0 + LATER)
     expect(list).toMatchObject({ allCount: 3, fetchedAt: new Date(T0).toISOString() })
     const searched = sent.filter((route) => route === "POST /process-instances/search").length
 
     // 30 s after that read, the list's floor holds it no longer: the next call reads it anew.
     vi.setSystemTime(T0 + 30_000)
-    expect((await buildClusterInstancesData(engine, args)).fetchedAt).toBe(
+    expect((await inACall(() => buildClusterInstancesData(engine, args))).fetchedAt).toBe(
       new Date(T0 + 30_000).toISOString(),
     )
     expect(sent.filter((route) => route === "POST /process-instances/search").length).toBe(

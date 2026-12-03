@@ -29,6 +29,7 @@ import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
+import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"
 import { DefinitionReader } from "./reading/definition-reader.js"
 import { DefinitionRefsCache } from "./reading/definition-refs-cache.js"
@@ -48,7 +49,7 @@ const REFUSED_CONDITIONS: readonly VariableConditionKind[] = ["ordering", "date"
 
 export interface C8RuntimeOptions {
   readonly wordsOf: C8WordsOf
-  readonly forOneCall?: boolean
+  readonly currentCall?: CurrentCall
 }
 
 interface C8Readers {
@@ -81,8 +82,11 @@ export class C8Runtime implements ProcessRuntime {
   }
 
   static over(transport: CamundaTransport, options: C8RuntimeOptions): C8Runtime {
+    const { currentCall } = options
     const client =
-      options.forOneCall === true ? new OneCallClient(transport) : new RestCamundaClient(transport)
+      currentCall === undefined
+        ? new RestCamundaClient(transport)
+        : new OneCallClient(transport, currentCall)
     const shares: C8Shares = {
       versions: new SharedReads<undefined>(),
       diagrams: new SharedReads(),

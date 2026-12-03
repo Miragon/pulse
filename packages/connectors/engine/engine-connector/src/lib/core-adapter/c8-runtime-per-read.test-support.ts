@@ -1,9 +1,10 @@
 /**
  * The server's runtime of an engine as the connector's Camunda 8 engine suite reads it
  * (c8-runtime.engine.test.ts): a runtime of its own for every read, as the server builds one per
- * call (`runtimeOf`). A cluster's runtime is built for one call (`forOneCall`) and keeps each count
- * it read for its life, so one runtime kept across the suite would answer a read made after the
- * tenant world's seeding from a read made before it.
+ * call (`runtimeOf`). A cluster's runtime shares a count only among the reads of the tool call it
+ * was built in, and one built outside any call, as here, shares none
+ * (engine-runtime.c8-calls.test.ts), so a read after the tenant world's seeding reads anew either
+ * way; the suite reads as the server does all the same.
  */
 
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
