@@ -6,16 +6,18 @@ import {
   type WaitState,
 } from "@miragon/pulse-engine-core"
 import { BpmnText } from "../mapping/bpmn-text.js"
-import { Present, type ElementInstanceView, type InstanceView } from "../rest/index.js"
-import type { IncidentView, JobView, MessageSubscriptionView, UserTaskView } from "../rest/index.js"
+import {
+  Present,
+  type ElementInstanceView,
+  type IncidentView,
+  type InstanceView,
+} from "../rest/index.js"
 import type { Diagrams } from "./diagrams.js"
+import { WaitsByElement, type MemberWaitRows } from "./waits-by-element.js"
 
-export interface MemberReads {
+export interface MemberReads extends MemberWaitRows {
   readonly instance: InstanceView
   readonly active: readonly ElementInstanceView[]
-  readonly jobs: readonly JobView[]
-  readonly tasks: readonly UserTaskView[]
-  readonly subscriptions: readonly MessageSubscriptionView[]
 }
 
 type WaitBase = Pick<WaitState, "instanceId" | "elementId" | "elementName" | "since" | "incidentId">
@@ -30,17 +32,15 @@ const NO_WAIT_OF_ITS_OWN: ReadonlySet<string> = new Set([
   "CALL_ACTIVITY",
   "SEQUENCE_FLOW",
 ])
-const DONE_JOBS: ReadonlySet<string> = new Set(["COMPLETED", "CANCELED", "ERROR_THROWN"])
-const OWN_JOBS: ReadonlySet<string> = new Set(["BPMN_ELEMENT", "AD_HOC_SUB_PROCESS"])
-const WAITS_FOR_THE_EVENTS_AFTER_IT = "EVENT_BASED_GATEWAY"
 
 export class WaitStateReader {
   constructor(private readonly diagrams: Diagrams) {}
 
   async of(reads: MemberReads, incidents: readonly IncidentView[]): Promise<WaitState[]> {
-    const waits = WaitStateReader.processWaitOf(reads, incidents)
+    const byElement = new WaitsByElement(reads)
+    const waits = WaitStateReader.processWaitOf(reads.instance, incidents, byElement)
     for (const element of reads.active) {
-      const wait = await this.waitOf(element, reads)
+      const wait = await this.waitOf(element, reads.instance, byElement)
       if (wait !== undefined) {
         waits.push(wait)
       }
@@ -50,10 +50,11 @@ export class WaitStateReader {
 
   private async waitOf(
     element: ElementInstanceView,
-    reads: MemberReads,
+    instance: InstanceView,
+    byElement: WaitsByElement,
   ): Promise<WaitState | undefined> {
-    const base = WaitStateReader.baseOf(element, reads.instance)
-    const task = reads.tasks.find((item) => item.elementInstanceKey === element.key)
+    const base = WaitStateReader.baseOf(element, instance)
+    const task = byElement.taskOf(element.key)
     if (task !== undefined) {
       return {
         ...base,
@@ -64,7 +65,7 @@ export class WaitStateReader {
         }),
       }
     }
-    const job = WaitStateReader.jobOf(element.key, reads.jobs)
+    const job = byElement.jobOf(element.key)
     if (job !== undefined) {
       return {
         ...base,
@@ -78,17 +79,16 @@ export class WaitStateReader {
         ? undefined
         : { ...base, kind: "other", description: element.type }
     }
-    return this.subscribedOrCatching(element, base, reads)
+    return this.subscribedOrCatching(element, base, instance, byElement)
   }
 
   private async subscribedOrCatching(
     element: ElementInstanceView,
     base: WaitBase,
-    reads: MemberReads,
+    instance: InstanceView,
+    byElement: WaitsByElement,
   ): Promise<WaitState> {
-    const subscription = reads.subscriptions.find((item) =>
-      WaitStateReader.belongsTo(item, element),
-    )
+    const subscription = byElement.subscriptionOf(element)
     if (subscription !== undefined) {
       return {
         ...base,
@@ -99,7 +99,7 @@ export class WaitStateReader {
         }),
       }
     }
-    const xml = await this.diagrams.xml(reads.instance.definitionKey)
+    const xml = await this.diagrams.xml(instance.definitionKey)
     const kind = xml === undefined ? undefined : BpmnText.catchKind(xml, element.elementId)
     return kind === undefined
       ? { ...base, kind: "other", description: element.type }
@@ -107,11 +107,11 @@ export class WaitStateReader {
   }
 
   private static processWaitOf(
-    reads: MemberReads,
+    instance: InstanceView,
     incidents: readonly IncidentView[],
+    byElement: WaitsByElement,
   ): WaitState[] {
-    const { instance } = reads
-    const job = WaitStateReader.jobOf(instance.key, reads.jobs)
+    const job = byElement.jobOf(instance.key)
     if (job === undefined) {
       return []
     }
@@ -130,24 +130,6 @@ export class WaitStateReader {
         }),
       },
     ]
-  }
-
-  private static belongsTo(
-    subscription: MessageSubscriptionView,
-    element: ElementInstanceView,
-  ): boolean {
-    return (
-      subscription.elementInstanceKey === element.key &&
-      (subscription.elementId === element.elementId ||
-        element.type === WAITS_FOR_THE_EVENTS_AFTER_IT)
-    )
-  }
-
-  private static jobOf(elementInstanceKey: string, jobs: readonly JobView[]): JobView | undefined {
-    const open = jobs.filter(
-      (job) => job.elementInstanceKey === elementInstanceKey && !DONE_JOBS.has(job.state),
-    )
-    return open.find((job) => job.kind === undefined || OWN_JOBS.has(job.kind)) ?? open[0]
   }
 
   private static baseOf(element: ElementInstanceView, instance: InstanceView): WaitBase {
