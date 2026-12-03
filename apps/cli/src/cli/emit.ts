@@ -7,6 +7,7 @@ import { usageError } from "../errors.js"
 import type { OperationResult } from "../operation/result.js"
 import {
   fieldWarnings,
+  orAsReceived,
   type Rendered,
   type RenderOptions,
   renderResult,
@@ -51,7 +52,11 @@ function jsonFileBody(result: Extract<Response, { kind: "json" }>, options: Rend
   const data =
     options.fields === undefined && result.text !== undefined
       ? result.text
-      : renderValue(result.value, { ...options, format: "json" })
+      : orAsReceived(
+          result,
+          (value) => renderValue(value, { ...options, format: "json" }),
+          (text) => text,
+        )
   return { data, contentType: "application/json" }
 }
 

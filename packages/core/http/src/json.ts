@@ -25,6 +25,20 @@ interface SourceJson {
 const SOURCE_JSON = JSON as unknown as SourceJson
 const INTEGER_LITERAL = /^-?\d+$/
 
+/**
+ * Where a number of 16 digits or more could start outside a string: after the `[`, `:` or `,`
+ * before a value of an array or an object, or at the text's start, past whitespace and a sign. An
+ * integer beyond 2^53 has 16 digits or more, so in a text neither finds, the reviver would change
+ * no value, and `JSON.parse` alone reads it without the reviver's cost per value. A Camunda 8
+ * cluster's keys, 16 digits inside strings, are found by neither; a string that holds `:` before
+ * 16 digits is, and only costs the reviver.
+ */
+const LONG_IN_A_VALUE = /[[:,][\t\n\r ]*-?\d{16}/
+const LONG_AT_THE_START = /^[\t\n\r ]*-?\d{16}/
+
+const mayHoldLongIntegers = (text: string) =>
+  LONG_IN_A_VALUE.test(text) || LONG_AT_THE_START.test(text)
+
 function exact(
   value: unknown,
   source: string | undefined,
@@ -38,7 +52,7 @@ function exact(
 
 /** `JSON.parse`, with integers beyond 2^53 as `integers` says. Throws like `JSON.parse`. */
 export function parseJson(text: string, integers: IntegerMode = "number"): unknown {
-  if (integers === "number") return JSON.parse(text) as unknown
+  if (integers === "number" || !mayHoldLongIntegers(text)) return JSON.parse(text) as unknown
   return SOURCE_JSON.parse(text, (_key, value, context) => exact(value, context.source, integers))
 }
 
