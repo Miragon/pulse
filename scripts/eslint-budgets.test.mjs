@@ -255,7 +255,8 @@ describe("every test tree outside a src holds a test file to 400 lines (F96, F10
     it(`${tree}: at most 400 lines a file`, async () => {
       for (const rel of [`${tree}/__probe__.test.ts`, `${tree}/deep/__probe__.tsx`]) {
         const budget = (await budgetsAt(rel))["max-lines"]
-        assert.ok(budget !== null && budget.max <= 400, `${rel}: ${JSON.stringify(budget)}`)
+        const max = typeof budget === "object" && budget !== null && "max" in budget && budget.max
+        assert.ok(typeof max === "number" && max <= 400, `${rel}: ${JSON.stringify(budget)}`)
       }
     })
   }

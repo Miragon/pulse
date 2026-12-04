@@ -12,38 +12,38 @@ Works of others in the bundles:
   @fontsource-variable/geist 5.3.0               OFL-1.1                  the webview
   @fontsource-variable/geist-mono 5.3.0          OFL-1.1                  the webview
   @miragon/modeler-shell 0.14.2                  MIT                      the extension host and the webview
-  @radix-ui/primitive 1.1.7                      MIT                      the webview
-  @radix-ui/react-checkbox 1.3.11                MIT                      the webview
-  @radix-ui/react-collection 1.1.15              MIT                      the webview
+  @radix-ui/primitive 1.2.0                      MIT                      the webview
+  @radix-ui/react-checkbox 1.4.1                 MIT                      the webview
+  @radix-ui/react-collection 1.2.0               MIT                      the webview
   @radix-ui/react-compose-refs 1.1.5             MIT                      the webview
-  @radix-ui/react-context 1.2.2                  MIT                      the webview
-  @radix-ui/react-direction 1.1.4                MIT                      the webview
+  @radix-ui/react-context 1.3.0                  MIT                      the webview
+  @radix-ui/react-direction 1.2.0                MIT                      the webview
   @radix-ui/react-id 1.1.4                       MIT                      the webview
-  @radix-ui/react-label 2.1.15                   MIT                      the webview
-  @radix-ui/react-presence 1.1.10                MIT                      the webview
-  @radix-ui/react-primitive 2.1.10               MIT                      the webview
-  @radix-ui/react-progress 1.1.16                MIT                      the webview
-  @radix-ui/react-roving-focus 1.1.19            MIT                      the webview
-  @radix-ui/react-slot 1.3.3                     MIT                      the webview
-  @radix-ui/react-tabs 1.1.21                    MIT                      the webview
-  @radix-ui/react-use-callback-ref 1.1.4         MIT                      the webview
-  @radix-ui/react-use-controllable-state 1.2.6   MIT                      the webview
+  @radix-ui/react-label 2.1.17                   MIT                      the webview
+  @radix-ui/react-presence 1.1.11                MIT                      the webview
+  @radix-ui/react-primitive 2.2.0                MIT                      the webview
+  @radix-ui/react-progress 1.2.1                 MIT                      the webview
+  @radix-ui/react-roving-focus 1.2.1             MIT                      the webview
+  @radix-ui/react-slot 1.5.0                     MIT                      the webview
+  @radix-ui/react-tabs 1.2.1                     MIT                      the webview
+  @radix-ui/react-use-callback-ref 1.1.5         MIT                      the webview
+  @radix-ui/react-use-controllable-state 1.3.0   MIT                      the webview
   @radix-ui/react-use-effect-event 0.0.5         MIT                      the webview
   @radix-ui/react-use-is-hydrated 0.1.3          MIT                      the webview
   @radix-ui/react-use-layout-effect 1.1.4        MIT                      the webview
-  @radix-ui/react-use-size 1.1.4                 MIT                      the webview
-  bpmn-js 18.31.1                                SEE LICENSE IN LICENSE   the webview
+  @radix-ui/react-use-size 1.1.5                 MIT                      the webview
+  bpmn-js 18.33.1                                SEE LICENSE IN LICENSE   the webview
   bpmn-moddle 10.3.1                             MIT                      the extension host and the webview
   camunda-bpmn-moddle 8.0.2                      MIT                      the extension host
   class-variance-authority 0.7.1                 Apache-2.0               the webview
   clsx 2.1.1                                     MIT                      the webview
-  diagram-js 15.28.1                             MIT                      the webview
-  didi 11.0.1                                    MIT                      the webview
+  diagram-js 15.30.1                             MIT                      the webview
+  didi 12.0.0                                    MIT                      the webview
   domify 3.0.0                                   MIT                      the webview
   esbuild 0.28.2                                 MIT                      the extension host and the webview
   ids 3.0.2                                      MIT                      the webview
   inherits-browser 0.1.0                         ISC                      the webview
-  lucide-react 1.79.0                            ISC                      the webview
+  lucide-react 1.83.0                            ISC                      the webview
   min-dash 5.1.0                                 MIT                      the extension host and the webview
   min-dom 5.3.0                                  MIT                      the webview
   moddle 8.2.1                                   MIT                      the extension host and the webview
@@ -367,7 +367,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/primitive 1.1.7
+@radix-ui/primitive 1.2.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -397,7 +397,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-checkbox 1.3.11
+@radix-ui/react-checkbox 1.4.1
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -427,7 +427,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-collection 1.1.15
+@radix-ui/react-collection 1.2.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -487,7 +487,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-context 1.2.2
+@radix-ui/react-context 1.3.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -517,7 +517,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-direction 1.1.4
+@radix-ui/react-direction 1.2.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -577,7 +577,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-label 2.1.15
+@radix-ui/react-label 2.1.17
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -607,7 +607,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-presence 1.1.10
+@radix-ui/react-presence 1.1.11
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -637,7 +637,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-primitive 2.1.10
+@radix-ui/react-primitive 2.2.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -667,7 +667,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-progress 1.1.16
+@radix-ui/react-progress 1.2.1
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -697,7 +697,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-roving-focus 1.1.19
+@radix-ui/react-roving-focus 1.2.1
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -727,7 +727,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-slot 1.3.3
+@radix-ui/react-slot 1.5.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -757,7 +757,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-tabs 1.1.21
+@radix-ui/react-tabs 1.2.1
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -787,7 +787,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-callback-ref 1.1.4
+@radix-ui/react-use-callback-ref 1.1.5
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -817,7 +817,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-controllable-state 1.2.6
+@radix-ui/react-use-controllable-state 1.3.0
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -937,7 +937,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-size 1.1.4
+@radix-ui/react-use-size 1.1.5
 Licence: MIT
 In: the webview
 Source: https://github.com/radix-ui/primitives
@@ -967,7 +967,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-bpmn-js 18.31.1
+bpmn-js 18.33.1
 Licence: SEE LICENSE IN LICENSE
 In: the webview
 Source: https://github.com/bpmn-io/bpmn-js
@@ -1276,7 +1276,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-diagram-js 15.28.1
+diagram-js 15.30.1
 Licence: MIT
 In: the webview
 Source: https://github.com/bpmn-io/diagram-js
@@ -1306,7 +1306,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-didi 11.0.1
+didi 12.0.0
 Licence: MIT
 In: the webview
 Source: git://github.com/nikku/didi
@@ -1441,7 +1441,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ================================================================================
-lucide-react 1.79.0
+lucide-react 1.83.0
 Licence: ISC
 In: the webview
 Source: https://github.com/lucide-icons/lucide

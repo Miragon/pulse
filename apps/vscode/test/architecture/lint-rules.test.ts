@@ -15,17 +15,6 @@ const PLUGIN_PROGRAM_PROBE = "apps/orca/src/worker/engine-registry.ts"
 const TYPED_PROGRAM_PROBES = [PROBE_FILE, EXTENSION_PROGRAM_PROBE, PLUGIN_PROGRAM_PROBE]
 const TYPED_PROGRAM_WARMUP_MS = 600_000
 
-interface ResolvedConfig {
-  readonly rules: Readonly<Record<string, readonly unknown[] | undefined>>
-  readonly plugins: {
-    readonly "react-hooks": {
-      readonly configs: Readonly<
-        Record<string, { readonly rules: Readonly<Record<string, unknown>> }>
-      >
-    }
-  }
-}
-
 const eslint = new ESLint({ cwd: REPO_ROOT })
 
 async function rulesFiredOn(text: string, filePath = PROBE_FILE): Promise<string[]> {
@@ -41,9 +30,10 @@ async function errorsFiredOn(text: string, filePath: string): Promise<string[]> 
 }
 
 async function hookSeverities(filePath: string): Promise<Record<string, unknown>> {
-  const config = (await eslint.calculateConfigForFile(filePath)) as ResolvedConfig
-  const set = Object.keys(config.plugins["react-hooks"].configs[HOOKS_SET]?.rules ?? {})
-  return Object.fromEntries(set.map((rule) => [rule, config.rules[rule]?.[0]]))
+  const config = await eslint.calculateConfigForFile(filePath)
+  const preset = config?.plugins["react-hooks"]?.configs?.[HOOKS_SET]
+  const set = Object.keys((Array.isArray(preset) ? undefined : preset?.rules) ?? {})
+  return Object.fromEntries(set.map((rule) => [rule, config?.rules?.[rule]?.[0]]))
 }
 
 function withProbe(line: string): string {

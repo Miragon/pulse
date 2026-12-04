@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { type BrowserBundle, buildBrowserBundle } from "../scripts/browser-bundle.mjs"
 import { MODES } from "./browser-chart-references.test-support.js"
 import { openGroupPage } from "./browser-chart-group.test-support.js"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * Small multiples as Chromium paints them over the browser bundle (pulse-ui.js and its
@@ -179,6 +180,7 @@ describe("small multiples, painted in every mode", () => {
           ["Nov 26", "30"],
         ])
         if (SHOTS) {
+          await fitViewportToPage(page)
           const shot = `chart-group-${mode.replace(/\s+/g, "-")}.png`
           await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
         }

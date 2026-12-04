@@ -16,7 +16,7 @@ npm install @miragon/pulse-ui react react-dom lucide-react tailwindcss
 
 `react`, `react-dom` and `lucide-react` are required peers; `tailwindcss` is needed for the
 stylesheets only, `typescript` for the brand gates under `./testing` only, and `bpmn-js` (pin
-`18.31.1`) for the BPMN diagram under `./bpmn` only. `./format`, `./tones` and `./glossary` need
+`18.33.1`) for the BPMN diagram under `./bpmn` only. `./format`, `./tones` and `./glossary` need
 no peer at runtime.
 
 ## Minimal example
@@ -784,7 +784,7 @@ bpmn-js, an optional peer only this entry imports, and brings its own stylesheet
 the theme, the markers, the badges), so a page imports no CSS for it.
 
 ```sh
-npm install @miragon/pulse-ui bpmn-js@18.31.1
+npm install @miragon/pulse-ui bpmn-js@18.33.1
 ```
 
 ```tsx

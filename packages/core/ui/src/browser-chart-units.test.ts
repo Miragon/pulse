@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { type Browser, chromium, type Page } from "playwright"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { type BrowserBundle, buildBrowserBundle } from "../scripts/browser-bundle.mjs"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * Charts in a unit of the page's own as Chromium paints them over the browser bundle (pulse-ui.js
@@ -225,6 +226,7 @@ describe("a chart's unit and its labels, painted in every mode", () => {
       expect(painted.bars).toEqual(Array.from({ length: 4 }, () => painted.ramp))
       expect(new Set(painted.labels)).toEqual(new Set([painted.muted]))
       if (SHOTS) {
+        await fitViewportToPage(page)
         const shot = `chart-units-${mode.replace(/\s+/g, "-")}.png`
         await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
       }

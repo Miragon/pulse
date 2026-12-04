@@ -104,8 +104,8 @@
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
-    "lucide-react": "1.79.0",
-    "playwright": "1.64.1",
+    "lucide-react": "1.83.0",
+    "playwright": "1.65.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "6.0.3",
@@ -120,7 +120,7 @@
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.4.0",
-    "hono": "4.13.22",
+    "hono": "4.13.23",
     "jose": "6.2.18",
     "prom-client": "15.1.3"
   }

@@ -1,5 +1,6 @@
 import type { Browser } from "playwright"
 import type { BrowserBundle } from "../scripts/browser-bundle.mjs"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * The page of every chart that draws a lower bound, which `browser-chart-bounds.test.ts` paints
@@ -170,5 +171,6 @@ export async function openBoundsPage(
   })
   await page.goto(`${ORIGIN}/`)
   await page.locator('#calendar [role="group"] svg').waitFor()
+  await fitViewportToPage(page)
   return { page, problems, close: () => context.close() }
 }
