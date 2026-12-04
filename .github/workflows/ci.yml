@@ -100,7 +100,8 @@ jobs:
 
       - run: pnpm typecheck
 
-      # Runs on a red typecheck too. node:test reports as spec plus one annotation per failure.
+      # `pnpm test` in its parts, each on a red typecheck too: the workspace's tests here, the
+      # scripts tests on Node 24 below (check-github-config-scripts-tests.mjs).
       # turbo runs up to ten suites at once, and each vitest starts a worker per core but one:
       # about 30 workers on the runner's four cores, where a case takes 10 to 30 times as long as
       # alone and a wait or a test timeout runs out (#632, #675). So each suite runs in one worker
@@ -108,9 +109,23 @@ jobs:
       # keeps vitest's default.
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
-          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
           VITEST_MAX_WORKERS: 1
-        run: pnpm test
+        run: pnpm turbo run test --continue=dependencies-successful
+
+      # The scripts tests on Node 24, after red tests too: Node 22 prints a throw in a describe
+      # callback as not ok and exits 0, Node 24 fails the run. node:test reports as spec plus one
+      # annotation per failure.
+      - id: node-24
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - if: ${{ !cancelled() && steps.node-24.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
+        run: pnpm test:scripts
 
   # Playwright host simulation of the built widget bundle (test-host/README.md).
   host-sim:
@@ -554,17 +569,29 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
 
+      # The pnpm filters, always on like the guards below.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm lint:package-scripts
+
+      # The guards are scripts tests, so they run on Node 24, where a describe callback that throws
+      # fails the run (check-github-config-scripts-tests.mjs). The action after them runs on the
+      # runner's own Node.
+      - id: node-24
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       # Always on: they read Markdown whose change skips the TypeScript job (CLAUDE.md, a package's
       # README, most pages under docs/); lint:github holds the guards ALWAYS_ON_GUARDS lists to this
-      # step (check-github-config-guards.mjs). None reads in a describe callback, where Node 22
-      # exits 0 on a throw (check-github-config.guards.test.mjs).
-      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, Markdown tables, the docs sidebar, engine-core's admission, the Camunda 8 and e2e CI scopes, the list of these guards, pnpm filters)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      # step (check-github-config-guards.mjs).
+      - name: Repo-wide guards (docs-refs, old-names, the Camunda 8 scope, Verification, Markdown tables, the docs sidebar, engine-core's admission, the Camunda 8 and e2e CI scopes, the list of these guards)
+        if: ${{ !cancelled() && steps.node-24.outcome == 'success' }}
         env:
           NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=${{ github.workspace }}/scripts/gha-test-reporter.mjs --test-reporter-destination=stdout
         run: |
           node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/verification-claims.test.mjs scripts/markdown-tables.test.mjs scripts/docs-sidebar.test.mjs scripts/engine-core-admission.test.mjs scripts/ci-scopes.camunda8.test.mjs scripts/ci-scopes.vscode-camunda7.test.mjs scripts/ci-scopes.vscode-camunda8.test.mjs scripts/check-github-config.guards.test.mjs
-          pnpm lint:package-scripts
 
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2

@@ -809,12 +809,13 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 - **`pnpm typecheck`**: **the only check that type-checks widget code** (`tsconfig.widgets.json`,
   `tsconfig.ui.json` and the per-layer configs).
 - **`pnpm test`**: Vitest, the wire contracts and goldens, the editors' architecture tests, the
-  coverage floors, then the repo guards in `scripts/*.test.mjs`. It **renders** in happy-dom (a
-  test file's `@vitest-environment`: the chat's cockpit, pulse-ui, the blocks, widget-shell, the
-  web app) and in Chromium (the runtime view's webview; pulse-ui's and widget-shell's pages without
-  a build, over their browser bundles), never the built widget bundle in a host (`test:host`) or the
-  built web app on the server (`test:web`); `scripts/verification-claims.test.mjs` holds this line
-  to the suites.
+  coverage floors, then the repo guards in `scripts/*.test.mjs`, which CI runs on Node 24, where a
+  describe callback that throws fails the run (`scripts/check-github-config-scripts-tests.mjs`;
+  Node 22 passes it). It **renders** in happy-dom (a test file's `@vitest-environment`: the chat's
+  cockpit, pulse-ui, the blocks, widget-shell, the web app) and in Chromium (the runtime view's
+  webview; pulse-ui's and widget-shell's pages without a build, over their browser bundles), never
+  the built widget bundle in a host (`test:host`) or the built web app on the server (`test:web`);
+  `scripts/verification-claims.test.mjs` holds this line to the suites.
 - **`pnpm lint`**: the build-free gates (`lint:naming`, `lint:package-scripts`, `lint:github`,
   `lint:ratchets`, which needs `git fetch origin`, and the repository's scripts: `lint:scripts`,
   `typecheck:scripts`), ESLint with the pattern gates, dependency-cruiser, knip and

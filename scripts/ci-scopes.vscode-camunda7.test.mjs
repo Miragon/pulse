@@ -120,8 +120,8 @@ describe("the vscode-camunda7 scope, read from what the e2e's job runs", () => {
   let reads = []
   /** @type {string[]} */
   let bundled = []
-  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
-  // still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  // Read in a hook, never while the suite is built: Node 22, a local run on .nvmrc, prints a
+  // throw there as not ok and still exits 0, so it would pass with a file gone (CI runs Node 24).
   before(() => {
     reads = scriptReads(workspace, jobRuns())
     bundled = bundledPackages(workspace, APP)

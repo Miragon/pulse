@@ -8,9 +8,11 @@
  * of it exists, and runs only there would let such a change merge green and turn the next pull
  * request red, so ci.yml runs each of ALWAYS_ON_GUARDS in a step on every pull request: a job that
  * runs unless the run is cancelled, a step that reads no scope and does not continue on an error,
- * its `node --test` line naming the guard. No guard reads in a describe callback: there Node 22,
- * which the step runs on, prints a throw as not ok and exits 0 (check-github-config.guards.test.mjs
- * holds the guards to it).
+ * nor does a step whose outcome its `if` asks (the Node 24 setup, the install), its `node --test`
+ * line naming the guard. The step runs on Node 24, where a describe callback that throws fails the
+ * run (check-github-config-scripts-tests.mjs). No guard reads in one either, so a local run on
+ * Node 22 (.nvmrc), which passes such a throw, fails on a gone file too
+ * (check-github-config.guards.test.mjs).
  */
 
 const CI_WORKFLOW = ".github/workflows/ci.yml"
@@ -42,15 +44,40 @@ const NODE_TEST = /^\s*node --test (.+)$/
 /** @returns {any[]} */
 const stepsOf = (/** @type {any} */ job) => (Array.isArray(job?.steps) ? job.steps : [])
 
+/** A step's `if` asking the outcome or conclusion of the step of an id. */
+const ASKS_STEP = /\bsteps\.([\w-]+)\.(?:outcome|conclusion)\b/g
+
+/** Whether `step` reads no scope and does not continue on an error. @param {any} step */
+const unscoped = (step) =>
+  !String(step?.if ?? "").includes("needs.changes.outputs") &&
+  step?.["continue-on-error"] === undefined
+
+/** The ids of the steps whose outcome `step`'s `if` asks. @param {any} step */
+const askedIds = (step) => [...String(step?.if ?? "").matchAll(ASKS_STEP)].map(([, id]) => id)
+
+/**
+ * Whether `step` of `steps` is unscoped, and so is each step whose outcome its `if` asks, in turn:
+ * one in a scope or continuing on an error is skipped or fails silently and takes the step along.
+ * @param {any[]} steps
+ * @param {any} step
+ * @param {ReadonlySet<string>} [asked] the ids already followed
+ * @returns {boolean}
+ */
+const unscopedAlong = (steps, step, asked = new Set()) =>
+  unscoped(step) &&
+  askedIds(step).every((id) => {
+    if (asked.has(id)) return true
+    const before = steps.find((other) => other?.id === id)
+    return before !== undefined && unscopedAlong(steps, before, new Set([...asked, id]))
+  })
+
 /**
  * Whether `step` of `job` runs on every pull request and fails the run when it fails.
  * @param {any} job
  * @param {any} step
  */
 const runsAlways = (job, step) =>
-  UNLESS_CANCELLED.test(String(job?.if ?? "")) &&
-  !String(step?.if ?? "").includes("needs.changes.outputs") &&
-  step?.["continue-on-error"] === undefined
+  UNLESS_CANCELLED.test(String(job?.if ?? "")) && unscopedAlong(stepsOf(job), step)
 
 /**
  * The test files ci.yml runs on every pull request: those a `node --test` line names in a step
@@ -81,7 +108,8 @@ export function checkAlwaysOnGuards(ci, { guards = ALWAYS_ON_GUARDS } = {}) {
     .map(
       (guard) =>
         `${CI_WORKFLOW}: no step runs ${guard} on every pull request (node --test in the ` +
-        `always-on step "Repo-wide guards"): a change of Markdown outside the TypeScript ` +
-        `scope skips that job, so the guard would let it merge and fail the next pull request`,
+        `always-on step "Repo-wide guards", after steps that run always too): a change of ` +
+        `Markdown outside the TypeScript scope skips that job, so the guard would let it ` +
+        `merge and fail the next pull request`,
     )
 }

@@ -57,7 +57,10 @@
  *   success nor skipped (check-github-config-engines.mjs);
  * - every guard ALWAYS_ON_GUARDS lists runs in a step of ci.yml on every pull request, since a
  *   change of Markdown outside the TypeScript scope skips the job that runs `pnpm test`
- *   (check-github-config-guards.mjs).
+ *   (check-github-config-guards.mjs);
+ * - every step of ci.yml that runs node:test runs on Node 24, where a describe callback that
+ *   throws fails the run, and the TypeScript job runs each part of the root `test` chain
+ *   (check-github-config-scripts-tests.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -71,6 +74,7 @@ import { isDeepStrictEqual } from "node:util"
 import { parse } from "yaml"
 import { checkEnginesResult } from "./check-github-config-engines.mjs"
 import { checkAlwaysOnGuards } from "./check-github-config-guards.mjs"
+import { checkScriptsTests } from "./check-github-config-scripts-tests.mjs"
 import { checkVscodeE2e, ENGINE_SCRIPT } from "./check-github-config-vscode-e2e.mjs"
 import { SCOPES } from "./ci-scopes.mjs"
 import { STANZAS, templateManifests } from "./template-pins.mjs"
@@ -1926,6 +1930,7 @@ export function checkRepo(root) {
   const exists = (rel) => existsSync(path.join(root, rel))
   const textOf = (rel) => (exists(rel) ? readFileSync(path.join(root, rel), "utf8") : undefined)
   const config = JSON.parse(readFileSync(path.join(root, "release-please-config.json"), "utf8"))
+  const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
   const others = new Map([...workflows].filter(([file]) => file !== PUBLISH_WORKFLOW))
   const texts = new Map(
     [...workflows.keys()].map((file) => [file, readFileSync(path.join(root, file), "utf8")]),
@@ -1937,11 +1942,7 @@ export function checkRepo(root) {
     ...checkPluginVersions(config, pluginManifests(root, packages)),
     ...checkTemplatePinBumps(config, templatePackageFiles(root)),
     ...checkJsonExtraFileForm(config, textOf),
-    ...checkGenericExtraFiles(
-      config,
-      textOf,
-      JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
-    ),
+    ...checkGenericExtraFiles(config, textOf, manifest.version),
     ...checkReleaseGate(workflows.get(RELEASE_WORKFLOW)),
     ...checkChannelPublishWorkflows(workflows),
     ...checkCredentialJobs(workflows),
@@ -1955,6 +1956,7 @@ export function checkRepo(root) {
     ...checkDocsDeploy(workflows),
     ...checkCiScopes(workflows.get(CI_WORKFLOW)),
     ...checkAlwaysOnGuards(workflows.get(CI_WORKFLOW)),
+    ...checkScriptsTests(workflows.get(CI_WORKFLOW), manifest.scripts ?? {}),
     ...checkCamunda8Legs(
       workflows,
       exists(CAMUNDA8_SETTINGS)
@@ -1986,7 +1988,7 @@ if (isMain) {
       "gate, the channels' publish workflows (the CLI, Orca, the " +
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
       "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
-      "the guards over Markdown on every pull request, " +
+      "the guards over Markdown on every pull request, the scripts tests on Node 24, " +
       "the Camunda 8 legs, Pulse for VS Code's e2e jobs and the Engines check hold.",
   )
 }

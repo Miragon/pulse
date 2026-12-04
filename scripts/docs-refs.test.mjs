@@ -188,8 +188,8 @@ const looksLikeTool = (token) =>
 
 describe("tool names in the docs", () => {
   let tools = new Set()
-  // Each suite reads in a hook, never while it is built: Node 22 prints a throw there as not ok
-  // and still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  // Each suite reads in a hook, never while it is built: Node 22, a local run on .nvmrc, prints a
+  // throw there as not ok and still exits 0, so it would pass with a file gone (CI runs Node 24).
   before(() => {
     tools = new Set(fullSurface().map((tool) => tool.name))
   })

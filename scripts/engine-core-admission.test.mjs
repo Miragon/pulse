@@ -306,8 +306,8 @@ function readRule() {
 describe("engine-core's admission rule", () => {
   /** @type {ReturnType<typeof readRule>} */
   let rule
-  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
-  // still exits 0, so a README that is gone would pass the always-on step of ci.yml.
+  // Read in a hook, never while the suite is built: Node 22, a local run on .nvmrc, prints a
+  // throw there as not ok and still exits 0, so it would pass with the README gone (CI runs 24).
   before(() => {
     rule = readRule()
   })
