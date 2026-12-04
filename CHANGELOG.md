@@ -1,5 +1,72 @@
 # Changelog
 
+## [0.36.0](https://github.com/Miragon/pulse/compare/v0.35.0...v0.36.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ui:** RampSeriesFinding's rule of @miragon/pulse-ui gains "red" (an alarm series beside another red series, which a chart refuses), so a page's exhaustive switch or Record over the rule adds a case for it. CountBadge's parameter is now the union (CountBadgeProps & { alarm?: null }) | CountBadgeAlarmProps, so props a page derives with Omit<ComponentProps<typeof CountBadge>, ...> no longer forward to it: type them as CountBadgeProps or CountBadgeAlarmProps instead.
+* **engine-core:** `ProcessRuntime` of @miragon/pulse-engine-core requires `countIncidents` and `getIncident`, so an implementation outside this repository answers both.
+* **engine-core,board,screens:** BadgeData.incidentsInCalledInstances of @miragon/pulse-board and ElementBadgeData.incidentsInCalledInstances of @miragon/pulse-screens are number | null (null on an undivided badge), and so is the last figure of a badge in ProcessFiguresData of @miragon/pulse-screens/testing. BoardVocabulary.JSON_VERSION and ScreenFormat.JSON_VERSION are 2, so a reader of version 1 refuses the forms engine_get_board and engine_get_screen now answer. UiMessages.bpmn of @miragon/pulse-ui gains the required countIncidentsUndivided, so a whole catalog built by hand adds it; an override through UiMessagesOverride needs nothing.
+
+### Features
+
+* **engine-connector,c8-core:** engine_process_stats reads a cluster ([#794](https://github.com/Miragon/pulse/issues/794)) ([b64fa74](https://github.com/Miragon/pulse/commit/b64fa74d71f31d29abffd4fab895b086b3749fbc))
+* **engine-connector,web:** engine_status and the web app's verdict read a cluster ([#778](https://github.com/Miragon/pulse/issues/778)) ([5f97898](https://github.com/Miragon/pulse/commit/5f9789893d2784046125810f9df8e59731c01cb5))
+* **engine-connector,web:** the cockpit's overview and incidents read a cluster, and the web app's incidents page with them ([#800](https://github.com/Miragon/pulse/issues/800)) ([fe26056](https://github.com/Miragon/pulse/commit/fe260567c188d552a1af24e2171dd50614e47f10))
+* **engine-connector,widget-shell:** the cockpit's instance and its history read a cluster ([#803](https://github.com/Miragon/pulse/issues/803)) ([9f6b03f](https://github.com/Miragon/pulse/commit/9f6b03fc32963f0abb3a6426ea98d0129e6e059d))
+* **engine-connector:** a cluster's incident causes, incident view and activity incidents ([#809](https://github.com/Miragon/pulse/issues/809)) ([4cbde72](https://github.com/Miragon/pulse/commit/4cbde72e8089bce3f76e2d2f95e5b0590b77e890))
+* **engine-connector:** engine_activity_counts reads a cluster ([#779](https://github.com/Miragon/pulse/issues/779)) ([c12abe7](https://github.com/Miragon/pulse/commit/c12abe7b5f974d3b95b443ce201aef7263a922e9))
+* **engine-connector:** the cockpit's instance list reads a cluster ([#805](https://github.com/Miragon/pulse/issues/805)) ([ae0acf1](https://github.com/Miragon/pulse/commit/ae0acf155b891fd5ce4540634d04d94b0bf1063d))
+* **engine-connector:** the cockpit's process reads a cluster ([#802](https://github.com/Miragon/pulse/issues/802)) ([5856987](https://github.com/Miragon/pulse/commit/5856987e38f9070fac809e87b350586ac94eb2b5))
+* **engine-core,board,screens:** element statistics say where a container stays undivided ([#775](https://github.com/Miragon/pulse/issues/775)) ([69f4317](https://github.com/Miragon/pulse/commit/69f43171180348b69de9bf3f3b7806f904f3c20f))
+* **engine-core:** a process's tenant in the instance and incident filters ([#790](https://github.com/Miragon/pulse/issues/790)) ([3222f32](https://github.com/Miragon/pulse/commit/3222f325100501434af11d81f172dae4cad2828b))
+* **engine-core:** incidents by element and type, their count, and an incident by its id ([#799](https://github.com/Miragon/pulse/issues/799)) ([262f26d](https://github.com/Miragon/pulse/commit/262f26db69a324712bf751b79cc541d25cfe880d))
+* **engine-core:** instances by when they started or ended, incidents by when they were raised ([#789](https://github.com/Miragon/pulse/issues/789)) ([e6ca91a](https://github.com/Miragon/pulse/commit/e6ca91af33e2856a97c6014706ce66463f67eaef))
+* **engine-core:** the live verdict and the incident cause stand in the contract ([#774](https://github.com/Miragon/pulse/issues/774)) ([2398186](https://github.com/Miragon/pulse/commit/2398186e9a545c4024e41c026baf2b27e2859ce0))
+* **pulse-artifact:** the build-free path at the newest release two weeks old ([#777](https://github.com/Miragon/pulse/issues/777)) ([0c10bf3](https://github.com/Miragon/pulse/commit/0c10bf357d51b2664afe953f61c5e46162f704f5))
+* **pulse-artifact:** the skill builds a page over your own connector too ([#807](https://github.com/Miragon/pulse/issues/807)) ([76af0dd](https://github.com/Miragon/pulse/commit/76af0ddfe3188747e1b9b17578edee399c2c0a2d))
+* **screens,engine-connector:** a cluster's open incidents as a screen ([#773](https://github.com/Miragon/pulse/issues/773)) ([4ccf604](https://github.com/Miragon/pulse/commit/4ccf6048dfcc0d45c0a5652dd82b3137ea4509fc))
+* **screens,engine-connector:** engine_get_screen lists instances and finds one ([#772](https://github.com/Miragon/pulse/issues/772)) ([3ff3852](https://github.com/Miragon/pulse/commit/3ff3852ac65ef15f12e6372b7ceb3627952b1149))
+* **templates:** the artifact template charts a read-only tool of any connector ([#804](https://github.com/Miragon/pulse/issues/804)) ([9d054c3](https://github.com/Miragon/pulse/commit/9d054c3d2277ea279796bcc5018e6f29cdd49545))
+* **templates:** the recorder signs in by header too, and a recording is named by its page ([#798](https://github.com/Miragon/pulse/issues/798)) ([0b211bf](https://github.com/Miragon/pulse/commit/0b211bf4788dab964dd2a975d4be3a91ed36d5c2))
+* **ui:** a calendar of a year in weeks on the heat grid's cells ([#816](https://github.com/Miragon/pulse/issues/816)) ([1ffc771](https://github.com/Miragon/pulse/commit/1ffc7719936ce1709679d2e73721b99101c275ee))
+* **ui:** a chart marks a target as a neutral line with its words ([#801](https://github.com/Miragon/pulse/issues/801)) ([7e3b563](https://github.com/Miragon/pulse/commit/7e3b563063cc4c67032ab107d443d79534bca8a0))
+* **ui:** a heat grid on the ramp's five bands, red bands for incident counts ([#806](https://github.com/Miragon/pulse/issues/806)) ([5fbb648](https://github.com/Miragon/pulse/commit/5fbb648f793d90ee31572d01abc5863e174c4e60))
+* **ui:** a lower bound shows on the plot ([#820](https://github.com/Miragon/pulse/issues/820)) ([786d48d](https://github.com/Miragon/pulse/commit/786d48d0f97c7358b7f1aad1c7f22802b4ba1804))
+* **ui:** a page names its own alarm on a count, a state and one chart series ([#822](https://github.com/Miragon/pulse/issues/822)) ([3046352](https://github.com/Miragon/pulse/commit/3046352a3801d5e796743eba532391f7bc0fb29b))
+* **ui:** chart data helpers in ./format ([#776](https://github.com/Miragon/pulse/issues/776)) ([542bcfe](https://github.com/Miragon/pulse/commit/542bcfe522cd999b5191033616fe02eea359955b))
+* **ui:** charts write a unit of the page's ([#792](https://github.com/Miragon/pulse/issues/792)) ([9626c96](https://github.com/Miragon/pulse/commit/9626c96f6f415ad5a9f4530ac128fff2a4a97c17))
+* **ui:** small multiples share one value axis ([#819](https://github.com/Miragon/pulse/issues/819)) ([a47112e](https://github.com/Miragon/pulse/commit/a47112ea37c8197ca265d60cc64ddfa34e6c227e))
+* **ui:** stacked bars of disjoint counts ([#815](https://github.com/Miragon/pulse/issues/815)) ([fca8ac0](https://github.com/Miragon/pulse/commit/fca8ac0bb05c3e202d2a1da3d78a27e5e03d316e))
+* **widget-shell,templates:** recordings, replay and live development work per connector ([#808](https://github.com/Miragon/pulse/issues/808)) ([bf84848](https://github.com/Miragon/pulse/commit/bf848485bbff7db32cf5b26b615cc4a89eade04d))
+* **widget-shell:** a page's read checks its answer, and a failure names its connector ([#791](https://github.com/Miragon/pulse/issues/791)) ([6b836b5](https://github.com/Miragon/pulse/commit/6b836b5c54771c9eefc5ed773a59d508e64f71a2))
+* **widget-shell:** a recording holds each server's tool list, and ./testing checks a copy against it ([#810](https://github.com/Miragon/pulse/issues/810)) ([f68ff67](https://github.com/Miragon/pulse/commit/f68ff67979484986bfdf84e42d1d21afaf699954))
+
+
+### Bug Fixes
+
+* bump @miragon/modeler-shell from 0.14.2 to 0.15.0 in the vscode group across 1 directory ([#784](https://github.com/Miragon/pulse/issues/784)) ([639368f](https://github.com/Miragon/pulse/commit/639368fa91a899d65d9cc5d40ed48210b5ae61ba))
+* bump gradle-wrapper ([#782](https://github.com/Miragon/pulse/issues/782)) ([a3a656d](https://github.com/Miragon/pulse/commit/a3a656d00d5e32558f80ba0e57bdba9a6ced8286))
+* bump the npm-dependencies group across 3 directories with 13 updates ([#795](https://github.com/Miragon/pulse/issues/795)) ([a0dbea4](https://github.com/Miragon/pulse/commit/a0dbea4b3fa4d9e6f0f2d23b86ba2c75f4f68bc8))
+* **c8-core,engine-connector,widget-shell:** a cluster's counts are shared only inside the call that read them ([#830](https://github.com/Miragon/pulse/issues/830)) ([a7dabd7](https://github.com/Miragon/pulse/commit/a7dabd79ba6e572f711da1a6760a130c690a8039))
+* **c8-core,engine-connector:** a call on a cluster reads each count once ([#828](https://github.com/Miragon/pulse/issues/828)) ([49650a0](https://github.com/Miragon/pulse/commit/49650a07e89a930177dcb07b4cb9fc958ec9cb4a))
+* **c8-core,engine-connector:** incidents name their processes in a few searches, not a GET per definition ([#823](https://github.com/Miragon/pulse/issues/823)) ([19579e0](https://github.com/Miragon/pulse/commit/19579e08ea548bd11135f27f6a20c13e8893993f))
+* **c8-core:** an incident page holds its limit, a walk reads to its end or says where it stopped, a deleted version is never the latest ([#769](https://github.com/Miragon/pulse/issues/769)) ([b30820b](https://github.com/Miragon/pulse/commit/b30820bb72a355db34c3eacc083beedc0f3e377f))
+* **c8-core:** an instance reads its variable scopes in a few searches, not a GET each ([#821](https://github.com/Miragon/pulse/issues/821)) ([6b22708](https://github.com/Miragon/pulse/commit/6b227082614a5b7cf39ac5a2c435597c073acc43))
+* **c8-core:** an instance's jobs come in pages one row larger than the keys a search names ([#824](https://github.com/Miragon/pulse/issues/824)) ([b09bd24](https://github.com/Miragon/pulse/commit/b09bd246c63ff27adc68131407cb97e0caabd75b))
+* **c8-core:** an instance's wait states read each job, task and subscription once, not per element ([#826](https://github.com/Miragon/pulse/issues/826)) ([b8e8f0e](https://github.com/Miragon/pulse/commit/b8e8f0e2e24a8a0aa8fb14f4662c64ad017e4e29))
+* **c8-core:** readers that ask for one diagram at once share its read ([#817](https://github.com/Miragon/pulse/issues/817)) ([418e52d](https://github.com/Miragon/pulse/commit/418e52dc5a0d55e1382d98834dcfb1adceecff48))
+* **engine-connector:** a cluster's routes and feeds read through one runtime per call ([#827](https://github.com/Miragon/pulse/issues/827)) ([c78284a](https://github.com/Miragon/pulse/commit/c78284a5cf9e2da87bf39c370c2b488ff8e2e05c))
+* **ui,widget-shell:** a section that fails to render fails alone ([#788](https://github.com/Miragon/pulse/issues/788)) ([d6e7804](https://github.com/Miragon/pulse/commit/d6e7804fed8fcebdee4e300951113f9db39312fd))
+* **ui:** a negative value draws below a zero line ([#786](https://github.com/Miragon/pulse/issues/786)) ([09f7c35](https://github.com/Miragon/pulse/commit/09f7c354a59267ea142ae5ea9dc58c2f7b4db94c))
+* **widget-shell:** a chat view refuses a read of another connector, and a page outside Pulse gets neutral hints ([#787](https://github.com/Miragon/pulse/issues/787)) ([e20a46f](https://github.com/Miragon/pulse/commit/e20a46f971d1f2a88c8054f7666812a417d7add5))
+
+
+### Performance Improvements
+
+* **http,c8-core,cli:** the lossless JSON parse skips its reviver where no integer needs it ([#829](https://github.com/Miragon/pulse/issues/829)) ([fe2d47b](https://github.com/Miragon/pulse/commit/fe2d47b0d4fb76f6f4346cb8f8bb657c9b45baf3))
+
 ## [0.35.0](https://github.com/Miragon/pulse/compare/v0.34.0...v0.35.0) (2026-11-29)
 
 
