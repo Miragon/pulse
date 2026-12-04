@@ -218,29 +218,39 @@ describe("a lower bound on a HeatCalendar", () => {
     day.date === "2026-12-28" ? { ...day, value: { atLeast: 20 } } : day,
   )
 
-  /** The arrows of the calendar at `w` px, and the width of the rect its cells' edge is drawn on. */
+  /**
+   * The arrows of the calendar at `w` px, and the width of the rect its cells' edge is drawn on;
+   * one year a test, as each test of `heat-calendar-year.test.tsx` draws it, which says why.
+   */
   const at = (w: number) => {
     width = w
     const { container } = render(<HeatCalendar label="Orders per day" days={days} />)
     const cell = container.querySelector('[role="group"] [data-slot="heat-cell"] rect')
-    const drawn = { arrows: arrows(container), inner: Number(cell?.getAttribute("width")) }
-    cleanup()
-    return drawn
+    return { arrows: arrows(container), inner: Number(cell?.getAttribute("width")) }
   }
 
-  it("takes the small arrow in a cell of 13 px, the plot's in one of 15 px, none in narrower cells", () => {
+  it("takes the small arrow in a cell of 13 px", () => {
     // In a 12 px cell (its band 10 px inside its edge) the small arrow's head with its ground left
     // under a pixel of the band on either side; in a narrow year's 10 px cell it took its width.
     const small = at(840)
     expect(small.inner).toBeCloseTo(12.04, 2)
     expect(small.arrows.map((arrow) => arrowOf(arrow).width)).toEqual([2 * SMALL_ARROW.half])
     expect(small.arrows[0]?.closest('[data-slot="heat-cell"]')).not.toBeNull()
+  })
+
+  it("takes the plot's arrow in a cell of 15 px", () => {
     const plot = at(960)
     expect(plot.inner).toBeGreaterThanOrEqual(14)
     expect(plot.arrows.map((arrow) => arrowOf(arrow).width)).toEqual([2 * PLOT_ARROW.half])
+  })
+
+  it("takes none in a cell narrower than 13 px", () => {
     const narrow = at(800)
     expect(narrow.inner).toBeLessThan(12)
     expect(narrow.arrows).toEqual([])
+  })
+
+  it("takes none in a narrow year's cells, which scroll", () => {
     expect(at(360).arrows).toEqual([])
   })
 })
