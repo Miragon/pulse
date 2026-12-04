@@ -149,7 +149,7 @@ const probesOf = (page: Page) =>
  * of the whole page: the pixel whose box holds the point.
  */
 async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]) {
-  const png = (await page.screenshot({ fullPage: true })).toString("base64")
+  const png = (await page.screenshot()).toString("base64")
   return page.evaluate(
     async ({ data, at }) => {
       const image = new Image()
@@ -373,7 +373,7 @@ describe("a lower bound on the plot, painted in every mode", () => {
           expect(rows[2], at).toEqual(["Nov 21", "at least 300", "140", "1"])
           if (SHOTS) {
             const shot = `chart-bounds-${String(width)}-${mode.replace(/\s+/g, "-")}.png`
-            await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
+            await page.screenshot({ path: join(SHOTS, shot) })
           }
           expect(problems, at).toEqual([])
         } finally {

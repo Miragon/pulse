@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright"
 import type { BrowserBundle } from "../scripts/browser-bundle.mjs"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * The page of heat grids that `browser-heat-grid.test.ts` paints in Chromium over the browser
@@ -111,6 +112,7 @@ export async function openHeatPage(
   })
   await page.goto(`${ORIGIN}/`)
   await page.locator(heat.ready).waitFor()
+  await fitViewportToPage(page)
   return { page, problems, close: () => context.close() }
 }
 

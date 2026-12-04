@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { type BrowserBundle, buildBrowserBundle } from "../scripts/browser-bundle.mjs"
 import { MODES } from "./browser-chart-references.test-support.js"
 import { openStackPage } from "./browser-chart-stack.test-support.js"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * Stacked bars as Chromium paints them over the browser bundle (pulse-ui.js and its stylesheet),
@@ -278,6 +279,7 @@ describe("a stacked bar chart, painted in every mode", () => {
           expect([...hollow, ...narrow], mode).toEqual(middles.map(() => pixel["chart-2"]))
         }
         if (SHOTS) {
+          await fitViewportToPage(page)
           const shot = `chart-stack-${mode.replace(/\s+/g, "-")}.png`
           await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
         }

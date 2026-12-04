@@ -7,6 +7,7 @@ import { type BrowserBundle, buildBrowserBundle } from "../scripts/browser-bundl
 import { ALARM_BOUND_CARDS, alarmBoundsPage } from "./browser-alarm-bounds.test-support.js"
 import { MODES } from "./browser-chart-references.test-support.js"
 import { openHeatPage, probesOf } from "./browser-heat-grid.test-support.js"
+import { viewportShots } from "./browser-viewport.test-support.js"
 import { contrastRatio } from "./testing/contrast.js"
 
 /**
@@ -113,28 +114,44 @@ type Drawn = Awaited<ReturnType<typeof drawnOf>>
 type Arrow = Drawn["arrows"][number]
 type Box = Drawn["bars"][number]
 
-/** The pixels at each of `points` (page px), as `r,g,b`, from one screenshot of the page. */
+/**
+ * The pixels at each of `points` (page px), as `r,g,b`, from the viewport's screenshots across the
+ * page (a card of 400 px is wider than a phone's): the last one that starts left of the point.
+ */
 async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]) {
-  const png = (await page.screenshot({ fullPage: true })).toString("base64")
+  const shots = await viewportShots(page)
+  const tiles = shots.map(({ left, png }) => ({ left, data: png.toString("base64") }))
   return page.evaluate(
-    async ({ data, at }) => {
-      const image = new Image()
-      image.src = `data:image/png;base64,${data}`
-      await image.decode()
-      const canvas = Object.assign(document.createElement("canvas"), {
-        width: image.width,
-        height: image.height,
-      })
-      const ctx = canvas.getContext("2d", { willReadFrequently: true })
-      if (ctx === null) throw new Error("no canvas")
-      ctx.drawImage(image, 0, 0)
-      return at.map(({ x, y }) =>
-        [...ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data].slice(0, 3).join(","),
+    async ({ tiles, at }) => {
+      const read = await Promise.all(
+        tiles.map(async ({ left, data }) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${data}`
+          await image.decode()
+          const canvas = Object.assign(document.createElement("canvas"), {
+            width: image.width,
+            height: image.height,
+          })
+          const ctx = canvas.getContext("2d", { willReadFrequently: true })
+          if (ctx === null) throw new Error("no canvas")
+          ctx.drawImage(image, 0, 0)
+          return { left, ctx }
+        }),
       )
+      return at.map(({ x, y }) => {
+        const tile = read.filter(({ left }) => left <= Math.floor(x)).at(-1)
+        if (tile === undefined) throw new Error(`no screenshot holds ${String(x)}`)
+        const pixel = tile.ctx.getImageData(Math.floor(x) - tile.left, Math.floor(y), 1, 1)
+        return [...pixel.data].slice(0, 3).join(",")
+      })
     },
-    { data: png, at: points },
+    { tiles, at: points },
   )
 }
+
+/** The page's pixels as its viewport's screenshots across it hold them, one buffer to compare. */
+const pagePixels = async (page: Page) =>
+  Buffer.concat((await viewportShots(page)).map(({ png }) => png))
 
 /** A probe's colour as a canvas paints it, `r,g,b`. */
 const pixelOf = (page: Page, colour: string) =>
@@ -268,7 +285,8 @@ const HIDDEN = '[data-slot="chart-bound"] { visibility: hidden !important }'
 /**
  * No arrow pixel outside its bar's columns: beside each bar, on its arrow's rows and a row more
  * either way, the three columns either side paint as with the arrows hidden, both as the mode
- * paints them and in each arrow's footprint, while its stem does not.
+ * paints them and in each arrow's footprint, while its stem does not. It takes its styles off
+ * again, and each stem paints as before.
  */
 async function expectNoOverhang(page: Page, drawn: Drawn, at: string) {
   const arrows = drawn.arrows.filter((a) => BARS.includes(a.card))
@@ -285,10 +303,15 @@ async function expectNoOverhang(page: Page, drawn: Drawn, at: string) {
   })
   const points = reads.flat()
   const shown = await pixelsAt(page, points)
-  await page.addStyleTag({ content: FOOTPRINT })
+  const footprint = await page.addStyleTag({ content: FOOTPRINT })
   const marked = await pixelsAt(page, points)
-  await page.addStyleTag({ content: HIDDEN })
+  const hidden = await page.addStyleTag({ content: HIDDEN })
   const bare = await pixelsAt(page, points)
+  for (const tag of [footprint, hidden]) await tag.evaluate((node) => (node as Element).remove())
+  const stems = reads.map(([stem]) => stem ?? { x: 0, y: 0 })
+  const starts = reads.map((_, a) => reads.slice(0, a).flat().length)
+  const again = await pixelsAt(page, stems)
+  expect(again, `${at}: the arrows paint again`).toEqual(starts.map((k) => shown[k]))
   let i = 0
   reads.forEach((read, a) => {
     const where = `${at} ${arrows[a]?.card ?? ""} at ${String(arrows[a]?.x)}`
@@ -303,14 +326,28 @@ async function expectNoOverhang(page: Page, drawn: Drawn, at: string) {
   })
 }
 
-/** Keeps each card's screenshot of the alarm's page in `SHOTS`, if set. */
+/**
+ * Keeps each card's screenshot of the alarm's page in `SHOTS`, if set, the page as it drew it. A
+ * card wider than the viewport (400 px at 360) comes last, the viewport grown to the page's width,
+ * since a capture past the viewport loses forced colours' palette
+ * (`browser-viewport.test-support.ts`): the page computes the same colours after the shots.
+ */
 async function keepShots(page: Page, mode: string, width: number) {
   if (!SHOTS) return
   mkdirSync(SHOTS, { recursive: true })
-  for (const { id } of ALARM_BOUND_CARDS) {
-    const path = join(SHOTS, `alarm-bounds-${id}--${mode.replace(/ /g, "-")}--${String(width)}.png`)
-    await page.locator(`#${id}`).screenshot({ path })
+  const colours = await probesOf(page)
+  const wide = ALARM_BOUND_CARDS.filter(({ card }) => card !== null && card > width)
+  const cards = [...ALARM_BOUND_CARDS.filter((card) => !wide.includes(card)), ...wide]
+  for (const card of cards) {
+    if (card === wide[0]) {
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth)
+      await page.setViewportSize({ width: pageWidth, height: page.viewportSize()?.height ?? 0 })
+    }
+    const name = `alarm-bounds-${card.id}--${mode.replace(/ /g, "-")}--${String(width)}.png`
+    await page.locator(`#${card.id}`).screenshot({ path: join(SHOTS, name) })
   }
+  const at = `${mode} ${String(width)}: the shots keep the page's colours`
+  expect(await probesOf(page), at).toEqual(colours)
 }
 
 describe.each(MODES)("an alarm's lower bounds in %s", (mode, { root, forced = false }) => {
@@ -331,9 +368,9 @@ describe.each(MODES)("an alarm's lower bounds in %s", (mode, { root, forced = fa
           const drawn = await drawnOf(alarm.page)
           await expectDrawn(alarm.page, drawn, forced, at)
           await expectPixels(alarm.page, drawn, forced, at)
-          await keepShots(alarm.page, mode, width)
-          painted = await alarm.page.screenshot({ fullPage: true })
+          painted = await pagePixels(alarm.page)
           await expectNoOverhang(alarm.page, drawn, at)
+          await keepShots(alarm.page, mode, width)
           expect(alarm.problems, at).toEqual([])
         } finally {
           await alarm.close()
@@ -341,7 +378,7 @@ describe.each(MODES)("an alarm's lower bounds in %s", (mode, { root, forced = fa
         const page = alarmBoundsPage("incident", width)
         const incidents = await openHeatPage({ browser, bundle }, root, forced, page)
         try {
-          const same = (await incidents.page.screenshot({ fullPage: true })).equals(painted)
+          const same = (await pagePixels(incidents.page)).equals(painted)
           expect(same, `${at}: the page of incidents paints other pixels`).toBe(true)
           expect(incidents.problems, at).toEqual([])
         } finally {

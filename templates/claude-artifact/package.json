@@ -18,7 +18,7 @@
     "@miragon/pulse-widget-shell": "0.35.0",
     "@tanstack/react-query": "5.108.4",
     "bpmn-js": "18.33.1",
-    "lucide-react": "1.79.0",
+    "lucide-react": "1.83.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
@@ -35,7 +35,7 @@
     "happy-dom": "21.0.4",
     "playwright": "1.65.1",
     "typescript": "5.9.3",
-    "vite": "8.3.8",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.32.1",

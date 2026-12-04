@@ -1,5 +1,6 @@
 import type { Browser } from "playwright"
 import type { BrowserBundle } from "../scripts/browser-bundle.mjs"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * The page of bars at the edge of the width that takes a lower bound's arrow, which
@@ -81,7 +82,7 @@ const TYPES: Readonly<Record<string, string>> = {
 /**
  * The page over the browser bundle in a fresh context, its root's attributes `root`, under forced
  * colours where `forced`: every file it asks for that the bundle lacks, and every error it throws,
- * land in `problems`.
+ * land in `problems`. The viewport grows to hold the page, so a screenshot of it holds every chart.
  */
 export async function openBoundBarsPage(
   { browser, bundle }: { browser: Browser; bundle: BrowserBundle },
@@ -108,5 +109,6 @@ export async function openBoundBarsPage(
   })
   await page.goto(`${ORIGIN}/`)
   await page.locator('#stack-11 [role="group"] svg').waitFor()
+  await fitViewportToPage(page)
   return { page, problems, close: () => context.close() }
 }

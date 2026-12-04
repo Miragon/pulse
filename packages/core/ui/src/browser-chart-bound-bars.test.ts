@@ -16,7 +16,8 @@ import { BOUND_BARS, openBoundBarsPage } from "./browser-chart-bound-bars.test-s
  * the end of a bar below zero. No arrow lies outside its bar's columns: its outline with its ground
  * lies inside the bar's edges, and every pixel of the three columns on either side of the bar, on
  * the arrow's rows, paints as it does with the arrows hidden, in the mode's paint and with each
- * arrow and its ground in one colour of its own, while its stem's pixel does not. The page:
+ * arrow and its ground in one colour of its own, while its stem's pixel does not: it paints in
+ * the arrow's fill as the page computes it, the system's GrayText under forced colours. The page:
  * `browser-chart-bound-bars.test-support.ts`. Set PULSE_UI_BROWSER_SHOTS to a folder to keep a
  * screenshot of every mode there.
  */
@@ -64,7 +65,8 @@ const chartsOf = (page: Page) =>
           .slice(1)
           .split(/[\s,VHLZ]+/)
           .map(Number)
-        return { x: origin.left + x0 + 1, foot: origin.top + foot, ...boxOf(path) }
+        const { fill } = getComputedStyle(path)
+        return { x: origin.left + x0 + 1, foot: origin.top + foot, fill, ...boxOf(path) }
       })
       const bars = [...card.querySelectorAll('[data-slot="chart-mark"]')].map(boxOf)
       const cells = [...card.querySelectorAll("table td")].map((td) => td.textContent)
@@ -76,9 +78,12 @@ type Chart = Awaited<ReturnType<typeof chartsOf>>[number]
 type Arrow = Chart["arrows"][number]
 type Bar = Chart["bars"][number]
 
-/** The pixels Chromium paints at each of `points` (page px), as `r,g,b`, from one screenshot. */
+/**
+ * The pixels Chromium paints at each of `points` (page px), as `r,g,b`, from one screenshot of the
+ * viewport, which holds the page (`browser-viewport.test-support.ts` says why it is no full page).
+ */
 async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]) {
-  const png = (await page.screenshot({ fullPage: true })).toString("base64")
+  const png = (await page.screenshot()).toString("base64")
   return page.evaluate(
     async ({ data, at }) => {
       const image = new Image()
@@ -97,6 +102,16 @@ async function pixelsAt(page: Page, points: readonly { x: number; y: number }[])
     { data: png, at: points },
   )
 }
+
+/** A computed colour as a canvas paints it, `r,g,b`. */
+const pixelOf = (page: Page, colour: string) =>
+  page.evaluate((c) => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+    if (ctx === null) throw new Error("no canvas")
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(",")
+  }, colour)
 
 /** The bar an arrow marks: the one its stem's middle lies over, a stack's parts as one. */
 function barOf(chart: Chart, arrow: Arrow): Bar {
@@ -166,7 +181,7 @@ const HIDDEN = '[data-slot="chart-bound"] { visibility: hidden !important }'
  * No arrow pixel outside its bar's columns: beside each bar, on its arrow's rows, the page paints
  * as it does with the arrows hidden, both as the mode paints them and with each arrow and its
  * ground in one colour of its own (its footprint, whose ground the surface around a bar hides),
- * while each arrow's stem paints otherwise there.
+ * while each arrow's stem paints otherwise there, in the arrow's computed fill.
  */
 async function expectNoOverhang(page: Page, charts: readonly Chart[], at: string) {
   const arrows = charts.flatMap((chart) =>
@@ -182,10 +197,12 @@ async function expectNoOverhang(page: Page, charts: readonly Chart[], at: string
   const marked = await pixelsAt(page, points)
   await page.addStyleTag({ content: HIDDEN })
   const bare = await pixelsAt(page, points)
+  const inks = await Promise.all(arrows.map(({ arrow }) => pixelOf(page, arrow.fill)))
   let i = 0
-  for (const { id, arrow, reads } of arrows) {
+  for (const [a, { id, arrow, reads }] of arrows.entries()) {
     const where = `${at} ${id} at ${String(arrow.x)}`
-    expect([shown[i] === bare[i], marked[i]], `${where} its stem`).toEqual([false, "255,0,255"])
+    const stem = [shown[i], shown[i] === bare[i], marked[i]]
+    expect(stem, `${where} its stem`).toEqual([inks[a], false, "255,0,255"])
     const beside = reads.slice(1).map((point, k) => ({ point, k: i + 1 + k }))
     const moved = beside.filter(({ k }) => shown[k] !== bare[k] || marked[k] !== bare[k])
     expect(
@@ -209,7 +226,7 @@ describe("a bar's width for a lower bound's arrow, painted in every mode", () =>
         expectCharts(charts, mode)
         if (SHOTS) {
           const shot = `chart-bound-bars-${mode.replace(/\s+/g, "-")}.png`
-          await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
+          await page.screenshot({ path: join(SHOTS, shot) })
         }
         await expectNoOverhang(page, charts, mode)
         expect(problems, mode).toEqual([])

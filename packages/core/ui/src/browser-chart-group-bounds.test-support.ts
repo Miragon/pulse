@@ -1,5 +1,6 @@
 import type { Browser } from "playwright"
 import type { BrowserBundle } from "../scripts/browser-bundle.mjs"
+import { fitViewportToPage } from "./browser-viewport.test-support.js"
 
 /**
  * The page of a lower bound in a `ChartGroup` that `browser-chart-group-bounds.test.ts` paints in
@@ -96,5 +97,6 @@ export async function openGroupBoundsPage(
   })
   await page.goto(`${ORIGIN}/`)
   await page.locator('[role="group"][aria-label="line"] svg').waitFor()
+  await fitViewportToPage(page)
   return { page, problems, close: () => context.close() }
 }

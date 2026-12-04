@@ -113,7 +113,7 @@ const probesOf = (page: Page) =>
 
 /** The pixels Chromium paints at each of `points` (page px), as `r,g,b`, from one screenshot. */
 async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]) {
-  const png = (await page.screenshot({ fullPage: true })).toString("base64")
+  const png = (await page.screenshot()).toString("base64")
   return page.evaluate(
     async ({ data, at }) => {
       const image = new Image()
@@ -244,7 +244,7 @@ describe("a lower bound in a ChartGroup, painted in every mode", () => {
           await expectArrows(page, charts, await probesOf(page), { at, width, forced })
           if (SHOTS) {
             const shot = `chart-group-bounds-${String(width)}-${mode.replace(/\s+/g, "-")}.png`
-            await page.screenshot({ path: join(SHOTS, shot), fullPage: true })
+            await page.screenshot({ path: join(SHOTS, shot) })
           }
           expect(problems, at).toEqual([])
         } finally {
