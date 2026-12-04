@@ -15,7 +15,10 @@ import { boxOf, cellsOf, dayBox, num, present, YEAR } from "./heat-calendar.test
  * focus its own: it brings the active day into view, the last day where none is. happy-dom lays
  * nothing out and sends no event a browser derives from another (a tap's mouse events, the focus
  * of a mousedown), so the region's scroll room is set by hand and each press sends its events in
- * a browser's order; Chromium measures and touches it in `browser-heat-calendar.test.ts`.
+ * a browser's order; Chromium measures and touches it in `browser-heat-calendar.test.ts`. Each
+ * test draws one year: a year is among the heaviest renders of the kit's happy-dom suites, and a CI
+ * runner busy with the other suites takes up to six times as long as an idle machine, so a test of
+ * three years ran out of vitest's 5 s.
  */
 
 let width = 360
@@ -56,18 +59,23 @@ function year(days = YEAR, locale = "en") {
   return { container, region, drawing, weeks: columns.size }
 }
 
+/** 2028, a leap year from a Saturday: the last day of a week in en, so 54 weeks; 53 in de. */
+const LEAP = Array.from({ length: 366 }, (_, i) => ({
+  date: new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10),
+  value: i % 5,
+}))
+
 describe("a HeatCalendar of a year", () => {
-  it("draws 2026 in 53 weeks, a leap year from a week's last day in 54", () => {
+  it("draws 2026 in 53 weeks", () => {
     expect(year().weeks).toBe(53)
-    cleanup()
-    // 2028 starts on a Saturday: the last day of a week in en, so 54 weeks; 53 in de.
-    const leap = Array.from({ length: 366 }, (_, i) => ({
-      date: new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10),
-      value: i % 5,
-    }))
-    expect(year(leap).weeks).toBe(54)
-    cleanup()
-    expect(year(leap, "de").weeks).toBe(53)
+  })
+
+  it("draws a leap year from a week's last day in 54 weeks: 2028 in en", () => {
+    expect(year(LEAP).weeks).toBe(54)
+  })
+
+  it("draws the same leap year in 53 weeks where Monday starts them: 2028 in de", () => {
+    expect(year(LEAP, "de").weeks).toBe(53)
   })
 
   it("at 360 px gives each week 12 px and scrolls them in its named region, the weekdays beside it", () => {
@@ -203,6 +211,49 @@ function narrow(scroll = 0) {
 /** Saturday, November 21, 2026, a day in the last weeks of the narrow year. */
 const NOV_21 = 324
 
+/** The narrow year's weeks and what a test reads of them ({@link narrow}). */
+type Weeks = ReturnType<typeof narrow>
+
+/** Presses on the narrow year that leave its weeks no focus of theirs, each at a place `at`. */
+const UNFOCUSED: [string, (weeks: Weeks, at: At) => Promise<void>][] = [
+  [
+    // A touch that is no tap, or a tap whose mouse events a page cancels, sends no mousedown.
+    "a touch that is no tap",
+    async ({ region }, at) => {
+      fireEvent.pointerDown(region, { ...at, pointerType: "touch" })
+      fireEvent.pointerUp(region, { ...at, pointerType: "touch" })
+    },
+  ],
+  [
+    // A swipe the browser takes for its own scroll cancels the pointer.
+    "a swipe",
+    async ({ region }, at) => {
+      fireEvent.pointerDown(region, { ...at, pointerType: "touch" })
+      fireEvent.pointerCancel(region, { pointerType: "touch" })
+    },
+  ],
+  [
+    // A mousedown whose focus a page prevents, lifted outside the weeks: its press ends with its task.
+    "a mousedown no focus follows",
+    async ({ region }, at) => {
+      fireEvent.pointerDown(region, { ...at, pointerType: "mouse" })
+      fireEvent.mouseDown(region, at)
+      await nextTask()
+    },
+  ],
+  [
+    // A tap on the focused weeks gives no focus: leaving them and coming back is the keys' focus.
+    "a tap on the focused weeks",
+    async ({ region, toStart }, at) => {
+      fireEvent.focus(region)
+      tap(region, at, false)
+      fireEvent.blur(region)
+      toStart()
+      await nextTask()
+    },
+  ],
+]
+
 describe("a press on a HeatCalendar's scrolling weeks", () => {
   it.each([
     ["mouse", click],
@@ -226,45 +277,22 @@ describe("a press on a HeatCalendar's scrolling weeks", () => {
     expect([region.scrollLeft, shown()]).toEqual([0, expect.stringContaining("January 2, 2026")])
   })
 
-  it("leaves a later focus its own where no press focused: the last day comes into view", async () => {
-    const { region, toStart, placeOf, inView, shown } = narrow()
-    const empty = placeOf(-4)
-    const focus = (what: string) => {
-      fireEvent.focus(region)
-      const seen = [what, inView(-1), shown()]
-      fireEvent.blur(region)
-      toStart()
-      return seen
-    }
-    const last = (what: string): unknown[] => [
-      what,
-      true,
-      expect.stringContaining("December 31, 2026"),
-    ]
-    // A touch that is no tap, or a tap whose mouse events a page cancels, sends no mousedown.
-    fireEvent.pointerDown(region, { ...empty, pointerType: "touch" })
-    fireEvent.pointerUp(region, { ...empty, pointerType: "touch" })
-    expect(focus("no tap")).toEqual(last("no tap"))
-    // A swipe the browser takes for its own scroll cancels the pointer.
-    fireEvent.pointerDown(region, { ...empty, pointerType: "touch" })
-    fireEvent.pointerCancel(region, { pointerType: "touch" })
-    expect(focus("swipe")).toEqual(last("swipe"))
-    // A mousedown whose focus a page prevents, lifted outside the weeks: its press ends with its task.
-    fireEvent.pointerDown(region, { ...empty, pointerType: "mouse" })
-    fireEvent.mouseDown(region, empty)
-    await nextTask()
-    expect(focus("no focus")).toEqual(last("no focus"))
-    // A tap on the focused weeks gives no focus: leaving them and coming back is the keys' focus.
-    fireEvent.focus(region)
-    tap(region, empty, false)
-    fireEvent.blur(region)
-    toStart()
-    await nextTask()
-    expect(focus("tap on focus")).toEqual(last("tap on focus"))
-  })
+  it.each(UNFOCUSED)(
+    "leaves a later focus its own after %s at a place of no day: the last day comes into view",
+    async (_, press) => {
+      const weeks = narrow()
+      await press(weeks, weeks.placeOf(-4))
+      fireEvent.focus(weeks.region)
+      expect([weeks.inView(-1), weeks.shown()]).toEqual([
+        true,
+        expect.stringContaining("December 31, 2026"),
+      ])
+    },
+  )
 
-  it("brings the day a touch kept into view with a later focus no press gave", () => {
-    for (const end of ["pointerCancel", "pointerUp"] as const) {
+  it.each(["pointerCancel", "pointerUp"] as const)(
+    "brings the day a touch kept into view with a later focus no press gave, the touch ended by %s",
+    (end) => {
       // A swipe from November 21 at the end of the weeks keeps the day it started on.
       const { region, toStart, placeOf, inView, shown } = narrow(340)
       const day = placeOf(NOV_21)
@@ -272,12 +300,10 @@ describe("a press on a HeatCalendar's scrolling weeks", () => {
       fireEvent[end](region, { ...day, pointerType: "touch" })
       toStart()
       fireEvent.focus(region)
-      expect([end, inView(NOV_21), shown()]).toEqual([
-        end,
+      expect([inView(NOV_21), shown()]).toEqual([
         true,
         expect.stringContaining("November 21, 2026"),
       ])
-      cleanup()
-    }
-  })
+    },
+  )
 })
