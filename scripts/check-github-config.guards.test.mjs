@@ -17,11 +17,12 @@ import { readWorkspace } from "./workspace-packages.mjs"
 
 /**
  * checkAlwaysOnGuards over the repository's ci.yml, and the plants that leave a guard over the
- * Markdown to the TypeScript job alone: its file dropped from the always-on step, the step put
- * into a scope, allowed to fail, or its job run only on success. And ALWAYS_ON_GUARDS against the
- * guards that read Markdown (MARKDOWN_READERS): each that reads a file outside the TypeScript scope
- * is in the list, and no guard of the list reads its files in a describe callback, while a suite
- * is built (buildTimeCalls).
+ * Markdown to the TypeScript job alone: its file dropped from the always-on step, the step or a
+ * step its if asks after (the Node 24 setup, the install) put into a scope or allowed to fail, or
+ * its job run only on success. And ALWAYS_ON_GUARDS against the guards that read Markdown
+ * (MARKDOWN_READERS): each that reads a file outside the TypeScript scope is in the list, and no
+ * guard of the list reads its files in a describe callback, while a suite is built
+ * (buildTimeCalls).
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -40,7 +41,7 @@ const C8_ADAPTER_README = "packages/connectors/c8/c8-adapter/README.md"
  * The repository's guards (scripts/*.test.mjs) that read Markdown or ask whether a file of it
  * exists, each with Markdown files it reads; one that reads every tracked Markdown file names the
  * root's agent file. Left out: check-package-scripts.test.mjs, whose case over the
- * repository's files is the check `pnpm lint:package-scripts` runs in the always-on step, and the
+ * repository's files is the check `pnpm lint:package-scripts` runs on every pull request, and the
  * guards that read every tracked file but judge only code (root-incident-rule, trace-secrets) or
  * only paths (check-package-naming). This test asks that each file of the rows exists, so its own
  * row in MARKDOWN_READERS names them all.
@@ -109,9 +110,10 @@ const calleeOf = (call) => call.expression.getText().replace(/\s+/g, "")
 
 /**
  * The calls of `text` (a guard, `file`) that run while a suite is built: in a describe callback,
- * outside its tests, its hooks and the functions it declares, each as `file:line: callee`. Node 22
- * prints a throw there as not ok and still exits 0, so a guard that reads a file there passes the
- * always-on step when the file is gone; a throw in a test, a hook or the module fails the run.
+ * outside its tests, its hooks and the functions it declares, each as `file:line: callee`. Node 22,
+ * a local run on .nvmrc, prints a throw there as not ok and still exits 0, so a guard that reads a
+ * file there passes it when the file is gone (CI runs the guards on Node 24, which fails); a throw
+ * in a test, a hook or the module fails the run on either.
  * @param {string} file
  * @param {string} text
  * @returns {string[]}
@@ -192,6 +194,22 @@ describe("checkAlwaysOnGuards: the guards over Markdown run on every pull reques
       (/** @type {any} */ ci) => (guardStep(ci).if = "needs.changes.outputs.typescript == 'true'"),
       (/** @type {any} */ ci) => (guardStep(ci)["continue-on-error"] = true),
       (/** @type {any} */ ci) => delete ci.jobs.quality.if,
+    ]) {
+      assert.match(errorsOf(edit), /no step runs scripts\/markdown-tables\.test\.mjs/)
+    }
+  })
+
+  it("counts no step after one in a scope, one that continues on an error or one not there", () => {
+    const scope = "needs.changes.outputs.typescript == 'true'"
+    const scoped = "${{ !cancelled() && " + scope + " && steps.install.outcome == 'success' }}"
+    /** @param {any} ci @param {string} id @returns {any} */
+    const stepOf = (ci, id) => ci.jobs.quality.steps.find((/** @type {any} */ s) => s.id === id)
+    assert.match(guardStep(parse(CI)).if, /steps\.node-24\.outcome == 'success'/)
+    for (const edit of [
+      (/** @type {any} */ ci) => (stepOf(ci, "node-24").if = scoped),
+      (/** @type {any} */ ci) => (stepOf(ci, "node-24")["continue-on-error"] = true),
+      (/** @type {any} */ ci) => (stepOf(ci, "install").if = scope),
+      (/** @type {any} */ ci) => (stepOf(ci, "node-24").id = "node-next"),
     ]) {
       assert.match(errorsOf(edit), /no step runs scripts\/markdown-tables\.test\.mjs/)
     }

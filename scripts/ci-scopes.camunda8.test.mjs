@@ -242,8 +242,8 @@ function suiteReads() {
 describe("the camunda8 scope, read from the suites' imports", () => {
   /** @type {string[]} */
   let reads = []
-  // Read in a hook, never while the suite is built: Node 22 prints a throw there as not ok and
-  // still exits 0, so a file that is gone would pass the always-on step of ci.yml.
+  // Read in a hook, never while the suite is built: Node 22, a local run on .nvmrc, prints a
+  // throw there as not ok and still exits 0, so it would pass with a file gone (CI runs Node 24).
   before(() => {
     reads = suiteReads()
   })
