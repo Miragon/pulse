@@ -358,7 +358,7 @@
     "open-vsx:publish": "ovsx publish"
   },
   "dependencies": {
-    "@miragon/modeler-shell": "0.14.2",
+    "@miragon/modeler-shell": "0.15.0",
     "@miragon/pulse-board": "workspace:*",
     "@miragon/pulse-c7-adapter": "workspace:*",
     "@miragon/pulse-c8-adapter": "workspace:*",
