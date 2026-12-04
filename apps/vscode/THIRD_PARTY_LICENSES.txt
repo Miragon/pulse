@@ -11,7 +11,7 @@ Works of others in the bundles:
 
   @fontsource-variable/geist 5.3.0               OFL-1.1                  the webview
   @fontsource-variable/geist-mono 5.3.0          OFL-1.1                  the webview
-  @miragon/modeler-shell 0.14.2                  MIT                      the extension host and the webview
+  @miragon/modeler-shell 0.15.0                  MIT                      the extension host and the webview
   @radix-ui/primitive 1.2.0                      MIT                      the webview
   @radix-ui/react-checkbox 1.4.1                 MIT                      the webview
   @radix-ui/react-collection 1.2.0               MIT                      the webview
@@ -282,7 +282,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ================================================================================
-@miragon/modeler-shell 0.14.2
+@miragon/modeler-shell 0.15.0
 Licence: MIT
 In: the extension host and the webview
 Source: https://github.com/Miragon/modeler-suite

@@ -239,8 +239,8 @@ importers:
   apps/vscode:
     dependencies:
       '@miragon/modeler-shell':
-        specifier: 0.14.2
-        version: 0.14.2(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)
+        specifier: 0.15.0
+        version: 0.15.0(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)
       '@miragon/pulse-board':
         specifier: workspace:*
         version: link:../../packages/core/board
@@ -765,8 +765,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@miragon/modeler-shell':
-        specifier: 0.14.2
-        version: 0.14.2(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)
+        specifier: 0.15.0
+        version: 0.15.0(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)
       '@miragon/pulse-blocks':
         specifier: workspace:*
         version: link:../blocks
@@ -2371,8 +2371,8 @@ packages:
       vitepress-plugin-mermaid: ^2.0.17
       vue: ^3.5.0
 
-  '@miragon/modeler-shell@0.14.2':
-    resolution: {integrity: sha512-01RvfCTmhLRcM3KJbW0gA5r7vX5Z1yofNiZdhUndeksVjXT+XtyqNCz5uvWy4085VjlgKJEad7CKvID+IzDGHw==}
+  '@miragon/modeler-shell@0.15.0':
+    resolution: {integrity: sha512-Dv5fwMEXtZVsAZKhzCMx2gBr4MTcx8zl3rhTck1EFbEjeZog7RcfpwmvUMOap6O9EzcIpNflBwXnid/MpteG4Q==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -9607,7 +9607,7 @@ snapshots:
       vitepress-plugin-mermaid: 2.0.17(mermaid@12.4.0)(vitepress@1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.34)(search-insights@2.17.3)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))
       vue: 3.5.46(typescript@6.0.3)
 
-  '@miragon/modeler-shell@0.14.2(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)':
+  '@miragon/modeler-shell@0.15.0(@vscode/test-electron@3.1.0)(playwright-core@1.65.1)':
     optionalDependencies:
       '@vscode/test-electron': 3.1.0
       playwright-core: 1.65.1
