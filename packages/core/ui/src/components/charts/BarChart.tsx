@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { barFromZero, barSlot, scaleY, type Slots } from "./chart-layout.js"
 import {
   axisSpan,
@@ -95,17 +96,24 @@ function StackBars({ group }: { group: StackGroup }) {
   )
 }
 
+/** What a bar plot's bars are drawn from: its ticks, its stack, its points, series and slots. */
+type BarData = Pick<PlotProps, "ticks" | "stack" | "points" | "series" | "geometry">
+
 /**
- * The bars on a plot from `foot` `height` px up: its scale, a stacked chart's groups, and the
- * arrows of its lower bounds.
+ * The bars on a plot from `foot` `height` px up: its scale, a stacked chart's groups, the arrows
+ * of its lower bounds, and whether a bar or an arrow comes into a box (the reference words'
+ * `marks`).
  */
-function barsOn(props: PlotProps, foot: number, height: number) {
-  const y = scaleY(axisSpan(props.ticks), foot, height)
-  const groups = props.stack ? stackGroups(props.stack, props.points, props.geometry, y) : null
+function barsOn({ ticks, stack, points, series, geometry }: BarData, foot: number, height: number) {
+  const y = scaleY(axisSpan(ticks), foot, height)
+  const groups = stack ? stackGroups(stack, points, geometry, y) : null
   const arrows = groups
     ? groups.flatMap((group) => group.bounds)
-    : barBounds(props.points, props.series, props.geometry, y)
-  return { y, groups, arrows }
+    : barBounds(points, series, geometry, y)
+  const boxes = groups
+    ? groups.flatMap((group) => group.boxes)
+    : barBoxes(points, series, geometry, y)
+  return { y, groups, arrows, marks: barMarks([...boxes, ...arrows.map(arrowBox)]) }
 }
 
 /**
@@ -115,20 +123,25 @@ function barsOn(props: PlotProps, foot: number, height: number) {
  * stands under a bar's end past the lowest tick's line, the plot keeps that room under the line
  * (`footRoom`, at most half its height), so the arrow never runs into the point labels, and none
  * where no arrow needs it; in a group, the largest room any of its plots keeps
- * ({@link usePlotRoom}).
+ * ({@link usePlotRoom}). Its bars are kept while its scale and data stay, so a step of the keys
+ * moves the band alone.
  */
 function BarPlot(props: PlotProps) {
-  const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
-  const drawn = barsOn(props, foot, height)
+  const { width, height, foot, total, geometry, ticks, tickLabels, active, stack } = props
+  const { points, series } = props
+  const drawn = useMemo(
+    () => barsOn({ ticks, stack, points, series, geometry }, foot, height),
+    [ticks, stack, points, series, geometry, foot, height],
+  )
   const room = usePlotRoom(Math.min(footRoom(drawn.arrows, foot), height / 2))
-  const { y, groups, arrows } = room > 0 ? barsOn(props, foot - room, height - room) : drawn
-  const bars = barMarks([
-    ...(groups
-      ? groups.flatMap((group) => group.boxes)
-      : barBoxes(props.points, props.series, geometry, y)),
-    ...arrows.map(arrowBox),
-  ])
-  const placed = usePlacedReferences(props, y, bars)
+  const { y, groups, arrows, marks } = useMemo(
+    () =>
+      room > 0
+        ? barsOn({ ticks, stack, points, series, geometry }, foot - room, height - room)
+        : drawn,
+    [drawn, room, ticks, stack, points, series, geometry, foot, height],
+  )
+  const placed = usePlacedReferences(props, y, marks)
   return (
     <PlotSvg width={width} total={total}>
       {active !== null && (
