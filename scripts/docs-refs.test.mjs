@@ -635,19 +635,19 @@ describe("identifiers in the skills and the nested agent files", () => {
 const DOCS_BUDGETS = {
   "index.md": 20,
   // The index on GitHub: a row per client, and the UI kit's (#768).
-  "README.md": 170,
-  "overview.md": 360,
+  "README.md": 160,
+  "overview.md": 350,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1).
   "glossary.md": 670,
   // The MCP server's pages (docs/mcp/).
-  "mcp/index.md": 260,
+  "mcp/index.md": 250,
   "mcp/getting-started.md": 360,
-  "mcp/architecture.md": 1660,
+  "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
   "mcp/developer.md": 800,
-  "mcp/operations.md": 3210,
+  "mcp/operations.md": 3200,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).

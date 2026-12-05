@@ -107,8 +107,9 @@ Three axes decide where code goes, and they stay apart:
   and `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`
   files, the docs site's config, the module's texts, widget-shell's error words or the tools/list
   goldens that keeps Camunda 8, or the views the chat's cockpit does not show it in, to boards in a
-  phrase `scripts/camunda8-scope.mjs` lists without naming only such views, says the cockpit shows
-  it no view, or says the chat reads it as JSON where no tool does).
+  phrase `scripts/camunda8-scope.mjs` lists without naming only such views (its jobs), says the
+  cockpit shows it no view, says the chat reads it on boards and as JSON without naming one, or
+  says the chat reads it as JSON where no tool does).
   `DIALECT_FAMILIES` and `ENGINE_DIALECTS` in `.dependency-cruiser.cjs` name them. A new dialect
   is a family, never an MCP server app or a module of its own.
 - **Interface** (how a person or an agent reaches an engine): an app under `apps/` with its own

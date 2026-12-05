@@ -1,7 +1,7 @@
 # Pulse architecture
 
 Pulse is a single Node.js MCP server that exposes Camunda 7 / CIB seven operations and Camunda 8
-boards to any MCP host (Claude, ChatGPT, …) and to a browser, read from each engine's own API.
+reads to any MCP host (Claude, ChatGPT, …) and to a browser, read from each engine's own API.
 
 ## At a glance
 
@@ -29,7 +29,7 @@ flowchart LR
 | **Pulse for VS Code** (`apps/vscode/`)                      | Shows what an engine runs next to the BPMN models in VS Code: the runtime view (`packages/core/runtime-view`, a React webview on pulse-ui over the engine contract) and the C7 and C8 adapters. A .vsix; rules in `apps/vscode/CLAUDE.md`. |
 | **Pulse for Orca** (`apps/orca/`)                           | The same runtime view and C7 and C8 adapters in Orca's editor tabs and a Pulse panel; an Orca plugin, rules in `apps/orca/CLAUDE.md`.                                                                                                      |
 | **Web app** (`apps/web/`)                                   | The server's views as pages under `/app` for a browser signed in through the server's OAuth provider, read-only; how it signs in and calls `/mcp`: [How the web app works](../web/architecture.md).                                        |
-| **engine** (`packages/connectors/engine/engine-connector/`) | Wraps the Camunda 7 REST API via an OpenAPI-generated client. Exposes process, task, incident, deployment, and history tools plus widgets, and the [boards](boards.md) of `ENGINE_BOARDS_DIR`, over [Camunda 8](camunda8.md) too.          |
+| **engine** (`packages/connectors/engine/engine-connector/`) | Wraps the Camunda 7 REST API via an OpenAPI-generated client. Exposes process, task, incident, deployment, and history tools plus widgets and the [boards](boards.md) of `ENGINE_BOARDS_DIR`, and reads [Camunda 8](camunda8.md) too.      |
 | **widgets** (`apps/mcp-server/dist/mcp-app.js` + `.css`)    | One Vite-built ES module + stylesheet containing React, Tailwind, and every widget. The server serves it behind one `ui://views/<tool>.html` resource per widget tool, which declares that view on itself (`showToolBinding`).             |
 
 ## Composition rules
@@ -38,7 +38,7 @@ flowchart LR
   Operaton, Camunda 7) are per-engine runtime configuration (`flavor` on the engine entry, resolved
   to an `EngineProvider` carrying only the real differences: its dialect, cockpit routes, branding,
   client hook), never packages or apps. A _dialect_ (an engine API family: Camunda 7, and Camunda 8
-  on the server's boards and in the editors) is one package family under
+  read-only) is one package family under
   `packages/connectors/<dialect>/` (`c7`, `c8`). A family is one source the server reads, a dialect
   or another source (a metrics store, say): its client, its core when its interfaces share a pure
   domain and, for a source that is no dialect, its connector (the MCP module). A package two
@@ -122,7 +122,7 @@ lists what still differs. The decisions are in `apps/vscode/docs/adr/ui-foundati
 | System                | Purpose                                                                  | Default endpoint                     |
 | --------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
 | Camunda 7 / CIB seven | The BPM engine itself: process definitions, instances, tasks, incidents. | `http://localhost:8410/engine-rest`  |
-| Camunda 8             | A cluster's REST API and its token endpoint, for boards and screens.     | the profile's `url`, ending in `/v2` |
+| Camunda 8             | A cluster's REST API and its token endpoint, read-only.                  | the profile's `url`, ending in `/v2` |
 
 ## Data flow
 

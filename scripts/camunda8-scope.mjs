@@ -5,7 +5,8 @@
  * incidents (#767 C2), its process (C4), its instances (C3), an instance and its history (C5), a
  * cause and an incident at its instance (C7), a sentence may say that the rest of a cluster (its
  * jobs) stays on boards, or that the cockpit shows it no such view, by naming that rest, and never
- * says so of the whole cluster or of a view the cockpit shows it in. The generated texts (the
+ * says so of the whole cluster or of a view the cockpit shows it in; nor does one say the chat
+ * reads a cluster on boards and as JSON without naming a view. The generated texts (the
  * module instructions' Camunda 8 line, the refusal ENGINE_DIALECT_NOT_SERVED, the boot's warning)
  * and the table of docs/mcp/camunda8.md name the tools and views themselves, held by the engine
  * module's camunda8-scope.test.ts; every other sentence that states the scope is read here, from
@@ -57,19 +58,21 @@ const BOARDS_ONLY =
 
 /**
  * The phrases that say the chat's cockpit shows a Camunda 8 engine in no view of its own: no view,
- * no tab, a view or a tile that opens nothing or refuses it.
+ * no tab, a view or a tile that opens nothing or refuses it. `\b` knows no Ö, so "öffnet nichts"
+ * starts where no letter stands before it.
  */
 const NO_VIEW =
-  /\b(?:opens? no (?:view|tab)|no view of|opens? nothing|refuses? (?:a|the) cluster|has no (?:[A-Z]\w+(?:, | or ))*[A-Z]\w+ tab|keine Ansicht|öffnet nichts)\b/i
+  /\b(?:opens? no (?:view|tab)|no view of|opens? nothing|refuses? (?:a|the) cluster|has no (?:[A-Z]\w+(?:, | or ))*[A-Z]\w+ tab|keine Ansicht)\b|(?<!\p{L})öffnet nichts\b/iu
 
 /**
  * The cockpit's views of one engine, each by the words a clause names it with, in English and in
  * German: what a clause says a Camunda 8 engine has or has not in the chat's cockpit. Its
  * processes (the plural) are the overview's table, its process (the singular) a view of its own.
+ * `\b` knows no Ü, so "Übersicht" starts where no letter stands before it.
  * @type {ReadonlyArray<readonly [string, RegExp]>}
  */
 const VIEW_NAMES = [
-  ["overview", /\b(?:overviews?|Übersicht|processes|Prozessen?)\b/i],
+  ["overview", /\b(?:overviews?|processes|Prozessen?)\b|(?<!\p{L})Übersicht\b/iu],
   ["incidents", /\bincidents\b/i],
   ["cluster-detail", /\b(?:causes?|Ursachen?)\b/i],
   ["process-detail", /\b(?:process|Prozess(?:es)?)\b/i],
@@ -89,6 +92,13 @@ const namedViews = (clause) =>
 
 /** The phrases that say the chat reads it as JSON. */
 const AS_JSON = /\b(?:as|als) JSON\b/i
+
+/**
+ * The words that say where the chat reads a Camunda 8 engine: on boards and as JSON, in either
+ * order ("on boards and as JSON screens", "on boards in the chat, where the model reads its screens
+ * as JSON too", "auf Boards und als JSON").
+ */
+const BOARDS_AND_JSON = /\bboards\b.*\bJSON\b|\bJSON\b.*\bboards\b/i
 
 /**
  * @param {string} file a tools/list golden under GOLDENS
@@ -113,6 +123,12 @@ export function goldenScope() {
 }
 
 /**
+ * The views of one engine the cockpit shows a cluster in: its views but a board and the landing.
+ * @param {Camunda8Scope} scope
+ */
+const shownViews = (scope) => scope.views.filter((view) => !APP_VIEWS.includes(view))
+
+/**
  * Why a clause that says what of a Camunda 8 engine stays on boards, or what the chat's cockpit
  * does not show of it, is not borne out: it names no view of one engine while the cockpit shows a
  * cluster in some (so it says the whole engine stays there), or names one the cockpit shows a
@@ -122,7 +138,7 @@ export function goldenScope() {
  * @param {Camunda8Scope} scope
  */
 function viewsUnborne(clause, scope) {
-  const shown = scope.views.filter((view) => !APP_VIEWS.includes(view))
+  const shown = shownViews(scope)
   if (shown.length === 0) return undefined
   const named = namedViews(clause)
   if (named.length === 0) return `the cockpit shows it in ${scope.views.join(", ")}`
@@ -163,6 +179,25 @@ function noViewUnborne(clause, ui, scope) {
 }
 
 /**
+ * A clause that says the chat, or its cockpit, reads a Camunda 8 engine on boards and as JSON
+ * (`BOARDS_AND_JSON`) and names no view of one engine, and why the scope does not bear it out: the
+ * cockpit shows a cluster in some, so the clause keeps the whole engine to boards and JSON. One that
+ * names a view holds, whether it lists those the cockpit shows a cluster in beside the boards or
+ * says what stays there (its jobs), and so does any while the cockpit shows a cluster in none. Such
+ * a clause names Camunda 8 and the chat or the cockpit itself, unless it is a view's own word.
+ * @param {string} clause
+ * @param {boolean} ui whether it is a view's own word
+ * @param {Camunda8Scope} scope
+ */
+function boardsAndJsonUnborne(clause, ui, scope) {
+  const speaks = ui || (CAMUNDA_8.test(clause) && COCKPIT.test(clause))
+  if (!speaks || !BOARDS_AND_JSON.test(clause) || namedViews(clause).length > 0) return undefined
+  return shownViews(scope).length === 0
+    ? undefined
+    : `the cockpit shows it in ${scope.views.join(", ")}`
+}
+
+/**
  * "a", "a and b", "a, b and c": the list of tools a finding names, which grows with each tool that
  * comes to read a cluster.
  * @param {readonly string[]} words
@@ -177,16 +212,19 @@ const jsonTools = (scope) => scope.tools.filter((tool) => !SHOWING.includes(tool
 
 /**
  * Why the scope does not bear `clause` out, if it does not: on boards alone
- * (`boardsOnlyUnborne`), in no view of the cockpit (`noViewUnborne`), or as JSON, which a tool
- * the model sees besides the cockpit's must read; an "as JSON" clause may name Camunda 8 in its
- * paragraph.
+ * (`boardsOnlyUnborne`), in no view of the cockpit (`noViewUnborne`), in the chat on boards and as
+ * JSON alone (`boardsAndJsonUnborne`), or as JSON, which a tool the model sees besides the
+ * cockpit's must read; an "as JSON" clause may name Camunda 8 in its paragraph.
  * @param {string} clause
  * @param {{ unit: string, ui: boolean }} where its paragraph, and whether it is a view's own word
  * @param {Camunda8Scope} scope
  * @returns {string | undefined}
  */
 function unborne(clause, { unit, ui }, scope) {
-  const onBoards = boardsOnlyUnborne(clause, ui, scope) ?? noViewUnborne(clause, ui, scope)
+  const onBoards =
+    boardsOnlyUnborne(clause, ui, scope) ??
+    noViewUnborne(clause, ui, scope) ??
+    boardsAndJsonUnborne(clause, ui, scope)
   if (onBoards !== undefined) return onBoards
   const json = AS_JSON.test(clause) && (ui || CAMUNDA_8.test(unit))
   return json && jsonTools(scope).length === 0
