@@ -52,6 +52,15 @@ export class OneCallClient extends RestCamundaClient {
     )
   }
 
+  versionsRead(bpmnProcessId: string): Promise<readonly DefinitionView[]> | undefined {
+    if (!this.readsInItsCall()) {
+      return undefined
+    }
+    return this.shared.counts.versions
+      .othersOf<Sent<readonly DefinitionView[]>>(bpmnProcessId, this)
+      ?.then(({ answer }) => answer)
+  }
+
   override processStatistics(): Promise<readonly ProcessStatisticsView[]> {
     return this.readOnce(this.shared.counts.processes, undefined, () => super.processStatistics())
   }

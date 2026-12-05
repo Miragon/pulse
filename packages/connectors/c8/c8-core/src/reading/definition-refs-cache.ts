@@ -8,6 +8,7 @@ import { DefinitionRefs } from "../mapping/definition-refs.js"
 import { VersionWalk } from "../mapping/version-walk.js"
 import type { CamundaClient, DefinitionView } from "../rest/index.js"
 import { FewAtOnce } from "./few-at-once.js"
+import { OneCallClient } from "./one-call-client.js"
 import { SharedReads } from "./shared-reads.js"
 
 type Named = Promise<DefinitionRef | undefined>
@@ -37,6 +38,10 @@ export class DefinitionRefsCache {
   async ofEach(
     asked: readonly VersionAsked[],
   ): Promise<ReadonlyMap<string, DefinitionRef | undefined>> {
+    const read = this.versionsReadOf(asked)
+    if (read.length > 0) {
+      await this.rememberAll(read)
+    }
     const lookup = DefinitionLookup.of(asked, (key) => this.shared.has(key), FewAtOnce.READS)
     for (const sought of lookup.searched) {
       this.search(sought)
@@ -86,6 +91,27 @@ export class DefinitionRefsCache {
       }
     })
     return found
+  }
+
+  private versionsReadOf(asked: readonly VersionAsked[]): Promise<readonly DefinitionView[]>[] {
+    const { client } = this
+    if (!(client instanceof OneCallClient)) {
+      return []
+    }
+    const processes = new Set(
+      asked.filter(({ key }) => !this.shared.has(key)).map(({ bpmnProcessId }) => bpmnProcessId),
+    )
+    return [...processes].flatMap((process) => client.versionsRead(process) ?? [])
+  }
+
+  private async rememberAll(read: readonly Promise<readonly DefinitionView[]>[]): Promise<void> {
+    for (const versions of await Promise.allSettled(read)) {
+      if (versions.status === "fulfilled") {
+        for (const view of versions.value) {
+          this.remember(view)
+        }
+      }
+    }
   }
 
   private remember(view: DefinitionView): void {
