@@ -1,20 +1,26 @@
 import type { Count } from "../format/index.js"
+import { keptValue } from "../format/kept.js"
 import { compactCountIn, countIn } from "../format/numbers.js"
 import type { CountMessages } from "../locale/message-types.js"
 
 const known = (value: number) => Number.isFinite(value)
 
+const tags = new Map<string, string>()
+
 /**
  * The kit's locale (`useUiLocale`) as an `Intl` tag, so a count is grouped in the language of the
  * words around it (`1,234`, German `1.234`) whatever the format locale says. A tag `Intl` refuses
- * writes English instead of throwing inside a render.
+ * writes English instead of throwing inside a render. Kept per locale (`keptValue`), since a chart
+ * asks it for every count it writes.
  */
 function tagOf(locale: string): string {
-  try {
-    return Intl.getCanonicalLocales(locale)[0] ?? "en"
-  } catch {
-    return "en"
-  }
+  return keptValue(tags, locale, () => {
+    try {
+      return Intl.getCanonicalLocales(locale)[0] ?? "en"
+    } catch {
+      return "en"
+    }
+  })
 }
 
 const languageOf = (tag: string): "de" | "en" => (tag.toLowerCase().startsWith("de") ? "de" : "en")
