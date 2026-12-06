@@ -13,7 +13,13 @@ import {
 } from "../../tools/test-support/fake-engine.js"
 import { createEngineConnection } from "../engine/engine-connection.js"
 import { EngineRequestError, type EngineFailureKind } from "../engine/engine-error.js"
-import { engineFailure, enginePortFor, isMissingResource, noneIfMissing } from "./engine-port.js"
+import {
+  engineFailure,
+  enginePortFor,
+  isGoneResource,
+  isMissingResource,
+  noneIfMissing,
+} from "./engine-port.js"
 
 const engines: FakeEngine[] = []
 afterEach(async () => {
@@ -281,6 +287,14 @@ describe("isMissingResource and noneIfMissing", () => {
     expect(isMissingResource(http(404))).toBe(false)
     expect(isMissingResource(http(500, "InvalidRequestException"))).toBe(false)
     expect(isMissingResource(new Error("x"))).toBe(false)
+  })
+
+  it("isGoneResource is c7-core's isGone: missing, or an instance that ended (#574)", () => {
+    expect(isGoneResource(http(404, "InvalidRequestException"))).toBe(true)
+    expect(isGoneResource(http(500, "NullValueException"))).toBe(true)
+    expect(isGoneResource(http(404, "NotFoundException"))).toBe(false)
+    expect(isGoneResource(http(500, "ProcessEngineException"))).toBe(false)
+    expect(isGoneResource(engineError("unreachable"))).toBe(false)
   })
 
   it("reads a missing resource as null and rethrows everything else", async () => {
