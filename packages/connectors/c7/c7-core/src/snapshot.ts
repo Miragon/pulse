@@ -26,7 +26,7 @@ import type {
   InstanceState,
   InstanceView,
 } from "./types.js"
-import { compact, nonEmpty } from "./util.js"
+import { compact, isRecord, nonEmpty } from "./util.js"
 import { plainVariables } from "./variables.js"
 import { waitStates } from "./waits.js"
 
@@ -69,9 +69,32 @@ function definitionOf(data: InstanceData): DefinitionView {
   )
 }
 
+/** The states of an instance that runs: its runtime's, and its history record's while it runs. */
+const LIVE_STATES: ReadonlySet<string> = new Set(["ACTIVE", "SUSPENDED"])
+
+/** Whether `state` is one of an instance that runs; any other says it ended. */
+export function isLiveState(state: string): boolean {
+  return LIVE_STATES.has(state)
+}
+
+/** The state an instance's history record names; COMPLETED where it names none. */
+function historicState(history: Rec | undefined): InstanceState {
+  return (str(history, "state") ?? "COMPLETED") as InstanceState
+}
+
+/**
+ * Whether an instance's history record says it ended: its state is past running (COMPLETED, or
+ * terminated externally or internally), the state the view of an instance the runtime no longer
+ * holds shows. No record (an id the engine never held, history level none) says nothing of the
+ * kind, and a record that still runs neither, whatever the runtime answered.
+ */
+export function endedInHistory(history: unknown): boolean {
+  return isRecord(history) && !isLiveState(historicState(history))
+}
+
 function stateOf(data: InstanceData): InstanceState {
   if (data.runtime !== undefined) return yes(data.runtime, "suspended") ? "SUSPENDED" : "ACTIVE"
-  return (str(data.history, "state") ?? "COMPLETED") as InstanceState
+  return historicState(data.history)
 }
 
 function header(data: InstanceData) {

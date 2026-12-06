@@ -153,13 +153,16 @@ export type {
 export { checkSelection, selectInstance, selectionRequests } from "./select.js"
 export {
   CAUSE_OPERATIONS,
+  historicScopeVariables,
   type InspectOptions,
   inspectInstance,
   instanceRequests,
+  isGone,
   loadInstance,
   loadView,
   MAX_STACKTRACE_LINES,
 } from "./inspect.js"
+export { endedInHistory } from "./snapshot.js"
 export { activeTree, type InstanceTree } from "./tree.js"
 export { timelineOf } from "./timeline.js"
 export { waitId } from "./waits.js"

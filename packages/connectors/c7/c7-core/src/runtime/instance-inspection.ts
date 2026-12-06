@@ -15,7 +15,7 @@ import { isWorkflowError } from "../errors.js"
 import { type InspectOptions, loadInstanceData } from "../inspect.js"
 import type { EnginePort } from "../port.js"
 import { records } from "../records.js"
-import { instanceView } from "../snapshot.js"
+import { instanceView, isLiveState } from "../snapshot.js"
 import { instanceHistoryQuery } from "../sorting.js"
 import { timelineOf } from "../timeline.js"
 import type { DefinitionView, InstanceView, TimelineEntry } from "../types.js"
@@ -39,8 +39,6 @@ export interface Inspection {
 }
 
 const WITHOUT_HISTORY: InspectOptions = { variables: true, history: false, stacktrace: true }
-/** The states of an instance whose path the parallel read holds whole. */
-const LIVE_STATES: ReadonlySet<string> = new Set(["ACTIVE", "SUSPENDED"])
 
 /** The value of a settled read; a failed read throws its failure. */
 function valueOf<Value>(result: PromiseSettledResult<Value>): Value {
@@ -73,7 +71,8 @@ export class InstanceInspection implements Inspection {
     return {
       ...instance,
       definition: listed(instance.definition),
-      timeline: LIVE_STATES.has(instance.state) ? valueOf(path) : await this.pathOf(id),
+      // A running instance's path the parallel read holds whole; an ended one's is read once more.
+      timeline: isLiveState(instance.state) ? valueOf(path) : await this.pathOf(id),
     }
   }
 
