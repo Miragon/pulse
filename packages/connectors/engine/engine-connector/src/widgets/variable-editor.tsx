@@ -4,7 +4,7 @@ import { X } from "lucide-react"
 
 import type { VariableValue } from "../view-models.js"
 import { useT } from "../messages/use-t.js"
-import { coerceValue } from "./lib/coerce-value.js"
+import { coerceValue, isBeyondLong, LONG_BOUNDS } from "./lib/coerce-value.js"
 import type { EngineAction } from "./lib/engine-action.js"
 import { WriteError } from "./lib/write-error.js"
 import { writeFeedback } from "./lib/write-feedback.js"
@@ -91,7 +91,11 @@ export function useVariableEdit(
   const save = () => {
     const value = parsedEntry(entry, variable.type)
     if (value === undefined) {
-      setError(t("instanceSections.invalidValue", { type: variable.type ?? "String" }))
+      setError(
+        isBeyondLong(entry, variable.type)
+          ? t("instanceSections.beyondLong", LONG_BOUNDS)
+          : t("instanceSections.invalidValue", { type: variable.type ?? "String" }),
+      )
       return
     }
     setError(null)

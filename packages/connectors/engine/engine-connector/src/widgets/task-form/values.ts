@@ -1,6 +1,6 @@
 import type { T } from "../../messages/use-t.js"
 import type { TaskFormField, TaskFormSchema } from "../../view-models.js"
-import { coerceValue } from "../lib/coerce-value.js"
+import { coerceValue, isBeyondLong, LONG_BOUNDS } from "../lib/coerce-value.js"
 import type { CompleteTaskArgs } from "../lib/complete-task.js"
 
 /** A variable the operator adds by hand, beside the form's fields. */
@@ -24,6 +24,13 @@ export interface FormErrors {
 
 /** The variables a completion sends, or every entry the form cannot take, each worded. */
 type Collected = { variables: Variables; errors: null } | { errors: FormErrors }
+
+/** Why the form refuses a value its type does not take: a Long beyond its range names the range. */
+function refusal(t: T, name: string, { raw, type }: { raw: string; type?: string }): string {
+  return isBeyondLong(raw, type)
+    ? t("taskForm.errorBeyondLong", { name, ...LONG_BOUNDS })
+    : t("taskForm.errorInvalid", { name, type: type ?? "value" })
+}
 
 export function isRequired(field: TaskFormField): boolean {
   if (field.required === true) return true
@@ -73,10 +80,7 @@ function fieldVariables(
     }
     const coerced = coerceValue(raw, field.type)
     if (coerced === undefined) {
-      errors[field.name] = t("taskForm.errorInvalid", {
-        name: field.name,
-        type: field.type ?? "value",
-      })
+      errors[field.name] = refusal(t, field.name, { raw, type: field.type })
       continue
     }
     variables[field.name] = { value: coerced, type: field.type ?? "String" }
@@ -96,7 +100,7 @@ function entryError(
   if (taken.has(name)) return { name: t("taskForm.errorEntryTwice", { name }) }
   if (entry.value === "") return { value: t("taskForm.errorEntryValue", { name }) }
   if (coerceValue(entry.value, entry.type) === undefined) {
-    return { value: t("taskForm.errorInvalid", { name, type: entry.type }) }
+    return { value: refusal(t, name, { raw: entry.value, type: entry.type }) }
   }
   return null
 }

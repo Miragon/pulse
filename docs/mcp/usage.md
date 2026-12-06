@@ -131,7 +131,9 @@ tool results the assistant reads are English; it still answers you in your langu
   id), shows its open incidents beside its state in its bar, and leads to its process with **View
   process**. An instance that has ended shows as ended, with the variables its history keeps
   (none below history level audit). A task's form offers an enum's values by name and submits
-  their ids. The instance list's scopes
+  their ids. It and the variable editor write a Long beyond 2^53 with every digit, and refuse one
+  outside -9223372036854775808 to 9223372036854775807 at its field, sending nothing. The instance
+  list's scopes
   (**All**, **With incident**, **Suspended**) count what each one shows within the search,
   whichever scope is picked. **With incident** is an instance with an open incident now, read from
   the engine's runtime on every history level, as Pulse for VS Code and Pulse for Orca read it.

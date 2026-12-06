@@ -269,6 +269,8 @@ export const deSweep: MessageCatalog = {
   "instanceSections.edit": "Bearbeiten",
   "instanceSections.invalidValue":
     "Ungültiger Wert: erwartet wird {type}. Korrigier die Eingabe und speichere noch mal.",
+  "instanceSections.beyondLong":
+    "Außerhalb des Wertebereichs von Long, {min} bis {max}. Gib eine Zahl aus diesem Bereich ein und speichere noch mal.",
   "instanceSections.noVariables": "Keine Variablen",
   "instanceSections.save": "Speichern",
   // Die Bedienelemente einer Variablenzeile nennen ihre Variable (F112).
@@ -427,6 +429,8 @@ export const deSweep: MessageCatalog = {
   "taskForm.empty": "Für diese Aufgabe ist kein Formular hinterlegt.",
   "taskForm.errorInvalid":
     "Ungültiger Wert für {name}: erwartet wird {type}. Korrigier die Eingabe und schließ die Aufgabe dann ab.",
+  "taskForm.errorBeyondLong":
+    "{name} liegt außerhalb des Wertebereichs von Long, {min} bis {max}. Gib eine Zahl aus diesem Bereich ein und schließ die Aufgabe dann ab.",
   "taskForm.errorRequired": "Wähl einen Wert für {name}, bevor du die Aufgabe abschließt.",
   // Eine von Hand hinzugefügte Variable, die das Formular nicht nimmt: gesagt an Name oder Wert.
   "taskForm.errorEntryName": "Gib der Variable einen Namen oder entfern sie.",
