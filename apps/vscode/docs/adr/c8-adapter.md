@@ -238,6 +238,12 @@ adapter once per process.
     whose version the cluster does not answer, gone or not yet exported, or that names none, is left
     out and the page filled from the next pages. A count is the search's total, a lower bound past
     10,000.
+  - A cluster's open user tasks come ahead of the contract, as `searchOpenTasks` and
+    `countOpenTasks` of `C8Runtime` (#841, U0), through `POST /user-tasks/search` in the six open
+    states an instance's waits ask for. A filter names a process with its tenant, a version, an
+    instance and an element, each by the field 8.9 matches exactly. The rows come oldest first by
+    the cluster's cursor, each named from its own row, so none is left out; a count is the search's
+    total, a lower bound past 10,000. The search lists no job-worker user task, which runs as a job.
   - `calledFromElementId` comes from `parentElementInstanceKey`, a called process from
     `zeebe:calledElement` by its binding (latest, or its version tag; a deployment binding names
     no definition, and a call whose process a FEEL expression decides is left out). The latest
@@ -354,7 +360,8 @@ adapter once per process.
   `@miragon/pulse-c8-core/testing`, which the MCP server's Camunda 8 suite seeds with too), the job
   laws on the kit's job world (`C8JobSeed`: a job failed with retries left and a back-off of an
   hour, a completed one, one failed without retries in an instance then canceled, whose row the
-  cluster keeps `CANCELED` at 0 retries), seeded after the other checks and before the tenant world,
+  cluster keeps `CANCELED` at 0 retries), seeded after the job search and before the user task
+  search and the tenant world,
   both seeds failing a job only once its created row shows its element, the recorded board's numbers
   over that world, the wait states an instance names (message, timer, signal), and per login what it
   reads: nothing without credentials or with a wrong secret (`unauthorized`), empty lists without

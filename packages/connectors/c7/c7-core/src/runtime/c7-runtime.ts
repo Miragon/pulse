@@ -59,6 +59,8 @@ import { JobSearch } from "./job-search.js"
 import { MigrationReader } from "./migration-reader.js"
 import type { IncidentWithRow } from "./root-incidents.js"
 import { RunningFinder, type RunningFinds } from "./running-finder.js"
+import { type TaskCount, type TaskFilter, TaskReader } from "./task-reader.js"
+import type { OpenTask } from "./task-rows.js"
 import { VariableNameReader } from "./variable-name-reader.js"
 import type { WithIncidentCounting } from "./with-incident-per-version.js"
 
@@ -106,6 +108,7 @@ interface C7Readers {
   readonly incident: IncidentReader
   readonly incidentDetails: IncidentDetailsReader
   readonly jobs: JobSearch
+  readonly tasks: TaskReader
   readonly bulkOperations: BulkOperationReader
   readonly migrations: MigrationReader
   readonly running: RunningFinder
@@ -135,6 +138,7 @@ export class C7Runtime implements ProcessRuntime {
         incident: new IncidentReader(port, definitions),
         incidentDetails: new IncidentDetailsReader(port),
         jobs: new JobSearch(port, definitions),
+        tasks: new TaskReader(port, definitions),
         bulkOperations: new BulkOperationReader(port),
         migrations: new MigrationReader(port),
         running: new RunningFinder(port),
@@ -265,6 +269,23 @@ export class C7Runtime implements ProcessRuntime {
    */
   countJobs(filter: JobFilter): Promise<JobCount> {
     return this.answered(() => this.readers.jobs.count(filter))
+  }
+
+  /**
+   * Beyond the contract: a page of the open user tasks `filter` finds, oldest first, then by id,
+   * paged by offset; a read that names no process, version, element or instance also holds the
+   * tasks outside any process instance, which name none (`TaskReader`).
+   */
+  searchOpenTasks(filter: TaskFilter, page: PageRequest): Promise<Page<OpenTask>> {
+    return this.answered(() => this.readers.tasks.search(filter, page))
+  }
+
+  /**
+   * Beyond the contract: how many open user tasks `searchOpenTasks` lists for `filter`, exact, but
+   * for an element alone a lower bound past 5,000 (`TaskReader`).
+   */
+  countOpenTasks(filter: TaskFilter): Promise<TaskCount> {
+    return this.answered(() => this.readers.tasks.count(filter))
   }
 
   getBulkOperation(bulkOperationId: BulkOperationId): Promise<BulkOperation | undefined> {

@@ -38,5 +38,6 @@
  "queryHistoricProcessInstancesCount": {"operationId":"queryHistoricProcessInstancesCount","method":"POST","path":"/history/process-instance/count","effect":"read","engineScoped":true,"accepts":["application/json"]},
  "queryHistoricVariableInstances": {"operationId":"queryHistoricVariableInstances","method":"POST","path":"/history/variable-instance","effect":"read","engineScoped":true,"accepts":["application/json"]},
  "queryJobs": {"operationId":"queryJobs","method":"POST","path":"/job","effect":"read","engineScoped":true,"accepts":["application/json"]},
+ "queryTasks": {"operationId":"queryTasks","method":"POST","path":"/task","effect":"read","engineScoped":true,"accepts":["application/json"]},
  "validateMigrationPlan": {"operationId":"validateMigrationPlan","method":"POST","path":"/migration/validate","effect":"read","engineScoped":true,"accepts":["application/json"]}
 }

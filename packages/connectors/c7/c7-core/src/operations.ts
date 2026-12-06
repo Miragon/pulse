@@ -81,7 +81,8 @@ export const MIGRATION_PLAN_OPERATIONS = [
  * rounds of the instance view without history, its path, its typed variables), a batch from its
  * statistics or its history with its failed jobs, a migration plan the engine generates and
  * validates, and, beyond the contract, the jobs and their count, a scope's timer start jobs among
- * them read apart and a process's message jobs walked.
+ * them read apart and a process's message jobs walked, and the open user tasks oldest first and
+ * their count, an element's alone walked.
  */
 export const RUNTIME_OPERATIONS = [
   "getTelemetryData",
@@ -113,6 +114,8 @@ export const RUNTIME_OPERATIONS = [
   "getVariableInstances",
   "queryJobs",
   "getJobsCount",
+  "queryTasks",
+  "getTasksCount",
   "getBatchStatistics",
   "getHistoricBatch",
   "generateMigrationPlan",

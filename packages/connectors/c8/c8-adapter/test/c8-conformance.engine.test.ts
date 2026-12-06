@@ -46,6 +46,7 @@ import {
 import { registerJobSearch } from "./support/job-search.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
+import { registerTaskSearch } from "./support/task-search.js"
 import { registerVersionNames } from "./support/version-names.js"
 import {
   ClusterCalls,
@@ -338,6 +339,8 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       const { url, seed } = cluster ?? expect.fail("the cluster did not start")
       return { runtime, world, jobWorld: await seedJobWorld(url, seed) }
     })
+
+    registerTaskSearch(() => cluster ?? expect.fail("the cluster did not start"))
 
     if (MULTI_TENANT) {
       new ConformanceKit(test).registerTenantLaws(async () => {

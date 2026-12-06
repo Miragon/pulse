@@ -149,8 +149,11 @@ export const MUTATED_PACKAGES = {
     "(src/status: its judgement, counts, incident groups cut by the surface's cutMessage, " +
     "findings, process rows, unread and the 1,000-incident scan walk, added 2026-12-06 when the " +
     "status moved there from the engine module, #841 J1, under the same delegation, since the " +
-    "server's status, verdict and cockpit count by it) and the failure kinds are mutated, not " +
-    "the REST client, the readers or src/testing",
+    "server's status, verdict and cockpit count by it), the search of the open user tasks " +
+    "(src/reading/task-search.ts: its pages by cursor and its count, a lower bound past the " +
+    "cluster's cap, added 2026-12-06 with the tasks ahead of the contract, #841 U0, under the " +
+    "same delegation, since every surface's task counts will read through it) and the failure " +
+    "kinds are mutated, not the REST client, the other readers or src/testing",
   "packages/core/ui":
     "owner decision 2026-11-30 (K11 of Miragon/pulse#768): a chart's data helpers in ./format " +
     "decide what a page built on the kit draws from data Pulse did not shape, whether a value " +

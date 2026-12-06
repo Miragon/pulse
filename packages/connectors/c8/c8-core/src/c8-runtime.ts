@@ -31,6 +31,7 @@ import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
 import type { JobFilter } from "./model/jobs.js"
+import type { OpenTask, TaskCount, TaskFilter } from "./model/tasks.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"
@@ -44,6 +45,7 @@ import { InstanceSearch } from "./reading/instance-search.js"
 import { JobSearch } from "./reading/job-search.js"
 import { OneCallClient } from "./reading/one-call-client.js"
 import { SharedReads } from "./reading/shared-reads.js"
+import { TaskSearch } from "./reading/task-search.js"
 import { VariableNameReader } from "./reading/variable-name-reader.js"
 import { VersionFloor } from "./reading/version-floor.js"
 import { type CamundaClient, RestCamundaClient } from "./rest/index.js"
@@ -67,6 +69,7 @@ interface C8Readers {
   readonly details: InstanceDetailReader
   readonly incidents: IncidentSearch
   readonly jobs: JobSearch
+  readonly tasks: TaskSearch
 }
 
 interface C8Shares {
@@ -186,6 +189,14 @@ export class C8Runtime implements ProcessRuntime {
     return this.read(() => this.readers.jobs.count(filter))
   }
 
+  searchOpenTasks(filter: TaskFilter, page: PageRequest): Promise<Page<OpenTask>> {
+    return this.read(() => this.readers.tasks.search(filter, page))
+  }
+
+  countOpenTasks(filter: TaskFilter): Promise<TaskCount> {
+    return this.read(() => this.readers.tasks.count(filter))
+  }
+
   getBulkOperation(): Promise<BulkOperation | undefined> {
     return Promise.resolve(undefined)
   }
@@ -217,6 +228,7 @@ export class C8Runtime implements ProcessRuntime {
       details: new InstanceDetailReader(client, diagrams),
       incidents: new IncidentSearch(client, refs),
       jobs: new JobSearch(client, refs),
+      tasks: new TaskSearch(client),
     }
   }
 }

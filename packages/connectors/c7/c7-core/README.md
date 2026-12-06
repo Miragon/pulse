@@ -354,7 +354,20 @@ missing.
   request and those in an instance counted, a lower bound past 5,000 (`atLeast`): the engine
   counts a signal start event's job in its process and version, and no narrower count finds it.
   So a process's count leaves out a failed timer start event's job, which the definition
-  statistics' `failedJobs` count. The readers
+  statistics' `failedJobs` count. Beyond the contract, `searchOpenTasks(filter, page)` and
+  `countOpenTasks(filter)` (`TaskReader`; the entry's types `TaskFilter`, `OpenTask`, `TaskCount`)
+  read the open user tasks, active and suspended: `POST /task` sorted by creation and then by id, so
+  tasks created in the same millisecond keep one order and pages go by offset, and
+  `GET /task/count`. A task names its element by its definition key (`taskDefinitionKey`), and the
+  task's name as the element's; a process, a version, an instance, an element and a tenant
+  (`tenantIdIn` or `withoutTenantId`) narrow the read, and each page reads the versions its tasks
+  run by their ids. A standalone or a case task, outside any process instance, is in every read
+  that names no process, version, element or instance, a tenant's alone included, naming no
+  instance, version or element. A process, a version or an
+  instance leaves such tasks out by the engine's own filter, so its count is the engine's; an
+  element alone finds a case task of the same key too, so its pages drop it and fill from further
+  windows, and its count walks the element's tasks by id, 500 a request, those in an instance
+  counted, a lower bound past 5,000 (`atLeast`). The readers
   stay inside the entry; beside `C7Runtime` it exports the reads a surface's commands check
   before they write:
   `findActivityTree` (the activity instance tree of a running instance, its scopes and transition
@@ -362,8 +375,8 @@ missing.
   assigns, without a request), `readHistoricInstances` (the history's instances a query finds, newest
   first, so a migration submits only those that still run), `readBatchStatistics` and
   `findHistoricBatch` (a batch while the runtime holds it, else from the history, for a Stop). The
-  history's instance query, the variable names and the migration plan and its check are `POST`s
-  that only read: your transport sends a route by its method, the body as JSON. A time window of
+  history's instance query, the variable names, the jobs' and the open tasks' queries and the
+  migration plan and its check are `POST`s that only read: your transport sends a route by its method, the body as JSON. A time window of
   the contract, from its after bound inclusive up to its before bound exclusive, reaches the
   history's instance query (`startedAfter` to `finishedBefore`, which the engine holds inclusive)
   with its before bound a millisecond early and `GET /incident` (`incidentTimestampAfter`,

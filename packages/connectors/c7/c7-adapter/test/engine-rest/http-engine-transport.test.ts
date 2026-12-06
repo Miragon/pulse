@@ -135,6 +135,28 @@ describe("c7-core's port over the adapter's HTTP", () => {
     ])
   })
 
+  test("sends the open tasks' query as a reading POST with its sorting and their count as a GET", async () => {
+    const { transport, engine } = transportOver([
+      post("/task", [{ id: "t1", created: "2026-10-21T18:44:04.554+0000" }]),
+      get("/task/count", { count: 1 }),
+    ])
+    const sorting = [{ sortBy: "created", sortOrder: "asc" }]
+    await transport.send("queryTasks", {
+      pathArgs: [],
+      query: { firstResult: "0", maxResults: "3" },
+      body: { withoutTenantId: true, sorting },
+    })
+    await transport.send("getTasksCount", { pathArgs: [], query: { withoutTenantId: "true" } })
+    expect(engine.requests.map((request) => [request.route, request.query, request.body])).toEqual([
+      [
+        "POST /task",
+        { firstResult: "0", maxResults: "3" },
+        JSON.stringify({ withoutTenantId: true, sorting }),
+      ],
+      ["GET /task/count", { withoutTenantId: "true" }, ""],
+    ])
+  })
+
   test("sends a reading POST on a connection for reads", async () => {
     const { transport, engine } = transportOver([
       post("/history/process-instance/count", { count: 2 }),

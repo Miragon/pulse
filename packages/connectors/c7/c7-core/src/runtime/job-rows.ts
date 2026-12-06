@@ -53,8 +53,10 @@ export function jobRowsOf(answer: unknown): JobRow[] {
   return JsonView.listOf(answer, "jobs").map((record) => jobOf(record))
 }
 
-/** The versions `rows` run in an instance of, each once. */
-export function versionIdsOf(rows: readonly JobRow[]): string[] {
+/** The versions `rows` (jobs or tasks) run in an instance of, each once. */
+export function versionIdsOf(
+  rows: readonly Pick<JobRow, "processInstanceId" | "processDefinitionId">[],
+): string[] {
   const ids = rows.flatMap(({ processInstanceId, processDefinitionId }) =>
     processInstanceId === undefined || processDefinitionId === undefined
       ? []

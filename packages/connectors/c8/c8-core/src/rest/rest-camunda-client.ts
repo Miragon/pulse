@@ -19,6 +19,7 @@ import type {
   SearchFilter,
   SearchPage,
   TopologyView,
+  UserTaskRowView,
   UserTaskView,
   VariableView,
   VersionStatisticsView,
@@ -51,6 +52,7 @@ const FEWEST_RETRIES_FIRST = [
   { field: "retries", order: "ASC" },
   { field: "jobKey", order: "ASC" },
 ]
+const OLDEST_TASKS_FIRST = [{ field: "creationDate", order: "ASC" }]
 
 export class RestCamundaClient implements CamundaClient {
   private readonly search: CamundaSearch
@@ -259,6 +261,15 @@ export class RestCamundaClient implements CamundaClient {
       "/user-tasks/search",
       { filter: { processInstanceKey: instanceKey, state: { $in: OPEN_USER_TASKS } } },
       (json) => CamundaViews.userTask(json),
+    )
+  }
+
+  openTasks(filter: SearchFilter, window: Window): Promise<SearchPage<UserTaskRowView>> {
+    return this.search.page(
+      "/user-tasks/search",
+      { filter: { ...filter, state: { $in: OPEN_USER_TASKS } }, sort: OLDEST_TASKS_FIRST },
+      window,
+      (json) => CamundaViews.userTaskRow(json),
     )
   }
 

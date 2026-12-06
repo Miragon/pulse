@@ -36,8 +36,10 @@ from the Zeebe diagrams of `packages/connectors/c8/c8-core/world` over this pack
 calls (`test/support/seed-world.ts`), the recorded board's numbers over that world, the wait
 states an instance names, what each login reads, c8-core's jobs search on a process of its own
 (`test/support/job-search.ts`: every filter, the order, the open jobs and those without retries),
-the job laws on the kit's job world, seeded by c8-core's `C8JobSeed`, and, on a cluster with
-multi-tenancy, the tenant laws on the kit's tenant world.
+the job laws on the kit's job world, seeded by c8-core's `C8JobSeed`, c8-core's user task search
+on another process (`test/support/task-search.ts`: every filter, oldest first, a completed and a
+canceled task left out) and, on a cluster with multi-tenancy, the tenant laws on the kit's tenant
+world.
 `test/support/cluster-settings.json` holds the stack: `camunda/camunda` 8.9 and 8.10, H2 or
 Elasticsearch as secondary storage, no security, Basic or OIDC with Keycloak
 (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips
