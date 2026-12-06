@@ -3,6 +3,8 @@
  * context and the model-context tree, as stores `useSyncExternalStore` reads. No React in here, so
  * the adapter (`ext-apps-host.tsx`) stays thin and the runtime tests without a React root.
  */
+// First: it turns zod's JIT off before ext-apps' module builds its schemas (zod-jitless.ts).
+import { ZOD_JITLESS } from "./zod-jitless.js"
 import { App, PostMessageTransport, type McpUiHostContext } from "@modelcontextprotocol/ext-apps"
 import { ToolResultError, type ToolResult } from "../protocol/tool-result.js"
 
@@ -177,7 +179,7 @@ export function createViewRuntime(
   const app = new App(
     { name: "pulse-view", version: "1.0.0" },
     { availableDisplayModes: [...config.displayModes] as ("inline" | "fullscreen" | "pip")[] },
-    { autoResize: true },
+    { autoResize: true, allowUnsafeEval: !ZOD_JITLESS },
   )
   // No correlation in these notifications: while pending they belong to the rendering call, and a
   // settled call ignores every later one.
