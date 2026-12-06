@@ -579,13 +579,16 @@ of a fake port.
 8 has no such body, so the conformance world's `C7_SCREEN_ENGINE` and `C7_BOARD_ENGINE` stay
 without it): the answers of the status world's engine at FULL, from the same run and instant as
 `C7_STATUS_ENGINE`, to the reads of the process screen of `pulse-status-approval`
-(`expected.process`), the instance screen of APR-139-2, whose body holds the root incident
-(`expected.instance`), and a board with a diagram of that process (its file in `text`,
-`expected.board`). The editors' C7 adapter and the MCP server's feeds over the generated SDK build
-each exactly (the adapter's `test/c7-status-screens-numbers.test.ts`, the connector's
-`src/data/screens/status-screens.numbers.test.ts`); `src/testing/status-screens.test.ts` holds
-that each puts the body's root incident on the element it repeats, beside the items waiting there,
-and the engine suite holds a world seeded on CIB seven or Operaton to their figures.
+(`expected.process`), its version's running instances at `Activity_ApproveEach`
+(`expected.instances`), the instance screen of APR-139-2, whose body holds the root incident
+(`expected.instance`), and a board with a diagram of that process and a counter at that element
+(its file in `text`, `expected.board`). The editors' C7 adapter and the MCP server's feeds over the
+generated SDK build each exactly (the adapter's `test/c7-status-screens-numbers.test.ts`, the
+connector's `src/data/screens/status-screens.numbers.test.ts`); `src/testing/status-screens.test.ts`
+holds that each puts the body's root incident on the element it repeats, beside the items waiting
+there, and that the list and the counter at that element hold APR-139-2, whose token waits only at
+the body, beside APR-139-1 (made anew on 2026-12-06 with them, #838), and the engine suite holds a
+world seeded on CIB seven or Operaton to their figures.
 
 Unlike the board's and the screens' recordings of the conformance world, a script records both,
 after `pnpm build`, with Docker, from the repository's root:

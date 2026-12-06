@@ -1,12 +1,14 @@
 /**
  * The status world's screens (`seedC7StatusWorld`), Camunda 7's alone: the answers of the engine at
- * history level FULL to the reads of the process screen of `pulse-status-approval`, the instance
- * screen of APR-139-2, whose multi-instance body holds the root incident, and a board with a
- * diagram of that process, at one instant (`asOf`), and the screens and the board they give. The
+ * history level FULL to the reads of the process screen of `pulse-status-approval`, its version's
+ * running instances at `Activity_ApproveEach`, the instance screen of APR-139-2, whose
+ * multi-instance body holds the root incident, and a board with a diagram of that process and a
+ * counter at that element, at one instant (`asOf`), and the screens and the board they give. The
  * editors' C7 adapter over its own wire and the MCP server's feeds over the generated SDK each serve
  * the answers on the transport's recorded engine (`startRecordedEngine` of
  * @miragon/pulse-http/testing/loopback) at `asOf` and must give exactly them, so the body's root
- * incident stands on the element it repeats on every C7 surface without an engine. It is no
+ * incident stands on the element it repeats on every C7 surface without an engine, and an element's
+ * filter finds the instance whose token waits only at the body (#838). It is no
  * conformance recording (`C7_SCREEN_ENGINE` and `C7_BOARD_ENGINE` are, held equal to Camunda 8's):
  * Camunda 8 has no such body. The recording script writes it beside `C7_STATUS_ENGINE`
  * (`pnpm record:status-world`, the package's README says how).
@@ -22,6 +24,11 @@ export interface C7ExpectedStatusScreens {
    * body's root incident and the items waiting on the element they repeat.
    */
   readonly process: unknown
+  /**
+   * The running instances of that version at `Activity_ApproveEach`, `InstanceListData`: APR-139-1,
+   * whose items wait there, and APR-139-2, whose token waits only at the element's body.
+   */
+  readonly instances: unknown
   /**
    * The instance screen of APR-139-2, `InstanceScreenData`: its body's root incident on the
    * element the body repeats.
