@@ -50,7 +50,7 @@ function renderedErrorWords(
   })
   words["toast.reason"] = labels.toast.reason({ title, reason: "Cannot resolve incident." })
   words["toast.failedHint"] = labels.toast.failedHint()
-  words["toast.mayHaveApplied"] = labels.toast.mayHaveApplied()
+  words.mayHaveApplied = labels.mayHaveApplied()
   return words
 }
 

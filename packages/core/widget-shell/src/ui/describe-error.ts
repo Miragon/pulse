@@ -381,7 +381,11 @@ export interface DescribeErrorOptions {
   pageHints?: PageHints | undefined
 }
 
-/** Never the raw "[503 ProcessEngineException] …" as the headline; feed the result to pulse-ui's `ErrorState`. */
+/**
+ * Never the raw "[503 ProcessEngineException] …" as the headline; feed the result to pulse-ui's
+ * `ErrorState`. A write whose answer never came may have gone through (`mayHaveApplied`): its hint
+ * says to check the current state first, as the toast's line does, never the kind's "try again".
+ */
 export function describeError(
   error: unknown,
   locale: string | undefined,
@@ -401,9 +405,10 @@ export function describeError(
   return {
     kind: facts.kind,
     title,
-    hint:
-      (page && options.pageHints?.[language][facts.kind]) ||
-      words.hint({ source: facts.source.type }),
+    hint: facts.mayHaveApplied
+      ? labels.mayHaveApplied()
+      : (page && options.pageHints?.[language][facts.kind]) ||
+        words.hint({ source: facts.source.type }),
     details: facts.raw,
   }
 }

@@ -54,12 +54,16 @@ export interface ErrorLabels {
   notFound: ErrorKindLabels
   failed: ErrorKindLabels
   unknown: ErrorKindLabels
+  /**
+   * A write whose answer never came (timeout, lost connection): it may have gone through. Every
+   * place that words its failure says it in place of the kind's hint (the toast, the write's dialog,
+   * the line at its control), so none of them says to try again at once.
+   */
+  mayHaveApplied: () => string
   /** A toast has no "Details": these words never point there and carry the reason themselves. */
   toast: {
     reason: (p: { title: string; reason: string }) => string
     failedHint: () => string
-    /** The write's answer never came (timeout, lost connection): it may have gone through. */
-    mayHaveApplied: () => string
   }
 }
 
@@ -175,11 +179,10 @@ const EN: ErrorLabels = {
     title: () => "Something went wrong",
     hint: () => "Try again. If it fails again, ask in the chat.",
   },
+  mayHaveApplied: () => "It may have worked anyway. Check the current state before you try again.",
   toast: {
     reason: ({ title, reason }) => `${title}: “${unstop(reason)}”.`,
     failedHint: () => "Try again, or ask in the chat.",
-    mayHaveApplied: () =>
-      "It may have worked anyway. Check the current state before you try again.",
   },
 }
 
@@ -291,11 +294,11 @@ const DE: ErrorLabels = {
     title: () => "Das hat nicht geklappt",
     hint: () => "Versuch es noch mal. Klappt es wieder nicht, frag im Chat nach.",
   },
+  mayHaveApplied: () =>
+    "Vielleicht hat es trotzdem geklappt. Prüf den aktuellen Stand, bevor du es noch mal versuchst.",
   toast: {
     reason: ({ title, reason }) => `${title}: „${unstop(reason)}“.`,
     failedHint: () => "Versuch es noch mal oder frag im Chat nach.",
-    mayHaveApplied: () =>
-      "Vielleicht hat es trotzdem geklappt. Prüf den aktuellen Stand, bevor du es noch mal versuchst.",
   },
 }
 
