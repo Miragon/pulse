@@ -360,7 +360,8 @@ adapter once per process.
   `@miragon/pulse-c8-core/testing`, which the MCP server's Camunda 8 suite seeds with too), the job
   laws on the kit's job world (`C8JobSeed`: a job failed with retries left and a back-off of an
   hour, a completed one, one failed without retries in an instance then canceled, whose row the
-  cluster keeps `CANCELED` at 0 retries), seeded after the other checks and before the tenant world,
+  cluster keeps `CANCELED` at 0 retries), seeded after the job search and before the user task
+  search and the tenant world,
   both seeds failing a job only once its created row shows its element, the recorded board's numbers
   over that world, the wait states an instance names (message, timer, signal), and per login what it
   reads: nothing without credentials or with a wrong secret (`unauthorized`), empty lists without
