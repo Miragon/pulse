@@ -69,12 +69,15 @@ const publicBaseOf = (): string =>
  * The host's calls from the `App`. A view in a chat reads the server that shows it alone: a call
  * that names a connector other than `connector`, the name its mount knows that server by
  * (`mountViews`' `connector`; without one, any), is refused before the host is asked
- * (`chatRefusalOf`).
+ * (`chatRefusalOf`). A hand-off posts into the chat only where the host takes a message
+ * (`messages`, MCP Apps' `message` capability); elsewhere its prompt is copied for the chat, never
+ * a button that sends nothing.
  */
 function chatViewHost(
   runtime: ViewRuntime,
   connected: boolean,
   connector: string | undefined,
+  messages: boolean,
 ): ViewHost {
   return {
     // A read's signal goes on to ext-apps' callServerTool, which tells the host it was cancelled.
@@ -85,7 +88,7 @@ function chatViewHost(
         : Promise.reject(refusal)
     },
     sendFollowUp: (prompt) => void runtime.sendFollowUp(prompt).catch(warn("sendFollowUp")),
-    followUp: "chat",
+    followUp: messages ? "chat" : "copy",
     writes: true,
     openExternal: (url) => {
       // Not connected (the bundle opened straight in a browser): the plain browser way.
@@ -112,10 +115,8 @@ export function ExtAppsViewHost({
   connector?: string
   children: ReactNode
 }) {
-  const { hostContext, connected, displayMode, availableDisplayModes } = useSyncExternalStore(
-    runtime.subscribeHost,
-    runtime.getHost,
-  )
+  const { hostContext, connected, displayMode, availableDisplayModes, messages } =
+    useSyncExternalStore(runtime.subscribeHost, runtime.getHost)
   const shell = useMemo<ShellHost>(
     () => ({
       connected,
@@ -137,8 +138,8 @@ export function ExtAppsViewHost({
     [runtime],
   )
   const host = useMemo(
-    () => chatViewHost(runtime, connected, connector),
-    [runtime, connected, connector],
+    () => chatViewHost(runtime, connected, connector, messages),
+    [runtime, connected, connector, messages],
   )
   return (
     <RuntimeContext.Provider value={runtime}>

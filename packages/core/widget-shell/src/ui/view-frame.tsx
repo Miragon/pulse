@@ -7,18 +7,19 @@ import { useShellHost } from "./shell-host.js"
 import { viewCallContext, type ViewCall } from "./view-call.js"
 import { ViewDataState } from "./view-data-state.js"
 import { ViewErrorBoundary } from "./view-error-boundary.js"
-import { HostModelContext, useHostFollowUp, type FollowUp } from "./view-host.js"
+import { HostModelContext, useErrorWords } from "./view-host.js"
 import type { ViewComponent } from "./views.js"
 
 /** After this long, the waiting line adds what to do. */
 export const SLOW_HINT_MS = 8_000
 
 /**
- * Where the frame says what to do, a chat's words ask in the chat; a page posts to no chat, so
- * its words say to reload the page.
+ * Where the frame says what to do, a chat's words ask in the chat, whether its host posts a
+ * hand-off or copies it (a host without `message`); a page, whose host brings words of its own
+ * (`pageHints`), sits in no chat, so its words say to reload the page.
  */
-function frameLabels(labels: KitLabels, followUp: FollowUp): KitLabels {
-  if (followUp === "chat") return labels
+function frameLabels(labels: KitLabels, page: boolean): KitLabels {
+  if (!page) return labels
   return { ...labels, slowHint: labels.pageSlowHint, viewMissing: labels.pageViewMissing }
 }
 
@@ -41,7 +42,7 @@ export function ViewFrame({
   fill?: boolean
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
-  const labels = frameLabels(kitLabels(useLocale()), useHostFollowUp())
+  const labels = frameLabels(kitLabels(useLocale()), useErrorWords().pageHints !== undefined)
   const { phase } = call
   // The frame stays the focus target, so a retry never drops focus to the document.
   const retry = useCallback(() => {

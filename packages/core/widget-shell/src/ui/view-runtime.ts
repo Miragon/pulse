@@ -27,6 +27,11 @@ interface HostSnapshot {
   connected: boolean
   displayMode: string
   availableDisplayModes: readonly string[]
+  /**
+   * The host advertises MCP Apps' `message` capability, so a hand-off can post into its chat
+   * (`sendFollowUp`); false before the connection and on a host without it.
+   */
+  messages: boolean
 }
 
 const NO_TOOL_CALL: ToolSnapshot = {
@@ -139,6 +144,7 @@ export function createViewRuntime(
     connected: false,
     displayMode: "inline",
     availableDisplayModes: ["inline"],
+    messages: false,
   }
   let disposed = false
   let connecting: Promise<App> | undefined
@@ -149,7 +155,12 @@ export function createViewRuntime(
     tool = { ...tool, ...patch }
     toolChannel.emit()
   }
-  const applyHostContext = (hostContext: McpUiHostContext | undefined, connected: boolean) => {
+  // The host's capabilities come once, with the connection; its context changes later.
+  const applyHostContext = (
+    hostContext: McpUiHostContext | undefined,
+    connected: boolean,
+    messages = host.messages,
+  ) => {
     const available = negotiatedModes(config.displayModes, hostContext)
     host = {
       hostContext,
@@ -158,6 +169,7 @@ export function createViewRuntime(
       availableDisplayModes: sameModes(available, host.availableDisplayModes)
         ? host.availableDisplayModes
         : available,
+      messages,
     }
     hostChannel.emit()
   }
@@ -199,7 +211,11 @@ export function createViewRuntime(
     connecting ??= app
       .connect(options.transport ?? new PostMessageTransport(window.parent, window.parent))
       .then(() => {
-        applyHostContext(app.getHostContext(), true)
+        applyHostContext(
+          app.getHostContext(),
+          true,
+          app.getHostCapabilities()?.message !== undefined,
+        )
         return app
       })
     return connecting

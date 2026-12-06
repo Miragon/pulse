@@ -85,7 +85,8 @@ changes that the kit does not know but the view does (a code its feed leads a te
 `isRefusal` (`useViewData`, `useDetailView`): never retried, and no Try again in the notice; the
 view says it in its own state. A hand-off in a table
 row is `size="xs"` (`HandOffButton`, `AskAiButton`), the 24 px button the kit's row actions take,
-so the row keeps its 28 px.
+so the row keeps its 28 px. A chat host posts a hand-off only where it advertises MCP Apps'
+`message` capability, and otherwise offers its prompt to copy (`followUp: "copy"`).
 
 Views render in German for a host locale whose language is `de` and in English otherwise; the
 design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`, and so do the
