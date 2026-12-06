@@ -34,10 +34,12 @@ Camunda 8 cluster in Testcontainers (`test/c8-conformance.engine.test.ts`, `test
 read laws on the kit's world, seeded by c8-core's `C8WorldSeed` (`@miragon/pulse-c8-core/testing`)
 from the Zeebe diagrams of `packages/connectors/c8/c8-core/world` over this package's cluster
 calls (`test/support/seed-world.ts`), the recorded board's numbers over that world, the wait
-states an instance names, what each login reads and, on a cluster with multi-tenancy, the tenant
-laws on the kit's tenant world. `test/support/cluster-settings.json` holds the stack:
-`camunda/camunda` 8.9 and 8.10, H2 or Elasticsearch as secondary storage, no security, Basic or
-OIDC with Keycloak (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips
+states an instance names, what each login reads, c8-core's jobs search on a process of its own
+(`test/support/job-search.ts`: every filter, the order, the open jobs and those without retries)
+and, on a cluster with multi-tenancy, the tenant laws on the kit's tenant world.
+`test/support/cluster-settings.json` holds the stack: `camunda/camunda` 8.9 and 8.10, H2 or
+Elasticsearch as secondary storage, no security, Basic or OIDC with Keycloak
+(`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips
 unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`. CI runs it in `Engines (Camunda 8)`
 (`.github/workflows/engines-camunda8.yml`): H2 without security, then with Basic and tenants, on
 8.9 and 8.10 for a pull request that concerns Camunda 8 (never one from a fork), Elasticsearch and

@@ -752,9 +752,10 @@ const DOCS_BUDGETS = {
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
   // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts
-  // row, which names the incidents an engine left undivided, #767 B1, and for the legs that ran
-  // the tenant laws added with the tenant in the filters, #767 B7).
-  "vscode/camunda8.md": 1330,
+  // row, which names the incidents an engine left undivided, #767 B1, for the legs that ran
+  // the tenant laws added with the tenant in the filters, #767 B7, and for the legs that ran the
+  // checks of a cluster's jobs search, #841 J2).
+  "vscode/camunda8.md": 1370,
   "vscode/usage.md": 710,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.

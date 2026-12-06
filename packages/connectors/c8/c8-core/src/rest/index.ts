@@ -10,6 +10,7 @@ export type {
   ElementStatisticsView,
   IncidentView,
   InstanceView,
+  JobRowView,
   JobView,
   MessageSubscriptionView,
   ProcessStatisticsView,

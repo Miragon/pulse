@@ -84,7 +84,9 @@ states and what each login reads. On 2026-11-29 every leg passed with the 57 rea
 one at a time (the time includes starting the containers). The twelve added since passed on
 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and so did the
 two tenant laws added that day with Basic and tenants (85 of 85); the nightly legs run them
-from the merge on. The last column says when CI runs a leg:
+from the merge on. The three jobs search checks of 2026-12-06 passed on both versions: on H2 84
+of 84 without security, 86 of 86 with Basic and 91 of 91 with tenants, on Elasticsearch 84 of 84
+without security. The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

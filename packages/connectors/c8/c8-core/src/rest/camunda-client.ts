@@ -5,6 +5,7 @@ import type {
   ElementStatisticsView,
   IncidentView,
   InstanceView,
+  JobRowView,
   JobView,
   MessageSubscriptionView,
   ProcessStatisticsView,
@@ -42,6 +43,7 @@ export interface CamundaClient {
   elementInstance(key: string): Promise<ElementInstanceView | undefined>
   jobsOf(instanceKey: string, elementInstanceKeys: readonly string[]): Promise<Rows<JobView>>
   jobsByKey(jobKeys: readonly string[]): Promise<Rows<JobView>>
+  jobs(filter: SearchFilter, window: Window): Promise<SearchPage<JobRowView>>
   userTasks(instanceKey: string): Promise<Rows<UserTaskView>>
   messageSubscriptions(instanceKey: string): Promise<Rows<MessageSubscriptionView>>
   incidents(filter: SearchFilter, window: Window): Promise<SearchPage<IncidentView>>

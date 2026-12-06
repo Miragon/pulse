@@ -28,6 +28,7 @@ import type {
 import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
+import type { JobCount, JobFilter, JobSummary } from "./model/jobs.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"
@@ -38,6 +39,7 @@ import { ElementStatisticsReader } from "./reading/element-statistics-reader.js"
 import { IncidentSearch } from "./reading/incident-search.js"
 import { InstanceDetailReader } from "./reading/instance-detail-reader.js"
 import { InstanceSearch } from "./reading/instance-search.js"
+import { JobSearch } from "./reading/job-search.js"
 import { OneCallClient } from "./reading/one-call-client.js"
 import { SharedReads } from "./reading/shared-reads.js"
 import { VariableNameReader } from "./reading/variable-name-reader.js"
@@ -62,6 +64,7 @@ interface C8Readers {
   readonly variableNames: VariableNameReader
   readonly details: InstanceDetailReader
   readonly incidents: IncidentSearch
+  readonly jobs: JobSearch
 }
 
 interface C8Shares {
@@ -173,6 +176,14 @@ export class C8Runtime implements ProcessRuntime {
     })
   }
 
+  searchJobs(filter: JobFilter, page: PageRequest): Promise<Page<JobSummary>> {
+    return this.read(() => this.readers.jobs.search(filter, page))
+  }
+
+  countJobs(filter: JobFilter): Promise<JobCount> {
+    return this.read(() => this.readers.jobs.count(filter))
+  }
+
   getBulkOperation(): Promise<BulkOperation | undefined> {
     return Promise.resolve(undefined)
   }
@@ -203,6 +214,7 @@ export class C8Runtime implements ProcessRuntime {
       variableNames: new VariableNameReader(client),
       details: new InstanceDetailReader(client, diagrams),
       incidents: new IncidentSearch(client, refs),
+      jobs: new JobSearch(client, refs),
     }
   }
 }

@@ -11,6 +11,7 @@ import type {
   ElementStatisticsView,
   IncidentView,
   InstanceView,
+  JobRowView,
   JobView,
   MessageSubscriptionView,
   ProcessStatisticsView,
@@ -46,6 +47,10 @@ const NEWEST_ELEMENTS_FIRST = [
 ]
 const IN_SUBSCRIPTION_ORDER = [{ field: "messageSubscriptionKey", order: "ASC" }]
 const NEWEST_VERSIONS_FIRST = [{ field: "version", order: "DESC" }]
+const FEWEST_RETRIES_FIRST = [
+  { field: "retries", order: "ASC" },
+  { field: "jobKey", order: "ASC" },
+]
 
 export class RestCamundaClient implements CamundaClient {
   private readonly search: CamundaSearch
@@ -237,6 +242,15 @@ export class RestCamundaClient implements CamundaClient {
         (json) => CamundaViews.job(json),
         { expects: keys.length },
       ),
+    )
+  }
+
+  jobs(filter: SearchFilter, window: Window): Promise<SearchPage<JobRowView>> {
+    return this.search.page(
+      "/jobs/search",
+      { filter, sort: FEWEST_RETRIES_FIRST },
+      window,
+      (json) => CamundaViews.jobRow(json),
     )
   }
 
