@@ -1,3 +1,4 @@
+import { keptValue } from "./kept.js"
 import { EMPTY, localeTag, NBSP, unitLanguage } from "./locale.js"
 
 // Never `toFixed`/argument-less `toLocaleString()` (ESLint-gated): both ignore the view's locale.
@@ -6,12 +7,63 @@ function isNumber(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value)
 }
 
+const formats = new Map<string, Intl.NumberFormat>()
+
+/**
+ * The `Intl.NumberFormat` of the locale `tag` (`undefined` is the runtime's own, a key of its own,
+ * never "en") with `options`, built once and kept (`keptValue`): building one takes ten times as
+ * long as writing a number with it, and a year's calendar or a chart's table writes hundreds a
+ * render. Its key is the tag each call reads and the options, as JSON, never the view's current
+ * locale, so a locale set later writes in its own from the next call. Arguments with no key
+ * (`keyed`) are built anew on each call.
+ */
+function numberFormat(
+  tag: string | undefined,
+  options?: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const make = () => new Intl.NumberFormat(tag, options)
+  return keyed(tag, options)
+    ? keptValue(formats, JSON.stringify([tag, options], nonFinite), make)
+    : make()
+}
+
+/**
+ * A number JSON writes as `null` (`NaN`, `Infinity`) keeps a key of its own, an array of its text
+ * that no keyed option holds, so `Intl` reads it, never a `null` or a text kept before.
+ */
+const nonFinite = (_: string, v: unknown) =>
+  typeof v === "number" && !Number.isFinite(v) ? [String(v)] : v
+
+const OPTION_TYPES = ["string", "number", "boolean", "undefined"]
+
+/**
+ * Whether JSON writes the arguments as `Intl` reads them: a string tag or `undefined`, no options
+ * or a plain object of plain values, each of them its own and enumerable. A page without a build
+ * passes what no type stops: a `null` (JSON writes it as it writes `undefined`), an `Intl.Locale`
+ * (`{}`), an option an object inherits, holds without enumerating it or writes through its
+ * `toString`. Those have no key, so `Intl` reads them anew on each call and refuses what it
+ * refuses. Exotic inputs still part from `Intl`'s own reads: a `Proxy` whose `get` answers a key
+ * its `ownKeys` does not list, a getter whose answer changes from one read to the next (no check
+ * short of `Intl`'s reads sees either) and an option set on `Object.prototype` itself take another
+ * call's format, and a getter that throws on a key `Intl` never reads throws here.
+ */
+function keyed(tag: unknown, options: unknown): boolean {
+  return (
+    (tag === undefined || typeof tag === "string") &&
+    (options === undefined ||
+      (options !== null &&
+        Object.getPrototypeOf(options) === Object.prototype &&
+        Object.getOwnPropertyNames(options).length === Object.keys(options).length &&
+        Object.values(options).every((v) => v === null || OPTION_TYPES.includes(typeof v))))
+  )
+}
+
 export function formatNumber(
   value: number | null | undefined,
   options?: Intl.NumberFormatOptions,
 ): string {
   if (!isNumber(value)) return EMPTY
-  return new Intl.NumberFormat(localeTag(), options).format(value)
+  return numberFormat(localeTag(), options).format(value)
 }
 
 /**
@@ -29,7 +81,7 @@ export function fractionDigitsOf(options: Intl.NumberFormatOptions): number {
 export function resolvedNumberOptions(
   options: Intl.NumberFormatOptions,
 ): Intl.ResolvedNumberFormatOptions {
-  return new Intl.NumberFormat(localeTag(), options).resolvedOptions()
+  return numberFormat(localeTag(), options).resolvedOptions()
 }
 
 /**
@@ -60,12 +112,14 @@ export function formatCount(count: Count): string {
 export function countIn(count: Count, tag: string | undefined): string {
   const { value, atLeast } = boundOf(count)
   if (!isNumber(value)) return EMPTY
-  const text = new Intl.NumberFormat(tag).format(value)
+  const text = numberFormat(tag).format(value)
   return atLeast ? `${AT_LEAST_PREFIX}${text}` : text
 }
 
 /** Where a language starts to shorten: English from a thousand, German from a million. */
 const COMPACT_FROM = { en: 1000, de: 1_000_000 } as const
+/** A compact count's notation: `1.2k`, `1,5 Mio.`. */
+const COMPACT: Intl.NumberFormatOptions = { notation: "compact", maximumFractionDigits: 1 }
 
 /**
  * Below the language's threshold exact and grouped (`999`, German `12.345`), above it compact in
@@ -88,10 +142,8 @@ export function compactCountIn(
   if (!isNumber(value)) return EMPTY
   const text =
     Math.abs(value) < COMPACT_FROM[language]
-      ? new Intl.NumberFormat(tag).format(value)
-      : new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 })
-          .format(value)
-          .replace(/K$/, "k")
+      ? numberFormat(tag).format(value)
+      : numberFormat(tag, COMPACT).format(value).replace(/K$/, "k")
   return atLeast ? `${text}${AT_LEAST_SUFFIX}` : text
 }
 
@@ -122,7 +174,7 @@ export function formatPercent(
   options?: PercentFormatOptions,
 ): string {
   if (!isNumber(percent)) return EMPTY
-  return new Intl.NumberFormat(localeTag(), {
+  return numberFormat(localeTag(), {
     style: "percent",
     ...percentOptions(options, false),
   }).format(percent / 100)
@@ -133,7 +185,7 @@ export function formatPercentPoints(
   options?: PercentFormatOptions,
 ): string {
   if (!isNumber(points)) return EMPTY
-  const n = new Intl.NumberFormat(localeTag(), percentOptions(options, true)).format(points)
+  const n = numberFormat(localeTag(), percentOptions(options, true)).format(points)
   return `${n}${NBSP}${unitLanguage() === "de" ? "Pp." : "pp"}`
 }
 

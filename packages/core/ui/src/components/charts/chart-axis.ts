@@ -148,7 +148,10 @@ export function useValueAxis(input: AxisInput) {
   const own = ownSpan(values, input.references, domainOf(chart, input.domain))
   const key = unitKeyOf(unit)
   const shared = group?.spans.get(key)
-  const ticks = niceTicks(shared ? widen(own, shared) : own, unit, axisIntervals(plot))
+  const { min, max } = shared ? widen(own, shared) : own
+  const intervals = axisIntervals(plot)
+  // One array while the span stays, so what is laid out over the ticks is kept with them.
+  const ticks = useMemo(() => niceTicks({ min, max }, unit, intervals), [min, max, unit, intervals])
   const tickLabels = ticks.map((t) => tickText(t, unit, ticks, locale))
   const gutter = gutterWidth(tickLabels)
   const axis = { unit: key, span: own, gutter, points: input.points, legend: input.legend }

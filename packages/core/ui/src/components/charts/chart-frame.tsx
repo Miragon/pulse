@@ -1,4 +1,4 @@
-import { useId, type ComponentType, type ReactNode } from "react"
+import { useId, useMemo, type ComponentType, type ReactNode } from "react"
 import { cn } from "../../lib/utils.js"
 import { useLegendRoom, usePointAxis, useValueAxis } from "./chart-axis.js"
 import {
@@ -157,10 +157,14 @@ export function CartesianChart({
   /** A bar chart's `ChartStack`, as a page passed it: checked here. */
   stack?: unknown
 }) {
-  const slotted = slotSeries(name, series)
+  // Kept while the page's props stay: a step of the keys re-lays nothing (`usePlacedReferences`).
+  const slotted = useMemo(() => slotSeries(name, series), [name, series])
   const id = useId()
   const laid = usePointAxis(name, id, points)
-  const figures = figuresOf(name, slotted, laid, stackOf(name, stack, unit, slotted))
+  const figures = useMemo(
+    () => figuresOf(name, slotted, laid, stackOf(name, stack, unit, slotted)),
+    [name, slotted, laid, stack, unit],
+  )
   const lines = referencesOf(name, references)
   const [attach, width, labelPx] = useChartWidth()
   const legend = useLegendRoom(width, slotted)
@@ -175,7 +179,10 @@ export function CartesianChart({
     points,
     legend: legend.own,
   })
-  const geometry = width ? slots(laid.length, axis.left, width) : null
+  const geometry = useMemo(
+    () => (width ? slots(laid.length, axis.left, width) : null),
+    [laid.length, axis.left, width],
+  )
   const { index, handlers } = useActivePoint(laid.length, (x) => geometry?.indexAt(x) ?? 0)
   const point = index === null ? undefined : figures.points[index]
   const foot = plotTop(labelPx) + axis.height

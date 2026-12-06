@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { cn } from "../../lib/utils.js"
 import { useUiLocale, useUiMessages } from "../../locale/locale-provider.js"
 import type { ChartReference, ChartUnit } from "../../format/chart-types.js"
@@ -48,7 +49,9 @@ export interface ReferencePlot {
  * where they fit, clear of the plot's `marks` where a place allows, and cut short where the plot
  * is too narrow for them (on their line, to what leaves two dashes of it showing). One on the
  * zero line's row draws no line of its own: the zero line keeps its row unbroken, and the words
- * name it.
+ * name it. Kept while what it reads stays: the references, their values as the chart writes
+ * them, its words, the plot's room, `y` and `marks` (a plot keeps both while its scale and its
+ * data stay), so a step of the keys or the pointer through the points places nothing again.
  */
 export function usePlacedReferences(
   plot: ReferencePlot,
@@ -57,24 +60,38 @@ export function usePlacedReferences(
 ): PlacedReference[] {
   const words = useUiMessages()
   const locale = useUiLocale()
-  const room = {
-    left: plot.geometry.left + LABEL_INSET,
-    right: plot.width,
-    top: plot.foot - plot.height,
-    roof: 0,
-    foot: plot.foot,
-    grid: plot.ticks.map((tick) => crisp(y(tick))),
-    zero: crisp(y(0)),
-    marks,
-    px: plot.labelPx,
-  }
-  return placeReferences(
-    plot.references.map(({ value, label }) => {
-      const shown = valueText(value, plot.unit, words, locale).shown
-      return referenceLine({ label, value: shown }, crisp(y(value)), room, words.chart.reference)
-    }),
-    room,
-  )
+  const { references, width, height, foot, ticks, labelPx } = plot
+  const { left } = plot.geometry
+  // The values as the chart writes them, on every render: a duration's, a share's or a page's
+  // number's follow the format locale too (`setFormatLocale`), which no prop carries.
+  const shown = references
+    .map(({ value }) => valueText(value, plot.unit, words, locale).shown)
+    .join("\n")
+  return useMemo(() => {
+    const texts = shown.split("\n")
+    const room = {
+      left: left + LABEL_INSET,
+      right: width,
+      top: foot - height,
+      roof: 0,
+      foot,
+      grid: ticks.map((tick) => crisp(y(tick))),
+      zero: crisp(y(0)),
+      marks,
+      px: labelPx,
+    }
+    return placeReferences(
+      references.map(({ value, label }, i) =>
+        referenceLine(
+          { label, value: texts[i] ?? "" },
+          crisp(y(value)),
+          room,
+          words.chart.reference,
+        ),
+      ),
+      room,
+    )
+  }, [references, shown, words, left, width, height, foot, ticks, labelPx, y, marks])
 }
 
 /**

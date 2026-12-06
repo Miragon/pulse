@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { cn } from "../../lib/utils.js"
 import { crosshairPath, linePath, scaleY, zeroGap, type Slots } from "./chart-layout.js"
 import {
@@ -22,7 +23,7 @@ import type { ChartPoint } from "../../format/chart-types.js"
 import { BoundMarks } from "./bound-arrows.js"
 import { arrowBox, lineBounds } from "./bound-marks.js"
 import { boundOf } from "./chart-values.js"
-import { wordGaps } from "./reference-layout.js"
+import { wordGaps, type Box } from "./reference-layout.js"
 import { barMarks, lineMarks } from "./reference-marks.js"
 
 export interface LineChartProps extends CartesianChartProps {
@@ -102,25 +103,38 @@ function SeriesDots({
   )
 }
 
+/** What a line plot's lines are drawn from: its ticks, its series, its points and its slots. */
+type LineData = Pick<PlotProps, "ticks" | "series" | "points" | "geometry">
+
+/**
+ * A line plot from `foot` `height` px up: its scale, each series' points, the lower bounds' arrows,
+ * and whether a line, a dot or an arrow comes into a box (the reference words' `marks`).
+ */
+function linesOn({ ticks, series, points, geometry }: LineData, foot: number, height: number) {
+  const y = scaleY(axisSpan(ticks), foot, height)
+  const lines = series.map((s) => ({ series: s, at: positions(s, points, geometry, y) }))
+  const arrows = lines.flatMap((line) => lineBounds(line.series, points, line.at))
+  const strokes = lineMarks(lines.map((line) => line.at))
+  const tips = barMarks(arrows.map(arrowBox))
+  return { y, lines, arrows, marks: (box: Box) => strokes(box) || tips(box) }
+}
+
 /**
  * The drawing: the grid, the crosshair at the hovered point (broken around the zero line, which
  * takes the same stroke, and around a reference line's words), the lines, the lower bounds' arrows
  * over every line, the dots over the arrows, the reference lines over them with their words, the
  * point labels. In a group the plot keeps the room under its lowest tick's line that a bar chart
- * of the group keeps for its arrows ({@link usePlotRoom}), so its zero line stays on their row.
+ * of the group keeps for its arrows ({@link usePlotRoom}), so its zero line stays on their row. Its
+ * lines are kept while its scale and data stay, so a step of the keys moves the crosshair alone.
  */
 function LinePlot(props: PlotProps) {
-  const { width, height, foot, total, geometry, ticks, tickLabels, active } = props
+  const { width, height, foot, total, geometry, ticks, tickLabels, active, series, points } = props
   const room = usePlotRoom(0)
-  const y = scaleY(axisSpan(ticks), foot - room, height - room)
-  const lines = props.series.map((series) => ({
-    series,
-    at: positions(series, props.points, geometry, y),
-  }))
-  const arrows = lines.flatMap(({ series, at }) => lineBounds(series, props.points, at))
-  const strokes = lineMarks(lines.map((line) => line.at))
-  const tips = barMarks(arrows.map(arrowBox))
-  const placed = usePlacedReferences(props, y, (box) => strokes(box) || tips(box))
+  const { y, lines, arrows, marks } = useMemo(
+    () => linesOn({ ticks, series, points, geometry }, foot - room, height - room),
+    [ticks, series, points, geometry, foot, height, room],
+  )
+  const placed = usePlacedReferences(props, y, marks)
   const crosshair = active === null ? null : Math.round(geometry.center(active)) + 0.5
   return (
     <PlotSvg width={width} total={total}>
@@ -135,15 +149,15 @@ function LinePlot(props: PlotProps) {
           className={PLOT.crosshair}
         />
       )}
-      {lines.map(({ series, at }) => (
-        <SeriesLine key={series.key} series={series} at={at} />
+      {lines.map((line) => (
+        <SeriesLine key={line.series.key} series={line.series} at={line.at} />
       ))}
       <BoundMarks arrows={arrows} />
-      {lines.map(({ series, at }) => (
-        <SeriesDots key={series.key} series={series} at={at} active={active} />
+      {lines.map((line) => (
+        <SeriesDots key={line.series.key} series={line.series} at={line.at} active={active} />
       ))}
       <ReferenceMarks placed={placed} left={geometry.left} right={width} />
-      <PointAxis placed={props.placed} points={props.points} y={total - 6} />
+      <PointAxis placed={props.placed} points={points} y={total - 6} />
     </PlotSvg>
   )
 }
