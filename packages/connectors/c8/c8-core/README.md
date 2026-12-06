@@ -33,18 +33,21 @@ reads and gives one failure the same kind.
   call it was built in that asks for it (`OneCallClient`: a process's versions search, the process
   and version statistics, a version's element statistics, a count of instances or incidents by the
   same filter), the first read's answer while it holds; a read that fails is forgotten, and each
-  read that waited on it reads once itself, as it would have without the share (`SharedReads`). A
-  read from outside that call (the runtime kept into a later call, or read outside any) and every
-  read of a runtime built outside any call share no count and read it anew, so a runtime kept
-  across a write or a seeding never answers a later read from an earlier call's count. A runtime
-  without it, an editor host's one per connection, keeps no count, which would go stale there.
-  `part()` gives a part of the runtime's call a runtime of its own over the same counts and caches
-  (the version floor, the diagrams, the definitions' names): a part shares every answer the others
-  read, names when the oldest count it took from another part was sent (`sharedSince()`, so what
-  it builds can age from that read), and where it waited on another part's read that failed, it
-  reads once itself, as a runtime of its own would (the names of versions it waited on together,
-  through one search where they are more than eight); the asks of one part share its own read's
-  failure too.
+  read that waited on it reads once itself, as it would have without the share (`SharedReads`).
+  The versions a page of incidents falls in are named from a versions search of their process that
+  a read of the call asked for, answered or still out, never read again by their keys or in a
+  search of their own; where no read of the call asked for one, where it failed, or where it lacks
+  a version deployed since, they are read as without it. A read from outside that call (the runtime
+  kept into a later call, or read outside any) and every read of a runtime built outside any call
+  share no count and read it anew, so a runtime kept across a write or a seeding never answers a
+  later read from an earlier call's count. A runtime without it, an editor host's one per
+  connection, keeps no count, which would go stale there. `part()` gives a part of the runtime's
+  call a runtime of its own over the same counts and caches (the version floor, the diagrams, the
+  definitions' names): a part shares every answer the others read, names when the oldest count it
+  took from another part was sent (`sharedSince()`, so what it builds can age from that read), and
+  where it waited on another part's read that failed, it reads once itself, as a runtime of its own
+  would (the names of versions it waited on together, through one search where they are more than
+  eight); the asks of one part share its own read's failure too.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,
