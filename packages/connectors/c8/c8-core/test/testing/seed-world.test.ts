@@ -28,6 +28,7 @@ const INCIDENTS = "POST /incidents/search"
 const VARIABLES = "POST /variables/search"
 const ELEMENTS = "POST /element-instances/search"
 const ACTIVATION = "POST /jobs/activation"
+const JOBS = "POST /jobs/search"
 
 const FAKE_WORLD = FakeWorld.seed().state
 const ACTIVE = FAKE_WORLD.instances
@@ -137,6 +138,8 @@ class SeedCluster implements C8SeedEngine {
         return items("first", "second")
       case VARIABLES:
         return items("reviewNote")
+      case JOBS:
+        return items({ elementId: "Activity_ChargePayment" })
       default:
         return answer(204)
     }
@@ -153,10 +156,11 @@ async function rejectionOf(attempt: Promise<unknown>): Promise<unknown> {
 const SEEDED_LINES = [
   ...Array<string>(4).fill("POST /deployments"),
   ...Array<string>(5).fill("POST /process-instances"),
-  ACTIVATION,
-  "POST /jobs/job-charge-payment/failure",
-  ACTIVATION,
-  "POST /jobs/job-render-label/failure",
+  ...["charge-payment", "render-label"].flatMap((type) => [
+    ACTIVATION,
+    JOBS,
+    `POST /jobs/job-${type}/failure`,
+  ]),
   ELEMENTS,
   "PUT /element-instances/element-1/variables",
   STATISTICS,

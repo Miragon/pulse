@@ -2,7 +2,7 @@
  * Test helpers of @miragon/pulse-c7-core: the verified workflow fixture, the status fixture,
  * wait states of every kind, a recording fake port, a list whose tied rows turn on every request
  * and a fake clock; the seed of the Camunda 7 conformance world, of its tenant world and its
- * removal, and a board's answers recorded
+ * removal, and of its job world, and a board's answers recorded
  * from it, with the board they give, and the answers of the shared screens' reads, with the
  * screens they give; the seed of the Camunda 7 status world and the answers of the status', the
  * health's and the verdict's reads recorded from it, with what each surface gives; and the seams
@@ -28,6 +28,12 @@ export {
   turnTies,
 } from "./fake-port.js"
 export { seedC7CommandWorld, seedC7World } from "./seed-world.js"
+export {
+  type C7JobOutcome,
+  type C7JobWorldPlan,
+  type C7SeededJobWorld,
+  seedC7JobWorld,
+} from "./seed-jobs.js"
 export {
   type C7SeededTenantWorld,
   type C7TenantDeployment,

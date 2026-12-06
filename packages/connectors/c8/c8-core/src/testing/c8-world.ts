@@ -62,6 +62,7 @@ export interface C8SeedEngine {
 export const C8_WORLD = {
   deploymentOrder: ["label@1", "order@1", "order@2", "dispatch@1"],
   failingJobTypes: ["charge-payment", "render-label"],
+  invoiceJobType: "send-invoice",
   workerError: [
     "java.lang.IllegalStateException: the worker failed",
     "\tat io.miragon.shop.Worker.handle(Worker.java:42)",

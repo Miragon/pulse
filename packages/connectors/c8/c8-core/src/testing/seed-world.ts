@@ -100,6 +100,10 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
       )
       return answer.jobs.length > 0 ? answer.jobs : undefined
     })
+    await this.calls.untilExportedWithElement(
+      `the jobs of ${type}`,
+      jobs.map(({ jobKey }) => jobKey),
+    )
     for (const job of jobs) {
       await this.calls.post(`/jobs/${job.jobKey}/failure`, {
         retries: 0,

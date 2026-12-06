@@ -6,6 +6,8 @@ export {
   type C8ExpectedStatus,
   type C8StatusEngine,
 } from "./status-engine.js"
+export { C8JobSeed } from "./seed-jobs.js"
+export type { C8JobOutcome, C8JobWorldPlan, C8SeededJobWorld } from "./seed-jobs.js"
 export { C8TenantSeed } from "./seed-tenants.js"
 export type {
   C8SeededTenantWorld,
