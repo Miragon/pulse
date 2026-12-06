@@ -30,12 +30,15 @@ const as = <T>(user: string, read: () => Promise<T>) =>
 
 const ORDER = { processDefinitionKey: "pulse-order", bucket: "day", from: "2026-10-20" }
 
+/** The day both cases run on, so their ranges stay a few day buckets long whatever the date. */
+const NOW = Date.parse("2026-10-21T12:00:00Z")
+
 /** Lets every settled promise's callbacks run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe("engine_process_stats' floor on a cluster: per engine, every caller's", () => {
   it("answers a second caller within 30 s from the first one's build, and builds anew after", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-21T12:00:00Z") })
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     const { asked, stats } = statsServer(runtime)
 
     const ada = await as("ada", () => stats(ORDER))
@@ -50,6 +53,7 @@ describe("engine_process_stats' floor on a cluster: per engine, every caller's",
   })
 
   it("builds the ranges of an engine one at a time, whoever asks", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     let release: () => void = () => undefined
     const held = new Promise<void>((resolve) => (release = resolve))
     let first = true
