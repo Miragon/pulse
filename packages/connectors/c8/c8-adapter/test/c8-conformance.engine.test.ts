@@ -52,6 +52,7 @@ import {
   DEFAULT_TENANT,
   deployModel,
   openTenants,
+  seedJobWorld,
   seedTenantWorld,
   seedWorld,
   until,
@@ -331,6 +332,12 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
     registerVersionNames(() => cluster ?? expect.fail("the cluster did not start"))
 
     registerJobSearch(() => cluster ?? expect.fail("the cluster did not start"))
+
+    new ConformanceKit(test).registerJobLaws(async () => {
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      const { url, seed } = cluster ?? expect.fail("the cluster did not start")
+      return { runtime, world, jobWorld: await seedJobWorld(url, seed) }
+    })
 
     if (MULTI_TENANT) {
       new ConformanceKit(test).registerTenantLaws(async () => {

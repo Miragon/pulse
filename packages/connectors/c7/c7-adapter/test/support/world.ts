@@ -1,5 +1,6 @@
 import {
   seedC7CommandWorld,
+  seedC7JobWorld,
   seedC7TenantWorld,
   seedC7World,
   type C7SeedEngine,
@@ -11,6 +12,8 @@ import {
   WORLD_COMMAND_INSTANCES,
   WORLD_DEPLOYMENTS,
   WORLD_INSTANCES,
+  WORLD_JOB,
+  WORLD_JOB_INSTANCES,
   WORLD_LOCAL_VARIABLE,
   WORLD_MIGRATION_INSTANCES,
   WORLD_SECOND_TOKEN,
@@ -18,6 +21,7 @@ import {
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
   type CommandWorld,
+  type SeededJobWorld,
   type SeededTenantWorld,
   type SeededWorld,
 } from "@miragon/pulse-engine-core/testing"
@@ -108,6 +112,19 @@ export async function seedTenantWorld(engineUrl: string): Promise<SeededTenantWo
   })
   return {
     definitionIds: branded(world.definitionIds, DefinitionId),
+    instanceIds: branded(world.instanceIds, InstanceId),
+  }
+}
+
+export async function seedJobWorld(engineUrl: string): Promise<SeededJobWorld> {
+  const world = await seedC7JobWorld(engineAt(engineUrl), {
+    deployment: { alias: "invoice@1", process: "invoice" },
+    diagram: worldDiagram("invoice"),
+    instances: WORLD_JOB_INSTANCES,
+    retriesLeft: WORLD_JOB.retriesLeft,
+  })
+  return {
+    definitionId: DefinitionId(world.definitionId),
     instanceIds: branded(world.instanceIds, InstanceId),
   }
 }

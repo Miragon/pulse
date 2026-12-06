@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import {
+  C8JobSeed,
   C8TenantSeed,
   C8WorldSeed,
   type C8SeedAnswer,
@@ -11,10 +12,13 @@ import { BulkOperationId, DefinitionId, IncidentId, InstanceId } from "@miragon/
 import {
   WORLD_DEPLOYMENTS,
   WORLD_INSTANCES,
+  WORLD_JOB,
+  WORLD_JOB_INSTANCES,
   WORLD_LOCAL_VARIABLE,
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  type SeededJobWorld,
   type SeededTenantWorld,
   type SeededWorld,
 } from "@miragon/pulse-engine-core/testing"
@@ -175,6 +179,22 @@ export async function seedTenantWorld(
   })
   return {
     definitionIds: branded(world.definitionIds, DefinitionId),
+    instanceIds: branded(world.instanceIds, InstanceId),
+  }
+}
+
+export async function seedJobWorld(
+  url: string,
+  credentials: EngineCredentials,
+): Promise<SeededJobWorld> {
+  const world = await C8JobSeed.seed(new ClusterCalls(url, credentials), {
+    process: WORLD_JOB.process,
+    diagram: worldDiagram("invoice"),
+    instances: WORLD_JOB_INSTANCES,
+    retriesLeft: WORLD_JOB.retriesLeft,
+  })
+  return {
+    definitionId: DefinitionId(world.definitionId),
     instanceIds: branded(world.instanceIds, InstanceId),
   }
 }

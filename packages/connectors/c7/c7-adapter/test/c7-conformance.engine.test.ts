@@ -45,7 +45,7 @@ import {
   startEngine,
   type RunningEngine,
 } from "./support/engine-container.js"
-import { seedCommandWorld, seedWorld } from "./support/world.js"
+import { seedCommandWorld, seedJobWorld, seedWorld } from "./support/world.js"
 
 const UNREACHABLE_URL = "http://127.0.0.1:9/engine-rest"
 const BATCHES_RUN_WITHIN = {
@@ -359,6 +359,14 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`the C7 adapter against ${ENGINE_IMAGE}`, ()
     expect(figures).toEqual(
       ScreenFigures.instanceList(C7_SCREEN_ENGINE.expected.instanceList as InstanceListData),
     )
+  })
+
+  kit.registerJobLaws(async () => {
+    if (engine === undefined || harness === undefined) {
+      throw new Error("the engine did not start")
+    }
+    const { runtime, world } = harness
+    return { runtime, world, jobWorld: await seedJobWorld(engine.url) }
   })
 
   kit.registerCommandLaws(async () => {
