@@ -1,5 +1,5 @@
 // Best-effort regex parse; `readonly` fields are displayed but not submitted (the engine rejects a value).
-import type { TaskFormField } from "../../view-models.js"
+import type { TaskFormField, TaskFormValue } from "../../view-models.js"
 
 const CAMUNDA_TYPE_MAP: Record<string, string> = {
   string: "String",
@@ -110,16 +110,20 @@ function parseConstraints(inner: string): Set<string> {
   return names
 }
 
-function parseSuggestedValues(inner: string): string[] {
-  const suggestedValues: string[] = []
-  const valuesBlockMatch = inner.match(/<(?:[\w]+:)?values\b[^>]*>([\s\S]*?)<\/(?:[\w]+:)?values>/)
-  if (!valuesBlockMatch) return suggestedValues
-  const valueRe = /<(?:[\w]+:)?value\b([^>]*?)\/>/g
-  for (const vm of (valuesBlockMatch[1] ?? "").matchAll(valueRe)) {
-    const name = readAttr(vm[1] ?? "", "name")
-    if (name) suggestedValues.push(name)
-  }
-  return suggestedValues
+/**
+ * The values a field offers, in document order: an enum's `<camunda:value id name>` children of
+ * the field (the engine's `FormTypes`, which keeps each by its id and checks a submit against the
+ * ids), and those in a `<camunda:values>` wrapper (the playground's string fields). A value without
+ * an id goes by its name, one without a name by its id, one with neither is none.
+ */
+function parseSuggestedValues(inner: string): TaskFormValue[] {
+  const valueRe = /<(?:[\w]+:)?value\b([^>]*?)\/?>/g
+  return [...inner.matchAll(valueRe)].flatMap((match) => {
+    const attrs = match[1] ?? ""
+    const id = readAttr(attrs, "id") || readAttr(attrs, "name")
+    if (!id) return []
+    return [{ id, name: readAttr(attrs, "name") || id }]
+  })
 }
 
 function readAttr(attrs: string, name: string): string | null {

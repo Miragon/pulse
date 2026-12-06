@@ -73,6 +73,33 @@ describe("engine_get_task_form", () => {
     expect(engine.requests.at(-1)?.query).toEqual({ deserializeValues: "false" })
   })
 
+  it("names an enum's values by the id to submit and the name to show (#574)", async () => {
+    const enumBpmn = FORM_BPMN.replace(
+      '<camunda:formField id="due" type="date" />',
+      `<camunda:formField id="decision" type="enum">
+        <camunda:value id="approve" name="Approve" /><camunda:value id="reject" name="Reject" />
+      </camunda:formField>`,
+    )
+    const engine = await engineWith({
+      "GET /task/t-1": { body: TASK },
+      "GET /process-definition/def-1/xml": { body: { id: "def-1", bpmn20Xml: enumBpmn } },
+      "GET /task/t-1/variables": { body: {} },
+    })
+    const form = (await call(engine, "engine_get_task_form", { taskId: "t-1" })) as {
+      fields: Array<{ name: string; suggestedValues?: unknown }>
+    }
+    expect(form.fields.map((f) => [f.name, f.suggestedValues])).toEqual([
+      ["amount", undefined],
+      [
+        "decision",
+        [
+          { id: "approve", name: "Approve" },
+          { id: "reject", name: "Reject" },
+        ],
+      ],
+    ])
+  })
+
   it("fails for an unknown task instead of reporting 'no form'", async () => {
     const engine = await engineWith({ "GET /task/t-1": NOT_FOUND })
     await expect(call(engine, "engine_get_task_form", { taskId: "t-1" })).rejects.toThrow(
