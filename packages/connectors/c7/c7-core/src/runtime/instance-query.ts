@@ -6,7 +6,8 @@
  * inclusive (`time-windows.ts`), and the scope of the runtime's "with incident"
  * (`with-incident.ts`), which knows no window. A tenant (`tenantId`) is the runs of one tenant as
  * both read them (`tenantIdIn`, `withoutTenantId` for those of none, `filters.ts`), a filter
- * without one sends neither. Pure.
+ * without one sends neither. An element (`activeElementId`) is asked for with its multi-instance
+ * body (`activityIdsOf`), whose token the element's counts hold. Pure.
  */
 
 import type {
@@ -16,6 +17,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { toEngineDate } from "../dates.js"
 import { tenantBody } from "../filters.js"
+import { activityIdsOf } from "../multi-instance-body.js"
 import { compact } from "../util.js"
 import type { IncidentScope } from "../with-incident.js"
 import type { HistoricInstanceQuery, VariableQueryCondition } from "./historic-instances.js"
@@ -63,7 +65,8 @@ export function historicQueryOf(filter: InstanceFilter): HistoricInstanceQuery {
     processInstanceBusinessKey: filter.businessKey,
     unfinished: filter.lifecycle === "running" ? (true as const) : undefined,
     finished: filter.lifecycle === "ended" ? (true as const) : undefined,
-    activityIdIn: filter.activeElementId === undefined ? undefined : [filter.activeElementId],
+    activityIdIn:
+      filter.activeElementId === undefined ? undefined : activityIdsOf(filter.activeElementId),
     variables: filter.variables?.map((condition) => conditionOf(condition)),
     startedAfter: started.after,
     startedBefore: started.before,

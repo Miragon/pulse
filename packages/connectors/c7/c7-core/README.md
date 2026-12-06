@@ -392,10 +392,15 @@ missing.
   the engine's id, of one failure (an incident, a job, a copy's root) or of a cluster read and
   fixed by that id (the incidents dashboard rows, the health causes, the cluster detail), keeps
   the body's own id and is named by its element; a read or a write that needs the body's own id
-  (an element's page of incidents, the C7 adapter's move) names it. An instance's detail puts its
-  wait states and root incidents on the element too, so its screens mark and name them there, while
-  each root incident's cause keeps the body's own id (`getInstanceDetailWithCauses`). Outside the
-  rule, an instance's path keeps the body's run under its own id beside its items' runs, which name
+  (an element's page of incidents, the C7 adapter's move) names it; a filter of the instances that
+  wait at an element (the contract's `activeElementId`) asks for the element and its body, so it
+  finds an instance whose token waits only at the body, which the element's counts hold (#838),
+  while the CLI's selectors of a workflow (`--until activity:`, `advance --activity-id`,
+  `retry --activity-id`) take the engine's id as `inspect` and `status` show it, a body's own
+  included, so a wait that holds leaves `advance` a wait there to move. An instance's detail puts
+  its wait states and root incidents on the element too, so its screens mark and name them there,
+  while each root incident's cause keeps the body's own id (`getInstanceDetailWithCauses`). Outside
+  the rule, an instance's path keeps the body's run under its own id beside its items' runs, which name
   the element, since the editors' move rules count an element's unfinished runs as its tokens, and
   an incident's own element in its detail names and marks the body by its own id), the raw variable read
   flag (`RAW_VARIABLES`, and `RAW_VARIABLES_QUERY` for a port's query), the history timeline
@@ -483,7 +488,8 @@ Operaton 2.1.5 (made anew on 2026-11-21, when the element statistics read the in
 activities alone, and again that day, when the definitions read their root incidents; on
 2026-11-25 its incidents' request asks 52 rows rather than 51, which the three it answers do not
 change; made anew on 2026-11-27, when the open incidents name their versions by
-`GET /process-definition?processDefinitionIdIn` rather than a second read of the statistics), and
+`GET /process-definition?processDefinitionIdIn` rather than a second read of the statistics, and
+on 2026-12-06, when the counter at an element asks for the element's multi-instance body too), and
 the board they give in the JSON form of
 [`@miragon/pulse-board`](https://www.npmjs.com/package/@miragon/pulse-board) (`BoardData`). It
 ships here because this package makes the requests: the MCP server's engine connector and the

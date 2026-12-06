@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  activityIdsOf,
   elementOfActivity,
   isMultiInstanceBody,
   multiInstanceBodyOf,
@@ -32,5 +33,22 @@ describe("the multi-instance body rule", () => {
     expect(multiInstanceBodyOf("Activity_Pack")).toBe("Activity_Pack#multiInstanceBody")
     expect(elementOfActivity(multiInstanceBodyOf("Activity_Pack"))).toBe("Activity_Pack")
     expect(isMultiInstanceBody(multiInstanceBodyOf("Activity_Pack"))).toBe(true)
+  })
+
+  it("asks for an element's tokens at the element and at its body, which reads back as the element", () => {
+    expect(activityIdsOf("Activity_Pack")).toEqual([
+      "Activity_Pack",
+      "Activity_Pack#multiInstanceBody",
+    ])
+    expect(activityIdsOf("Activity_Pack").map((id) => elementOfActivity(id))).toEqual([
+      "Activity_Pack",
+      "Activity_Pack",
+    ])
+  })
+
+  it("asks for a body's tokens by the body's own id alone", () => {
+    expect(activityIdsOf("Activity_Pack#multiInstanceBody")).toEqual([
+      "Activity_Pack#multiInstanceBody",
+    ])
   })
 })

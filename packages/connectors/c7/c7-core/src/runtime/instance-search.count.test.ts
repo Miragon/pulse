@@ -50,7 +50,7 @@ describe("InstanceSearch.count", () => {
       await search.count({ businessKey: "ORD-1", activeElementId: ElementId("Activity_Pack") }),
     ).toStrictEqual({ count: 3 })
     expect(bodyOf(port.calls[0])).toBe(
-      '{"processInstanceBusinessKey":"ORD-1","activityIdIn":["Activity_Pack"]}',
+      '{"processInstanceBusinessKey":"ORD-1","activityIdIn":["Activity_Pack","Activity_Pack#multiInstanceBody"]}',
     )
   })
 
@@ -90,7 +90,7 @@ describe("InstanceSearch.count", () => {
       "queryHistoricProcessInstancesCount",
     ])
     expect(bodyOf(port.calls[1])).toBe(
-      '{"processInstanceIds":["p1"],"activityIdIn":["Activity_Pay"]}',
+      '{"processInstanceIds":["p1"],"activityIdIn":["Activity_Pay","Activity_Pay#multiInstanceBody"]}',
     )
   })
 
