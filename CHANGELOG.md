@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.1](https://github.com/Miragon/pulse/compare/v0.36.0...v0.36.1) (2026-12-06)
+
+
+### Performance Improvements
+
+* **c8-core:** a call on a cluster names its incidents' versions from the versions it listed ([#835](https://github.com/Miragon/pulse/issues/835)) ([a209ca1](https://github.com/Miragon/pulse/commit/a209ca15f39b12cc10cf2d7918b713fcf482bd09))
+* **ui:** counts share one formatter per locale and a chart places its references once per layout ([#836](https://github.com/Miragon/pulse/issues/836)) ([d4d2a95](https://github.com/Miragon/pulse/commit/d4d2a954c7a84ac71d63d21e3203eb93153229a2))
+
 ## [0.36.0](https://github.com/Miragon/pulse/compare/v0.35.0...v0.36.0) (2026-12-04)
 
 
