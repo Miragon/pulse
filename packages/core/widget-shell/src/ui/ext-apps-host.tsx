@@ -152,7 +152,11 @@ export function ExtAppsViewHost({
 
 /**
  * The rendering call as the view shows it. A stripped result re-runs the view's own show tool ONCE
- * with the call's complete arguments; the view name IS that tool (`showToolBinding`).
+ * with the call's complete arguments; the view name IS that tool (`showToolBinding`). Without them
+ * (no `ui/notifications/tool-input` came) neither the recovery nor Try again calls it: `{}` would
+ * open another place (the cockpit's engine picker) or fail the tool's input schema, so the view
+ * asks for itself again in the chat instead, and a failed call keeps its words with no Try again
+ * (#576).
  */
 export function useViewCall(name: string | undefined): ViewCall {
   const runtime = useRuntime()
@@ -162,13 +166,11 @@ export function useViewCall(name: string | undefined): ViewCall {
   const started = useRef(false)
 
   const callFailed = tool.status === "error"
-  const args = useMemo(
-    () => tool.completeArgs ?? tool.toolInput ?? {},
-    [tool.completeArgs, tool.toolInput],
-  )
+  const args = tool.completeArgs ?? tool.toolInput
   const rerunView = useCallback(
     async (recovered: boolean): Promise<Rerun> => {
       if (!name) return { state: "failed", error: new Error("The view has no name to re-run.") }
+      if (args === undefined) return { state: "noArguments" }
       try {
         const data = decodeToolResult<unknown>(await callTool(name, args))
         if (!isViewData(data)) {
@@ -204,5 +206,5 @@ export function useViewCall(name: string | undefined): ViewCall {
     void rerunView(!callFailed).then(setRerun)
   }, [rerunView, callFailed])
 
-  return { phase, retry }
+  return { phase, retry: args === undefined ? undefined : retry }
 }

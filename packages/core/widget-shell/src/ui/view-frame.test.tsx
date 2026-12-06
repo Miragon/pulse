@@ -28,7 +28,8 @@ function renderFrame(
   phase: ViewPhase,
   options: {
     view?: ViewComponent | null
-    retry?: () => void
+    /** `null`: the call has no retry, its arguments unknown. */
+    retry?: (() => void) | null
     host?: Partial<ShellHost>
     locale?: string
     followUp?: FollowUp
@@ -36,7 +37,10 @@ function renderFrame(
 ) {
   const actions: HostAction[] = []
   const lines: string[] = []
-  const call: ViewCall = { phase, retry: options.retry ?? vi.fn() }
+  const call: ViewCall = {
+    phase,
+    retry: options.retry === null ? undefined : (options.retry ?? vi.fn()),
+  }
   const view = options.view === null ? undefined : (options.view ?? View)
   render(
     <TestViewHost
@@ -98,6 +102,23 @@ describe("ViewFrame: before the view", () => {
       screen.getByRole("heading", { name: "Engine locked cannot be used: its profile is refused" }),
     ).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+  })
+
+  // #576: Try again could not run without the call's arguments, and replaced the cause with a note.
+  it("keeps a failed call's words without its arguments, with no Try again but the way out", () => {
+    const error = new Error("[503 ProcessEngineException] Engine is shutting down (engine prod)")
+    const { lines } = renderFrame({ phase: "error", error }, { retry: null })
+    expect(
+      screen.getByRole("heading", { name: "Engine prod is unreachable (HTTP 503)" }),
+    ).toBeTruthy()
+    expect(screen.getByText(/Engine is shutting down/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+    expect(
+      screen.getByText(
+        "The chat didn't pass on what this view shows, so it can't load it itself. Ask in the chat to open it again.",
+      ),
+    ).toBeTruthy()
+    expect(lines.at(-1)).toContain("without a retry button: the host passed the view no arguments")
   })
 
   it("falls back to the frame's own title for a reason the kit cannot classify", () => {

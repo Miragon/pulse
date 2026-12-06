@@ -118,7 +118,8 @@ export function StartPageLink({ href }: { href: string }) {
 
 /**
  * A load's failure in the kit's words: the status box, the raw text under Details, Try again
- * unless no retry changes it (`isPermanentError`), and on a page with a start page the link there
+ * unless no retry changes it (`isPermanentError`) or none can run (no `onRetry`: a chat's view
+ * without its call's arguments), and on a page with a start page the link there
  * where its words lead (`leadsToStartPage`). A page's ended session is its frame's to say, once
  * (`isSessionEnded`): here a quiet line that the content is missing, no box and no session words.
  */
@@ -131,7 +132,7 @@ export function FailureState({
   className,
 }: {
   error: unknown
-  onRetry: () => void
+  onRetry: (() => void) | undefined
   /** Heads a failure the kit cannot classify, and the quiet line of an ended session. */
   title?: string
   titleAs?: StateHeadingLevel

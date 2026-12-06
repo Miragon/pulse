@@ -55,6 +55,8 @@ describe("kitLabels: the kit's own strings follow the active locale", () => {
         pageSlowHint: "Das dauert länger als üblich. Wenn nichts passiert, lade die Seite neu.",
         cancelled: "Abgebrochen. Frag im Chat noch mal nach dieser Ansicht.",
         viewErrorTitle: "Die Ansicht konnte nicht geladen werden",
+        viewArgumentsMissing:
+          "Der Chat hat nicht übergeben, was die Ansicht zeigt, darum kann sie sich nicht selbst laden. Frag im Chat noch mal nach ihr.",
         viewMissing: "Diese App kann die Ansicht nicht anzeigen. Frag im Chat noch mal nach ihr.",
         pageViewMissing:
           "Diese Seite kann die Ansicht nicht anzeigen. Lade die Seite neu, um sie noch mal zu öffnen.",
@@ -101,6 +103,8 @@ describe("kitLabels: the kit's own strings follow the active locale", () => {
         pageSlowHint: "This is taking longer than usual. If nothing happens, reload the page.",
         cancelled: "Cancelled. Ask in the chat to open this view again.",
         viewErrorTitle: "This view couldn't be loaded",
+        viewArgumentsMissing:
+          "The chat didn't pass on what this view shows, so it can't load it itself. Ask in the chat to open it again.",
         viewMissing: "This app can't show this view. Ask in the chat to open it again.",
         pageViewMissing: "This page can't show this view. Reload the page to open it again.",
         viewCrashed: "This element couldn't be displayed.",
