@@ -8,18 +8,12 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
-import { PageCursors } from "../mapping/page-cursors.js"
-import {
-  PastTheCapError,
-  type CamundaClient,
-  type IncidentView,
-  type SearchPage,
-  type Window,
-} from "../rest/index.js"
+import type { CamundaClient, IncidentView } from "../rest/index.js"
 import type { DefinitionRefsCache } from "./definition-refs-cache.js"
 import { IncidentFilters } from "../mapping/incident-filters.js"
+import { RefilledPages } from "./refilled-pages.js"
 
-const MOST_SKIPPED = 100
+const SKIPPED = "open incidents of versions it no longer answers"
 
 export class IncidentSearch {
   constructor(
@@ -32,26 +26,14 @@ export class IncidentSearch {
     if (query === undefined) {
       return { items: [] }
     }
-    const items: Incident[] = []
-    let seen = PageCursors.seenBefore(page.after)
-    let skipped = 0
-    let window = PageCursors.windowOf(page.limit, page.after)
-    for (;;) {
-      const answer = await this.client.incidents(query, window)
-      const named = await this.incidentsOf(answer.items)
-      items.push(...named)
-      seen += answer.items.length
-      skipped += answer.items.length - named.length
-      const after = IncidentSearch.afterOf(answer, window, seen)
-      if (after === undefined) {
-        return { items }
-      }
-      if (items.length >= page.limit) {
-        return { items, next: PageCursors.next(seen, after) }
-      }
-      IncidentSearch.refillable(skipped)
-      window = { limit: page.limit - items.length, after }
-    }
+    return RefilledPages.of(
+      {
+        skipped: SKIPPED,
+        read: (window) => this.client.incidents(query, window),
+        named: (views: readonly IncidentView[]) => this.incidentsOf(views),
+      },
+      page,
+    )
   }
 
   async count(filter: IncidentFilter): Promise<IncidentCount> {
@@ -80,22 +62,5 @@ export class IncidentSearch {
       const definition = definitions.get(view.definitionKey)
       return definition === undefined ? [] : [Incidents.of(view, definition)]
     })
-  }
-
-  private static afterOf(
-    answer: SearchPage<IncidentView>,
-    window: Window,
-    seen: number,
-  ): string | undefined {
-    const more = answer.items.length === window.limit && (answer.capped || seen < answer.total)
-    return more ? answer.endCursor : undefined
-  }
-
-  private static refillable(skipped: number): void {
-    if (skipped > MOST_SKIPPED) {
-      throw new PastTheCapError(
-        `The cluster lists more than ${String(MOST_SKIPPED)} open incidents of versions it no longer answers before a page fills, more than Pulse skips for one page.`,
-      )
-    }
   }
 }

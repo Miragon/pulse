@@ -6,6 +6,7 @@ import type {
   ElementStatisticsView,
   IncidentView,
   InstanceView,
+  JobRowView,
   JobView,
   MessageSubscriptionView,
   ProcessStatisticsView,
@@ -104,7 +105,22 @@ export class CamundaViews {
         elementInstanceKey: json.optionalString("elementInstanceKey"),
         retries: json.optionalNumber("retries"),
         createdAt: json.optionalString("creationTime"),
+        definitionKey: json.optionalString("processDefinitionKey"),
+        bpmnProcessId: json.optionalString("processDefinitionId"),
+        tenantId: json.optionalString("tenantId"),
+        elementId: json.optionalString("elementId"),
+        message: json.optionalString("errorMessage"),
+        endedAt: json.optionalString("endTime"),
       }),
+    }
+  }
+
+  static jobRow(json: JsonObject): JobRowView {
+    return {
+      ...CamundaViews.job(json),
+      instanceKey: json.requiredString("processInstanceKey"),
+      retries: json.requiredNumber("retries"),
+      failedWithRetriesLeft: json.flag("hasFailedWithRetriesLeft"),
     }
   }
 

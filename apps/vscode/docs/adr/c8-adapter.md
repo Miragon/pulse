@@ -16,7 +16,8 @@
   the adapter a plug of its wire, its words and its BPMN dialect; 2026-11-29: the conformance
   kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question; 2026-11-30:
   a container's row past the cap of its incident search says it stays undivided; 2026-12-01:
-  incidents by element and type, their count and one by its key)
+  incidents by element and type, their count and one by its key; 2026-12-06: a cluster's jobs
+  searched and counted, those without retries apart, ahead of the contract)
 
 ## Context
 
@@ -222,6 +223,19 @@ adapter once per process.
     shows the sum as incidents together, never a false split (the engine-core README's rule). That
     reverses this entry's "engine-core gains no field for it" of 2026-11-15, by the owner's decision
     of 2026-11-30 (#767, Q7).
+  - A cluster's jobs come ahead of the contract, as `searchJobs` and `countJobs` of `C8Runtime`
+    (#841, J2), for every kind of job through `POST /jobs/search`. A job is open while its row has
+    no `endTime` and is not `ERROR_THROWN`, and without retries where it is open at 0 retries or
+    below (`retries $lte 0`), so a canceled instance's job, which keeps 0 retries, and one failed
+    with retries left are not among them. A filter names a process with its tenant, a version, an
+    instance and an element or none (`elementId $exists: false`). On 8.9 with Elasticsearch or
+    OpenSearch the exporter clears the element of a job it writes `FAILED`, `ERROR_THROWN` or
+    `RETRIES_UPDATED` in the batch that created it, so there the count at an element is a lower bound wherever its
+    version counts jobs without one, which the caller marks (decision 5 of #841); H2 and 8.10 keep
+    the element. The rows come fewest retries first, then by key, by the cluster's cursor, each
+    named as an incident is; a row whose version the cluster does not answer, gone or not yet
+    exported, or that names none, is left out and the page filled from the next pages. A count is
+    the search's total, a lower bound past 10,000.
   - `calledFromElementId` comes from `parentElementInstanceKey`, a called process from
     `zeebe:calledElement` by its binding (latest, or its version tag; a deployment binding names
     no definition, and a call whose process a FEEL expression decides is left out). The latest
@@ -312,6 +326,19 @@ adapter once per process.
   `packages/connectors/c8/c8-core/test/rest`. `packages/connectors/c8/c8-adapter/test/rest/camunda-http.test.ts`
   holds the wire to the port: the headers it sends, the fields it copies for each failure, and the
   port's reasons and troubles equal to the transport's.
+- The jobs reads are proven on the same fake: their filters and a row in
+  `packages/connectors/c8/c8-core/test/mapping`, the order, the open states, the jobs without
+  retries and the refilled pages in `packages/connectors/c8/c8-core/test/reading/job-search.test.ts`
+  and `packages/connectors/c8/c8-core/test/reading/job-pages.test.ts`. On a cluster
+  (`packages/connectors/c8/c8-adapter/test/support/job-search.ts`, in the conformance suite) a
+  process of its own fails jobs out of retries, with retries left (1, with a one-hour back-off)
+  and with retries -1, and one out of retries before its instance is canceled; it completes one,
+  cancels one instance, throws one error and leaves two waiting at equal retries; its seed waits until the search names every open job by its version, which
+  Elasticsearch exports apart from the job rows. It proves that the cluster applies every filter
+  and the order: an element no job waits at counts none, the jobs at the element and those without
+  one count as the rows name them (every job keeps its element on H2 and on 8.10), the two waiting
+  jobs come by key, and a job failed with retries 1 and a back-off of an hour reads `FAILED` with
+  `hasFailedWithRetriesLeft` and stays out of the jobs without retries.
 - A container with more than 10,000 incidents of its own on Elasticsearch keeps the cluster's
   unsplit counts and is `undivided`, so no surface counts the incidents inside it as its own. The
   conformance world never reaches that many: its law holds every row of the world divided, and
@@ -398,3 +425,8 @@ adapter once per process.
   does every row with an incident of a version whose diagram is missing or too long to read; every
   surface shows the sum as incidents together, the split unknown and the running count a lower
   bound. The 2026-11-15 entry's "no new field in engine-core" no longer holds.
+- 2026-12-06: a cluster's jobs are searched and counted, those without retries apart, as members
+  of `C8Runtime` ahead of the contract (#841, J2): open by no `endTime` and a state other than
+  `ERROR_THROWN`, the filters and the order proven on 8.9.28 and 8.10.9 with H2, without security,
+  with Basic and with Basic and tenants, and with Elasticsearch without security, where 8.9 cleared
+  the element of some of the failed jobs, which ones as the exporter's batches fell.

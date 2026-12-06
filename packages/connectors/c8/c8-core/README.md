@@ -49,6 +49,32 @@ reads and gives one failure the same kind.
   where it waited on another part's read that failed, it reads once itself, as a runtime of its own
   would (the names of versions it waited on together, through one search where they are more than
   eight); the asks of one part share its own read's failure too.
+- **A cluster's jobs, ahead of the contract (`searchJobs`, `countJobs`).** Two members of
+  `C8Runtime` beyond `ProcessRuntime`, until engine-core admits them beside Camunda 7's answer by
+  its rule ([#841](https://github.com/Miragon/pulse/issues/841)), read the jobs of every kind
+  through `POST /jobs/search` by a `JobFilter`: a process by its BPMN process id with its tenant
+  (`null` the cluster's `<default>`), a version, an instance, an element (`null` for the jobs that
+  name none, `elementId $exists: false`) and `withoutRetries`. 8.9's exporter for Elasticsearch and
+  OpenSearch clears the element of a job it writes `FAILED`, `ERROR_THROWN` or `RETRIES_UPDATED` in
+  the batch that created it, so there an element's search and count leave such a job out: where a
+  version counts jobs without an element, the count at each of its elements is a lower bound, which
+  its caller marks (decision 5 of #841). H2 and 8.10 keep every job's element. A job is open while
+  it has no `endTime` and its state is not `ERROR_THROWN`: the exporters set `endTime` on
+  `COMPLETED` and `CANCELED` alone, and an `ERROR_THROWN` row is done or waits behind its incident,
+  which the incident reads show. Without retries is open at 0 retries or below (`retries $lte 0`, a
+  worker may fail a job with negative retries), so neither a canceled instance's job, which keeps 0
+  retries in `CANCELED`, nor one failed with retries left (`hasFailedWithRetriesLeft`) is among
+  them, while a `MIGRATED` one is. The rows come fewest retries first, then by key, an order 8.9 and
+  8.10 both sort by and which is total, though not by time, paged by the cluster's cursor. Each
+  names its instance, its element where the row holds one, its retries left (a negative count as 0),
+  the worker's message and its creation, and its version through the `DefinitionRefsCache` the
+  incidents use; a row whose version the cluster does not answer, gone or not yet exported (as on
+  Elasticsearch right after a deployment), or that names none (a job Operate 8.7 imported, on 8.10),
+  is left out and the page filled from the next pages, at most 100 skipped a page, as the incident
+  search does (`RefilledPages`). The count is the search's total without a row, a lower bound past
+  10,000 (`atLeast`), the rows the search leaves out among it. A version or instance key that cannot
+  exist finds and counts none without a request. Unlike a count of instances or incidents, a count
+  of jobs is not shared within a call.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,
@@ -199,7 +225,8 @@ reads and gives one failure the same kind.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
   `src/reading/instance-filters.ts`, `src/reading/version-floor.ts` and `src/c8-failures.ts`
   against the package's own tests; owner decision 2026-11-17): how the cluster's answers map onto
-  the contract's read models (the incident filters among them), the contract's instance filters
+  the contract's read models (the incident filters among them) and onto the jobs ahead of it (the
+  open jobs' filter and a job row), the contract's instance filters
   as the cluster's, the version floor
   and the kind of every failure, which the C8 adapter and the MCP server both run, so a surviving
   mutant is a wrong answer on every surface. `src/status` joined them with a cluster's status

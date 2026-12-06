@@ -73,7 +73,19 @@ export type JobView = {
   readonly elementInstanceKey: string | undefined
   readonly retries: number | undefined
   readonly createdAt: string | undefined
+  readonly definitionKey: string | undefined
+  readonly bpmnProcessId: string | undefined
+  readonly tenantId: string | undefined
+  readonly elementId: string | undefined
+  readonly message: string | undefined
+  readonly endedAt: string | undefined
 }>
+
+export type JobRowView = JobView & {
+  readonly instanceKey: string
+  readonly retries: number
+  readonly failedWithRetriesLeft: boolean
+}
 
 export type UserTaskView = {
   readonly elementInstanceKey: string
