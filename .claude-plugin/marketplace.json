@@ -17,7 +17,7 @@
         "source": "git-subdir",
         "url": "https://github.com/Miragon/pulse.git",
         "path": "apps/mcp-server/skills/pulse-artifact",
-        "ref": "v0.36.0"
+        "ref": "v0.36.1"
       }
     },
     {
