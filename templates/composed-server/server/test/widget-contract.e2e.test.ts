@@ -147,9 +147,11 @@ describe("widget wire contract (dual-protocol _meta)", () => {
         uiOf(tool).resourceUri,
         `${tool.name}: *_data feeds must not carry a resourceUri`,
       ).toBe(undefined)
-      // The Apps-SDK half of the dual contract: those hosts only allow
-      // in-widget callTool on tools carrying the key; a feed without it
-      // renders fine but every pagination/search/refresh is denied.
+      // The OpenAI half of the dual contract: a view's tools/call follows
+      // ui.visibility above, the key serves a call through the older
+      // window.openai.callTool, and the web sign-in's forward (/app/api/call)
+      // admits a page's call by it: without it a page's every pagination,
+      // search and refresh is refused there.
       expect(
         meta["openai/widgetAccessible"],
         `${tool.name}: *_data feeds must be widget-accessible for Apps-SDK hosts`,
@@ -164,7 +166,7 @@ describe("widget wire contract (dual-protocol _meta)", () => {
       // A RENDERING key on an app-only feed would make hosts render its
       // result instead of returning it to the in-widget callTool.
       // `openai/widgetAccessible` is deliberately NOT in this list: it renders
-      // nothing; it only authorizes the in-widget callTool on Apps-SDK hosts.
+      // nothing; it marks a tool for window.openai.callTool and the web sign-in's forward.
       expect(meta, `${label} must not advertise an output template`).not.toHaveProperty(
         "openai/outputTemplate",
       )
