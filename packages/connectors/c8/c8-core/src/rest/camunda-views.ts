@@ -11,6 +11,7 @@ import type {
   MessageSubscriptionView,
   ProcessStatisticsView,
   TopologyView,
+  UserTaskRowView,
   UserTaskView,
   VariableView,
   VersionStatisticsView,
@@ -130,7 +131,32 @@ export class CamundaViews {
       ...Present.fields({
         assignee: json.optionalString("assignee"),
         dueDate: json.optionalString("dueDate"),
+        key: json.optionalString("userTaskKey"),
+        elementId: json.optionalString("elementId"),
+        name: json.optionalString("name"),
+        instanceKey: json.optionalString("processInstanceKey"),
+        definitionKey: json.optionalString("processDefinitionKey"),
+        bpmnProcessId: json.optionalString("processDefinitionId"),
+        version: json.optionalNumber("processDefinitionVersion"),
+        definitionName: json.optionalString("processName"),
+        tenantId: json.optionalString("tenantId"),
+        createdAt: json.optionalString("creationDate"),
+        followUpDate: json.optionalString("followUpDate"),
+        priority: json.optionalNumber("priority"),
       }),
+    }
+  }
+
+  static userTaskRow(json: JsonObject): UserTaskRowView {
+    return {
+      ...CamundaViews.userTask(json),
+      key: json.requiredString("userTaskKey"),
+      elementId: json.requiredString("elementId"),
+      instanceKey: json.requiredString("processInstanceKey"),
+      definitionKey: json.requiredString("processDefinitionKey"),
+      bpmnProcessId: json.requiredString("processDefinitionId"),
+      version: json.requiredNumber("processDefinitionVersion"),
+      createdAt: json.requiredString("creationDate"),
     }
   }
 

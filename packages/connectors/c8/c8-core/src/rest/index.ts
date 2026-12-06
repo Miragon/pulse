@@ -17,6 +17,7 @@ export type {
   Rows,
   SearchFilter,
   SearchPage,
+  UserTaskRowView,
   UserTaskView,
   VariableView,
   VersionStatisticsView,

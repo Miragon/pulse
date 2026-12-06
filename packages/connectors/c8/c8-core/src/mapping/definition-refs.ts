@@ -2,6 +2,11 @@ import { BpmnProcessId, DefinitionId, type DefinitionRef } from "@miragon/pulse-
 import { type DefinitionView, type InstanceView, Present } from "../rest/index.js"
 import { Tenants } from "./tenants.js"
 
+type RunningVersion = Pick<
+  InstanceView,
+  "definitionKey" | "bpmnProcessId" | "tenantId" | "version" | "definitionName"
+>
+
 export class DefinitionRefs {
   static of(definition: DefinitionView): DefinitionRef {
     return {
@@ -13,7 +18,7 @@ export class DefinitionRefs {
     }
   }
 
-  static ofInstance(instance: InstanceView): DefinitionRef {
+  static ofInstance(instance: RunningVersion): DefinitionRef {
     return {
       id: DefinitionId(instance.definitionKey),
       bpmnProcessId: BpmnProcessId(instance.bpmnProcessId),

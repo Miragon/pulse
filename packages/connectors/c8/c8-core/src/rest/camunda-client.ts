@@ -13,6 +13,7 @@ import type {
   SearchFilter,
   SearchPage,
   TopologyView,
+  UserTaskRowView,
   UserTaskView,
   VariableView,
   VersionStatisticsView,
@@ -45,6 +46,7 @@ export interface CamundaClient {
   jobsByKey(jobKeys: readonly string[]): Promise<Rows<JobView>>
   jobs(filter: SearchFilter, window: Window): Promise<SearchPage<JobRowView>>
   userTasks(instanceKey: string): Promise<Rows<UserTaskView>>
+  openTasks(filter: SearchFilter, window: Window): Promise<SearchPage<UserTaskRowView>>
   messageSubscriptions(instanceKey: string): Promise<Rows<MessageSubscriptionView>>
   incidents(filter: SearchFilter, window: Window): Promise<SearchPage<IncidentView>>
   incident(key: string): Promise<IncidentView | undefined>

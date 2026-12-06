@@ -92,7 +92,29 @@ export type UserTaskView = {
 } & PresentFields<{
   readonly assignee: string | undefined
   readonly dueDate: string | undefined
+  readonly key: string | undefined
+  readonly elementId: string | undefined
+  readonly name: string | undefined
+  readonly instanceKey: string | undefined
+  readonly definitionKey: string | undefined
+  readonly bpmnProcessId: string | undefined
+  readonly version: number | undefined
+  readonly definitionName: string | undefined
+  readonly tenantId: string | undefined
+  readonly createdAt: string | undefined
+  readonly followUpDate: string | undefined
+  readonly priority: number | undefined
 }>
+
+export type UserTaskRowView = UserTaskView & {
+  readonly key: string
+  readonly elementId: string
+  readonly instanceKey: string
+  readonly definitionKey: string
+  readonly bpmnProcessId: string
+  readonly version: number
+  readonly createdAt: string
+}
 
 export type MessageSubscriptionView = {
   readonly elementInstanceKey: string

@@ -10,8 +10,8 @@ import { MUTATED_PACKAGES, checkStrykerConfig } from "./check-package-scripts.mj
  * c8-core under mutation testing (owner decision 2026-11-17; the files added since by the agents
  * under the owner's delegation for Camunda 8 work): its rules alone, as the reason in
  * MUTATED_PACKAGES says, a cluster's status among them since it moved there from the engine
- * module (#841, J1). check-package-scripts.test.mjs holds the map's order and the other packages'
- * configs.
+ * module (#841, J1), and the search of the open user tasks since it came (#841, U0).
+ * check-package-scripts.test.mjs holds the map's order and the other packages' configs.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -19,7 +19,7 @@ const C8_CORE = "packages/connectors/c8/c8-core"
 const config = JSON.parse(readFileSync(path.join(repoRoot, C8_CORE, "stryker.config.json"), "utf8"))
 
 describe("c8-core's mutation testing", () => {
-  it("names the owner's decision and every file added since, the status among them", () => {
+  it("names the owner's decision and every file added since, the status and the task search among them", () => {
     assert.equal(
       MUTATED_PACKAGES[C8_CORE],
       "owner decision 2026-11-17: c8-core's rules decide the kind of every Camunda 8 failure, " +
@@ -33,17 +33,22 @@ describe("c8-core's mutation testing", () => {
         "status (src/status: its judgement, counts, incident groups cut by the surface's " +
         "cutMessage, findings, process rows, unread and the 1,000-incident scan walk, added 2026-12-06 " +
         "when the status moved there from the engine module, #841 J1, under the same " +
-        "delegation, since the server's status, verdict and cockpit count by it) and the " +
-        "failure kinds are mutated, not the REST client, the readers or src/testing",
+        "delegation, since the server's status, verdict and cockpit count by it), the search " +
+        "of the open user tasks (src/reading/task-search.ts: its pages by cursor and its count, " +
+        "a lower bound past the cluster's cap, added 2026-12-06 with the tasks ahead of the " +
+        "contract, #841 U0, under the same delegation, since every surface's task counts will " +
+        "read through it) and the failure kinds are mutated, not the REST client, the other " +
+        "readers or src/testing",
     )
   })
 
-  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the status and the failure kinds, never src/testing, as its reason says", () => {
+  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the task search, the status and the failure kinds, never src/testing, as its reason says", () => {
     assert.deepEqual(config.mutate, [
       "src/mapping/**/*.ts",
       "src/reading/instance-filters.ts",
       "src/reading/one-call-client.ts",
       "src/reading/shared-reads.ts",
+      "src/reading/task-search.ts",
       "src/reading/version-floor.ts",
       "src/status/**/*.ts",
       "src/c8-failures.ts",
