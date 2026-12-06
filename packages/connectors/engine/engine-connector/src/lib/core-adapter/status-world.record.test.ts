@@ -15,8 +15,10 @@
  * (`ENGINE_HEALTH_CRITICAL_INCIDENTS` at the root incidents engine_status counts, and one more);
  * then it writes each engine's answers and what each surface gave. Through a proxy of their own in
  * front of the engine at FULL, at the same instant, it reads the screens the multi-instance body
- * changes (the process screen of pulse-status-approval, the instance screen of APR-139-2, a board
- * with a diagram of that process) and writes their answers and what the feeds gave. It fails where
+ * changes (the process screen of pulse-status-approval, its version's instances at the
+ * multi-instance user task, the instance screen of APR-139-2, a board with a diagram of that
+ * process and a counter at that task) and writes their answers and what the feeds gave. It fails
+ * where
  * the recorded engine could not replay an answer (recording-proxy.test-support.ts).
  */
 
@@ -60,10 +62,12 @@ const ABOUT =
 const SCREENS_ABOUT =
   "The status world of @miragon/pulse-c7-core/testing (seedC7StatusWorld) seeded into " +
   "operaton/operaton:2.1.5 at history level full: the engine's answers to the reads of the " +
-  "process screen of pulse-status-approval, the instance screen of APR-139-2, whose " +
-  "multi-instance body holds the root incident, and a board with a diagram of that process, at " +
-  "asOf, and what the MCP server's feeds give of them, which the editors' C7 adapter builds " +
-  "alike, recorded by pnpm record:status-world."
+  "process screen of pulse-status-approval, its version's running instances at " +
+  "Activity_ApproveEach (APR-139-1, whose items wait there, and APR-139-2, whose token waits " +
+  "only at its multi-instance body), the instance screen of APR-139-2, whose multi-instance " +
+  "body holds the root incident, and a board with a diagram of that process and a counter of " +
+  "its instances at Activity_ApproveEach, at asOf, and what the MCP server's feeds give of " +
+  "them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world."
 
 /** What the server's surfaces give of one engine, by default and at the world's edge. */
 interface Judged {

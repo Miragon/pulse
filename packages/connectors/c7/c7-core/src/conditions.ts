@@ -75,6 +75,12 @@ function countInTree(port: EnginePort, tree: readonly string[], query: Record<st
   })
 }
 
+/**
+ * Whether the tree reached `activityId`: a token waits there, or the history holds a run of it.
+ * The id is the engine's own, as advance and retry select by it and inspect shows it, so a
+ * multi-instance body is `<id>#multiInstanceBody` here and never folded onto its activity: a wait
+ * that holds at an activity leaves advance a wait of that activity to move.
+ */
 async function activityReached(port: EnginePort, probe: Probe, activityId: string) {
   const ids = [...new Set([probe.id, ...probe.tree])]
   const history = { operationId: "getHistoricActivityInstancesCount", key: "processInstanceId" }

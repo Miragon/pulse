@@ -1,7 +1,7 @@
 {
-  "about": "The status world of @miragon/pulse-c7-core/testing (seedC7StatusWorld) seeded into operaton/operaton:2.1.5 at history level full: the engine's answers to the reads of the process screen of pulse-status-approval, the instance screen of APR-139-2, whose multi-instance body holds the root incident, and a board with a diagram of that process, at asOf, and what the MCP server's feeds give of them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world.",
+  "about": "The status world of @miragon/pulse-c7-core/testing (seedC7StatusWorld) seeded into operaton/operaton:2.1.5 at history level full: the engine's answers to the reads of the process screen of pulse-status-approval, its version's running instances at Activity_ApproveEach (APR-139-1, whose items wait there, and APR-139-2, whose token waits only at its multi-instance body), the instance screen of APR-139-2, whose multi-instance body holds the root incident, and a board with a diagram of that process and a counter of its instances at Activity_ApproveEach, at asOf, and what the MCP server's feeds give of them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world.",
   "engine": "full",
-  "asOf": "2026-11-28T16:28:39.000Z",
+  "asOf": "2026-12-06T15:26:47.000Z",
   "file": {
     "schemaVersion": 1,
     "title": "Approvals",
@@ -18,6 +18,20 @@
             }
           }
         ]
+      },
+      {
+        "row": [
+          {
+            "widget": "counter",
+            "props": {
+              "title": "Approving",
+              "filter": {
+                "process": "pulse-status-approval",
+                "activeElement": "Activity_ApproveEach"
+              }
+            }
+          }
+        ]
       }
     ]
   },
@@ -26,7 +40,7 @@
       "method": "GET",
       "path": "/engine-rest/event-subscription",
       "query": {
-        "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
@@ -36,7 +50,7 @@
       "method": "GET",
       "path": "/engine-rest/external-task",
       "query": {
-        "processInstanceIdIn": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceIdIn": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
@@ -44,22 +58,22 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/history/process-instance/c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+      "path": "/engine-rest/history/process-instance/70e782d1-f189-11f1-b634-16f5c92f79d2",
       "answer": {
-        "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "businessKey": "APR-139-2",
-        "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "processDefinitionKey": "pulse-status-approval",
         "processDefinitionName": "Approve items",
         "processDefinitionVersion": 1,
-        "startTime": "2026-11-28T16:28:35.080+0000",
+        "startTime": "2026-12-06T15:26:43.223+0000",
         "endTime": null,
         "removalTime": null,
         "durationInMillis": null,
         "startUserId": null,
         "startActivityId": "Event_Start",
         "deleteReason": null,
-        "rootProcessInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "rootProcessInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "superProcessInstanceId": null,
         "superCaseInstanceId": null,
         "caseInstanceId": null,
@@ -72,26 +86,26 @@
       "method": "GET",
       "path": "/engine-rest/incident",
       "query": {
-        "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
       "answer": [
         {
-          "id": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
-          "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
-          "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "executionId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "incidentTimestamp": "2026-11-28T16:28:35.142+0000",
+          "id": "70f4c952-f189-11f1-b634-16f5c92f79d2",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "executionId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "incidentTimestamp": "2026-12-06T15:26:43.310+0000",
           "incidentType": "failedJob",
           "activityId": "Activity_ApproveEach#multiInstanceBody",
           "failedActivityId": "Activity_ApproveEach#multiInstanceBody",
-          "causeIncidentId": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
-          "rootCauseIncidentId": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
-          "configuration": "c20a3f8d-eb48-11f1-98ef-1a7dffadee9a",
+          "causeIncidentId": "70f4c952-f189-11f1-b634-16f5c92f79d2",
+          "rootCauseIncidentId": "70f4c952-f189-11f1-b634-16f5c92f79d2",
+          "configuration": "70e7a9e3-f189-11f1-b634-16f5c92f79d2",
           "incidentMessage": "Unknown property used in expression: ${copies}. Cause: Cannot resolve identifier 'copies'",
           "tenantId": null,
-          "jobDefinitionId": "c12d73e0-eb48-11f1-98ef-1a7dffadee9a",
+          "jobDefinitionId": "6ff9a026-f189-11f1-b634-16f5c92f79d2",
           "annotation": null
         }
       ]
@@ -100,18 +114,18 @@
       "method": "GET",
       "path": "/engine-rest/job",
       "query": {
-        "processInstanceIds": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceIds": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
       "answer": [
         {
-          "id": "c20a3f8d-eb48-11f1-98ef-1a7dffadee9a",
-          "jobDefinitionId": "c12d73e0-eb48-11f1-98ef-1a7dffadee9a",
-          "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "70e7a9e3-f189-11f1-b634-16f5c92f79d2",
+          "jobDefinitionId": "6ff9a026-f189-11f1-b634-16f5c92f79d2",
+          "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "processDefinitionKey": "pulse-status-approval",
-          "executionId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+          "executionId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
           "exceptionMessage": "Unknown property used in expression: ${copies}. Cause: Cannot resolve identifier 'copies'",
           "failedActivityId": "Activity_ApproveEach#multiInstanceBody",
           "retries": 0,
@@ -119,7 +133,7 @@
           "suspended": false,
           "priority": 0,
           "tenantId": null,
-          "createTime": "2026-11-28T16:28:35.082+0000",
+          "createTime": "2026-12-06T15:26:43.224+0000",
           "batchId": null
         }
       ]
@@ -129,7 +143,7 @@
       "path": "/engine-rest/job",
       "query": {
         "timers": "true",
-        "processInstanceIds": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceIds": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
@@ -139,14 +153,14 @@
       "method": "GET",
       "path": "/engine-rest/job-definition",
       "query": {
-        "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
       "answer": [
         {
-          "id": "c12d73e0-eb48-11f1-98ef-1a7dffadee9a",
-          "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "6ff9a026-f189-11f1-b634-16f5c92f79d2",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "processDefinitionKey": "pulse-status-approval",
           "jobType": "async-continuation",
           "jobConfiguration": "async-before",
@@ -160,7 +174,7 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/job/c20a3f8d-eb48-11f1-98ef-1a7dffadee9a/stacktrace",
+      "path": "/engine-rest/job/70e7a9e3-f189-11f1-b634-16f5c92f79d2/stacktrace",
       "text": "org.operaton.bpm.engine.ProcessEngineException: Unknown property used in expression: ${copies}. Cause: Cannot resolve identifier 'copies'\n\tat org.operaton.bpm.engine.impl.el.JuelExpression.getValue(JuelExpression.java:66)\n\tat org.operaton.bpm.engine.impl.el.JuelExpression.getValue(JuelExpression.java:53)\n\tat org.operaton.bpm.engine.impl.bpmn.behavior.MultiInstanceActivityBehavior.resolveLoopCardinality(MultiInstanceActivityBehavior.java:147)\n\tat org.operaton.bpm.engine.impl.bpmn.behavior.MultiInstanceActivityBehavior.resolveNrOfInstances(MultiInstanceActivityBehavior.java:110)\n\tat org.operaton.bpm.engine.impl.bpmn.behavior.MultiInstanceActivityBehavior.execute(MultiInstanceActivityBehavior.java:64)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationActivityExecute.lambda$execute$1(PvmAtomicOperationActivityExecute.java:57)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.PvmExecutionImpl.continueIfExecutionDoesNotAffectNextOperation(PvmExecutionImpl.java:2061)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationActivityExecute.execute(PvmAtomicOperationActivityExecute.java:44)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationActivityExecute.execute(PvmAtomicOperationActivityExecute.java:31)\n\tat org.operaton.bpm.engine.impl.interceptor.AtomicOperationInvocation.execute(AtomicOperationInvocation.java:100)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.invokeNext(CommandInvocationContext.java:140)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performNext(CommandInvocationContext.java:120)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:98)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperation(ExecutionEntity.java:629)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperation(ExecutionEntity.java:605)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.PvmExecutionImpl.lambda$dispatchDelayedEventsAndPerformOperation$4(PvmExecutionImpl.java:2007)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.PvmExecutionImpl.continueExecutionIfNotCanceled(PvmExecutionImpl.java:2067)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.PvmExecutionImpl.dispatchDelayedEventsAndPerformOperation(PvmExecutionImpl.java:2022)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.PvmExecutionImpl.dispatchDelayedEventsAndPerformOperation(PvmExecutionImpl.java:2006)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationTransitionNotifyListenerStart.eventNotificationsCompleted(PvmAtomicOperationTransitionNotifyListenerStart.java:62)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationTransitionNotifyListenerStart.eventNotificationsCompleted(PvmAtomicOperationTransitionNotifyListenerStart.java:29)\n\tat org.operaton.bpm.engine.impl.core.operation.AbstractEventAtomicOperation.execute(AbstractEventAtomicOperation.java:70)\n\tat org.operaton.bpm.engine.impl.interceptor.AtomicOperationInvocation.execute(AtomicOperationInvocation.java:100)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.invokeNext(CommandInvocationContext.java:140)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performNext(CommandInvocationContext.java:120)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:98)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:86)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperationSync(ExecutionEntity.java:638)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperationSync(ExecutionEntity.java:615)\n\tat org.operaton.bpm.engine.impl.core.operation.AbstractEventAtomicOperation.execute(AbstractEventAtomicOperation.java:66)\n\tat org.operaton.bpm.engine.impl.interceptor.AtomicOperationInvocation.execute(AtomicOperationInvocation.java:100)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.invokeNext(CommandInvocationContext.java:140)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performNext(CommandInvocationContext.java:120)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:98)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:86)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperationSync(ExecutionEntity.java:638)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperationSync(ExecutionEntity.java:615)\n\tat org.operaton.bpm.engine.impl.core.operation.AbstractEventAtomicOperation.execute(AbstractEventAtomicOperation.java:66)\n\tat org.operaton.bpm.engine.impl.interceptor.AtomicOperationInvocation.execute(AtomicOperationInvocation.java:100)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.invokeNext(CommandInvocationContext.java:140)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performNext(CommandInvocationContext.java:120)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:98)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperation(ExecutionEntity.java:629)\n\tat org.operaton.bpm.engine.impl.persistence.entity.ExecutionEntity.performOperation(ExecutionEntity.java:605)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationTransitionCreateScope.scopeCreated(PvmAtomicOperationTransitionCreateScope.java:41)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationCreateScope.execute(PvmAtomicOperationCreateScope.java:55)\n\tat org.operaton.bpm.engine.impl.pvm.runtime.operation.PvmAtomicOperationCreateScope.execute(PvmAtomicOperationCreateScope.java:28)\n\tat org.operaton.bpm.engine.impl.interceptor.AtomicOperationInvocation.execute(AtomicOperationInvocation.java:100)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.invokeNext(CommandInvocationContext.java:140)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performNext(CommandInvocationContext.java:127)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:98)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandInvocationContext.performOperation(CommandInvocationContext.java:86)\n\tat org.operaton.bpm.engine.impl.jobexecutor.AsyncContinuationJobHandler.execute(AsyncContinuationJobHandler.java:81)\n\tat org.operaton.bpm.engine.impl.jobexecutor.AsyncContinuationJobHandler.execute(AsyncContinuationJobHandler.java:40)\n\tat org.operaton.bpm.engine.impl.persistence.entity.JobEntity.execute(JobEntity.java:123)\n\tat org.operaton.bpm.engine.impl.cmd.ExecuteJobsCmd.execute(ExecuteJobsCmd.java:106)\n\tat org.operaton.bpm.engine.impl.cmd.ExecuteJobsCmd.execute(ExecuteJobsCmd.java:41)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandExecutorImpl.execute(CommandExecutorImpl.java:29)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandContextInterceptor.execute(CommandContextInterceptor.java:113)\n\tat org.operaton.bpm.engine.spring.SpringTransactionInterceptor.lambda$execute$0(SpringTransactionInterceptor.java:64)\n\tat org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:137)\n\tat org.operaton.bpm.engine.spring.SpringTransactionInterceptor.execute(SpringTransactionInterceptor.java:64)\n\tat org.operaton.bpm.engine.impl.interceptor.ProcessApplicationContextInterceptor.execute(ProcessApplicationContextInterceptor.java:64)\n\tat org.operaton.bpm.engine.impl.interceptor.CommandCounterInterceptor.execute(CommandCounterInterceptor.java:34)\n\tat org.operaton.bpm.engine.impl.interceptor.LogInterceptor.execute(LogInterceptor.java:34)\n\tat org.operaton.bpm.engine.impl.interceptor.ExceptionCodeInterceptor.execute(ExceptionCodeInterceptor.java:55)\n\tat org.operaton.bpm.engine.impl.jobexecutor.ExecuteJobHelper.executeJob(ExecuteJobHelper.java:62)\n\tat org.operaton.bpm.engine.impl.jobexecutor.ExecuteJobsRunnable.executeJob(ExecuteJobsRunnable.java:110)\n\tat org.operaton.bpm.engine.impl.jobexecutor.ExecuteJobsRunnable.run(ExecuteJobsRunnable.java:71)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)\n\tat java.base/java.lang.Thread.run(Thread.java:840)\nCaused by: jakarta.el.PropertyNotFoundException: Cannot resolve identifier 'copies'\n\tat org.operaton.bpm.impl.juel.AstIdentifier.eval(AstIdentifier.java:93)\n\tat org.operaton.bpm.impl.juel.AstEval.eval(AstEval.java:53)\n\tat org.operaton.bpm.impl.juel.AstNode.getValue(AstNode.java:27)\n\tat org.operaton.bpm.impl.juel.TreeValueExpression.getValue(TreeValueExpression.java:115)\n\tat org.operaton.bpm.engine.impl.delegate.ExpressionGetInvocation.invoke(ExpressionGetInvocation.java:42)\n\tat org.operaton.bpm.engine.impl.delegate.DelegateInvocation.proceed(DelegateInvocation.java:59)\n\tat org.operaton.bpm.engine.impl.delegate.DefaultDelegateInterceptor.handleInvocationInContext(DefaultDelegateInterceptor.java:88)\n\tat org.operaton.bpm.engine.impl.delegate.DefaultDelegateInterceptor.handleInvocation(DefaultDelegateInterceptor.java:59)\n\tat org.operaton.bpm.engine.impl.el.JuelExpression.getValue(JuelExpression.java:63)\n\t... 71 more\n",
       "contentType": "text/plain"
     },
@@ -168,20 +182,20 @@
       "method": "GET",
       "path": "/engine-rest/process-definition",
       "query": {
-        "processDefinitionIdIn": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "processDefinitionIdIn": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
       "answer": [
         {
-          "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "key": "pulse-status-approval",
           "category": "http://bpmn.io/schema/bpmn",
           "description": null,
           "name": "Approve items",
           "version": 1,
           "resource": "pulse-status-approval.bpmn",
-          "deploymentId": "c12843bd-eb48-11f1-98ef-1a7dffadee9a",
+          "deploymentId": "6ff1b0e3-f189-11f1-b634-16f5c92f79d2",
           "diagram": null,
           "suspended": false,
           "tenantId": null,
@@ -193,7 +207,7 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/process-definition/pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a/statistics",
+      "path": "/engine-rest/process-definition/pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2/statistics",
       "query": {
         "incidents": "true"
       },
@@ -221,9 +235,9 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/process-definition/pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a/xml",
+      "path": "/engine-rest/process-definition/pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2/xml",
       "answer": {
-        "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "bpmn20Xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" targetNamespace=\"http://bpmn.io/schema/bpmn\" id=\"Definitions_pulse-status-approval\">\n  <bpmn:process id=\"pulse-status-approval\" name=\"Approve items\" isExecutable=\"true\" camunda:historyTimeToLive=\"1\">\n    <bpmn:startEvent id=\"Event_Start\" />\n    <bpmn:sequenceFlow id=\"Flow_Event_Start_Activity_ApproveEach\" sourceRef=\"Event_Start\" targetRef=\"Activity_ApproveEach\" />\n    <bpmn:userTask id=\"Activity_ApproveEach\" name=\"Approve each\" camunda:asyncBefore=\"true\">\n      <bpmn:multiInstanceLoopCharacteristics>\n        <bpmn:loopCardinality>${copies}</bpmn:loopCardinality>\n      </bpmn:multiInstanceLoopCharacteristics>\n    </bpmn:userTask>\n    <bpmn:sequenceFlow id=\"Flow_Activity_ApproveEach_Event_End\" sourceRef=\"Activity_ApproveEach\" targetRef=\"Event_End\" />\n    <bpmn:endEvent id=\"Event_End\" />\n  </bpmn:process>\n</bpmn:definitions>\n"
       }
     },
@@ -236,7 +250,7 @@
       "answer": [
         {
           "@class": "org.operaton.bpm.engine.rest.dto.repository.ProcessDefinitionStatisticsResultDto",
-          "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "instances": 2,
           "failedJobs": 0,
           "incidents": [
@@ -246,14 +260,14 @@
             }
           ],
           "definition": {
-            "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
             "key": "pulse-status-approval",
             "category": "http://bpmn.io/schema/bpmn",
             "description": null,
             "name": "Approve items",
             "version": 1,
             "resource": "pulse-status-approval.bpmn",
-            "deploymentId": "c12843bd-eb48-11f1-98ef-1a7dffadee9a",
+            "deploymentId": "6ff1b0e3-f189-11f1-b634-16f5c92f79d2",
             "diagram": null,
             "suspended": false,
             "tenantId": null,
@@ -264,19 +278,19 @@
         },
         {
           "@class": "org.operaton.bpm.engine.rest.dto.repository.ProcessDefinitionStatisticsResultDto",
-          "id": "pulse-status-dispatch:1:c12647ec-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-dispatch:1:6fee0762-f189-11f1-b634-16f5c92f79d2",
           "instances": 1,
           "failedJobs": 0,
           "incidents": [],
           "definition": {
-            "id": "pulse-status-dispatch:1:c12647ec-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-dispatch:1:6fee0762-f189-11f1-b634-16f5c92f79d2",
             "key": "pulse-status-dispatch",
             "category": "http://bpmn.io/schema/bpmn",
             "description": null,
             "name": "Ship parcel",
             "version": 1,
             "resource": "pulse-status-dispatch.bpmn",
-            "deploymentId": "c11f912a-eb48-11f1-98ef-1a7dffadee9a",
+            "deploymentId": "6fe3a720-f189-11f1-b634-16f5c92f79d2",
             "diagram": null,
             "suspended": false,
             "tenantId": null,
@@ -287,19 +301,19 @@
         },
         {
           "@class": "org.operaton.bpm.engine.rest.dto.repository.ProcessDefinitionStatisticsResultDto",
-          "id": "pulse-status-label:1:c1172cb8-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-label:1:6fd2901e-f189-11f1-b634-16f5c92f79d2",
           "instances": 0,
           "failedJobs": 0,
           "incidents": [],
           "definition": {
-            "id": "pulse-status-label:1:c1172cb8-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-label:1:6fd2901e-f189-11f1-b634-16f5c92f79d2",
             "key": "pulse-status-label",
             "category": "http://bpmn.io/schema/bpmn",
             "description": null,
             "name": "Print parcel label",
             "version": 1,
             "resource": "pulse-status-label.bpmn",
-            "deploymentId": "c0ff8606-eb48-11f1-98ef-1a7dffadee9a",
+            "deploymentId": "6fab0aec-f189-11f1-b634-16f5c92f79d2",
             "diagram": null,
             "suspended": false,
             "tenantId": null,
@@ -310,7 +324,7 @@
         },
         {
           "@class": "org.operaton.bpm.engine.rest.dto.repository.ProcessDefinitionStatisticsResultDto",
-          "id": "pulse-status-label:1:c1351503-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-label:1:700008c9-f189-11f1-b634-16f5c92f79d2",
           "instances": 1,
           "failedJobs": 0,
           "incidents": [
@@ -320,14 +334,14 @@
             }
           ],
           "definition": {
-            "id": "pulse-status-label:1:c1351503-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-label:1:700008c9-f189-11f1-b634-16f5c92f79d2",
             "key": "pulse-status-label",
             "category": "http://bpmn.io/schema/bpmn",
             "description": null,
             "name": "Print parcel label",
             "version": 1,
             "resource": "pulse-status-label.bpmn",
-            "deploymentId": "c1303301-eb48-11f1-98ef-1a7dffadee9a",
+            "deploymentId": "6ffc3837-f189-11f1-b634-16f5c92f79d2",
             "diagram": null,
             "suspended": false,
             "tenantId": "pulse-north",
@@ -338,7 +352,7 @@
         },
         {
           "@class": "org.operaton.bpm.engine.rest.dto.repository.ProcessDefinitionStatisticsResultDto",
-          "id": "pulse-status-label:1:c13981d7-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-label:1:7006234d-f189-11f1-b634-16f5c92f79d2",
           "instances": 1,
           "failedJobs": 0,
           "incidents": [
@@ -348,14 +362,14 @@
             }
           ],
           "definition": {
-            "id": "pulse-status-label:1:c13981d7-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-label:1:7006234d-f189-11f1-b634-16f5c92f79d2",
             "key": "pulse-status-label",
             "category": "http://bpmn.io/schema/bpmn",
             "description": null,
             "name": "Print parcel label",
             "version": 1,
             "resource": "pulse-status-label.bpmn",
-            "deploymentId": "c13710d5-eb48-11f1-98ef-1a7dffadee9a",
+            "deploymentId": "7002049b-f189-11f1-b634-16f5c92f79d2",
             "diagram": null,
             "suspended": false,
             "tenantId": "pulse-south",
@@ -363,6 +377,31 @@
             "historyTimeToLive": null,
             "startableInTasklist": true
           }
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/engine-rest/process-instance",
+      "query": {
+        "withIncident": "true",
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+        "sortBy": "instanceId",
+        "sortOrder": "asc",
+        "firstResult": "0",
+        "maxResults": "500"
+      },
+      "answer": [
+        {
+          "links": [],
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "businessKey": "APR-139-2",
+          "caseInstanceId": null,
+          "ended": false,
+          "suspended": false,
+          "tenantId": null,
+          "definitionKey": "pulse-status-approval"
         }
       ]
     },
@@ -380,8 +419,31 @@
       "answer": [
         {
           "links": [],
-          "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "definitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "businessKey": "APR-139-2",
+          "caseInstanceId": null,
+          "ended": false,
+          "suspended": false,
+          "tenantId": null,
+          "definitionKey": "pulse-status-approval"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/engine-rest/process-instance",
+      "query": {
+        "withIncident": "true",
+        "processInstanceIds": "70e782d1-f189-11f1-b634-16f5c92f79d2,70d81963-f189-11f1-b634-16f5c92f79d2",
+        "firstResult": "0",
+        "maxResults": "500"
+      },
+      "answer": [
+        {
+          "links": [],
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "businessKey": "APR-139-2",
           "caseInstanceId": null,
           "ended": false,
@@ -404,8 +466,8 @@
       "answer": [
         {
           "links": [],
-          "id": "c14bf869-eb48-11f1-98ef-1a7dffadee9a",
-          "definitionId": "pulse-status-dispatch:1:c12647ec-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "701edb6f-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-dispatch:1:6fee0762-f189-11f1-b634-16f5c92f79d2",
           "businessKey": "DSP-139",
           "caseInstanceId": null,
           "ended": false,
@@ -415,8 +477,8 @@
         },
         {
           "links": [],
-          "id": "c15176ad-eb48-11f1-98ef-1a7dffadee9a",
-          "definitionId": "pulse-status-label:1:c1351503-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "702a9b43-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-label:1:700008c9-f189-11f1-b634-16f5c92f79d2",
           "businessKey": null,
           "caseInstanceId": null,
           "ended": false,
@@ -426,8 +488,8 @@
         },
         {
           "links": [],
-          "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "definitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "businessKey": "APR-139-2",
           "caseInstanceId": null,
           "ended": false,
@@ -437,8 +499,8 @@
         },
         {
           "links": [],
-          "id": "c2a7df2d-eb48-11f1-98ef-1a7dffadee9a",
-          "definitionId": "pulse-status-label:1:c13981d7-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "71865af3-f189-11f1-b634-16f5c92f79d2",
+          "definitionId": "pulse-status-label:1:7006234d-f189-11f1-b634-16f5c92f79d2",
           "businessKey": "LBL-139-S",
           "caseInstanceId": null,
           "ended": false,
@@ -452,7 +514,7 @@
       "method": "GET",
       "path": "/engine-rest/process-instance",
       "query": {
-        "superProcessInstance": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "superProcessInstance": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "101"
       },
@@ -460,11 +522,11 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/process-instance/c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+      "path": "/engine-rest/process-instance/70e782d1-f189-11f1-b634-16f5c92f79d2",
       "answer": {
         "links": [],
-        "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-        "definitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+        "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "businessKey": "APR-139-2",
         "caseInstanceId": null,
         "ended": false,
@@ -475,31 +537,31 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/process-instance/c209f16b-eb48-11f1-98ef-1a7dffadee9a/activity-instances",
+      "path": "/engine-rest/process-instance/70e782d1-f189-11f1-b634-16f5c92f79d2/activity-instances",
       "answer": {
-        "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "parentActivityInstanceId": null,
-        "activityId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "activityId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "activityType": "processDefinition",
-        "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-        "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "childActivityInstances": [],
         "childTransitionInstances": [
           {
-            "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-            "parentActivityInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-            "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-            "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+            "parentActivityInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+            "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+            "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
             "activityId": "Activity_ApproveEach#multiInstanceBody",
             "activityName": null,
             "activityType": "multiInstanceBody",
-            "executionId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+            "executionId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
             "incidentIds": [
-              "c213675c-eb48-11f1-98ef-1a7dffadee9a"
+              "70f4c952-f189-11f1-b634-16f5c92f79d2"
             ],
             "incidents": [
               {
-                "id": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
+                "id": "70f4c952-f189-11f1-b634-16f5c92f79d2",
                 "activityId": "Activity_ApproveEach#multiInstanceBody"
               }
             ],
@@ -507,7 +569,7 @@
           }
         ],
         "executionIds": [
-          "c209f16b-eb48-11f1-98ef-1a7dffadee9a"
+          "70e782d1-f189-11f1-b634-16f5c92f79d2"
         ],
         "activityName": "Approve items",
         "incidentIds": [],
@@ -517,7 +579,7 @@
     },
     {
       "method": "GET",
-      "path": "/engine-rest/process-instance/c209f16b-eb48-11f1-98ef-1a7dffadee9a/variables",
+      "path": "/engine-rest/process-instance/70e782d1-f189-11f1-b634-16f5c92f79d2/variables",
       "query": {
         "deserializeValues": "false"
       },
@@ -527,7 +589,7 @@
       "method": "GET",
       "path": "/engine-rest/task",
       "query": {
-        "processInstanceIdIn": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceIdIn": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "firstResult": "0",
         "maxResults": "500"
       },
@@ -537,7 +599,7 @@
       "method": "GET",
       "path": "/engine-rest/telemetry/data",
       "answer": {
-        "installation": "408c9257-dfb6-463c-920c-e96c67827d8d",
+        "installation": "7eafbefd-4842-438c-8b9c-4b0c02231d3f",
         "product": {
           "name": "Operaton BPM Runtime",
           "version": "2.1.5",
@@ -570,7 +632,7 @@
                 "count": 1
               },
               "ProcessInstanceQueryImpl": {
-                "count": 6
+                "count": 8
               },
               "ActivityStatisticsQueryImpl": {
                 "count": 1
@@ -654,7 +716,7 @@
                 "count": 1
               },
               "HistoricProcessInstanceQueryImpl": {
-                "count": 7
+                "count": 11
               },
               "FailedJobListener_FailedJobListenerCmd": {
                 "count": 12
@@ -663,7 +725,7 @@
                 "count": 10
               },
               "GetJobExceptionStacktraceCmd": {
-                "count": 10
+                "count": 9
               },
               "GetTableMetaDataCmd": {
                 "count": 1
@@ -714,7 +776,7 @@
               "spring-boot-starter",
               "operaton-bpm-run"
             ],
-            "data-collection-start-date": "2026-11-28T16:28:29.139+0000"
+            "data-collection-start-date": "2026-12-06T15:26:36.552+0000"
           }
         }
       }
@@ -723,7 +785,7 @@
       "method": "GET",
       "path": "/engine-rest/variable-instance",
       "query": {
-        "processInstanceIdIn": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceIdIn": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "deserializeValues": "false",
         "maxResults": "500"
       },
@@ -737,7 +799,7 @@
         "maxResults": "500"
       },
       "body": {
-        "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "sorting": [
           {
             "sortBy": "startTime",
@@ -755,38 +817,173 @@
       },
       "answer": [
         {
-          "id": "Event_Start:c209f16c-eb48-11f1-98ef-1a7dffadee9a",
-          "parentActivityInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "Event_Start:70e782d2-f189-11f1-b634-16f5c92f79d2",
+          "parentActivityInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
           "activityId": "Event_Start",
           "activityName": null,
           "activityType": "startEvent",
           "processDefinitionKey": "pulse-status-approval",
-          "processDefinitionId": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
-          "processInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
-          "executionId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "processInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "executionId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
           "taskId": null,
           "calledProcessInstanceId": null,
           "calledCaseInstanceId": null,
           "assignee": null,
-          "startTime": "2026-11-28T16:28:35.080+0000",
-          "endTime": "2026-11-28T16:28:35.081+0000",
+          "startTime": "2026-12-06T15:26:43.223+0000",
+          "endTime": "2026-12-06T15:26:43.224+0000",
           "durationInMillis": 1,
           "canceled": false,
           "completeScope": false,
           "tenantId": null,
           "removalTime": null,
-          "rootProcessInstanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a"
+          "rootProcessInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2"
         }
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/engine-rest/history/process-instance",
+      "query": {
+        "firstResult": "0",
+        "maxResults": "51"
+      },
+      "body": {
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+        "unfinished": true,
+        "activityIdIn": [
+          "Activity_ApproveEach",
+          "Activity_ApproveEach#multiInstanceBody"
+        ],
+        "sorting": [
+          {
+            "sortBy": "startTime",
+            "sortOrder": "desc"
+          },
+          {
+            "sortBy": "instanceId",
+            "sortOrder": "asc"
+          }
+        ]
+      },
+      "answer": [
+        {
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "businessKey": "APR-139-2",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "processDefinitionKey": "pulse-status-approval",
+          "processDefinitionName": "Approve items",
+          "processDefinitionVersion": 1,
+          "startTime": "2026-12-06T15:26:43.223+0000",
+          "endTime": null,
+          "removalTime": null,
+          "durationInMillis": null,
+          "startUserId": null,
+          "startActivityId": "Event_Start",
+          "deleteReason": null,
+          "rootProcessInstanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "superProcessInstanceId": null,
+          "superCaseInstanceId": null,
+          "caseInstanceId": null,
+          "tenantId": null,
+          "state": "ACTIVE",
+          "restartedProcessInstanceId": null
+        },
+        {
+          "id": "70d81963-f189-11f1-b634-16f5c92f79d2",
+          "businessKey": "APR-139-1",
+          "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+          "processDefinitionKey": "pulse-status-approval",
+          "processDefinitionName": "Approve items",
+          "processDefinitionVersion": 1,
+          "startTime": "2026-12-06T15:26:43.123+0000",
+          "endTime": null,
+          "removalTime": null,
+          "durationInMillis": null,
+          "startUserId": null,
+          "startActivityId": "Event_Start",
+          "deleteReason": null,
+          "rootProcessInstanceId": "70d81963-f189-11f1-b634-16f5c92f79d2",
+          "superProcessInstanceId": null,
+          "superCaseInstanceId": null,
+          "caseInstanceId": null,
+          "tenantId": null,
+          "state": "ACTIVE",
+          "restartedProcessInstanceId": null
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/engine-rest/history/process-instance/count",
+      "body": {
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+        "finished": true,
+        "activityIdIn": [
+          "Activity_ApproveEach",
+          "Activity_ApproveEach#multiInstanceBody"
+        ]
+      },
+      "answer": {
+        "count": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/engine-rest/history/process-instance/count",
+      "body": {
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+        "processInstanceIds": [
+          "70e782d1-f189-11f1-b634-16f5c92f79d2"
+        ],
+        "unfinished": true,
+        "activityIdIn": [
+          "Activity_ApproveEach",
+          "Activity_ApproveEach#multiInstanceBody"
+        ]
+      },
+      "answer": {
+        "count": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/engine-rest/history/process-instance/count",
+      "body": {
+        "processDefinitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+        "unfinished": true,
+        "activityIdIn": [
+          "Activity_ApproveEach",
+          "Activity_ApproveEach#multiInstanceBody"
+        ]
+      },
+      "answer": {
+        "count": 2
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/engine-rest/history/process-instance/count",
+      "body": {
+        "processDefinitionKey": "pulse-status-approval",
+        "unfinished": true,
+        "activityIdIn": [
+          "Activity_ApproveEach",
+          "Activity_ApproveEach#multiInstanceBody"
+        ]
+      },
+      "answer": {
+        "count": 2
+      }
     }
   ],
   "expected": {
     "process": {
       "engine": "full",
-      "asOf": "2026-11-28T16:28:39.000Z",
+      "asOf": "2026-12-06T15:26:47.000Z",
       "bpmnProcessId": "pulse-status-approval",
       "selected": {
-        "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
         "bpmnProcessId": "pulse-status-approval",
         "version": 1,
         "name": "Approve items"
@@ -794,7 +991,7 @@
       "versions": [
         {
           "definition": {
-            "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
             "bpmnProcessId": "pulse-status-approval",
             "version": 1,
             "name": "Approve items"
@@ -815,13 +1012,42 @@
       "notices": [],
       "unread": []
     },
+    "instances": {
+      "engine": "full",
+      "asOf": "2026-12-06T15:26:47.000Z",
+      "definitionId": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
+      "rows": [
+        {
+          "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
+          "state": "running",
+          "hasIncident": true,
+          "businessKey": "APR-139-2",
+          "startedAt": "2026-12-06T15:26:43.223Z"
+        },
+        {
+          "id": "70d81963-f189-11f1-b634-16f5c92f79d2",
+          "state": "running",
+          "hasIncident": false,
+          "businessKey": "APR-139-1",
+          "startedAt": "2026-12-06T15:26:43.123Z"
+        }
+      ],
+      "next": null,
+      "counts": {
+        "running": 2,
+        "withIncident": 1,
+        "ended": 0,
+        "all": 2
+      },
+      "refusedVariableConditions": []
+    },
     "instance": {
       "engine": "full",
-      "asOf": "2026-11-28T16:28:39.000Z",
+      "asOf": "2026-12-06T15:26:47.000Z",
       "instance": {
-        "id": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+        "id": "70e782d1-f189-11f1-b634-16f5c92f79d2",
         "definition": {
-          "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+          "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
           "bpmnProcessId": "pulse-status-approval",
           "version": 1,
           "name": "Approve items"
@@ -829,14 +1055,14 @@
         "state": "running",
         "hasIncident": true,
         "businessKey": "APR-139-2",
-        "startedAt": "2026-11-28T16:28:35.080Z"
+        "startedAt": "2026-12-06T15:26:43.223Z"
       },
       "caller": null,
       "headline": {
         "code": "incident",
-        "incidentId": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
+        "incidentId": "70f4c952-f189-11f1-b634-16f5c92f79d2",
         "elementId": "Activity_ApproveEach",
-        "since": "2026-11-28T16:28:35.142Z",
+        "since": "2026-12-06T15:26:43.310Z",
         "suspended": false
       },
       "markers": [
@@ -853,10 +1079,10 @@
       "incidents": [
         {
           "rootIncident": {
-            "id": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
-            "instanceId": "c209f16b-eb48-11f1-98ef-1a7dffadee9a",
+            "id": "70f4c952-f189-11f1-b634-16f5c92f79d2",
+            "instanceId": "70e782d1-f189-11f1-b634-16f5c92f79d2",
             "definition": {
-              "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+              "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
               "bpmnProcessId": "pulse-status-approval",
               "version": 1,
               "name": "Approve items"
@@ -866,10 +1092,10 @@
           "elementId": "Activity_ApproveEach",
           "type": "failedJob",
           "message": "Unknown property used in expression: ${copies}. Cause: Cannot resolve identifier 'copies'",
-          "createdAt": "2026-11-28T16:28:35.142Z",
+          "createdAt": "2026-12-06T15:26:43.310Z",
           "retriesLeft": 0,
           "job": {
-            "id": "c20a3f8d-eb48-11f1-98ef-1a7dffadee9a"
+            "id": "70e7a9e3-f189-11f1-b634-16f5c92f79d2"
           },
           "text": "stacktrace",
           "rootCauseLine": "PropertyNotFoundException: Cannot resolve identifier 'copies'",
@@ -881,8 +1107,8 @@
           "elementId": "Activity_ApproveEach",
           "kind": "asyncContinuation",
           "elementName": "Approve each",
-          "since": "2026-11-28T16:28:35.082Z",
-          "incidentId": "c213675c-eb48-11f1-98ef-1a7dffadee9a",
+          "since": "2026-12-06T15:26:43.224Z",
+          "incidentId": "70f4c952-f189-11f1-b634-16f5c92f79d2",
           "retriesLeft": 0,
           "liesIn": null
         }
@@ -890,9 +1116,9 @@
       "path": [
         {
           "elementId": "Event_Start",
-          "startedAt": "2026-11-28T16:28:35.080Z",
+          "startedAt": "2026-12-06T15:26:43.223Z",
           "state": "completed",
-          "endedAt": "2026-11-28T16:28:35.081Z",
+          "endedAt": "2026-12-06T15:26:43.224Z",
           "durationMs": 1
         }
       ],
@@ -927,7 +1153,7 @@
             },
             "engine": "full",
             "latest": {
-              "id": "pulse-status-approval:1:c12d73df-eb48-11f1-98ef-1a7dffadee9a",
+              "id": "pulse-status-approval:1:6ff9a025-f189-11f1-b634-16f5c92f79d2",
               "bpmnProcessId": "pulse-status-approval",
               "version": 1,
               "name": "Approve items"
@@ -940,6 +1166,35 @@
                 "incidentsInCalledInstances": 0
               }
             ]
+          }
+        ],
+        [
+          {
+            "kind": "counter",
+            "widget": {
+              "widget": "counter",
+              "engines": [
+                "full"
+              ],
+              "title": "Approving",
+              "filter": {
+                "state": "running",
+                "process": "pulse-status-approval",
+                "activeElement": "Activity_ApproveEach"
+              }
+            },
+            "readings": [
+              {
+                "engine": "full",
+                "count": {
+                  "count": 2
+                }
+              }
+            ],
+            "known": 1,
+            "total": {
+              "count": 2
+            }
           }
         ]
       ],

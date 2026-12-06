@@ -8,9 +8,10 @@
  * verdict, every count and every row's numbers, the copy at a call activity, the multi-instance
  * body's incident and the batch's incident outside any process alike, and the verdicts at the two
  * thresholds on the world's edge; and the engine at FULL gives through the process screen's, the
- * instance screen's and the board's feeds the figures of the status world's recorded screens
- * (`C7_STATUS_SCREENS`), the body's root incident on the element it repeats. Ids, instants, the
- * engine's version and the engine's own texts are each engine's own and stay out.
+ * instance list's, the instance screen's and the board's feeds the figures of the status world's
+ * recorded screens (`C7_STATUS_SCREENS`), the body's root incident on the element it repeats and
+ * the instance whose token waits only at the body among the element's instances. Ids, instants,
+ * the engine's version and the engine's own texts are each engine's own and stay out.
  *
  * `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` (Docker).
  */
@@ -24,7 +25,11 @@ import {
   type C7ExpectedStatusScreens,
   type C7StatusWorldIds,
 } from "@miragon/pulse-c7-core/testing"
-import type { InstanceScreenData, ProcessScreenData } from "@miragon/pulse-screens"
+import type {
+  InstanceListData,
+  InstanceScreenData,
+  ProcessScreenData,
+} from "@miragon/pulse-screens"
 import { ScreenFigures } from "@miragon/pulse-screens/testing"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { readStatusScreens } from "./status-screens.test-support.js"
@@ -97,9 +102,10 @@ function healthFigures({ status, summary, clusters }: HealthLike) {
 }
 
 /** The figures of the status world's screens, without ids and instants. */
-function screenFigures({ process, instance, board }: C7ExpectedStatusScreens) {
+function screenFigures({ process, instances, instance, board }: C7ExpectedStatusScreens) {
   return {
     process: ScreenFigures.process(process as ProcessScreenData),
+    instances: ScreenFigures.instanceList(instances as InstanceListData),
     instance: ScreenFigures.instance(instance as InstanceScreenData),
     board: BoardFigures.of(board as BoardData),
   }
@@ -147,7 +153,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
       expect(live).toEqual(C7_STATUS_ENGINE.engines.flatMap(({ expected }) => expected.atEdges))
     })
 
-    test("the screens at full give the recorded figures, the body's incident on its element", async () => {
+    test("the screens at full give the recorded figures, the body's incident and token on its element", async () => {
       const [full] = engines
       const [fullIds] = ids
       if (full === undefined || fullIds === undefined) throw new Error("no engine at full")

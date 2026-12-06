@@ -56,10 +56,10 @@ npm holds the format, its schema and the builder of a board's numbers. The
 | `incidentList`    | The first 50 open incidents of each engine with element and message, optionally of one `process`                                                                                                                                     |
 
 The `filter` takes `process` (BPMN process ID, every version), `activeElement` (needs
-`process`), `state` (`running`, the default, or `ended`), `withIncident` (an open incident now,
-so `true` never with `ended`) and `businessKey`. A board with `tenants` shows no numbers: Pulse
-has no tenant filter. Columns are `engine`, `process`, `version`, `businessKey`, `state`,
-`startedAt`, `endedAt` and `incident`.
+`process`, its multi-instance body included), `state` (`running`, the default, or `ended`),
+`withIncident` (an open incident now, so `true` never with `ended`) and `businessKey`. A board with
+`tenants` shows no numbers: Pulse has no tenant filter. Columns are `engine`, `process`,
+`version`, `businessKey`, `state`, `startedAt`, `endedAt` and `incident`.
 
 ## Let Claude Code write a board
 

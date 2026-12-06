@@ -509,7 +509,7 @@ describe("the C7 runtime over recorded engine answers", () => {
     expect(bodyOf(engine)).toEqual({
       finished: true,
       processInstanceBusinessKey: "ORD-1003",
-      activityIdIn: ["Activity_ReviewOrder"],
+      activityIdIn: ["Activity_ReviewOrder", "Activity_ReviewOrder#multiInstanceBody"],
       sorting: [
         { sortBy: "startTime", sortOrder: "desc" },
         { sortBy: "instanceId", sortOrder: "asc" },
@@ -574,7 +574,7 @@ describe("the C7 runtime over recorded engine answers", () => {
       processInstanceIds: [WORLD_IDS.charge],
       processInstanceBusinessKey: "ORD-1002",
       unfinished: true,
-      activityIdIn: ["Activity_ChargePayment"],
+      activityIdIn: ["Activity_ChargePayment", "Activity_ChargePayment#multiInstanceBody"],
     })
   })
 

@@ -12,7 +12,8 @@
  *   process incidents count it there and list it on the element's page, and the incidents
  *   dashboard counts the element once and names the body's row by it. Each instance's screen (the
  *   web app's, whose builder the editors' webview runs, and the chat's instance view) marks and
- *   names the body's wait and root incident on the element (instance-body.test-support.ts).
+ *   names the body's wait and root incident on the element, and the contract's instances at the
+ *   element hold both instances, the failed body's too (instance-body.test-support.ts).
  * - An incident outside any process: a batch the case starts that sets the retries of a job no
  *   engine holds, so its own job fails until its retries are used up: an incident without
  *   element, instance or version, and nothing a board counts changes. The engine-wide incident
@@ -35,7 +36,10 @@ import { buildProcessIncidentsData } from "../../data/process-incidents-data.js"
 import { buildProcessScreenData } from "../../data/screens/process-screen-data.js"
 import type { ResolvedEngine } from "../engine/resolve-engine.js"
 import { recordedBoard } from "./compared-boards.test-support.js"
-import { expectInstanceScreensOnElement } from "./instance-body.test-support.js"
+import {
+  expectInstancesAtElement,
+  expectInstanceScreensOnElement,
+} from "./instance-body.test-support.js"
 import {
   expectOutsideAnyProcessOnEverySurface,
   processRoots,
@@ -265,12 +269,9 @@ async function multiInstanceBodyOnItsElement(suite: ContractSuite): Promise<void
       expect.objectContaining({ id: incident.id, elementId: APPROVE_EACH }),
     ])
     await expectIncidentsOnElement(engine, incident)
-    await expectInstanceScreensOnElement(engine, {
-      element: APPROVE_EACH,
-      items,
-      itemCount: ITEMS,
-      incident,
-    })
+    const seeded = { element: APPROVE_EACH, items, itemCount: ITEMS, incident }
+    await expectInstanceScreensOnElement(engine, seeded)
+    await expectInstancesAtElement(runtime, definitionId, seeded)
   } finally {
     await call(`${url}/deployment/${deploymentId}?cascade=true`, "DELETE")
   }
