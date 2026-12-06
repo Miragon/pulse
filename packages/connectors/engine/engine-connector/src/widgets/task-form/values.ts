@@ -31,7 +31,8 @@ export function isRequired(field: TaskFormField): boolean {
   return false
 }
 
-export function stringifyValue(value: unknown): string {
+/** A field's value as the form's control holds it: its text, a JSON value as its JSON. */
+function stringifyValue(value: unknown): string {
   if (value === null || value === undefined) return ""
   if (typeof value === "string") return value
   if (typeof value === "boolean" || typeof value === "number" || typeof value === "bigint") {

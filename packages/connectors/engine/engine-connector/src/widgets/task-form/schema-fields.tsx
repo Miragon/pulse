@@ -2,7 +2,7 @@ import { Field, Input, SegmentedControl } from "@miragon/pulse-ui"
 
 import { useT } from "../../messages/use-t.js"
 import type { TaskFormField, TaskFormSchema } from "../../view-models.js"
-import { isRequired, stringifyValue } from "./values.js"
+import { isRequired } from "./values.js"
 
 interface FieldProps {
   field: TaskFormField
@@ -12,18 +12,19 @@ interface FieldProps {
 
 /**
  * What a field takes: one of its suggested values or a Boolean's yes or no as a radio group, whose
- * checked value a screen reader reads (F111), else its text. A read-only field is shown, disabled.
+ * checked value a screen reader reads (F111), else its text. A value shows its name and submits its
+ * id, which the engine checks an enum against (#574). A read-only field is shown, disabled.
  */
 function FieldControl({ field, value, onChange }: FieldProps) {
   const t = useT()
   const label = field.label ?? field.name
   const disabled = field.readonly === true
-  const suggested = (field.suggestedValues ?? []).map(stringifyValue)
+  const suggested = field.suggestedValues ?? []
   if (suggested.length > 0 || field.type === "Boolean") {
     // The engine still gets "true"/"false" for a Boolean, words on screen.
     const options =
       suggested.length > 0
-        ? suggested.map((option) => ({ value: option, label: option }))
+        ? suggested.map((option) => ({ value: option.id, label: option.name }))
         : [
             { value: "true", label: t("value.yes") },
             { value: "false", label: t("value.no") },

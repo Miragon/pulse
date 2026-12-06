@@ -62,6 +62,12 @@ interface InstanceParts {
 const countOf = (count: number, atLeast: true | undefined): Count =>
   atLeast === true ? { atLeast: count } : count
 
+/** Its variables' count; unknown where an ended instance's history holds none (below level audit). */
+function variablesCountOf({ variables, variablesCut, variablesFromHistory }: InstanceDetailData) {
+  const count = Object.keys(variables).length
+  return count === 0 && variablesFromHistory ? null : countOf(count, variablesCut)
+}
+
 /** The lists are capped: exact engine totals minus what this view resolved, never a list length. */
 function instanceCounts({ data, actions, tasks }: InstanceParts) {
   const activeIncidents = data.incidents.filter((i) => !actions.recovery.isDone(i)).length
@@ -119,7 +125,7 @@ function instanceTabs(
     {
       id: "variables",
       label: t("instanceDetail.tabVariables"),
-      count: countOf(Object.entries(variables).length, data.variablesCut),
+      count: variablesCountOf(data),
       // An open variable-edit row must survive a tab switch.
       keepMounted: true,
       content: (
@@ -129,6 +135,8 @@ function instanceTabs(
           definitionId={instance.definitionId}
           engineId={engineId}
           readOnly={!actions.isActionable}
+          ended={instance.ended}
+          fromHistory={data.variablesFromHistory === true}
         />
       ),
     },

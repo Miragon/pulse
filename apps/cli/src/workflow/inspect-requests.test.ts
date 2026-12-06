@@ -185,7 +185,7 @@ describe("inspect requests", () => {
     expect(sent(server)).toEqual([
       `GET /history/incident?processInstanceId=${P}&${page}`,
       `GET /history/process-instance/${P}?`,
-      `GET /history/variable-instance?processInstanceId=${P}&${page}&deserializeValues=false`,
+      `GET /history/variable-instance?processInstanceId=${P}&activityInstanceIdIn=${P}&${page}&deserializeValues=false`,
       `GET /process-instance/${P}?`,
       `POST /history/activity-instance?${page}`,
     ])

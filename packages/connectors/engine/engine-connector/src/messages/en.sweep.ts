@@ -234,6 +234,9 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.keepSuspended": "Keep suspended",
   "instanceDetail.loading": "Loading…",
   "instanceDetail.noData": "No data available",
+  // An ended instance's variables, read from a Camunda 7 history that holds none (#574).
+  "instanceDetail.noHistoricVariables":
+    "This instance's history holds no variables. The engine keeps an ended instance's variables from history level audit on.",
   "instanceDetail.noIncidents": "No open incidents.",
   "instanceDetail.noOpenTasks": "No open user tasks.",
   "instanceDetail.openCaller": "Open caller {id}",
