@@ -6,7 +6,8 @@
  * version calls, its instances and their count, a version's variable names, an instance's detail,
  * the open incidents and an incident's details, a bulk operation and its failures, a migration's
  * plan and its check), and beyond the contract the counts on a diagram with each element's jobs
- * without retries for the MCP server's process flow, the page of the incident search with the
+ * without retries for the MCP server's process flow, the jobs and their count, those without
+ * retries apart (`JobFilter`, `JobSummary`, `JobCount`), the page of the incident search with the
  * engine's row of each incident for its page of an activity's incidents, and the running
  * instances by id or business key from the runtime for the web app's search on an engine whose history misses them. Beside it the reads a surface's commands check before they write (the
  * activity instance tree a move cancels a token of, the history's instances a migration still
@@ -40,6 +41,8 @@ export {
   readHistoricInstances,
 } from "./historic-instances.js"
 export { JsonView } from "../json-view.js"
+export type { JobSummary } from "./job-rows.js"
+export type { JobCount, JobFilter } from "./job-search.js"
 export { isOffsetCursor, type OffsetWindow } from "./offset-paging.js"
 export type { RunningFinds } from "./running-finder.js"
 export type { WithIncidentCounting, WithIncidentPath } from "./with-incident-per-version.js"

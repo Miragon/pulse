@@ -331,7 +331,30 @@ missing.
   process (`definitionIds`, a key in one tenant whose key holds others), it reads those alone, each
   by its id as the filter's version, so the engine reads no other tenant's incidents, the versions'
   lists merged and its cursor `<id>=<places>` per version joined by `;`, the versions read 50 to
-  a request, usually once per page (all the searched versions once a row names one). The readers
+  a request, usually once per page (all the searched versions once a row names one). Beyond the
+  contract, `searchJobs(filter, page)` and `countJobs(filter)` (`JobSearch`; the entry's types
+  `JobFilter`, `JobSummary`, `JobCount`) read the job executor's jobs, asynchronous continuations
+  and timers, no external task, those without retries apart (`withoutRetries`, the engine's
+  `noRetriesLeft`): `POST /job` sorted by retries and then by id, the order of the MCP server's
+  jobs panel, which is total, so pages go by offset, and `GET /job/count`. A job names the element
+  it failed at (`failedActivityId`), the only one its row names, so a job that never failed names
+  none; an element of the filter finds every job at it, by the activity of the job's definition
+  (`activityId`), and at its multi-instance body, two lists merged as the incidents' are, its
+  count their sum. A tenant asks for one tenant's runs (`tenantIdIn` or `withoutTenantId`), and
+  each page reads the versions its jobs run by their ids. Camunda 7 has no filter that leaves out
+  the jobs outside any process instance (a batch's, the history cleanup's, a timer start event's, a
+  signal start event's an asynchronous throw left): a read that names no process, version, element
+  or instance holds them, each naming no instance, version or element, and a read that names one
+  leaves them out, its pages dropping them and filling from further windows, and its count too. An
+  instance's count is the engine's, exact. An element's is the engine's less its timer start
+  event's jobs, exact: the element filter finds a job by its definition's activity, and a signal
+  start event's job has no definition. A process's or a version's count adds its timers, the
+  engine's count less the timer start events' jobs (found by their job definitions,
+  `timer-start-event`, and read at each one's element), to its message jobs, walked by id 500 a
+  request and those in an instance counted, a lower bound past 5,000 (`atLeast`): the engine
+  counts a signal start event's job in its process and version, and no narrower count finds it.
+  So a process's count leaves out a failed timer start event's job, which the definition
+  statistics' `failedJobs` count. The readers
   stay inside the entry; beside `C7Runtime` it exports the reads a surface's commands check
   before they write:
   `findActivityTree` (the activity instance tree of a running instance, its scopes and transition

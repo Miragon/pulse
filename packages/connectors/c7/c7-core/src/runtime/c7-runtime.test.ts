@@ -76,6 +76,8 @@ const READS: readonly (readonly [string, string, Read])[] = [
   ["countIncidents", "getIncidents", (runtime) => runtime.countIncidents({ type: "failedJob" })],
   ["getIncident", "getIncident", (runtime) => runtime.getIncident(IncidentId("i1"))],
   ["getIncidentDetails", "getIncident", (runtime) => runtime.getIncidentDetails(IncidentId("i1"))],
+  ["searchJobs", "queryJobs", (runtime) => runtime.searchJobs({}, { limit: 5 })],
+  ["countJobs", "getJobsCount", (runtime) => runtime.countJobs({ withoutRetries: true })],
   [
     "getBulkOperation",
     "getBatchStatistics",

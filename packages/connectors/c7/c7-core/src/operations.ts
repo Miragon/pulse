@@ -79,8 +79,9 @@ export const MIGRATION_PLAN_OPERATIONS = [
  * the history's instances and their count with the runtime's "with incident", a version's variable
  * names, the open incidents and an incident with the text of its cause, an instance's detail (the
  * rounds of the instance view without history, its path, its typed variables), a batch from its
- * statistics or its history with its failed jobs, and a migration plan the engine generates and
- * validates.
+ * statistics or its history with its failed jobs, a migration plan the engine generates and
+ * validates, and, beyond the contract, the jobs and their count, a scope's timer start jobs among
+ * them read apart and a process's message jobs walked.
  */
 export const RUNTIME_OPERATIONS = [
   "getTelemetryData",
@@ -110,6 +111,8 @@ export const RUNTIME_OPERATIONS = [
   "getHistoricVariableInstances",
   "queryHistoricActivityInstances",
   "getVariableInstances",
+  "queryJobs",
+  "getJobsCount",
   "getBatchStatistics",
   "getHistoricBatch",
   "generateMigrationPlan",
