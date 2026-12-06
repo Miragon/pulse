@@ -88,8 +88,10 @@ start view), never a second view tool (invariant 3).
 `pnpm test` leaves it out: it starts a real engine (`PULSE_ENGINE_IMAGE`, Operaton 2.1.5 without
 one), seeds the conformance world of `@miragon/pulse-engine-core/testing` through
 `@miragon/pulse-c7-core/testing` and runs the kit's read laws on this module's runtime,
-`runtimeOf` (`src/lib/core-adapter/c7-runtime.engine.test.ts`), and the board feed's build over
-that world, every tile read with the numbers of the kit's fake world. Beside it, two engines of
+`runtimeOf` (`src/lib/core-adapter/c7-runtime.engine.test.ts`), the board feed's build over
+that world, every tile read with the numbers of the kit's fake world, and the kit's job laws on its
+job world, which c7-core's `seedC7JobWorld` seeds after the read laws
+(`src/lib/core-adapter/c7-job-world.test-support.ts`). Beside it, two engines of
 the same image (history level FULL and NONE) seeded with c7-core's status world give through
 `engine_status`, the verdict feed and the health feed the figures c7-core's recorded status
 engine expects, at the default thresholds and at the two on the world's edge, and the one at FULL
@@ -122,7 +124,8 @@ over its own Camunda 8 wire, the board feed over c8-core's recorded board with t
 kit's fake world, the cockpit's overview, incidents, process, instance list, an instance and its
 history over that world (`src/lib/core-adapter/c8-routes.test-support.ts`) and its causes and an
 incident at its instance (`src/lib/core-adapter/c8-causes.test-support.ts`); a Camunda 7 tool and
-the cockpit's jobs refuse the cluster with nothing sent;
+the cockpit's jobs refuse the cluster with nothing sent; the kit's job laws on its job world,
+seeded by c8-core's `C8JobSeed` (`src/lib/core-adapter/c8-job-world.test-support.ts`);
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7
 and C8 adapters' suites compare by too. CI runs it in `Engines (Camunda 8)`

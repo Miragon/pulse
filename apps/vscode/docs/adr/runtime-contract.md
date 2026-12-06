@@ -1,7 +1,11 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-01, last (the open incidents by element and type, their count and one by
+- Last reviewed: 2026-12-06 (the jobs: `searchJobs` and `countJobs` stand in `ProcessRuntime`, an
+  engine's open jobs by process, version, tenant, instance and element, those without retries
+  apart, held by three read laws, a tenant law and two job laws over a job world of their own on
+  both dialects: 72 read laws, 6 tenant laws, 2 job laws); 2026-12-01, last (the open incidents by
+  element and type, their count and one by
   its id: `countIncidents` and `getIncident` stand in `ProcessRuntime`, held by four read laws on
   both dialects: 69 read laws); 2026-12-01, later (the tenant in the filters: instances and open incidents of one
   tenant's processes, a process across its versions in its tenant, `null` for those of none, held
@@ -81,6 +85,8 @@ engine question:
 | `countIncidents`             | How many root incidents the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting           |
 | `getIncident`                | One open root incident by its id, as the search lists it; `undefined` for an unknown, resolved or copied one                         |
 | `getIncidentDetails`         | The complete stack trace or error message of one incident                                                                            |
+| `searchJobs`                 | Open jobs by process, version, tenant, instance, element, or those without retries alone; fewest retries first, then by id; paged    |
+| `countJobs`                  | How many jobs the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                     |
 | `getBulkOperation`           | State and item counts of one bulk operation; `undefined` when the engine does not know it (any more)                                 |
 | `getBulkFailures`            | At most 100 reasons why items of a bulk operation failed, each naming its instance when the engine can; `[]` when none failed        |
 | `proposeMigration?`          | The engine's mapping of elements between two versions (`MigrationPlan`); absent, with `checkMigration?`, where an engine cannot plan |
@@ -360,6 +366,23 @@ for any workspace, and the conformance kit does not cover them
   count equal to a walk of the search in every scope, and an incident by its id; the copy and the
   resolved case, which the world cannot name by an id, are pinned by each dialect's core over the
   engine's answers.
+- **Jobs.** `searchJobs` lists an engine's open jobs (`JobSummary`: its `JobId`, its retries left,
+  its instance, version and element where the engine names them, the message of its last failure,
+  its creation) and `countJobs` counts them, both by a `JobFilter` of process with tenant, version,
+  instance and element, as the incidents' filter narrows, and `withoutRetries` for those that ran
+  out of retries, each of which has stopped and holds an open incident. What a job is stays each
+  engine's own: the C7 family's job executor's (asynchronous continuations and timers, no external
+  task), read by `POST /job` sorted by retries and id and `GET /job/count`, a row naming only the
+  element it failed at, and an engine-wide read also holding the jobs outside any process instance,
+  which name none; a cluster's every kind, open while it has no end and threw no error, without
+  retries at 0 or below, so a canceled instance's job, kept at 0 retries, is none. The read world's
+  two failing jobs both ran out, so three read laws hold the scopes, the place each names and a
+  count equal to a walk of the search over it, jobs of equal retries by id, a tenant law holds the
+  tenant over the tenant world's label runs, and two job laws over a job world of its own
+  (`WORLD_JOB`: a job failed with retries left, a completed one and a canceled instance's one that
+  ran out) hold `withoutRetries` in each scope and engine-wide, search and count, and that ended
+  jobs are listed and counted nowhere. A harness seeds the job world after the read laws and, on the
+  C7 family, before the command world, whose retries and bulk operations make jobs of their own.
 - **Instances by id.** `InstanceFilter.instanceIds` narrows `searchInstances` and
   `countInstances` to at most 1000 ids, combined with the other fields (version,
   lifecycle): ids of another version than `definitionId` are not found. An empty list
@@ -440,6 +463,13 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   an activity's first page counted no greater than the cut rows, read a moment after them, lags
   behind them and shows as their lower bound, the rows and one more. The cause's last hour, which
   a cut scan bounds by its rows alone, still shows as read (an open point of C7).
+- **Jobs of every kind.** `searchJobs` and `countJobs` read `POST /jobs/search`: a task's job, a
+  listener's, an ad-hoc sub-process's and a job-worker user task's alike. A count past 10,000 on
+  Elasticsearch is a lower bound, and it counts a job of a version the cluster no longer answers,
+  which the search leaves out, as the incident count does. On 8.9 with Elasticsearch or OpenSearch
+  the exporter clears the element of a job it writes failed in the batch that created it, so such a
+  job names none and an element's search and count miss it, a lower bound its caller marks; the
+  seeds of the read and job worlds fail a job only once its created row shows its element.
 - **Error messages.** `IncidentDetails` is the incident's error message as the worker or the
   engine wrote it (`kind: "errorMessage"`), with its root cause by `RootCauses`.
 - **Undivided rows.** A container's statistics row keeps the cluster's counts and is `undivided`
@@ -452,7 +482,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 69 read laws, 15 command laws]
+  kit[ConformanceKit: 72 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -460,8 +490,8 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 69 read laws and 15 command laws as executable cases, modelled on
-`@miragon/modeler-api/conformance`:
+holds 72 read laws and 15 command laws as executable cases, beside the tenant and job laws,
+modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
 `registerRuntimeLaws(prepare, ConformanceKit.instanceLaws())` binds the instance, page and
@@ -610,7 +640,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 164 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 185 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

@@ -52,6 +52,11 @@ kit.registerTenantLaws(async () => ({
   world: await seededWorld,
   tenantWorld: await seedTenantWorld(myEngine),
 }))
+kit.registerJobLaws(async () => ({
+  runtime: myRuntime,
+  world: await seededWorld,
+  jobWorld: await seedJobWorld(myEngine),
+}))
 ```
 
 The kit binds every law to any `(name, fn)` runner and throws an `Error` naming the law and what
@@ -62,13 +67,18 @@ laws read the tenant world beside the read world: the world's keys deployed in t
 (`WORLD_TENANT_DEPLOYMENTS`) and a label failing on each of their label versions
 (`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`, each with
 its open incident), which your harness seeds after the read laws ran or into an engine of its
-own, since the read laws that read every incident of the engine and the read world's other readers
-(a recorded board, the screens) count them. The kit proves itself: 164 saboteurs, each the fake
-with one flaw, fail exactly their laws (the package's `test/`).
+own, since the read laws that read every incident or job without retries of the engine and the
+read world's other readers (a recorded board, the screens) count them. The job laws read the job
+world beside the read world: one version of `pulse-invoice` whose one task runs as a job
+(`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
+left, a completed job, and a job run out of retries whose instance was canceled then, which your
+harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
+writes fail and retry jobs of their own. The kit proves itself: 185 saboteurs, each the fake with
+one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (19 methods, from `describeEngine` to `checkMigration?`,
+- **`.`:** the ports `ProcessRuntime` (21 methods, from `describeEngine` to `checkMigration?`,
   three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
   token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
   admission rule's table lists); the branded ids
@@ -79,10 +89,10 @@ with one flaw, fail exactly their laws (the package's `test/`).
   version's id and tenant, `CallingVersion`); the read models
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
-  `ElementStatistics` with its `undivided`, `Variable` …), the queries
+  `JobSummary`, `ElementStatistics` with its `undivided`, `Variable` …), the queries
   (`InstanceFilter` and `IncidentFilter` with their time windows and their tenant, the incidents'
-  element and type, `VariableCondition`, `PageRequest`, `Page` with its `part`, `InstanceCount`
-  and `IncidentCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
+  element and type, `JobFilter`, `VariableCondition`, `PageRequest`, `Page` with its `part`,
+  `InstanceCount`, `IncidentCount` and `JobCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
   `WHOLE_NUMBER_MAX`, exact on its digits, and with `isFiniteNumber` whether it is a number a
@@ -110,12 +120,14 @@ with one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 69 read laws, 15 command laws and
-  5 tenant laws), its fixed world (`WORLD_*`, the three neutral diagrams `NEUTRAL_DIAGRAMS` with
-  fixed element ids), its tenant world (`WORLD_TENANT`, `WORLD_TENANT_DEPLOYMENTS`,
-  `WORLD_TENANT_INSTANCES`) and
+- **`./testing`:** the conformance kit (`ConformanceKit` with 72 read laws, 15 command laws,
+  6 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
+  `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
+  `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`), its job world (`WORLD_JOB`,
+  `WORLD_JOB_INSTANCES`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
-  tenant world), with `PatchedRuntime` and `PatchedCommands` to change one answer of it in a test.
+  tenant world, `FakeWorld.seedWithJobs` the job world), with `PatchedRuntime` and
+  `PatchedCommands` to change one answer of it in a test.
 
 A board reads lists by these laws: instances and incidents come newest first, in the same order
 on every read, incidents also across pages of one, and every page but the last holds its limit,
@@ -189,6 +201,36 @@ The world holds no copy a law can name by its id and no resolved incident: c7-co
 that a copy by its id is undefined and c8-core's that a resolved one is, over the answers a
 cluster gave for one.
 
+The jobs are an engine's open jobs (`searchJobs`, `countJobs`), those without retries apart
+(`withoutRetries` of `JobFilter`): a job without retries has run out of them, stopped and holds an
+open incident. `JobFilter` narrows them to a process with its tenant, a version, an instance and an
+element, each field as it narrows the incidents, and a search lists them without retries first
+(fewest retries left, then by the engine's id, a total order that is not by time). A `JobSummary`
+names its id (`JobId`), its retries left (never below 0), where it runs (its instance, its version
+and its element, each where the engine names one), the message of its last failure and when it was
+created. `countJobs` counts what the search lists, `{ count, atLeast: true }` where the engine
+stopped (`JobCount`). Three read laws hold both dialects to them over the world, whose two failing
+jobs ran out of retries: the jobs without retries are ORD-1002's at chargePayment and that of the
+label instance DSP-3001 called at renderLabel in every scope (the engine, a process with and
+without its tenant, a version, an element and an instance, with and without `withoutRetries`),
+none at the call activity; each names its instance, its version, its element and no retries left;
+and a count equals a walk of the search in every scope, exactly, every page of one but the last
+full, the pages in the order of one page and jobs of equal retries by id, the lowest first (by code
+unit, as Camunda 7 orders its ids and a cluster its keys of one length; of two keys of different
+lengths, which a cluster orders by number, either may come first). A tenant law holds a filter with
+a tenant to that tenant's jobs over the tenant world, whose label runs fail in each tenant, and two
+job laws hold `withoutRetries` over the job world, where the read world could not tell it from no
+filter: a job failed with retries left is a job of its instance, version and element, never one
+without retries, neither listed nor counted among them in a scope or engine-wide, and comes after
+them in the engine's list; a completed job and the job of a canceled instance that had run out of
+retries are listed and counted nowhere, the engine's count of every job that of its walk, though a
+cluster keeps the latter's row at 0 retries. Their saboteurs ignore `withoutRetries`, the element,
+the instance or the tenant in the search or the count (the engine-wide count among them), read no
+tenant as every tenant, list a canceled instance's job, count a completed one or the ended
+instances' jobs engine-wide, give a called instance's job to the call activity, name no element or
+another version, count past the search, call an exact count a lower bound, reverse a page, list jobs
+of equal retries by id the highest first, leave a page short of its limit or ignore the cursor.
+
 ## Where dialects differ
 
 Two dialects answer the same question with the same meaning, or the contract says where they part,
@@ -242,6 +284,23 @@ never with a flag that can disagree with what the engine does:
   about as many be missed, even within one page, wherever the database orders the run anew between
   requests; the incidents raised before or after it keep their order. The laws' world never
   reaches such a run (c7-core's README).
+- **A job is each engine's own.** Camunda 7's are its job executor's (asynchronous continuations and
+  timers; an external task is none), a cluster's every kind (a task's, an execution or a task
+  listener's, an ad-hoc sub-process's, a job-worker user task's), each of which raises its own
+  incident when its retries run out. A Camunda 7 job row names the element it failed at alone, so a
+  job that never failed names none; on 8.9 with Elasticsearch or OpenSearch a cluster's exporter
+  clears the element of a job it writes as failed, as failing with an error or with its retries set
+  in the batch that created it, so there such a job names none and an element's search and count
+  miss it; the read and job worlds' seeds fail a job only once its created row shows its element, so
+  the read and job laws that name it hold there too (the tenant world's seed does not wait, and CI
+  runs the tenant laws on H2 alone). Camunda 7 has no filter that leaves out the jobs outside any
+  process instance (a batch's, the history cleanup's, a timer start event's), so an engine-wide read
+  holds them, naming no instance, while a read that names a process, a version, an element or an
+  instance leaves them out; a cluster holds none, since every job runs in an instance. The worlds
+  hold none either, so the laws hold on both. A cluster counts past 10,000 jobs on Elasticsearch and
+  OpenSearch as a lower bound, and counts a job of a version it no longer answers, which its search
+  leaves out, as with the incidents; Camunda 7 counts a process's or a version's jobs as a lower
+  bound past 5,000 message jobs.
 - **A question an engine cannot answer** fails as `RuntimeError` `unsupported`, never as
   `rejected` (a refused change) or `misconfigured` (a connection to fix). So does a command on a
   connection that only reads: it fails before the write leaves, never as a missing item.
@@ -329,8 +388,8 @@ the same meaning, proven by a law of the conformance kit that both run. The read
 Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wires) and on
 Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
-over the C8 adapter's and the MCP server's wires), all of them in CI; the command laws run on
-Camunda 7 alone. What
+over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; the
+command laws run on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -368,10 +427,15 @@ server's; and the element and the type of `IncidentFilter`, `countIncidents` wit
 `IncidentCount` and `getIncident` on 2026-12-01 (slice C6 of #767), the filter's fields optional,
 the two members required, a breaking change for an implementation outside this repository, their
 four laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8 cluster (8.9.28
-and 8.10.9 on H2) over the wires above. Three answers Camunda 8
-needs entered ahead before the first release (a count
-that may be a lower bound, the failure `unsupported` and the declared variable conditions) and
-stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
+and 8.10.9 on H2) over the wires above; and the jobs (`JobId`, `JobFilter`, `JobSummary`,
+`JobCount`, `searchJobs` and `countJobs`) on 2026-12-06 (slice J3 of #841), the two members
+required, a breaking change for an implementation outside this repository, their three read laws,
+the tenant law and the two job laws passing on the fake, on Operaton and CIB seven and on a local
+Camunda 8 cluster (8.9.28 and 8.10.9 on H2, with Basic and with Basic and multi-tenancy, and on
+Elasticsearch without security) over the wires above. Three answers Camunda 8 needs entered ahead
+before the first release (a count that may be a lower bound, the failure `unsupported` and the
+declared variable conditions) and stand by the rule since the read laws passed on Camunda 8
+(2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
 details name their root cause in one line and point at a line of their text" holds both to the
 bounds of its reading, and its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by

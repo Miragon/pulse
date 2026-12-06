@@ -145,18 +145,19 @@ finds among its oldest 10,000 element instances, 500 a request. Past 10,000 proc
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
-Testcontainers: its 69 read laws, with multi-tenancy its 5 tenant laws, the recorded board's numbers
-over the kit's world, the web app's screen feeds, the model's instance lists, search, incident
-lists, counts per element, a process's numbers, the cockpit's overview, incidents, process,
-instance list, an instance with its history, a cause and an incident at its instance, and that no
-tool or view of the Camunda 7 REST API reaches the cluster
+Testcontainers: its 72 read laws and 2 job laws, with multi-tenancy its 6 tenant laws, the recorded
+board's numbers over the kit's world, the web app's screen feeds, the model's instance lists,
+search, incident lists, counts per element, a process's numbers, the cockpit's overview, incidents,
+process, instance list, an instance with its history, a cause and an incident at its instance, and
+that no tool or view of the Camunda 7 REST API reaches the cluster
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
 `packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request that
 concerns Camunda 8, then its tenant laws with Basic, the other legs nightly. On 2026-11-29 each leg
 passed the 57 read laws of that day, one at a time (the time includes starting the containers); the
 twelve added since passed on H2 with Basic on both versions on 2026-12-01, the tenant laws with
-multi-tenancy too, and the nightly legs run them from the merge on:
+multi-tenancy too, the job laws on 2026-12-06 alike and on Elasticsearch without security, and the
+nightly legs run them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |

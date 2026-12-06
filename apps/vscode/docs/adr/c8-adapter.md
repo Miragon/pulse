@@ -223,19 +223,21 @@ adapter once per process.
     shows the sum as incidents together, never a false split (the engine-core README's rule). That
     reverses this entry's "engine-core gains no field for it" of 2026-11-15, by the owner's decision
     of 2026-11-30 (#767, Q7).
-  - A cluster's jobs come ahead of the contract, as `searchJobs` and `countJobs` of `C8Runtime`
-    (#841, J2), for every kind of job through `POST /jobs/search`. A job is open while its row has
-    no `endTime` and is not `ERROR_THROWN`, and without retries where it is open at 0 retries or
-    below (`retries $lte 0`), so a canceled instance's job, which keeps 0 retries, and one failed
-    with retries left are not among them. A filter names a process with its tenant, a version, an
-    instance and an element or none (`elementId $exists: false`). On 8.9 with Elasticsearch or
-    OpenSearch the exporter clears the element of a job it writes `FAILED`, `ERROR_THROWN` or
-    `RETRIES_UPDATED` in the batch that created it, so there the count at an element is a lower bound wherever its
-    version counts jobs without one, which the caller marks (decision 5 of #841); H2 and 8.10 keep
-    the element. The rows come fewest retries first, then by key, by the cluster's cursor, each
-    named as an incident is; a row whose version the cluster does not answer, gone or not yet
-    exported, or that names none, is left out and the page filled from the next pages. A count is
-    the search's total, a lower bound past 10,000.
+  - A cluster's jobs are the contract's `searchJobs` and `countJobs` of `C8Runtime`, ahead of it
+    since #841's J2 and admitted by its J3, for every kind of job through `POST /jobs/search`. A job
+    is open while its row has no `endTime` and is not `ERROR_THROWN`, and without retries where it
+    is open at 0 retries or below (`retries $lte 0`), so a canceled instance's job, which keeps 0
+    retries, and one failed with retries left are not among them. A filter names a process with its
+    tenant, a version, an instance and an element or none (`elementId $exists: false`). On 8.9 with
+    Elasticsearch or OpenSearch the exporter clears the element of a job it writes `FAILED`,
+    `ERROR_THROWN` or `RETRIES_UPDATED` in the batch that created it, so there the count at an
+    element is a lower bound wherever its version counts jobs without one, which the caller marks
+    (decision 5 of #841); H2 and 8.10 keep the element, and so does 8.9 where the failure is
+    exported after the creation, which the seeds of the read and job worlds wait for. The rows come
+    fewest retries first, then by key, by the cluster's cursor, each named as an incident is; a row
+    whose version the cluster does not answer, gone or not yet exported, or that names none, is left
+    out and the page filled from the next pages. A count is the search's total, a lower bound past
+    10,000.
   - `calledFromElementId` comes from `parentElementInstanceKey`, a called process from
     `zeebe:calledElement` by its binding (latest, or its version tag; a deployment binding names
     no definition, and a call whose process a FEEL expression decides is left out). The latest
@@ -346,22 +348,24 @@ adapter once per process.
   a capped fake exactly where the search stops, and on every row with an incident of a version
   whose diagram is missing or too long to read.
 - The conformance kit proves the adapter on a local cluster in Testcontainers
-  (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`, `test:engines`): the
-  read laws on the kit's world, deployed as Zeebe diagrams with the kit's element ids
+  (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`, `test:engines`): the read
+  laws on the kit's world, deployed as Zeebe diagrams with the kit's element ids
   (`packages/connectors/c8/c8-core/world`) by c8-core's seed (`C8WorldSeed` of
-  `@miragon/pulse-c8-core/testing`, which the MCP server's Camunda 8 suite seeds with too), the
-  recorded board's numbers over that world, the wait states an instance names (message, timer,
-  signal), and per login what it reads: nothing without credentials or with a wrong
-  secret (`unauthorized`), empty lists without permissions, one token across rebuilt connections
-  and parallel reads, one token request after a refused secret, a short-lived token renewed
-  without a failure. Its stack
+  `@miragon/pulse-c8-core/testing`, which the MCP server's Camunda 8 suite seeds with too), the job
+  laws on the kit's job world (`C8JobSeed`: a job failed with retries left and a back-off of an
+  hour, a completed one, one failed without retries in an instance then canceled, whose row the
+  cluster keeps `CANCELED` at 0 retries), seeded after the other checks and before the tenant world,
+  both seeds failing a job only once its created row shows its element, the recorded board's numbers
+  over that world, the wait states an instance names (message, timer, signal), and per login what it
+  reads: nothing without credentials or with a wrong secret (`unauthorized`), empty lists without
+  permissions, one token across rebuilt connections and parallel reads, one token request after a
+  refused secret, a short-lived token renewed without a failure. Its stack
   (`packages/connectors/c8/c8-adapter/test/support/cluster-settings.json`) runs `camunda/camunda`
   8.9 and 8.10 on H2 or Elasticsearch, without security, with Basic or with OIDC (Keycloak); the
   suite skips unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, so one leg runs at a time.
   `c8:up` starts the same stack seeded for manual runs. The matrix covers Self-Managed on H2 and
   Elasticsearch, no OpenSearch, no other relational database and no SaaS cluster; its twelve legs
-  and their last results are in `docs/vscode/camunda8.md`, the page that tells users what is
-  tested.
+  and their last results are in `docs/vscode/camunda8.md`, the page that tells users what is tested.
 - CI runs the suite (`.github/workflows/engines-camunda8.yml`, owner decision 2026-11-28 on #531's
   licence question: conformance runs of the `camunda/camunda` images in this repository's CI are
   fine). A pull request that concerns Camunda 8 runs the H2 legs on 8.9 and 8.10, the tenant laws
