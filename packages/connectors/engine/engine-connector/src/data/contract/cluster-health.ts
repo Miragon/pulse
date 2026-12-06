@@ -1,9 +1,9 @@
 /**
  * The cockpit overview's health of a Camunda 8 cluster (#767, slice C2; owner decision Q1 b): the
- * one judgement that `engine_status` and the web app's verdict answer (cluster-judgement.ts), over
- * the engine screen's list of processes (`readEngineProcesses`) and the cluster's one scan of its
- * newest incidents (`scanClusterIncidents`), each on its floor, so the overview judges and counts
- * as they do:
+ * one judgement that `engine_status` and the web app's verdict answer (c8-core's, through
+ * `judgeCluster` of lib/engine/cluster-judgement.ts), over the engine screen's list of processes
+ * (`readEngineProcesses`) and the cluster's one scan of its newest incidents
+ * (`scanClusterIncidents`), each on its floor, so the overview judges and counts as they do:
  *
  * - `status`: the contract's verdict, as exported; none (null) where the cluster lists no process
  *   to the server, whose counts then say nothing either: each is null (`UNJUDGED`), never a 0;
@@ -32,11 +32,11 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { criticalIncidentsRule, type VerdictThresholds } from "@miragon/pulse-c7-core"
+import { type ClusterJudgement, judgeCluster } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { EngineHealthData } from "../../view-models.health.js"
 import { type ClusterIncidentScan, scanClusterIncidents } from "../cluster-incident-scan.js"
-import { type ClusterJudgement, judgeCluster } from "../cluster-judgement.js"
 import { HOUR_MS } from "../cluster-scan.js"
 import { DAY_MS } from "../engine-reads.js"
 import { processIdOf } from "../health-processes.js"

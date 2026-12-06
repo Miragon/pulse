@@ -7,8 +7,9 @@ never writes. Two surfaces run it, each over its own wire on `@miragon/pulse-htt
 words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`) and the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
-model's tools: [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is
-why it is published. Below 1.0, pin the exact version and update all `@miragon/pulse-*` packages
+model's tools, and for the judgement of a cluster's status:
+[Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
+published. Below 1.0, pin the exact version and update all `@miragon/pulse-*` packages
 together.
 
 Thomas Heinrichs wrote these readers, the REST client and its query rules, the runtime and the
@@ -157,6 +158,28 @@ reads and gives one failure the same kind.
   (read in one pass over the tags and their attributes, in time that grows with the text, no tag
   of a text over 4 Mi characters; the tag reader is a copy of the board builder's, held equal by
   `scripts/xml-tag-readers.test.mjs`), and the root cause by engine-core's `RootCauses`.
+- **A cluster's status (`src/status`).** `ClusterStatus.read` builds what `engine_status` answers
+  of a cluster in Camunda 7's keys, for the named keys and the verdict's thresholds, so the MCP
+  server and, later, the CLI write it once
+  ([#841](https://github.com/Miragon/pulse/issues/841), slice J1). A surface hands it its reads
+  (`ClusterStatusReads`: the runtime, through which it times what the cluster says it is, the list
+  of processes, and a scan of the newest open incidents of the whole cluster or of one named
+  process) and keeps its floors. From the named keys, without blanks and each once, it judges
+  once (`ClusterJudgements.judge`, which the server's verdict feed and cockpit count by too):
+  a process counts at least the incidents scanned of it, and a process the list lacks yet adds
+  its scanned incidents, each a lower bound then; the contract's verdict (engine-core's
+  `Verdicts`) stands over the open root incidents and the findings, and where the cluster lists
+  no process there is no verdict, no total and no finding. The incident groups go by process, a
+  key in its tenant, and by the contract's cause (`IncidentCauses`), largest first, each message
+  as the surface cuts an engine's message, with its root cause beside it where that differs
+  (`RootCauses`). The findings are worded as Camunda 7's; c8-core imports no other family's core,
+  so the threshold sentence, how many groups get a finding and the cut of a message come in as
+  options (`criticalRule`, `maxGroups`, `cutMessage`; the MCP server's cut is the one its cockpit
+  cuts by, one line, cut after 300 characters with an ellipsis). The status lists the processes
+  with instances or incidents and every named one, and gives `null` for what a cluster has no read
+  for, each named in `unread`. Its lists are whole; the surface cuts its rows. The scan is
+  `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the largest page
+  the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
 
 ## Rules
 
@@ -168,7 +191,8 @@ reads and gives one failure the same kind.
   300 lines per file (`eslint.config.mjs`).
 - `test/` holds the runtime, the kind of every failure, every reader, mapping and view to a fake of
   the transport port (`test/support/fake-transport.ts`, which answers by route, as a cluster
-  would), and the seeds of the world and of its tenants to a fake of their port
+  would), the status and its scan to the kit's fake world and to rows of their own
+  (`test/status`), and the seeds of the world and of its tenants to a fake of their port
   (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`); the
   adapter's `test/rest/camunda-http.test.ts` holds its wire to the same port and the copied
   reasons and troubles equal to the transport's.
@@ -178,8 +202,9 @@ reads and gives one failure the same kind.
   the contract's read models (the incident filters among them), the contract's instance filters
   as the cluster's, the version floor
   and the kind of every failure, which the C8 adapter and the MCP server both run, so a surviving
-  mutant is a wrong answer on every surface. The REST client, the readers and `src/testing` (the
-  recorded board, the world and its seed) are not mutated.
+  mutant is a wrong answer on every surface. `src/status` joined them with a cluster's status
+  (#841, J1), whose judgement the server's status, verdict and cockpit count by. The REST client,
+  the readers and `src/testing` (the recorded board, the world and its seed) are not mutated.
 
 ```sh
 pnpm --filter @miragon/pulse-c8-core test   # the runtime, its failures, the readers, the mappings and the views, coverage floors

@@ -1,0 +1,53 @@
+// @ts-check
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { describe, it } from "node:test"
+import { fileURLToPath } from "node:url"
+import { MUTATED_PACKAGES, checkStrykerConfig } from "./check-package-scripts.mjs"
+
+/**
+ * c8-core under mutation testing (owner decision 2026-11-17; the files added since by the agents
+ * under the owner's delegation for Camunda 8 work): its rules alone, as the reason in
+ * MUTATED_PACKAGES says, a cluster's status among them since it moved there from the engine
+ * module (#841, J1). check-package-scripts.test.mjs holds the map's order and the other packages'
+ * configs.
+ */
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const C8_CORE = "packages/connectors/c8/c8-core"
+const config = JSON.parse(readFileSync(path.join(repoRoot, C8_CORE, "stryker.config.json"), "utf8"))
+
+describe("c8-core's mutation testing", () => {
+  it("names the owner's decision and every file added since, the status among them", () => {
+    assert.equal(
+      MUTATED_PACKAGES[C8_CORE],
+      "owner decision 2026-11-17: c8-core's rules decide the kind of every Camunda 8 failure, " +
+        "the version floor, the instance filters and how the cluster's answers map onto the " +
+        "contract's read models, which the editor hosts and the MCP server read Camunda 8 " +
+        "through, so a surviving mutant is a wrong answer on every surface; only src/mapping, " +
+        "the instance filters, the version floor with the shared reads that keep its read " +
+        "(src/reading/shared-reads.ts, added 2026-12-03 when the version floor's rule moved " +
+        "there), the rule of the counts one call shares (src/reading/one-call-client.ts, added " +
+        "2026-12-03 by the agents under the owner's delegation for Camunda 8 work), a cluster's " +
+        "status (src/status: its judgement, counts, incident groups cut by the surface's " +
+        "cutMessage, findings, process rows, unread and the 1,000-incident scan walk, added 2026-12-06 " +
+        "when the status moved there from the engine module, #841 J1, under the same " +
+        "delegation, since the server's status, verdict and cockpit count by it) and the " +
+        "failure kinds are mutated, not the REST client, the readers or src/testing",
+    )
+  })
+
+  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the status and the failure kinds, never src/testing, as its reason says", () => {
+    assert.deepEqual(config.mutate, [
+      "src/mapping/**/*.ts",
+      "src/reading/instance-filters.ts",
+      "src/reading/one-call-client.ts",
+      "src/reading/shared-reads.ts",
+      "src/reading/version-floor.ts",
+      "src/status/**/*.ts",
+      "src/c8-failures.ts",
+    ])
+    assert.deepEqual(checkStrykerConfig(C8_CORE, config), [])
+  })
+})

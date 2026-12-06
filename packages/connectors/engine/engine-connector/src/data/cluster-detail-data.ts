@@ -14,11 +14,11 @@ import {
   CLUSTER_SCAN_LIMIT,
   HOUR_MS,
   scanCoverage,
-  truncateMessage,
   UNKNOWN,
   type IncidentLike,
   type ScanCoverage,
 } from "./cluster-scan.js"
+import { truncateMessage } from "../lib/mcp/failure-text.js"
 import { bpmnCallActivityIds } from "../lib/bpmn/bpmn-parse.js"
 import {
   elementNameIn,

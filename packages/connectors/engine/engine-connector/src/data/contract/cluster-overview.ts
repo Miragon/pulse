@@ -8,20 +8,21 @@
  * (a job without retries raises an incident, which counts). The list and the cluster's one scan of
  * its newest incidents (`scanClusterIncidents`, which the health reads too) stand on floors of
  * their own, and a cluster's searches lag, so the rows and the total count as the health's
- * judgement does (`judgeCluster`, cluster-judgement.ts): a process at least the incidents the scan
- * holds of it, and the total those of a process the list lacks yet besides, each a lower bound
- * then, so neither the table nor a landing row says fewer incidents than the verdict beside it.
+ * judgement does (c8-core's, through `judgeCluster` of lib/engine/cluster-judgement.ts): a process
+ * at least the incidents the scan holds of it, and the total those of a process the list lacks yet
+ * besides, each a lower bound then, so neither the table nor a landing row says fewer incidents
+ * than the verdict beside it.
  * Where the cluster lists no process to the server (none deployed, or a client without read
  * rights) its list says nothing, so neither do its totals (`UNLISTED`, null), as its health judges
  * none (cluster-health.ts).
  */
 
 import type { DefinitionSummary, VerdictThresholds } from "@miragon/pulse-engine-core"
+import { judgeCluster } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
-import { judgeCluster } from "../cluster-judgement.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
 
 /** The totals of a cluster that lists no process to the server: none says anything. */

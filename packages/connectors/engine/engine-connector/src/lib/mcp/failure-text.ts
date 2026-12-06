@@ -1,7 +1,8 @@
 /**
  * Engine failure text for the model: a Java stacktrace condensed to its user frames, and any
  * failure text (a trace or a worker's error details) bounded in size. The incident-issue draft,
- * the job stacktrace tool and the inspect composite all show it this way.
+ * the job stacktrace tool and the inspect composite all show it this way; a row shows an engine's
+ * message cut to one line (`truncateMessage`).
  */
 
 /**
@@ -45,6 +46,18 @@ function pickFrames(frames: string[]): string[] {
   const userFrames = frames.filter((f) => !isFrameworkFrame(f))
   const picked = userFrames.length > 0 ? userFrames : frames
   return picked.slice(0, FRAMES_PER_EXCEPTION)
+}
+
+/**
+ * An engine's message in one line of at most `max` characters, the server's one cut of it: engine
+ * exception messages can be stacktrace-sized and travel into the render, feed and AI prompt. The
+ * cockpit's cards and causes of either dialect cut by it, and a cluster's `engine_status` groups
+ * too (c8-core's `cutMessage`, bound in src/lib/engine/cluster-judgement.ts).
+ */
+export function truncateMessage(s: string | null, max = 300): string | null {
+  if (!s) return null
+  const flat = s.replace(/\s+/g, " ").trim()
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat
 }
 
 export function condenseStacktrace(raw: string): string {
