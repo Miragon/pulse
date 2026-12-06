@@ -8,21 +8,22 @@ import { WORKFLOW_DOCS } from "../../docs/workflow.js"
 import type { CliContext } from "../context.js"
 import { runAdvance, runDeploy, runInspect, runRetry, runStatus, runWait } from "./actions.js"
 import { runPlanMigration } from "./plan-migration-action.js"
-import { registerWorkflow, type WorkflowAction } from "./register.js"
+import { registerWorkflow, type WorkflowCommand } from "./register.js"
 
-const ACTIONS: Readonly<Record<string, WorkflowAction>> = {
-  inspect: runInspect,
-  wait: runWait,
-  advance: runAdvance,
-  retry: runRetry,
-  deploy: runDeploy,
-  status: runStatus,
-  "plan-migration": runPlanMigration,
+/** Each workflow command's action and the dialects it serves: every one builds on c7-core. */
+const COMMANDS: Readonly<Record<string, WorkflowCommand>> = {
+  inspect: { action: runInspect, dialects: ["c7"] },
+  wait: { action: runWait, dialects: ["c7"] },
+  advance: { action: runAdvance, dialects: ["c7"] },
+  retry: { action: runRetry, dialects: ["c7"] },
+  deploy: { action: runDeploy, dialects: ["c7"] },
+  status: { action: runStatus, dialects: ["c7"] },
+  "plan-migration": { action: runPlanMigration, dialects: ["c7"] },
 }
 
 export function registerWorkflowCommands(program: Command, context: CliContext): void {
   for (const doc of WORKFLOW_DOCS) {
-    const action = ACTIONS[doc.name]
-    if (action !== undefined) registerWorkflow(program, doc, context, action)
+    const command = COMMANDS[doc.name]
+    if (command !== undefined) registerWorkflow(program, doc, context, command)
   }
 }

@@ -82,7 +82,7 @@ export const guideCommand: UtilityCommand = {
   name: "guide",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "guide")
+    const command = subcommand(program, "guide", ["c7"])
       .summary("Print the usage guide for agents (markdown)")
       .description(DESCRIPTION)
       .usage("[topic] [options]")

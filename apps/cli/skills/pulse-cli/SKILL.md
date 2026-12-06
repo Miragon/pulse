@@ -132,7 +132,7 @@ Errors are one JSON line on stderr, its last line (`-o table` prints readable te
 | 0    | success                                                                                                |
 | 1    | internal error                                                                                         |
 | 2    | usage error, invalid body (`VALIDATION`), `READ_ONLY`, `CONFIRMATION_REQUIRED`                         |
-| 3    | configuration error, also an HTTP redirect (`HTTP_REDIRECT`, see below)                                |
+| 3    | configuration error, also an HTTP redirect (`HTTP_REDIRECT`, see below) and `DIALECT_NOT_SERVED`       |
 | 4    | auth failed: 401, 403, `LOGIN_REQUIRED` (a person must log in), `LOGIN_FAILED`, `TOKEN_EXPIRED`        |
 | 5    | not found (404)                                                                                        |
 | 6    | other 4xx: the engine rejected the request, read `engineMessage`                                       |
@@ -142,9 +142,11 @@ Errors are one JSON line on stderr, its last line (`-o table` prints readable te
 
 Read `hint` first: it names the fix (`pulse describe ...`, `--yes`, `--no-validate`, the
 accepted date forms, ...); for unknown names it starts with "Did you mean ...?". Redirects are never
-followed: a 3xx answer is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). Camunda 7
-engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is already claimed:
-read `engineMessage` and fix the cause instead of retrying. On exit 4: `pulse guide auth`.
+followed: a 3xx answer is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). A command
+on an engine of an API it does not run on is `DIALECT_NOT_SERVED` (exit 3), and nothing was sent:
+choose another profile. Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a
+task that is already claimed: read `engineMessage` and fix the cause instead of retrying. On exit 4:
+`pulse guide auth`.
 
 ## Safety
 

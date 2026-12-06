@@ -100,7 +100,7 @@ const EXIT_CODE_MEANINGS: Readonly<Record<keyof typeof EXIT_CODES, string>> = {
   ok: "success",
   internal: "internal error",
   usage: "usage error, invalid body (VALIDATION), READ_ONLY, CONFIRMATION_REQUIRED",
-  config: "configuration error, or an HTTP redirect (wrong --url)",
+  config: "configuration error, an HTTP redirect (wrong --url), DIALECT_NOT_SERVED",
   auth: "not authenticated or authorized (401, 403), LOGIN_REQUIRED, LOGIN_FAILED, TOKEN_EXPIRED",
   notFound: "not found (404)",
   client: "other 4xx: the engine rejected the request",

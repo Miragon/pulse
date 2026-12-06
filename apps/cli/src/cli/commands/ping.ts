@@ -127,7 +127,7 @@ export const pingCommand: UtilityCommand = {
   name: "ping",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "ping")
+    const command = subcommand(program, "ping", ["c7"])
       .summary("Check the connection to the engine")
       .description(DESCRIPTION)
     addGlobalOptions(command)

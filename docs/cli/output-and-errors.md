@@ -68,7 +68,7 @@ validation problems).
 | 0    | success                                                                                                                    |
 | 1    | internal error                                                                                                             |
 | 2    | usage error, invalid body (`VALIDATION`), `READ_ONLY`, `CONFIRMATION_REQUIRED`                                             |
-| 3    | configuration error, also an HTTP redirect (`HTTP_REDIRECT`)                                                               |
+| 3    | configuration error, also an HTTP redirect (`HTTP_REDIRECT`) and `DIALECT_NOT_SERVED`                                      |
 | 4    | 401, 403, `LOGIN_REQUIRED` (a person must log in), `LOGIN_FAILED`, `TOKEN_EXPIRED` (a bearer token expired)                |
 | 5    | not found (404)                                                                                                            |
 | 6    | other 4xx: the engine rejected the request                                                                                 |
@@ -84,3 +84,8 @@ instead of retrying. A query value the engine cannot read (`maxResults=abc`) com
 `pulse` never follows redirects: a write redirected to a login page must not look successful,
 and credential headers must not travel to another host. A 3xx answer is the error `HTTP_REDIRECT`
 naming the target; point `--url` at the REST API root itself (e.g. `https://`).
+
+Each command names the APIs it runs on. On an engine of another API it fails with
+`DIALECT_NOT_SERVED` before it reads stdin or sends a request. Every command runs on the Camunda 7
+REST API, the only API of the engines the CLI selects: a `camunda8` profile is a configuration
+error ([Engines](engines.md)).

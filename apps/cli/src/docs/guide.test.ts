@@ -177,6 +177,7 @@ describe("the core guide (pulse guide)", () => {
     expectAll(GUIDE, [
       "Read `hint` first",
       "HTTP_REDIRECT",
+      "DIALECT_NOT_SERVED",
       "engineMessage",
       "LOGIN_REQUIRED",
       "LOGIN_FAILED",

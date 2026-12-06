@@ -10,9 +10,10 @@ import { listGroups } from "../docs/commands.js"
 import { CLI_NAME } from "../util.js"
 import { VERSION } from "../version.js"
 import { addressedCommand } from "./argv.js"
-import { subcommand } from "./command.js"
+import { commandGroup } from "./command.js"
 import { UTILITY_COMMANDS } from "./commands/index.js"
 import type { CliContext } from "./context.js"
+import { refuseUnserved } from "./dialects.js"
 import { exitHandler } from "./errors.js"
 import { helpConfiguration, outputConfiguration, ROOT_DESCRIPTION, rootFooter } from "./help.js"
 import { registerOperation } from "./operation.js"
@@ -39,7 +40,7 @@ export function hasSubcommands(catalog: Catalog, name: string): boolean {
 /** Every group in alphabetical order; operation commands only for the addressed one. */
 function registerGroups(program: Command, context: CliContext, addressed: string | undefined) {
   for (const { group, description } of listGroups(context.catalog)) {
-    const command = subcommand(program, group).description(description).helpGroup(GROUPS_HEADING)
+    const command = commandGroup(program, group).description(description).helpGroup(GROUPS_HEADING)
     if (group !== addressed) continue
     command.addHelpText("after", GROUP_FOOTER)
     for (const operation of operationsInGroup(context.catalog, group)) {
@@ -65,6 +66,11 @@ export function createProgram(args: readonly string[], context: CliContext): Com
     .helpCommand("help [command]", "Display help for a command")
     .description(ROOT_DESCRIPTION)
     .addHelpText("after", rootFooter())
+    // one rule for every command: a run whose engine speaks a dialect it does not serve is refused
+    // before its action reads stdin, opens a session or sends anything
+    .hook("preAction", (_program, command) => {
+      refuseUnserved(command, context.engine)
+    })
   // utilities first: the root help lists "Commands:", "Workflow commands:", then "API groups:"
   for (const utility of UTILITY_COMMANDS) utility.register(program, context)
   registerWorkflowCommands(program, context)

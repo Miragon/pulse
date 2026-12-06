@@ -735,13 +735,17 @@ const DOCS_BUDGETS = {
   "cli/workflow-commands.md": 520,
   "cli/commands.md": 700,
   "cli/recipes.md": 410,
-  "cli/output-and-errors.md": 620,
+  // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
+  // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1).
+  "cli/output-and-errors.md": 670,
   "cli/safety.md": 350,
   "cli/configuration.md": 1020,
   "cli/authentication.md": 1400,
   "cli/engines.md": 380,
   "cli/agents.md": 590,
-  "cli/architecture.md": 460,
+  // The CLI's layers, how it selects its engine, and the rule that refuses a command on an engine
+  // whose API dialect it does not serve (raised for that rule, #841 L1).
+  "cli/architecture.md": 490,
   "cli/development.md": 1070,
   "cli/releasing.md": 690,
   "cli/adr/index.md": 130,

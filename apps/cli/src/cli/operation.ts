@@ -100,7 +100,8 @@ export function registerOperation(
   context: CliContext,
 ): Command {
   const args = operationArguments(operation)
-  const command = subcommand(group, operation.name)
+  // the generated catalog is the Camunda 7 REST API's, so every operation serves c7 alone
+  const command = subcommand(group, operation.name, ["c7"])
     .aliases(operation.aliases)
     .summary(operationSummary(operation))
     .description(operationDescription(operation))

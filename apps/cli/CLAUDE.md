@@ -38,6 +38,12 @@ The layers of `apps/cli/src` and what each may import are the development guide'
 ([Architecture](../../docs/cli/development.md#architecture)), held by the `cli-*` rules and
 `CLI_BUNDLES` of the root `.dependency-cruiser.cjs`, whose messages say where code belongs.
 Nothing of the MCP or UI stack enters the CLI.
+Every command that runs names the API dialects whose engines it serves, as the server's tools do:
+`subcommand` (`apps/cli/src/cli/command.ts`) takes the mark, and a group (`commandGroup`) runs
+nothing and carries none. The program's preAction hook refuses a run whose adapter speaks another
+(`EngineAdapter.dialect`) with `DIALECT_NOT_SERVED` (exit 3) before the action reads stdin or
+opens a session (`apps/cli/src/cli/dialects.ts`); `apps/cli/src/cli/dialects.test.ts` fails on a
+command that runs without a mark.
 The packages return data (next steps, error reasons, a profile's problems, a failure's reason);
 `next-text.ts` and `error-text.ts` in `apps/cli/src/workflow/`,
 `apps/cli/src/config/profile-problems.ts` and `apps/cli/src/http/client.ts` and `errors.ts` word

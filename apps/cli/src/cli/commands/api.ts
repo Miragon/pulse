@@ -109,7 +109,7 @@ export const apiCommand: UtilityCommand = {
   name: "api",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "api")
+    const command = subcommand(program, "api", ["c7"])
       .summary("Send a raw request to the REST API")
       .description(DESCRIPTION)
       .usage("<method> <path> [options]")

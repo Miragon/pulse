@@ -17,6 +17,7 @@ export const EXIT_CODES = {
 export type ErrorCode =
   | "USAGE"
   | "CONFIG"
+  | "DIALECT_NOT_SERVED"
   | "READ_ONLY"
   | "CONFIRMATION_REQUIRED"
   | "VALIDATION"
@@ -42,6 +43,8 @@ export type ErrorCode =
 const EXIT_CODE_BY_ERROR: Readonly<Record<ErrorCode, number>> = {
   USAGE: EXIT_CODES.usage,
   CONFIG: EXIT_CODES.config,
+  // the engine of the run speaks an API dialect the command does not serve (src/cli/dialects.ts)
+  DIALECT_NOT_SERVED: EXIT_CODES.config,
   READ_ONLY: EXIT_CODES.usage,
   CONFIRMATION_REQUIRED: EXIT_CODES.usage,
   VALIDATION: EXIT_CODES.usage,

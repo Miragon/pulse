@@ -14,10 +14,10 @@ import { identityOf, sameIdentity } from "../../auth/oauth/identity.js"
 import { login } from "../../auth/oauth/login.js"
 import type { LoginDeps } from "../../auth/oauth/types.js"
 import { MAX_TIMEOUT_MS } from "../../config/resolve.js"
-import type { BearerAuthConfig } from "../../config/types.js"
+import type { BearerAuthConfig, Dialect } from "../../config/types.js"
 import { usageError } from "../../errors.js"
 import type { Runtime } from "../../runtime.js"
-import { subcommand } from "../command.js"
+import { commandGroup, subcommand } from "../command.js"
 import type { CliContext } from "../context.js"
 import { addGlobalOptions } from "../globals.js"
 import { type Session, sessionAuthDeps, sessionOAuthDeps } from "../session.js"
@@ -121,8 +121,19 @@ async function runStatus(command: Command, context: CliContext): Promise<void> {
   printView(loginView(cached, config, use, now), withWidth(session, runtime), runtime)
 }
 
-function authSubcommand(parent: Command, name: string, description: string): Command {
-  return subcommand(parent, name).description(description)
+/** The dialects each command of `pulse auth` serves (its mark, ../dialects.ts). */
+const AUTH_DIALECTS: Readonly<Record<"login" | "status" | "logout", readonly Dialect[]>> = {
+  login: ["c7"],
+  status: ["c7"],
+  logout: ["c7"],
+}
+
+function authSubcommand(
+  parent: Command,
+  name: keyof typeof AUTH_DIALECTS,
+  description: string,
+): Command {
+  return subcommand(parent, name, AUTH_DIALECTS[name]).description(description)
 }
 
 function registerLogin(auth: Command, context: CliContext): void {
@@ -161,7 +172,7 @@ export const authCommand: UtilityCommand = {
   name: "auth",
   nested: true,
   register(program, context) {
-    const auth = subcommand(program, "auth")
+    const auth = commandGroup(program, "auth")
       .summary("Log in with OAuth, manage the cached tokens, check a bearer token")
       .description(DESCRIPTION)
     registerLogin(auth, context)
