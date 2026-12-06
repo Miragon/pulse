@@ -245,9 +245,10 @@ describe("a page without a build in a Claude artifact", () => {
         expect(text).not.toContain(ENGINE_DOWN)
         await frame.getByText("Details").first().click()
         expect(await textOf(frame)).toContain(ENGINE_DOWN)
-        // The first read and the section's three retries, each one call: none retried inside.
+        // The first read and the section's one retry of an engine that is down (#576), each one
+        // call: none retried inside.
         const stats = (await callsOf(frame)).filter(({ tool }) => tool === "engine_process_stats")
-        expect(stats).toHaveLength(4)
+        expect(stats).toHaveLength(2)
         await page.shot("server-error")
         expect(page.problems).toEqual([])
       } finally {

@@ -210,12 +210,17 @@ describe("useSectionRead retries as every view's read does", () => {
   }
 
   // Three retries of a transient failure make four calls, never sixteen: a call is never retried
-  // inside its section's retries (the call level's `retry: false`).
+  // inside its section's retries (the call level's `retry: false`). An engine that is down, once.
   it.each([
     {
       name: "a transient server error",
-      answer: async () => toolError("[503 ServiceUnavailable] down"),
+      answer: async () => toolError("[500 ProcessEngineException] boom"),
       calls: 4,
+    },
+    {
+      name: "an engine that is down",
+      answer: async () => toolError("[503 ServiceUnavailable] down"),
+      calls: 2,
     },
     {
       name: "a connection that does not answer",

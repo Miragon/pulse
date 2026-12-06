@@ -73,11 +73,15 @@ describe("createViewQueryClient", () => {
     expect(options.mutations).toBeUndefined()
   })
 
-  it("retries a transient failure three times, as TanStack does, and a permanent refusal never", () => {
+  it("retries a transient failure three times, as TanStack does, an engine that is down once (#576), and a permanent refusal never", () => {
     const retry = createViewQueryClient().getDefaultOptions().queries?.retry
     if (typeof retry !== "function") throw new Error("expected a retry rule")
-    const down = new Error("engine prod unreachable (ECONNREFUSED)")
-    expect([0, 1, 2, 3].map((failures) => retry(failures, down))).toEqual([true, true, true, false])
+    const slow = new Error("engine prod did not respond within 30000 ms (timeout)")
+    expect([0, 1, 2, 3].map((failures) => retry(failures, slow))).toEqual([true, true, true, false])
+    const shutDown = new Error("[503 ProcessEngineException] Engine is shutting down (engine p)")
+    for (const down of [new Error("engine prod unreachable (ECONNREFUSED)"), shutDown]) {
+      expect([0, 1].map((failures) => retry(failures, down))).toEqual([true, false])
+    }
     for (const answer of [REFUSED, READ_ONLY]) {
       expect(retry(0, new ToolResultError(answer))).toBe(false)
     }
