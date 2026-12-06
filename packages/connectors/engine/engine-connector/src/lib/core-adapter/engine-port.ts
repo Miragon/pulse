@@ -12,6 +12,7 @@ import {
   CORE_ROUTES,
   createEnginePort,
   type EngineFailure,
+  isGone,
   isMissing,
   type EnginePort,
   type OperationInput,
@@ -92,6 +93,15 @@ export function engineFailure(error: unknown): EngineFailure | undefined {
  */
 export function isMissingResource(error: unknown): boolean {
   return isMissing(engineFailure(error))
+}
+
+/**
+ * c7-core's rule of an instance that is gone (`isGone`) over a c7-client error: missing, or ended
+ * between two reads, whose variables answer 500 NullValueException. Every other failure, a wrong
+ * REST root included, is none.
+ */
+export function isGoneResource(error: unknown): boolean {
+  return isGone(engineFailure(error))
 }
 
 /**

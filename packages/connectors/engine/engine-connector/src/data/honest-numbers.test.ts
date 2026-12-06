@@ -39,6 +39,7 @@ import {
   VERSIONS_LOOKUP,
 } from "./honest-numbers.test-support.js"
 import { COPY_CASES, HISTORY_ENRICHMENT } from "./honest-numbers.copies.test-support.js"
+import { ENDED_CASES } from "./honest-numbers.ended.test-support.js"
 import { ACTIVITY_PAGE_CASES } from "./honest-numbers.activity-page.test-support.js"
 
 // Each case declares only its enrichment and fallback reads; EVERY other read its
@@ -296,6 +297,8 @@ const CASES: Record<string, Case> = {
   // A call activity's copies: an instance's copy's root incident and its element's name are
   // enrichment; an activity's page at a call activity lists its root incidents alone.
   ...COPY_CASES,
+  // An instance that ended reads from its history, whose record and variables are primary there.
+  ...ENDED_CASES,
   // Every version's statistics are primary: a version left out would undercount the key.
   buildActivityStatisticsData: activityStatistics("runtime"),
   // "Throughput": the counts pick the versions and the window, the statistics are the figures.
