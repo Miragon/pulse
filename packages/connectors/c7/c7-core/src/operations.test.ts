@@ -1,4 +1,5 @@
 import {
+  BpmnProcessId,
   BulkOperationId,
   DefinitionId,
   ElementId,
@@ -32,6 +33,7 @@ import { IncidentDetailsReader } from "./runtime/incident-details-reader.js"
 import { IncidentSearch } from "./runtime/incident-search.js"
 import { InstanceDetailReader } from "./runtime/instance-detail-reader.js"
 import { InstanceSearch } from "./runtime/instance-search.js"
+import { JobSearch } from "./runtime/job-search.js"
 import { MigrationReader } from "./runtime/migration-reader.js"
 import { VariableNameReader } from "./runtime/variable-name-reader.js"
 import type { Route } from "./testing/fake-port.js"
@@ -174,6 +176,10 @@ describe("the runtime operations", () => {
       queryHistoricProcessInstances: () => [instance],
       queryHistoricProcessInstancesCount: () => ({ count: 1 }),
       queryHistoricVariableInstances: () => [{ name: "amount" }],
+      queryJobs: () => [
+        { id: "j1", retries: 0, processInstanceId: "p1", processDefinitionId: "x" },
+      ],
+      getJobsCount: () => ({ count: 1 }),
     }
     const port = fakePort(only(RUNTIME_OPERATIONS, routes))
     const id = DefinitionId("order:1:x")
@@ -191,6 +197,9 @@ describe("the runtime operations", () => {
     await new IncidentSearch(port, definitions).search({}, { limit: 5 })
     await new IncidentDetailsReader(port).read(IncidentId("i1"))
     await new IncidentDetailsReader(port).read(IncidentId("i2"))
+    const jobs = new JobSearch(port, definitions)
+    await jobs.search({}, { limit: 5 })
+    await jobs.count({ bpmnProcessId: BpmnProcessId("order"), withoutRetries: true })
     const details = await instanceDetailSends()
     const batches = await bulkAndMigrationSends()
     const sent = new Set([...port.calls.map((call) => call.operationId), ...details, ...batches])

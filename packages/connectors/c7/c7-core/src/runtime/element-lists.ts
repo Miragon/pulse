@@ -13,7 +13,8 @@
  * requests with items to come, the merged page ends before them, short or even empty, its cursor
  * where that list goes on, so no incident of another list is taken before an older one of it.
  * The body's list holds none on most elements: its first page asks one window, and later pages
- * none.
+ * none. The job search pages an element's jobs and its body's the same way (`job-search.ts`),
+ * without retries first and then by id, an order without ties, so each row is a run of its own.
  *
  * Beyond the contract, the search of one process (a key in one tenant) whose key holds others
  * reads the versions it names alone, each by its id (`versionsPage`; `GET /incident` names one

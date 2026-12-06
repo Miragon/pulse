@@ -16,6 +16,20 @@ describe("CORE_ROUTES", () => {
     expect(writes.map((route) => route.operationId)).toEqual([])
   })
 
+  it("holds the jobs' POST query, the one that sorts by two keys, and their count", () => {
+    expect([CORE_ROUTES.queryJobs, CORE_ROUTES.getJobsCount]).toEqual([
+      {
+        operationId: "queryJobs",
+        method: "POST",
+        path: "/job",
+        effect: "read",
+        engineScoped: true,
+        accepts: ["application/json"],
+      },
+      expect.objectContaining({ method: "GET", path: "/job/count", effect: "read" }),
+    ])
+  })
+
   it("holds each route as the whole table does", () => {
     for (const [operationId, route] of Object.entries(CORE_ROUTES)) {
       expect(route).toEqual(ROUTES[operationId])
