@@ -66,6 +66,7 @@ Next:
 - `plan-migration` writes its file on engine problems too and replaces one only with `--replace`;
   `--dry-run` names it only with the target version or `--plan-file`; `--out-file` writes the view.
 - Options worth knowing: `inspect --history --stacktrace` (the path in start order, each step once),
-  `wait --until ended|incident|task[:key]|activity:<id>` and `--batch <id>`,
-  `advance --bpmn-error <code>` or `--fail <message>`, `retry --now`, `deploy --start-key <key>`
-  and `status --fail-on warning|critical` for CI.
+  `wait --until ended|incident|task[:key]|activity:<id>` (a multi-instance body as
+  `<id>#multiInstanceBody`) and `--batch <id>`, `advance --bpmn-error <code>` or
+  `--fail <message>`, `retry --now`, `deploy --start-key <key>` and
+  `status --fail-on warning|critical` for CI.

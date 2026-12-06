@@ -3,12 +3,15 @@
  * c7-core's `C7_STATUS_SCREENS` (the status world on Operaton 2.1.5 at history level FULL, which
  * the conformance world's recordings cannot hold, Camunda 8 having no multi-instance body) served on
  * loopback by the transport's recorded engine, read through the process screen's, the instance
- * screen's and the board's feeds over the server's SDK wire at the recording's instant. They ask
- * only what the recording answers and give exactly the process screen of pulse-status-approval, the
- * instance screen of APR-139-2 and the board with a diagram of that process the recording expects,
- * the ones the C7 adapter builds from the same answers (its test/c7-status-screens-numbers.test.ts):
- * the multi-instance body's root incident on the element it repeats, beside the items waiting
- * there (c7-core's src/testing/status-screens.test.ts holds the recording to that).
+ * list's, the instance screen's and the board's feeds over the server's SDK wire at the recording's
+ * instant. They ask only what the recording answers and give exactly the process screen of
+ * pulse-status-approval, its version's instances at the multi-instance user task, the instance
+ * screen of APR-139-2 and the board with a diagram of that process and a counter at that task the
+ * recording expects, the ones the C7 adapter builds from the same answers (its
+ * test/c7-status-screens-numbers.test.ts): the multi-instance body's root incident on the element
+ * it repeats, beside the items waiting there, and the instance whose token waits only at the body
+ * among those at the element (c7-core's src/testing/status-screens.test.ts holds the recording to
+ * that).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -42,7 +45,7 @@ async function readRecordedScreens() {
 }
 
 describe("the screen and board feeds over c7-core's recorded status screens, over the SDK wire", () => {
-  it.each(["process", "instance", "board"] as const)(
+  it.each(["process", "instances", "instance", "board"] as const)(
     "ask the engine only what it answered and give the %s the recording expects",
     async (name) => {
       const { given, unanswered } = await readRecordedScreens()

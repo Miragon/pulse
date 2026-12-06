@@ -14,13 +14,18 @@
  * a job, a copy's root) or of a cluster read and fixed by that id (the incidents dashboard rows,
  * the health causes, the cluster detail), keeps the body's own id and is named by its element. A
  * read or a write that needs the body's own id (an element's page of incidents, the C7 adapter's
- * move) names it with `multiInstanceBodyOf`. An instance's detail puts its wait states and root
- * incidents on the element too (the contract's `elementId` there), so its screens mark and name
- * them there, while each root incident's cause keeps the body's own id. Outside the rule, an
- * instance's path keeps the body's run under its own id beside its items' runs, which name the
- * element, since the editors' move rules count an element's unfinished runs as its tokens, and an
- * incident's own element in its detail names and marks the body by its own id, which the diagram
- * does not draw. Pure.
+ * move) names it with `multiInstanceBodyOf`. A filter of the instances that wait at an element (the
+ * contract's `activeElementId`) asks for the element and its body (`activityIdsOf`), so it finds an
+ * instance whose token waits only at the body, which the element's counts hold; the CLI's
+ * selectors of a workflow (`--until activity:`, `advance` and `retry --activity-id`) take the
+ * engine's id as inspect and status show it, a body's own included, so a wait that holds leaves
+ * advance a wait there to move. An instance's detail puts its wait states and root incidents on the
+ * element too (the contract's `elementId` there), so its screens mark and name them there, while
+ * each root incident's cause keeps the body's own id. Outside the rule, an instance's path keeps
+ * the body's run under its own id beside its items' runs, which name the element, since the
+ * editors' move rules count an element's unfinished runs as its tokens, and an incident's own
+ * element in its detail names and marks the body by its own id, which the diagram does not draw.
+ * Pure.
  */
 
 /** What follows the activity's id in the id of its multi-instance body. */
@@ -42,4 +47,14 @@ export function elementOfActivity(activityId: string): string {
 /** The id Camunda 7 gives the multi-instance body of the element `elementId`. */
 export function multiInstanceBodyOf(elementId: string): string {
   return `${elementId}${BODY_SUFFIX}`
+}
+
+/**
+ * The ids Camunda 7 gives the tokens of the element `elementId`, as a filter of where an instance
+ * waits takes them (`activityIdIn`): the element's and its multi-instance body's. No other element
+ * has the body's id (a diagram's id holds no `#`), so an element that repeats nothing finds no
+ * more by it; a body's own id names the body alone.
+ */
+export function activityIdsOf(elementId: string): readonly string[] {
+  return isMultiInstanceBody(elementId) ? [elementId] : [elementId, multiInstanceBodyOf(elementId)]
 }

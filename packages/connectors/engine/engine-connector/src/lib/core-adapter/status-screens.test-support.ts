@@ -1,11 +1,14 @@
 /**
  * The status world's screens as the server's feeds give them, read through the module's own feeds
  * as a page calls them: the process screen of pulse-status-approval (`engine_screen_process_data`),
- * the instance screen of APR-139-2, whose multi-instance body holds the root incident
- * (`engine_screen_instance_data`), and a board with a diagram of that process (`engine_board_data`,
- * its file in ENGINE_BOARDS_DIR). Each in the JSON form the editors' C7 adapter builds too: the
- * screens without the feeds' own parts (the engine's web app, the instance's causes), the board
- * without the time it was read. The recording script writes what they give into c7-core's
+ * the instance list of its version at the multi-instance user task (`engine_screen_instances_data`
+ * with `element`), where APR-139-1's items wait and APR-139-2's token only at the body (#838), the
+ * instance screen of APR-139-2, whose multi-instance body holds the root incident
+ * (`engine_screen_instance_data`), and a board with a diagram of that process and a counter of the
+ * instances at that task (`engine_board_data`, its file in ENGINE_BOARDS_DIR). Each in the JSON
+ * form the editors' C7 adapter builds too: the screens without the feeds' own parts (the engine's
+ * web app, the instance's causes), the board without the time it was read. The recording script
+ * writes what they give into c7-core's
  * `C7_STATUS_SCREENS` (status-world.record.test.ts), the numbers test holds the feeds to it over its
  * answers (status-screens.numbers.test.ts) and the engine suite holds a world seeded on CIB seven
  * or Operaton to its figures (status-world.engine.test.ts).
@@ -21,6 +24,7 @@ import { engineModule } from "../../module.js"
 import {
   ENGINE_BOARD_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
+  ENGINE_SCREEN_INSTANCES_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
@@ -28,14 +32,25 @@ import { feedPayload } from "../../tools/test-support/feed-payload.js"
 /** The board's name: its file is `approvals.board.json`. */
 const BOARD = "approvals"
 
-/** The status world's board over its engine `engine`: a diagram of the approval process. */
+/**
+ * The status world's board over its engine `engine`: a diagram of the approval process and a
+ * counter of its instances waiting at the multi-instance user task.
+ */
 export function statusBoardFile(engine: string) {
   const process = C7_STATUS_WORLD.processes.approval
+  const activeElement = C7_STATUS_WORLD.multiInstanceElement
   return {
     schemaVersion: 1,
     title: "Approvals",
     engines: [engine],
-    rows: [{ row: [{ widget: "processDiagram", props: { process } }] }],
+    rows: [
+      { row: [{ widget: "processDiagram", props: { process } }] },
+      {
+        row: [
+          { widget: "counter", props: { title: "Approving", filter: { process, activeElement } } },
+        ],
+      },
+    ],
   }
 }
 
@@ -85,10 +100,17 @@ export async function readStatusScreens(
       engine,
       process: C7_STATUS_WORLD.processes.approval,
     })
+    const instances = await call(ENGINE_SCREEN_INSTANCES_DATA, {
+      engine,
+      definitionId: (process.selected as { readonly id: string }).id,
+      scope: "running",
+      element: C7_STATUS_WORLD.multiInstanceElement,
+    })
     const instance = await call(ENGINE_SCREEN_INSTANCE_DATA, { engine, instance: instanceId })
     const board = await call(ENGINE_BOARD_DATA, { board: BOARD })
     return {
       process: without(process, "webApp"),
+      instances,
       instance: without(instance, "webApp", "causes"),
       board: without(board, "asOf"),
     }

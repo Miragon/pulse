@@ -1,7 +1,8 @@
 /**
- * The instance screens of the multi-instance case in contract-cases.test-support.ts (#689): the
- * web app's (`buildInstanceScreenData`, whose builder the editors' webview runs over the same
- * detail of c7-core) and the chat's instance view (`buildInstanceDetailData`), of the instance
+ * The instance screens of the multi-instance case in contract-cases.test-support.ts (#689), and
+ * the element's instances on the contract (#838): the web app's (`buildInstanceScreenData`, whose
+ * builder the editors' webview runs over the same detail of c7-core) and the chat's instance view
+ * (`buildInstanceDetailData`), of the instance
  * whose body failed and of the one whose items wait. Camunda 7 names the body's token, its job and
  * its incident `<id>#multiInstanceBody`, which no shape of the diagram has: each screen marks and
  * names the body's wait and root incident on the element, the incident card's cause keeps the
@@ -9,9 +10,17 @@
  * named by the element, and the path keeps the body's run under its own id beside its items' runs.
  * The chat's facts for the model count the body's own token on the element, never a body that runs
  * its items beside them, and name its incident by the element and by the body's own id, which the
- * engine's incident filter takes.
+ * engine's incident filter takes. The contract's search and count of the instances at the element
+ * find both, the one whose token waits only at the body too, as the process screen's list, a
+ * board's counter and the migration panel among the instances it moves read them.
  */
 
+import {
+  DefinitionId,
+  ElementId,
+  InstanceId,
+  type ProcessRuntime,
+} from "@miragon/pulse-engine-core"
 import { expect } from "vitest"
 import { buildInstanceDetailData } from "../../data/instance-detail-data.js"
 import { buildInstanceScreenData } from "../../data/screens/instance-screen-data.js"
@@ -102,4 +111,31 @@ export async function expectInstanceScreensOnElement(
 ): Promise<void> {
   await expectFailedBody(engine, seeded)
   await expectWaitingItems(engine, seeded)
+}
+
+/**
+ * The running instances of `definitionId` at the element: the one whose items wait there and the
+ * one whose body failed, its token only at the body; among the ids of both too.
+ */
+export async function expectInstancesAtElement(
+  runtime: ProcessRuntime,
+  definitionId: string,
+  seeded: SeededBody,
+): Promise<void> {
+  const both = [seeded.items, seeded.incident.processInstanceId ?? ""].sort()
+  const atElement = {
+    definitionId: DefinitionId(definitionId),
+    lifecycle: "running",
+    activeElementId: ElementId(seeded.element),
+  } as const
+  const instanceIds = both.map((id) => InstanceId(id))
+  const [page, among, count, withIncident] = await Promise.all([
+    runtime.searchInstances(atElement, { limit: 10 }),
+    runtime.searchInstances({ ...atElement, instanceIds }, { limit: instanceIds.length }),
+    runtime.countInstances(atElement),
+    runtime.countInstances({ ...atElement, withIncident: true }),
+  ])
+  expect(page.items.map(({ id }) => String(id)).sort()).toEqual(both)
+  expect(among.items.map(({ id }) => String(id)).sort()).toEqual(both)
+  expect([count, withIncident]).toEqual([{ count: 2 }, { count: 1 }])
 }

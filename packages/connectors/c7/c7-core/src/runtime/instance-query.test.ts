@@ -26,8 +26,20 @@ describe("historicQueryOf", () => {
       withIncident: true,
     })
     expect(JSON.stringify(query)).toBe(
-      '{"processDefinitionId":"order:1:a","processDefinitionKey":"order","processInstanceIds":["p1","p2"],"processInstanceBusinessKey":"ORD-1","unfinished":true,"activityIdIn":["Activity_Review"],"variables":[{"name":"amount","operator":"gt","value":100}]}',
+      '{"processDefinitionId":"order:1:a","processDefinitionKey":"order","processInstanceIds":["p1","p2"],"processInstanceBusinessKey":"ORD-1","unfinished":true,"activityIdIn":["Activity_Review","Activity_Review#multiInstanceBody"],"variables":[{"name":"amount","operator":"gt","value":100}]}',
     )
+  })
+
+  it("asks for an element's instances at the element and at its multi-instance body", () => {
+    expect(historicQueryOf({ activeElementId: ElementId("Activity_Pack") })).toStrictEqual({
+      activityIdIn: ["Activity_Pack", "Activity_Pack#multiInstanceBody"],
+    })
+  })
+
+  it("asks for a multi-instance body's own id alone", () => {
+    expect(
+      historicQueryOf({ activeElementId: ElementId("Activity_Pack#multiInstanceBody") }),
+    ).toStrictEqual({ activityIdIn: ["Activity_Pack#multiInstanceBody"] })
   })
 
   it("asks for the ended instances only when the filter does", () => {

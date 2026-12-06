@@ -10,7 +10,9 @@ import { C7_STATUS_WORLD } from "./status-world.js"
  * screen of the failing approval and the board's diagram each put the body's root incident on
  * `Activity_ApproveEach`, beside the items waiting there, and name no body as an element; the
  * instance screen names the element its wait at the body stands on by the diagram (W2-4), since the
- * engine's transition instance of a body names none.
+ * engine's transition instance of a body names none; and the instance list at that element and the
+ * board's counter there hold the failing approval, whose token waits only at the body, beside the
+ * approving one (#838).
  */
 
 interface Badge {
@@ -21,7 +23,16 @@ interface Badge {
 }
 
 interface Screens {
-  readonly process: { readonly bpmnProcessId: string; readonly badges: readonly Badge[] }
+  readonly process: {
+    readonly bpmnProcessId: string
+    readonly selected: { readonly id: string }
+    readonly badges: readonly Badge[]
+  }
+  readonly instances: {
+    readonly definitionId: string
+    readonly rows: readonly { readonly businessKey?: string; readonly hasIncident: boolean }[]
+    readonly counts: Readonly<Record<string, number>> | null
+  }
   readonly instance: {
     readonly instance: { readonly id: string; readonly businessKey: string | null }
     readonly markers: readonly { readonly elementId: string; readonly kind: string }[]
@@ -33,11 +44,12 @@ interface Screens {
     readonly rows: readonly (readonly {
       readonly kind: string
       readonly badges?: readonly Badge[]
+      readonly total?: unknown
     }[])[]
   }
 }
 
-const { process, instance, board } = C7_STATUS_SCREENS.expected as Screens
+const { process, instances: listed, instance, board } = C7_STATUS_SCREENS.expected as Screens
 const { processes, multiInstanceElement, items, instances } = C7_STATUS_WORLD
 const BODY = `${multiInstanceElement}#multiInstanceBody`
 
@@ -50,7 +62,20 @@ describe("C7_STATUS_SCREENS", () => {
       schemaVersion: 1,
       title: "Approvals",
       engines: [C7_STATUS_SCREENS.engine],
-      rows: [{ row: [{ widget: "processDiagram", props: { process: processes.approval } }] }],
+      rows: [
+        { row: [{ widget: "processDiagram", props: { process: processes.approval } }] },
+        {
+          row: [
+            {
+              widget: "counter",
+              props: {
+                title: "Approving",
+                filter: { process: processes.approval, activeElement: multiInstanceElement },
+              },
+            },
+          ],
+        },
+      ],
     })
   })
 
@@ -88,6 +113,20 @@ describe("C7_STATUS_SCREENS", () => {
     expect(diagram?.badges).toEqual([
       expect.objectContaining({ elementId: multiInstanceElement, incidents: 1, active: items }),
     ])
+  })
+
+  it("lists the failing approval at the element, its token only at the body, beside the approving one", () => {
+    expect(listed.definitionId).toBe(process.selected.id)
+    expect(listed.rows.map(({ businessKey, hasIncident }) => [businessKey, hasIncident])).toEqual([
+      [instances.failing, true],
+      [instances.approving, false],
+    ])
+    expect(listed.counts).toEqual({ running: 2, withIncident: 1, ended: 0, all: 2 })
+  })
+
+  it("counts both on the board's counter at the element", () => {
+    const counter = board.rows.flat().find(({ kind }) => kind === "counter")
+    expect(counter?.total).toEqual({ count: 2 })
   })
 
   it("names the element the failing approval waits at by the diagram, its body's wait named none", () => {
