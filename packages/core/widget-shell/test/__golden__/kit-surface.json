@@ -258,7 +258,7 @@
       "declared": "type Covering<T, P extends string> = [ Uncovered<T, P> ] extends [ never ] ? unknown : { readonly uncovered: Uncovered<T, P>; }"
     },
     "ERROR_KINDS": {
-      "declared": "const ERROR_KINDS: readonly [ \"profileRefused\", \"readOnly\", \"notServed\", \"signedOut\", \"unknownBoard\", \"boardRefused\", \"engineNotSelected\", \"unknownEngine\", \"unknownProcess\", \"invalidArguments\", \"otherConnector\", \"unexpectedAnswer\", \"unreachable\", \"timeout\", \"notOnServer\", \"unauthorized\", \"forbidden\", \"notFound\", \"failed\", \"unknown\" ]"
+      "declared": "const ERROR_KINDS: readonly [ \"profileRefused\", \"readOnly\", \"notServed\", \"signedOut\", \"unknownBoard\", \"boardRefused\", \"engineNotSelected\", \"unknownEngine\", \"unknownProcess\", \"invalidArguments\", \"otherConnector\", \"unexpectedAnswer\", \"misconfigured\", \"unreachable\", \"timeout\", \"notOnServer\", \"unauthorized\", \"forbidden\", \"notFound\", \"failed\", \"unknown\" ]"
     },
     "ErrorKind": {
       "declared": "type ErrorKind = (typeof ERROR_KINDS)[number]"

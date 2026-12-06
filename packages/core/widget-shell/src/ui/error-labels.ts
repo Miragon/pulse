@@ -40,6 +40,12 @@ export interface ErrorLabels {
   otherConnector: ErrorKindLabels
   /** An answer the page cannot show, its `source` the one that sent it (the subject of its title). */
   unexpectedAnswer: ErrorKindLabels
+  /**
+   * An engine the server cannot read as it is set up: a URL that is no REST API root, a cluster's
+   * version or storage, a credential. Its hint names none of them: Details says which, and who
+   * fixes it, whoever runs the server or the engine.
+   */
+  misconfigured: ErrorKindLabels
   unreachable: ErrorKindLabels
   timeout: ErrorKindLabels
   notOnServer: ErrorKindLabels
@@ -124,6 +130,11 @@ const EN: ErrorLabels = {
   unexpectedAnswer: {
     title: ({ source }) => `${source} sent an unexpected answer`,
     hint: () => "Ask in the chat about the data instead.",
+  },
+  misconfigured: {
+    title: ({ source, status }) => `${source} is misconfigured${status}`,
+    hint: () =>
+      "You'll find what to change under Details. Ask whoever runs this server or the engine to fix it.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} is unreachable${status}`,
@@ -233,6 +244,11 @@ const DE: ErrorLabels = {
   unexpectedAnswer: {
     title: ({ source }) => `${source} hat eine unerwartete Antwort geschickt`,
     hint: () => "Frag stattdessen im Chat nach den Daten.",
+  },
+  misconfigured: {
+    title: ({ source, status }) => `${source} ist falsch eingerichtet${status}`,
+    hint: () =>
+      "Was zu ändern ist, findest du unter Details. Bitte die Person, die den Server oder die Engine betreibt, das zu korrigieren.",
   },
   unreachable: {
     title: ({ source, status }) => `${source} ist nicht erreichbar${status}`,
