@@ -88,12 +88,21 @@ export interface TaskData {
 
 type TaskFormFieldSource = "form-data" | "manual"
 
+/**
+ * A value a form field offers (`<camunda:value id name>`): its `id`, which a completion submits and
+ * the engine checks an enum field against, and its `name`, which the form shows.
+ */
+export interface TaskFormValue {
+  id: string
+  name: string
+}
+
 export interface TaskFormField {
   name: string
   type?: string
   label?: string
   defaultValue?: unknown
-  suggestedValues?: unknown[]
+  suggestedValues?: TaskFormValue[]
   required?: boolean
   readonly?: boolean
   source: TaskFormFieldSource

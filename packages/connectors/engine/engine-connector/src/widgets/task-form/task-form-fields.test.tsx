@@ -37,7 +37,14 @@ const REVIEW: OpenUserTask = {
     fields: [
       field("reason", "Reason", { required: true }),
       field("amount", "Amount", { type: "Long" }),
-      field("decision", "Decision", { suggestedValues: ["approve", "reject"] }),
+      // An enum's values: the engine checks a submit against the ids, the form shows the names.
+      field("decision", "Decision", {
+        type: "String",
+        suggestedValues: [
+          { id: "approve", name: "Approve" },
+          { id: "reject", name: "Reject" },
+        ],
+      }),
     ],
   },
 }
@@ -130,12 +137,35 @@ describe("the task form says a refused entry at its field (F111)", RENDER, () =>
   it("offers suggested values as a radio group whose checked value a screen reader reads", async () => {
     await openTheForm()
     const decision = screen.getByRole("radiogroup", { name: "Decision" })
-    const approve = within(decision).getByRole("radio", { name: "approve" })
+    const approve = within(decision).getByRole("radio", { name: "Approve" })
     expect(approve.getAttribute("aria-checked")).toBe("false")
     fireEvent.click(approve)
     expect(approve.getAttribute("aria-checked")).toBe("true")
     expect(
-      within(decision).getByRole("radio", { name: "reject" }).getAttribute("aria-checked"),
+      within(decision).getByRole("radio", { name: "Reject" }).getAttribute("aria-checked"),
     ).toBe("false")
+  })
+
+  // #574: a choice showed and sent the value's name, which the engine refuses for an enum
+  // ("Invalid value for enum form property: Approve"); it shows the name and sends the id.
+  it("shows a value's name and submits its id", async () => {
+    const calls = await openTheForm()
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "checked" } })
+    const decision = screen.getByRole("radiogroup", { name: "Decision" })
+    fireEvent.click(within(decision).getByRole("radio", { name: "Approve" }))
+    send()
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toEqual([
+      "engine_complete_task",
+      {
+        taskId: "review",
+        variables: {
+          reason: { value: "checked", type: "String" },
+          decision: { value: "approve", type: "String" },
+        },
+        engine: "prod",
+      },
+    ])
   })
 })
