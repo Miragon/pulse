@@ -1,65 +1,27 @@
 /**
  * A Camunda 8 cluster's newest open incidents, the one scan its status reads (#767, slice B6):
- * `engine_status`, the web app's verdict feed and, later, the cockpit's health. The contract's
- * incident search, newest first, walked page by page on ONE runtime, so c8-core's cache of the
- * versions its rows name holds across the pages and a version is read once per scan, up to
- * `CLUSTER_SCAN_LIMIT`, lower than Camunda 7's 2,000 (`CLUSTER_SCAN_LIMIT` of cluster-scan.ts)
- * since every row names its version through a read of its own; where it stops before the cluster's
- * last incident it says so (`truncated`), and what it counts is a lower bound. A page asks for 100
- * incidents, the largest page any surface asks for, which c8-core's skip cap is sized to: it fills
- * a page past at most 100 rows of versions the cluster no longer answers, so a larger page would
- * fail the scan where the incident screen reads the same rows. A cluster holds no
- * copy of an incident, so every incident is a root incident. It stands on the screens' floor of
- * 30 s, per engine and process, which every caller shares (owner decision Q9: every caller reads a
- * cluster through the server's one client), as the one floored scan of Camunda 7's verdict feed
- * does per caller (screens/verdict-data.ts). A cause's scan (`scanClusterCause`) walks the same way
- * over the incidents of one element and type, the cockpit's cause view's (#767, slice C7).
+ * `engine_status`, the web app's verdict feed and the cockpit's health, incidents and process.
+ * The walk is c8-core's (`IncidentScans`, #841 J1, through `walkClusterIncidents`): the contract's
+ * incident search, newest first, 100 a page (the page c8-core's skip cap is sized to), at most
+ * 1,000 incidents, the cut named (`truncated`), what it counts then a lower bound. The server keeps
+ * its floor and its runtime: a scan walks on ONE runtime, so c8-core's cache of the versions its
+ * rows name holds across the pages, and stands on the screens' floor of 30 s, per engine and
+ * process, which every caller shares (owner decision Q9: every caller reads a cluster through the
+ * server's one client), as the one floored scan of Camunda 7's verdict feed does per caller
+ * (screens/verdict-data.ts). A cause's scan (`scanClusterCause`) walks the same way over the
+ * incidents of one element and type, the cockpit's cause view's (#767, slice C7).
  */
 
-import {
-  BpmnProcessId,
-  ElementId,
-  type Incident,
-  type IncidentFilter,
-  type PageCursor,
-  type ProcessRuntime,
-} from "@miragon/pulse-engine-core"
+import { BpmnProcessId, ElementId, type ProcessRuntime } from "@miragon/pulse-engine-core"
+import { type ClusterIncidentScan, walkClusterIncidents } from "../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import { partOf } from "../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { screenFloor } from "./screens/screen-floor.js"
 
-/** The incidents a scan reads at most, newest first. */
-export const CLUSTER_SCAN_LIMIT = 1_000
-
-/** The incidents a page of the scan asks for: no more than c8-core skips rows for to fill one. */
-const SCAN_PAGE = 100
-
-/** A cluster's newest open incidents, whole or `truncated` where the scan stopped before its last. */
-export interface ClusterIncidentScan {
-  readonly items: readonly Incident[]
-  readonly truncated: boolean
-}
+export type { ClusterIncidentScan }
 
 const scanFloor = screenFloor<ClusterIncidentScan>()
-
-/** The newest open incidents `runtime` lists by `filter`. */
-async function walk(runtime: ProcessRuntime, filter: IncidentFilter): Promise<ClusterIncidentScan> {
-  const items: Incident[] = []
-  let after: PageCursor | undefined
-  for (;;) {
-    const limit = Math.min(SCAN_PAGE, CLUSTER_SCAN_LIMIT - items.length)
-    const page = await runtime.searchIncidents(
-      filter,
-      after === undefined ? { limit } : { limit, after },
-    )
-    items.push(...page.items)
-    if (page.part === true) return { items, truncated: true }
-    if (page.next === undefined) return { items, truncated: false }
-    if (items.length >= CLUSTER_SCAN_LIMIT) return { items, truncated: true }
-    after = page.next
-  }
-}
 
 /** What a scan reads: one process's versions, else the whole cluster, and the call's runtime. */
 interface ScanRead {
@@ -78,7 +40,9 @@ export function scanClusterIncidents(
   { bpmnProcessId, runtime }: ScanRead = {},
 ): Promise<ClusterIncidentScan> {
   const filter = bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) }
-  return scanFloor(engine, { bpmnProcessId }, () => walk(partOf(engine, runtime), filter))
+  return scanFloor(engine, { bpmnProcessId }, () =>
+    walkClusterIncidents(partOf(engine, runtime), filter),
+  )
 }
 
 /**
@@ -92,5 +56,5 @@ export function scanClusterCause(
   runtime: ProcessRuntime = runtimeOf(engine),
 ): Promise<ClusterIncidentScan> {
   const filter = { elementId: ElementId(cause.elementId), type: cause.type }
-  return scanFloor(engine, cause, () => walk(runtime, filter))
+  return scanFloor(engine, cause, () => walkClusterIncidents(runtime, filter))
 }

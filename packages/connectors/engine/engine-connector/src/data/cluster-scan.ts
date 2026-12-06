@@ -67,10 +67,3 @@ export function scanCoverage(rows: IncidentLike[]): ScanCoverage {
   const oldest = engineDateMillis(earliestEngineDate(rows.map((r) => r.incidentTimestamp)))
   return { complete, covers: (sinceMs) => complete || (oldest !== null && oldest < sinceMs) }
 }
-
-/** Engine exception messages can be stacktrace-sized and travel into the render, feed and AI prompt. */
-export function truncateMessage(s: string | null, max = 300): string | null {
-  if (!s) return null
-  const flat = s.replace(/\s+/g, " ").trim()
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat
-}

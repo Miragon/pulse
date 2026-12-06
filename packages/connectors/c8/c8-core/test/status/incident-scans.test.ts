@@ -1,0 +1,141 @@
+import { BpmnProcessId } from "@miragon/pulse-engine-core"
+import { describe, expect, test } from "vitest"
+import { C8Runtime } from "../../src/c8-runtime.js"
+import { IncidentScans } from "../../src/status/incident-scans.js"
+import {
+  FakeCamundaRest,
+  pagedByCursor,
+  problem,
+  searchOf as bodyOf,
+  TOPOLOGY,
+} from "../support/fake-transport.js"
+import { definition, incident as incidentRow } from "../support/rows.js"
+import { incident, searchOf, worldRuntime } from "../support/status-rows.js"
+
+function scanOver(search: ReturnType<typeof searchOf>) {
+  return IncidentScans.walk(worldRuntime({ searchIncidents: (_, page) => search(page) }), {})
+}
+
+const idsOf = (count: number, from = 0) =>
+  Array.from({ length: count }, (_, n) => incident(from + n).id)
+
+describe("the scan of a cluster's newest open incidents", () => {
+  test("reads every open incident newest first, a page of 100 after the cursor of the one before", async () => {
+    const search = searchOf(700)
+
+    const scan = await scanOver(search)
+
+    expect(scan).toEqual({
+      items: Array.from({ length: 700 }, (_, n) => incident(n)),
+      truncated: false,
+    })
+    expect(search.mock.calls.map(([page]) => page)).toStrictEqual([
+      { limit: 100 },
+      ...[100, 200, 300, 400, 500, 600].map((after) => ({ limit: 100, after: String(after) })),
+    ])
+  })
+
+  test("stops at 1,000 incidents and says it stopped, so what it counts is a lower bound", async () => {
+    const search = searchOf(2500)
+
+    const scan = await scanOver(search)
+
+    expect(scan.items.map(({ id }) => id)).toEqual(idsOf(IncidentScans.LIMIT))
+    expect(scan.truncated).toBe(true)
+    expect(search).toHaveBeenCalledTimes(10)
+  })
+
+  test("says nothing was cut where the cluster's last incident ends the scan at 1,000", async () => {
+    const scan = await scanOver(searchOf(1000))
+
+    expect(scan.items).toHaveLength(1000)
+    expect(scan.truncated).toBe(false)
+  })
+
+  test("asks no more than the scan still holds where the cluster answers shorter pages", async () => {
+    const search = searchOf(2000, 60)
+
+    const scan = await scanOver(search)
+
+    expect(scan.items.map(({ id }) => id)).toEqual(idsOf(1000))
+    expect(scan.truncated).toBe(true)
+    const pages = search.mock.calls.map(([page]) => page)
+    expect(pages).toHaveLength(17)
+    expect(pages.at(-1)).toEqual({ limit: 40, after: "960" })
+  })
+
+  test("says it stopped where the cluster answered a part of a page", async () => {
+    const search = searchOf(30)
+
+    const scan = await IncidentScans.walk(
+      worldRuntime({
+        searchIncidents: async (_, page) => ({ ...(await search(page)), part: true }),
+      }),
+      {},
+    )
+
+    expect(scan).toEqual({
+      items: Array.from({ length: 30 }, (_, n) => incident(n)),
+      truncated: true,
+    })
+  })
+
+  test("reads by the filter it is given, the same on every page", async () => {
+    const filters: unknown[] = []
+    const search = searchOf(150)
+    const filter = { bpmnProcessId: BpmnProcessId("pulse-label") }
+
+    await IncidentScans.walk(
+      worldRuntime({
+        searchIncidents: (asked, page) => {
+          filters.push(asked)
+          return search(page)
+        },
+      }),
+      filter,
+    )
+
+    expect(filters).toEqual([filter, filter])
+  })
+
+  test("reads past the versions a cluster no longer answers, a page no larger than the runtime skips for", async () => {
+    const rows = Array.from({ length: 1800 }, (_, n) =>
+      incidentRow(String(10_000 + n), { processDefinitionKey: n % 3 === 2 ? "404" : "100" }),
+    )
+    const camunda = new FakeCamundaRest([
+      TOPOLOGY,
+      { route: "POST /incidents/search", answer: pagedByCursor(rows) },
+      { route: "GET /process-definitions/100", answer: definition("100", "order", 4) },
+      { route: "GET /process-definitions/404", answer: problem(404, "NOT_FOUND", "gone") },
+    ])
+    const runtime = C8Runtime.over(camunda, { wordsOf: () => ({ message: "failed" }) })
+
+    const scan = await IncidentScans.walk(runtime, {})
+
+    expect(scan.items).toHaveLength(IncidentScans.LIMIT)
+    expect(scan.truncated).toBe(true)
+    expect(scan.items.every(({ definition: version }) => version.id === "100")).toBe(true)
+    const limits = camunda
+      .bodiesOf("POST /incidents/search")
+      .map((body) => bodyOf(JSON.stringify(body)).page.limit)
+    expect(Math.max(...limits)).toBe(IncidentScans.PAGE)
+  })
+})
+
+describe("the scans of several processes", () => {
+  test("hold each scan's incidents in their order, cut where any one was", () => {
+    const [first, second, third] = [incident(1), incident(2), incident(3)]
+
+    expect(
+      IncidentScans.merged([
+        { items: [first], truncated: false },
+        { items: [second, third], truncated: true },
+      ]),
+    ).toEqual({ items: [first, second, third], truncated: true })
+    expect(IncidentScans.merged([{ items: [first], truncated: false }])).toEqual({
+      items: [first],
+      truncated: false,
+    })
+    expect(IncidentScans.merged([])).toEqual({ items: [], truncated: false })
+  })
+})

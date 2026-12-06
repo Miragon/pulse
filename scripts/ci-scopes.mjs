@@ -215,7 +215,8 @@ export const ALSO_READ_BY = [
   // and forms and the checks of its lists (#767), the process its lists of a process read, the
   // strict forms those checks parse and the tenant laws over the tenant world with multi-tenancy
   // (#767 B7), a cluster's status (engine_status and the verdict feed over its incident scan,
-  // #767), its counts per activity with their input, their
+  // #767, judged in c8-core's src since #841 J1, the server's floors and cuts in src/data), its
+  // counts per activity with their input, their
   // build through the contract (src/data/contract) and what it shares with Camunda 7's (the
   // answer's form and badges, the counted versions' rules, the diagram's names, the failure text's
   // bound; #767 B2), a process's numbers through the contract with the floor, the buckets, the
@@ -251,7 +252,7 @@ export const ALSO_READ_BY = [
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
           "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|incident-groups|findings|judgement|verdict|status|scan|detail-data)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
         ].join("|") +
         ")",

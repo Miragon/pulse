@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { condenseStacktrace } from "./failure-text.js"
+import { condenseStacktrace, truncateMessage } from "./failure-text.js"
 
 describe("condenseStacktrace", () => {
   it("keeps user frames and drops framework frames, noting how many were trimmed", () => {
@@ -49,5 +49,20 @@ describe("condenseStacktrace", () => {
     const out = condenseStacktrace(raw)
     expect(out).toContain("PersistenceException")
     expect(out).toContain("SessionImpl.flush")
+  })
+})
+
+describe("truncateMessage", () => {
+  it("flattens a message to one trimmed line and cuts it past its length with an ellipsis", () => {
+    expect(truncateMessage("\n  Card declined\t for\r\norder 1 ")).toBe("Card declined for order 1")
+    expect(truncateMessage("a".repeat(300))).toBe("a".repeat(300))
+    expect(truncateMessage(`${"x".repeat(299)}   y   z`)).toBe(`${"x".repeat(299)} …`)
+    expect(truncateMessage("Card declined", 4)).toBe("Card…")
+  })
+
+  it("gives none for no message and an empty line for blanks", () => {
+    expect(truncateMessage(null)).toBeNull()
+    expect(truncateMessage("")).toBeNull()
+    expect(truncateMessage(" \n\t")).toBe("")
   })
 })

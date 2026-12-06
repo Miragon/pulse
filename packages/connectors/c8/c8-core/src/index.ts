@@ -14,3 +14,20 @@ export type {
 export type { CamundaTransport } from "./port/camunda-transport.js"
 export type { CurrentCall } from "./port/current-call.js"
 export { type CamundaClient, RestCamundaClient, UnexpectedAnswerError } from "./rest/index.js"
+export {
+  type ClusterJudgement,
+  type ClusterJudgementInput,
+  type ClusterJudgementOptions,
+  ClusterJudgements,
+} from "./status/cluster-judgements.js"
+export {
+  ClusterStatus,
+  type ClusterStatusAsk,
+  type ClusterStatusReads,
+  type ClusterStatusView,
+} from "./status/cluster-status.js"
+export type { ClusterDefinitionStatus } from "./status/definition-rows.js"
+export type { ClusterIncidentCounts } from "./status/incident-counts.js"
+export type { ClusterIncidentGroup } from "./status/incident-groups.js"
+export { type ClusterIncidentScan, IncidentScans } from "./status/incident-scans.js"
+export type { ClusterFinding } from "./status/status-findings.js"

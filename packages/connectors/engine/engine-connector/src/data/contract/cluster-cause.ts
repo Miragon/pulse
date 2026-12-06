@@ -44,7 +44,8 @@ import {
 } from "../../view-models.js"
 import type { ClusterDetailArgs } from "../cluster-detail-data.js"
 import { type ClusterIncidentScan, scanClusterCause } from "../cluster-incident-scan.js"
-import { HOUR_MS, truncateMessage } from "../cluster-scan.js"
+import { truncateMessage } from "../../lib/mcp/failure-text.js"
+import { HOUR_MS } from "../cluster-scan.js"
 import {
   elementNameIn,
   type NamesByDefinition,

@@ -16,11 +16,11 @@ import {
   inAnyProcess,
   scanCoverage,
   scanOpenIncidents,
-  truncateMessage,
   UNKNOWN,
   type IncidentLike,
   type ScanCoverage,
 } from "./cluster-scan.js"
+import { truncateMessage } from "../lib/mcp/failure-text.js"
 import {
   elementNameIn,
   fetchNamesByDefinition,

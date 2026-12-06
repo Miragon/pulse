@@ -21,7 +21,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { ClusterProcess, EngineHealthCluster } from "../../view-models.health.js"
-import { truncateMessage } from "../cluster-scan.js"
+import { truncateMessage } from "../../lib/mcp/failure-text.js"
 import { elementNameIn, namesOfVersions } from "../definition-info.js"
 import { ProcessTally, processIdOf } from "../health-processes.js"
 import type { Missed } from "./enrichment.js"

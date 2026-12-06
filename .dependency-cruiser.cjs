@@ -179,10 +179,11 @@ const ENGINE_MODULE_FAMILIES = ["engine", ...ENGINE_DIALECTS]
 
 /**
  * The c8 family's core (packages/connectors/c8/c8-core, npm `@miragon/pulse-c8-core`): C8Runtime,
- * the contract's reads of a Camunda 8 cluster over a transport port, and C8Failures, the kind of
- * each failure. Of the engine module's shipped code only src/lib/engine imports it, where the
- * server's own Camunda 8 wire and its words live (c8-connection.ts, c8-errors.ts) and the runtime
- * of each call is built (engine-runtime.ts), by its main entry alone
+ * the contract's reads of a Camunda 8 cluster over a transport port, C8Failures, the kind of each
+ * failure, and ClusterStatus, a cluster's status. Of the engine module's shipped code only
+ * src/lib/engine imports it, where the server's own Camunda 8 wire and its words live
+ * (c8-connection.ts, c8-errors.ts), the runtime of each call is built (engine-runtime.ts) and a
+ * cluster's status is judged in the server's words (cluster-judgement.ts), by its main entry alone
  * (engine-connector-c8-core-in-its-engine-layer); its tests import it anywhere.
  */
 const C8_CORE = { name: "@miragon/pulse-c8-core", tree: "packages/connectors/c8/c8-core" }
@@ -1772,10 +1773,11 @@ module.exports = {
         "(@miragon/pulse-c8-core): there the server builds its own Camunda 8 wire on " +
         "@miragon/pulse-http (c8-connection.ts), words its failures (c8-errors.ts) and runs " +
         "C8Runtime per call (engine-runtime.ts), behind resolveRuntimeEngine (CLAUDE.md " +
-        "invariants 2 and 7). Its data builders, tools, providers, widget tools, widgets and " +
-        "src/lib/shared read the engine contract's answers (engine-core's main entry, where " +
-        "admitted), never the dialect's core. Read what you need through runtimeOf. Its tests " +
-        "import it anywhere.",
+        "invariants 2 and 7), and binds c8-core's judgement of a cluster's status to its own " +
+        "words (cluster-judgement.ts). Its data builders, tools, providers, widget tools, widgets " +
+        "and src/lib/shared read the engine contract's answers (engine-core's main entry, where " +
+        "admitted), never the dialect's core. Read what you need through runtimeOf, and judge a " +
+        "cluster through cluster-judgement.ts. Its tests import it anywhere.",
       from: {
         path: `${ENGINE_CONNECTOR_TREE}src/`,
         pathNot: [ENGINE_CONNECTOR_ENGINE_LAYER, ...SRC_TEST_CODE],
@@ -1787,7 +1789,8 @@ module.exports = {
       severity: "error",
       comment:
         "The engine module's src/lib/engine imports @miragon/pulse-c8-core by its main entry " +
-        "alone: C8Runtime, C8Failures and the port's types. Never ./testing (the recorded board " +
+        "alone: C8Runtime, C8Failures, the port's types and a cluster's status (ClusterStatus, " +
+        "ClusterJudgements, IncidentScans). Never ./testing (the recorded board " +
         "ships for tests; shipped-code-not-to-testing holds it too), never a file of its build, " +
         "never a relative escape into its tree.",
       from: { path: ENGINE_CONNECTOR_ENGINE_LAYER, pathNot: SRC_TEST_CODE },

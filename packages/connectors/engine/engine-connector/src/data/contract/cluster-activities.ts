@@ -34,7 +34,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import type { ProcessElementRow, ProcessIncidentsActivity } from "../../view-models.js"
 import type { ClusterIncidentScan } from "../cluster-incident-scan.js"
-import { truncateMessage } from "../cluster-scan.js"
+import { truncateMessage } from "../../lib/mcp/failure-text.js"
 
 /** The process the groups are of: its key, and its tenant where it has one. */
 export interface ActivityProcess {

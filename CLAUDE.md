@@ -636,8 +636,10 @@ for every workspace package.
      (`engineVerdict`, `ok | warning | critical` over open root incidents, `ENGINE_HEALTH_*`),
      which apply engine-core's `IncidentCauses` and `Verdicts`, the rules every dialect's verdict
      takes (its `verdict:` laws), to Camunda 7's incidents with its own findings; a cluster's status
-     applies them over the contract's reads (`data/cluster-status.ts`). The MCP side caps the
-     lists c7-core leaves whole for the CLI and names each cut in `truncated`.
+     applies them in c8-core over the contract's reads (`ClusterStatus`, which the server runs
+     through `packages/connectors/engine/engine-connector/src/lib/engine/cluster-judgement.ts`).
+     The MCP side caps the lists c7-core and c8-core leave whole for the CLI and names each cut in
+     `truncated`.
    - **The contract's reads** are c7-core's `C7Runtime`, which the C7 adapter runs over its wire
      and the connector over the server's (`runtimeOf`), held to engine-core's laws on real engines
      (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-runtime.engine.test.ts`).

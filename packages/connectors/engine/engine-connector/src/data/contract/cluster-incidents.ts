@@ -9,10 +9,11 @@
  * cluster's one scan (`scanClusterIncidents`, which the overview's causes read too), which give
  * each card's breakdown per element and incident type, as Camunda 7's scan gives it: complete only
  * where the card's count is exact and the scan holds as many, so a card never counts its activities
- * from a part. As the overview's health counts (cluster-judgement.ts), a process counts at least
- * the incidents the scan holds of it, and a process the list lacks (its list lags behind the scan)
- * is a card of its own, at least its scanned incidents, its running instances unknown, so the cards
- * never count below the overview over the same floored reads. An element is named by its newest
+ * from a part. As the overview's health counts (c8-core's judgement, through `countingScanned` of
+ * lib/engine/cluster-judgement.ts), a process counts at least the incidents the scan holds of it,
+ * and a process the list lacks (its list lags behind the scan) is a card of its own, at least its
+ * scanned incidents, its running instances unknown, so the cards never count below the overview
+ * over the same floored reads. An element is named by its newest
  * incident's version (`namesOfVersions`, enrichment). With a process key the cards are that key's
  * in every tenant, as Camunda 7's, its breakdown from a scan of that key's incidents alone; an
  * incident type it refuses, since a cluster counts no incident by type. Where the cluster lists no
@@ -31,6 +32,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import { IncidentList } from "@miragon/pulse-screens/builder"
 import type { IncidentsDashboardFilters } from "../../feed-contracts.js"
+import { countingScanned, unlistedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
@@ -40,8 +42,7 @@ import type {
   IncidentsDashboardProcess,
 } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
-import { countingScanned, unlistedIncidents } from "../cluster-judgement.js"
-import { truncateMessage } from "../cluster-scan.js"
+import { truncateMessage } from "../../lib/mcp/failure-text.js"
 import {
   elementNameIn,
   type NamesByDefinition,
