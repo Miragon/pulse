@@ -31,9 +31,12 @@ export type RouteAnswer = (
   params: Readonly<Record<string, string>>,
 ) => EngineReply
 
-/** A route: its method, its path template below the REST root, its answer. */
+/**
+ * A route: its method, its path template below the REST root, its answer. The world's reads are
+ * GETs and POSTs; the writes the operator tasks send (test/operator-tasks) PUT too.
+ */
 export interface WorldRoute {
-  readonly method: "GET" | "POST"
+  readonly method: "GET" | "POST" | "PUT"
   readonly template: string
   readonly answer: RouteAnswer
 }
