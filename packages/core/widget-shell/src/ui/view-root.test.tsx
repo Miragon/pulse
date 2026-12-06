@@ -371,17 +371,17 @@ describe("ViewRoot: what a widget asks the host", () => {
     })
   })
 
-  it("never throws where the host lacks a capability: it warns", async () => {
+  it("never throws where the host lacks a capability: a hand-off copies, a link warns", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     const host = createFakeHost({})
     mount(host, ActionsView)
     await connected(host)
     host.notify("ui/notifications/tool-result", result(ROWS))
-    await vi.waitFor(() => expect(button("Explain in chat")).toBeDefined())
+    await vi.waitFor(() => expect(button("Copy prompt: Explain in chat")).toBeDefined())
 
-    button("Explain in chat")?.click()
+    button("Copy prompt: Explain in chat")?.click()
     button("Open in CIB seven")?.click()
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1))
     expect(host.methods()).not.toContain("ui/message")
     warn.mockRestore()
   })

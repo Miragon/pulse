@@ -4,8 +4,10 @@ import type { PageHints } from "./page-hints.js"
 
 /**
  * What a hand-off does in this host: `chat` posts it into the chat (`sendFollowUp`), `copy` offers
- * its prompt to copy into a chat of the user's own, `none` shows no hand-off. Only a chat host
- * posts; a page outside a chat (`mountApp`, `mountPage`) copies or hides.
+ * its prompt to copy into a chat of the user's own, `none` shows no hand-off. Only a chat host that
+ * takes a message (MCP Apps' `message` capability) posts; a chat host without it copies, and a
+ * page outside a chat (`mountApp`, `mountPage`) copies or hides. Where the view sits, a chat or a
+ * page, its host's words say (`pageHints`, a page's alone), not this.
  */
 export type FollowUp = "chat" | "copy" | "none"
 

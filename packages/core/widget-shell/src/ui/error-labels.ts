@@ -40,6 +40,12 @@ export interface ErrorLabels {
   otherConnector: ErrorKindLabels
   /** An answer the page cannot show, its `source` the one that sent it (the subject of its title). */
   unexpectedAnswer: ErrorKindLabels
+  /**
+   * An engine the server cannot read as it is set up: a URL that is no REST API root, a cluster's
+   * version or storage, a credential. Its hint names none of them: Details says which, and who
+   * fixes it, whoever runs the server or the engine.
+   */
+  misconfigured: ErrorKindLabels
   unreachable: ErrorKindLabels
   timeout: ErrorKindLabels
   notOnServer: ErrorKindLabels
@@ -48,12 +54,16 @@ export interface ErrorLabels {
   notFound: ErrorKindLabels
   failed: ErrorKindLabels
   unknown: ErrorKindLabels
+  /**
+   * A write whose answer never came (timeout, lost connection): it may have gone through. Every
+   * place that words its failure says it in place of the kind's hint (the toast, the write's dialog,
+   * the line at its control), so none of them says to try again at once.
+   */
+  mayHaveApplied: () => string
   /** A toast has no "Details": these words never point there and carry the reason themselves. */
   toast: {
     reason: (p: { title: string; reason: string }) => string
     failedHint: () => string
-    /** The write's answer never came (timeout, lost connection): it may have gone through. */
-    mayHaveApplied: () => string
   }
 }
 
@@ -125,6 +135,11 @@ const EN: ErrorLabels = {
     title: ({ source }) => `${source} sent an unexpected answer`,
     hint: () => "Ask in the chat about the data instead.",
   },
+  misconfigured: {
+    title: ({ source, status }) => `${source} is misconfigured${status}`,
+    hint: () =>
+      "You'll find what to change under Details. Ask whoever runs this server or the engine to fix it.",
+  },
   unreachable: {
     title: ({ source, status }) => `${source} is unreachable${status}`,
     hint: ({ source }) =>
@@ -164,11 +179,10 @@ const EN: ErrorLabels = {
     title: () => "Something went wrong",
     hint: () => "Try again. If it fails again, ask in the chat.",
   },
+  mayHaveApplied: () => "It may have worked anyway. Check the current state before you try again.",
   toast: {
     reason: ({ title, reason }) => `${title}: “${unstop(reason)}”.`,
     failedHint: () => "Try again, or ask in the chat.",
-    mayHaveApplied: () =>
-      "It may have worked anyway. Check the current state before you try again.",
   },
 }
 
@@ -234,6 +248,11 @@ const DE: ErrorLabels = {
     title: ({ source }) => `${source} hat eine unerwartete Antwort geschickt`,
     hint: () => "Frag stattdessen im Chat nach den Daten.",
   },
+  misconfigured: {
+    title: ({ source, status }) => `${source} ist falsch eingerichtet${status}`,
+    hint: () =>
+      "Was zu ändern ist, findest du unter Details. Bitte die Person, die den Server oder die Engine betreibt, das zu korrigieren.",
+  },
   unreachable: {
     title: ({ source, status }) => `${source} ist nicht erreichbar${status}`,
     hint: ({ source }) =>
@@ -275,11 +294,11 @@ const DE: ErrorLabels = {
     title: () => "Das hat nicht geklappt",
     hint: () => "Versuch es noch mal. Klappt es wieder nicht, frag im Chat nach.",
   },
+  mayHaveApplied: () =>
+    "Vielleicht hat es trotzdem geklappt. Prüf den aktuellen Stand, bevor du es noch mal versuchst.",
   toast: {
     reason: ({ title, reason }) => `${title}: „${unstop(reason)}“.`,
     failedHint: () => "Versuch es noch mal oder frag im Chat nach.",
-    mayHaveApplied: () =>
-      "Vielleicht hat es trotzdem geklappt. Prüf den aktuellen Stand, bevor du es noch mal versuchst.",
   },
 }
 

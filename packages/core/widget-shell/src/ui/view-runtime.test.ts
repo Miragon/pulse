@@ -205,6 +205,16 @@ describe("the host", () => {
     expect(host.sent("ui/open-link")[0]?.params).toEqual({ url: "https://x.example" })
   })
 
+  // #576 item 2: a hand-off posts only where the host takes a message, so the host says whether.
+  it("tells whether the host takes a message, from the connection on, through a changed context", async () => {
+    const without = await connected()
+    expect(without.runtime.getHost().messages).toBe(false)
+    const taking = await connected({ hostCapabilities: { message: { text: {} } } })
+    expect(taking.runtime.getHost().messages).toBe(true)
+    taking.host.notify("ui/notifications/host-context-changed", { theme: "dark" })
+    expect(taking.runtime.getHost().messages).toBe(true)
+  })
+
   it("connects once however often it is asked", async () => {
     const host = fakeHost()
     const runtime = createViewRuntime({ displayModes: ["inline"] }, { transport: host.transport })

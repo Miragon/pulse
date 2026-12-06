@@ -149,6 +149,16 @@ describe("viewCallContext", () => {
     expect(text({ phase: "error", error: refused })).toContain("without a retry button")
   })
 
+  it("says why a failure without the call's arguments has no retry button, and the way out", () => {
+    const spec = viewCallContext(
+      { phase: "error", error: new Error("engine prod unreachable") },
+      false,
+    )
+    const line = spec ? modelContextText(spec) : ""
+    expect(line).toContain("without a retry button: the host passed the view no arguments")
+    expect(line).toContain("ask in the chat to open the view again")
+  })
+
   it("says the call was cancelled", () => {
     expect(text({ phase: "cancelled" })).toContain("cancelled before it rendered")
   })

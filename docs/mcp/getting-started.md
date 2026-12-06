@@ -29,7 +29,7 @@ Desktop needs a bridge ([Usage](usage.md#connect-your-assistant)).
 
 Without an assistant, open the playground in the official [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
 (Node.js 22.19 or later): `npx @modelcontextprotocol/inspector --server-url https://pulse-playground.miragon.ai/mcp --transport http`.
-Its Tools tab calls every tool, its Apps tab renders the widgets; without a chat, a hand-off does nothing.
+Its Tools tab calls every tool, its Apps tab renders the widgets; without a chat, a hand-off copies its prompt.
 
 ## Run it on your own engine
 

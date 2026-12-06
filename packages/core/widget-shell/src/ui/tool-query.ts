@@ -16,7 +16,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query"
 import { decodeToolResult } from "../protocol/tool-result.js"
-import { isPermanentError } from "./describe-error.js"
+import { classifyError, isPermanentError } from "./describe-error.js"
 import { readCall, type ReadContext } from "./read-call.js"
 import { useViewHost, type ViewHost } from "./view-host.js"
 
@@ -24,11 +24,34 @@ export { useQueryClient, type QueryClient } from "@tanstack/react-query"
 
 /** TanStack's default for a read: three retries after the first attempt, its backoff 1, 2, 4 s. */
 const READ_RETRIES = 3
+/**
+ * A read of an engine that says it is down (502, 503) or takes no connection: one retry, after
+ * TanStack's backoff of one second, rides out a blip, so the view says so within two seconds
+ * instead of loading for eight (#576); Try again reads it anew.
+ */
+const UNREACHABLE_RETRIES = 1
 
 /**
- * Reads stay fresh for 30 s; TanStack's three retries ride out a transient failure, never a
- * permanent refusal (`isPermanentError`), which the view shows at once. Writes keep TanStack's
- * default: none is retried.
+ * How often a failed read is retried: never a refusal no retry changes (`isPermanentError`), nor
+ * an engine the server cannot read as it is set up (`misconfigured`), which no retry within
+ * seconds fixes, so the view says so at once; its Try again stays, to read it once it is fixed.
+ */
+function retriesOf(error: unknown): number {
+  if (isPermanentError(error)) return 0
+  switch (classifyError(error).kind) {
+    case "misconfigured":
+      return 0
+    case "unreachable":
+      return UNREACHABLE_RETRIES
+    default:
+      return READ_RETRIES
+  }
+}
+
+/**
+ * Reads stay fresh for 30 s; TanStack's three retries ride out a transient failure, one an engine
+ * that is down, none a misconfigured engine or a permanent refusal (`isPermanentError`), which the
+ * view shows at once. Writes keep TanStack's default: none is retried.
  */
 export function createViewQueryClient(): QueryClient {
   return new QueryClient({
@@ -36,7 +59,7 @@ export function createViewQueryClient(): QueryClient {
       queries: {
         staleTime: 30_000,
         refetchOnWindowFocus: false,
-        retry: (failureCount, error) => failureCount < READ_RETRIES && !isPermanentError(error),
+        retry: (failureCount, error) => failureCount < retriesOf(error),
       },
     },
   })

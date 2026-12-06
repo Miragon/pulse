@@ -53,6 +53,10 @@
       //                             resourceDomains (a host that does not
       //                             honour them): the server's font route is
       //                             refused, like any other resource load
+      //   toolInput=skip            send no ui/notifications/tool-input (the
+      //                             MCP Inspector's deep link)
+      //   message=none              advertise no `message` capability (a host
+      //                             that takes no follow-up message)
       //
       // Every tools/call the VIEW makes is proxied to the real server through
       // the host backend; the spec reads `window.__hostLog`.
@@ -71,6 +75,8 @@
         initDelayMs: Number(q.get("initDelayMs") ?? 0),
         ignoreResourceDomains: q.get("resourceDomains") === "ignore",
         width: q.has("width") ? Number(q.get("width")) : undefined,
+        skipToolInput: q.get("toolInput") === "skip",
+        noMessage: q.get("message") === "none",
       }
       document.body.dataset.hostTheme = scenario.theme
       // A themed page declares its color-scheme; an iframe whose scheme differs
@@ -161,11 +167,13 @@
       iframe.srcdoc = view.html.replace(headOpen, (head) => `${head}${meta}`)
 
       async function deliverLifecycle() {
-        post({
-          jsonrpc: "2.0",
-          method: "ui/notifications/tool-input",
-          params: { arguments: scenario.args },
-        })
+        if (!scenario.skipToolInput) {
+          post({
+            jsonrpc: "2.0",
+            method: "ui/notifications/tool-input",
+            params: { arguments: scenario.args },
+          })
+        }
         if (scenario.cancel) {
           post({
             jsonrpc: "2.0",
@@ -218,7 +226,7 @@
             serverTools: {},
             openLinks: {},
             logging: {},
-            message: { text: {} },
+            ...(scenario.noMessage ? {} : { message: { text: {} } }),
             updateModelContext: { text: {} },
           },
           hostContext: {

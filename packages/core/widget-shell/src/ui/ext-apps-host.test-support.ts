@@ -22,6 +22,7 @@ export function fakeRuntime(host: Partial<HostState> = {}): FakeRuntime {
     connected: true,
     displayMode: "inline",
     availableDisplayModes: ["inline"],
+    messages: true,
     ...host,
   }
   return {

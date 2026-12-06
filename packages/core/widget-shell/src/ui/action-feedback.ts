@@ -11,14 +11,17 @@ export interface ActionFeedback {
   failed: (title: string, error: unknown) => void
 }
 
-/** A toast has no "Details", so the line quotes the engine's reason, and a write whose answer never came says it may have gone through, so you check before retrying instead of applying it twice. */
+/**
+ * A toast has no "Details", so the line quotes the engine's reason, and a write whose answer never
+ * came says it may have gone through, in `describeError`'s words, as the write's dialog and the
+ * line at its control do, so you check before retrying instead of applying it twice.
+ */
 export function failureLine(error: unknown, locale: string | undefined): string {
   const described = describeError(error, locale)
   const facts = classifyError(error)
   const toast = ERROR_LABELS[resolveLanguage(locale)].toast
   const happened = described.kind === "unknown" ? "" : `${described.title}. `
-  if (facts.mayHaveApplied) return `${happened}${toast.mayHaveApplied()}`
-  if (described.kind !== "failed") return `${happened}${described.hint}`
+  if (facts.mayHaveApplied || described.kind !== "failed") return `${happened}${described.hint}`
   if (!facts.reason) return `${happened}${toast.failedHint()}`
   const reason = clip(facts.reason)
   return `${toast.reason({ title: described.title, reason })} ${toast.failedHint()}`

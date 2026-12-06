@@ -21,8 +21,10 @@ import type { FollowUp } from "./view-host.js"
  * engine read, `invalidArguments` a call whose arguments the tool's input schema refuses,
  * `otherConnector` a call that names another connector than the one server its caller reaches,
  * which the caller refuses before anything is sent (a view in a chat, the web app's page:
- * {@link OTHER_CONNECTOR_CODE}), and `unexpectedAnswer` an answer the page cannot show
- * (`UnexpectedAnswerError`: its section's content threw on it).
+ * {@link OTHER_CONNECTOR_CODE}), `unexpectedAnswer` an answer the page cannot show
+ * (`UnexpectedAnswerError`: its section's content threw on it), and `misconfigured` an engine the
+ * server cannot read as it is set up, a URL that is no REST API root first ({@link MISCONFIGURED}),
+ * never a missing entry.
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -37,6 +39,7 @@ export const ERROR_KINDS = [
   "invalidArguments",
   "otherConnector",
   "unexpectedAnswer",
+  "misconfigured",
   "unreachable",
   "timeout",
   "notOnServer",
@@ -101,6 +104,17 @@ const UNKNOWN_PROCESS =
  */
 const INVALID_ARGUMENTS =
   /^(?:MCP error -32602: )?(?:Input validation error: |Invalid arguments for tool [\w./-]+: )/
+/**
+ * An engine the server cannot read as it is set up: the engine contract's failure the server leads
+ * a read's text with (`[misconfigured]`: a Camunda 8 cluster's 404 at a URL that is no REST root,
+ * its version below Pulse's, no secondary storage, a credential, scope or grant its login refuses,
+ * a redirect; an id Camunda 7's contract refuses to send), and the hint the server adds to a
+ * Camunda 7 404 from a path the REST API does not serve ("No such endpoint: check that the engine
+ * URL points at the REST API root itself …", engine-connector's engine-error.ts) right after the
+ * engine id it appends. Both anchored, so an engine's text that quotes either is none; both before
+ * the 404, which they carry.
+ */
+const MISCONFIGURED = /^\[misconfigured\]|\(engine [^\s)]+\)\. No such endpoint: /
 const TOOL_MISSING = /\btool\b[^\n]*\bnot found\b|\bunknown tool\b|-32601\b|\bmethod not found\b/i
 const TIMEOUT = /\(timeout\)|\btimed? ?out\b|-32001\b|did not respond within/i
 const UNREACHABLE =
@@ -216,6 +230,7 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
   [UNKNOWN_ENGINE, "unknownEngine"],
   [UNKNOWN_PROCESS, "unknownProcess"],
   [INVALID_ARGUMENTS, "invalidArguments"],
+  [MISCONFIGURED, "misconfigured"],
   [TOOL_MISSING, "notOnServer"],
   [/^\[unauthorized\]/, "unauthorized"],
   [/^\[forbidden\]/, "forbidden"],
@@ -366,7 +381,11 @@ export interface DescribeErrorOptions {
   pageHints?: PageHints | undefined
 }
 
-/** Never the raw "[503 ProcessEngineException] …" as the headline; feed the result to pulse-ui's `ErrorState`. */
+/**
+ * Never the raw "[503 ProcessEngineException] …" as the headline; feed the result to pulse-ui's
+ * `ErrorState`. A write whose answer never came may have gone through (`mayHaveApplied`): its hint
+ * says to check the current state first, as the toast's line does, never the kind's "try again".
+ */
 export function describeError(
   error: unknown,
   locale: string | undefined,
@@ -386,9 +405,10 @@ export function describeError(
   return {
     kind: facts.kind,
     title,
-    hint:
-      (page && options.pageHints?.[language][facts.kind]) ||
-      words.hint({ source: facts.source.type }),
+    hint: facts.mayHaveApplied
+      ? labels.mayHaveApplied()
+      : (page && options.pageHints?.[language][facts.kind]) ||
+        words.hint({ source: facts.source.type }),
     details: facts.raw,
   }
 }

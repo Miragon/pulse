@@ -366,7 +366,7 @@ describe("describeError: the words, en and de", () => {
     expect(
       classifyError("[unreachable] engine c8 did not respond within 300 ms (timeout)").kind,
     ).toBe("timeout")
-    expect(classifyError("[misconfigured] [unauthorized] quoted (engine c8)").kind).toBe("unknown")
+    expect(classifyError("[engineFailure] [unauthorized] quoted (engine c8)").kind).toBe("unknown")
     expect(isPermanentError(TOKEN_REFUSED)).toBe(false)
   })
 
