@@ -411,7 +411,7 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
     }
   })
 
-  it("the real map lists c7-core, the transport, engine-core's rules, the profile format, the board format with its builder, the screens with their builder, the web app's server rules with the gate's JWT verifier, c8-core's rules and pulse-ui's chart data helpers, each with the owner's decision (the last in check-package-scripts.ui.test.mjs)", () => {
+  it("the real map lists c7-core, the transport, engine-core's rules, the profile format, the board format with its builder, the screens with their builder, the web app's server rules with the gate's JWT verifier, c8-core's rules and pulse-ui's chart data helpers, each with the owner's decision (c8-core's in check-package-scripts.c8.test.mjs, the last in check-package-scripts.ui.test.mjs)", () => {
     const engineCore = "packages/connectors/engine/engine-core"
     const profile = "packages/core/profile"
     const board = "packages/core/board"
@@ -483,35 +483,6 @@ describe("checkMutatedPackages: MUTATED_PACKAGES cannot outlive its reason", () 
         "wrong words or multiplies the calls on every artifact; only those nineteen files are " +
         "mutated, not the boot, the view runtime or the other routes",
     )
-    assert.equal(
-      MUTATED_PACKAGES[c8Core],
-      "owner decision 2026-11-17: c8-core's rules decide the kind of every Camunda 8 failure, " +
-        "the version floor, the instance filters and how the cluster's answers map onto the " +
-        "contract's read models, which the editor hosts and the MCP server read Camunda 8 " +
-        "through, so a surviving mutant is a wrong answer on every surface; only src/mapping, " +
-        "the instance filters, the version floor with the shared reads that keep its read " +
-        "(src/reading/shared-reads.ts, added 2026-12-03 when the version floor's rule moved " +
-        "there), the rule of the counts one call shares (src/reading/one-call-client.ts, added " +
-        "2026-12-03 by the agents under the owner's delegation for Camunda 8 work) and the " +
-        "failure kinds are mutated, not the REST client, the readers or src/testing",
-    )
-  })
-
-  it("c8-core's config mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads and the failure kinds, never src/testing, as its reason says", () => {
-    const config = JSON.parse(
-      readFileSync(
-        path.join(repoRoot, "packages/connectors/c8/c8-core/stryker.config.json"),
-        "utf8",
-      ),
-    )
-    assert.deepEqual(config.mutate, [
-      "src/mapping/**/*.ts",
-      "src/reading/instance-filters.ts",
-      "src/reading/one-call-client.ts",
-      "src/reading/shared-reads.ts",
-      "src/reading/version-floor.ts",
-      "src/c8-failures.ts",
-    ])
   })
 
   it("the board's config mutates its format and builder without the tests and the builder's barrel, as its reason says", () => {

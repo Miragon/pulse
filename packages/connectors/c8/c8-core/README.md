@@ -175,11 +175,11 @@ reads and gives one failure the same kind.
   (`RootCauses`). The findings are worded as Camunda 7's; c8-core imports no other family's core,
   so the threshold sentence, how many groups get a finding and the cut of a message come in as
   options (`criticalRule`, `maxGroups`, `cutMessage`; the MCP server's cut is the one its cockpit
-  cuts by, one line of at most 300 characters). The status lists the processes with instances or
-  incidents and every named one, and gives `null` for what a cluster has no read for, each named
-  in `unread`. Its lists are whole; the surface cuts its rows. The scan is `IncidentScans.walk`:
-  the contract's incident search, newest first, 100 a page (the largest page the incident
-  search's skip cap fills), 1,000 at most, the cut named in `truncated`.
+  cuts by, one line, cut after 300 characters with an ellipsis). The status lists the processes
+  with instances or incidents and every named one, and gives `null` for what a cluster has no read
+  for, each named in `unread`. Its lists are whole; the surface cuts its rows. The scan is
+  `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the largest page
+  the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
 
 ## Rules
 
@@ -202,8 +202,9 @@ reads and gives one failure the same kind.
   the contract's read models (the incident filters among them), the contract's instance filters
   as the cluster's, the version floor
   and the kind of every failure, which the C8 adapter and the MCP server both run, so a surviving
-  mutant is a wrong answer on every surface. The REST client, the readers and `src/testing` (the
-  recorded board, the world and its seed) are not mutated.
+  mutant is a wrong answer on every surface. `src/status` joined them with a cluster's status
+  (#841, J1), whose judgement the server's status, verdict and cockpit count by. The REST client,
+  the readers and `src/testing` (the recorded board, the world and its seed) are not mutated.
 
 ```sh
 pnpm --filter @miragon/pulse-c8-core test   # the runtime, its failures, the readers, the mappings and the views, coverage floors
