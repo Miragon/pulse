@@ -282,7 +282,8 @@ function InstanceActions({
 
 /**
  * The chat's hand-off to find the cause: a plan where a fix can run on the engine (the retry's gate,
- * `useActionAllowed`, as the cause view's), else a diagnosis that drafts a ticket.
+ * `useActionAllowed`, as the cause view's), else a diagnosis that drafts a ticket; none on an ended
+ * instance, which is stuck nowhere.
  */
 function FindCauseButton(
   props: Pick<
@@ -292,6 +293,7 @@ function FindCauseButton(
 ) {
   const { ask } = useHandOff()
   const canFix = useActionAllowed("engine_set_job_retries", props.engineId)
+  if (props.instance.ended) return null
   return (
     <HandOffButton
       action="findCause"

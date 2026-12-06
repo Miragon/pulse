@@ -237,6 +237,9 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.keepSuspended": "Ausgesetzt lassen",
   "instanceDetail.loading": "Wird geladen…",
   "instanceDetail.noData": "Keine Daten verfügbar",
+  // Die Variablen einer beendeten Instanz, gelesen aus einer Camunda-7-Historie ohne Variablen (#574).
+  "instanceDetail.noHistoricVariables":
+    "Die Historie dieser Instanz enthält keine Variablen. Die Engine bewahrt die Variablen einer beendeten Instanz ab dem History-Level audit auf.",
   "instanceDetail.noIncidents": "Keine offenen Incidents.",
   "instanceDetail.noOpenTasks": "Keine offenen Benutzeraufgaben.",
   "instanceDetail.openCaller": "Aufrufer {id} öffnen",

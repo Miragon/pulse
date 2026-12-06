@@ -5,7 +5,13 @@
 
 import { causeOf } from "./cause.js"
 import { isWorkflowError, WorkflowError } from "./errors.js"
-import { type EnginePort, isMissing, PARALLEL, type PlannedRequest } from "./port.js"
+import {
+  type EngineFailure,
+  type EnginePort,
+  isMissing,
+  PARALLEL,
+  type PlannedRequest,
+} from "./port.js"
 import { field, type Rec, records, str } from "./records.js"
 import { listByIds } from "./requests.js"
 import { selectInstance } from "./select.js"
@@ -99,11 +105,22 @@ function versionOfTenant(port: EnginePort, history: Rec): Promise<Rec[]> {
   return listByIds(port, { operationId: "getProcessDefinitions", key, ids: [definitionId] })
 }
 
+/**
+ * The variables of the own scope of an instance that ended, as its history keeps them: every page
+ * of the historic variables of its process scope, raw (`RAW_VARIABLES_QUERY`). The query names that
+ * scope (`activityInstanceIdIn`: the process scope's activity instance id is the instance's), so
+ * the local variables of its tasks and subprocesses never page through, and `historicVariableMap`
+ * keeps the scope's rows again.
+ */
+export async function historicScopeVariables(port: EnginePort, id: string): Promise<Rec> {
+  const query = { processInstanceId: id, activityInstanceIdIn: id, ...RAW_VARIABLES_QUERY }
+  const variables = await port.list("getHistoricVariableInstances", query)
+  return historicVariableMap(variables.items, id)
+}
+
 async function endedData(port: EnginePort, id: string, history: Rec, options: InspectOptions) {
   const [variables, past, definitions] = await Promise.all([
-    options.variables
-      ? port.list("getHistoricVariableInstances", { processInstanceId: id, ...RAW_VARIABLES_QUERY })
-      : undefined,
+    options.variables ? historicScopeVariables(port, id) : undefined,
     options.history ? timeline(port, id) : undefined,
     versionOfTenant(port, history),
   ])
@@ -111,19 +128,25 @@ async function endedData(port: EnginePort, id: string, history: Rec, options: In
     ...emptyData(id, options),
     history,
     definitions,
-    ...compact({ variables: variables && historicVariableMap(variables.items, id) }),
+    ...compact({ variables }),
     ...past,
   }
 }
 
 /**
- * The instance ended between two rounds (a job executor finished it): its activity instances
- * answer 404, its variables 500 NullValueException (verified on all three engines).
+ * Whether an engine answer says the instance a read asked about is gone: missing (`isMissing`), or
+ * ended between two reads (a job executor or a completed task finished it), whose runtime record
+ * and activity instances answer 404 and whose variables answer 500 NullValueException (verified on
+ * all three engines). Any other answer, a wrong REST root included, says nothing of the kind.
  */
-export function endedMeanwhile(port: EnginePort, error: unknown): boolean {
-  const failure = port.failure(error)
+export function isGone(failure: EngineFailure | undefined): boolean {
   if (isMissing(failure)) return true
   return failure?.status === 500 && failure.engineType === "NullValueException"
+}
+
+/** The instance ended between two rounds: the port's failure of `error` is gone ({@link isGone}). */
+export function endedMeanwhile(port: EnginePort, error: unknown): boolean {
+  return isGone(port.failure(error))
 }
 
 /**

@@ -88,12 +88,21 @@ export interface TaskData {
 
 type TaskFormFieldSource = "form-data" | "manual"
 
+/**
+ * A value a form field offers (`<camunda:value id name>`): its `id`, which a completion submits and
+ * the engine checks an enum field against, and its `name`, which the form shows.
+ */
+export interface TaskFormValue {
+  id: string
+  name: string
+}
+
 export interface TaskFormField {
   name: string
   type?: string
   label?: string
   defaultValue?: unknown
-  suggestedValues?: unknown[]
+  suggestedValues?: TaskFormValue[]
   required?: boolean
   readonly?: boolean
   source: TaskFormFieldSource
@@ -437,6 +446,12 @@ export interface InstanceDetailData {
   variables: Record<string, VariableValue>
   /** The engine read fewer variables than the instance holds (a cluster's 1,000). Camunda 7's leaves it out. */
   variablesCut?: true
+  /**
+   * The variables are an ended instance's as Camunda 7's history keeps them, which below history
+   * level audit is none: an empty map then counts nothing, never 0. Absent where the engine's
+   * runtime or a cluster read them.
+   */
+  variablesFromHistory?: true
   /**
    * The instance that called this one at a call activity, from the history (as the webview reads
    * it); null for an instance nothing called, and unread (history level none, a failed read).

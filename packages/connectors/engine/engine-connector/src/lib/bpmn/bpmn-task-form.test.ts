@@ -77,6 +77,58 @@ describe("extractEmbeddedFormFields", () => {
     ])
   })
 
+  // #574: only the values in a `<camunda:values>` wrapper were read, by their names, while an enum
+  // holds its `<camunda:value>` children on the field and the engine checks a submit against ids.
+  it("reads an enum's values on the field by id and name, in their order", () => {
+    const xml = bpmn(`
+      <camunda:formField id="decision" label="Decision" type="enum">
+        <camunda:validation><camunda:constraint name="required" /></camunda:validation>
+        <camunda:value id="approve" name="Approve" />
+        <camunda:value id="reject" name="Reject"></camunda:value>
+      </camunda:formField>`)
+    expect(extractEmbeddedFormFields(xml, "review")).toEqual([
+      {
+        name: "decision",
+        label: "Decision",
+        type: "String",
+        required: true,
+        suggestedValues: [
+          { id: "approve", name: "Approve" },
+          { id: "reject", name: "Reject" },
+        ],
+        source: "form-data",
+      },
+    ])
+  })
+
+  it("reads the values of a camunda:values wrapper, as the playground's models write them", () => {
+    const xml = bpmn(`
+      <camunda:formField id="decision" label="Decision" type="string">
+        <camunda:values>
+          <camunda:value id="positive" name="positive" />
+          <camunda:value id="neg" name="Negative" />
+        </camunda:values>
+      </camunda:formField>`)
+    expect(extractEmbeddedFormFields(xml, "review")[0]?.suggestedValues).toEqual([
+      { id: "positive", name: "positive" },
+      { id: "neg", name: "Negative" },
+    ])
+  })
+
+  it("names a value by its id where it has no name, and keeps none without either", () => {
+    const xml = bpmn(`
+      <camunda:formField id="size" type="enum">
+        <camunda:value id="s" /><camunda:value name="Medium" /><camunda:value />
+      </camunda:formField>
+      <camunda:formField id="note" type="string" />`)
+    const [size, note] = extractEmbeddedFormFields(xml, "review")
+    expect(size?.suggestedValues).toEqual([
+      { id: "s", name: "s" },
+      { id: "Medium", name: "Medium" },
+    ])
+    expect(note?.suggestedValues).toBeUndefined()
+  })
+
   it("returns no fields for an unknown task or a task without formData", () => {
     expect(extractEmbeddedFormFields(bpmn(""), "missing")).toEqual([])
     expect(
