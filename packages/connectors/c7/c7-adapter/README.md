@@ -31,7 +31,8 @@ runtime), and c7-core's reads go out as routes of c7-core's `CORE_ROUTES`.
 
 The conformance kit of the contract (`@miragon/pulse-engine-core/testing`) proves it on a real
 engine (`test/c7-conformance.engine.test.ts`, `test:engines`, in Testcontainers; the CI's
-`Engines (<flavor>)` legs), where a board over the seeded world shows the numbers of the kit's own
+`Engines (<flavor>)` legs), its job laws on the kit's job world before the command world, where a
+board over the seeded world shows the numbers of the kit's own
 world too, compared by `BoardFigures` of `@miragon/pulse-board/testing`, the one rule every
 surface's board suites compare by. A board's numbers are the MCP server's: over c7-core's recorded answers
 (`C7_BOARD_ENGINE`, served by the transport's `startRecordedEngine`) it builds exactly the board the

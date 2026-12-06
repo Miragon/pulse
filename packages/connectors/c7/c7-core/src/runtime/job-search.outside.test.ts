@@ -7,7 +7,13 @@
  * definition and so no element.
  */
 
-import { BpmnProcessId, DefinitionId, ElementId, InstanceId } from "@miragon/pulse-engine-core"
+import {
+  BpmnProcessId,
+  DefinitionId,
+  ElementId,
+  InstanceId,
+  type JobFilter,
+} from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
 import {
   type FakeJob,
@@ -16,7 +22,6 @@ import {
   ORDER_1,
   walkJobs,
 } from "../testing/job-search.test-support.js"
-import type { JobFilter } from "./job-search.js"
 
 const START = "StartEvent_Timer"
 const order = { processDefinitionId: ORDER_1.id, processDefinitionKey: ORDER_1.key }

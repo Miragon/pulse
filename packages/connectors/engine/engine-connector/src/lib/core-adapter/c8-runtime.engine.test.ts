@@ -23,8 +23,10 @@
  * instance (c8-causes.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
- * with nothing sent. With multi-tenancy the kit's tenant laws hold here too, last, on its tenant
- * world with its instances (c8-tenants.test-support.ts), as the server's lists of a process read
+ * with nothing sent. The job laws hold on the kit's job world, seeded after the routes
+ * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, last, on
+ * its tenant world with its instances (c8-tenants.test-support.ts), as the server's lists of a
+ * process read
  * the instance and incident filters by tenant (#767, B7).
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
@@ -102,6 +104,7 @@ import {
   startC8Cluster,
 } from "./c8-cluster.test-support.js"
 import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
+import { seedC8JobWorldAt } from "./c8-job-world.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
@@ -386,6 +389,13 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       } finally {
         sent.mockRestore()
       }
+    })
+
+    new ConformanceKit(test).registerJobLaws(async () => {
+      const { cluster, harness } = prepared()
+      const { runtime, world } = harness
+      const jobWorld = await seedC8JobWorldAt(seedEngineOf(cluster.url, cluster.seed))
+      return { runtime, world, jobWorld }
     })
 
     if (C8_MULTI_TENANT) {

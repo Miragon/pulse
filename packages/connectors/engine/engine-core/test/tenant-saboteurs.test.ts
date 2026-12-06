@@ -120,7 +120,7 @@ describe("the tenant laws", () => {
     expect(await failingCases(harnessWith(sabotage))).toEqual([...expected].sort())
   })
 
-  test("leave the read laws holding beside the tenant world but those that read every incident of the engine", async () => {
+  test("leave the read laws holding beside the tenant world but those that read every incident or job without retries of the engine", async () => {
     const { state, world } = FakeWorld.seedWithTenants()
     const harness = {
       runtime: new FakeEngine(state),
@@ -132,7 +132,13 @@ describe("the tenant laws", () => {
       await law.run(harness).catch(() => failing.push(law.name))
     }
     expect(failing.sort()).toEqual(
-      [CASE.incidentsRootOnly, CASE.incidentsShareTheirType, CASE.verdictAtTheWorldsCounts].sort(),
+      [
+        CASE.incidentsRootOnly,
+        CASE.incidentsShareTheirType,
+        CASE.jobsNameTheirPlace,
+        CASE.jobsWithoutRetries,
+        CASE.verdictAtTheWorldsCounts,
+      ].sort(),
     )
   })
 

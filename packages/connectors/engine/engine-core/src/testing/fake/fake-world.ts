@@ -1,5 +1,6 @@
 import type { CommandWorld } from "../conformance/command-harness.js"
 import type { SeededWorld } from "../conformance/harness.js"
+import type { SeededJobWorld } from "../conformance/job-harness.js"
 import type { SeededTenantWorld } from "../conformance/tenant-harness.js"
 import {
   WORLD_TENANT_DEPLOYMENTS,
@@ -19,6 +20,7 @@ import {
 } from "../conformance/world/world.js"
 import { BulkOperationId, DefinitionId, IncidentId, InstanceId } from "../../model/ids.js"
 import type { FakeEngineState } from "./fake-engine-state.js"
+import { FakeJobWorld } from "./fake-job-world.js"
 import { FakeWorldSimulation, type AnyWorldInstance } from "./fake-world-simulation.js"
 
 export interface FakeWorldSeed {
@@ -28,6 +30,10 @@ export interface FakeWorldSeed {
 
 export interface FakeTenantWorldSeed extends FakeWorldSeed {
   readonly tenantWorld: SeededTenantWorld
+}
+
+export interface FakeJobWorldSeed extends FakeWorldSeed {
+  readonly jobWorld: SeededJobWorld
 }
 
 export interface FakeCommandWorldSeed {
@@ -84,6 +90,20 @@ export class FakeWorld {
       },
       world,
       tenantWorld: { definitionIds, instanceIds },
+    }
+  }
+
+  static seedWithJobs(): FakeJobWorldSeed {
+    const { state, world } = FakeWorld.seed()
+    const { definition, instances, jobWorld } = FakeJobWorld.simulated()
+    return {
+      state: {
+        ...state,
+        definitions: [...state.definitions, definition],
+        instances: [...state.instances, ...instances],
+      },
+      world,
+      jobWorld,
     }
   }
 

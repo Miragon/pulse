@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_SendInvoice" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="pulse-invoice" name="Send invoice" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="Event_InvoiceRequested" name="Invoice requested">
+      <bpmn:outgoing>Flow_InvoiceRequestedToSendInvoice</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_SendInvoice" name="Send invoice" camunda:asyncBefore="true" camunda:expression="${outcome == 'completed' ? 'sent' : invoiceMailer.send(outcome)}">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT1H</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_InvoiceRequestedToSendInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_SendInvoiceToInvoiceSent</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_InvoiceSent" name="Invoice sent">
+      <bpmn:incoming>Flow_SendInvoiceToInvoiceSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_InvoiceRequestedToSendInvoice" sourceRef="Event_InvoiceRequested" targetRef="Activity_SendInvoice" />
+    <bpmn:sequenceFlow id="Flow_SendInvoiceToInvoiceSent" sourceRef="Activity_SendInvoice" targetRef="Event_InvoiceSent" />
+  </bpmn:process>
+</bpmn:definitions>

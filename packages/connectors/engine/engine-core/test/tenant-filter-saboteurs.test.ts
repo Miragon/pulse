@@ -162,6 +162,8 @@ describe("the tenant filter laws", () => {
     const incidents = state.incidents.filter(({ incident }) => incident.definition.id !== label)
     const runtime = new FakeEngine({ ...state, instances, incidents })
 
-    expect(await failingCases({ runtime, world, tenantWorld })).toEqual([...BOTH].sort())
+    expect(await failingCases({ runtime, world, tenantWorld })).toEqual(
+      [...BOTH, TENANT_CASE.tenantJobs].sort(),
+    )
   })
 })

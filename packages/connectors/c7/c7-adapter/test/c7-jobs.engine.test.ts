@@ -1,10 +1,12 @@
 import { compareText } from "@miragon/pulse-c7-core"
-import { C7Runtime, type JobFilter, type JobSummary } from "@miragon/pulse-c7-core/runtime"
+import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
 import {
   BpmnProcessId,
   DefinitionId,
   ElementId,
   type InstanceId,
+  type JobFilter,
+  type JobSummary,
   type PageCursor,
 } from "@miragon/pulse-engine-core"
 import { WORLD_ELEMENT, WORLD_PROCESS, type SeededWorld } from "@miragon/pulse-engine-core/testing"

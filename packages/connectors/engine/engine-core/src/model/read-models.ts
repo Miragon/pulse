@@ -5,6 +5,7 @@ import type {
   IncidentId,
   InstanceId,
   IsoTimestamp,
+  JobId,
   TenantId,
 } from "./ids.js"
 
@@ -110,6 +111,16 @@ export interface Incident {
   readonly retriesLeft?: number
   readonly job?: IncidentJob
   readonly details?: IncidentDetails
+}
+
+export interface JobSummary {
+  readonly id: JobId
+  readonly instanceId?: InstanceId
+  readonly definition?: DefinitionRef
+  readonly elementId?: ElementId
+  readonly retriesLeft: number
+  readonly message?: string
+  readonly createdAt?: IsoTimestamp
 }
 
 export interface CalledInstance {

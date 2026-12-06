@@ -78,15 +78,17 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 69 read laws and with
-tenants its 5 tenant laws, the recorded board's and screens' numbers over the kit's world, the wait
-states and what each login reads. On 2026-11-29 every leg passed with the 57 read laws of that day,
-one at a time (the time includes starting the containers). The twelve added since passed on
-2026-12-01 on H2 on both versions, without security and with Basic and tenants, and so did the
-two tenant laws added that day with Basic and tenants (85 of 85); the nightly legs run them
-from the merge on. The three jobs search checks of 2026-12-06 passed on both versions: on H2 84
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 72 read laws, its 2
+job laws and with tenants its 6 tenant laws, the recorded board's and screens' numbers over the
+kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
+read laws of that day, one at a time (the time includes starting the containers). The twelve added
+since passed on 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and
+so did the two tenant laws added that day with Basic and tenants (85 of 85); the nightly legs run
+them from the merge on. The three jobs search checks of 2026-12-06 passed on both versions: on H2 84
 of 84 without security, 86 of 86 with Basic and 91 of 91 with tenants, on Elasticsearch 84 of 84
-without security. The last column says when CI runs a leg:
+without security. The job laws of that day passed on both versions too: on H2 89 of 89 without
+security, 91 of 91 with Basic and 97 of 97 with tenants, on Elasticsearch 89 of 89 without security.
+The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

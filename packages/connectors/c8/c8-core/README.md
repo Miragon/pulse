@@ -49,10 +49,10 @@ reads and gives one failure the same kind.
   where it waited on another part's read that failed, it reads once itself, as a runtime of its own
   would (the names of versions it waited on together, through one search where they are more than
   eight); the asks of one part share its own read's failure too.
-- **A cluster's jobs, ahead of the contract (`searchJobs`, `countJobs`).** Two members of
-  `C8Runtime` beyond `ProcessRuntime`, until engine-core admits them beside Camunda 7's answer by
-  its rule ([#841](https://github.com/Miragon/pulse/issues/841)), read the jobs of every kind
-  through `POST /jobs/search` by a `JobFilter`: a process by its BPMN process id with its tenant
+- **A cluster's jobs (`searchJobs`, `countJobs`).** The contract's jobs, which engine-core
+  admitted beside Camunda 7's answer by its rule
+  ([#841](https://github.com/Miragon/pulse/issues/841), J3), read the jobs of every kind through `POST /jobs/search` by c8-core's `JobFilter`, the
+  contract's whose element may also be `null`: a process by its BPMN process id with its tenant
   (`null` the cluster's `<default>`), a version, an instance, an element (`null` for the jobs that
   name none, `elementId $exists: false`) and `withoutRetries`. 8.9's exporter for Elasticsearch and
   OpenSearch clears the element of a job it writes `FAILED`, `ERROR_THROWN` or `RETRIES_UPDATED` in
@@ -218,8 +218,9 @@ reads and gives one failure the same kind.
 - `test/` holds the runtime, the kind of every failure, every reader, mapping and view to a fake of
   the transport port (`test/support/fake-transport.ts`, which answers by route, as a cluster
   would), the status and its scan to the kit's fake world and to rows of their own
-  (`test/status`), and the seeds of the world and of its tenants to a fake of their port
-  (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`); the
+  (`test/status`), and the seeds of the world, of its tenants and of the job world to a fake of
+  their port (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`,
+  `test/testing/seed-jobs.test.ts`, `test/testing/seed-calls.test.ts`); the
   adapter's `test/rest/camunda-http.test.ts` holds its wire to the same port and the copied
   reasons and troubles equal to the transport's.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
@@ -249,7 +250,9 @@ as a Camunda 8 cluster holds it, and a board and the shared screens recorded fro
 between two polls and the clock, `now`), so it needs no `fetch`, no file, no timer and no login of
 its own: it deploys the world's diagrams (`label@1`, `order@1`, `order@2` marked as a second
 version, `dispatch@1`), starts its instances with their business ids and variables, fails every
-job of `charge-payment` and `render-label` without retries (each deployment, start and job
+job of `charge-payment` and `render-label` without retries once the secondary storage shows each
+one's row with its element, since 8.9's exporter for Elasticsearch and OpenSearch writes a job
+created and failed within one of its batches without it (each deployment, start and job
 activation names the default tenant `<default>`, which a cluster with multi-tenancy requires and
 one without takes alike), sets the local variable on its element
 instance and waits until the secondary storage shows the world (the active instances per process
@@ -281,6 +284,17 @@ until the secondary storage shows each open incident, answering the instances' k
 adapter's suite and the MCP server's Camunda 8 wire run both on their legs with tenants
 (`PULSE_C8_TENANCY=multi`), the tenant world after every other check, and this package's test
 holds them to a fake port (`test/testing/seed-tenants.test.ts`).
+
+`C8JobSeed.seed(engine, plan)` brings a cluster to the kit's job world over the same port: it
+deploys `world/invoice.bpmn` (`pulse-invoice`, whose one task is a job of `send-invoice`), starts an
+instance per outcome of engine-core's `WORLD_JOB_INSTANCES` in `<default>`, activates their jobs,
+waits as the world's seed does until each one's row shows its element, fails one with the plan's
+retries left (`WORLD_JOB.retriesLeft`) and a back-off of an hour, completes one, and fails one
+without retries before it cancels its instance; then it waits until the secondary storage shows each
+job `FAILED` with its retries, `COMPLETED` and `CANCELED`, and the version, and answers the
+version's key and the instances' keys. The C8 adapter's suite and the MCP server's Camunda 8 wire
+seed it after the read laws and their other checks, before the tenant world, and this package's test
+holds it to a fake port (`test/testing/seed-jobs.test.ts`).
 
 `C8_BOARD_ENGINE` is a board and a model: the text of a board file over one cluster with every
 widget and a refused one (its diagram over the process that calls another, so its badge counts the

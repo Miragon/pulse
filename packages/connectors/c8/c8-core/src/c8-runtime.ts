@@ -18,6 +18,8 @@ import type {
   InstanceFilter,
   InstanceId,
   InstanceSummary,
+  JobCount,
+  JobSummary,
   Page,
   PageRequest,
   ProcessRuntime,
@@ -28,7 +30,7 @@ import type {
 import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
-import type { JobCount, JobFilter, JobSummary } from "./model/jobs.js"
+import type { JobFilter } from "./model/jobs.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"

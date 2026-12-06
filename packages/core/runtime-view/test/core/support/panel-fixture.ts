@@ -36,7 +36,11 @@ const RUNTIME_METHODS = [
   "listVariableNames",
   "getInstanceDetail",
   "searchIncidents",
+  "countIncidents",
+  "getIncident",
   "getIncidentDetails",
+  "searchJobs",
+  "countJobs",
   "getBulkOperation",
   "getBulkFailures",
 ] as const satisfies readonly (keyof ProcessRuntime)[]

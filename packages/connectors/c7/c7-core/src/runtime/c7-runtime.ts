@@ -29,6 +29,9 @@ import {
   type InstanceFilter,
   type InstanceId,
   type InstanceSummary,
+  type JobCount,
+  type JobFilter,
+  type JobSummary,
   type MigrationCheck,
   type MigrationPlan,
   type Page,
@@ -52,8 +55,7 @@ import { IncidentReader } from "./incident-reader.js"
 import { IncidentSearch } from "./incident-search.js"
 import { InstanceDetailReader, type InstanceDetailWithCauses } from "./instance-detail-reader.js"
 import { InstanceSearch } from "./instance-search.js"
-import type { JobSummary } from "./job-rows.js"
-import { type JobCount, type JobFilter, JobSearch } from "./job-search.js"
+import { JobSearch } from "./job-search.js"
 import { MigrationReader } from "./migration-reader.js"
 import type { IncidentWithRow } from "./root-incidents.js"
 import { RunningFinder, type RunningFinds } from "./running-finder.js"
@@ -248,18 +250,18 @@ export class C7Runtime implements ProcessRuntime {
   }
 
   /**
-   * Beyond the contract: a page of the jobs of the engine's job executor `filter` finds (external
-   * tasks are none), without retries first and then by id, paged by offset; a read that names no
-   * process, version, element or instance also holds the jobs outside any process instance, which
-   * name none (`JobSearch`).
+   * A page of the jobs of the engine's job executor `filter` finds (external tasks are none),
+   * without retries first and then by id, paged by offset; a read that names no process, version,
+   * element or instance also holds the jobs outside any process instance, which name none
+   * (`JobSearch`).
    */
   searchJobs(filter: JobFilter, page: PageRequest): Promise<Page<JobSummary>> {
     return this.answered(() => this.readers.jobs.search(filter, page))
   }
 
   /**
-   * Beyond the contract: how many jobs `searchJobs` lists for `filter`, exact, but for a process or
-   * a version a lower bound once its message jobs pass 5,000 (`JobSearch`).
+   * How many jobs `searchJobs` lists for `filter`, exact, but for a process or a version a lower
+   * bound once its message jobs pass 5,000 (`JobSearch`).
    */
   countJobs(filter: JobFilter): Promise<JobCount> {
     return this.answered(() => this.readers.jobs.count(filter))

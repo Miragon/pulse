@@ -6,6 +6,10 @@ interface DeploymentAnswer {
   }[]
 }
 
+interface JobRows {
+  readonly items: readonly { readonly elementId?: string | null }[]
+}
+
 export class C8SeedCalls {
   private static readonly BOUNDARY = "pulse-c8-world"
 
@@ -29,6 +33,16 @@ export class C8SeedCalls {
       throw new Error(`deploying ${process} created no process definition`)
     }
     return key
+  }
+
+  async untilExportedWithElement(what: string, jobKeys: readonly string[]): Promise<void> {
+    await this.until(`${what} with their element`, async () => {
+      const rows = await this.post<JobRows>("/jobs/search", {
+        filter: { jobKey: { $in: jobKeys } },
+      })
+      const placed = rows.items.filter(({ elementId }) => (elementId ?? "") !== "")
+      return placed.length === jobKeys.length ? true : undefined
+    })
   }
 
   async until<Result>(what: string, read: () => Promise<Result | undefined>): Promise<Result> {

@@ -17,10 +17,10 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * suites register), or a row of the table, whose last cell names the topics that admit it once
  * both dialects run them. A row whose laws both run fails as admitted; a proof whose laws one
  * dialect runs alone fails as unproven. Which sets a dialect runs is read from its suites
- * (`HARNESSES`, each call of `registerRuntimeLaws`, `registerCommandLaws`, `registerTenantLaws`
- * with the whole set), and laws that hold only for a runtime with an optional pair of members
- * (`OPTIONAL_TOPICS`: the migration plan laws pass without a plan) prove it only where every
- * dialect's runtime declares the pair.
+ * (`HARNESSES`, each call of `registerRuntimeLaws`, `registerCommandLaws`, `registerTenantLaws`,
+ * `registerJobLaws` with the whole set), and laws that hold only for a runtime with an optional
+ * pair of members (`OPTIONAL_TOPICS`: the migration plan laws pass without a plan) prove it only
+ * where every dialect's runtime declares the pair.
  */
 
 const CORE = "packages/connectors/engine/engine-core"
@@ -52,11 +52,13 @@ const LAW_SETS = {
   read: { file: `${CORE}/src/testing/conformance/conformance-case.ts`, names: "CASE" },
   command: { file: `${CORE}/src/testing/conformance/command-harness.ts`, names: "COMMAND_CASE" },
   tenant: { file: `${CORE}/src/testing/conformance/tenant-harness.ts`, names: "TENANT_CASE" },
+  job: { file: `${CORE}/src/testing/conformance/job-harness.ts`, names: "JOB_CASE" },
 }
 const REGISTERS = {
   registerRuntimeLaws: "read",
   registerCommandLaws: "command",
   registerTenantLaws: "tenant",
+  registerJobLaws: "job",
 }
 
 /** Topics whose laws pass for a runtime without the optional members named, so prove nothing there. */
@@ -76,6 +78,7 @@ const PROVEN = {
   ElementId: ["statistics:", "detail:"],
   IncidentId: ["incidents:"],
   InstanceId: ["instances:", "detail:"],
+  JobId: ["jobs:"],
   IsoTimestamp: ["instances:", "incidents:"],
   PageCursor: ["instances:", "incidents:"],
   TenantId: ["tenants:"],
@@ -83,6 +86,8 @@ const PROVEN = {
   IncidentFilter: ["incidents:", "tenants:"],
   InstanceCount: ["instances:"],
   InstanceFilter: ["instances:", "variables:", "tenants:"],
+  JobCount: ["jobs:"],
+  JobFilter: ["jobs:", "tenants:"],
   Page: ["instances:", "incidents:"],
   PageRequest: ["instances:", "incidents:"],
   VariableComparison: ["variables:"],
@@ -102,6 +107,7 @@ const PROVEN = {
   InstanceDetail: ["detail:"],
   InstanceState: ["instances:"],
   InstanceSummary: ["instances:"],
+  JobSummary: ["jobs:"],
   ValueKind: ["detail:"],
   Variable: ["detail:", "variables:"],
   VersionSummary: ["versions:"],
@@ -135,6 +141,8 @@ const PROVEN = {
   "ProcessRuntime.countIncidents": ["incidents:"],
   "ProcessRuntime.getIncident": ["incidents:"],
   "ProcessRuntime.getIncidentDetails": ["incidents:"],
+  "ProcessRuntime.searchJobs": ["jobs:"],
+  "ProcessRuntime.countJobs": ["jobs:"],
 }
 
 /** @param {string} file */
@@ -312,11 +320,12 @@ describe("engine-core's admission rule", () => {
     rule = readRule()
   })
 
-  it("reads the kit, the suites and the table: the read and tenant laws run on both dialects", () => {
+  it("reads the kit, the suites and the table: the read, tenant and job laws run on both dialects", () => {
     const { exported, members, rows, laws, bothRun } = rule
     assert.ok(exported.length > 40 && members.length > 15 && rows.length > 0)
-    assert.deepEqual([...bothRun], ["read", "tenant"])
+    assert.deepEqual([...bothRun], ["read", "tenant", "job"])
     assert.ok(laws.read.length > 50 && laws.command.length > 0 && laws.tenant.length > 0)
+    assert.ok(laws.job.length > 0)
   })
 
   it("classifies each export and each port member once: proven, outside the rule or listed", () => {
@@ -381,7 +390,7 @@ describe("engine-core's admission rule", () => {
       .filter(({ file }) => /\.[cm]?tsx?$/.test(file) && !file.startsWith(`${CORE}/`))
       .filter(
         ({ file, text }) =>
-          /\.register(?:Runtime|Command|Tenant)Laws\(/.test(text) && !known.has(file),
+          /\.register(?:Runtime|Command|Tenant|Job)Laws\(/.test(text) && !known.has(file),
       )
       .map(({ file }) => file)
     assert.deepEqual(unknown, [], "a new suite runs the kit: name its dialect in HARNESSES")

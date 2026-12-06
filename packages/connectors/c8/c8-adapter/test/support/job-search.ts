@@ -2,7 +2,6 @@ import {
   C8Runtime,
   type CamundaClient,
   type JobFilter,
-  type JobSummary,
   RestCamundaClient,
 } from "@miragon/pulse-c8-core"
 import {
@@ -10,6 +9,7 @@ import {
   DefinitionId,
   ElementId,
   InstanceId,
+  type JobSummary,
   TenantId,
 } from "@miragon/pulse-engine-core"
 import { WORLD_TENANT } from "@miragon/pulse-engine-core/testing"

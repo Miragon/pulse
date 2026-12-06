@@ -331,10 +331,10 @@ missing.
   process (`definitionIds`, a key in one tenant whose key holds others), it reads those alone, each
   by its id as the filter's version, so the engine reads no other tenant's incidents, the versions'
   lists merged and its cursor `<id>=<places>` per version joined by `;`, the versions read 50 to
-  a request, usually once per page (all the searched versions once a row names one). Beyond the
-  contract, `searchJobs(filter, page)` and `countJobs(filter)` (`JobSearch`; the entry's types
-  `JobFilter`, `JobSummary`, `JobCount`) read the job executor's jobs, asynchronous continuations
-  and timers, no external task, those without retries apart (`withoutRetries`, the engine's
+  a request, usually once per page (all the searched versions once a row names one).
+  `searchJobs(filter, page)` and `countJobs(filter)` (`JobSearch`) answer the contract's jobs
+  (`JobFilter`, `JobSummary` with its `JobId`, `JobCount`): the job executor's jobs,
+  asynchronous continuations and timers, no external task, those without retries apart (`withoutRetries`, the engine's
   `noRetriesLeft`): `POST /job` sorted by retries and then by id, the order of the MCP server's
   jobs panel, which is total, so pages go by offset, and `GET /job/count`. A job names the element
   it failed at (`failedActivityId`), the only one its row names, so a job that never failed names
@@ -500,7 +500,13 @@ for one case and removes it. `seedC7World` and `seedC7CommandWorld` seed the con
 take the engine's REST root, a fetch-shaped `send` (`fetch` itself fits), a `wait` between polls,
 the world's plan (engine-core's `WORLD_*` values fit its types as they are) and the diagram text of
 each process, and answer the engine's ids as plain strings, which your harness brands into
-engine-core's `SeededWorld` and `CommandWorld`; its unknown ids are fixed. The world's diagrams are
+engine-core's `SeededWorld` and `CommandWorld`; its unknown ids are fixed. `seedC7JobWorld` seeds
+the kit's job world (`WORLD_JOB`, `WORLD_JOB_INSTANCES`) from `world/invoice.bpmn`, whose one task
+runs as a job and fails while its instance's `outcome` is not `completed`, retried an hour later
+(`failedJobRetryTimeCycle` R3/PT1H): one job fails once and keeps 2 retries, one completes, and one
+runs out of them (its retries set to 0, which raises its incident) before its instance is canceled,
+which deletes it; the C7 adapter's suite seeds it after the read laws and before the command
+world, the engine connector's after the read laws and the model's lists. The world's diagrams are
 files of the repository, not of the package:
 [`packages/connectors/c7/c7-core/world/`](https://github.com/Miragon/pulse/tree/main/packages/connectors/c7/c7-core/world).
 

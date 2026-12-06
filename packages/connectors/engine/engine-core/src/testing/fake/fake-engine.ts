@@ -13,6 +13,8 @@ import type {
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
+  JobCount,
+  JobFilter,
   Page,
   PageRequest,
 } from "../../model/queries.js"
@@ -26,12 +28,14 @@ import type {
   IncidentDetails,
   InstanceDetail,
   InstanceSummary,
+  JobSummary,
   VersionSummary,
 } from "../../model/read-models.js"
 import type { ProcessCommands, TokenMove, VariableChange } from "../../ports/process-commands.js"
 import type { CallingVersion, ProcessRuntime } from "../../ports/process-runtime.js"
 import { FakeBulkWork, type FakeSubmission } from "./fake-bulk-work.js"
 import type { FakeDefinition, FakeEngineState, FakeInstance } from "./fake-engine-state.js"
+import { FakeJobs } from "./fake-jobs.js"
 import { FakeMigration } from "./fake-migration.js"
 import { FakeMove } from "./fake-move.js"
 import { FakeQueries } from "./fake-queries.js"
@@ -113,6 +117,14 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
     return Promise.resolve(
       this.state.incidents.find(({ incident }) => incident.id === incidentId)?.fullDetails,
     )
+  }
+
+  searchJobs(filter: JobFilter, page: PageRequest): Promise<Page<JobSummary>> {
+    return Promise.resolve(FakeQueries.pageOf(new FakeJobs(this.state).matching(filter), page))
+  }
+
+  countJobs(filter: JobFilter): Promise<JobCount> {
+    return Promise.resolve({ count: new FakeJobs(this.state).matching(filter).length })
   }
 
   retryIncident(incidentId: IncidentId): Promise<void> {

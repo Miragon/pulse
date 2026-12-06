@@ -696,8 +696,9 @@ const DOCS_BUDGETS = {
   // chat's and the web app's incident by its id alone, and what its leg proves; raised for what an
   // instance's read costs where its variables' scopes lie off its path, which the request counts of
   // a medium cluster measured, #767, held since for the walk in key order that reads them where
-  // more than 20 lie past its newest steps).
-  "mcp/camunda8.md": 2190,
+  // more than 20 lie past its newest steps; raised for the job laws among the laws its leg proves
+  // and the legs they passed on, Elasticsearch among them, #841 J3).
+  "mcp/camunda8.md": 2210,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -754,9 +755,10 @@ const DOCS_BUDGETS = {
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
   // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts
   // row, which names the incidents an engine left undivided, #767 B1, for the legs that ran
-  // the tenant laws added with the tenant in the filters, #767 B7, and for the legs that ran the
-  // checks of a cluster's jobs search, #841 J2).
-  "vscode/camunda8.md": 1370,
+  // the tenant laws added with the tenant in the filters, #767 B7, for the legs that ran the
+  // checks of a cluster's jobs search, #841 J2, and for the legs that ran the job laws, on H2 and
+  // on Elasticsearch, #841 J3).
+  "vscode/camunda8.md": 1410,
   "vscode/usage.md": 710,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.

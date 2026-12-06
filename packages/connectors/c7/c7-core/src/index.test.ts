@@ -223,6 +223,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "removeC7Deployments",
       "runtimeDto",
       "seedC7CommandWorld",
+      "seedC7JobWorld",
       "seedC7StatusWorld",
       "seedC7TenantWorld",
       "seedC7World",
