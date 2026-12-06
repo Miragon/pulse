@@ -653,8 +653,8 @@ const DOCS_BUDGETS = {
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
   "mcp/identity-providers.md": 4110,
   // The chat's use, its tools in their families (raised for a cluster's status beside Camunda 7's
-  // live verdict, #767 B6).
-  "mcp/usage.md": 1700,
+  // live verdict, #767 B6, and for an ended instance's view and an enum's form values, #574).
+  "mcp/usage.md": 1740,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
