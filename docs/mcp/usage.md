@@ -129,10 +129,13 @@ tool results the assistant reads are English; it still answers you in your langu
   engine that does not answer is an error, not an empty view.
 - An instance's view names the element of each open incident (its name in the diagram, else its
   id), shows its open incidents beside its state in its bar, and leads to its process with **View
-  process**. The instance list's scopes (**All**, **With incident**, **Suspended**) count what each
-  one shows within the search, whichever scope is picked. **With incident** is an instance with an
-  open incident now, read from the engine's runtime on every history level, as Pulse for VS Code
-  and Pulse for Orca read it. **Started** is when each began, "—" where the engine keeps no history.
+  process**. An instance that has ended shows as ended, with the variables its history keeps
+  (none below history level audit). A task's form offers an enum's values by name and submits
+  their ids. The instance list's scopes
+  (**All**, **With incident**, **Suspended**) count what each one shows within the search,
+  whichever scope is picked. **With incident** is an instance with an open incident now, read from
+  the engine's runtime on every history level, as Pulse for VS Code and Pulse for Orca read it.
+  **Started** is when each began, "—" where the engine keeps no history.
 - Each number has one home: a view's bar names only what its tiles do not (a process's key and,
   once, the version scope of its counts) and ends with when the numbers were read (**As of**).
   "First seen", "latest" and "last event" read as a time ago, the whole instant in their tooltip.
