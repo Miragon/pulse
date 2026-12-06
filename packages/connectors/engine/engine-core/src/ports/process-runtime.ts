@@ -13,6 +13,8 @@ import type {
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
+  JobCount,
+  JobFilter,
   Page,
   PageRequest,
   VariableConditionKind,
@@ -27,6 +29,7 @@ import type {
   IncidentDetails,
   InstanceDetail,
   InstanceSummary,
+  JobSummary,
   VersionSummary,
 } from "../model/read-models.js"
 
@@ -51,6 +54,8 @@ export interface ProcessRuntime {
   countIncidents(filter: IncidentFilter): Promise<IncidentCount>
   getIncident(incidentId: IncidentId): Promise<Incident | undefined>
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined>
+  searchJobs(filter: JobFilter, page: PageRequest): Promise<Page<JobSummary>>
+  countJobs(filter: JobFilter): Promise<JobCount>
   getBulkOperation(bulkOperationId: BulkOperationId): Promise<BulkOperation | undefined>
   getBulkFailures(bulkOperationId: BulkOperationId): Promise<readonly BulkFailure[]>
   proposeMigration?(source: DefinitionId, target: DefinitionId): Promise<MigrationPlan>

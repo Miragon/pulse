@@ -25,16 +25,7 @@
  * cleanup's job, neither timer nor message, belongs to no process.
  */
 
-import type {
-  BpmnProcessId,
-  DefinitionId,
-  ElementId,
-  InstanceCount,
-  InstanceId,
-  Page,
-  PageRequest,
-  TenantId,
-} from "@miragon/pulse-engine-core"
+import type { JobCount, JobFilter, JobSummary, Page, PageRequest } from "@miragon/pulse-engine-core"
 import { tenantBody, tenantPortQuery } from "../filters.js"
 import { JsonView } from "../json-view.js"
 import { multiInstanceBodyOf } from "../multi-instance-body.js"
@@ -46,23 +37,7 @@ import { compact, mapLimit } from "../util.js"
 import type { DefinitionReader } from "./definition-reader.js"
 import { ElementLists } from "./element-lists.js"
 import { definitionIdOf, engineIdOf } from "./engine-ids.js"
-import { type JobRow, jobRowsOf, type JobSummary, jobSummaryOf, versionIdsOf } from "./job-rows.js"
-
-/** Which jobs a search or a count finds; every field narrows it. */
-export interface JobFilter {
-  readonly bpmnProcessId?: BpmnProcessId
-  readonly definitionId?: DefinitionId
-  readonly tenantId?: TenantId | null
-  readonly instanceId?: InstanceId
-  readonly elementId?: ElementId
-  readonly withoutRetries?: true
-}
-
-/**
- * How many jobs a filter finds: exact, but for a process or a version a lower bound (`atLeast`)
- * once its message jobs pass 5,000.
- */
-export type JobCount = InstanceCount
+import { type JobRow, jobRowsOf, jobSummaryOf, versionIdsOf } from "./job-rows.js"
 
 /** Without retries first, then by id: total, since an id is unique. */
 const JOB_ORDER = [

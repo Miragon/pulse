@@ -1,6 +1,7 @@
 import type { CommandConformanceCase, PrepareCommandHarness } from "./command-harness.js"
 import type { ConformanceCase } from "./conformance-case.js"
 import type { PrepareHarness } from "./harness.js"
+import type { JobConformanceCase, PrepareJobHarness } from "./job-harness.js"
 import type { PrepareTenantHarness, TenantConformanceCase } from "./tenant-harness.js"
 import { BULK_LAWS } from "./laws/bulk-laws.js"
 import { CALL_LAWS } from "./laws/call-laws.js"
@@ -14,6 +15,8 @@ import { INCIDENT_LAWS } from "./laws/incident-laws.js"
 import { INCIDENT_WINDOW_LAWS } from "./laws/incident-window-laws.js"
 import { INSTANCE_LAWS } from "./laws/instance-laws.js"
 import { INSTANCE_WINDOW_LAWS } from "./laws/instance-window-laws.js"
+import { JOB_LAWS } from "./laws/job-laws.js"
+import { JOB_WORLD_LAWS } from "./laws/job-world-laws.js"
 import { MIGRATION_LAWS } from "./laws/migration-laws.js"
 import { MIGRATION_PLAN_LAWS } from "./laws/migration-plan-laws.js"
 import { MOVE_LAWS } from "./laws/move-laws.js"
@@ -46,6 +49,7 @@ export class ConformanceKit {
       ...INCIDENT_LAWS,
       ...INCIDENT_FILTER_LAWS,
       ...INCIDENT_WINDOW_LAWS,
+      ...JOB_LAWS,
       ...VERDICT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,
@@ -64,6 +68,10 @@ export class ConformanceKit {
     return [...TENANT_LAWS, ...TENANT_FILTER_LAWS]
   }
 
+  static jobLaws(): readonly JobConformanceCase[] {
+    return JOB_WORLD_LAWS
+  }
+
   registerRuntimeLaws(
     prepare: PrepareHarness,
     laws: readonly ConformanceCase[] = ConformanceKit.runtimeLaws(),
@@ -77,6 +85,10 @@ export class ConformanceKit {
 
   registerTenantLaws(prepare: PrepareTenantHarness): void {
     this.register(ConformanceKit.tenantLaws(), prepare)
+  }
+
+  registerJobLaws(prepare: PrepareJobHarness): void {
+    this.register(ConformanceKit.jobLaws(), prepare)
   }
 
   private register<Harness>(laws: readonly Law<Harness>[], prepare: () => Promise<Harness>): void {

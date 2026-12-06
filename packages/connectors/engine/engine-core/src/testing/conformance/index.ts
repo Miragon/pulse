@@ -4,6 +4,8 @@ export { CASE } from "./conformance-case.js"
 export type { CaseName } from "./conformance-case.js"
 export { ConformanceKit } from "./conformance-kit.js"
 export type { ConformanceHarness, SeededWorld } from "./harness.js"
+export { JOB_CASE } from "./job-harness.js"
+export type { JobCaseName, JobConformanceCase, JobHarness, SeededJobWorld } from "./job-harness.js"
 export { TENANT_CASE } from "./tenant-harness.js"
 export type {
   SeededTenantWorld,
@@ -11,6 +13,8 @@ export type {
   TenantConformanceCase,
   TenantHarness,
 } from "./tenant-harness.js"
+export { WORLD_JOB, WORLD_JOB_INSTANCES } from "./world/job-world.js"
+export type { JobInstanceAlias, JobOutcome, WorldJobInstance } from "./world/job-world.js"
 export {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,

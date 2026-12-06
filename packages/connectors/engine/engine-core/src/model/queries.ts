@@ -63,6 +63,17 @@ export interface IncidentFilter {
   readonly tenantId?: TenantId | null
 }
 
+export interface JobFilter {
+  readonly bpmnProcessId?: BpmnProcessId
+  readonly definitionId?: DefinitionId
+  readonly tenantId?: TenantId | null
+  readonly instanceId?: InstanceId
+  readonly elementId?: ElementId
+  readonly withoutRetries?: true
+}
+
+export type JobCount = InstanceCount
+
 export interface PageRequest {
   readonly limit: number
   readonly after?: PageCursor

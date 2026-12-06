@@ -94,6 +94,12 @@ export const CASE = {
   incidentsCounted: "incidents: a count agrees with a walk of the search, exactly, in every scope",
   incidentById:
     "incidents: an incident by its id is the one the search lists, an unknown one undefined",
+  jobsWithoutRetries:
+    "jobs: the jobs without retries are ORD-1002's and that of the instance DSP-3001 called, exactly, in every scope, none at the call activity",
+  jobsNameTheirPlace:
+    "jobs: a job without retries names its instance, its version, the element it waits at and no retries left",
+  jobsCounted:
+    "jobs: a count agrees with a walk of the search, exactly, in every scope, every page but the last full and the pages in the order of one, jobs of equal retries by id",
   verdictOfTheWorld:
     "verdict: the world's open root incidents judge it a warning by the default thresholds",
   verdictAtTheWorldsCounts:

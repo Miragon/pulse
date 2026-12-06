@@ -13,7 +13,8 @@ import {
   type DefinitionRef,
   ElementId,
   InstanceId,
-  type IsoTimestamp,
+  JobId,
+  type JobSummary,
 } from "@miragon/pulse-engine-core"
 import { JsonView } from "../json-view.js"
 import { elementOfActivity } from "../multi-instance-body.js"
@@ -31,21 +32,6 @@ export interface JobRow {
   readonly failedActivityId?: string
   readonly exceptionMessage?: string
   readonly createTime?: string
-}
-
-/**
- * A job as a job search lists it: its id, its retries left, the message of its last failure and
- * when it was created, and where it runs in an instance, its version where the engine lists it and
- * the element it failed at.
- */
-export interface JobSummary {
-  readonly id: string
-  readonly instanceId?: InstanceId
-  readonly definition?: DefinitionRef
-  readonly elementId?: ElementId
-  readonly retriesLeft: number
-  readonly message?: string
-  readonly createdAt?: IsoTimestamp
 }
 
 function jobOf(record: JsonView): JobRow {
@@ -89,13 +75,17 @@ function placeOf(row: JobRow, versions: ReadonlyMap<string, DefinitionRef>) {
   })
 }
 
-/** `row` as the summary a search lists, its version read from `versions` by its id. */
+/**
+ * `row` as the contract's summary a search lists: its id, its retries left, the message of its
+ * last failure and when it was created, and where it runs in an instance, its version read from
+ * `versions` by its id and the element it failed at.
+ */
 export function jobSummaryOf(
   row: JobRow,
   versions: ReadonlyMap<string, DefinitionRef>,
 ): JobSummary {
   return {
-    id: row.id,
+    id: JobId(row.id),
     retriesLeft: row.retries,
     ...placeOf(row, versions),
     ...compact({ message: row.exceptionMessage, createdAt: optionalTimestampOf(row.createTime) }),

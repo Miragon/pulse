@@ -1,6 +1,7 @@
 import type { Page, PageRequest } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
-import type { JobFilter, JobSummary } from "../../src/model/jobs.js"
+import type { JobSummary } from "@miragon/pulse-engine-core"
+import type { JobFilter } from "../../src/model/jobs.js"
 import { DefinitionRefsCache } from "../../src/reading/definition-refs-cache.js"
 import { JobSearch } from "../../src/reading/job-search.js"
 import { clientWith, problem, type SearchBody } from "../support/fake-transport.js"

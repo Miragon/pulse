@@ -12,6 +12,8 @@ import type {
   IncidentFilter,
   InstanceCount,
   InstanceFilter,
+  JobCount,
+  JobFilter,
   Page,
   PageRequest,
 } from "../../model/queries.js"
@@ -24,6 +26,7 @@ import type {
   IncidentDetails,
   InstanceDetail,
   InstanceSummary,
+  JobSummary,
   VersionSummary,
 } from "../../model/read-models.js"
 import type { CallingVersion, ProcessRuntime } from "../../ports/process-runtime.js"
@@ -116,6 +119,14 @@ export class PatchedRuntime implements ProcessRuntime {
 
   getIncidentDetails(incidentId: IncidentId): Promise<IncidentDetails | undefined> {
     return this.patch.getIncidentDetails?.(incidentId) ?? this.base.getIncidentDetails(incidentId)
+  }
+
+  searchJobs(filter: JobFilter, page: PageRequest): Promise<Page<JobSummary>> {
+    return this.patch.searchJobs?.(filter, page) ?? this.base.searchJobs(filter, page)
+  }
+
+  countJobs(filter: JobFilter): Promise<JobCount> {
+    return this.patch.countJobs?.(filter) ?? this.base.countJobs(filter)
   }
 
   getBulkOperation(bulkOperationId: BulkOperationId): Promise<BulkOperation | undefined> {

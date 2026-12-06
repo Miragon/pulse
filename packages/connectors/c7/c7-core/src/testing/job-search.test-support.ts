@@ -6,12 +6,11 @@
  * keeps every `*.test-support.*` out of the tarball.
  */
 
-import type { PageCursor } from "@miragon/pulse-engine-core"
+import type { JobFilter, JobSummary, PageCursor } from "@miragon/pulse-engine-core"
 import type { OperationInput } from "../port.js"
 import { compareText } from "../records.js"
 import { DefinitionReader } from "../runtime/definition-reader.js"
-import { type JobFilter, JobSearch } from "../runtime/job-search.js"
-import type { JobSummary } from "../runtime/job-rows.js"
+import { JobSearch } from "../runtime/job-search.js"
 import { omit } from "../util.js"
 import { fakePort } from "./fake-port.js"
 

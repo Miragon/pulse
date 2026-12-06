@@ -1,5 +1,11 @@
-import { type DefinitionRef, ElementId, InstanceId, IsoTimestamp } from "@miragon/pulse-engine-core"
-import type { JobId, JobSummary } from "../model/jobs.js"
+import {
+  type DefinitionRef,
+  ElementId,
+  InstanceId,
+  IsoTimestamp,
+  JobId,
+  type JobSummary,
+} from "@miragon/pulse-engine-core"
 import { type JobRowView, Present } from "../rest/index.js"
 import type { VersionAsked } from "./definition-lookup.js"
 
@@ -13,7 +19,7 @@ export class JobSummaries {
 
   static of(view: JobRowView, definition: DefinitionRef): JobSummary {
     return {
-      id: view.key as JobId,
+      id: JobId(view.key),
       instanceId: InstanceId(view.instanceKey),
       definition,
       retriesLeft: Math.max(view.retries, 0),
