@@ -4,6 +4,7 @@ import { QueryFallback, TableSkeleton, useToolQuery } from "@miragon/pulse-widge
 import { useT } from "../messages/use-t.js"
 import type { TaskFormSchema } from "../view-models.js"
 import type { CompleteTaskAction } from "./lib/complete-task.js"
+import { isEnterToSend } from "./lib/enter-sends.js"
 import { writeFeedback } from "./lib/write-feedback.js"
 import { FormActions, FormOutcome } from "./task-form/form-footer.js"
 import { ManualEntries } from "./task-form/manual-entries.js"
@@ -77,7 +78,7 @@ type BodyProps = Omit<TaskCompleteFormProps, "formSchema"> & { schema: TaskFormS
 const NO_ERRORS: FormErrors = { fields: {}, entries: {} }
 
 /** What a field, an entry or its radio group's checked segment takes focus by. */
-function focusFirstInvalid(form: HTMLFormElement | null): void {
+function focusFirstInvalid(form: HTMLElement | null): void {
   const invalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
   const target =
     invalid?.getAttribute("role") === "radiogroup"
@@ -91,7 +92,7 @@ function focusFirstInvalid(form: HTMLFormElement | null): void {
  * focus to the first one it marks, whose label, value and error a screen reader then reads; a
  * changed entry drops its error until the next send checks it again.
  */
-function useFormErrors(form: RefObject<HTMLFormElement | null>) {
+function useFormErrors(form: RefObject<HTMLElement | null>) {
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
   const refused = useRef(false)
   useLayoutEffect(() => {
@@ -117,7 +118,7 @@ function useFormErrors(form: RefObject<HTMLFormElement | null>) {
  */
 function useTaskForm(
   { taskId, taskName, engine, schema, action, onCompleted }: BodyProps,
-  form: RefObject<HTMLFormElement | null>,
+  form: RefObject<HTMLElement | null>,
 ) {
   const t = useT()
   const [fieldValues, setFieldValues] = useState<Record<string, string>>(() =>
@@ -130,8 +131,7 @@ function useTaskForm(
   // A delegated task went back to its owner and stays open: never shown as completed.
   const [resolvedTo, setResolvedTo] = useState<{ owner: string | null } | null>(null)
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function complete() {
     setWriteError(null)
     setResolvedTo(null)
     const collected = collectVariables(t, schema, fieldValues, manualEntries)
@@ -175,7 +175,7 @@ function useTaskForm(
     setFieldValues((prev) => ({ ...prev, [name]: value }))
   }
   const outcome = { resolvedTo, writeError, writeErrorSaid: action.errorSaid(taskId) }
-  return { fieldValues, setField, entries, errors: errors.errors, outcome, handleSubmit }
+  return { fieldValues, setField, entries, errors: errors.errors, outcome, complete }
 }
 
 /** Why the form shows nothing to fill in: the task's own form lives elsewhere, or it has none. */
@@ -190,12 +190,21 @@ function NoFieldsNote({ schema }: { schema: TaskFormSchema }) {
   )
 }
 
+/**
+ * The form without a form element, which a host's sandbox may block: Complete sends it, and Enter
+ * in an entry does as Complete would, nothing while the completion is pending (`isEnterToSend`).
+ */
 function TaskCompleteFormBody(props: BodyProps) {
-  const { schema } = props
-  const formElement = useRef<HTMLFormElement>(null)
+  const { schema, action, taskId } = props
+  const formElement = useRef<HTMLDivElement>(null)
   const form = useTaskForm(props, formElement)
+  const completesOnEnter = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!isEnterToSend(event) || action.pending(taskId)) return
+    event.preventDefault()
+    form.complete()
+  }
   return (
-    <form ref={formElement} className="flex flex-col gap-3" onSubmit={form.handleSubmit} noValidate>
+    <div ref={formElement} className="flex flex-col gap-3" onKeyDown={completesOnEnter}>
       {schema.fields.length === 0 && form.entries.list.length === 0 && (
         <NoFieldsNote schema={schema} />
       )}
@@ -216,8 +225,9 @@ function TaskCompleteFormBody(props: BodyProps) {
         taskId={props.taskId}
         onAdd={form.entries.add}
         onCancel={props.onCancel}
+        onComplete={form.complete}
       />
       <FormOutcome {...form.outcome} />
-    </form>
+    </div>
   )
 }

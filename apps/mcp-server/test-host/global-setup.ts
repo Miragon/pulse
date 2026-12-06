@@ -96,7 +96,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // widest audience a view has to work for.
   const readOnly = await deploy(engines)
   // A gateway-fronted deployment naming its toolset: the widget writes are
-  // offered (write-refresh.spec.ts).
+  // offered (write-refresh.spec.ts, form-writes.spec.ts).
   const operations = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:operations" })
   // Real-sized data on its own deployment (inline-fit.spec.ts), so the other
   // scenarios keep their engine landscape.

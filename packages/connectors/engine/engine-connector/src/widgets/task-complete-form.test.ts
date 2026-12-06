@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { coerceValue, isEditableVariable } from "./lib/coerce-value.js"
+import { coerceValue, isBeyondLong, isEditableVariable, LONG_BOUNDS } from "./lib/coerce-value.js"
 
 describe("coerceValue", () => {
   it("passes strings through and parses booleans strictly", () => {
@@ -14,12 +14,39 @@ describe("coerceValue", () => {
     expect(coerceValue("9007199254740991", "Long")).toBe(Number.MAX_SAFE_INTEGER)
   })
 
-  it("refuses Long values beyond 2^53 instead of silently rounding", () => {
+  it("refuses Integer values beyond 2^53 instead of silently rounding", () => {
     // Number("9007199254740993") === 9007199254740992. Writing that to the
     // engine would corrupt the variable without any operator-visible error.
-    expect(coerceValue("9007199254740993", "Long")).toBeUndefined()
-    expect(coerceValue("-9007199254740993", "Long")).toBeUndefined()
-    expect(coerceValue("19007199254740993", "Long")).toBeUndefined()
+    expect(coerceValue("9007199254740993", "Integer")).toBeUndefined()
+    expect(coerceValue("-9007199254740993", "Integer")).toBeUndefined()
+    expect(coerceValue("19007199254740993", "Integer")).toBeUndefined()
+  })
+
+  // #605: the form the tools take a Long in, and the reads return it in.
+  it("keeps a Long's digits from 2^53 up to its range as a string, never a rounded number", () => {
+    expect(coerceValue("9007199254740993", "Long")).toBe("9007199254740993")
+    expect(coerceValue("-9007199254740993", "Long")).toBe("-9007199254740993")
+    expect(coerceValue("19007199254740993", "Long")).toBe("19007199254740993")
+    expect(coerceValue("9223372036854775807", "Long")).toBe("9223372036854775807")
+    expect(coerceValue("-9223372036854775808", "Long")).toBe("-9223372036854775808")
+    expect(coerceValue("0009007199254740993", "Long")).toBe("9007199254740993")
+    expect(isBeyondLong("9223372036854775807", "Long")).toBe(false)
+  })
+
+  it("refuses a whole number beyond a Long's range, which it tells from a value of another kind", () => {
+    for (const beyond of ["9223372036854775808", "-9223372036854775809", "1".repeat(30)]) {
+      expect(coerceValue(beyond, "Long")).toBeUndefined()
+      expect(isBeyondLong(beyond, "Long")).toBe(true)
+    }
+    expect(isBeyondLong("9223372036854775808", "Integer")).toBe(false)
+    expect(isBeyondLong("9223372036854775808.5", "Long")).toBe(false)
+    expect(LONG_BOUNDS).toEqual({ min: "-9223372036854775808", max: "9223372036854775807" })
+  })
+
+  it("parses a Double as before: the engine holds a double too", () => {
+    expect(coerceValue("1.5", "Double")).toBe(1.5)
+    expect(coerceValue("9007199254740993", "Double")).toBe(9007199254740992)
+    expect(coerceValue("1e400", "Double")).toBeUndefined()
   })
 
   it("rejects non-integer input for Long", () => {

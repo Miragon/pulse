@@ -111,6 +111,33 @@ describe("collectVariables", () => {
       },
     })
   })
+
+  // #605: the widget wrote no Long beyond 2^53, though the tools take one as its digits.
+  it("sends a Long beyond 2^53 as its digits, and refuses one beyond a Long's range in words", () => {
+    const schema = schemaOf(field("orderId", { type: "Long" }))
+    expect(collectVariables(t, schema, { orderId: "9007199254740993" }, [])).toEqual({
+      variables: { orderId: { value: "9007199254740993", type: "Long" } },
+      errors: null,
+    })
+    const beyond = [entry("big", "-9223372036854775809", "Long")]
+    expect(collectVariables(de, schema, { orderId: "9223372036854775808" }, beyond)).toEqual({
+      errors: {
+        fields: {
+          orderId:
+            "orderId liegt außerhalb des Wertebereichs von Long, -9223372036854775808 bis " +
+            "9223372036854775807. Gib eine Zahl aus diesem Bereich ein und schließ die Aufgabe dann ab.",
+        },
+        entries: {
+          "entry-big": {
+            value:
+              "big liegt außerhalb des Wertebereichs von Long, -9223372036854775808 bis " +
+              "9223372036854775807. Gib eine Zahl aus diesem Bereich ein und schließ die Aufgabe " +
+              "dann ab.",
+          },
+        },
+      },
+    })
+  })
 })
 
 describe("initialFieldValues", () => {

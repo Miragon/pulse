@@ -3,6 +3,7 @@ import http from "node:http"
 import type { AddressInfo } from "node:net"
 import path from "node:path"
 import { CHAIN_PREFIX, chainRoute } from "./chain-engine.js"
+import { createOrderInstance } from "./order-instance.js"
 import { REALISTIC_PREFIX, realisticRoute } from "./realistic-engine.js"
 
 export interface StubEngine {
@@ -531,11 +532,10 @@ function jobRoute(
   return null
 }
 
-async function readJson(req: http.IncomingMessage): Promise<unknown> {
+async function readText(req: http.IncomingMessage): Promise<string> {
   const chunks: Buffer[] = []
   for await (const chunk of req) chunks.push(chunk as Buffer)
-  const text = Buffer.concat(chunks).toString("utf8")
-  return text ? (JSON.parse(text) as unknown) : undefined
+  return Buffer.concat(chunks).toString("utf8")
 }
 
 /**
@@ -597,7 +597,8 @@ function createSearchHolds() {
  * no open incident, the `invoice` diagram `fixtures/invoice.bpmn` with two instances at
  * `approveInvoice`, twelve started in the last 30 days in its history, sixteen failed jobs, and
  * one invoice instance with two open incidents that only its own reads and a read by an
- * incident's id see, and the reads of a board over it, `boardRoute`).
+ * incident's id see, one more whose variable and task the forms write, `order-instance.ts`, and
+ * the reads of a board over it, `boardRoute`).
  * The broken base URL turns any tool into a genuine `isError` result: an
  * engine 503 through the server's own error mapping.
  *
@@ -608,12 +609,16 @@ function createSearchHolds() {
  * hold, and the last release answers the waiting ones and lets later ones
  * through; `GET /__control/waiting?term=<term>` says how many wait. Holds are
  * per term, so scenarios searching for other terms never wait on each other.
+ * `GET /__control/writes` gives what the forms wrote to the order instance
+ * (`order-instance.ts`), each body as the engine got it.
  */
 export async function startStubEngine(): Promise<StubEngine> {
   const jobs = stubJobs()
   const holds = createSearchHolds()
+  const order = createOrderInstance(INVOICE_V3)
   const server = http.createServer((req, res) => {
-    void readJson(req).then((requestBody) => {
+    void readText(req).then((text) => {
+      const requestBody = text ? (JSON.parse(text) as unknown) : undefined
       const asked = new URL(req.url ?? "/", "http://stub")
       const noHistory = asked.pathname.startsWith(`${NO_HISTORY_PREFIX}/`)
       const url = noHistory
@@ -637,10 +642,13 @@ export async function startStubEngine(): Promise<StubEngine> {
         send(200, { released: holds.release(term) })
       } else if (req.method === "GET" && url.pathname === "/__control/waiting") {
         send(200, { waiting: holds.waiting(term) })
+      } else if (req.method === "GET" && url.pathname === "/__control/writes") {
+        send(200, order.writes())
       } else {
         const method = req.method ?? "GET"
         const reply: { status: number; body: unknown; contentType?: string } =
           (noHistory ? noHistoryRoute(method, url) : null) ??
+          order.route(method, url, text) ??
           chainRoute(method, url, requestBody) ??
           realisticRoute(method, url, requestBody) ??
           jobRoute(method, url, requestBody, jobs) ??

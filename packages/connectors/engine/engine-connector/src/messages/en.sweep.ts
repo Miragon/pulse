@@ -264,6 +264,8 @@ export const enSweep: MessageCatalog = {
   "instanceSections.columnValue": "Value",
   "instanceSections.edit": "Edit",
   "instanceSections.invalidValue": "Invalid value: expected {type}. Fix the input and save again.",
+  "instanceSections.beyondLong":
+    "Outside the range of a Long, {min} to {max}. Enter a number in that range and save again.",
   "instanceSections.noVariables": "No variables",
   "instanceSections.save": "Save",
   // A variable row's controls name its variable (F112).
@@ -421,6 +423,8 @@ export const enSweep: MessageCatalog = {
   "taskForm.empty": "This task has no form.",
   "taskForm.errorInvalid":
     "Invalid value for {name}: expected {type}. Fix the input, then complete the task.",
+  "taskForm.errorBeyondLong":
+    "{name} is outside the range of a Long, {min} to {max}. Enter a number in that range, then complete the task.",
   "taskForm.errorRequired": "Pick a value for {name} before you complete the task.",
   // A variable added by hand that the form cannot take: said at its name or its value.
   "taskForm.errorEntryName": "Name this variable, or remove it.",

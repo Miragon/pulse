@@ -4,8 +4,9 @@ import { X } from "lucide-react"
 
 import type { VariableValue } from "../view-models.js"
 import { useT } from "../messages/use-t.js"
-import { coerceValue } from "./lib/coerce-value.js"
+import { coerceValue, isBeyondLong, LONG_BOUNDS } from "./lib/coerce-value.js"
 import type { EngineAction } from "./lib/engine-action.js"
+import { isEnterToSend } from "./lib/enter-sends.js"
 import { WriteError } from "./lib/write-error.js"
 import { writeFeedback } from "./lib/write-feedback.js"
 
@@ -91,7 +92,11 @@ export function useVariableEdit(
   const save = () => {
     const value = parsedEntry(entry, variable.type)
     if (value === undefined) {
-      setError(t("instanceSections.invalidValue", { type: variable.type ?? "String" }))
+      setError(
+        isBeyondLong(entry, variable.type)
+          ? t("instanceSections.beyondLong", LONG_BOUNDS)
+          : t("instanceSections.invalidValue", { type: variable.type ?? "String" }),
+      )
       return
     }
     setError(null)
@@ -127,19 +132,14 @@ export function useVariableEdit(
 
 /**
  * The editor in a variable's value cell: the entry, Save and the cancel button, each named by the
- * variable as the row's Edit is (F112), then its error, read with the entry.
+ * variable as the row's Edit is (F112), then its error, read with the entry. Save and Enter save
+ * without a form, which a host's sandbox may block (`isEnterToSend`).
  */
 export function VariableEditor({ name, edit }: { name: string; edit: VariableEdit }) {
   const t = useT()
   const errorId = useId()
   return (
-    <form
-      className="flex flex-col gap-1"
-      onSubmit={(e) => {
-        e.preventDefault()
-        edit.save()
-      }}
-    >
+    <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1">
         <Input
           className="text-small h-7 font-mono"
@@ -148,6 +148,9 @@ export function VariableEditor({ name, edit }: { name: string; edit: VariableEdi
           onChange={(e) => edit.change(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") edit.stop()
+            if (!isEnterToSend(e) || edit.saving) return
+            e.preventDefault()
+            edit.save()
           }}
           aria-invalid={edit.error !== null}
           aria-describedby={edit.error ? errorId : undefined}
@@ -156,9 +159,10 @@ export function VariableEditor({ name, edit }: { name: string; edit: VariableEdi
         <Button
           variant="outline"
           size="sm"
-          type="submit"
+          type="button"
           disabled={edit.saving}
           aria-label={t("instanceSections.saveOf", { name })}
+          onClick={edit.save}
         >
           {t("instanceSections.save")}
         </Button>
@@ -182,6 +186,6 @@ export function VariableEditor({ name, edit }: { name: string; edit: VariableEdi
       {!edit.error && (
         <WriteError error={edit.serverError} said={edit.serverErrorSaid} className="font-sans" />
       )}
-    </form>
+    </div>
   )
 }
