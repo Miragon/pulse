@@ -5,12 +5,20 @@ import { useT } from "../../messages/use-t.js"
 import type { CompleteTaskAction } from "../lib/complete-task.js"
 import { WriteError } from "../lib/write-error.js"
 
-function CompleteButton({ action, taskId }: { action: CompleteTaskAction; taskId: string }) {
+function CompleteButton({
+  action,
+  taskId,
+  onComplete,
+}: {
+  action: CompleteTaskAction
+  taskId: string
+  onComplete: () => void
+}) {
   const t = useT()
   if (!action.allowed) return null
   const pending = action.pending(taskId)
   return (
-    <Button type="submit" size="sm" disabled={pending}>
+    <Button type="button" size="sm" disabled={pending} onClick={onComplete}>
       {pending ? t("taskForm.completing") : t("taskForm.complete")}
     </Button>
   )
@@ -22,11 +30,13 @@ export function FormActions({
   taskId,
   onAdd,
   onCancel,
+  onComplete,
 }: {
   action: CompleteTaskAction
   taskId: string
   onAdd: () => void
   onCancel?: () => void
+  onComplete: () => void
 }) {
   const t = useT()
   return (
@@ -41,7 +51,7 @@ export function FormActions({
             {t("taskForm.cancel")}
           </Button>
         )}
-        <CompleteButton action={action} taskId={taskId} />
+        <CompleteButton action={action} taskId={taskId} onComplete={onComplete} />
       </div>
     </div>
   )

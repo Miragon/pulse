@@ -102,7 +102,7 @@ describe("focus after a write outside a row (F110)", RENDER, () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Edit/ }))
     const entry = screen.getByDisplayValue("42")
     fireEvent.change(entry, { target: { value: "43" } })
-    fireEvent.submit(entry.closest("form")!)
+    fireEvent.keyDown(entry, { key: "Enter" })
 
     await waitFor(() => expect(spoken()).toContain("Variable amount saved"))
     const edit = screen.getByRole("button", { name: /^Edit/ })

@@ -201,7 +201,9 @@ describe("a write's outcome is said aloud once (F110)", RENDER, () => {
     openTab(/Tasks/)
     await completeTheOpenTask()
     await waitFor(() => expect(saying("Couldn't complete task Review invoice")).toHaveLength(1))
-    const form = screen.getByRole("button", { name: "Complete task" }).closest("form")!
+    const form = screen
+      .getByRole("button", { name: "Complete task" })
+      .closest<HTMLElement>("[data-write-item]")!
     await waitFor(() => expect(form.querySelector('[data-slot="error-state"]')).not.toBeNull())
     // The toasts hold both failures, each line only shows its own: one live region says them.
     expect(saying(HTTP_500)).toHaveLength(1)

@@ -88,7 +88,7 @@ const NOT_XS_IN_A_ROW: Readonly<Record<string, { count: number; reason: string }
   "variable-editor.tsx": {
     count: 2,
     reason:
-      "a variable's edit form: Save and Cancel at 28 px beside its 28 px input, in a row grown to hold it",
+      "a variable's edit: Save and Cancel at 28 px beside its 28 px input, in a row grown to hold it",
   },
 }
 
@@ -164,8 +164,8 @@ describe("one row convention: a table row opens on a click or Enter", () => {
     const source = read(join(WIDGETS, file))
     expect(sizeOffence(file, source)).toBeNull()
     const planted = source.replace(
-      "</form>",
-      `<Button variant="ghost" size="sm" onClick={edit.stop}>Undo</Button></form>`,
+      "{edit.error && (",
+      `<Button variant="ghost" size="sm" onClick={edit.stop}>Undo</Button>{edit.error && (`,
     )
     const offence = sizeOffence(file, planted)
     expect(offence?.startsWith(`${file}: `)).toBe(true)
