@@ -47,7 +47,7 @@ flowchart LR
 ## Rules
 
 - In `apps/vscode/src/host/`, only `composition-root.ts` imports an adapter (dependency-cruiser, `pnpm lint:architecture:vscode`)
-- Engine words only in `composition-root.ts`, and in the host kit only in its project file's parser and its engine setups (ESLint `no-restricted-syntax`)
+- Engine words only in `composition-root.ts`, and in the host kit only in its engine setups (ESLint `no-restricted-syntax`)
 - One class per file; `activate` and `deactivate` are the only module functions (ESLint)
 
 ## Build and test

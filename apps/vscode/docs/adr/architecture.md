@@ -243,16 +243,16 @@ read-only note is that refusal, which names the way out ([writes.md](writes.md))
 also gives the local target `TargetMerge` falls back to (`localTarget()`) and the BPMN dialects of
 the adapters, which the composition root hands the model reader (`localSources(files)`). The
 static `CompositionRoot.create` builds the adapters once per process; nothing else constructs one.
-The project file's parser (`TargetsParser`) serves every dialect of the format, so a `camunda8`
-profile reaches the C8 adapter; that adapter brings no commands, so `EngineRoot.canWrite` tells
-the connection builder, before the write policy speaks, to name the target policy's refusal, if
-any, or that Pulse only reads the engine.
+The project file's parser (`TargetsParser`) serves every dialect of the format without naming one
+(`EditorAuth.DIALECTS`), so a `camunda8` profile reaches the C8 adapter; that adapter brings no
+commands, so `EngineRoot.canWrite` tells the connection builder, before the write policy speaks, to
+name the target policy's refusal, if any, or that Pulse only reads the engine.
 
 Adding an engine is a host rule too. `EngineSetups` (`host-kit/connections/setup`) holds the setups
 of a Camunda 8 SaaS and a Self-Managed cluster: each step's field with its check and the words that
-say where to find the value, and the profile and login the values make; beside the project file's
-parser it is the one place of the host kit that names a dialect, and the engine word gate exempts
-its folder. `SetupForm` holds what every setup's steps share (which field shows, its count, its
+say where to find the value, and the profile and login the values make; it is the one place of the
+host kit that names a dialect, and the engine word gate exempts its folder and no other file of
+the host kit. `SetupForm` holds what every setup's steps share (which field shows, its count, its
 check, the review with a secret hidden), `SetupDraft` the order of the checks before anything is
 written: the file's new text from `ProjectFileEdit`, which writes it as the CLI does (the profile
 format's `profileFileText`) and leaves a file it can't read whole as it is, the target
