@@ -38,8 +38,8 @@ mountView({ name: "desk_tickets_view", view: TicketsView })
 - lists the read the view calls on Refresh as a tool of its own, `desk_tickets_per_day` say, with
   no `resourceUri` (a host draws the result of a tool bound to a view instead of handing it back),
   marked `readOnlyHint`, with `_meta.ui.visibility` `["app"]` (`["model", "app"]` where the model
-  reads it too) and `openai/widgetAccessible: true`, without which an Apps SDK host refuses the
-  view's call;
+  reads it too), which lets the view call it, and `openai/widgetAccessible: true` for a call
+  through the older `window.openai.callTool`;
 - answers `resources/read` of the URI with the document, MIME type `text/html;profile=mcp-app`,
   `_meta.ui.prefersBorder: true`, since the kit's cards draw no frame of their own, and
   `_meta.ui.csp`, whose `resourceDomains` name the origins it loads from (your fonts', say), none

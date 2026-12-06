@@ -11,9 +11,9 @@ import { scanWidgets, type ToolReference } from "./widget-scan.test-support.js"
 /**
  * Every tool a view reads is one a view may call: the view tool, an app-only feed, or a model tool
  * marked `forViews` (the engine list, an instance's history, a task's form), each a read with
- * `openai/widgetAccessible`. That mark is what an Apps SDK host
- * allows an in-widget call by, and what the web app's forward (`/app/api/call`) admits a page's
- * call by, so a read without it would fail on both.
+ * `openai/widgetAccessible`. A chat admits a view's call by the tool's `ui.visibility` (MCP Apps);
+ * the mark is what the web app's forward (`/app/api/call`) admits a page's call by, so a read
+ * without it fails there, and what the older `window.openai.callTool` asks for.
  */
 
 interface Registered {

@@ -75,9 +75,11 @@ function unknownKeysMessage(unknown: readonly string[], valid: readonly string[]
 
 /**
  * The config part of a `*_data` feed, spread into `registerTool`'s config: SEP-1865 hosts hide a
- * `ui.visibility: ["app"]` tool from the LLM; Apps-SDK hosts deny in-widget callTool without
- * `openai/widgetAccessible`, which renders nothing. No view: a host would render the result
- * instead of returning it to the in-widget `callTool()`.
+ * `ui.visibility: ["app"]` tool from the LLM and admit a view's `tools/call` to it by that "app"
+ * (ext-apps' `callServerTool`, how a Pulse view in a chat calls). `openai/widgetAccessible` renders
+ * nothing: it serves hosts and integrations that call through the older `window.openai.callTool`,
+ * and the web app's forward (`/app/api/call`) admits a page's call by it and `readOnlyHint`. No
+ * view: a host would render the result instead of returning it to the view's call.
  */
 export const appOnly = {
   _meta: { ui: { visibility: ["app"] }, "openai/widgetAccessible": true },
@@ -85,10 +87,11 @@ export const appOnly = {
 
 /**
  * The config part of a model tool a view calls as well (the engine list, say), spread into
- * `registerTool`'s config, or `forViews: true` on the registrar: the model keeps it
- * (`ui.visibility: ["model", "app"]`), and `openai/widgetAccessible` lets a view call it, which
- * Apps SDK hosts and the web app's forward (`/app/api/call`) ask for. No view: its result returns
- * to the view's call.
+ * `registerTool`'s config, or `forViews: true` on the registrar: `ui.visibility: ["model", "app"]`
+ * keeps it the model's and lets a view's `tools/call` reach it, as MCP Apps' default does, and
+ * `openai/widgetAccessible` serves a call through the older `window.openai.callTool` and is what
+ * the web app's forward (`/app/api/call`) admits a page's call by, with `readOnlyHint`. No view:
+ * its result returns to the view's call.
  */
 export const forViews = {
   _meta: { ui: { visibility: ["model", "app"] }, "openai/widgetAccessible": true },

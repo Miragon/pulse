@@ -19,8 +19,9 @@ export interface ToolConfig<TClient, TShape extends ZodRawShape = ZodRawShape> {
   outputSchema?: z.ZodObject
   annotations?: ToolAnnotations
   /**
-   * A model tool a view calls as well (the engine list, say): stamps `forViews`, so a view may
-   * call it on an Apps SDK host and through the web app's forward. A read only.
+   * A model tool a view calls as well (the engine list, say): stamps `forViews`, so a page may
+   * call it through the web app's forward, and a view through `window.openai.callTool`. A read
+   * only.
    */
   forViews?: boolean
   /**
