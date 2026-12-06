@@ -107,10 +107,13 @@ function versionOfTenant(port: EnginePort, history: Rec): Promise<Rec[]> {
 
 /**
  * The variables of the own scope of an instance that ended, as its history keeps them: every page
- * of its historic variables, raw (`RAW_VARIABLES_QUERY`), those of its process scope.
+ * of the historic variables of its process scope, raw (`RAW_VARIABLES_QUERY`). The query names that
+ * scope (`activityInstanceIdIn`: the process scope's activity instance id is the instance's), so
+ * the local variables of its tasks and subprocesses never page through, and `historicVariableMap`
+ * keeps the scope's rows again.
  */
 export async function historicScopeVariables(port: EnginePort, id: string): Promise<Rec> {
-  const query = { processInstanceId: id, ...RAW_VARIABLES_QUERY }
+  const query = { processInstanceId: id, activityInstanceIdIn: id, ...RAW_VARIABLES_QUERY }
   const variables = await port.list("getHistoricVariableInstances", query)
   return historicVariableMap(variables.items, id)
 }

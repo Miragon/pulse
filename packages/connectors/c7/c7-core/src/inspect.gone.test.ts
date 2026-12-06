@@ -72,7 +72,7 @@ describe("endedInHistory", () => {
 })
 
 describe("historicScopeVariables", () => {
-  it("reads every page of the instance's historic variables raw and keeps its own scope's", async () => {
+  it("reads every page of its process scope's historic variables raw and keeps that scope's", async () => {
     const own = (index: number) => ({
       name: `v${String(index).padStart(3, "0")}`,
       type: "Integer",
@@ -108,9 +108,11 @@ describe("historicScopeVariables", () => {
       valueInfo: { objectTypeName: "Order" },
     })
     expect(variables).not.toHaveProperty("local")
+    // The query names the process scope, so a sub-scope's rows never page through.
+    const scope = { processInstanceId: P, activityInstanceIdIn: P, deserializeValues: "false" }
     expect(port.calls.map((call) => call.input.query)).toEqual([
-      { processInstanceId: P, deserializeValues: "false", firstResult: "0", maxResults: "500" },
-      { processInstanceId: P, deserializeValues: "false", firstResult: "500", maxResults: "500" },
+      { ...scope, firstResult: "0", maxResults: "500" },
+      { ...scope, firstResult: "500", maxResults: "500" },
     ])
   })
 })

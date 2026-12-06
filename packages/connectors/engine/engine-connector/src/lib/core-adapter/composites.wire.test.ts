@@ -155,6 +155,8 @@ describe("inspectForModel", () => {
     expect(view.truncated).toEqual(["variables: 100 of 105 shown"])
     const read = engine.requests.find((request) => request.path === "/history/variable-instance")
     expect(read?.query.deserializeValues).toBe("false")
+    // Its process scope's rows alone, never every sub-scope's paged through.
+    expect(read?.query.activityInstanceIdIn).toBe(P)
   })
 
   it("names a cut instance tree in truncated instead of c7-core's flag", CUT_TREE, async () => {
