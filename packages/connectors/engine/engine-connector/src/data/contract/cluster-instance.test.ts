@@ -16,6 +16,7 @@ import {
   InstanceId,
   IsoTimestamp,
   type ProcessRuntime,
+  TaskId,
 } from "@miragon/pulse-engine-core"
 import type { InstanceScreenData } from "@miragon/pulse-screens"
 import { worldRuntime } from "../cluster-incidents.test-support.js"
@@ -162,7 +163,7 @@ describe("the instance of a Camunda 8 cluster", () => {
     expect(facts).toMatchObject({ state: "ended", rootIncidentCount: 0, openTaskCount: 0 })
   })
 
-  it("takes its own user tasks as open tasks without an id, a start it lacks, priority or form", async () => {
+  it("takes its own user tasks as open tasks by the key, creation and priority it names, no form", async () => {
     const userTask = {
       instanceId: InstanceId(CALLED),
       elementId: ElementId("Activity_Approve"),
@@ -170,27 +171,45 @@ describe("the instance of a Camunda 8 cluster", () => {
       assignee: "demo",
       dueAt: IsoTimestamp("2026-12-02T10:00:00.000Z"),
     }
+    const named = {
+      ...userTask,
+      elementId: ElementId("Activity_Check"),
+      since: IsoTimestamp("2026-12-01T09:00:00.000Z"),
+      taskId: TaskId("2251799813685310"),
+      createdAt: IsoTimestamp("2026-12-01T09:00:00.250Z"),
+      priority: 75,
+    }
     const runtime = detailsPatched((detail) => ({
       ...detail,
-      waitStates: [...detail.waitStates, userTask],
+      waitStates: [...detail.waitStates, userTask, named],
     }))
     const { data } = await bothOf(CALLED, () => runtime)
+    const task = {
+      name: null,
+      assignee: "demo",
+      due: "2026-12-02T10:00:00.000Z",
+      processDefinitionId: data.instance.definitionId,
+      processInstanceId: CALLED,
+      description: null,
+      formSchema: null,
+    }
     expect(data.openTasks).toEqual([
+      { ...task, id: null, created: null, priority: null, taskDefinitionKey: "Activity_Approve" },
       {
-        id: null,
-        name: null,
-        assignee: "demo",
-        created: null,
-        due: "2026-12-02T10:00:00.000Z",
-        priority: null,
-        processDefinitionId: data.instance.definitionId,
-        processInstanceId: CALLED,
-        taskDefinitionKey: "Activity_Approve",
-        description: null,
-        formSchema: null,
+        ...task,
+        id: "2251799813685310",
+        created: "2026-12-01T09:00:00.250Z",
+        priority: 75,
+        taskDefinitionKey: "Activity_Check",
       },
     ])
-    expect(data.openTaskCount).toBe(1)
+    expect(data.openTaskCount).toBe(2)
+    // Its wait since its task's creation, by its key and its priority.
+    expect(data.waits?.at(-1)).toMatchObject({
+      since: "2026-12-01T09:00:00.250Z",
+      taskId: "2251799813685310",
+      priority: 75,
+    })
   })
 
   it("says a list the cluster cut as a lower bound, and a value it cut off", async () => {

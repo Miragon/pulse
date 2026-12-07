@@ -1,4 +1,4 @@
-import { formatCount } from "@miragon/pulse-ui"
+import { formatCount, formatNumber, shortId } from "@miragon/pulse-ui"
 import type { WaitKindCode, WaitRowData } from "@miragon/pulse-screens"
 import type { ComponentType, ReactNode } from "react"
 import { useInstanceWords, type InstanceWords } from "../../messages/instance-words.js"
@@ -29,21 +29,29 @@ export interface WaitingTableProps {
   readonly slots: Pick<InstanceSlots, "PlainTable" | "Link">
 }
 
-const DETAILS: Readonly<
-  Record<WaitKindCode, (t: InstanceWords, wait: WaitRowData) => string | undefined>
-> = {
-  userTask: (t, { assignee }) =>
-    assignee === undefined ? t("wait.unassigned") : t("wait.assignedTo", { assignee }),
-  workerTask: (t, { taskType }) => t("wait.taskType", { taskType: taskType ?? "" }),
-  asyncContinuation: (t, { retriesLeft }) =>
-    retriesLeft === undefined
-      ? undefined
-      : t("wait.retriesLeft", { count: formatCount(retriesLeft) }),
-  message: (_t, { messageName }) => messageName,
-  signal: (_t, { signalName }) => signalName,
-  other: (_t, { description }) => description,
-  timer: () => undefined,
-}
+/**
+ * What the engine says of each kind of wait; of a user task's, to whom it is assigned, then its
+ * task by its short id (the whole id in its title) and its priority, where the engine names them.
+ */
+const DETAILS: Readonly<Record<WaitKindCode, (t: InstanceWords, wait: WaitRowData) => ReactNode>> =
+  {
+    userTask: (t, { assignee, taskId, priority }) => (
+      <>
+        {assignee === undefined ? t("wait.unassigned") : t("wait.assignedTo", { assignee })}
+        {taskId && <span title={taskId}> · {t("wait.task", { task: shortId(taskId) })}</span>}
+        {priority !== undefined && ` · ${t("wait.priority", { priority: formatNumber(priority) })}`}
+      </>
+    ),
+    workerTask: (t, { taskType }) => t("wait.taskType", { taskType: taskType ?? "" }),
+    asyncContinuation: (t, { retriesLeft }) =>
+      retriesLeft === undefined
+        ? undefined
+        : t("wait.retriesLeft", { count: formatCount(retriesLeft) }),
+    message: (_t, { messageName }) => messageName,
+    signal: (_t, { signalName }) => signalName,
+    other: (_t, { description }) => description,
+    timer: () => undefined,
+  }
 
 function ElementCell({
   engine,
@@ -78,8 +86,9 @@ function ElementCell({
 /**
  * Where an instance waits, in the surface's table: the element (in an instance it called, that
  * instance's link beside it), the kind of wait, what the engine says of it (who it is assigned
- * to, the worker's task type, the retries left, the message or signal), since when and when it is
- * due. Its rows open nothing.
+ * to and the user task's task with its priority, the worker's task type, the retries left, the
+ * message or signal), since when (a user task's since its task's creation, where the engine names
+ * it) and when it is due. Its rows open nothing.
  */
 export function WaitingTable({ engine, waits, nameOf, ElementLink, slots }: WaitingTableProps) {
   const t = useInstanceWords()
@@ -111,7 +120,7 @@ export function WaitingTable({ engine, waits, nameOf, ElementLink, slots }: Wait
         {
           key: "since",
           label: t("waiting.since"),
-          cell: (row) => <InstanceTime iso={row.since} />,
+          cell: (row) => <InstanceTime iso={row.createdAt ?? row.since} />,
         },
         { key: "due", label: t("waiting.due"), cell: (row) => <InstanceTime iso={row.dueAt} /> },
       ]}

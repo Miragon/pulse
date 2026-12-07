@@ -74,7 +74,6 @@ describe("engine_inspect_process_instance on the recorded cluster: the instance 
       children: [{ id: CALLED, parentId: CALLER, state: "ACTIVE" }],
       unread: [
         "waitingAt.activityType",
-        "waitingAt.taskId",
         "waitingAt.jobId",
         "timeline.activityType",
         "timeline.calledProcessInstanceId",

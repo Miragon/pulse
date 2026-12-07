@@ -58,7 +58,7 @@ describe("an instance's inspection on a Camunda 8 cluster", () => {
         { activityId: "Activity_ChargePayment", kind: "workerTask", jobId: null, retries: 3 },
       ],
       incidents: [],
-      unread: ["waitingAt.activityType", "waitingAt.taskId", "waitingAt.jobId"],
+      unread: ["waitingAt.activityType", "waitingAt.jobId"],
     })
   })
 

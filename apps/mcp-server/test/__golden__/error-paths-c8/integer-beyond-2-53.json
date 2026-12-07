@@ -129,7 +129,6 @@
               "  },",
               "  \"unread\": [",
               "    \"waitingAt.activityType\",",
-              "    \"waitingAt.taskId\",",
               "    \"waitingAt.jobId\"",
               "  ]",
               "}"
@@ -152,7 +151,6 @@
           "state": "ACTIVE",
           "unread": [
             "waitingAt.activityType",
-            "waitingAt.taskId",
             "waitingAt.jobId"
           ],
           "variables": {

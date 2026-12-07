@@ -141,6 +141,9 @@ export interface WaitRowData {
   readonly dueAt?: string
   readonly incidentId?: string
   readonly assignee?: string
+  readonly taskId?: string
+  readonly createdAt?: string
+  readonly priority?: number
   readonly taskType?: string
   readonly retriesLeft?: number
   readonly messageName?: string

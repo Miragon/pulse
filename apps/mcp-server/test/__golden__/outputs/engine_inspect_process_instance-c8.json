@@ -86,7 +86,6 @@
           "  ],",
           "  \"unread\": [",
           "    \"waitingAt.activityType\",",
-          "    \"waitingAt.taskId\",",
           "    \"waitingAt.jobId\",",
           "    \"timeline.activityType\",",
           "    \"timeline.calledProcessInstanceId\"",
@@ -152,7 +151,6 @@
       ],
       "unread": [
         "waitingAt.activityType",
-        "waitingAt.taskId",
         "waitingAt.jobId",
         "timeline.activityType",
         "timeline.calledProcessInstanceId"

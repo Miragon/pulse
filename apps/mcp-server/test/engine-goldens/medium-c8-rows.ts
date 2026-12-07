@@ -239,6 +239,7 @@ export function taskRows(cluster: MediumCluster, instance: ClusterInstance) {
       processInstanceKey: cluster.keyOf(instance),
       tenantId: tenantOf(instance.version),
       creationDate: clusterDate(startOf(instance) + TIMES.taskAfter),
+      priority: 50,
     },
   ]
 }

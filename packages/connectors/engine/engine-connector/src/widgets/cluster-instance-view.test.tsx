@@ -23,7 +23,8 @@ import { NavProvider, type NavIntent } from "./navigation.js"
  * The cockpit's instance of a Camunda 8 cluster (#767, slice C5), rendered over the view model its
  * mapper gives (cluster-instance.test-support.ts) on a server beside a Camunda 7 engine, every write
  * of the admin toolset on, the cluster among the read-only engines (`engine_widget_actions_data`):
- * no write shows (cancel, suspend, retry, a variable's edit, a task's completion), its hand-offs
+ * no write shows (cancel, suspend, retry, a variable's edit, a task's completion, though its task
+ * has an id, its key), its hand-offs
  * diagnose and draft a ticket instead of planning a fix, and its model context says the cluster is
  * read-only. Its incidents count as a lower bound where the cluster cut them, a row opens nothing
  * (no incident view reads a cluster), its called instance a link of its own; it opens on the
@@ -150,7 +151,8 @@ describe("the instance of a Camunda 8 cluster", { timeout: 15_000 }, () => {
     expect(first?.textContent).toContain("Worker task")
     expect(first?.textContent).toContain("Task type render-label · 0 retries left")
     expect(second?.textContent).toContain("User task")
-    expect(second?.textContent).toContain("Unassigned")
+    expect(second?.textContent).toContain("Unassigned · task …13685310 · priority 50")
+    expect(within(second).getByText("task …13685310").title).toBe("2251799813685310")
     fireEvent.click(within(first).getByRole("button"))
     expect(go).toHaveBeenCalledWith(
       expect.objectContaining({ type: "instance-detail", processInstanceId: "2251799813685400" }),

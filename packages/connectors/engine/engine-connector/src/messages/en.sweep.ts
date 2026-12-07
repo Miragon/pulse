@@ -546,6 +546,8 @@ export const enSweep: MessageCatalog = {
   "instanceWaits.kind.other": "Waiting",
   "instanceWaits.assignedTo": "Assigned to {assignee}",
   "instanceWaits.unassigned": "Unassigned",
+  "instanceWaits.task": "task {task}",
+  "instanceWaits.priority": "priority {priority}",
   "instanceWaits.taskType": "Task type {taskType}",
   "instanceWaits.retriesLeft": ({ count }) => countOf(count, "retry left", "retries left"),
   "instanceWaits.due": "due {time}",

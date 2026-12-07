@@ -714,8 +714,10 @@ const DOCS_BUDGETS = {
   // leaves null, and what its leg proves; raised for each element's jobs without retries in
   // engine_activity_counts and the process view, a lower bound where a job names no element,
   // #841 J6; raised for the model's job list, #841 M6: the row of its feed and the job lists among
-  // the model's reads and what the leg proves).
-  "mcp/camunda8.md": 2600,
+  // the model's reads and what the leg proves; raised for a cluster's instance whose waits name a
+  // user task's key and priority since its creation, and an inspection whose task id is a user
+  // task's key, #841 U5).
+  "mcp/camunda8.md": 2620,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -822,8 +824,10 @@ const DOCS_BUDGETS = {
   // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
   // incident's short id (#838), 5850 since the chat and the web app list a cluster's jobs (#841,
   // J4), 5870 since a cluster's job-worker user task waits as a user task on every surface (#841,
-  // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6).
-  "vscode/parity.md": 5880,
+  // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6),
+  // 5930 since the web app's instance names a user task's key, creation and priority on both
+  // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5).
+  "vscode/parity.md": 5930,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

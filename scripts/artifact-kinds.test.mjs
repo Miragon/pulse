@@ -87,6 +87,10 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       "engine_get_screen-jobs-process",
       "engine_get_screen-jobs-version",
     ])
+    assert.deepEqual(screen("instance"), [
+      "engine_get_screen-instance",
+      "engine_get_screen-instance-c8",
+    ])
     assert.deepEqual(screen("engine"), ["engine_get_screen-engine"])
     assert.deepEqual(goldenNamesOf("engine_status", { screen: "find" }), ["engine_status"])
   })
@@ -123,6 +127,8 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       `KIND_GOLDENS names engine_get_screen-jobs, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-process, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-version, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-instance, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-instance-c8, which ${OUTPUT_GOLDENS} lacks`,
     ])
   })
 
