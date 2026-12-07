@@ -47,6 +47,7 @@ import { registerJobSearch } from "./support/job-search.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
 import { registerTaskSearch } from "./support/task-search.js"
+import { registerVariablePreview } from "./support/variable-preview.js"
 import { registerVersionNames } from "./support/version-names.js"
 import {
   ClusterCalls,
@@ -327,6 +328,8 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
     })
 
     registerSecurityChecks(() => cluster ?? expect.fail("the cluster did not start"))
+
+    registerVariablePreview(() => cluster ?? expect.fail("the cluster did not start"))
 
     registerScopeWalk(() => cluster ?? expect.fail("the cluster did not start"))
 

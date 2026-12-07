@@ -32,6 +32,7 @@ const HARNESSES = {
   c7: [
     "packages/connectors/c7/c7-adapter/test/c7-conformance.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-history-audit.engine.test.ts",
+    "packages/connectors/c7/c7-adapter/test/c7-own-variables.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-tenants.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-variables-cut.engine.test.ts",
     "packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-runtime.engine.test.ts",
