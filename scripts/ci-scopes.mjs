@@ -170,9 +170,10 @@ export const ALSO_READ_BY = [
   // screen-feeds.ts, which hold and register them), the screens it holds to C7_STATUS_SCREENS (the
   // process and the instance screen's feeds and the screens package's builders), the model's lists
   // as screens on the kit's world (engine_get_screen in src/tools/screens.ts, its input, its forms,
-  // the instance list's, the search's and the incident list's builders, the process a list of a key
-  // reads and the model's list form, #767), a process's counts per activity the suite holds to the
-  // cockpit's (engine_activity_counts in src/tools/process-numbers.ts with its input, its build and
+  // the instance list's, the search's, the incident list's and the job list's builders, the process
+  // a list of a key reads and the model's list form, #767 and #841 M6), a process's counts per
+  // activity the suite holds to the cockpit's (engine_activity_counts in
+  // src/tools/process-numbers.ts with its input, its build and
   // the element counts and the counted versions it reads, #767 B2) and a process's numbers beside
   // them (engine_process_stats, its build, its floor and its buckets, which a cluster shares since
   // #767 B4, and the reads of the running instances, the jobs without retries and the end events
@@ -192,7 +193,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|listed-process|find-data|incident-list-data)))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|listed-process|find-data|incident-list-data|job-list-data)))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/bpmn/bpmn-parse|data/(?:activity-counts-data|element-counts|counted-process|process-stats-data|process-stats-floor|stats-buckets|process-incidents-data))\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:activity-incidents-data|cockpit-process)\\.ts$",
         ].join("|") +
@@ -234,7 +235,8 @@ export const ALSO_READ_BY = [
   // src/data/contract, the cause view's arguments and its search by ids it shares with Camunda
   // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7), the
   // jobs' read of a cluster (their mapper in src/data/contract over the screens' job list and the
-  // process its key names, #841 J4, its check c8-jobs.test-support.ts), an instance's inspection
+  // process its key names, #841 J4, its check c8-jobs.test-support.ts, which holds the model's job
+  // list to it, #841 M6, by job-lists.test-support.ts), an instance's inspection
   // (src/data/cluster-inspect and its view, the tool and its input, the selection's rule and
   // reasons in c7-core's src/select and src/errors, their words and the variable cut it shares with
   // Camunda 7's, #841 M1, its check c8-inspect.test-support.ts), a cluster's jobs without retries
@@ -264,7 +266,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "core/widget-shell/src/testing/",
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
+          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support)\\.ts$",
           "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/incident-issue|schemas/incidents|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|route-fact-flags|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data|inspect|inspect-view|variables|variable-value)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/mcp/incident-issue-draft|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
