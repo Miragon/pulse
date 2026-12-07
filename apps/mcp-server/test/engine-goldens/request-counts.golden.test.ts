@@ -15,6 +15,10 @@ import {
   readCountGolden,
   unanswered,
 } from "./request-count-goldens.js"
+import {
+  C7_INCIDENT_FILTER_AFTER_FIRST,
+  C7_INCIDENT_FILTER_CALLS,
+} from "./request-counts-incident-filters.js"
 
 /**
  * The request-count golden (#691, T-request-golden): how many requests each read of the server
@@ -80,6 +84,7 @@ const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
   "engine_get_screen:instances-process-later": PROCESS_INSTANCES,
   "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
   "engine_get_screen:jobs-later": JOBS,
+  ...C7_INCIDENT_FILTER_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -117,6 +122,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:jobs-later", JOBS],
   ["engine_get_screen:jobs-process", PROCESS_JOBS],
   ["engine_get_screen:jobs-version", { screen: "jobs", processDefinitionId: LATEST.id }],
+  // The incident list narrowed by its filters, and its feed alike (#841 M5).
+  ...C7_INCIDENT_FILTER_CALLS,
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],

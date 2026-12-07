@@ -146,8 +146,8 @@ describe("what the screen tool refuses of its incident list, before it reads", (
   it.each([
     [{ screen: "incidents", scope: "all" }, "Screen incidents takes no scope."],
     [
-      { screen: "incidents", processDefinitionKey: "pulse-order", activityId: "Task" },
-      "Screen incidents takes no activityId.",
+      { screen: "incidents", processDefinitionKey: "pulse-order", businessKey: "ORD-1" },
+      "Screen incidents takes no businessKey.",
     ],
     [{ screen: "incidents", text: "ORD-1" }, "Screen incidents takes no text."],
     [

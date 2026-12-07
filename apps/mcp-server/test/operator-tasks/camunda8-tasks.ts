@@ -28,6 +28,12 @@ const ORDER = CLUSTER.keyOf(FAILED)
 const INCIDENT = CLUSTER.keyOf(FAILED, PART.incident)
 const CARD_DECLINED = "Card declined: insufficient funds"
 const OUTAGE = "card gateway unreachable"
+const MAIL_REFUSED = "Unhandled error event MAIL_REFUSED"
+
+/** The open incidents of process-28's versions whose mail the gateway refused, in the world. */
+const REFUSED_MAILS = CLUSTER.versionsOf("process-28")
+  .flatMap((version) => CLUSTER.incidents(version, (fact) => fact.state === "notifyFailed"))
+  .reduce((sum, segment) => sum + segment.count, 0)
 
 type Incidents = Form<{ rows: Data[]; next: string | null; totals: Data | null }>
 
@@ -267,8 +273,10 @@ const SLOTS = [
     args: { incidentId: CLUSTER.keyOf(FAILED, PART.incident) },
     answers: saying(CARD_DECLINED, "process-28"),
   }),
-  // process-28 holds failed charges and refused mails: narrowed to the mails, the rows are theirs
-  // alone, and the filter reached the cluster, so a screen that drops it fails both facts.
+  // process-28 holds failed charges and refused mails: narrowed to the mails (#841 M5), the rows
+  // are every refused mail of its versions and theirs alone, each the gateway's refusal, on one
+  // page without the processes' counts, and the filter reached the cluster, so a screen that drops
+  // it fails these facts.
   slot("refused-mails", "M5", "Which of process-28's incidents are mails the gateway refused?", {
     tool: "engine_get_screen",
     args: {
@@ -278,9 +286,14 @@ const SLOTS = [
       incidentType: "UNHANDLED_ERROR_EVENT",
     },
     answers: ({ json, sent }) => {
-      const { rows } = (json as Incidents).data
-      expect(rows.length).toBeGreaterThan(0)
+      const { rows, next, totals } = (json as Incidents).data
+      expect(rows).toHaveLength(REFUSED_MAILS)
+      expect({ next, totals }).toEqual({ next: null, totals: null })
       expect(kindsOf(rows)).toEqual(["notify/UNHANDLED_ERROR_EVENT"])
+      expect(new Set(rows.map(({ message }) => message))).toEqual(new Set([MAIL_REFUSED]))
+      expect(new Set(rows.map(({ definition }) => (definition as Data).bpmnProcessId))).toEqual(
+        new Set(["process-28"]),
+      )
       const searches = sent.filter(({ operation }) => operation === "POST /v2/incidents/search")
       expect(searches.map(({ asked }) => asked)).toContainEqual(
         expect.arrayContaining(["filter.elementId", "filter.errorType"]),

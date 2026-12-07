@@ -15,6 +15,9 @@
  * Camunda 7, per engine on a cluster). What only the web app reads beside a form (its link into the
  * engine's web app, a card's cause in the cockpit) stays out, so `data` is the form and nothing
  * else.
+ *
+ * The incident list's filters (#841 M5) are its feed's arguments too, so a filtered first page
+ * stands on the same floor for the model and a page.
  */
 
 import { type BoardData, BoardVocabulary } from "@miragon/pulse-board"

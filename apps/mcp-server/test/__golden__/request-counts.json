@@ -265,6 +265,35 @@
       },
       "total": 14
     },
+    "engine_get_screen:incidents-filtered": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 2,
+          "GET /process-definition": 1,
+          "GET /process-definition/statistics": 1,
+          "GET /process-instance": 1
+        }
+      },
+      "total": 5
+    },
+    "engine_get_screen:incidents-filtered-later": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 2,
+          "GET /process-definition": 4
+        }
+      },
+      "total": 6
+    },
+    "engine_get_screen:incidents-instance": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 1,
+          "GET /process-definition": 1
+        }
+      },
+      "total": 2
+    },
     "engine_get_screen:incidents-process": {
       "requests": {
         "prod-1": {
@@ -293,6 +322,15 @@
         }
       },
       "total": 3
+    },
+    "engine_get_screen:incidents-window": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 2,
+          "GET /process-definition": 3
+        }
+      },
+      "total": 5
     },
     "engine_get_screen:instance": {
       "requests": {
@@ -743,6 +781,15 @@
         }
       },
       "total": 14
+    },
+    "engine_screen_incidents_data:filtered": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 2,
+          "GET /process-definition": 2
+        }
+      },
+      "total": 4
     },
     "engine_screen_instance_data": {
       "requests": {

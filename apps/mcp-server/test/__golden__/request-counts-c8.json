@@ -329,6 +329,51 @@
       },
       "total": 38
     },
+    "engine_get_screen:incidents-filtered": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 18,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 22
+    },
+    "engine_get_screen:incidents-filtered-later": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/process-definitions/search": 1
+        }
+      },
+      "total": 3
+    },
+    "engine_get_screen:incidents-filtered-tenant": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 3,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 7
+    },
+    "engine_get_screen:incidents-instance": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
+    },
     "engine_get_screen:incidents-later": {
       "requests": {
         "prod-1": {
@@ -380,6 +425,17 @@
           "GET /v2/process-definitions/{key}": 1,
           "GET /v2/topology": 1,
           "POST /v2/incidents/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
+    },
+    "engine_get_screen:incidents-window": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/process-definitions/search": 1,
           "POST {token}": 1
         }
       },
@@ -1226,6 +1282,17 @@
         }
       },
       "total": 38
+    },
+    "engine_screen_incidents_data:filtered": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/process-definitions/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
     },
     "engine_screen_instance_data": {
       "requests": {

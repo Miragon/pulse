@@ -14,12 +14,14 @@ import { instanceIdOf, MediumWorld } from "./medium-world.js"
  * the request-count golden (medium-world.ts) under the goldens' fixed clock and in UTC: one
  * version's instances with an incident (the list names its version), the whole engine's instances
  * with an exact business key (each row names its version), what the search finds by that key, the
- * whole engine's open root incidents beside the processes that hold them, and one version's, the
- * whole engine's jobs without retries, a process's open jobs across its versions and one version's.
- * The form is one format for every dialect (`ScreenFormat`), held to it on recorded engines of both
- * (engine-connector's screens.lists.numbers.test.ts, screens.incidents.numbers.test.ts and the job
- * list's numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer of
- * each kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload.
+ * whole engine's open root incidents beside the processes that hold them, and one version's, a
+ * process's narrowed to an element and a type (#841, slice M5), the whole engine's jobs without
+ * retries, a process's open jobs across its versions and one version's. The form is one format for
+ * every dialect (`ScreenFormat`), held to it on recorded engines of both (engine-connector's
+ * screens.lists.numbers.test.ts, screens.incidents.numbers.test.ts, the incident filters' and the
+ * job list's numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer
+ * of each kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload or,
+ * for a process's list, which no feed reads, the form its builder gives.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -140,5 +142,22 @@ describe("the model-facing results of the lists as screens", () => {
     const version = await goldenOf({ screen: "jobs", processDefinitionId: definitionId })
     assertGolden("engine_get_screen-jobs-version", withoutPorts(version.golden), OUTPUT_DIR)
     expect(version.data).toMatchObject({ scope: { definitionId } })
+  })
+
+  it("engine_get_screen of a process's incidents at an element by a type, without the processes", async () => {
+    const args = {
+      screen: "incidents",
+      processDefinitionKey: "process-04",
+      activityId: "charge",
+      incidentType: "failedJob",
+    }
+    const { golden, data } = await goldenOf(args)
+    assertGolden("engine_get_screen-incidents-filtered", withoutPorts(golden), OUTPUT_DIR)
+    const { rows } = data as { rows: { elementId: string; type: string }[] }
+    expect(data).toMatchObject({ process: { bpmnProcessId: "process-04" }, processes: null })
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows.map(({ elementId, type }) => `${elementId}/${type}`))).toEqual(
+      new Set(["charge/failedJob"]),
+    )
   })
 })
