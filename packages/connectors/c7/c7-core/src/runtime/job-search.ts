@@ -32,7 +32,7 @@ import { multiInstanceBodyOf } from "../multi-instance-body.js"
 import { type EnginePort, PAGE_SIZE, PARALLEL, type Query } from "../port.js"
 import { compareText } from "../records.js"
 import { queryInput } from "../requests.js"
-import type { TiedRead } from "../tied-pages.js"
+import { type TiedRead, TiedPages } from "../tied-pages.js"
 import { compact, mapLimit } from "../util.js"
 import type { DefinitionReader } from "./definition-reader.js"
 import { ElementLists } from "./element-lists.js"
@@ -53,6 +53,15 @@ const MOST_WALKED = 10 * PAGE_SIZE
 
 /** The order of that walk: by id alone, which no run of a job moves. */
 const BY_ID = { sortBy: "jobId", sortOrder: "asc" } as const
+
+/**
+ * Whether `after` is a cursor of the job search without an element, a row's place in its order
+ * without ties (`TiedPages`), which a surface checks a cursor a caller typed by before it reads:
+ * the search fails any other with a `RangeError`.
+ */
+export function isJobCursor(after: string): boolean {
+  return TiedPages.isCursor(after)
+}
 
 /** Whether `row` runs in a process instance. */
 function inAnInstance(row: JobRow): boolean {
