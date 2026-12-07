@@ -25,6 +25,13 @@ export type {
   IncidentRowData,
   IncidentTotalsData,
 } from "./format/incident-list-data.js"
+export type {
+  JobCountsData,
+  JobListData,
+  JobRowData,
+  JobScopeData,
+  JobSegmentCode,
+} from "./format/job-list-data.js"
 export {
   ProcessFilter,
   type FilteredProcessesData,

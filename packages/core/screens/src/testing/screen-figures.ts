@@ -2,12 +2,14 @@ import type { EngineScreenData } from "../format/engine-screen-data.js"
 import type { FindScreenData } from "../format/find-screen-data.js"
 import type { IncidentListData } from "../format/incident-list-data.js"
 import type { InstanceListData } from "../format/instance-list-data.js"
+import type { JobListData } from "../format/job-list-data.js"
 import type { InstanceScreenData } from "../format/instance-screen-data.js"
 import type { ProcessScreenData } from "../format/process-screen-data.js"
 import { EngineFigures, type EngineFiguresData } from "./engine-figures.js"
 import { FindFigures, type FindFiguresData } from "./find-figures.js"
 import { IncidentFigures, type IncidentListFiguresData } from "./incident-figures.js"
 import { InstanceFigures, type InstanceFiguresData } from "./instance-figures.js"
+import { JobFigures, type JobListFiguresData } from "./job-figures.js"
 import {
   ProcessFigures,
   type InstanceListFiguresData,
@@ -39,5 +41,9 @@ export class ScreenFigures {
 
   static incidentList(data: IncidentListData): IncidentListFiguresData {
     return IncidentFigures.of(data)
+  }
+
+  static jobList(data: JobListData): JobListFiguresData {
+    return JobFigures.of(data)
   }
 }
