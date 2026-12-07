@@ -24,6 +24,7 @@ import type {
   PageRequest,
   ProcessRuntime,
   TenantId,
+  Variable,
   VariableConditionKind,
   VersionSummary,
 } from "@miragon/pulse-engine-core"
@@ -42,6 +43,7 @@ import { ElementStatisticsReader } from "./reading/element-statistics-reader.js"
 import { IncidentSearch } from "./reading/incident-search.js"
 import { InstanceDetailReader } from "./reading/instance-detail-reader.js"
 import { InstanceSearch } from "./reading/instance-search.js"
+import { InstanceVariableReader } from "./reading/instance-variable-reader.js"
 import { JobSearch } from "./reading/job-search.js"
 import { OneCallClient } from "./reading/one-call-client.js"
 import { SharedReads } from "./reading/shared-reads.js"
@@ -67,6 +69,7 @@ interface C8Readers {
   readonly instances: InstanceSearch
   readonly variableNames: VariableNameReader
   readonly details: InstanceDetailReader
+  readonly variables: InstanceVariableReader
   readonly incidents: IncidentSearch
   readonly jobs: JobSearch
   readonly tasks: TaskSearch
@@ -162,6 +165,13 @@ export class C8Runtime implements ProcessRuntime {
     return this.read(() => this.readers.details.read(instanceId))
   }
 
+  getInstanceVariables(
+    instanceId: InstanceId,
+    name?: string,
+  ): Promise<readonly Variable[] | undefined> {
+    return this.read(() => this.readers.variables.read(instanceId, name))
+  }
+
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
     return this.read(() => this.readers.incidents.search(filter, page))
   }
@@ -226,6 +236,7 @@ export class C8Runtime implements ProcessRuntime {
       instances: new InstanceSearch(client, refs),
       variableNames: new VariableNameReader(client),
       details: new InstanceDetailReader(client, diagrams),
+      variables: new InstanceVariableReader(client),
       incidents: new IncidentSearch(client, refs),
       jobs: new JobSearch(client, refs),
       tasks: new TaskSearch(client),

@@ -63,6 +63,11 @@ const READS: readonly (readonly [string, string, Read])[] = [
     "getProcessInstance",
     (runtime) => runtime.getInstanceDetail(InstanceId("p1")),
   ],
+  [
+    "getInstanceVariables",
+    "getProcessInstance",
+    (runtime) => runtime.getInstanceVariables(InstanceId("p1"), "route"),
+  ],
   ["searchIncidents", "getIncidents", (runtime) => runtime.searchIncidents({}, { limit: 5 })],
   [
     "searchIncidentsWithRows",

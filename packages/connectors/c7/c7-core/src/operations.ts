@@ -78,7 +78,9 @@ export const MIGRATION_PLAN_OPERATIONS = [
  * versions with "with incident", a version's diagram, the counts on it and the processes it calls,
  * the history's instances and their count with the runtime's "with incident", a version's variable
  * names, the open incidents and an incident with the text of its cause, an instance's detail (the
- * rounds of the instance view without history, its path, its typed variables), a batch from its
+ * rounds of the instance view without history, its path, its typed variables), its own variables
+ * (the runtime's instance and map of its scope, else its history's record and rows, and where
+ * those hold none whether the history holds any variable), a batch from its
  * statistics or its history with its failed jobs, a migration plan the engine generates and
  * validates, and, beyond the contract, the jobs and their count, a scope's timer start jobs among
  * them read apart and a process's message jobs walked, and the open user tasks oldest first and

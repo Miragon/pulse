@@ -3,7 +3,7 @@
  * every scope while the instance runs and the engine could list them, else those of the
  * inspection's map; each with its scope, its value as JSON text (a Json variable's own JSON) and
  * the kind its engine type names, by name (`localeCompare`, the order the editors always showed).
- * Pure.
+ * The variables of one scope's map (`getInstanceVariables`) are made alike. Pure.
  */
 
 import {
@@ -58,6 +58,19 @@ export function variablesOf(
   typed: readonly VariableRow[] | undefined,
 ): Variable[] {
   const rows = state === "running" && typed !== undefined ? typed : inspectedVariablesOf(inspected)
+  return byName(rows)
+}
+
+/**
+ * The variables of a variable map of one scope (`{name: {type, value, valueInfo}}`, the runtime's
+ * of a process scope or the history's rows of it as `historicVariableMap` makes them), by name.
+ */
+export function scopeVariablesOf(scope: Readonly<Record<string, unknown>>): Variable[] {
+  return byName(inspectedVariablesOf(scope))
+}
+
+/** `rows` as the contract's variables, by name (`localeCompare`). */
+function byName(rows: readonly VariableRow[]): Variable[] {
   return rows
     .map((row) => variableOf(row))
     .sort((left, right) => left.name.localeCompare(right.name))
