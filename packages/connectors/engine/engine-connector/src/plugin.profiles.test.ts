@@ -253,8 +253,9 @@ describe("a camunda8 profile: served, and every Camunda 7 path refuses it before
       '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine, and this tool or view ' +
       "reads the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On " +
       "this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
-      "engine_status, engine_activity_counts, engine_process_stats and " +
-      "engine_inspect_process_instance read a Camunda 8 engine, " +
+      "engine_status, engine_activity_counts, engine_process_stats, " +
+      "engine_inspect_process_instance and engine_format_incident_issue read a Camunda 8 " +
+      "engine, " +
       "engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, " +
       "process-instances, instance-detail, incident-detail, jobs, history, board or landing); " +
       `no board names "c8" yet, the server's operator adds one.`
@@ -346,10 +347,12 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         "engine_activity_counts",
         "engine_process_stats",
         ENGINE_INSPECT_PROCESS_INSTANCE,
+        // An incident's ticket draft (#841 M4).
+        "engine_format_incident_issue",
       ].sort(),
     )
-    // The prompt drafts through a Camunda 7 tool, which is not there.
-    expect([...recording.prompts.keys()]).toEqual([])
+    // The prompt drafts through engine_format_incident_issue, which serves a cluster too (#841 M4).
+    expect([...recording.prompts.keys()]).toEqual(["draft_incident_ticket"])
     const cockpit = recording.tool(ENGINE_OPEN_COCKPIT).config.inputSchema as z.ZodObject
     expect(Object.keys(cockpit.shape).sort()).toEqual([
       "activityId",
@@ -395,7 +398,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
         .map((part) => ("text" in part ? part.text : ""))
         .join("")
     expect(await refusal("c8")).toContain(
-      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats and engine_inspect_process_instance read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing); engine_list_engines lists the boards that name it.",
+      "On this server engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance and engine_format_incident_issue read a Camunda 8 engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing); engine_list_engines lists the boards that name it.",
     )
     expect(await refusal("lone")).toContain(
       'no board names "lone" yet, the server\'s operator adds one.',

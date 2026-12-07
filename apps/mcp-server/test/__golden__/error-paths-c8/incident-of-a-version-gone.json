@@ -1,0 +1,35 @@
+{
+  "case": "incident-of-a-version-gone",
+  "probes": [
+    {
+      "arguments": {
+        "engine": "c8",
+        "incidentId": "2251799813685384"
+      },
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[INCIDENT_NOT_OPEN] Incident \"2251799813685384\" on engine \"c8\" is none the cluster lists open: it is resolved, not yet open, or of a version the cluster no longer answers, so no ticket is drafted for it. engine_get_screen with screen incidents lists the open ones."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/incidents/2251799813685384",
+        "GET /v2/incidents/2251799813685384",
+        "GET /v2/process-definitions/2251799813685326"
+      ],
+      "tool": "engine_format_incident_issue"
+    }
+  ],
+  "profile": {
+    "flavor": "camunda8",
+    "url": "http://127.0.0.1:<port>/v2"
+  },
+  "secrets": {}
+}

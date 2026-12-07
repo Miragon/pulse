@@ -132,7 +132,8 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * process in one version, its instance list and its variable names, an instance, an incident's
  * text, what the search finds, an engine's open root incidents, its verdict), the screens and
  * boards as JSON for the model (#666), a version's diagram XML, the triage, a process's counts per
- * element and its numbers (#767), an instance's inspection (#841 M1); no write, since none
+ * element and its numbers (#767), an instance's inspection (#841 M1) and an incident's ticket
+ * draft (#841 M4); no write, since none
  * serves Camunda 8.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
@@ -142,6 +143,7 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_bpmn_xml_data",
   "engine_cluster_detail_data",
   "engine_cockpit_overview_data",
+  "engine_format_incident_issue",
   "engine_get_board",
   "engine_get_process_definition_xml",
   "engine_get_screen",

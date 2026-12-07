@@ -22,7 +22,9 @@
  * (c8-routes.test-support.ts), and its causes as the overview does, an incident opening at its
  * instance (c8-causes.test-support.ts), and its jobs as the contract counts and lists them (#841
  * J4, c8-jobs.test-support.ts); `engine_inspect_process_instance` an instance as the instance
- * screen holds it (#841 M1, c8-inspect.test-support.ts);
+ * screen holds it (#841 M1, c8-inspect.test-support.ts); `engine_format_incident_issue` drafts an
+ * incident as the contract lists it and refuses what a cluster cannot draft (#841 M4,
+ * c8-incident-issue.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. The job laws hold on the kit's job world, seeded after the routes
@@ -108,6 +110,7 @@ import {
 } from "./c8-cluster.test-support.js"
 import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { seedC8JobWorldAt } from "./c8-job-world.test-support.js"
+import { incidentIssueOfCluster } from "./c8-incident-issue.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
@@ -385,6 +388,12 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     test("routes: the cockpit's jobs list and count the kit world's jobs as the contract does", () => {
       const { server, harness } = prepared()
       return jobsOfCluster(clusterReadOf(server.call, ENGINE), harness.runtime)
+    })
+
+    // An incident's ticket draft on a cluster (#841 M4), before the job world: ORD-1002's.
+    test("tools: engine_format_incident_issue drafts ORD-1002's incident as the contract lists it, and refuses what a cluster cannot draft", () => {
+      const { server, harness } = prepared()
+      return incidentIssueOfCluster(server.call, ENGINE, harness)
     })
 
     // Every view of the cockpit reads a cluster since #841 J4: only a tool refuses it.

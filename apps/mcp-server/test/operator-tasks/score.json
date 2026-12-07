@@ -25,11 +25,7 @@
     "failure": "[ENGINE_DIALECT_NOT_SERVED]",
     "reason": "engine_get_process_instance_variables reads no cluster yet; #841 M3 serves it"
   },
-  "camunda8/incident-ticket": {
-    "failsAt": 1,
-    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
-    "reason": "engine_format_incident_issue reads no cluster yet; #841 M4 serves it"
-  },
+  "camunda8/incident-ticket": "passes",
   "camunda8/refused-mails": {
     "failsAt": 1,
     "failure": "engine_get_screen takes no incidentType",

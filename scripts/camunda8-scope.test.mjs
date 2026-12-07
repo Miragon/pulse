@@ -50,7 +50,7 @@ const texts = (text, ui = false) => [{ at: "x", text, ...(ui ? { ui } : {}) }]
 const findings = (text, scope) => scopeFindings(texts(text), scope)
 
 describe("the Camunda 8 scope of the hand-written texts", () => {
-  it("reads the scope from the goldens: the cockpit's overview, incidents, a cause, process, instances, an instance, an incident at its instance, its history, its jobs, board and landing, the JSON tools", () => {
+  it("reads the scope from the goldens: the cockpit's overview, incidents, a cause, process, instances, an instance, an incident at its instance, its history, its jobs, board and landing, the JSON tools and the ticket draft", () => {
     assert.deepEqual([...SCOPE.views].sort(), [
       "board",
       "cluster-detail",
@@ -68,6 +68,8 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     assert.ok(SCOPE.tools.includes("engine_status"))
     // An instance's inspection reads a cluster too (#841 M1).
     assert.ok(SCOPE.tools.includes("engine_inspect_process_instance"))
+    // The model drafts a ticket of a cluster's incident too (#841 M4).
+    assert.ok(SCOPE.tools.includes("engine_format_incident_issue"))
   })
 
   it("finds no sentence of the docs, the env examples, the module or the goldens that the marks no longer bear out", () => {
@@ -85,12 +87,12 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
       `d.md:1: "The server reads a Camunda 8 cluster on boards only." (${SHOWN})`,
     ])
     // Before the cockpit read a cluster, the tools that read it beyond the cockpit's said so; the
-    // inspection of an instance among them (#841 M1).
+    // inspection of an instance (#841 M1) and an incident's ticket draft (#841 M4) among them.
     assert.deepEqual(scopeFindings(docs, BEFORE), [
       'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_activity_counts, ' +
-        "engine_get_board, engine_get_process_definition_xml, engine_get_screen, " +
-        "engine_inspect_process_instance, engine_process_stats and engine_status read it too: " +
-        "name the chat's cockpit, or say so)",
+        "engine_format_incident_issue, engine_get_board, engine_get_process_definition_xml, " +
+        "engine_get_screen, engine_inspect_process_instance, engine_process_stats and " +
+        "engine_status read it too: name the chat's cockpit, or say so)",
     ])
     // One tool alone is named as it is.
     const alone = { ...BEFORE, tools: ["engine_list_engines", "engine_get_board"] }

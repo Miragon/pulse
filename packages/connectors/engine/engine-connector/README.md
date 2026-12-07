@@ -120,7 +120,10 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   contract's count, what the contract does not hold `null` and named in `unread` (both on a floor
   per engine, every caller's), `engine_inspect_process_instance` where an instance waits and why,
   read anew in Camunda 7's keys over the contract (`src/data/cluster-inspect.ts`, a Camunda 7 id
-  refused before anything is read), the chat's cockpit shows its overview, incidents, a cause, process,
+  refused before anything is read), `engine_format_incident_issue` an open incident's ticket draft
+  by its key, its error text's first line the message and the whole text the stacktrace where it
+  says more (`src/data/contract/cluster-incident-issue.ts`, a Camunda 7 id refused before anything
+  is read), the chat's cockpit shows its overview, incidents, a cause, process,
   instance list, an instance (where an incident opens) and its history
   (`engine_cockpit_overview_data`, `engine_health_data`, `engine_incidents_data`,
   `engine_cluster_detail_data`, `engine_process_incidents_data`, `engine_activity_incidents_data`,
@@ -132,8 +135,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   engines alone lists exactly those: the engine list, the cockpit (its overview, incidents, a
   cause, process, instance list, an instance, an incident at its instance, its history, board and
   landing), the two JSON tools, the XML tool, the triage, the counts per element, a process's
-  numbers, an instance's inspection and the feeds of the board, the XML, the screens and those
-  seven views. The
+  numbers, an instance's inspection, an incident's ticket draft and its prompt
+  `draft_incident_ticket`, and the feeds of the board, the XML, the screens and those seven views. The
   instructions, the refusal
   and the boot's warning name what reads it, the cockpit's model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by

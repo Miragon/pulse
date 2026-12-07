@@ -14,15 +14,24 @@ import type {
 } from "@miragon/pulse-c7-client/types"
 import type { ModuleServer } from "@miragon/pulse-widget-shell/server"
 import { z } from "zod"
+import { clusterIncidentIssue } from "../data/contract/cluster-incident-issue.js"
 import {
   buildIncidentIssuePayload,
   type IncidentIssueInput,
   type IncidentIssuePayload,
 } from "../lib/mcp/incident-issue-draft.js"
 import { buildInstanceCockpitUrl, type EngineLink } from "../lib/engine/cockpit-url.js"
-import type { ResolvedEngine } from "../lib/engine/resolve-engine.js"
-import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
+import {
+  type EngineCallContext,
+  type EngineRegistry,
+  type ResolvedEngine,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
+import { contractToolError } from "../lib/engine/runtime-errors.js"
+import { engineParamShape } from "../lib/engine/with-engine.js"
 import { noneIfMissing } from "../lib/core-adapter/engine-port.js"
+import { ENGINE_FORMAT_INCIDENT_ISSUE } from "../tool-names.js"
+import { EVERY_DIALECT } from "../view-models.dialects.js"
 
 export interface IncidentIssueConfig {
   /**
@@ -139,9 +148,10 @@ async function c7IncidentIssue(
   })
 }
 
-/** The tool the prompt `draft_incident_ticket` drafts through. */
-export const ENGINE_FORMAT_INCIDENT_ISSUE = "engine_format_incident_issue"
-
+/**
+ * A draft of an engine's open incident: Camunda 7's from its REST API, a cluster's through the
+ * engine contract (#841 M4), its failed read with the contract's failure as its code.
+ */
 export function registerIncidentIssueTools(
   register: EngineToolRegistrar,
   config: IncidentIssueConfig,
@@ -150,20 +160,25 @@ export function registerIncidentIssueTools(
     name: ENGINE_FORMAT_INCIDENT_ISSUE,
     category: "incidents",
     description:
-      "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from a Camunda 7 / CIB seven incident. " +
+      "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. " +
       "Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes " +
       "(their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-    dialects: ["c7"],
+    dialects: EVERY_DIALECT,
     inputSchema: { ...formatIncidentIssueInput.shape, ...engineParamShape },
-    handler: withEngine((client, args, engine) =>
-      c7IncidentIssue({ client, ...engine }, args.incidentId, config.repository ?? null),
-    ),
+    handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
+      const engine = resolveRuntimeEngine(args.engine, registry, call)
+      const repository = config.repository ?? null
+      if ("client" in engine) return c7IncidentIssue(engine, args.incidentId, repository)
+      return clusterIncidentIssue(engine, args.incidentId, repository).catch((error: unknown) => {
+        throw contractToolError(error)
+      })
+    },
   })
 }
 
 const incidentIssuePromptSchema = z.object({
-  incidentId: z.string().describe("The Camunda 7 / CIB seven incident ID to draft a ticket for"),
+  incidentId: z.string().describe("The ID of the engine incident to draft a ticket for"),
 })
 
 /** The draft is the deliverable; filing happens only on the user's explicit request, never by this server. */
@@ -172,7 +187,7 @@ export function registerIncidentIssuePrompt(server: ModuleServer, config: Incide
     "draft_incident_ticket",
     {
       description:
-        "Draft a structured ticket from a Camunda 7 / CIB seven engine incident and present it in the chat for review. " +
+        "Draft a structured ticket from an engine incident and present it in the chat for review. " +
         "Tracker-agnostic: the user decides where to file it (their issue tracker via any available integration, " +
         "a prefilled GitHub link, or copy-paste). Filing only happens on explicit request.",
       argsSchema: incidentIssuePromptSchema,
@@ -183,7 +198,7 @@ export function registerIncidentIssuePrompt(server: ModuleServer, config: Incide
         ? `If they choose GitHub without naming a repository, default to \`${target}\`; without any GitHub integration, offer \`prefilledUrl\` as a one-click link (\`[Create issue on GitHub](<prefilledUrl>)\`).`
         : "If they choose GitHub, ask which `owner/repo` should receive it."
       const text = [
-        `You will draft a ticket for Camunda 7 / CIB seven incident \`${incidentId}\`.`,
+        `You will draft a ticket for engine incident \`${incidentId}\`.`,
         "",
         "Steps:",
         `1. Call the \`engine_format_incident_issue\` tool with \`incidentId="${incidentId}"\`.`,

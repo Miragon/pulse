@@ -6,13 +6,10 @@ import {
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { providerForEntry } from "./providers/index.js"
 import { registerTools } from "./tools/index.js"
-import {
-  ENGINE_FORMAT_INCIDENT_ISSUE,
-  registerIncidentIssuePrompt,
-  registerIncidentIssueTools,
-} from "./tools/incident-issue.js"
+import { registerIncidentIssuePrompt, registerIncidentIssueTools } from "./tools/incident-issue.js"
 import { registerEngineTools } from "./tools/engines.js"
 import { registerWidgetTools } from "./widget-tools.js"
+import { ENGINE_FORMAT_INCIDENT_ISSUE } from "./tool-names.js"
 import type { BoardFiles } from "./board-files.js"
 import type { EngineEntry } from "./engine-provider.js"
 import {

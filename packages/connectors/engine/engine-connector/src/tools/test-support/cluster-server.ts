@@ -1,7 +1,9 @@
 /**
  * The engine module as the server registers it over one Camunda 8 cluster alone (#767, slice B6),
  * read-only, whose runtime the test builds per read: the tests of a cluster's `engine_status` and
- * its verdict feed call its tools as a client does and read their payloads, or their tool errors.
+ * its verdict feed call its tools as a client does and read their payloads, or their tool errors,
+ * and those of its incident's ticket draft (#841 M4) with the profile's Operate address and the
+ * operator's repository, and the prompt it registers.
  */
 
 import { expect } from "vitest"
@@ -19,19 +21,29 @@ const CLUSTER_ENGINE = {
   flavor: "camunda8" as const,
 }
 
+/** What else a test configures: the profile's `cockpitUrl`, the operator's issue repository. */
+interface ClusterOptions {
+  readonly cockpitUrl?: string
+  readonly incidentIssueRepository?: string
+}
+
 /** The server over the cluster `c8`, whose runtime `runtime` builds, critical from `critical`. */
-export function clusterServer(runtime: () => ProcessRuntime, critical?: number) {
-  const registry = createEngineRegistry(
-    [CLUSTER_ENGINE],
-    () => expect.fail("no Camunda 7 client"),
-    { contractRuntime: () => runtime },
-  )
+export function clusterServer(
+  runtime: () => ProcessRuntime,
+  critical?: number,
+  { cockpitUrl, incidentIssueRepository }: ClusterOptions = {},
+) {
+  const engine = { ...CLUSTER_ENGINE, ...(cockpitUrl === undefined ? {} : { cockpitUrl }) }
+  const registry = createEngineRegistry([engine], () => expect.fail("no Camunda 7 client"), {
+    contractRuntime: () => runtime,
+  })
   const recording = recordingModuleServer()
   createPlugin(
     {
-      engines: [CLUSTER_ENGINE],
+      engines: [engine],
       toolset: "read-only",
       ...(critical === undefined ? {} : { healthThresholds: { criticalIncidents: critical } }),
+      ...(incidentIssueRepository === undefined ? {} : { incidentIssueRepository }),
     },
     registry,
   ).register(recording.server)
@@ -57,5 +69,5 @@ export function clusterServer(runtime: () => ProcessRuntime, critical?: number) 
     const [first] = (result as { content: Array<{ text?: string }> }).content
     return JSON.parse(first?.text ?? "null") as Record<string, unknown>
   }
-  return { call, facts, result }
+  return { call, facts, result, prompts: recording.prompts }
 }

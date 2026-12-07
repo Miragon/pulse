@@ -168,6 +168,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   // More of the cause in the last hour than its scan holds: that hour counted by when they rose.
   ["engine_cluster_detail_data:unbound", UNBOUND],
   ["engine_cockpit_overview_data", {}],
+  // A ticket draft of billing's open incident (#841 M4): the incident, its version, its instance.
+  ["engine_format_incident_issue", { incidentId: INCIDENT }],
   ["engine_get_board", { board: "fleet" }],
   ["engine_get_process_definition_xml", { processDefinitionId: LATEST_KEY }],
   ["engine_get_screen", { screen: "engine" }],

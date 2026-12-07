@@ -96,3 +96,16 @@ once.
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`): the cluster's 404 and the `/v2` hint alone | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version and every other read with a 403: the board's engine fails `misconfigured` at its definitions with the secondary storage hint, never a ready engine with empty tiles, and its tiles read nothing | 8.11: the engine failed |
 | `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: the engine screen (`engine_get_screen`) reads 20 pages of 500 and fails `unexpectedResponse` with c8-core's sentence and the engine, as the adapter's `listDefinitions` does, never processes whose counts stop at 10,000 rows; the board's engine stays ready with its running and with-incident counts unknown (`null`), never 0 | #767 A1: the case |
+
+The cases of the server's own tools, which no other surface has, in
+`apps/mcp-server/test/engine-goldens/tool-cases-c8.ts` with no call of the adapter's to match: a
+ticket draft (`engine_format_incident_issue`) of an incident the cluster lists no open one by, of a
+key it knows no incident by, and of a Camunda 7 incident's id. Each refusal's code is the server's
+own, so none is a failure.
+
+| Case | Status | What the golden shows, or why there is none | Changes in step |
+| ---- | ------ | ------------------------------------------- | --------------- |
+| `incident-resolved` | pinned | the cluster answers the incident by its key as `RESOLVED`: after the version read the draft asks for it as an open incident, then for its text, which the cluster still gives, and refuses it with `INCIDENT_NOT_OPEN`, saying the cluster lists no open incident by it, the reasons it may have (resolved, not yet open, of a version the cluster no longer answers) and where the open ones are listed | #841 M4: the case |
+| `incident-of-a-version-gone` | pinned | the cluster answers the incident as `ACTIVE` and its version with its 404 `NOT_FOUND`: the contract reads no open incident, so the same refusal with the same words, never "no longer open" of an incident that is | #841 M4: the case |
+| `incident-unknown` | pinned | the cluster answers the key with its 404 `NOT_FOUND`: the two reads of `incident-resolved`, then `UNKNOWN_INCIDENT`, the cluster knowing no incident with this key | #841 M4: the case |
+| `incident-id-of-camunda-7` | pinned | `inc-1` is no key: `INVALID_SELECTION` with what the tool takes on a cluster, and nothing is sent, the token and the version read included | #841 M4: the case |
