@@ -95,4 +95,10 @@ export type {
 } from "./format/process-screen-data.js"
 export { ScreenFormat } from "./format/screen-format.js"
 export type { ScreenTarget } from "./format/screen-target.js"
+export type {
+  TaskListData,
+  TaskRowData,
+  TaskScopeData,
+  TaskTotalsData,
+} from "./format/task-list-data.js"
 export { VariableConditionTypes } from "./format/variable-condition-types.js"

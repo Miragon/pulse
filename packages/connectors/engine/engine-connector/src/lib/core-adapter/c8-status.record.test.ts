@@ -6,7 +6,8 @@
  *
  * It starts camunda/camunda:8.10.9 on H2 without security (c8-cluster.test-support.ts), seeds the
  * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/, waits until
- * the cluster exported its two open incidents and pulse-order's starts and end, puts a recording
+ * the cluster exported its two open incidents, pulse-order's starts and end and its two open user
+ * tasks, puts a recording
  * proxy in front of it and reads, with the clock held at one instant (`asOf`, the second after the
  * export), what `engine_status` of the whole cluster and of the named processes (`byKey`: one
  * deployed, one not), the web app's verdict feed and the chat overview's health give of it, through
@@ -17,10 +18,11 @@
  * numbers (c8-cockpit-reads.test-support.ts), each process's jobs without retries among them (#841
  * J5), its counts per element with their jobs without retries (J6) and open user tasks (U3) beside
  * the instance screen of each instance that runs, the process screen of each of its versions, the
- * jobs of the cluster and of pulse-order beside the model's job list of each (M6) and the model's
- * incident list of the cluster narrowed by each of its filters (M5), whose answers the routes'
- * numbers tests replay; then it writes the cluster's answers and what each surface gave. It fails
- * where the recorded engine could not replay an answer
+ * jobs of the cluster and of pulse-order beside the model's job list of each (M6), the model's
+ * incident list of the cluster narrowed by each of its filters (M5) and the model's task lists
+ * beside the process and instance screens of the same tasks (U6), whose answers the routes' and the
+ * lists' numbers tests replay; then it writes the cluster's answers and what each surface gave. It
+ * fails where the recorded engine could not replay an answer
  * (recording-proxy.test-support.ts).
  */
 
@@ -51,13 +53,14 @@ const ABOUT =
   "numbers, under /v2, recorded by pnpm --filter @miragon/pulse-engine-connector record:c8-status " +
   "from the world C8WorldSeed seeds on camunda/camunda:8.10.9 with H2 and no security, once it " +
   "exported the world's two open incidents (pulse-order's charge, pulse-label's label) and " +
-  "pulse-order's four starts and one end: engine_status of the whole cluster and of byKey (a " +
+  "pulse-order's four starts and one end and its two open user tasks: engine_status of the whole cluster and of byKey (a " +
   "deployed process and one the cluster lacks), the verdict feed and the overview's health at " +
   "asOf by the default thresholds, what the status, the verdict and the health judge critical " +
   "from the open root incidents the status counts and from one more, and the numbers (the last " +
   "14 days by day in UTC) and process screens of pulse-order and pulse-dispatch. The overview's " +
   "processes, the cockpit's incidents, instance lists, causes and jobs beside the model's job " +
-  "lists, each process's jobs " +
+  "lists, the model's task lists beside the process and instance screens of the same tasks, " +
+  "each process's jobs " +
   "without retries on the overview, engine_status, the process view, the jobs view and " +
   "engine_process_stats, its counts per element with their jobs without retries and open user " +
   "tasks (engine_activity_counts) beside the instance screen of each instance that runs, " +
@@ -90,22 +93,28 @@ async function seedWorld(cluster: { url: string; seed: unknown }) {
 }
 
 /**
- * Waits until the cluster at `url` lists the world's two open incidents in two groups, and the
- * four instances of pulse-order started and the one ended.
+ * Waits until the cluster at `url` lists the world's two open incidents in two groups, the four
+ * instances of pulse-order started and the one ended, and the world's two open user tasks.
  */
 async function untilExported(url: string): Promise<void> {
   const { c8StatusServer } = await import("./c8-status.test-support.js")
   const deadline = Date.now() + EXPORTED_WITHIN_MS
   for (;;) {
     const server = c8StatusServer(ENGINE, url)
-    const [status, stats] = (await Promise.all([server.status(), server.stats("pulse-order")])) as [
+    const [status, stats, tasks] = (await Promise.all([
+      server.status(),
+      server.stats("pulse-order"),
+      server.read("engine_get_screen", { screen: "tasks" }),
+    ])) as [
       { rootIncidentsTotal: number; incidents: readonly unknown[] },
       { totals: unknown },
+      { data: { totals: { openTasks: number } } },
     ]
     const ran = JSON.stringify(stats.totals) === JSON.stringify({ started: 4, ended: 1 })
-    if (status.rootIncidentsTotal === 2 && status.incidents.length === 2 && ran) return
+    const waiting = tasks.data.totals.openTasks === 2
+    if (status.rootIncidentsTotal === 2 && status.incidents.length === 2 && ran && waiting) return
     if (Date.now() > deadline) {
-      throw new Error(`not exported: ${JSON.stringify([status, stats.totals])}`)
+      throw new Error(`not exported: ${JSON.stringify([status, stats.totals, tasks.data.totals])}`)
     }
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }

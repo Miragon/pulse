@@ -6,6 +6,7 @@
  * holds them for every call that shows one, every other call showing none. payment's charges out
  * of retries in its outage count past 10,000, so every call that counts a process's jobs without
  * retries shows that lower bound (#841 J5), and so does payment's charge counted per element (J6).
+ * The default cluster's open user tasks count past 10,000 too, so its task list says so (U6).
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -69,6 +70,8 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_get_screen:incidents": ["incidentsAtLeast"],
   "engine_get_screen:instance:run": ["cut path, incidents, waits, variables", "truncated"],
   "engine_get_screen:process:tenant": ["undivided"],
+  "engine_get_screen:tasks": ["openTasksAtLeast"],
+  "engine_get_screen:tasks-later": ["openTasksAtLeast"],
   "engine_history_timeline_data:run": ["totalActivitiesAtLeast"],
   engine_incidents_data: ["incidentCountAtLeast", "totalCountAtLeast"],
   "engine_inspect_process_instance:run": ["truncated"],
@@ -103,6 +106,7 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_screen_instance_data:run": ["cut path, incidents, waits, variables", "truncated"],
   engine_screen_processes_data: ["incidentsAtLeast"],
   "engine_screen_processes_data:retired": ["incidentsAtLeast"],
+  engine_screen_tasks_data: ["openTasksAtLeast"],
   engine_status: ["failedJobsAtLeast", "incidentsAtLeast", "rootIncidentsAtLeast", "truncated"],
   "engine_status:keys": [
     "failedJobsAtLeast",

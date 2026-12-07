@@ -10,6 +10,7 @@ import { TENANTS } from "./medium-c8-processes.js"
 import { MediumCluster, PART } from "./medium-c8-world.js"
 import { CAPS, capsOf } from "./request-counts-c8-caps.js"
 import { JOB_AFTER_FIRST, JOB_CALLS } from "./request-counts-c8-jobs.js"
+import { TASK_AFTER_FIRST, taskCalls } from "./request-counts-c8-tasks.js"
 import {
   C8_INCIDENT_FILTER_AFTER_FIRST,
   C8_INCIDENT_FILTER_CALLS,
@@ -152,10 +153,11 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
     "engine_process_instances_data",
     { processDefinitionKey: PROCESS },
   ],
-  // The cockpit's jobs after their own first page (#841 J4).
+  // The cockpit's jobs after their own first page (#841 J4), the model's tasks (U6).
   ...JOB_AFTER_FIRST,
   // The incident list's failed charges narrowed by their filters, after its first page (#841 M5).
   ...C8_INCIDENT_FILTER_AFTER_FIRST,
+  ...TASK_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -217,6 +219,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ...JOB_CALLS,
   // The incident list narrowed by its filters, and its feed alike (#841 M5).
   ...C8_INCIDENT_FILTER_CALLS,
+  ...taskCalls(cluster),
   ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   // An instance's inspection (#841 M1): by its key, its business key, a process's latest, the run.
   ["engine_inspect_process_instance", { processInstanceId: INSTANCE }],

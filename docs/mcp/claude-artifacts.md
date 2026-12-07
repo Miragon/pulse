@@ -45,8 +45,8 @@ runtime, so a copy keeps only its sections, reads, tests and scripts. The dashbo
 cost on a medium cluster is measured, a cluster takes `VARIANT = "camunda8"`: the web app's process
 screen (or any engine's), `engine_get_screen` and
 `engine_get_process_definition_xml`. On every engine, `engine_get_screen` also lists instances
-(`instances`), open incidents (`incidents`, by instance, element, type and time) and jobs (`jobs`)
-and finds one (`find`), and
+(`instances`), open incidents (`incidents`, by instance, element, type and time), jobs (`jobs`)
+and open user tasks (`tasks`) and finds one (`find`), and
 `engine_activity_counts` sums each version's counts per element.
 
 ## The Claude Code plugin

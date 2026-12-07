@@ -8,20 +8,22 @@ import { mediumRoutes } from "./medium-routes.js"
 import { instanceIdOf, MediumWorld } from "./medium-world.js"
 
 /**
- * Output goldens of the model's lists as screens (#767, slices A3 and A4; #841, slice M6): what the
- * model, and a Claude artifact, reads of `engine_get_screen` with the kinds `instances`, `find`,
- * `incidents` and `jobs`, byte for byte, through the real app (`createApp`) on the medium engine of
- * the request-count golden (medium-world.ts) under the goldens' fixed clock and in UTC: one
- * version's instances with an incident (the list names its version), the whole engine's instances
- * with an exact business key (each row names its version), what the search finds by that key, the
- * whole engine's open root incidents beside the processes that hold them, and one version's, a
- * process's narrowed to an element and a type (#841, slice M5), the whole engine's jobs without
- * retries, a process's open jobs across its versions and one version's. The form is one format for
- * every dialect (`ScreenFormat`), held to it on recorded engines of both (engine-connector's
- * screens.lists.numbers.test.ts, screens.incidents.numbers.test.ts, the incident filters' and the
- * job list's numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer
- * of each kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload or,
- * for a process's list, which no feed reads, the form its builder gives.
+ * Output goldens of the model's lists as screens (#767, slices A3 and A4; #841, slices M5, M6 and
+ * U6): what the model, and a Claude artifact, reads of `engine_get_screen` with the kinds
+ * `instances`, `find`, `incidents`, `jobs` and `tasks`, byte for byte, through the real app
+ * (`createApp`) on the medium engine of the request-count golden (medium-world.ts) under the
+ * goldens' fixed clock and in UTC: one version's instances with an incident (the list names its
+ * version), the whole engine's instances with an exact business key (each row names its version),
+ * what the search finds by that key, the whole engine's open root incidents beside the processes
+ * that hold them, and one version's, a process's narrowed to an element and a type, the whole
+ * engine's jobs without retries, a process's open jobs across its versions and one version's, the
+ * whole engine's open user tasks, a process's at its review, one version's there and those of one
+ * instance. The form is one format for every dialect (`ScreenFormat`), held to it on recorded
+ * engines of both (engine-connector's screens.lists.numbers.test.ts,
+ * screens.incidents.numbers.test.ts, the incident filters', the job list's and the task list's
+ * numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer of each
+ * kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload or, for a
+ * process's list, which no feed reads, the form its builder gives.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -159,5 +161,39 @@ describe("the model-facing results of the lists as screens", () => {
     expect(new Set(rows.map(({ elementId, type }) => `${elementId}/${type}`))).toEqual(
       new Set(["charge/failedJob"]),
     )
+  })
+
+  it("engine_get_screen of the whole engine's open user tasks, the task list feed's", async () => {
+    const { golden, data } = await goldenOf({ screen: "tasks" })
+    assertGolden("engine_get_screen-tasks", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).toMatchObject({ scope: {}, next: "50" })
+    expect(data).toEqual(await feed("engine_screen_tasks_data", {}))
+  })
+
+  it("engine_get_screen of a process's open tasks at its review, and of one instance", async () => {
+    const args = { screen: "tasks", processDefinitionKey: "process-04", activityId: "review" }
+    const process = await goldenOf(args)
+    assertGolden("engine_get_screen-tasks-process", withoutPorts(process.golden), OUTPUT_DIR)
+    const scope = { bpmnProcessId: "process-04", tenantId: null, elementId: "review" }
+    expect(process.data).toMatchObject({ scope })
+    const [first] = (process.data as { rows: { instanceId: string }[] }).rows
+    const instance = await goldenOf({ screen: "tasks", processInstanceId: first?.instanceId })
+    assertGolden("engine_get_screen-tasks-instance", withoutPorts(instance.golden), OUTPUT_DIR)
+    expect(instance.data).toMatchObject({ totals: { openTasks: 1 }, rows: [first] })
+  })
+
+  it("engine_get_screen of a version's open tasks at its review, the task list feed's", async () => {
+    const definitionId = SECOND?.id ?? expect.fail("no second version")
+    const args = { screen: "tasks", processDefinitionId: definitionId, activityId: "review" }
+    const { golden, data } = await goldenOf(args)
+    assertGolden("engine_get_screen-tasks-version", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).toMatchObject({ scope: { definitionId, elementId: "review" } })
+    const { rows } = data as { rows: { definition: { id: string }; elementId: string }[] }
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows.map((row) => `${row.definition.id}/${row.elementId}`))).toEqual(
+      new Set([`${definitionId}/review`]),
+    )
+    const payload = await feed("engine_screen_tasks_data", { definitionId, element: "review" })
+    expect(data).toEqual(payload)
   })
 })

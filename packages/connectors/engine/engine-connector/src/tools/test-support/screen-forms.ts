@@ -1,14 +1,14 @@
 /**
  * The JSON forms of version 2 as strict schemas: the engine, process and instance screens, the
  * instance lists (a version's, the whole engine's, a process's), what the search finds, the
- * incident list and the job list, of @miragon/pulse-screens
+ * incident list, the job list and the task list, of @miragon/pulse-screens
  * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
- * nothing else. Each schema's output
- * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
- * of each dialect's recordings to the schema in screens.numbers.test.ts, so a tool's output that
- * parses here is the form a page knows by its version. A form that changes fails here first: a
- * change a reader of the version before would misread takes the next version (the packages'
- * READMEs say which), and then this file describes it.
+ * nothing else. Each schema's output is held to the form's type by the compiler, and the forms of
+ * the conformance kit's fixed world and of each dialect's recordings to the schema in
+ * screens.numbers.test.ts, so a tool's output that parses here is the form a page knows by its
+ * version. A form that changes fails here first: a change a reader of the version before would
+ * misread takes the next version (the packages' READMEs say which), and then this file describes
+ * it.
  */
 
 import { z } from "zod"
@@ -22,6 +22,7 @@ import type {
   JobListData,
   ProcessInstanceListData,
   ProcessScreenData,
+  TaskListData,
 } from "@miragon/pulse-screens"
 
 export const count = z.number().int().min(0)
@@ -390,6 +391,39 @@ export const JOB_LIST_FORM: z.ZodType<JobListData> = z.strictObject({
       retriesLeft: count,
       message: text.optional(),
       createdAt: z.iso.datetime({ offset: true }).optional(),
+    }),
+  ),
+  next: id.nullable(),
+  part: z.literal(true).optional(),
+})
+
+// The task list: the whole engine's, a version's, a process's in its tenant, an element's or an
+// instance's (`scope`, the contract's filter), its count on every page, each row naming what its
+// engine names of its place (a Camunda 7 task outside any instance names none).
+
+export const TASK_LIST_FORM: z.ZodType<TaskListData> = z.strictObject({
+  engine: id,
+  asOf: z.iso.datetime({ offset: true }),
+  scope: z.strictObject({
+    bpmnProcessId: id.optional(),
+    tenantId: id.nullable().optional(),
+    definitionId: id.optional(),
+    instanceId: id.optional(),
+    elementId: id.optional(),
+  }),
+  totals: z.strictObject({ openTasks: count, openTasksAtLeast: z.literal(true).optional() }),
+  rows: z.array(
+    z.strictObject({
+      id,
+      instanceId: id.optional(),
+      definition: definitionRef.optional(),
+      elementId: id.optional(),
+      elementName: text.optional(),
+      assignee: text.optional(),
+      createdAt: z.iso.datetime({ offset: true }),
+      dueAt: z.iso.datetime({ offset: true }).optional(),
+      followUpAt: z.iso.datetime({ offset: true }).optional(),
+      priority: z.number().int().optional(),
     }),
   ),
   next: id.nullable(),

@@ -1,21 +1,23 @@
 /**
  * What an engine's dialect can hold of what a model's call types, checked before anything is read,
  * each by its dialect core's own rule, so a call a retry cannot mend is refused instead of read: a
- * version's id and a page's cursor of the instance search, of the incident search and of the job
- * search. On Camunda 8 a version's id is a key (c8-core's `Keys`), the version's numeric
- * processDefinitionKey, never the BPMN process id, which Camunda 8's own API calls
- * processDefinitionId and which its reads take for no version, so a list by it would count exact
- * zeros; a cursor of any search is one a search handed out (`PageCursors`), where its reads start
- * any other at the first page. On Camunda 7 a version's id is an engine id (`isEngineId`), a cursor
- * of the instance search an offset (`isOffsetCursor`), whose search fails any other only once it
- * asks for its window, one of the incident search an offset with its place within incidents raised
- * at once (`isIncidentCursor`), and one of the job search a row's place in its order without ties
- * (`isJobCursor`). Camunda 7 gives a version whose `key:version:id` would pass 64 characters its
- * generated id alone, so a process key there can't be told from a version's id without a read, and
- * lists nothing. An instance's id is a key on Camunda 8 too, so an id Camunda 7 gives an instance
- * (a UUID, say) is refused on a cluster before anything is read (`engine_inspect_process_instance`,
- * #841 M1, and `engine_get_process_instance_variables`, M3); on Camunda 7 it is an engine id
- * (`isEngineId`). So is an incident's, so a Camunda 7 incident's id is refused on a cluster alike
+ * version's id and a page's cursor of the instance search, of the incident search, of the job
+ * search and of the task search. On Camunda 8 a version's id is a key (c8-core's `Keys`), the
+ * version's numeric processDefinitionKey, never the BPMN process id, which Camunda 8's own API
+ * calls processDefinitionId and which its reads take for no version, so a list by it would count
+ * exact zeros; a cursor of any search is one a search handed out (`PageCursors`), where its reads
+ * start any other at the first page. On Camunda 7 a version's id is an engine id (`isEngineId`), a
+ * cursor of the instance search an offset (`isOffsetCursor`), whose search fails any other only
+ * once it asks for its window, one of the incident search an offset with its place within incidents
+ * raised at once (`isIncidentCursor`), one of the job search a row's place in its order without
+ * ties (`isJobCursor`), and one of the task search an offset again (`isOffsetCursor`), which its
+ * pages fill from (`FillingPages`). Camunda 7 gives a version whose `key:version:id` would pass 64
+ * characters its generated id alone, so a process key there can't be told from a version's id
+ * without a read, and lists nothing. An instance's id is a key on Camunda 8 too, so an id Camunda 7
+ * gives an instance (a UUID, say) is refused on a cluster before anything is read
+ * (`engine_inspect_process_instance`, #841 M1, `engine_get_process_instance_variables`, M3, and
+ * `engine_get_screen`'s task list, U6); on Camunda 7 it is an engine id (`isEngineId`). So is an
+ * incident's, so a Camunda 7 incident's id is refused on a cluster alike
  * (`engine_format_incident_issue`, #841 M4): one rule, `refuseForeignId`.
  *
  * The incident list narrows by an instance by the same rule and by an incident type (#841 M5):
@@ -67,6 +69,8 @@ export interface DialectArguments {
   readonly incidentTypeIs: string
   /** The incident types an engine of the dialect names at `version`, where they depend on it. */
   readonly incidentTypesAt?: (version: string) => readonly string[]
+  /** True for a cursor the dialect's task search hands out. */
+  readonly taskCursor: (value: string) => boolean
 }
 
 const clusterCursor = (value: string): boolean => PageCursors.holds(PageCursor(value))
@@ -85,6 +89,7 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     jobCursor: (value) => isJobCursor(value),
     incidentType: () => true,
     incidentTypeIs: "failedJob, failedExternalTask or a custom type",
+    taskCursor: (value) => isOffsetCursor(value),
   },
   c8: {
     versionId: (value) => Keys.isKey(value),
@@ -99,6 +104,7 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     incidentType: (value) => IncidentTypes.holds(value),
     incidentTypeIs: `a cluster's word: ${IncidentTypes.WORDS.join(", ")} (${IncidentTypes.FROM_8_10.join(", ")} from 8.10 on)`,
     incidentTypesAt: (version) => IncidentTypes.of(version),
+    taskCursor: clusterCursor,
   },
 }
 

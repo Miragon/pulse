@@ -24,7 +24,10 @@
  *   and each of its running instances on the web app's instance screen, whose user task waits they
  *   count (#841 U3, c8-open-tasks-reads.test-support.ts);
  * - the model's incident list of the cluster narrowed by each of its filters
- *   (incident-filters.test-support.ts, #841 M5).
+ *   (incident-filters.test-support.ts, #841 M5);
+ * - the model's open user tasks of the cluster, of pulse-order, at its review and of its latest
+ *   version there, beside that version's process screen, and of each listed instance beside its
+ *   instance screen (task-lists.test-support.ts, #841 U6).
  *
  * Each reads through the module's own tools and feeds as a client calls them (`ClusterRead`).
  */
@@ -67,6 +70,7 @@ import { readFailedJobs } from "./c8-failed-jobs-reads.test-support.js"
 import { readIncidentFilters, screenCallOf } from "./incident-filters.test-support.js"
 import { CLUSTER_JOB_LISTS, readEachJobList } from "./job-lists.test-support.js"
 import { readOpenTasks } from "./c8-open-tasks-reads.test-support.js"
+import { CLUSTER_TASK_LISTS, readTaskLists } from "./task-lists.test-support.js"
 
 /** A process of a cluster's `engine_status`: a key in one tenant, its counts. */
 interface StatusDefinition {
@@ -234,7 +238,8 @@ export async function readCause(
 /**
  * Every read above, as the recording makes them: the overview, the incidents of each scope, each
  * instance list, each of the overview's causes both ways, then the jobs without retries, then each
- * job list, then the open user tasks, then the incident list by each filter.
+ * job list, then the open user tasks per element, then the incident list by each filter, then the
+ * task lists.
  */
 export async function readCockpitRoutes(read: ClusterRead): Promise<void> {
   const { health } = await readOverview(read)
@@ -247,4 +252,5 @@ export async function readCockpitRoutes(read: ClusterRead): Promise<void> {
   await readEachJobList(read, CLUSTER_JOB_LISTS)
   await readOpenTasks(read)
   await readIncidentFilters(screenCallOf(read))
+  await readTaskLists(read, CLUSTER_TASK_LISTS)
 }

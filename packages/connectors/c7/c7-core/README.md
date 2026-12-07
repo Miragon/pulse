@@ -650,7 +650,11 @@ world seeded on CIB seven or Operaton to their figures. Its answers hold the rea
 cockpit's jobs beside the model's job list of the same jobs too (the whole engine's, which hold the
 batch's jobs outside any process, a process's in a tenant, those without retries), which the
 connector's `src/data/screens/job-list-data.numbers.test.ts` holds equal over them, without an
-expected form of their own (made anew on 2026-12-07 with them, #841 M6).
+expected form of their own (made anew on 2026-12-07 with them, #841 M6), and of the model's task
+lists beside the process and instance screens of the same tasks (the whole engine's, the approval's,
+at its multi-instance user task, of its version there and of APR-139-1, whose items wait there),
+which the connector's `src/data/screens/task-list-data.numbers.test.ts` holds to each other (made
+anew the same day with them, U6).
 
 Unlike the board's and the screens' recordings of the conformance world, a script records both,
 after `pnpm build`, with Docker, from the repository's root:

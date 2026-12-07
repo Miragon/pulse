@@ -11,6 +11,7 @@ const SCREEN_KINDS = [
   "find",
   "incidents",
   "jobs",
+  "tasks",
 ] as const
 
 export type ScreenKind = (typeof SCREEN_KINDS)[number]
@@ -37,7 +38,9 @@ export const findText = z.string().trim().min(1).max(256)
  * alike (the whole engine without either), narrowed by an instance, an element, a type and a window
  * of when they were raised in the names `engine_list_incidents` takes them by (#841 M5), and its
  * cursor, as the incident list's feed takes them; a job list alike, every open job or those without
- * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by).
+ * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by); a task list alike, at
+ * an element (`activityId`) or of an instance (`processInstanceId`), the names the model's other
+ * tools give them.
  * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
  * flat shape.
  */
@@ -47,21 +50,25 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("process (required), instances, incidents, jobs."),
-  tenantId: z.string().min(1).optional().describe("process, instances, incidents, jobs."),
+    .describe("process (required), instances, incidents, jobs, tasks."),
+  tenantId: z.string().min(1).optional().describe("process, instances, incidents, jobs, tasks."),
   version: z
     .number()
     .int()
     .min(1)
     .optional()
     .describe("process: the version's number; the latest without it."),
-  processInstanceId: z.string().min(1).optional().describe("instance (required), incidents."),
+  processInstanceId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("instance (required), incidents, tasks."),
   processDefinitionId: z
     .string()
     .min(1)
     .optional()
     .describe(
-      "instances, incidents, jobs: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
+      "instances, incidents, jobs, tasks: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
         "never the BPMN process id); the whole engine without it or a key.",
     ),
   scope: z
@@ -72,7 +79,7 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("instances: active at this element; incidents: raised at it."),
+    .describe("instances: active at this element; incidents: raised at it; tasks: waiting at it."),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
   incidentType: z.string().min(1).optional().describe("incidents."),
   incidentTimestampAfter: engineDateParam("incidents."),
@@ -82,7 +89,7 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("instances, incidents, jobs: the next of the page before."),
+    .describe("instances, incidents, jobs, tasks: the next of the page before."),
   text: findText.optional().describe("find (required): an instance's id or exact business key."),
 })
 

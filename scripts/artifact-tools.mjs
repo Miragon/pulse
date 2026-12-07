@@ -274,7 +274,10 @@ const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
  * each row's (#767); the whole engine's incident list holds the processes beside its rows, one
  * version's names its version and holds none, a process's narrowed by its filters names its
  * process and holds none (#841 M5); an instance screen on Camunda 7 and on a cluster, each with the
- * keys its engine reads (#841 U5).
+ * keys its engine reads (#841 U5); a task list's scope by what it narrows to, the whole engine, a
+ * process or a version at an element, or an instance, and a cluster's whole list with what a
+ * Camunda 7 list's goldens lack, its count's lower bound, its part and a row's due and follow-up
+ * dates (#841 U6).
  */
 const KIND_GOLDENS = {
   engine_get_screen: {
@@ -285,6 +288,7 @@ const KIND_GOLDENS = {
       find: ["find"],
       incidents: ["incidents", "incidents-version", "incidents-filtered"],
       jobs: ["jobs", "jobs-process", "jobs-version"],
+      tasks: ["tasks", "tasks-process", "tasks-version", "tasks-instance", "tasks-c8"],
       instance: ["instance", "instance-c8"],
     },
   },

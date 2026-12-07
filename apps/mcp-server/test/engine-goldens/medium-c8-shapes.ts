@@ -48,14 +48,23 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
     "elementId $exists, endTime $exists, processDefinitionKey, retries $lte, state $neq; sort retries ASC, jobKey ASC",
     "elementId, endTime $exists, kind, processDefinitionId, state $neq, tenantId, type; sort retries ASC, jobKey ASC",
     "elementId, endTime $exists, kind, processDefinitionKey, state $neq, type; sort retries ASC, jobKey ASC",
+    // the open job-worker user tasks of a task list's scope, counted (#841 U6): the whole
+    // cluster's, a process's in its tenant, an instance's (a version's at an element as above)
+    "endTime $exists, kind, state $neq, type; sort retries ASC, jobKey ASC",
+    "endTime $exists, kind, processDefinitionId, state $neq, tenantId, type; sort retries ASC, jobKey ASC",
+    "endTime $exists, kind, processInstanceKey, state $neq, type; sort retries ASC, jobKey ASC",
   ],
   // userTasks; openTasks, a process's in its tenant or a version's at an element, counted and
-  // the oldest (#841 U3); messageSubscriptions, variables; scopeVariables, an instance's own and
-  // one of them by its name, read whole (#841 M3)
+  // the oldest (#841 U3), and a task list's page and count of the whole cluster, of a process in
+  // its tenant, of a version at an element and of an instance (#841 U6); messageSubscriptions,
+  // variables; scopeVariables, an instance's own and one of them by its name, read whole (#841 M3)
   "POST /v2/user-tasks/search": [
     "processInstanceKey, state $in",
     "elementId, processDefinitionId, state $in, tenantId; sort creationDate ASC",
     "elementId, processDefinitionKey, state $in; sort creationDate ASC",
+    "state $in; sort creationDate ASC",
+    "processDefinitionId, state $in, tenantId; sort creationDate ASC",
+    "processInstanceKey, state $in; sort creationDate ASC",
   ],
   "POST /v2/message-subscriptions/search": [
     "messageSubscriptionState $in, processInstanceKey; sort messageSubscriptionKey ASC",
