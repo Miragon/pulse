@@ -300,7 +300,8 @@ read as 0.
 
 - `VersionPicker`: a process's versions, each with its running instances and, where there are,
   its instances with incident; a pick shows at once and asks for the version (`onPick`), under the
-  blocks' name or a surface's own (`label`, `placeholder`).
+  blocks' name or a surface's own (`label`, `placeholder`). A key in the closed picker only shows
+  a version; Enter, a pick from its list or leaving it asks for it (pulse-ui's `useSelectChoice`).
 - `OlderVersionsNotice`: the strip over the latest version that says how many instances still
   run on older versions, how many of them with incident, and offers the newest of those versions.
 - `MissingHistoryNotice`: the strip over a version's instance list whose history misses instances

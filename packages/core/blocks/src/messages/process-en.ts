@@ -18,6 +18,7 @@ export const processEn = {
   "version.label": "Version",
   "version.option": "v{version} · {running} running",
   "version.optionWithIncident": "v{version} · {running} running · {withIncident} with incident",
+  "version.hint": "Choose a version, then press Enter to show it.",
   "older.title": ({ running }) => `${stillRun(running)}.`,
   "older.titleWithIncident": ({ running, withIncident }) =>
     `${stillRun(running)}, ${String(withIncident)} of them with incident.`,

@@ -13,7 +13,8 @@ with its latest version, running, with-incident and open root incident counts, t
 ## A process definition
 
 The **Definition** panel draws the deployed diagram of one version with badges per element, a
-version picker with counts per version, and the instances (running, with incident, ended), filtered
+version picker with counts per version (an arrow key only moves through them; Enter, a click or
+leaving the picker shows the version), and the instances (running, with incident, ended), filtered
 by element or business key. _With incident_ counts the instances with an open incident now, read
 from the engine's runtime on every history level, as the MCP cockpit does. At history level `none`
 the engine keeps no history, so the list finds no instance, not even a running one. Past the 5,000
