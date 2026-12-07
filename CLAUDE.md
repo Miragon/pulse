@@ -569,7 +569,14 @@ for every workspace package.
      overview, `engine_status`, the process view, the jobs view and `engine_process_stats`, its
      elements' those of `engine_activity_counts`, which sum to it where every job names its
      element), as its instance and history do over `C8_SCREEN_ENGINE` (the numbers tests in
-     `packages/connectors/engine/engine-connector/src/data/contract/`).
+     `packages/connectors/engine/engine-connector/src/data/contract/`), and its jobs the model's
+     job list's of the same scope, on Camunda 7 over `C7_STATUS_SCREENS` too
+     (`packages/connectors/engine/engine-connector/src/data/screens/job-list-data.numbers.test.ts`),
+     but for a process: the view of a key alone spans its every tenant, and on Camunda 7 holds its
+     jobs outside any instance (a timer start event's, a signal start event's asynchronous one) and
+     counts exactly past 5,000 message jobs, where the model's list reads one tenant and only jobs
+     in instances, its count a lower bound (`atLeast`) past those 5,000
+     (`packages/connectors/engine/engine-connector/src/data/screens/job-list-data.apart.test.ts`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`

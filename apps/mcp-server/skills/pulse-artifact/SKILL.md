@@ -72,10 +72,12 @@ version's counts per element on its diagram and in its tables. Its example is `p
 recorded from a local cluster (`fixtures/pulse-order.json`); record your own with `pnpm record`
 against a Pulse MCP server with a `camunda8` profile. The server serves both tools for every
 engine, so this variant reads a Camunda 7 engine too. A page of an engine's processes, an
-instance, an instance list, a search or the open incidents, or a board reads `engine_get_screen`
-(`screen` `engine`, `instance`, `instances` with its `scope`, one version's `processDefinitionId`
-(the process screen's `data.selected.id`) or none for the whole engine, `find` with its `text`, or
-`incidents`, one version's or the whole engine's beside the processes that hold them) or
+instance, an instance list, a search, the open incidents or the jobs, or a board reads
+`engine_get_screen` (`screen` `engine`, `instance`, `instances` with its `scope`, one version's
+`processDefinitionId` (the process screen's `data.selected.id`) or none for the whole engine,
+`find` with its `text`, `incidents`, one version's or the whole engine's beside the processes that
+hold them, or `jobs`, its open jobs or with `failedOnly` those without retries, beside the counts
+of both, which a page shows and never counts from the rows) or
 `engine_get_board` the same way, and every version's counts per element of a process read
 `engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and
 `src/data/recorded-reads.ts` first.

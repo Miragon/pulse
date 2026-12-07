@@ -713,8 +713,9 @@ const DOCS_BUDGETS = {
   // instance's variables on a cluster, #841 M3: the intro, its row with what it reads, cuts and
   // leaves null, and what its leg proves; raised for each element's jobs without retries in
   // engine_activity_counts and the process view, a lower bound where a job names no element,
-  // #841 J6).
-  "mcp/camunda8.md": 2570,
+  // #841 J6; raised for the model's job list, #841 M6: the row of its feed and the job lists among
+  // the model's reads and what the leg proves).
+  "mcp/camunda8.md": 2600,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -724,9 +725,10 @@ const DOCS_BUDGETS = {
   // versions in its tenant, #767 B7, for an instance's inspection on Camunda 8 with a link to what
   // it reads, #841 M1, for the marks of a cluster's lower bounds in a process's numbers, #841 J5,
   // for the ticket draft on every dialect with a link to what a cluster's leaves out, #841 M4,
-  // and for an instance's variables on Camunda 8, an ended one's too, #841 M3) and the common
+  // for an instance's variables on Camunda 8, an ended one's too, #841 M3, and for the job list's
+  // kind, its arguments and the jobs a write drops from the floor, #841 M6) and the common
   // settings.
-  "mcp/reference.md": 1950,
+  "mcp/reference.md": 1970,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -736,9 +738,9 @@ const DOCS_BUDGETS = {
   // element a page reads on every engine while the dashboard's numbers per day stay Camunda 7's
   // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
   // takes the process screen until their cost is measured (#767 B4), for its pointer to the UI
-  // kit's pages (#768), and for the recorder's sign-in by a bearer token or a header, against a
-  // test engine (#768, slice 7).
-  "mcp/claude-artifacts.md": 690,
+  // kit's pages (#768), for the recorder's sign-in by a bearer token or a header, against a
+  // test engine (#768, slice 7), and for the jobs a page lists on every engine (#841 M6).
+  "mcp/claude-artifacts.md": 700,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
