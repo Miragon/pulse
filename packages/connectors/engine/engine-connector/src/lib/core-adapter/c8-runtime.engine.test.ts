@@ -21,7 +21,8 @@
  * instance and history read an instance as the web app's instance screen does
  * (c8-routes.test-support.ts), and its causes as the overview does, an incident opening at its
  * instance (c8-causes.test-support.ts), and its jobs as the contract counts and lists them (#841
- * J4, c8-jobs.test-support.ts);
+ * J4, c8-jobs.test-support.ts); `engine_inspect_process_instance` an instance as the instance
+ * screen holds it (#841 M1, c8-inspect.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. The job laws hold on the kit's job world, seeded after the routes
@@ -85,6 +86,7 @@ import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
 import { causesOfCluster } from "./c8-causes.test-support.js"
+import { inspectsOfCluster } from "./c8-inspect.test-support.js"
 import { jobsOfCluster } from "./c8-jobs.test-support.js"
 import {
   incidentsOfCluster,
@@ -358,6 +360,12 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const { server, harness } = prepared()
       const instance = harness.world.instanceIds["DSP-3001"]
       return instanceOfCluster(clusterReadOf(server.call, ENGINE), instance)
+    })
+
+    // An instance's inspection on a cluster (#841 M1): the instance screen's, in Camunda 7's keys.
+    test("model: engine_inspect_process_instance reads DSP-3001 and the instance it called as the instance screen does, DSP-3001 by its business key as by its key, an ended order and the latest dispatch", () => {
+      const { server, harness } = prepared()
+      return inspectsOfCluster(clusterReadOf(server.call, ENGINE), harness.world)
     })
 
     // The model's lists on a cluster are screens (#767): engine_get_screen's instances, find and

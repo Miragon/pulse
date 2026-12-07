@@ -25,6 +25,74 @@
         "GET /v2/process-instances/9007199254740993"
       ],
       "tool": "engine_get_screen"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "processInstanceId": "9007199254740993"
+      },
+      "failure": null,
+      "matches": "getInstanceDetail 9007199254740993",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[NOT_FOUND] Process instance 9007199254740993 does not exist, neither running nor in the history (engine c8). A cluster answers as exported: an instance started a moment ago may be found on a later call."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993"
+      ],
+      "tool": "engine_inspect_process_instance"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "processInstanceId": "f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
+      },
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[INVALID_SELECTION] processInstanceId \"f81d4fae-7dec-11d0-a765-00a0c91e6bf6\" is no instance on engine \"c8\": it takes the instance's numeric processInstanceKey."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [],
+      "tool": "engine_inspect_process_instance"
+    },
+    {
+      "arguments": {
+        "businessKey": "ORD-1001",
+        "engine": "c8"
+      },
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[AMBIGUOUS_SELECTION] businessKey \"ORD-1001\" matches 2 process instances: pass one as processInstanceId, narrow with processDefinitionKey, or take the most recently started with latest: true. Candidates, running before ended, the most recently started first (running ones without startTime last, in engine order): [{\"id\":\"9007199254740995\",\"key\":\"pulse-order\",\"version\":2,\"businessKey\":\"ORD-1001\",\"state\":\"ACTIVE\",\"startTime\":\"2026-11-15T08:41:12.345Z\"},{\"id\":\"9007199254740999\",\"key\":\"pulse-order\",\"version\":2,\"businessKey\":\"ORD-1001\",\"state\":\"ACTIVE\",\"startTime\":\"2026-11-15T08:41:12.345Z\"}]"
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "POST /v2/process-instances/search",
+        "POST /v2/process-instances/search"
+      ],
+      "tool": "engine_inspect_process_instance"
     }
   ],
   "profile": {

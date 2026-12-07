@@ -208,7 +208,11 @@ function listed(words) {
   return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} and ${last}`
 }
 
-/** @param {Camunda8Scope} scope the tools the model sees besides those that list and show */
+/**
+ * The tools that read a cluster beyond the chat's cockpit: its screens and boards as JSON, its
+ * diagrams' XML, its numbers, its triage and an instance's inspection (#841 M1).
+ * @param {Camunda8Scope} scope the tools the model sees besides those that list and show
+ */
 const jsonTools = (scope) => scope.tools.filter((tool) => !SHOWING.includes(tool))
 
 /**

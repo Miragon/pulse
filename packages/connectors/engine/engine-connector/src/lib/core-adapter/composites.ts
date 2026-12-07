@@ -156,7 +156,7 @@ function condensed(incident: IncidentView, texts: ReadonlyMap<string, string>): 
 }
 
 /** The first `max` rows of a list; a cut is named in `notes`. */
-function firstRows<T>(rows: readonly T[], max: number, label: string, notes: string[]) {
+export function firstRows<T>(rows: readonly T[], max: number, label: string, notes: string[]) {
   if (rows.length <= max) return rows
   notes.push(`${label}: ${max} of ${rows.length} shown`)
   return rows.slice(0, max)
@@ -219,7 +219,8 @@ function modelInstanceView(
   return notes.length > 0 ? { ...shown, truncated: notes } : shown
 }
 
-function selectionOf(args: InspectArgs): Selection {
+/** The selection `args` name, as c7-core takes it (a Camunda 8 cluster's inspect too). */
+export function selectionOf(args: InspectArgs): Selection {
   return {
     ...(args.processInstanceId === undefined ? {} : { id: args.processInstanceId }),
     ...(args.businessKey === undefined ? {} : { businessKey: args.businessKey }),

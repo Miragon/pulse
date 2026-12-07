@@ -514,6 +514,74 @@
       },
       "total": 57
     },
+    "engine_inspect_process_instance": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/element-instances/search": 3,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/message-subscriptions/search": 2,
+          "POST /v2/process-instances/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 16
+    },
+    "engine_inspect_process_instance:business-key": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/element-instances/search": 3,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/message-subscriptions/search": 2,
+          "POST /v2/process-instances/search": 4,
+          "POST /v2/user-tasks/search": 2,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 18
+    },
+    "engine_inspect_process_instance:latest": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/element-instances/search": 2,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/jobs/search": 1,
+          "POST /v2/message-subscriptions/search": 1,
+          "POST /v2/process-instances/search": 2,
+          "POST /v2/user-tasks/search": 1,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 12
+    },
+    "engine_inspect_process_instance:run": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/element-instances/search": 42,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/jobs/search": 12,
+          "POST /v2/message-subscriptions/search": 1,
+          "POST /v2/process-instances/search": 1,
+          "POST /v2/user-tasks/search": 1,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 62
+    },
     "engine_instance_detail_data": {
       "requests": {
         "prod-1": {

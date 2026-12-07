@@ -92,6 +92,11 @@ const CALLER = { version: LATEST, n: 5, ended: false }
 const INSTANCE = cluster.keyOf(CALLER)
 const INCIDENT = cluster.keyOf(cluster.calledBy(CALLER)!, PART.incident)
 const OUTAGE_KEY = cluster.definitionKeyOf(cluster.versionsOf("payment")[0])
+/**
+ * The caller's business key, which the billing instance it called carries too: the inspection
+ * selects the caller, the one match no other match called (#841 M1).
+ */
+const CALLER_KEY = `bk-${INSTANCE}`
 
 /**
  * The whole engine's incident list after its first page, by the cursor that page hands out, read
@@ -194,6 +199,11 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_instance_detail_data", { processInstanceId: INSTANCE }],
   ...JOB_CALLS,
   ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
+  // An instance's inspection (#841 M1): by its key, its business key, a process's latest, the run.
+  ["engine_inspect_process_instance", { processInstanceId: INSTANCE }],
+  ["engine_inspect_process_instance:business-key", { businessKey: CALLER_KEY }],
+  ["engine_inspect_process_instance:latest", { processDefinitionKey: PROCESS, latest: true }],
+  ["engine_inspect_process_instance:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],

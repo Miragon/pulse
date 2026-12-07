@@ -22,8 +22,11 @@ import {
   readClusterInstance,
 } from "./cluster-instance-read.js"
 
-/** The cluster's word for each state of an instance, as its history names it. */
-const STATE_WORDS: Readonly<Record<InstanceStateCode, string>> = {
+/**
+ * The cluster's word for each state of an instance, as its history names it, and as
+ * `engine_inspect_process_instance` names a cluster's instance (cluster-inspect.ts).
+ */
+export const STATE_WORDS: Readonly<Record<InstanceStateCode, string>> = {
   running: "ACTIVE",
   suspended: "SUSPENDED",
   completed: "COMPLETED",

@@ -700,16 +700,19 @@ const DOCS_BUDGETS = {
   // more than 20 lie past its newest steps; raised for the job laws among the laws its leg proves
   // and the legs they passed on, Elasticsearch among them, #841 J3, and for the legs the laws of an
   // instance's own variables passed on, #841 M2; raised for the cockpit's view of a cluster's jobs
-  // and its feed, a row of the table each, #841 J4).
-  "mcp/camunda8.md": 2230,
+  // and its feed, a row of the table each, #841 J4; raised for an instance's inspection on a
+  // cluster, #841 M1: its row with what it selects by, reads, caps and leaves null, and what its
+  // leg proves).
+  "mcp/camunda8.md": 2330,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
   // arguments and the floors a write drops, #767 A4, for a cluster's status and its screens kept
   // for every caller, #767 B6, for the counts per activity on Camunda 8 with a link to what
-  // they leave null and their floor per engine, #767 B2, and for the lists of a process across its
-  // versions in its tenant, #767 B7) and the common settings.
-  "mcp/reference.md": 1910,
+  // they leave null and their floor per engine, #767 B2, for the lists of a process across its
+  // versions in its tenant, #767 B7, and for an instance's inspection on Camunda 8 with a link to
+  // what it reads, #841 M1) and the common settings.
+  "mcp/reference.md": 1920,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the

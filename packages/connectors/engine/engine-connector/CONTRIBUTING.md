@@ -124,7 +124,10 @@ over its own Camunda 8 wire, the board feed over c8-core's recorded board with t
 kit's fake world, the cockpit's overview, incidents, process, instance list, an instance and its
 history over that world (`src/lib/core-adapter/c8-routes.test-support.ts`), its causes and an
 incident at its instance (`src/lib/core-adapter/c8-causes.test-support.ts`) and its jobs
-(`src/lib/core-adapter/c8-jobs.test-support.ts`); a Camunda 7 tool refuses the cluster with
+(`src/lib/core-adapter/c8-jobs.test-support.ts`); the model's inspection of DSP-3001 and the
+instance it called as the instance screen holds them, DSP-3001 by its business key as by its key,
+the ended ORD-1003 by its business key and the latest dispatch by its process
+(`src/lib/core-adapter/c8-inspect.test-support.ts`); a Camunda 7 tool refuses the cluster with
 nothing sent; the kit's job laws on its job world,
 seeded by c8-core's `C8JobSeed` (`src/lib/core-adapter/c8-job-world.test-support.ts`);
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.

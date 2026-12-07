@@ -61,6 +61,7 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_get_screen:process:tenant": ["undivided"],
   "engine_history_timeline_data:run": ["totalActivitiesAtLeast"],
   engine_incidents_data: ["incidentCountAtLeast", "totalCountAtLeast"],
+  "engine_inspect_process_instance:run": ["truncated"],
   // The default cluster's open jobs and those without retries pass 10,000 (payment's outage); the
   // settlement run's cluster counts its open jobs past it, those without retries exactly.
   engine_jobs_data: ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
