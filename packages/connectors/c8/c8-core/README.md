@@ -262,7 +262,15 @@ reads and gives one failure the same kind.
   row, counts 0 without a read. A count the cluster stopped at is a lower bound
   (`failedJobsAtLeast`); where a count failed, every row's is `null`, never 0. Its lists are whole;
   the surface cuts its rows, and where it shows the first ones alone (`shownRows`), only their
-  jobs are counted, every later row's `null`. The scan is
+  jobs are counted, every later row's `null`. Its open user tasks (`StatusTasks`, slice U4) are
+  one count of the contract's open user tasks, the job-worker ones among them, of the whole cluster
+  or of each named key in every tenant, through the surface's count (`countTasks`, which the MCP
+  server keeps on a floor), eight at once, summed, a lower bound where one is (`openAtLeast`);
+  where a count failed they are `null`, and where the cluster lists no process `null` unread, named
+  in `unread` beside the total. They are the tasks the cluster lists: a client without the
+  `READ_USER_TASK` grant counts none of its Camunda user tasks, which decision 13 of #841 says as
+  `null` only at an element and a process, whose running versions the status does not read. The
+  scan is
   `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the largest page
   the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
 

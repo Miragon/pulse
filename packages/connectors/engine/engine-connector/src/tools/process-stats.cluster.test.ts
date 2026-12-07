@@ -4,8 +4,9 @@
  * incident as the versions' counts give them, summed, the open root incidents as the engine
  * screen's list counts them; per bucket the contract's counts in a time window, exact or
  * `{ atLeast }` where the cluster stopped counting, a capped total its buckets' sum; the latest
- * diagram's end events listed with their counts null, and null for what the contract does not
- * hold, each named in `unread`; an unknown key or tenant refused; a failed count worded by the
+ * diagram's end events listed with their counts null, its open user tasks counted
+ * (process-stats.cluster-tasks.test.ts), and null for what the contract does not hold, each named
+ * in `unread`; an unknown key or tenant refused; a failed count worded by the
  * contract's failure; a failed diagram a missing part. The tenants are
  * process-stats.cluster-tenants.test.ts', the floor process-stats.cluster-floors.test.ts', the
  * recorded cluster against the web app's process screen process-stats.numbers.test.ts', the real
@@ -76,7 +77,7 @@ describe("engine_process_stats on a Camunda 8 cluster", () => {
         incidents: 1,
         withIncident: 1,
         failedJobs: 1,
-        openTasks: null,
+        openTasks: 2,
         startedLast24h: 4,
         endedLast24h: 1,
       },
@@ -104,7 +105,6 @@ describe("engine_process_stats on a Camunda 8 cluster", () => {
       ],
       durations: null,
       unread: [
-        "now.openTasks",
         "history.timeToLiveDays",
         "history.keptFrom",
         "buckets.endedAt",

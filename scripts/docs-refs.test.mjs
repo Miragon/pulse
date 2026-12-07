@@ -721,8 +721,11 @@ const DOCS_BUDGETS = {
   // user task's oldest null, and what its leg proves, #841 U3; raised for the incident list's
   // filters, #841 M5: what its feed and the model's list narrow by and refuse, what the leg proves
   // and the day it passed; raised for the model's task list, #841 U6: the row of its feed, the task
-  // lists among the model's reads and what the leg proves, and the part a job-worker task leaves).
-  "mcp/camunda8.md": 2770,
+  // lists among the model's reads and what the leg proves, and the part a job-worker task leaves;
+  // raised for a process's open user tasks per tenant in engine_process_stats' row, null where a
+  // Camunda user task runs and the cluster lists none, the cluster's in its status, counting only
+  // the tasks it lists without null, and what its leg proves, #841 U4).
+  "mcp/camunda8.md": 2830,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's

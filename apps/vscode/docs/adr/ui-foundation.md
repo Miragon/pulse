@@ -245,8 +245,8 @@ point 10: the screens' JSON forms as data for any page.
      largest cause among its newest 1,000 incidents, one scan per engine for every caller within
      30 s, which `engine_status` and the verdict feed share; it judges as exported, and where the
      cluster lists no process to the server it decides none (`null`), which the page shows as a
-     state of its own. `engine_status` answers a cluster with Camunda 7's keys, its jobs, tasks,
-     batches and copies `null` and named in `unread`.
+     state of its own. `engine_status` answers a cluster with Camunda 7's keys, its jobs, batches
+     and copies `null` and named in `unread`, its open user tasks counted since 2026-12-07 (#841).
   3. **Step by step.** The shared screens of D10 count root incidents from their first step; the
      chat and the embedded operations views follow in a breaking step right after the web app's
      instance screen, and the verdict in a breaking step of its own. Until each lands, a surface

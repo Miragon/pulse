@@ -42,7 +42,7 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_screen_tasks_data`                                                                        | The app-only feed of the model's task list: 50 open user tasks a page, the oldest first, their count, kept 30 s for every caller                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `engine_get_screen`, `engine_get_board`, `engine_get_process_definition_xml`, `engine_status`     | The model's reads: engine, process and instance screens, instance, incident, job and task lists (a version by its numeric key or a process in its tenant, called instances marked; incidents by instance key, element, the cluster's type and time, a Camunda 7 id or type refused), a search, a board as JSON with its form's version, diagram XML, its triage                                                                                                                                                                      |
 | `engine_activity_counts`                                                                          | Per element, a process's versions summed as the process screen draws each, its jobs without retries counted where it holds an incident, a lower bound where a job names no element, and its open user tasks where a user task holds a token, `null` where a Camunda user task, or an element its diagram cannot tell, runs and the cluster lists none; a job-worker user task's oldest, a called instance's latest incident and an `undivided` row's split `null`                                                                    |
-| `engine_process_stats`                                                                            | Running and with incident as the process screen shows them, open incidents as the engine screen counts them; started and ended per day or hour, each the count of its window, an old one missing what the cluster's retention removed; jobs without retries per tenant; tasks, per end event, durations and the history's time to live `null`, in `unread`                                                                                                                                                                           |
+| `engine_process_stats`                                                                            | Running and with incident as the process screen shows them, open incidents as the engine screen counts them; started and ended per day or hour, each the count of its window, an old one missing what the cluster's retention removed; jobs without retries and open user tasks per tenant, the tasks `null` where a Camunda user task runs and the cluster lists none; per end event, durations and the history's time to live `null`, in `unread`                                                                                  |
 | `engine_inspect_process_instance`                                                                 | Where an instance waits and why, by key, business key or BPMN process ID (the match no other match called: a called instance carries its caller's business ID), in Camunda 7's keys: the instance screen's waits, first 10 root incidents, running called instances, first 100 variables and newest 100 steps; the cluster's state and wait words; a user task's key as its task id; element types, job ids and a called instance's root `null` and in `unread`, which also names the instance a step called; a Camunda 7 id refused |
 | `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                                                     |
 | `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                              |
@@ -81,10 +81,12 @@ since a cluster's searches lag behind it; a count past 10,000 is a lower bound (
 the cluster lists no process to the server, there is no verdict and no total (`null`): it may hold
 none, or the client may not read them. A process counts its jobs without retries, one count a
 process with an instance with incident or an open incident (eight at once, kept 30 s for every
-caller, `null` where one failed); the job executor's backlog (`jobs`), external tasks, user tasks
-and batches stay `null`, named in `unread`; no incident lies outside a process
-(`outsideAnyProcess` 0). The model's task list counts job-worker user tasks it cannot list, so
-there each page says its rows may miss some (`part`).
+caller, `null` where one failed). Its open user tasks, job-worker ones among them, are one count of
+the cluster or one a named key, kept alike, of the tasks it lists: without `READ_USER_TASK` none of
+its Camunda user tasks, while `engine_process_stats` says `null` for a process that runs one. The
+job executor's backlog (`jobs`), external tasks and batches stay `null`, named in `unread`; no
+incident lies outside a process (`outsideAnyProcess` 0). The model's task list counts job-worker
+user tasks it cannot list, so there each page says its rows may miss some (`part`).
 
 ## A profile
 
@@ -173,8 +175,8 @@ multi-tenancy too, the job laws on 2026-12-06 alike and on Elasticsearch without
 variable laws and the task laws on 2026-12-07 with Basic, with tenants too, the law of a task list
 without a part later that day with Basic, an incident's ticket draft that day on H2 with Basic, each
 element's open user tasks, a job-worker user task's among them, that day, the incident list's
-filters and each type a version names that day alike, and the nightly legs run them from the merge
-on:
+filters and each type a version names that day alike, a process's and the cluster's open user tasks
+too, and the nightly legs run them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |

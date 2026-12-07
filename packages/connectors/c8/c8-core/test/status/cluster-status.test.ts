@@ -13,7 +13,6 @@ const UNREAD = [
   "propagated",
   "externalTasks",
   "jobs",
-  "tasks",
   "batches",
   "definitions.versions",
 ]
@@ -28,6 +27,7 @@ function readsOver(runtime: ProcessRuntime): ClusterStatusReads {
         bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) },
       ),
     countJobs: (filter) => runtime.countJobs(filter),
+    countTasks: (filter) => runtime.countOpenTasks(filter),
   }
 }
 
@@ -43,6 +43,7 @@ function readsOf(definitions: readonly DefinitionSummary[], scan: ClusterInciden
       return Promise.resolve({ items, truncated: scan.truncated })
     }),
     countJobs: vi.fn(() => Promise.resolve({ count: 1 })),
+    countTasks: vi.fn(() => Promise.resolve({ count: 1 })),
   }
 }
 
@@ -70,7 +71,12 @@ describe("a cluster's status", () => {
       "incidents",
       "rootIncidentsTotal",
       "outsideAnyProcess",
-      ...UNREAD.slice(0, 6),
+      "incidentsTotal",
+      "propagated",
+      "externalTasks",
+      "jobs",
+      "tasks",
+      "batches",
       "unread",
     ])
     expect(status).toMatchObject({
@@ -82,7 +88,7 @@ describe("a cluster's status", () => {
       propagated: null,
       externalTasks: null,
       jobs: null,
-      tasks: null,
+      tasks: { open: 2 },
       batches: null,
       unread: UNREAD,
     })
@@ -121,6 +127,10 @@ describe("a cluster's status", () => {
         asked.push(`jobs of ${filter.bpmnProcessId ?? ""}`)
         return reads.countJobs(filter)
       },
+      countTasks: (filter) => {
+        asked.push(`tasks of ${filter.bpmnProcessId ?? "the cluster"}`)
+        return reads.countTasks(filter)
+      },
     })
 
     expect(status.engine).toEqual({ version: "1.0.0", latencyMs: 42 })
@@ -131,6 +141,7 @@ describe("a cluster's status", () => {
       "jobs of pulse-order",
       "jobs of pulse-label",
       "jobs of pulse-dispatch",
+      "tasks of the cluster",
     ])
   })
 
@@ -207,8 +218,10 @@ describe("a cluster's status", () => {
       findings: [],
       definitions: [],
       rootIncidentsTotal: null,
-      unread: ["rootIncidentsTotal", ...UNREAD],
+      tasks: null,
+      unread: ["rootIncidentsTotal", "tasks", ...UNREAD],
     })
+    expect(reads.countTasks).not.toHaveBeenCalled()
     expect(status).not.toHaveProperty("rootIncidentsAtLeast")
     expect(status.incidents).toHaveLength(1)
   })

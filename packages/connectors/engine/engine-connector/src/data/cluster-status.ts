@@ -18,6 +18,9 @@
  *   with an instance with incident or an open incident, on its floor of 30 s per engine and process
  *   for every caller (data/contract/job-counts.ts), so where a row and the overview's row of the
  *   process both read a count, it is the same one;
+ * - the count of the cluster's open user tasks (#841 U4), which c8-core asks of the whole cluster
+ *   or of each named key and sums, on its floor of 30 s per engine and filter for every caller
+ *   (data/contract/task-counts.ts);
  * - the call's one runtime, which every read of the call reads through;
  * - the row cut: every list cut as Camunda 7's is (`MAX_STATUS_ROWS`), each cut named in
  *   `truncated` after the scan's; c8-core counts the jobs of the rows shown alone (`shownRows`),
@@ -36,6 +39,7 @@ import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { scanClusterIncidents } from "./cluster-incident-scan.js"
 import { countFailedJobs } from "./contract/job-counts.js"
+import { countOpenTasks } from "./contract/task-counts.js"
 import { readEngineProcesses } from "./screens/engine-screen-data.js"
 
 /** The first `MAX_STATUS_ROWS` rows; a cut is named in `notes`. */
@@ -63,6 +67,7 @@ export async function clusterStatusForModel(
           bpmnProcessId === undefined ? { runtime } : { bpmnProcessId, runtime },
         ),
       countJobs: (filter) => countFailedJobs({ engine, runtime }, filter),
+      countTasks: (filter) => countOpenTasks({ engine, runtime }, filter),
     },
     { keys: args.processDefinitionKeyIn ?? [], thresholds, shownRows: MAX_STATUS_ROWS },
   )

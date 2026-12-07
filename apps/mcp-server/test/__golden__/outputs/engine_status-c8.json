@@ -282,21 +282,22 @@
           "  \"propagated\": null,",
           "  \"externalTasks\": null,",
           "  \"jobs\": null,",
-          "  \"tasks\": null,",
+          "  \"tasks\": {",
+          "    \"open\": 1579",
+          "  },",
           "  \"batches\": null,",
           "  \"unread\": [",
           "    \"incidentsTotal\",",
           "    \"propagated\",",
           "    \"externalTasks\",",
           "    \"jobs\",",
-          "    \"tasks\",",
           "    \"batches\",",
           "    \"definitions.versions\"",
           "  ],",
           "  \"truncated\": [",
           "    \"incidents: 1000 of at least 10307 loaded\"",
           "  ],",
-          "  \"statusRule\": \"critical: >=50 open root incidents or >=25 of one cause; warning: any open root incident (incident groups), keys not deployed; else ok; null where the cluster lists no process to the server (none deployed, or a client without read rights), rootIncidentsTotal too, with no finding. As exported: a cluster's searches lag behind it, so a new incident may count on a later call only. rootIncidentsTotal counts the definitions' open root incidents, never fewer than the incidents loaded, at least that many where rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident in a process instance; the incident groups count the newest incidents loaded; unread names what a cluster has no read for, each null.\"",
+          "  \"statusRule\": \"critical: >=50 open root incidents or >=25 of one cause; warning: any open root incident (incident groups), keys not deployed; else ok; null where the cluster lists no process to the server (none deployed, or a client without read rights), rootIncidentsTotal and tasks too, with no finding. As exported: a cluster's searches lag behind it, so a new incident or task may count on a later call only. rootIncidentsTotal counts the definitions' open root incidents, never fewer than the incidents loaded, at least that many where rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident in a process instance; the incident groups count the newest incidents loaded; tasks.open counts the open user tasks the cluster lists to the server, job-worker ones among them, none of its Camunda user tasks for a client without the READ_USER_TASK grant (engine_process_stats says null for a process whose running Camunda user task it lists none of), at least that many where tasks.openAtLeast, tasks null where the count failed; unread names what a cluster has no read for, each null.\"",
           "}"
         ],
         "type": "text"
@@ -578,8 +579,10 @@
       "rootIncidentsAtLeast": true,
       "rootIncidentsTotal": 10307,
       "status": "critical",
-      "statusRule": "critical: >=50 open root incidents or >=25 of one cause; warning: any open root incident (incident groups), keys not deployed; else ok; null where the cluster lists no process to the server (none deployed, or a client without read rights), rootIncidentsTotal too, with no finding. As exported: a cluster's searches lag behind it, so a new incident may count on a later call only. rootIncidentsTotal counts the definitions' open root incidents, never fewer than the incidents loaded, at least that many where rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident in a process instance; the incident groups count the newest incidents loaded; unread names what a cluster has no read for, each null.",
-      "tasks": null,
+      "statusRule": "critical: >=50 open root incidents or >=25 of one cause; warning: any open root incident (incident groups), keys not deployed; else ok; null where the cluster lists no process to the server (none deployed, or a client without read rights), rootIncidentsTotal and tasks too, with no finding. As exported: a cluster's searches lag behind it, so a new incident or task may count on a later call only. rootIncidentsTotal counts the definitions' open root incidents, never fewer than the incidents loaded, at least that many where rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident in a process instance; the incident groups count the newest incidents loaded; tasks.open counts the open user tasks the cluster lists to the server, job-worker ones among them, none of its Camunda user tasks for a client without the READ_USER_TASK grant (engine_process_stats says null for a process whose running Camunda user task it lists none of), at least that many where tasks.openAtLeast, tasks null where the count failed; unread names what a cluster has no read for, each null.",
+      "tasks": {
+        "open": 1579
+      },
       "truncated": [
         "incidents: 1000 of at least 10307 loaded"
       ],
@@ -588,7 +591,6 @@
         "propagated",
         "externalTasks",
         "jobs",
-        "tasks",
         "batches",
         "definitions.versions"
       ]
@@ -619,9 +621,11 @@
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
-    "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]"
+    "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]"
   ],
   "tool": "engine_status"
 }

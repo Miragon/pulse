@@ -34,7 +34,8 @@
  * own, deployed after the world's reads (#841 M3, c8-variables.test-support.ts), and
  * `engine_activity_counts` counts the open user tasks of `pulse-refund`'s Camunda user task and
  * job-worker user tasks at their elements, deployed after those (#841 U3,
- * c8-open-tasks.test-support.ts). The job laws hold
+ * c8-open-tasks.test-support.ts), and `engine_process_stats` and `engine_status` count their sum,
+ * the status of the whole cluster the cluster's (U4). The job laws hold
  * on the kit's job world, seeded after the routes
  * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, last, on
  * its tenant world with its instances (c8-tenants.test-support.ts), as the server's lists of a
@@ -439,7 +440,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
 
     // A process's open user tasks per element on a cluster (#841 U3), after the world's reads:
     // pulse-refund's job-worker user tasks are jobs the world's job reads would count.
-    test("numbers: engine_activity_counts counts a Camunda user task's and each job-worker user task's open task at its element, the oldest where the cluster lists it", () => {
+    test("numbers: engine_activity_counts counts a Camunda user task's and each job-worker user task's open task at its element, the oldest where the cluster lists it, engine_process_stats and engine_status their sum", () => {
       const { cluster, server, harness } = prepared()
       const seed = seedEngineOf(cluster.url, cluster.seed)
       return openTasksOfCluster(clusterReadOf(server.call, ENGINE), harness.runtime, seed)

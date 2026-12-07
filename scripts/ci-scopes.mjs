@@ -247,7 +247,9 @@ export const ALSO_READ_BY = [
   // element-failed-jobs and src/lib/engine/jobs-without-element, #841 J6), each element's open
   // user tasks (src/data/contract/element-open-tasks and the sum it shares with Camunda 7's in
   // src/data/activity-open-tasks, #841 U3, its checks c8-open-tasks.test-support.ts, which starts
-  // c8-core's world/job-worker-task.bpmn, and c8-open-tasks-reads.test-support.ts), an instance's
+  // c8-core's world/job-worker-task.bpmn, and c8-open-tasks-reads.test-support.ts), a process's and
+  // the cluster's open user tasks (src/data/contract/process-open-tasks and task-counts, #841 U4,
+  // checked by c8-open-tasks.test-support.ts too), an instance's
   // variables (src/data/cluster-variables and the value it shares with the inspection, #841 M3,
   // its check c8-variables.test-support.ts, which starts c8-core's world/waits.bpmn), an
   // incident's ticket draft (the tool and its input, its read of a cluster in src/data/contract

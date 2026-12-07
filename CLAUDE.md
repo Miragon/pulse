@@ -562,7 +562,8 @@ for every workspace package.
      `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`
      and `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`),
      and `engine_process_stats` too, its running and with incident those of the process screen it
-     records beside, its open incidents the engine screen's list's
+     records beside, its open incidents the engine screen's list's, its open user tasks its
+     elements' on `engine_activity_counts` summed, which `engine_status` sums over its processes
      (`packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`); over
      its answers the cockpit's overview, incidents, process, instance lists and causes show the
      numbers the model and the web app show (a process's jobs without retries the same on the
@@ -608,9 +609,10 @@ for every workspace package.
      30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), a Camunda 8
      cluster's screen reads, incident scan, count of a process's jobs without retries (which the
      overview, `engine_status`, the process view and `engine_process_stats` share,
-     `data/contract/job-counts.ts`) and answers of `engine_activity_counts` (its elements' jobs
-     without retries and open user tasks read with it) and `engine_process_stats` per engine and
-     arguments for every
+     `data/contract/job-counts.ts`), count of its or a named key's open user tasks
+     (`engine_status`'s, `data/contract/task-counts.ts`) and answers of `engine_activity_counts`
+     (its elements' jobs without retries and open user tasks read with it) and
+     `engine_process_stats` (its open user tasks read with it) per engine and arguments for every
      caller, who all read it through the
      server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
      each answer of those counts reads anew the statistics of the versions its version list counts

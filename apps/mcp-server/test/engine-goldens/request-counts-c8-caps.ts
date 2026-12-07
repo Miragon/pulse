@@ -6,7 +6,8 @@
  * holds them for every call that shows one, every other call showing none. payment's charges out
  * of retries in its outage count past 10,000, so every call that counts a process's jobs without
  * retries shows that lower bound (#841 J5), and so does payment's charge counted per element (J6).
- * The default cluster's open user tasks count past 10,000 too, so its task list says so (U6).
+ * The default cluster's open user tasks count past 10,000 too, so its task list says so (U6), and
+ * so does its status's count of them (U4).
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -107,7 +108,13 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   engine_screen_processes_data: ["incidentsAtLeast"],
   "engine_screen_processes_data:retired": ["incidentsAtLeast"],
   engine_screen_tasks_data: ["openTasksAtLeast"],
-  engine_status: ["failedJobsAtLeast", "incidentsAtLeast", "rootIncidentsAtLeast", "truncated"],
+  engine_status: [
+    "failedJobsAtLeast",
+    "incidentsAtLeast",
+    "openAtLeast",
+    "rootIncidentsAtLeast",
+    "truncated",
+  ],
   "engine_status:keys": [
     "failedJobsAtLeast",
     "incidentsAtLeast",

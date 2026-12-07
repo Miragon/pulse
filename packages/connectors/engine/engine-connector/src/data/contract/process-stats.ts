@@ -27,15 +27,21 @@
  *   `engine_status` count the process), 0 without a read only where neither the list's row nor
  *   the versions its numbers come from show an instance with incident or an open incident, summed,
  *   `failedJobsAtLeast` where the cluster stopped counting; primary, as on Camunda 7.
- * - `null` for what the contract does not hold, each named in `unread`: open tasks, the counts and
- *   durations per end event, the median and P90 (8.9's search sorts by no
+ * - Its open user tasks (#841 U4): the key's process in each tenant its counted versions span, one
+ *   count of the contract's open user tasks a tenant (process-open-tasks.ts), summed, 0 without a
+ *   read where no version of a tenant runs something, `openTasksAtLeast` where the cluster stopped
+ *   counting, null where a Camunda user task runs a token while the cluster lists none of the
+ *   tenant's tasks (decision 13); primary, as on Camunda 7.
+ * - `null` for what the contract does not hold, each named in `unread`: the counts and durations
+ *   per end event, the median and P90 (8.9's search sorts by no
  *   duration), the history's time to live and where it keeps from (not in `/v2`). Every count of a
  *   cluster is as its exporter wrote it and its secondary storage keeps it: what its retention
  *   removed is unknown, so a bucket older than that counts low and is not marked so.
  *
  * The versions, the list of processes and the counts are primary: an unknown key or tenant is
  * refused, a failed count fails the call. The diagram is an enrichment: where its read failed the
- * end events are missing and the answer is kept for no one. The floor (per configured engine for
+ * end events are missing, the open user tasks are judged as on a diagram that cannot tell, and the
+ * answer is kept for no one. The floor (per configured engine for
  * every caller, owner decision Q9) and the build's turn are process-stats-floor.ts'.
  */
 
@@ -68,10 +74,10 @@ import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
 import { enrichment, type Missed } from "./enrichment.js"
 import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
+import { type ProcessTasks, readProcessOpenTasks } from "./process-open-tasks.js"
 
 /** What a cluster's answer leaves null, each by its path. */
 const UNREAD: readonly ProcessStatsUnread[] = [
-  "now.openTasks",
   "history.timeToLiveDays",
   "history.keptFrom",
   "buckets.endedAt",
@@ -199,6 +205,14 @@ function nowOf(summaries: readonly VersionSummary[], incidents: OpenIncidents) {
   }
 }
 
+/** The open user tasks as the answer words them: null unknown, a lower bound flagged. */
+function openTasksOf(tasks: ProcessTasks) {
+  if (tasks === null) return { openTasks: null }
+  return tasks.atLeast === true
+    ? { openTasks: tasks.count, openTasksAtLeast: true as const }
+    : { openTasks: tasks.count }
+}
+
 interface EndEvent {
   readonly id: string
   readonly name: string | null
@@ -251,11 +265,20 @@ async function readCounts(
   ])
   const missed: Missed = { part: false }
   const rows: StatsRows = { listed: rowsOf(listed.definitions, query), versions: counted.summaries }
-  const [xml, started, ended, failedJobs] = await Promise.all([
-    enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed),
+  const diagram = enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed)
+  const [xml, started, ended, failedJobs, openTasks] = await Promise.all([
+    diagram,
     perBucket(count, query.range, totals.started, startedIn),
     perBucket(count, query.range, totals.ended, endedIn),
     failedJobsOfVersions({ engine, runtime }, rows),
+    diagram.then((read) =>
+      readProcessOpenTasks({
+        runtime,
+        key: processDefinitionKey,
+        summaries: counted.summaries,
+        diagram: { id: counted.diagram.id, xml: read },
+      }),
+    ),
   ])
   const incidents = openIncidentsOf(rows)
   return {
@@ -263,6 +286,7 @@ async function readCounts(
     listedAt: Math.min(listed.asOf.getTime(), failedJobs.readAt ?? Infinity),
     incidents,
     failedJobs,
+    openTasks,
     totals,
     xml,
     started,
@@ -302,7 +326,7 @@ export async function readContractProcessStats(
       ...nowOf(counted.summaries, read.incidents),
       failedJobs: read.failedJobs.count,
       ...(read.failedJobs.atLeast === true ? { failedJobsAtLeast: true as const } : {}),
-      openTasks: null,
+      ...openTasksOf(read.openTasks),
       startedLast24h: countOf(totals.startedDay),
       endedLast24h: countOf(totals.endedDay),
     },

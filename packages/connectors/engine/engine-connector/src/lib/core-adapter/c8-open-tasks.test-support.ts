@@ -5,7 +5,10 @@
  * user task and at its two job-worker user tasks, which the cluster's task search never lists and
  * c8-core counts from their jobs (U2). Each element counts its one task, the Camunda user task with
  * the oldest's creation as the cluster lists it, a job-worker one without (unknown), and the
- * elements sum to the contract's count of the process's open user tasks. It deploys and starts
+ * elements sum to the contract's count of the process's open user tasks, which
+ * `engine_process_stats` and `engine_status` of its key give too (#841 U4), and `engine_status` of
+ * the whole cluster the contract's count of the cluster's, once its floor of 30 s reads it anew
+ * after the instance started. It deploys and starts
  * what it reads itself, after every other read of the world, since `pulse-refund` is a process of
  * its own whose jobs the world's job reads would count. The world's tasks at pulse-order's review
  * are c8-activity-counts.test-support.ts's.
@@ -21,7 +24,8 @@ import {
 } from "@miragon/pulse-engine-core"
 import { expect } from "vitest"
 import type { ActivityCountsData } from "../../data/activity-counts-data.js"
-import { ENGINE_ACTIVITY_COUNTS } from "../../tool-names.js"
+import type { ProcessStatsData } from "../../data/process-stats-data.js"
+import { ENGINE_ACTIVITY_COUNTS, ENGINE_PROCESS_STATS, ENGINE_STATUS } from "../../tool-names.js"
 import { type ClusterRead, openTasksOf } from "./c8-activity-counts.test-support.js"
 
 const REFUND = "pulse-refund"
@@ -95,10 +99,35 @@ async function exported(runtime: ProcessRuntime, definition: string) {
     : undefined
 }
 
+/** A cluster's status as it counts the open user tasks. */
+interface StatusTasks {
+  readonly tasks: { readonly open: number; readonly openAtLeast?: true } | null
+}
+
+/**
+ * The process's open user tasks on `engine_process_stats` and on `engine_status` of its key, each
+ * `count`, and the cluster's on `engine_status` of the whole cluster, the contract's count of them,
+ * once the status's floor reads it anew.
+ */
+async function processAndCluster(read: ClusterRead, runtime: ProcessRuntime, count: number) {
+  const [stats, byKey] = await Promise.all([
+    read<ProcessStatsData>(ENGINE_PROCESS_STATS, { processDefinitionKey: REFUND, bucket: "day" }),
+    read<StatusTasks>(ENGINE_STATUS, { processDefinitionKeyIn: [REFUND] }),
+  ])
+  expect(stats.now.openTasks).toBe(count)
+  expect(byKey.tasks).toEqual({ open: count })
+  const cluster = await runtime.countOpenTasks({})
+  expect(cluster.count).toBeGreaterThanOrEqual(count)
+  await until("the cluster's open user tasks on engine_status", async () => {
+    const status = await read<StatusTasks>(ENGINE_STATUS, {})
+    return status.tasks?.open === cluster.count ? true : undefined
+  })
+}
+
 /**
  * The refund's elements each count their one open task, the Camunda user task with the oldest's
  * creation as the cluster lists it, each job-worker user task without, the process's sum the
- * contract's count.
+ * contract's count, which its numbers and status give too, and the cluster's status the cluster's.
  */
 export async function openTasksOfCluster(
   read: ClusterRead,
@@ -123,4 +152,5 @@ export async function openTasksOfCluster(
   const process = await runtime.countOpenTasks({ bpmnProcessId: BpmnProcessId(REFUND) })
   const summed = counts.activities.reduce((sum, { openTasks }) => sum + (openTasks ?? NaN), 0)
   expect(summed).toBe(process.count)
+  await processAndCluster(read, runtime, summed)
 }

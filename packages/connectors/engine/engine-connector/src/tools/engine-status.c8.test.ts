@@ -2,8 +2,8 @@
  * `engine_status` on a Camunda 8 cluster (#767, slice B6; owner decisions Q1 and Q2): the module's
  * tool over the engine contract's runtime of a cluster (the kit's fake world, patched per case),
  * as the server registers it beside nothing else. It answers Camunda 7's keys, each from a
- * contract read (each process's jobs without retries among them, #841 J5), what only Camunda 7
- * reads `null` and named in `unread`, none outside any process;
+ * contract read (each process's jobs without retries among them, #841 J5, and the cluster's open
+ * user tasks, U4), what only Camunda 7 reads `null` and named in `unread`, none outside any process;
  * the contract's verdict over the open root incidents of the processes and the newest incidents,
  * grouped by the contract's cause; none, no total and no finding where the cluster lists no process
  * to the server; lower bounds named; and the web app's verdict feed judges alike over the same scan,
@@ -42,14 +42,14 @@ describe("engine_status on a Camunda 8 cluster", () => {
       propagated: null,
       externalTasks: null,
       jobs: null,
-      tasks: null,
+      // ORD-1001's and ORD-2001's reviews, one count of the whole cluster (#841 U4).
+      tasks: { open: 2 },
       batches: null,
       unread: [
         "incidentsTotal",
         "propagated",
         "externalTasks",
         "jobs",
-        "tasks",
         "batches",
         "definitions.versions",
       ],
@@ -99,9 +99,14 @@ describe("engine_status on a Camunda 8 cluster", () => {
       })
     const server = clusterServer(empty)
     const status = await server.call(ENGINE_STATUS)
-    expect(status).toMatchObject({ status: null, definitions: [], rootIncidentsTotal: null })
+    expect(status).toMatchObject({
+      status: null,
+      definitions: [],
+      rootIncidentsTotal: null,
+      tasks: null,
+    })
     expect(status).not.toHaveProperty("rootIncidentsAtLeast")
-    expect(status.unread).toEqual(expect.arrayContaining(["rootIncidentsTotal", "jobs"]))
+    expect(status.unread).toEqual(expect.arrayContaining(["rootIncidentsTotal", "tasks", "jobs"]))
     expect(await server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })).toEqual({
       status: null,
     })
