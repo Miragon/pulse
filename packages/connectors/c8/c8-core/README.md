@@ -431,9 +431,11 @@ web app's reads of the same numbers too, each process's counts per element with 
 retries and open user tasks, the instance screen of each instance it runs and the process screen
 of each of its versions among them
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-cockpit-reads.test-support.ts`),
-which the routes' numbers tests hold equal over them (D2), without an expected form of their own. A
-script records it: `record:c8-status` of the engine module starts `camunda/camunda:8.10.9` with H2
-and no security, seeds the world with `C8WorldSeed`, waits until the cluster exported its two
-incidents and pulse-order's starts and end, and reads each surface through a proxy that keeps every
+and the model's task lists beside the process and instance screens of the same tasks (#841 U6),
+which the routes' and the lists' numbers tests hold equal over them (D2), without an expected form
+of their own. A script records it: `record:c8-status` of the engine module starts
+`camunda/camunda:8.10.9` with H2 and no security, seeds the world with `C8WorldSeed`, waits until
+the cluster exported its two incidents, pulse-order's starts and end and its two open user tasks,
+and reads each surface through a proxy that keeps every
 request with its answer
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`).

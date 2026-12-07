@@ -17,7 +17,10 @@
  * instance, its version and its element, and every open job counts at least them; a version's and
  * a process's hold pulse-order's one, the process in the tenant its key names (none). The incident
  * list narrowed by each of its filters (#841, M5) is the whole list's rows that hold the filter
- * (incident-filters.test-support.ts).
+ * (incident-filters.test-support.ts). The task list (#841, U6) holds the world's two reviews,
+ * ORD-1001's and ORD-2001's, the oldest first, among the engine's and the process's at the review
+ * in the tenant its key names; an instance's holds its review alone, a version's at the review its
+ * instance's.
  * The suites' other cases may start or end instances around a check (those that raise an incident
  * end their instances), so the whole engine's instance checks compare with reads of the same
  * moment and look for the world's instances among the rows.
@@ -32,6 +35,7 @@ import type {
   IncidentListData,
   InstanceListData,
   JobListData,
+  TaskListData,
 } from "@miragon/pulse-screens"
 import {
   type IncidentListFiguresData,
@@ -49,6 +53,7 @@ import {
   INCIDENT_LIST_FORM,
   JOB_LIST_FORM,
   PROCESS_INSTANCE_LIST_FORM,
+  TASK_LIST_FORM,
 } from "../../tools/test-support/screen-forms.js"
 
 /** `engine_get_screen` on the suite's engine: its decoded result for `args`. */
@@ -283,6 +288,46 @@ const jobLists: ScreenListCheck = async ({ screen, world }) => {
   expect(placesOf(process)).toEqual([charge])
 }
 
+const tasks = async (screen: ScreenRead, args: Record<string, unknown>) =>
+  TASK_LIST_FORM.parse(await formOf<TaskListData>(screen, "tasks", args))
+
+/** The instances and elements of a task list's rows, in its order. */
+const waitingOf = ({ rows }: TaskListData) => rows.map((row) => [row.instanceId, row.elementId])
+
+/**
+ * The open user tasks: the world's two reviews among the engine's, the oldest first, and among the
+ * process's at the review in the tenant its key names; an instance's holds its review alone, a
+ * version's at the review its instance's. The suites' other cases may start instances that wait
+ * there, so the lists hold the world's tasks among their rows and count at least them.
+ */
+const taskLists: ScreenListCheck = async ({ screen, world }) => {
+  const review = (key: "ORD-1001" | "ORD-2001") => [
+    world.instanceIds[key],
+    WORLD_ELEMENT.reviewOrder,
+  ]
+  const both = expect.arrayContaining([review("ORD-1001"), review("ORD-2001")]) as unknown
+  const whole = await tasks(screen, {})
+  expect(waitingOf(whole)).toEqual(both)
+  expect(whole.totals.openTasks).toBeGreaterThanOrEqual(2)
+  const created = whole.rows.map(({ createdAt }) => createdAt)
+  expect([...created].sort()).toEqual(created)
+  const atReview = { activityId: WORLD_ELEMENT.reviewOrder }
+  const process = await tasks(screen, { processDefinitionKey: WORLD_PROCESS.order, ...atReview })
+  expect(process.scope).toStrictEqual({
+    bpmnProcessId: WORLD_PROCESS.order,
+    tenantId: null,
+    elementId: WORLD_ELEMENT.reviewOrder,
+  })
+  expect(waitingOf(process)).toEqual(both)
+  const instance = await tasks(screen, { processInstanceId: world.instanceIds["ORD-1001"] })
+  expect(waitingOf(instance)).toEqual([review("ORD-1001")])
+  const version = await tasks(screen, {
+    processDefinitionId: world.definitionIds["order@2"],
+    ...atReview,
+  })
+  expect(waitingOf(version)).toContainEqual(review("ORD-2001"))
+}
+
 export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[] = [
   [
     "screens: engine_get_screen lists a version's instances and finds one, the kit world's numbers",
@@ -315,5 +360,9 @@ export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[]
   [
     "screens: engine_get_screen narrows the incident list by instance, element, type and time to the whole list's rows that hold the filter",
     async ({ screen }) => holdIncidentFilters(await readIncidentFilters(screen)),
+  ],
+  [
+    "screens: engine_get_screen lists the world's open user tasks, of the engine, a process, an instance and a version",
+    taskLists,
   ],
 ]
