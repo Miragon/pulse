@@ -14,9 +14,14 @@ import type {
 } from "@miragon/pulse-c7-client/types"
 import type { ModuleServer } from "@miragon/pulse-widget-shell/server"
 import { z } from "zod"
+import {
+  buildIncidentIssuePayload,
+  type IncidentIssueInput,
+  type IncidentIssuePayload,
+} from "../lib/mcp/incident-issue-draft.js"
 import { buildInstanceCockpitUrl, type EngineLink } from "../lib/engine/cockpit-url.js"
+import type { ResolvedEngine } from "../lib/engine/resolve-engine.js"
 import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
-import { boundFailureText, condenseStacktrace } from "../lib/mcp/failure-text.js"
 import { noneIfMissing } from "../lib/core-adapter/engine-port.js"
 
 export interface IncidentIssueConfig {
@@ -27,18 +32,8 @@ export interface IncidentIssueConfig {
   repository?: string
 }
 
-/** Tracker-agnostic draft; where it goes, if anywhere, is the user's decision. */
-export interface IncidentIssuePayload {
-  title: string
-  body: string
-  labels: string[]
-  suggestedRepository: string | null
-  /** Leaves out the internal cockpit link and is capped at GitHub's ~8KB URL limit. */
-  prefilledUrl: string | null
-  nextStep: string
-}
-
-interface BuildIssueInput {
+/** What Camunda 7's REST API answers for an incident, as the draft takes it. */
+interface C7IssueInput {
   incident: IncidentDto
   processInstance?: ProcessInstanceDto | null
   processDefinition?: ProcessDefinitionDto | null
@@ -49,52 +44,7 @@ interface BuildIssueInput {
   repository: string | null
 }
 
-const ISSUE_LABELS = ["bug", "incident"]
-
-export function buildIncidentIssuePayload(input: BuildIssueInput): IncidentIssuePayload {
-  const { incident, processDefinition, stacktrace, stacktraceError, repository } = input
-  const incidentType = incident.incidentType ?? "unknown"
-  const definitionKey = processDefinition?.key ?? "unknown-process"
-  const title = `[Bug]: Engine incident (${incidentType}) in ${definitionKey}`
-  const condensedStack = stacktrace ? boundFailureText(condenseStacktrace(stacktrace)) : null
-  const cockpitLink = buildIssueCockpitLink(input)
-
-  const context: IssueBodyContext = {
-    incidentType,
-    definitionKey,
-    condensedStack,
-    stacktraceError: stacktraceError ?? null,
-    cockpitLink,
-  }
-  const body = buildIssueBody(input, context)
-
-  // The URL leaves the network: no internal host in it, whatever the repository.
-  const prefilledUrl = repository
-    ? buildPrefilledIssueUrl(
-        repository,
-        title,
-        buildIssueBody(input, { ...context, cockpitLink: null }),
-        ISSUE_LABELS,
-      )
-    : null
-
-  return {
-    title,
-    body,
-    labels: ISSUE_LABELS,
-    suggestedRepository: repository,
-    prefilledUrl,
-    nextStep: repository
-      ? `Present this draft to the user in the chat (title, full body, labels) for review and reuse. Do NOT file it anywhere on your own; the user decides where it goes. If they ask to file it, use whatever issue-tracker capability is available; for GitHub, repository "${repository}" is preconfigured and prefilledUrl offers one-click submission without any integration.`
-      : "Present this draft to the user in the chat (title, full body, labels) for review and reuse. Do NOT file it anywhere on your own; the user decides where it goes (their issue tracker, e-mail, or nowhere). Only file it if the user explicitly asks, using whatever issue-tracker capability is available.",
-  }
-}
-
-function incidentActivityId(incident: IncidentDto): string {
-  return incident.failedActivityId ?? incident.activityId ?? "unknown"
-}
-
-function buildIssueCockpitLink(input: BuildIssueInput): string | null {
+function buildIssueCockpitLink(input: C7IssueInput): string | null {
   const { incident, processInstance, processDefinition, engine } = input
   const instanceId = incident.processInstanceId ?? processInstance?.id
   return processDefinition?.key && instanceId
@@ -111,150 +61,34 @@ function buildIssueCockpitLink(input: BuildIssueInput): string | null {
     : null
 }
 
-interface IssueBodyContext {
-  incidentType: string
-  definitionKey: string
-  condensedStack: string | null
-  stacktraceError: string | null
-  cockpitLink: string | null
-}
-
-function stacktraceSection({ condensedStack, stacktraceError }: IssueBodyContext): string {
-  if (condensedStack) {
-    return `Stacktrace (condensed — framework/JDK frames removed):\n\n${codeFence(condensedStack)}`
+/** Camunda 7's answers as the draft's neutral input: its cockpit is the engine's web app. */
+function c7IssueInput(input: C7IssueInput): IncidentIssueInput {
+  const { incident, processDefinition, engine } = input
+  const cockpitLink = buildIssueCockpitLink(input)
+  return {
+    incident: {
+      id: incident.id,
+      type: incident.incidentType,
+      elementId: incident.failedActivityId ?? incident.activityId,
+      message: incident.incidentMessage,
+      definitionId: incident.processDefinitionId,
+      instanceId: incident.processInstanceId,
+      tenantId: incident.tenantId,
+      createdAt: incident.incidentTimestamp,
+      rootCauseIncidentId: incident.rootCauseIncidentId,
+    },
+    definitionKey: processDefinition?.key,
+    stacktrace: input.stacktrace,
+    stacktraceError: input.stacktraceError,
+    webApp: cockpitLink === null ? null : { name: "Cockpit", url: cockpitLink },
+    engineName: engine.provider.branding.displayName,
+    repository: input.repository,
   }
-  return stacktraceError
-    ? `_Stacktrace could not be loaded:_ ${codeSpan(stacktraceError)}`
-    : "_No stacktrace available._"
 }
 
-function engineContextTable(incident: IncidentDto, context: IssueBodyContext): string[] {
-  const rows: Array<[string, string]> = [
-    ["Incident ID", incident.id ?? "unknown"],
-    ["Incident type", context.incidentType],
-    ["Activity ID", incidentActivityId(incident)],
-    ["Process definition key", context.definitionKey],
-    ["Process definition ID", incident.processDefinitionId ?? "unknown"],
-    ["Process instance ID", incident.processInstanceId ?? "unknown"],
-    ["Tenant", incident.tenantId ?? "—"],
-    ["Timestamp", incident.incidentTimestamp ?? "unknown"],
-    ["Root cause incident ID", incident.rootCauseIncidentId ?? "—"],
-  ]
-  return [
-    "| Field | Value |",
-    "| --- | --- |",
-    ...rows.map(([field, value]) => `| ${field} | ${codeSpan(value, { inTable: true })} |`),
-  ]
-}
-
-function buildIssueBody(input: BuildIssueInput, context: IssueBodyContext): string {
-  const { incident, engine } = input
-  const { incidentType, definitionKey, cockpitLink } = context
-  return [
-    "### Description",
-    "",
-    `Engine incident ${codeSpan(incidentType)} was raised on activity ${codeSpan(
-      incidentActivityId(incident),
-    )} of process ${codeSpan(definitionKey)}.`,
-    "",
-    incident.incidentMessage
-      ? `Engine message:\n\n${codeFence(incident.incidentMessage)}`
-      : "_No incident message reported by the engine._",
-    "",
-    "### Steps to Reproduce",
-    "",
-    "1. Start an instance of the affected process definition (see below).",
-    "2. Reach the failed activity with the same input variables that produced this incident.",
-    "3. Observe the incident in the engine.",
-    "",
-    "### Expected Behaviour",
-    "",
-    "The activity completes without raising an incident.",
-    "",
-    "### Actual Behaviour",
-    "",
-    `An incident of type ${codeSpan(incidentType)} is raised.`,
-    "",
-    stacktraceSection(context),
-    "",
-    "### Engine context",
-    "",
-    ...engineContextTable(incident, context),
-    "",
-    "### Affected Module",
-    "",
-    "engine",
-    "",
-    "### Process Engine",
-    "",
-    engine.provider.branding.displayName,
-    "",
-    cockpitLink ? `### Cockpit\n\n${cockpitLink}\n` : "",
-    "_Drafted via the `engine_format_incident_issue` MCP tool._",
-  ]
-    .filter((line) => line !== "")
-    .join("\n")
-}
-
-/** GitHub caps the URL at ~8KB; beyond that the body is truncated with a notice (it stays in the result). */
-const GITHUB_URL_BUDGET = 7500
-function buildPrefilledIssueUrl(
-  repository: string,
-  title: string,
-  body: string,
-  labels: string[],
-): string {
-  const base = `https://github.com/${repository}/issues/new`
-  const labelsParam = labels.join(",")
-  const fixedOverhead =
-    base.length +
-    "?title=".length +
-    encodeURIComponent(title).length +
-    "&labels=".length +
-    encodeURIComponent(labelsParam).length +
-    "&body=".length
-  const bodyBudget = GITHUB_URL_BUDGET - fixedOverhead
-  let bodyForUrl = body
-  if (encodeURIComponent(bodyForUrl).length > bodyBudget) {
-    const truncationNotice = "\n\n_…body truncated for URL length; full body in the tool result._"
-    while (
-      encodeURIComponent(bodyForUrl + truncationNotice).length > bodyBudget &&
-      bodyForUrl.length > 0
-    ) {
-      bodyForUrl = bodyForUrl.slice(0, -200)
-    }
-    bodyForUrl = bodyForUrl + truncationNotice
-  }
-  const params = new URLSearchParams({ title, body: bodyForUrl, labels: labelsParam })
-  return `${base}?${params.toString()}`
-}
-
-/** Engine text is untrusted: a plain ``` inside would close the block and render the rest as markdown. */
-function codeFence(text: string): string {
-  const fence = "`".repeat(Math.max(3, longestBacktickRun(text) + 1))
-  return `${fence}\n${text}\n${fence}`
-}
-
-function longestBacktickRun(text: string): number {
-  let longest = 0
-  for (const run of text.matchAll(/`+/g)) longest = Math.max(longest, run[0].length)
-  return longest
-}
-
-/**
- * Engine values are untrusted: a backtick inside would close the span and render the rest as
- * markdown. GFM splits table cells on `|` even inside a span, and on a pipe behind an EVEN
- * backslash run, so such a run is doubled before the pipe's escape. Edge backticks get a
- * space pad, which CommonMark strips.
- */
-function codeSpan(value: string, { inTable = false }: { inTable?: boolean } = {}): string {
-  const oneLine = value.replace(/\r\n?|\n/g, " ")
-  const text = inTable
-    ? oneLine.replace(/(\\*)\|/g, (_pipe, run: string) => `${run}${run}\\|`)
-    : oneLine
-  const delimiter = "`".repeat(longestBacktickRun(text) + 1)
-  const pad = text.startsWith("`") || text.endsWith("`") ? " " : ""
-  return `${delimiter}${pad}${text}${pad}${delimiter}`
+/** The draft of a Camunda 7 incident from its REST answers. */
+export function c7IncidentIssuePayload(input: C7IssueInput): IncidentIssuePayload {
+  return buildIncidentIssuePayload(c7IssueInput(input))
 }
 
 /** A failed load is reported as such, never as "none available". */
@@ -276,6 +110,35 @@ async function fetchFailureText(
   }
 }
 
+/** The draft of incident `incidentId` on the Camunda 7 engine `engine`, from its REST API. */
+async function c7IncidentIssue(
+  { client, baseUrl, cockpitUrl, provider }: ResolvedEngine,
+  incidentId: string,
+  repository: string | null,
+): Promise<IncidentIssuePayload> {
+  // The client uses `responseStyle: "data"`, so the SDK's `{data, error}` type is wrong at runtime.
+  const incident = await getIncident({ client, path: { id: incidentId } })
+
+  const [processInstance, processDefinition, failure] = await Promise.all([
+    incident.processInstanceId
+      ? getProcessInstance({ client, path: { id: incident.processInstanceId } })
+      : Promise.resolve(null),
+    incident.processDefinitionId
+      ? getProcessDefinition({ client, path: { id: incident.processDefinitionId } })
+      : Promise.resolve(null),
+    fetchFailureText(client, incident),
+  ])
+
+  return c7IncidentIssuePayload({
+    incident,
+    processInstance,
+    processDefinition,
+    ...failure,
+    engine: { baseUrl, cockpitUrl, provider },
+    repository,
+  })
+}
+
 /** The tool the prompt `draft_incident_ticket` drafts through. */
 export const ENGINE_FORMAT_INCIDENT_ISSUE = "engine_format_incident_issue"
 
@@ -293,39 +156,9 @@ export function registerIncidentIssueTools(
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
     inputSchema: { ...formatIncidentIssueInput.shape, ...engineParamShape },
-    handler: withEngine(async (client, args, { baseUrl, cockpitUrl, provider }) => {
-      // The client uses `responseStyle: "data"`, so the SDK's `{data, error}` type is wrong at runtime.
-      const incident = await getIncident({
-        client,
-        path: { id: args.incidentId },
-      })
-
-      const [processInstance, processDefinition, failure] = await Promise.all([
-        incident.processInstanceId
-          ? getProcessInstance({
-              client,
-              path: { id: incident.processInstanceId },
-            })
-          : Promise.resolve(null),
-        incident.processDefinitionId
-          ? getProcessDefinition({
-              client,
-              path: { id: incident.processDefinitionId },
-            })
-          : Promise.resolve(null),
-        fetchFailureText(client, incident),
-      ])
-
-      const repository = config.repository ?? null
-      return buildIncidentIssuePayload({
-        incident,
-        processInstance,
-        processDefinition,
-        ...failure,
-        engine: { baseUrl, cockpitUrl, provider },
-        repository,
-      })
-    }),
+    handler: withEngine((client, args, engine) =>
+      c7IncidentIssue({ client, ...engine }, args.incidentId, config.repository ?? null),
+    ),
   })
 }
 
