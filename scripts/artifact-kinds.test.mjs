@@ -16,8 +16,11 @@ import {
  * `engine_get_screen` answers in the form of the screen its `screen` names, so a page's instance
  * list is held to the lists' goldens (one version's and the whole engine's, joined), its search
  * to the search's, its incident list to the incident lists' (the whole engine's, one version's and
- * a process's narrowed by its filters, joined, #841 M5), its job list to the job lists' (the whole engine's, a process's and one
- * version's, joined, #841 M6), and its process screen to the tool's own golden, as before; a kind
+ * a process's narrowed by its filters, joined, #841 M5), its job list to the job lists' (the whole
+ * engine's, a process's and one version's, joined, #841 M6), its task list to the task lists' (the
+ * whole engine's, a process's at an element, a version's at an element, one instance's and a
+ * cluster's with a lower bound, a part and a row's due and follow-up dates, joined, #841 U6), and
+ * its process screen to the tool's own golden, as before; a kind
  * without a golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
  */
 
@@ -60,6 +63,26 @@ const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
         rows: [{ id: "j", definition: { id: "v" } }],
       }),
       "engine_get_screen-jobs-version": form("jobs", { scope: { definitionId: "v" }, rows: [] }),
+      "engine_get_screen-tasks": form("tasks", {
+        scope: {},
+        totals: { openTasks: 2 },
+        rows: [{ id: "t", createdAt: "c", priority: 50 }],
+      }),
+      "engine_get_screen-tasks-process": form("tasks", {
+        scope: { bpmnProcessId: "p", tenantId: null, elementId: "e" },
+        rows: [{ id: "t", definition: { id: "v" }, elementId: "e" }],
+      }),
+      "engine_get_screen-tasks-version": form("tasks", {
+        scope: { definitionId: "v", elementId: "e" },
+        rows: [],
+      }),
+      "engine_get_screen-tasks-instance": form("tasks", { scope: { instanceId: "i" }, rows: [] }),
+      "engine_get_screen-tasks-c8": form("tasks", {
+        scope: {},
+        totals: { openTasks: 10_001, openTasksAtLeast: true },
+        rows: [{ id: "t", dueAt: "d", followUpAt: "f" }],
+        part: true,
+      }),
     }),
   ),
   tools: new Map(),
@@ -92,6 +115,13 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       "engine_get_screen-jobs",
       "engine_get_screen-jobs-process",
       "engine_get_screen-jobs-version",
+    ])
+    assert.deepEqual(screen("tasks"), [
+      "engine_get_screen-tasks",
+      "engine_get_screen-tasks-process",
+      "engine_get_screen-tasks-version",
+      "engine_get_screen-tasks-instance",
+      "engine_get_screen-tasks-c8",
     ])
     assert.deepEqual(screen("instance"), [
       "engine_get_screen-instance",
@@ -134,6 +164,11 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       `KIND_GOLDENS names engine_get_screen-jobs, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-process, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-version, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks-process, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks-version, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks-instance, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks-c8, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance-c8, which ${OUTPUT_GOLDENS} lacks`,
     ])
@@ -181,5 +216,55 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
         `output golden holds number; ${remedy}`,
       `${FILE}: engine_get_screen's answer holds data.scope.elementId, ${LACKS}; ${remedy}`,
     ])
+  })
+
+  it("holds a task list to the task lists' goldens joined, a process's and a version's scope at an element and an instance's among them", () => {
+    const calls = [
+      call({ screen: "tasks" }, { scope: {}, rows: [{ id: "t", createdAt: "c" }] }),
+      call(
+        { screen: "tasks", processDefinitionKey: "p", activityId: "e" },
+        { scope: { bpmnProcessId: "p", tenantId: "eu", elementId: "e" }, rows: [] },
+      ),
+      call(
+        { screen: "tasks", processDefinitionId: "v", activityId: "e" },
+        { scope: { definitionId: "v", elementId: "e" }, rows: [{ id: "t", dueAt: "d" }] },
+      ),
+      call({ screen: "tasks" }, { scope: { instanceId: "i" }, totals: { openTasks: 1 } }),
+      call({ screen: "tasks" }, { scope: {}, rows: [{ id: "t", priority: "50" }] }),
+      call({ screen: "tasks" }, { scope: { assignee: "demo" }, rows: [] }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], SIDE), [
+      `${FILE}: engine_get_screen's answer holds data.rows[].priority as string, where the ` +
+        `output golden holds number; ${remedy}`,
+      `${FILE}: engine_get_screen's answer holds data.scope.assignee, ${LACKS}; ${remedy}`,
+    ])
+  })
+
+  it("holds in the repo a version's task list at an element and a row with its due and follow-up dates, and still refuses a key no golden holds", () => {
+    const row = { id: "t", createdAt: "c", dueAt: "d", followUpAt: "f", priority: 50 }
+    const calls = [
+      call(
+        { screen: "tasks", processDefinitionId: "v", activityId: "review" },
+        {
+          scope: { definitionId: "v", elementId: "review" },
+          totals: { openTasks: 1 },
+          rows: [row],
+        },
+      ),
+      call({ screen: "tasks" }, { scope: {}, rows: [row] }),
+      call({ screen: "tasks" }, { scope: { assignee: "demo" }, rows: [] }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], { ...repoSide(), dataMaps: {} }), [
+      `${FILE}: engine_get_screen's answer holds data.scope.assignee, ${LACKS}; ${remedy}`,
+    ])
+  })
+
+  it("holds a cluster's task list, its count a lower bound and its rows a part, to the cluster's golden, in the repo too", () => {
+    const data = { scope: {}, totals: { openTasks: 10_001, openTasksAtLeast: true }, part: true }
+    const recorded = [{ file: FILE, calls: [call({ screen: "tasks" }, data)] }]
+    assert.deepEqual(recordedFindings(recorded, SIDE), [])
+    assert.deepEqual(recordedFindings(recorded, { ...repoSide(), dataMaps: {} }), [])
   })
 })
