@@ -11,10 +11,10 @@
  * no version beside the feed's too, the whole engine, and names the gap of a Camunda 7 engine's
  * history, which the web app shows beside it (`screens/instance-list-form.ts`). So is an engine's
  * or a version's incident list, on its feed's floors (its first page's rows, the engine screen's
- * processes), and a job list, on its feed's floor (its first page with both counts: per caller on
- * Camunda 7, per engine on a cluster). What only the web app reads beside a form (its link into the
- * engine's web app, a card's cause in the cockpit) stays out, so `data` is the form and nothing
- * else.
+ * processes), a job list, on its feed's floor (its first page with both counts: per caller on
+ * Camunda 7, per engine on a cluster), and a task list alike (its first page with its count). What
+ * only the web app reads beside a form (its link into the engine's web app, a card's cause in the
+ * cockpit) stays out, so `data` is the form and nothing else.
  *
  * The incident list's filters (#841 M5) are its feed's arguments too, so a filtered first page
  * stands on the same floor for the model and a page.
@@ -29,6 +29,7 @@ import {
   type JobListData,
   type ProcessScreenData,
   ScreenFormat,
+  type TaskListData,
 } from "@miragon/pulse-screens"
 import type { BoardFiles } from "../board-files.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
@@ -47,6 +48,7 @@ import {
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
 import { buildJobListData, type JobListRequestData } from "./screens/job-list-data.js"
 import { buildProcessScreenData } from "./screens/process-screen-data.js"
+import { buildTaskListData, type TaskListRequestData } from "./screens/task-list-data.js"
 
 /** A screen's JSON form as the tool returns it: which screen, the form's version, the form. */
 export type ScreenFormData =
@@ -69,6 +71,7 @@ export type ScreenFormData =
       readonly data: IncidentListData
     }
   | { readonly screen: "jobs"; readonly formatVersion: number; readonly data: JobListData }
+  | { readonly screen: "tasks"; readonly formatVersion: number; readonly data: TaskListData }
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -92,6 +95,7 @@ export type ScreenFormTarget =
   | { readonly screen: "find"; readonly text: string }
   | { readonly screen: "incidents"; readonly list: IncidentListRequestData }
   | { readonly screen: "jobs"; readonly list: JobListRequestData }
+  | { readonly screen: "tasks"; readonly list: TaskListRequestData }
 
 /** A feed's payload without what only the web app reads beside the form: the form alone. */
 function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
@@ -137,6 +141,10 @@ export async function readScreenForm(
     case "jobs": {
       const data = await buildJobListData(engine, target.list)
       return { screen: "jobs", formatVersion, data }
+    }
+    case "tasks": {
+      const data = await buildTaskListData(engine, target.list)
+      return { screen: "tasks", formatVersion, data }
     }
   }
 }

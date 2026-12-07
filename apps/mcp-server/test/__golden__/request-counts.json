@@ -459,6 +459,68 @@
       },
       "total": 6
     },
+    "engine_get_screen:tasks": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 3
+    },
+    "engine_get_screen:tasks-element": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task": 11,
+          "POST /task": 1
+        }
+      },
+      "total": 13
+    },
+    "engine_get_screen:tasks-instance": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 3
+    },
+    "engine_get_screen:tasks-later": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 3
+    },
+    "engine_get_screen:tasks-process": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /process-definition/statistics": 1,
+          "GET /process-instance": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 5
+    },
+    "engine_get_screen:tasks-version": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 3
+    },
     "engine_get_task": {
       "requests": {
         "prod-1": {
@@ -858,6 +920,16 @@
         }
       },
       "total": 10
+    },
+    "engine_screen_tasks_data": {
+      "requests": {
+        "prod-1": {
+          "GET /process-definition": 1,
+          "GET /task/count": 1,
+          "POST /task": 1
+        }
+      },
+      "total": 3
     },
     "engine_screen_variable_names_data": {
       "requests": {

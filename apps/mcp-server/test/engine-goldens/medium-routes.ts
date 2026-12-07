@@ -415,8 +415,11 @@ function workRoutes(world: MediumWorld): WorldRoute[] {
       },
       (instance) => jobRow(world, instance),
     ),
-    ...listed(world, "/task", { take: taskTake, sorts: { created: "task" } }, (instance) =>
-      taskRow(world, instance),
+    ...listed(
+      world,
+      "/task",
+      { take: taskTake, sorts: { created: "task", id: "id" } },
+      (instance) => taskRow(world, instance),
     ),
     ...listed(world, "/external-task", { take: externalTaskTake }, (instance) =>
       externalTaskRow(world, instance),

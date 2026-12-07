@@ -101,7 +101,14 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   model's list takes a process in its tenant too, and only its jobs in instances, its count on
   Camunda 7 a lower bound past 5,000 message jobs, where the cockpit's jobs view of a key alone
   spans its every tenant and on Camunda 7 holds its jobs outside any instance (a timer start
-  event's, a signal start event's asynchronous one) and counts exactly. Beside them,
+  event's, a signal start event's asynchronous one) and counts exactly;
+  `engine_screen_tasks_data`, which no page reads yet and the model's `engine_get_screen` does, a
+  page of 50 of an engine's or a version's open user tasks, at an element or of an instance, the
+  oldest first, and on every page their count (its first page on a floor of its own, dropped by a
+  write), a version's or an instance's id or a cursor its dialect cannot hold refused before any
+  read; the model's list takes a process in its tenant too, and a cluster's pages say they hold a
+  part where the scope holds a job-worker user task, which its task search cannot list. Beside
+  them,
   `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
   incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on

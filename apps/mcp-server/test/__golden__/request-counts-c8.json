@@ -623,6 +623,77 @@
       },
       "total": 10
     },
+    "engine_get_screen:tasks": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 6
+    },
+    "engine_get_screen:tasks-instance": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 6
+    },
+    "engine_get_screen:tasks-later": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/user-tasks/search": 2
+        }
+      },
+      "total": 5
+    },
+    "engine_get_screen:tasks-process": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 17,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 25
+    },
+    "engine_get_screen:tasks-tenant": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 2,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 10
+    },
+    "engine_get_screen:tasks-version": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 6
+    },
     "engine_health_data": {
       "requests": {
         "prod-1": {
@@ -1439,6 +1510,17 @@
         }
       },
       "total": 39
+    },
+    "engine_screen_tasks_data": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST {token}": 1
+        }
+      },
+      "total": 6
     },
     "engine_screen_variable_names_data": {
       "requests": {

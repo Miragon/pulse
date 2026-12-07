@@ -10,13 +10,14 @@
  * (owner decision Q5 of #767, 2026-11-30): an instance list, a search and an incident list, in the
  * names the model's other tools give a version, an element, a business key, while the
  * `engine_list_*` tools stay Camunda 7's; and its open jobs, every one or those without retries
- * (#841, slice M6), in the name the cockpit's jobs view takes them by (`failedOnly`). A list of a
- * process across its versions takes its key and its tenant as the process screen does, in a
- * version's place (#767 B7), each a filter of the engine contract. A version's id or a list's
- * cursor the engine's dialect cannot hold is refused before anything is read
- * (`dialect-arguments.ts`): a BPMN process id, which Camunda 8's own API calls processDefinitionId,
- * would list nothing and count exact zeros, and a cursor no search of the list handed out would
- * read its first page again on a cluster.
+ * (#841, slice M6), in the name the cockpit's jobs view takes them by (`failedOnly`); and its open
+ * user tasks, the oldest first (slice U6), at an element or of an instance in the names the model's
+ * other tools give them (`activityId`, `processInstanceId`). A list of a process across its
+ * versions takes its key and its tenant as the process screen does, in a version's place (#767 B7),
+ * each a filter of the engine contract. A version's id or a list's cursor the engine's dialect
+ * cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process id, which
+ * Camunda 8's own API calls processDefinitionId, would list nothing and count exact zeros, and a
+ * cursor no search of the list handed out would read its first page again on a cluster.
  *
  * The incident list narrows by an instance, an element, a type and a window of when they were
  * raised, in the names `engine_list_incidents` takes them by (#841, slice M5), its processes'
@@ -34,7 +35,7 @@ import {
   resolveRuntimeEngine,
   type RuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
-import { dialectArgumentsOf } from "../lib/engine/dialect-arguments.js"
+import { dialectArgumentsOf, refuseForeignId } from "../lib/engine/dialect-arguments.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import type { EngineToolRegistrar } from "../lib/engine/served-engines.js"
 import { engineParamShape } from "../lib/engine/with-engine.js"
@@ -95,10 +96,18 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
     "after",
   ],
   jobs: ["processDefinitionId", "processDefinitionKey", "tenantId", "failedOnly", "after"],
+  tasks: [
+    "processDefinitionId",
+    "processDefinitionKey",
+    "tenantId",
+    "processInstanceId",
+    "activityId",
+    "after",
+  ],
 }
 
 /** The screens that list a version or a process across its versions, never both. */
-const LISTS: readonly ScreenKind[] = ["instances", "incidents", "jobs"]
+const LISTS: readonly ScreenKind[] = ["instances", "incidents", "jobs", "tasks"]
 
 /** Every id and filter of the tool's input, each once, in the order a refusal names them. */
 const SCREEN_PARAMS: readonly ScreenParam[] = [...new Set(Object.values(TAKES).flat())]
@@ -171,6 +180,18 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       tenantId: args.tenantId,
     },
   }),
+  // The task list feed's request, in its order, so the model and a page share one floor.
+  tasks: (args) => ({
+    screen: "tasks",
+    list: {
+      definitionId: args.processDefinitionId,
+      element: args.activityId,
+      instance: args.processInstanceId,
+      after: args.after,
+      process: args.processDefinitionKey,
+      tenantId: args.tenantId,
+    },
+  }),
 }
 
 /** The refusal of a list's arguments that name a version and a process, or a tenant of no process. */
@@ -201,12 +222,13 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
 }
 
 /**
- * `target` when `engine`'s dialect can hold the version's id and the cursor it names; otherwise the
- * refusal that says what the call takes, before anything is read. The incident list and the job
- * list take a version's id by the same rule and a cursor by their own search's (Camunda 7's
- * incident cursor names a place within incidents raised at once, at an element the places of the
- * element's list and its body's, its job cursor a row of its job search's total order, each by
- * `TiedPages`).
+ * `target` when `engine`'s dialect can hold the version's id, the instance's id and the cursor it
+ * names; otherwise the refusal that says what the call takes, before anything is read. The incident,
+ * job and task lists take a version's id by the same rule and a cursor by their own search's
+ * (Camunda 7's incident cursor names a place within incidents raised at once, at an element the
+ * places of the element's list and its body's, its job cursor a row of its job search's total
+ * order, each by `TiedPages`, its task cursor an offset), the task list an instance's id by the
+ * rule every tool takes one by (`refuseForeignId`).
  */
 function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarget {
   if (!("list" in target)) return target
@@ -217,11 +239,13 @@ function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarg
       `processDefinitionId "${definitionId}" is no version on engine "${engine.engineId}": it takes ${dialect.versionIdIs}, the process screen's data.selected.id.`,
     )
   }
+  if (target.screen === "tasks") refuseForeignId(engine, "instance", target.list.instance)
   const element = target.screen === "incidents" ? target.list.activityId : undefined
   const cursorHeld = {
     instances: dialect.cursor,
     incidents: (value: string) => dialect.incidentCursor(value, element),
     jobs: dialect.jobCursor,
+    tasks: dialect.taskCursor,
   }[target.screen]
   if (after !== undefined && !cursorHeld(after)) {
     throw new ScreenSelectionError(
@@ -242,8 +266,9 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
       "per element), instance (its incidents, waits, path, variables), instances (50 a page, " +
       "each scope's count on the first), find (the instance with an id, 20 with a business " +
       "key), incidents (open root incidents, 50 a page, their processes' counts on the whole " +
-      "engine's unfiltered first page) or jobs (open jobs, without retries first, 50 a page, " +
-      "both counts on every page). Check formatVersion.",
+      "engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, " +
+      "both counts on every page) or tasks (open user tasks, oldest first, 50 a page, their " +
+      "count on every page; part: the rows may miss some). Check formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the screen feeds: through the engine contract, an engine of every dialect.
     dialects: EVERY_DIALECT,

@@ -77,6 +77,7 @@ export const EXPECTED_TOOLS_READ_ONLY: readonly string[] = [
   "engine_screen_jobs_data",
   "engine_screen_process_data",
   "engine_screen_processes_data",
+  "engine_screen_tasks_data",
   "engine_screen_variable_names_data",
   "engine_screen_verdict_data",
   "engine_widget_actions_data",
@@ -132,7 +133,7 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * process's activity incidents (C7) and the jobs' (#841 J4), the board and XML feeds, the screen
  * feeds (an engine's processes, a process in one version, its instance list and its variable
  * names, an instance, an incident's text, what the search finds, an engine's open root incidents
- * and its open jobs, #841 M6, its verdict), the screens and
+ * and its open jobs, #841 M6, its open user tasks, U6, its verdict), the screens and
  * boards as JSON for the model (#666), a version's diagram XML, the triage, a process's counts per
  * element and its numbers (#767), an instance's inspection (#841 M1), its own variables (M3) and
  * an incident's ticket draft (#841 M4); no write, since none serves Camunda 8.
@@ -168,6 +169,7 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_screen_jobs_data",
   "engine_screen_process_data",
   "engine_screen_processes_data",
+  "engine_screen_tasks_data",
   "engine_screen_variable_names_data",
   "engine_screen_verdict_data",
   "engine_status",

@@ -317,15 +317,20 @@ const SLOTS = [
       expect(data.rows.map(({ elementId }) => elementId)).toContain("charge")
     },
   }),
+  // Every instance in review waits on its review, the cluster's one user task, more of them than
+  // the cluster counts: a first page of them, the oldest first, and their count a lower bound.
   slot("waiting-user-tasks", "U6", "Which user tasks wait on the cluster?", {
     tool: "engine_get_screen",
     args: { screen: "tasks" },
     answers: ({ json }) => {
-      const { screen, data } = json as Listed
+      const { screen, data } = json as Listed & Form<{ totals: Data; next: string | null }>
       expect({ screen, engine: data.engine }).toEqual({ screen: "tasks", engine: "c8" })
-      // Every instance in review waits on its review, the cluster's one user task.
-      expect(data.rows.length).toBeGreaterThan(0)
+      expect(data.totals).toEqual({ openTasks: 10_000, openTasksAtLeast: true })
+      expect(data.rows).toHaveLength(50)
+      expect(data.next).not.toBeNull()
       expect([...new Set(data.rows.map(({ elementId }) => elementId))]).toEqual(["review"])
+      const created = data.rows.map(({ createdAt }) => String(createdAt))
+      expect([...created].sort()).toEqual(created)
     },
   }),
 ]

@@ -75,6 +75,8 @@ const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: PROCESS }
 /** The jobs without retries of the whole engine and of a process across its versions. */
 const JOBS = { screen: "jobs", failedOnly: true }
 const PROCESS_JOBS = { ...JOBS, processDefinitionKey: PROCESS }
+/** The open user tasks of the whole engine (#841 U6). */
+const TASKS = { screen: "tasks" }
 
 /**
  * The later pages counted after their first page on the same server, as the model pages a list:
@@ -85,6 +87,7 @@ const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
   "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
   "engine_get_screen:jobs-later": JOBS,
   ...C7_INCIDENT_FILTER_AFTER_FIRST,
+  "engine_get_screen:tasks-later": TASKS,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -124,6 +127,17 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:jobs-version", { screen: "jobs", processDefinitionId: LATEST.id }],
   // The incident list narrowed by its filters, and its feed alike (#841 M5).
   ...C7_INCIDENT_FILTER_CALLS,
+  // Open user tasks (#841 U6): the engine's, a later page, a process's, a version's at its review,
+  // the review alone (its tasks walked) and the instance n=0, which waits there.
+  ["engine_get_screen:tasks", TASKS],
+  ["engine_get_screen:tasks-later", TASKS],
+  ["engine_get_screen:tasks-process", { ...TASKS, processDefinitionKey: PROCESS }],
+  [
+    "engine_get_screen:tasks-version",
+    { ...TASKS, processDefinitionId: LATEST.id, activityId: "review" },
+  ],
+  ["engine_get_screen:tasks-element", { ...TASKS, activityId: "review" }],
+  ["engine_get_screen:tasks-instance", { ...TASKS, processInstanceId: REVIEW }],
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],
@@ -156,6 +170,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_screen_incident_text_data", { incident: `inc-${CALLED}` }],
   ["engine_screen_incidents_data", {}],
   ["engine_screen_jobs_data", { failedOnly: true }],
+  ["engine_screen_tasks_data", {}],
   ["engine_screen_instance_data", { instance: INSTANCE }],
   ["engine_screen_instances_data", { definitionId: LATEST.id, scope: "running" }],
   ["engine_screen_process_data", { process: PROCESS }],

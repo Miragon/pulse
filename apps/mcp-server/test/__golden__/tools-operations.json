@@ -648,17 +648,17 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page) or jobs (open jobs, without retries first, 50 a page, both counts on every page). Check formatVersion.",
+    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page) or tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "activityId": {
-          "description": "instances: active at this element; incidents: raised at it.",
+          "description": "instances: active at this element; incidents: raised at it; tasks: waiting at it.",
           "minLength": 1,
           "type": "string"
         },
         "after": {
-          "description": "instances, incidents, jobs: the next of the page before.",
+          "description": "instances, incidents, jobs, tasks: the next of the page before.",
           "minLength": 1,
           "type": "string"
         },
@@ -691,17 +691,17 @@
           "type": "string"
         },
         "processDefinitionId": {
-          "description": "instances, incidents, jobs: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it or a key.",
+          "description": "instances, incidents, jobs, tasks: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it or a key.",
           "minLength": 1,
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process (required), instances, incidents, jobs.",
+          "description": "process (required), instances, incidents, jobs, tasks.",
           "minLength": 1,
           "type": "string"
         },
         "processInstanceId": {
-          "description": "instance (required), incidents.",
+          "description": "instance (required), incidents, tasks.",
           "minLength": 1,
           "type": "string"
         },
@@ -723,12 +723,13 @@
             "instances",
             "find",
             "incidents",
-            "jobs"
+            "jobs",
+            "tasks"
           ],
           "type": "string"
         },
         "tenantId": {
-          "description": "process, instances, incidents, jobs.",
+          "description": "process, instances, incidents, jobs, tasks.",
           "minLength": 1,
           "type": "string"
         },
@@ -3129,6 +3130,56 @@
     },
     "name": "engine_screen_processes_data",
     "title": "Engine screen data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's task list: a page of 50 open user tasks of one engine or one version, at one element or of one instance, the oldest first, and on every page their count.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "definitionId": {
+          "description": "One version's id; the whole engine without it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "element": {
+          "description": "An element the tasks wait at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "default"
+          ],
+          "type": "string"
+        },
+        "instance": {
+          "description": "A process instance's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_tasks_data",
+    "title": "Task list data (internal)"
   },
   {
     "_meta": {

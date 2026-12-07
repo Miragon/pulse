@@ -11,6 +11,7 @@ import {
   ENGINE_SCREEN_JOBS_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_TASKS_DATA,
   ENGINE_SCREEN_VARIABLE_NAMES_DATA,
   ENGINE_SCREEN_VERDICT_DATA,
 } from "../tool-names.js"
@@ -24,28 +25,29 @@ import { buildInstanceListData } from "./screens/instance-list-data.js"
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
 import { buildJobListData } from "./screens/job-list-data.js"
 import { buildProcessScreenData } from "./screens/process-screen-data.js"
+import { buildTaskListData } from "./screens/task-list-data.js"
 import { buildVariableNamesData } from "./screens/variable-names-data.js"
 import { buildEngineVerdictData } from "./screens/verdict-data.js"
 
 /**
  * The feeds of the web app's own screens (D10): an engine's processes, a process in one version,
  * its instance list and the names of its variables, an instance and the text of one of its root
- * incidents, what the search finds on one engine, an engine's open root incidents and its open
- * jobs (which no page reads yet, the model's `engine_get_screen` does, #767 and #841), and an
- * engine's live verdict, which the engine screen's bar and the start page show: app-only reads in
- * every dialect, the one engine their `engine` parameter resolves to (`resolveRuntimeEngine`),
- * whose numbers the screens' builder makes over the engine contract, the verdict by the contract's
- * rule over the deployment's thresholds (a Camunda 7 engine's over the cockpit overview's scan of
- * its incidents, a cluster's over its own scan, #767). No view of the cockpit reads them, so they
- * are no route's: a page's screen reads a screen feed, and it is never a second view.
- * `widget-tools/data-feeds.ts` registers them beside `DATA_FEEDS`, app-only and read-only, so the
- * web app's forward admits a page's call to them. The reads that load the engine's database (the
- * engine's processes with their counts, a version's element statistics, an instance list's search
- * and history counts, a version's variable names, a search, an incident list's search, a job
- * list's search and counts, the verdict's incident scan beside the engine screen's own read) stand
- * on a floor of 30 s per caller and arguments, as a board's build does, a cluster's per engine and
- * arguments for every caller (`screens/screen-floor.ts`); an instance and an incident's text run
- * none of them.
+ * incidents, what the search finds on one engine, an engine's open root incidents, its open jobs
+ * and its open user tasks (which no page reads yet, the model's `engine_get_screen` does, #767 and
+ * #841), and an engine's live verdict, which the engine screen's bar and the start page show:
+ * app-only reads in every dialect, the one engine their `engine` parameter resolves to
+ * (`resolveRuntimeEngine`), whose numbers the screens' builder makes over the engine contract, the
+ * verdict by the contract's rule over the deployment's thresholds (a Camunda 7 engine's over the
+ * cockpit overview's scan of its incidents, a cluster's over its own scan, #767). No view of the
+ * cockpit reads them, so they are no route's: a page's screen reads a screen feed, and it is never
+ * a second view. `widget-tools/data-feeds.ts` registers them beside `DATA_FEEDS`, app-only and
+ * read-only, so the web app's forward admits a page's call to them. The reads that load the
+ * engine's database (the engine's processes with their counts, a version's element statistics, an
+ * instance list's search and history counts, a version's variable names, a search, an incident
+ * list's search, a job list's search and counts, a task list's search and count, the verdict's
+ * incident scan beside the engine screen's own read) stand on a floor of 30 s per caller and
+ * arguments, as a board's build does, a cluster's per engine and arguments for every caller
+ * (`screens/screen-floor.ts`); an instance and an incident's text run none of them.
  *
  * The incident list's feed narrows by instance, element, type and time in the names
  * `engine_list_incidents` takes them by (#841 M5), its processes' counts on the engine's unfiltered
@@ -231,6 +233,27 @@ const jobsFeed = contractFeed({
     buildJobListData(engine, { definitionId, failedOnly, after }),
 })
 
+const tasksFeed = contractFeed({
+  name: ENGINE_SCREEN_TASKS_DATA,
+  title: "Task list data (internal)",
+  description:
+    "Internal JSON feed (no UI) for a page's task list: a page of 50 open user tasks of one engine or one version, at one element or of one instance, the oldest first, and on every page their count.",
+  dialects: EVERY_DIALECT,
+  shape: {
+    definitionId: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("One version's id; the whole engine without it."),
+    element: z.string().min(1).optional().describe("An element the tasks wait at."),
+    instance: z.string().min(1).optional().describe("A process instance's id."),
+    after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
+  },
+  engines: "contract",
+  read: ({ definitionId, element, instance, after }, engine) =>
+    buildTaskListData(engine, { definitionId, element, instance, after }),
+})
+
 const verdictFeed = contractFeed({
   name: ENGINE_SCREEN_VERDICT_DATA,
   title: "Engine verdict data (internal)",
@@ -253,5 +276,6 @@ export const SCREEN_FEEDS: readonly ContractFeed[] = [
   findFeed,
   incidentsFeed,
   jobsFeed,
+  tasksFeed,
   verdictFeed,
 ]

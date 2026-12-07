@@ -227,14 +227,16 @@ function jobsOf(
 
 /**
  * The jobs of one instance's elements, or the jobs their keys name, each instance's once; beyond one
- * instance, the cluster's open jobs (medium-c8-jobs.ts).
+ * instance, the cluster's open jobs (medium-c8-jobs.ts), as the open job-worker user tasks of any
+ * scope, an instance's too (none, #841 U6).
  */
 function jobSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const key = search.value("processInstanceKey")
   const elements = search.values("elementInstanceKey")
   const jobKeys = search.values("jobKey")
   const owners = jobKeys?.flatMap((jobKey) => [cluster.rowAt(jobKey)?.instance ?? []].flat())
-  if (key === undefined && owners === undefined) return jobList(cluster, search)
+  const userTasks = search.value("type") !== undefined
+  if (userTasks || (key === undefined && owners === undefined)) return jobList(cluster, search)
   const instances = owners ?? instanceAt(cluster, key ?? "")
   const once = new Map(instances.map((instance) => [cluster.keyOf(instance), instance]))
   const rows = [...once.values()]
@@ -249,12 +251,14 @@ function jobSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
 }
 
 /**
- * An instance's open user tasks, by the states asked for; beyond one instance, those of a process
- * or a version at an element (medium-c8-tasks.ts, #841 U3).
+ * An instance's open user tasks, by the states asked for, its task list's the oldest first (#841
+ * U6); beyond one instance, those of the cluster, of a process or of a version at an element
+ * (medium-c8-tasks.ts, #841 U3).
  */
 function taskSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const key = search.value("processInstanceKey")
   if (key === undefined) return taskList(cluster, search)
+  search.sortedBy([["creationDate", "ASC"]])
   const states = search.values("state")
   const rows = instanceAt(cluster, key)
     .flatMap((instance) => taskRows(cluster, instance))
