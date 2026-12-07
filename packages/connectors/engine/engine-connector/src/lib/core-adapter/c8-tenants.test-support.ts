@@ -4,8 +4,9 @@
  * tenants opened before the read world is seeded, the seeding and the reading login members of
  * them and of the default tenant, then after every other case the tenant world seeded by c8-core
  * (`C8TenantSeed`) with its instances, one failing label in pulse-north and one on each version in
- * pulse-south, so the kit's tenant laws read the instance and incident filters by tenant over the
- * MCP server's own wire, as the server's lists of a process read them (#767, B7).
+ * pulse-south, and a claim waiting at its check in pulse-north, so the kit's tenant laws read the
+ * instance, incident, job and task filters by tenant over the MCP server's own wire, as the
+ * server's lists of a process read them (#767, B7; #841, U1).
  */
 
 import fs from "node:fs"
@@ -16,6 +17,7 @@ import {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
 } from "@miragon/pulse-engine-core/testing"
 import { type C8Login, type RunningC8Cluster, seedEngineOf } from "./c8-cluster.test-support.js"
 
@@ -62,6 +64,7 @@ export async function seedC8TenantWorld(cluster: RunningC8Cluster): Promise<Seed
     deployments,
     diagrams,
     instances: WORLD_TENANT_INSTANCES,
+    waiting: WORLD_TENANT_WAITING,
   })
   return {
     definitionIds: branded(world.definitionIds, DefinitionId),

@@ -2,14 +2,15 @@
  * A case of the engine contract that c7-runtime.engine.test.ts runs on its seeded engine (F17), on
  * what it deploys itself and removes again, so the world, its other cases and the recorded board
  * stay as they are: the kit's tenant world beside the read world (pulse-label in tenant pulse-north
- * once and in pulse-south twice, pulse-dispatch in pulse-north), for the laws with its instances,
- * one failing label in pulse-north and one on each version in pulse-south, which go with their
- * deployments (`cascade`). The kit's tenant laws hold over the
- * MCP server's SDK wire, and the web app's process screen feed, whose form `engine_get_screen`
- * hands on, reads a key's versions in its tenant alone, a version by its number among them, and
- * links a call to the called process of its caller's tenant. A key deployed in tenants alone (the
- * label's diagram under a key of its own, in pulse-south, then in pulse-north) opens by its key
- * alone, in the first of its tenants by id (engine-core's `ProcessTenants`), which the screen names.
+ * once and in pulse-south twice, pulse-dispatch and pulse-claim in pulse-north), for the laws with
+ * its instances, one failing label in pulse-north and one on each version in pulse-south and a
+ * claim waiting at its check in pulse-north, which go with their deployments (`cascade`). The
+ * kit's tenant laws hold over the MCP server's SDK wire, and the web app's process screen feed,
+ * whose form `engine_get_screen` hands on, reads a key's versions in its tenant alone, a version
+ * by its number among them, and links a call to the called process of its caller's tenant. A key
+ * deployed in tenants alone (the label's diagram under a key of its own, in pulse-south, then in
+ * pulse-north) opens by its key alone, in the first of its tenants by id (engine-core's
+ * `ProcessTenants`), which the screen names.
  */
 
 import { readFileSync } from "node:fs"
@@ -32,6 +33,7 @@ import {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
   type TenantDeploymentAlias,
   type TenantInstanceAlias,
 } from "@miragon/pulse-engine-core/testing"
@@ -115,7 +117,7 @@ async function deployTenantWorld(engine: C7SeedEngine) {
 
 /** The tenant world as `deployTenantWorld` deploys it, with its instances started on it. */
 async function seedTenantWorldWithInstances(engine: C7SeedEngine) {
-  const plan = { ...tenantPlan(), instances: WORLD_TENANT_INSTANCES }
+  const plan = { ...tenantPlan(), instances: WORLD_TENANT_INSTANCES, waiting: WORLD_TENANT_WAITING }
   const seeded = await seedC7TenantWorld(engine, plan)
   const definitionIds: Record<TenantDeploymentAlias, Id> = branded(
     seeded.definitionIds,
