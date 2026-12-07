@@ -25,6 +25,8 @@ import { createProgram, hasSubcommands } from "./program.js"
 
 /** The commands that serve a cluster too: ping, and those that read no engine. */
 const BOTH = [
+  "pulse auth logout",
+  "pulse auth status",
   "pulse commands",
   "pulse config delete",
   "pulse config list",
@@ -84,7 +86,7 @@ describe("the marks", () => {
     expect(unmarked(planted)).toEqual(["pulse raw"])
   })
 
-  it("name Camunda 7's REST API on every command, and Camunda 8's on ping and those that read none", () => {
+  it("name Camunda 7's REST API on every command, and Camunda 8's on ping, auth status and logout and those that read none", () => {
     const marks = new Set(running.map(([, command]) => JSON.stringify(dialectsOf(command))))
     expect([...marks].sort()).toEqual(['["c7","c8"]', '["c7"]'])
     const both = running.filter(([, command]) => dialectsOf(command)?.includes("c8") === true)
@@ -149,8 +151,6 @@ describe("a command on an engine of a dialect it does not serve", () => {
     [["api", "GET", "/version"], "pulse api"],
     [["status"], "pulse status"],
     [["inspect", "abc"], "pulse inspect"],
-    [["auth", "status"], "pulse auth status"],
-    [["auth", "logout"], "pulse auth logout"],
     [["auth", "login"], "pulse auth login"],
   ])(
     "refuses %j on a cluster with DIALECT_NOT_SERVED, exit 3, sending nothing",
@@ -168,7 +168,7 @@ describe("a command on an engine of a dialect it does not serve", () => {
 
   it.each([
     [["process-instance", "list", "--auth-password-stdin", "--auth-user", "demo"]],
-    [["auth", "status", "--auth-token-stdin"]],
+    [["api", "POST", "/process-instance", "--body", "-"]],
     [["process-definition", "start", "invoice", "--body", "-"]],
   ])("refuses %j before reading stdin", async (argv) => {
     const result = await runOn(camunda8, argv, '{"secret":"pa55"}\n')

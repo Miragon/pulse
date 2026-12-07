@@ -1,11 +1,15 @@
 /**
  * `pulse auth logout`: revokes and removes the cached OAuth login of the
  * selected profile, found from its stored settings also when they no longer resolve, and names
- * every profile that shared it. A token command's cached token is removed (auth-bearer.ts); a
- * bearer token from elsewhere has nothing to log out.
+ * every profile that shared it. A token command's cached token is removed (auth-bearer.ts), and so
+ * is the token of a cluster's client credentials with its hold (auth-client.ts), whose file is
+ * named by the client's secret too, so client credentials that do not resolve fail as they do on
+ * a cluster; on Camunda 7, which takes none, logout finds the stored login as before. A bearer
+ * token from elsewhere has nothing to log out.
  */
 
 import type { Command } from "commander"
+import type { CommandCacheDeps } from "../../auth/command-cache.js"
 import { cachePath } from "../../auth/oauth/cache.js"
 import { iso } from "../../auth/oauth/errors.js"
 import { logout, type LogoutResult, type LogoutTarget } from "../../auth/oauth/logout.js"
@@ -13,8 +17,11 @@ import type { OAuthDeps } from "../../auth/oauth/types.js"
 import type { Env } from "../../config/pick.js"
 import { selectedAuth } from "../../config/resolve-auth.js"
 import { endpointSource } from "../../config/resolve-oauth.js"
-import { parseTimeout, resolveConfig, selectProfile } from "../../config/resolve.js"
+import { parseTimeout, resolveConfig, resolveFlavor, selectProfile } from "../../config/resolve.js"
+import { dialectOfFlavor, SERVED_AUTH_TYPES } from "../../config/surface.js"
 import {
+  type ClientCredentialsConfig,
+  type CommandBearerConfig,
   DEFAULT_TIMEOUT_MS,
   type ResolvedConfig,
   type SelectedProfile,
@@ -26,6 +33,7 @@ import { configFlags, type GlobalOptions, readGlobals } from "../globals.js"
 import { loadConfig } from "../config-files.js"
 import { oauthDeps, tokenScope, warnOfLeftOutProfile } from "../session.js"
 import { bearerNotManaged, logoutCommand } from "./auth-bearer.js"
+import { logoutClient } from "./auth-client.js"
 import { printView, safeStderr } from "./auth-output.js"
 import { notOAuth, notOAuthOf } from "./auth-session.js"
 import { sharedLogoutNote, storedLogin } from "./auth-shared.js"
@@ -75,14 +83,44 @@ function targetOf(
 }
 
 /**
- * The token command of a resolved configuration, if its bearer token comes from one, with the
- * deps of its token cache (`scope`: tokenScope).
+ * A token pulse keeps without a login: of the token command of a resolved configuration, with the
+ * deps of its token cache (`scope`: tokenScope), or of a cluster's client credentials.
  */
-function commandTarget(resolved: ResolvedConfig | undefined, deps: OAuthDeps, scope: string) {
-  const auth = resolved?.auth
-  return auth?.type === "bearer" && auth.command !== undefined
+type KeptTarget =
+  | { readonly client: ClientCredentialsConfig; readonly deps: OAuthDeps }
+  | { readonly command: CommandBearerConfig; readonly deps: CommandCacheDeps }
+
+/**
+ * The kept token logout removes, if any; selected client credentials (`client`) that do not
+ * resolve fail as they do, since their file is named by the client's secret too.
+ */
+function keptTarget(
+  resolution: ReturnType<typeof tryResolve>,
+  deps: OAuthDeps,
+  scope: string,
+  client: boolean,
+): KeptTarget | undefined {
+  if ("error" in resolution) {
+    if (client) throw resolution.error
+    return undefined
+  }
+  const { auth } = resolution.config
+  if (auth.type === "clientCredentials") return { client: auth, deps }
+  return auth.type === "bearer" && auth.command !== undefined
     ? { command: auth, deps: { ...deps, scope } }
     : undefined
+}
+
+/**
+ * Whether client credentials are selected where they are served, on the cluster of the run's
+ * flavor, whose file only their resolved secret finds. On Camunda 7 they are only refused, so
+ * logout finds the stored login as for any settings that do not resolve.
+ */
+function selectsClient(globals: GlobalOptions, env: Env, selected: SelectedProfile): boolean {
+  const flags = configFlags(globals)
+  if (selectedAuth(flags, env, selected)?.type !== "clientCredentials") return false
+  const dialect = dialectOfFlavor(resolveFlavor(flags, env, selected.profile).value)
+  return SERVED_AUTH_TYPES[dialect].includes("clientCredentials")
 }
 
 /** What selected bearer auth for logout, or undefined when another type is selected. */
@@ -101,8 +139,13 @@ async function logoutTarget(globals: GlobalOptions, context: CliContext) {
   const resolution = tryResolve(globals, runtime, file)
   const resolved = "config" in resolution ? resolution.config : undefined
   const deps = oauthDeps(runtime, { ...globals, timeoutMs: logoutTimeout(globals, resolved) })
-  const command = commandTarget(resolved, deps, tokenScope(project?.path, runtime))
-  if (command !== undefined) return command
+  const kept = keptTarget(
+    resolution,
+    deps,
+    tokenScope(project?.path, runtime),
+    selectsClient(globals, runtime.env, selected),
+  )
+  if (kept !== undefined) return kept
   const target = targetOf(selected, resolution)
   const bearer = bearerSelection(globals, runtime.env, selected)
   if (selected.name !== undefined) {
@@ -131,6 +174,10 @@ export async function runLogout(command: Command, context: CliContext): Promise<
   const found = await logoutTarget(globals, context)
   if ("command" in found) {
     printView(await logoutCommand(found.command, found.deps), display, runtime)
+    return
+  }
+  if ("client" in found) {
+    printView(await logoutClient(found.client, found.deps), display, runtime)
     return
   }
   const { target, deps, tokenCache, profiles } = found

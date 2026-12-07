@@ -1,8 +1,9 @@
 /**
- * `pulse config set|unset` on a Camunda 8 profile of the user's config file through `run()`: no
- * single auth setting of its client credentials changes, no edit gives it an auth type its flavor
- * does not take, the CLI never sends a person to log in to a profile it refuses, and the way out
- * of the MCP server's passthrough leads to a profile the CLI uses.
+ * `pulse config set|unset|show` on a Camunda 8 profile of the user's config file through `run()`:
+ * the settings of its client credentials change one by one and `config show` masks the secret,
+ * they never stand beside an Authorization header, no edit gives it an auth type its flavor does
+ * not take, the CLI never sends a person to log in to a profile it refuses, and the way out of the
+ * MCP server's passthrough leads to a profile the CLI uses.
  */
 
 import { describe, expect, it } from "vitest"
@@ -24,6 +25,7 @@ const PROFILES = {
       },
     },
     open: { url: C8_URL, flavor: "camunda8" },
+    headed: { url: C8_URL, flavor: "camunda8", headers: { Authorization: "Bearer abc" } },
     legacy: { url: C8_URL, flavor: "camunda8", auth: { type: "oauth", issuer: ISSUER } },
     gateway: { url: "http://engine:8080/engine-rest", auth: { type: "passthrough" } },
   },
@@ -46,19 +48,91 @@ function errorOf(stderr: string): Record<string, unknown> {
 }
 
 describe("config set and unset on a Camunda 8 profile", () => {
-  it.each([
-    [["config", "set", "c8", "--oauth-audience", "other"]],
-    [["config", "set", "c8", "--auth", "basic", "--auth-user", "demo"]],
-    [["config", "unset", "c8", "tokenEndpoint"]],
-    [["config", "unset", "c8", "audience"]],
-  ])("leaves its client credentials as the file has them: %j", async (args) => {
-    const result = await cli(args)
+  it("edits its client credentials one setting at a time", async () => {
+    const runtime = fakeRuntime({ files: { [CONFIG_PATH]: TEXT } })
+    const set = await cli(
+      ["config", "set", "c8", "--oauth-client-secret-env", "C8_SECRET"],
+      runtime,
+    )
+    expect(set.code).toBe(0)
+    const unset = await cli(["config", "unset", "c8", "audience"], runtime)
+    expect(unset.code).toBe(0)
+    expect(JSON.parse(unset.file ?? "{}")).toMatchObject({
+      profiles: {
+        c8: {
+          auth: {
+            type: "clientCredentials",
+            tokenEndpoint: "https://login.example.com/oauth/token",
+            clientSecretEnv: "C8_SECRET",
+          },
+        },
+      },
+    })
+  })
+
+  it("masks the client secret in config show, its value only with --show-secrets", async () => {
+    const runtime = fakeRuntime({
+      files: { [CONFIG_PATH]: TEXT },
+      env: {
+        PULSE_CLI_OAUTH_CLIENT_ID: "pulse-reader",
+        PULSE_CLI_OAUTH_CLIENT_SECRET: "reader-secret",
+      },
+    })
+    const shown = await cli(["config", "show", "--profile", "c8", "-o", "json"], runtime)
+    expect(shown.code).toBe(0)
+    expect(shown.stdout).not.toContain("reader-secret")
+    const values = (JSON.parse(shown.stdout) as { values: Record<string, unknown> }).values
+    expect(values).toMatchObject({
+      auth: { value: "clientCredentials", source: "profile" },
+      tokenEndpoint: { value: "https://login.example.com/oauth/token", source: "profile" },
+      clientId: { value: "pulse-reader", source: "env" },
+      clientSecret: { value: "***", source: "env" },
+      audience: { value: "zeebe-api", source: "profile" },
+      scopes: { value: [], source: "default" },
+    })
+    const revealed = await cli(["config", "show", "--profile", "c8", "--show-secrets"], runtime)
+    expect(revealed.stdout).toContain("reader-secret")
+  })
+
+  it("refuses an Authorization header beside its client credentials", async () => {
+    const result = await cli(["config", "set", "c8", "--header", "Authorization: Bearer abc"])
     expect(result.code).toBe(3)
     expect(errorOf(result.stderr)).toMatchObject({
       code: "CONFIG",
-      message: 'Profile "c8" signs in with clientCredentials, which the CLI does not edit',
+      message: 'Profile "c8" would have both client credentials and an Authorization header',
+      hint: "Keep one: client credentials options replace a stored Authorization header (`pulse config set c8 --auth clientCredentials`); --auth none switches client credentials off and keeps the header (`pulse config set c8 --auth none -H 'Authorization: ...'`).",
     })
     expect(result.file).toBe(TEXT)
+  })
+
+  it("replaces a stored Authorization header with client credentials, and says so", async () => {
+    const result = await cli([
+      "config",
+      "set",
+      "headed",
+      "--auth",
+      "clientCredentials",
+      "--oauth-token-endpoint",
+      "https://login.example.com/oauth/token",
+      "--oauth-client-id",
+      "pulse-reader",
+      "--oauth-client-secret-env",
+      "C8_SECRET",
+    ])
+    expect(result.code).toBe(0)
+    expect(result.stderr).toContain(
+      "Notice: removed the Authorization header of the profile; client credentials replace it.",
+    )
+    expect(JSON.parse(result.file ?? "{}").profiles.headed).toEqual({
+      url: C8_URL,
+      flavor: "camunda8",
+      auth: {
+        type: "clientCredentials",
+        tokenEndpoint: "https://login.example.com/oauth/token",
+        clientId: "pulse-reader",
+        clientSecretEnv: "C8_SECRET",
+      },
+    })
   })
 
   it("removes its whole auth object with unset auth", async () => {

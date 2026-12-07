@@ -15,7 +15,7 @@ import {
 import type { PulseCliError } from "../errors.js"
 import { configError } from "./config-error.js"
 import { SERVED_AUTH_TYPES } from "./surface.js"
-import { AUTH_TYPES, type DefaultProblem, ENV, type LoadedConfig } from "./types.js"
+import { type DefaultProblem, ENV, type LoadedConfig } from "./types.js"
 
 /** The problems of a profile as one text: the format's sentences in order. */
 export function describeProblems(problems: readonly Problem[]): string {
@@ -38,8 +38,6 @@ export interface ProfileOrigin {
   readonly project?: string | undefined
   /** The config file named by --config or PULSE_CLI_CONFIG it comes from. */
   readonly configFile?: string | undefined
-  /** It was selected as the defaultProfile of the project file or of the config file. */
-  readonly defaultOf?: "project" | "config" | undefined
   /** The API dialect its flavor speaks, which decides the auth types the CLI takes there. */
   readonly dialect?: Dialect | undefined
 }
@@ -74,10 +72,8 @@ const SET_OPTIONS: Readonly<Record<string, string>> = {
   headers: "-H 'Name: value'",
 }
 
-/** What a hint names besides the profile: the way to another default (`use`), its dialect. */
+/** What a hint names besides the profile: its dialect. */
 interface HintContext {
-  /** How to make another profile the default when the file's defaultProfile chose it, else "". */
-  readonly use: string
   readonly dialect?: Dialect | undefined
 }
 
@@ -87,39 +83,20 @@ const CODE_HINTS: Readonly<
 > = {
   "secret-header": (name, flag) =>
     `A project file is shared, so secret headers go into ${ENV.headers} or a profile of your own config file. Remove it with \`pulse config unset ${name} headers${flag}\`.`,
-  "auth-type-not-served": (name, flag, { use, dialect }) =>
-    dialect === "c8" ? clusterAuthHint(use) : authTypeHint(name, flag),
-  "auth-type-unknown": (name, flag) => authTypeHint(name, flag),
+  "auth-type-not-served": (name, flag, { dialect }) => authTypeHint(name, flag, dialect),
+  "auth-type-unknown": (name, flag, { dialect }) => authTypeHint(name, flag, dialect),
   "auth-type-not-in-dialect": (name, flag) =>
     `Fix auth.type or flavor in the file, or remove all auth settings with \`pulse config unset ${name} auth${flag}\`.`,
-  "token-endpoint-missing": () =>
-    "Set auth.tokenEndpoint in the file: pulse config does not edit client credentials.",
+  "token-endpoint-missing": (name, flag) =>
+    `Set it with \`pulse config set ${name} --oauth-token-endpoint <url>${flag}\`, or fix it in the file.`,
   "process-engine-not-served": (name, flag) =>
     `A Camunda 8 cluster names no process engine: remove it with \`pulse config unset ${name} engine${flag}\`.`,
 }
 
-/** The file whose defaultProfile chose a profile: the project file when it names one, else yours. */
-export function defaultFileOf(config: LoadedConfig): "project" | "config" {
-  return config.project?.defaultProfile === true ? "project" : "config"
-}
-
-/** How to make another profile the default of the file whose defaultProfile chose this one. */
-function useHint(defaultOf: ProfileOrigin["defaultOf"]): string {
-  if (defaultOf === undefined) return ""
-  const flag = defaultOf === "project" ? " --project" : ""
-  return `, make another one the default with \`pulse config use <profile>${flag}\``
-}
-
-function authTypeHint(name: string, flag: string): string {
-  return `The CLI authenticates with ${AUTH_TYPES.join(", ")} (passthrough is the MCP server's): \`pulse config set ${name} --auth <type>${flag}\`. A bearer token itself goes into ${ENV.token} or --auth-token-stdin.`
-}
-
-/**
- * A cluster's profile whose sign-in the CLI lacks (the client credentials grant, which Pulse's
- * other clients take): the profile stays as it is for them.
- */
-function clusterAuthHint(use: string): string {
-  return `The CLI has no client credentials grant: it signs in to a Camunda 8 cluster with ${SERVED_AUTH_TYPES.c8.join(", ")}, a token of the client from ${ENV.token} or ${ENV.tokenCommand}. Keep this profile for Pulse's other clients and choose another one with --profile or ${ENV.profile}${use}, or give --url and --flavor camunda8, which select no profile.`
+/** The auth types the CLI takes on the engines of a profile's dialect (Camunda 7's without one). */
+function authTypeHint(name: string, flag: string, dialect: Dialect = "c7"): string {
+  const passthrough = dialect === "c7" ? " (passthrough is the MCP server's)" : ""
+  return `The CLI authenticates with ${SERVED_AUTH_TYPES[dialect].join(", ")}${passthrough}: \`pulse config set ${name} --auth <type>${flag}\`. A bearer token itself goes into ${ENV.token} or --auth-token-stdin.`
 }
 
 /** The entry of `table` for `key`; own entries only, so `constructor` finds none. */
@@ -152,11 +129,11 @@ export function problemHint(
   name: string,
   problem: Problem,
   project: boolean,
-  origin: Pick<ProfileOrigin, "defaultOf" | "dialect"> = {},
+  origin: Pick<ProfileOrigin, "dialect"> = {},
 ): string {
   const flag = project ? " --project" : ""
   const shown = PROFILE_NAME.test(name) ? name : "<profile>"
-  const context = { use: useHint(origin.defaultOf), dialect: origin.dialect }
+  const context = { dialect: origin.dialect }
   return (
     CODE_HINTS[problem.code]?.(shown, flag, context) ??
     keyHint(shown, problem, flag) ??

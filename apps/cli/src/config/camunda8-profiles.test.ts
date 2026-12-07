@@ -1,11 +1,12 @@
 /**
  * Camunda 8 profiles in a file the CLI reads: the file loads, a command reaches the cluster of one
- * without auth, with Basic auth or a bearer token and fails with the CLI's way out on one with
- * client credentials or a process engine (profile-problems.ts), and `config set` and `config unset` change no single
- * setting of Camunda 8's client credentials, which another Pulse client serves and whose rules the
- * CLI does not know, while `config unset <profile> auth` removes the whole object, the MCP
- * server's passthrough (it holds no setting) and a type no client knows stay repairable, and no
- * edit gives a profile an auth type its flavor does not take (edit.ts, auth-edit.ts).
+ * without auth, with Basic auth, a bearer token or client credentials and fails with the CLI's way
+ * out on one with a process engine or without a token endpoint (profile-problems.ts); `config
+ * set` and `config unset` edit the settings of client credentials one by one, never with a
+ * login's, the MCP server's passthrough (it holds no setting) and a type no client knows stay
+ * repairable, no edit gives a profile an auth type its flavor does not take, and the client
+ * credentials of a Camunda 7 profile stay as uneditable as before (edit.ts, auth-edit.ts,
+ * oauth-edit.ts).
  */
 
 import { describe, expect, it } from "vitest"
@@ -19,20 +20,18 @@ import type { ConfigFile } from "./types.js"
 const C8_URL = "https://c8.example.com/v2"
 const TOKEN_ENDPOINT = "https://login.example.com/oauth/token"
 
-/** The user's file with a Camunda 8 profile of the editors, an MCP server's and a broken one. */
+const CLIENT = {
+  type: "clientCredentials",
+  tokenEndpoint: TOKEN_ENDPOINT,
+  clientId: "pulse",
+  audience: "zeebe-api",
+}
+
+/** The user's file: a cluster's profile of client credentials, an MCP server's, a broken one. */
 const FILE: ConfigFile = parseConfigFile(
   JSON.stringify({
     profiles: {
-      c8: {
-        url: C8_URL,
-        flavor: "camunda8",
-        auth: {
-          type: "clientCredentials",
-          tokenEndpoint: TOKEN_ENDPOINT,
-          clientId: "pulse",
-          audience: "zeebe-api",
-        },
-      },
+      c8: { url: C8_URL, flavor: "camunda8", auth: CLIENT },
       open: { url: C8_URL, flavor: "camunda8" },
       gateway: { url: "http://engine:8080/engine-rest", auth: { type: "passthrough" } },
       typo: { url: "http://localhost:8080/engine-rest", auth: { type: "kerberos" } },
@@ -41,40 +40,66 @@ const FILE: ConfigFile = parseConfigFile(
   "/home/me/.config/pulse-cli/config.json",
 )
 
-describe("an auth type the CLI does not serve", () => {
+describe("config set and unset on client credentials", () => {
   it.each([
-    [{ oauthAudience: "other" }],
-    [{ auth: "basic", authUser: "demo" }],
-    [{ oauthClientSecretEnv: "C8_SECRET" }],
-  ])("refuses an auth option of config set on client credentials: %j", (changes) => {
-    const error = failure(() => setProfile(FILE, "c8", changes))
-    expect(error.code).toBe("CONFIG")
-    expect(error.message).toBe(
-      'Profile "c8" signs in with clientCredentials, which the CLI does not edit',
-    )
-    expect(error.details.hint).toBe(
-      "Edit its auth in the file, or remove all its auth settings with `pulse config unset c8 auth`.",
-    )
+    [{ oauthAudience: "other" }, { ...CLIENT, audience: "other" }],
+    [{ oauthClientSecretEnv: "C8_SECRET" }, { ...CLIENT, clientSecretEnv: "C8_SECRET" }],
+    [{ oauthScopes: "read, write" }, { ...CLIENT, scopes: ["read", "write"] }],
+    [
+      { oauthTokenEndpoint: "https://other.example.com/token" },
+      { ...CLIENT, tokenEndpoint: "https://other.example.com/token" },
+    ],
+  ])("changes one setting and keeps the grant: %j", (changes, auth) => {
+    expect(setProfile(FILE, "c8", changes).profiles.c8?.auth).toEqual(auth)
   })
 
-  it("lets config set change the other keys and keeps the auth as the file has it", () => {
-    const edited = setProfile(FILE, "c8", { cockpitUrl: "https://c8.example.com/operate" })
-    expect(edited.profiles.c8).toEqual({
-      ...FILE.profiles.c8,
-      cockpitUrl: "https://c8.example.com/operate",
+  it("sets up a camunda8 profile with client credentials, the token endpoint alone", () => {
+    const changes = {
+      auth: "clientCredentials",
+      oauthTokenEndpoint: TOKEN_ENDPOINT,
+      oauthClientId: "pulse",
+      oauthClientSecretEnv: "C8_SECRET",
+    }
+    expect(setProfile(FILE, "open", changes).profiles.open?.auth).toEqual({
+      type: "clientCredentials",
+      tokenEndpoint: TOKEN_ENDPOINT,
+      clientId: "pulse",
+      clientSecretEnv: "C8_SECRET",
     })
   })
 
-  it.each([["tokenEndpoint"], ["audience"], ["auth.clientId"], ["clientSecret"], ["auth.type"]])(
-    "refuses config unset of the single setting %s, stored or not",
-    (key) => {
-      const error = failure(() => unsetProfileKeys(FILE, "c8", [key]))
-      expect(error.code).toBe("CONFIG")
-      expect(error.message).toBe(
-        'Profile "c8" signs in with clientCredentials, which the CLI does not edit',
-      )
-    },
-  )
+  it.each([
+    [{ oauthIssuer: "https://login.example.com" }, "--oauth-issuer"],
+    [{ oauthRedirectPort: "8765" }, "--oauth-redirect-port"],
+    [
+      { oauthAuthorizationEndpoint: "https://a.example.com", oauthTokenEndpoint: TOKEN_ENDPOINT },
+      "--oauth-authorization-endpoint",
+    ],
+  ])("refuses a login's setting on client credentials: %j", (changes, option) => {
+    const error = failure(() => setProfile(FILE, "c8", changes))
+    expect(error.code).toBe("CONFIG")
+    expect(error.message).toBe(
+      `${option} is a setting of a person's login, which client credentials do not take`,
+    )
+  })
+
+  it("replaces the grant with Basic auth, its settings dropped", () => {
+    expect(setProfile(FILE, "c8", { auth: "basic", authUser: "demo" }).profiles.c8?.auth).toEqual({
+      type: "basic",
+      username: "demo",
+    })
+  })
+
+  it.each([
+    ["tokenEndpoint", { type: "clientCredentials", clientId: "pulse", audience: "zeebe-api" }],
+    ["audience", { type: "clientCredentials", tokenEndpoint: TOKEN_ENDPOINT, clientId: "pulse" }],
+    [
+      "auth.clientId",
+      { type: "clientCredentials", tokenEndpoint: TOKEN_ENDPOINT, audience: "zeebe-api" },
+    ],
+  ])("removes the single setting %s with config unset", (key, auth) => {
+    expect(unsetProfileKeys(FILE, "c8", [key]).profiles.c8?.auth).toEqual(auth)
+  })
 
   it("still removes the whole auth object with config unset auth", () => {
     expect(unsetProfileKeys(FILE, "c8", ["auth"]).profiles.c8).toEqual({
@@ -91,18 +116,12 @@ describe("an auth type the CLI does not serve", () => {
       url: "http://engine:8080/engine-rest",
       auth: { type: "bearer" },
     })
-    expect(unsetProfileKeys(FILE, "gateway", ["auth.type"]).profiles.gateway).toEqual({
-      url: "http://engine:8080/engine-rest",
-    })
   })
 
   it("leaves an auth type no client knows to an auth option, which repairs it", () => {
     expect(setProfile(FILE, "typo", { auth: "basic", authUser: "demo" }).profiles.typo).toEqual({
       url: "http://localhost:8080/engine-rest",
       auth: { type: "basic", username: "demo" },
-    })
-    expect(unsetProfileKeys(FILE, "typo", ["auth.type"]).profiles.typo).toEqual({
-      url: "http://localhost:8080/engine-rest",
     })
   })
 })
@@ -117,7 +136,7 @@ describe("an auth type the flavor of a profile does not take", () => {
       'Profile "open" would sign in with oauth, which its flavor camunda8 does not take',
     )
     expect(error.details.hint).toBe(
-      "On flavor camunda8 pulse signs in with none, basic, bearer: choose one of them with --auth, or remove all auth settings with `pulse config unset open auth` first.",
+      "On flavor camunda8 pulse signs in with none, basic, bearer, clientCredentials: choose one of them with --auth, or remove all auth settings with `pulse config unset open auth` first.",
     )
   })
 
@@ -130,12 +149,40 @@ describe("an auth type the flavor of a profile does not take", () => {
     )
   })
 
-  it("lets config set give a camunda8 profile a type its flavor takes", () => {
-    expect(setProfile(FILE, "open", { auth: "bearer" }).profiles.open).toEqual({
-      url: C8_URL,
-      flavor: "camunda8",
-      auth: { type: "bearer" },
+  it.each([
+    ["Camunda 7", {}],
+    ["no client knows", { flavor: "zeebe" }],
+  ])("edits no client credentials of a flavor %s, as before, and stores a header", (_, flavor) => {
+    const url = "http://localhost:8080/engine-rest"
+    const file = parseConfigFile(
+      JSON.stringify({ profiles: { p: { url, ...flavor, auth: CLIENT } } }),
+      "/home/me/config.json",
+    )
+    for (const edit of [
+      () => setProfile(file, "p", { oauthClientId: "other" }),
+      () => setProfile(file, "p", { oauthTokenEndpoint: "https://other.example.com/token" }),
+      () => setProfile(file, "p", { oauthIssuer: "https://login.example.com" }),
+      () => setProfile(file, "p", { auth: "basic", authUser: "demo" }),
+      () => setProfile(file, "p", { auth: "clientCredentials" }),
+      () => unsetProfileKeys(file, "p", ["clientId"]),
+      () => unsetProfileKeys(file, "p", ["auth.audience"]),
+    ]) {
+      const error = failure(edit)
+      expect([error.code, error.message, error.details.hint]).toEqual([
+        "CONFIG",
+        'Profile "p" signs in with clientCredentials, which the CLI does not edit',
+        "Edit its auth in the file, or remove all its auth settings with `pulse config unset p auth`.",
+      ])
+    }
+    const header = setProfile(file, "p", { headers: ["Authorization: Basic eA=="] })
+    expect(header.profiles.p).toEqual({
+      url,
+      ...flavor,
+      auth: CLIENT,
+      headers: { Authorization: "Basic eA==" },
     })
+    expect(unsetProfileKeys(file, "p", ["auth"]).profiles.p).toEqual({ url, ...flavor })
+    expect(setProfile(file, "p", { flavor: "camunda8" }).profiles.p?.auth).toEqual(CLIENT)
   })
 
   it("keeps a profile the file holds that way editable", () => {
@@ -147,10 +194,6 @@ describe("an auth type the flavor of a profile does not take", () => {
       flavor: "camunda8",
       auth: { type: "oauth", audience: "a" },
     })
-    expect(setProfile(file, "p", { auth: "basic", authUser: "demo" }).profiles.p).toEqual({
-      flavor: "camunda8",
-      auth: { type: "basic", username: "demo" },
-    })
   })
 })
 
@@ -160,64 +203,28 @@ function useError(profiles: Readonly<Record<string, unknown>>, name: string) {
   return failure(() => resolveConfig({ profile: name }, {}, file))
 }
 
-/** The hint of a cluster's profile with client credentials, `use` the way to another default. */
-const clientCredentialsHint = (use = "") =>
-  `The CLI has no client credentials grant: it signs in to a Camunda 8 cluster with none, basic, bearer, a token of the client from PULSE_CLI_TOKEN or PULSE_CLI_TOKEN_COMMAND. Keep this profile for Pulse's other clients and choose another one with --profile or PULSE_CLI_PROFILE${use}, or give --url and --flavor camunda8, which select no profile.`
-
-/** A file whose default is the cluster profile `c8` of FILE, which signs in with client credentials. */
-const DEFAULT_C8 = JSON.stringify({ defaultProfile: "c8", profiles: { c8: FILE.profiles.c8 } })
-
 describe("a command that uses a Camunda 8 profile", () => {
-  it("reaches the cluster without auth, with Basic auth and with a bearer token", () => {
+  it("reaches the cluster without auth, with Basic auth, a bearer token or client credentials", () => {
     const profiles = {
       open: { url: C8_URL, flavor: "camunda8" },
       basic: { url: C8_URL, flavor: "camunda8", auth: { username: "demo", password: "pw" } },
       token: { url: C8_URL, flavor: "camunda8", auth: { type: "bearer", tokenEnv: "C8_TOKEN" } },
+      client: {
+        url: C8_URL,
+        flavor: "camunda8",
+        auth: { ...CLIENT, clientSecretEnv: "C8_SECRET" },
+      },
     }
     const file = parseConfigFile(JSON.stringify({ profiles }), "/home/me/config.json")
-    const env = { C8_TOKEN: "tok-c8" }
+    const env = { C8_TOKEN: "tok-c8", C8_SECRET: "s3cret" }
     for (const [name, type] of [
       ["open", "none"],
       ["basic", "basic"],
       ["token", "bearer"],
+      ["client", "clientCredentials"],
     ] as const) {
       const config = resolveConfig({ profile: name }, env, file)
       expect(config).toMatchObject({ url: C8_URL, flavor: "camunda8", auth: { type } })
-    }
-  })
-
-  it("refuses client credentials, naming the grant the CLI lacks, never a way that changes it", () => {
-    const error = useError(FILE.profiles, "c8")
-    expect(error.code).toBe("CONFIG")
-    expect(error.message).toBe(
-      'Profile "c8" of your config file cannot be used: This client cannot authenticate with this auth.type.',
-    )
-    expect(error.details.hint).toBe(clientCredentialsHint())
-  })
-
-  it("names the way to another default when the file's defaultProfile chose it", () => {
-    const own = parseConfigFile(DEFAULT_C8, "/home/me/config.json")
-    expect(failure(() => resolveConfig({}, {}, own)).details.hint).toBe(
-      clientCredentialsHint(", make another one the default with `pulse config use <profile>`"),
-    )
-    const loaded = mergeProject(undefined, {
-      source: { path: "/repo/.pulse.json", directory: "/repo" },
-      file: parseProjectFile(DEFAULT_C8, "/repo/.pulse.json"),
-    })
-    expect(failure(() => resolveConfig({}, {}, loaded)).details.hint).toBe(
-      clientCredentialsHint(
-        ", make another one the default with `pulse config use <profile> --project`",
-      ),
-    )
-  })
-
-  it("names no default when a flag or PULSE_CLI_PROFILE chose the profile", () => {
-    const own = parseConfigFile(DEFAULT_C8, "/home/me/config.json")
-    for (const hint of [
-      failure(() => resolveConfig({ profile: "c8" }, {}, own)).details.hint,
-      failure(() => resolveConfig({}, { PULSE_CLI_PROFILE: "c8" }, own)).details.hint,
-    ]) {
-      expect(hint).toBe(clientCredentialsHint())
     }
   })
 
@@ -246,14 +253,21 @@ describe("a command that uses a Camunda 8 profile", () => {
     )
   })
 
-  it("sends a missing token endpoint to the file, which pulse config does not edit", () => {
+  it("names the command that sets a missing token endpoint", () => {
     const profiles = {
       c8: { url: C8_URL, flavor: "camunda8", auth: { type: "clientCredentials" } },
     }
     const error = useError(profiles, "c8")
     expect(error.message).toContain("auth.tokenEndpoint is missing")
     expect(error.details.hint).toBe(
-      "Set auth.tokenEndpoint in the file: pulse config does not edit client credentials.",
+      "Set it with `pulse config set c8 --oauth-token-endpoint <url>`, or fix it in the file.",
+    )
+  })
+
+  it("names the auth types of a cluster for an unknown type of a cluster's profile", () => {
+    const profiles = { c8: { url: C8_URL, flavor: "camunda8", auth: { type: "kerberos" } } }
+    expect(useError(profiles, "c8").details.hint).toBe(
+      "The CLI authenticates with none, basic, bearer, clientCredentials: `pulse config set c8 --auth <type>`. A bearer token itself goes into PULSE_CLI_TOKEN or --auth-token-stdin.",
     )
   })
 })

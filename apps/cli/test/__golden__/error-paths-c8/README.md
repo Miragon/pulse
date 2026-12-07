@@ -40,7 +40,7 @@ answers `.invalid` with NXDOMAIN.
 | `redirect` | pinned | a 302 to a login page: `HTTP_REDIRECT`, exit 3, the target without its query, nothing followed | none planned |
 | `unauthorized-none` | pinned | a cluster with Basic security asked without credentials: `UNAUTHORIZED`, exit 4, the ways to sign in to a cluster; as JSON and as text | none planned |
 | `unauthorized-basic` | pinned | the same to Basic `demo`/`demo-secret`, the header as sent: the user's credentials were rejected | none planned |
-| `unauthorized-bearer` | pinned | an OIDC cluster's 401 without a body to a bearer token from PULSE_CLI_TOKEN (the adapter's token comes from client credentials, which the CLI has not): `UNAUTHORIZED` with the bearer token's hint | none planned |
+| `unauthorized-bearer` | pinned | an OIDC cluster's 401 without a body to a bearer token from PULSE_CLI_TOKEN (the adapter's token comes from client credentials, whose refusals the CLI pins in the second table): `UNAUTHORIZED` with the bearer token's hint | none planned |
 | `unauthorized-passthrough` | not reachable | the CLI has no caller whose token it could forward: passthrough is the MCP server's alone | |
 | `wrong-rest-root` | pinned | the URL lacks `/v2`, and the cluster answers `/topology` with its own 404: `NOT_FOUND`, exit 5, with the `/v2` hint; as JSON and as text | none planned |
 | `missing-resource` | deferred | `pulse ping` reads no resource by its key, and every command that names one refuses a cluster before sending (`path-value-dot`); pinned once a command reads one | |
@@ -60,14 +60,17 @@ answers `.invalid` with NXDOMAIN.
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
 token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
-storage, and a read past the 10,000 rows c8-core reads at once.
+storage, and a read past the 10,000 rows c8-core reads at once. The token cases sign in with
+client credentials at the cluster's token endpoint and run `pulse ping` as runs of one machine,
+which share the token directory, at the seconds a probe names (`atSecond`): the hold of a failed
+token request and the stored token reach every later run.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
-| `token-endpoint-refusal` | deferred | the CLI signs in to a cluster with none, Basic or a bearer token, and refuses a profile with client credentials (CONFIG) before any request, so it asks no token endpoint | |
-| `token-endpoint-rate-limit` | deferred | as `token-endpoint-refusal`: no token endpoint is asked | |
-| `unauthorized-renewed` | deferred | as `token-endpoint-refusal`: no token of client credentials is renewed | |
-| `unauthorized-after-the-one-retry` | deferred | as `token-endpoint-refusal`: no token of client credentials is renewed | |
+| `token-endpoint-refusal` | pinned | Keycloak's 401 `unauthorized_client` for a wrong secret: `UNAUTHORIZED`, exit 4, with the hint to check the client ID and the secret's variable and when the endpoint is asked again; the run at 59 s fails alike and sends nothing, the one at 61 s asks again | none planned |
+| `token-endpoint-rate-limit` | pinned | a 429 with `Retry-After: 30`: `RETRY_LATER`, exit 8; the run at 29 s sends nothing, the one at 31 s gets a token and reads the cluster | none planned |
+| `unauthorized-renewed` | pinned | the cluster takes the second token only: the first run fails after one request with the hint of the client's token, since the token is young; the run at 31 s sends the stored token, which earns the one renewal, and the read succeeds | none planned |
+| `unauthorized-after-the-one-retry` | pinned | the cluster takes no token: at 31 s the attempt with the renewed token fails too, and no third token is asked for | none planned |
 | `version-below-the-floor` | pinned | a cluster on 8.8.12: `CONFIG`, exit 3, "Pulse reads Camunda 8.9 or newer" with the hint to point the URL at such a cluster | none planned |
 | `url-of-operate` | pinned | the URL is Operate's address (`/operate`): the cluster's 404, `NOT_FOUND`, exit 5, with the `/v2` hint | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its topology, so `pulse ping` succeeds: it reads no search | none planned |

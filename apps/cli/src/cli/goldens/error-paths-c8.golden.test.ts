@@ -2,29 +2,36 @@
  * Error-path goldens of the CLI on a Camunda 8 cluster: the stderr line, the exit code and stdout
  * of `pulse ping` on a cluster (flavor camunda8) for each way a read of it can fail, byte for
  * byte, with the requests the cluster saw, through `run` and the real `fetch` against loopback
- * clusters. The case names and the cluster answers are test/support/error-cases-c8.ts's, a copy of
- * the C8 adapter's; test/__golden__/error-paths-c8/README.md says per case what is pinned, what is
- * not and why. Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-cli
- * golden:update` (refused in CI).
+ * clusters. A case of client credentials runs its probes as runs of one machine, which share the
+ * token directory, at the seconds they name (`atSecond`). The case names and the cluster answers
+ * are test/support/error-cases-c8.ts's, a copy of the C8 adapter's;
+ * test/__golden__/error-paths-c8/README.md says per case what is pinned, what is not and why.
+ * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-cli golden:update` (refused
+ * in CI).
  */
 
 import { afterEach, beforeEach, describe, it, vi } from "vitest"
 import type { EngineAnswer } from "../../../test/support/c8-loopback.js"
 import { clusterWorld } from "../../../test/support/c8-cluster-world.js"
 import {
+  acceptingOnly,
   belowTheFloor,
   CAMUNDA_8_CASES,
   echoesSecrets,
   ERROR_PATH_CASES,
+  issuing,
   operateInsteadOfV2,
   outsideV2,
+  rateLimitedOnce,
   redirectToLogin,
   refusingEveryToken,
+  refusingTheClient,
+  TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
   withoutSecondaryStorage,
 } from "../../../test/support/error-cases-c8.js"
-import { execute, fakeRuntime } from "../../../test/support/fake-runtime.js"
+import { execute, type FakeRuntime, fakeRuntime } from "../../../test/support/fake-runtime.js"
 import { assertGolden, expectReadmeMatches, linesOf } from "../../../test/support/golden.js"
 import {
   closedPort,
@@ -47,6 +54,8 @@ interface Probe {
   readonly argv: readonly string[]
   /** The reads the command starts before any answer: the cluster answers none before they came. */
   readonly round: number
+  /** The second of a case of client credentials the run starts at. */
+  readonly atSecond?: number
 }
 
 type Case = (typeof ERROR_PATH_CASES)[number] | (typeof CAMUNDA_8_CASES)[number]
@@ -57,6 +66,8 @@ interface PinnedCase {
   readonly env?: Readonly<Record<string, string>>
   /** The command lines to run; default: `pulse ping`, the topology read. */
   readonly probes?: readonly Probe[]
+  /** The run signs in with client credentials at the cluster's token endpoint (TOKEN_PATH). */
+  readonly client?: true
 }
 
 /** The one command of the CLI that reads a cluster: its topology, a single GET. */
@@ -82,6 +93,17 @@ const nothingListens = (url: string): Cluster => ({
 
 const BASIC = { PULSE_CLI_AUTH: "basic", PULSE_CLI_USERNAME: "demo" }
 const BEARER = { PULSE_CLI_AUTH: "bearer" }
+
+/** `pulse ping` at a second of a case of client credentials; held, it sends nothing. */
+const pingAt = (atSecond: number, round = 1): Probe => ({ argv: ["ping"], round, atSecond })
+
+/** The variables of client credentials at the token endpoint of the cluster at `url`. */
+const clientEnv = (url: string) => ({
+  PULSE_CLI_AUTH: "clientCredentials",
+  PULSE_CLI_OAUTH_TOKEN_ENDPOINT: `${new URL(url).origin}${TOKEN_PATH}`,
+  PULSE_CLI_OAUTH_CLIENT_ID: "pulse-reader",
+  PULSE_CLI_OAUTH_CLIENT_SECRET: "reader-secret",
+})
 
 const PINNED: readonly PinnedCase[] = [
   { name: "redirect", cluster: restRoot(redirectToLogin) },
@@ -156,15 +178,56 @@ const PINNED: readonly PinnedCase[] = [
     cluster: restRoot(clusterWorld),
     env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123\n" },
   },
+  {
+    name: "token-endpoint-refusal",
+    cluster: restRoot(refusingTheClient),
+    client: true,
+    probes: [pingAt(0), pingAt(59, 0), pingAt(61)],
+  },
+  {
+    name: "token-endpoint-rate-limit",
+    cluster: restRoot(rateLimitedOnce()),
+    client: true,
+    probes: [pingAt(0), pingAt(29, 0), pingAt(31)],
+  },
+  {
+    name: "unauthorized-renewed",
+    cluster: restRoot(issuing(["tok-old-1", "tok-new-2"], acceptingOnly("tok-new-2"))),
+    client: true,
+    probes: [pingAt(0), pingAt(31)],
+  },
+  {
+    name: "unauthorized-after-the-one-retry",
+    cluster: restRoot(issuing(["tok-one-1", "tok-two-2", "tok-three-3"], refusingEveryToken)),
+    client: true,
+    probes: [pingAt(0), pingAt(31)],
+  },
   { name: "version-below-the-floor", cluster: restRoot(belowTheFloor) },
   { name: "url-of-operate", cluster: at("/operate", operateInsteadOfV2) },
   { name: "no-secondary-storage", cluster: restRoot(withoutSecondaryStorage) },
 ]
 
-/** Runs one command line behind the cluster's barrier; a round it never filled fails the case. */
-async function probed(cluster: Cluster, probe: Probe, env: Readonly<Record<string, string>>) {
+/** The files a run left, for the next run of the same machine. */
+const filesOf = (runtime: FakeRuntime) =>
+  Object.fromEntries([...runtime.files].map(([path, file]) => [path, file.data]))
+
+const START = 1_700_000_000_000
+
+/**
+ * Runs one command line behind the cluster's barrier, on the files of `before` and at its second
+ * when it names one; a round it never filled fails the case.
+ */
+async function probed(
+  cluster: Cluster,
+  probe: Probe,
+  env: Readonly<Record<string, string>>,
+  before?: FakeRuntime,
+) {
   cluster.begin(probe.round)
-  const runtime = fakeRuntime({ env, fetch: globalThis.fetch })
+  const second = probe.atSecond
+  const at = second === undefined ? {} : { now: () => START + second * 1000 }
+  const files = before === undefined ? {} : { files: filesOf(before) }
+  const runtime = fakeRuntime({ env, fetch: globalThis.fetch, ...at, ...files })
   const outcome = await execute(run, probe.argv, runtime)
   const short = cluster.shortRound()
   if (short !== undefined) {
@@ -173,19 +236,23 @@ async function probed(cluster: Cluster, probe: Probe, env: Readonly<Record<strin
         `not ${String(probe.round)}: set the probe's round to the reads it starts in parallel.`,
     )
   }
-  return outcome
+  return { outcome, runtime }
 }
 
 /** Runs each probe on a fresh runtime with the case's environment against its cluster. */
-async function goldenOf({ name, cluster: start, env = {}, probes = [PING] }: PinnedCase) {
+async function goldenOf({ name, cluster: start, env = {}, probes = [PING], client }: PinnedCase) {
   const cluster = await start()
-  const config = { PULSE_CLI_FLAVOR: "camunda8", PULSE_CLI_URL: cluster.url, ...env }
+  const signIn = client === true ? clientEnv(cluster.url) : {}
+  const config = { PULSE_CLI_FLAVOR: "camunda8", PULSE_CLI_URL: cluster.url, ...env, ...signIn }
   try {
     const results = []
+    let before: FakeRuntime | undefined
     for (const probe of probes) {
-      const outcome = await probed(cluster, probe, config)
+      const { outcome, runtime } = await probed(cluster, probe, config, before)
+      before = client === true ? runtime : undefined
       results.push({
         argv: probe.argv,
+        ...(probe.atSecond === undefined ? {} : { atSecond: probe.atSecond }),
         exitCode: outcome.code,
         stdoutLines: linesOf(outcome.stdout),
         stderrLines: linesOf(outcome.stderr),

@@ -10,6 +10,7 @@ import type { Display } from "../display.js"
 import { maxWidthOf } from "../output-format.js"
 import type { Session } from "../session.js"
 import type { BearerStatusView } from "./auth-bearer.js"
+import type { ClientStatusView } from "./auth-client.js"
 import { type LoginView, type LogoutView, viewRows } from "./auth-view.js"
 
 export type Format = Pick<Display, "format" | "pretty" | "maxWidth">
@@ -19,7 +20,7 @@ export function withWidth(session: Session, runtime: Runtime): Format {
 }
 
 export function printView(
-  view: LoginView | LogoutView | BearerStatusView,
+  view: LoginView | LogoutView | BearerStatusView | ClientStatusView,
   display: Format,
   runtime: Runtime,
 ): void {

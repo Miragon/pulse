@@ -29,7 +29,7 @@ describe("validateAuthType", () => {
       expect(error.code).toBe("CONFIG")
       expect(error.exitCode).toBe(3)
       expect(error.message).toBe(`Unsupported auth type "${type}"`)
-      expect(error.details.hint).toBe("Supported: none, basic, oauth, bearer.")
+      expect(error.details.hint).toBe("Supported: none, basic, oauth, bearer, clientCredentials.")
     },
   )
 
@@ -41,7 +41,7 @@ describe("validateAuthType", () => {
           const error = failure(() => validateAuthType(value))
           expect(error.code).toBe("CONFIG")
           expect(error.message).toBe(
-            "Unsupported auth type (not one of none, basic, oauth, bearer)",
+            "Unsupported auth type (not one of none, basic, oauth, bearer, clientCredentials)",
           )
           expect(error.details.hint).toContain(
             "A bearer token itself goes into PULSE_CLI_TOKEN or --auth-token-stdin",

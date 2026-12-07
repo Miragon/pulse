@@ -1,0 +1,63 @@
+{
+  "case": "token-endpoint-rate-limit",
+  "config": {
+    "PULSE_CLI_AUTH": "clientCredentials",
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_OAUTH_CLIENT_ID": "pulse-reader",
+    "PULSE_CLI_OAUTH_CLIENT_SECRET": "reader-secret",
+    "PULSE_CLI_OAUTH_TOKEN_ENDPOINT": "http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 0,
+      "exitCode": 8,
+      "sent": [
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"RETRY_LATER\",\"exitCode\":8,\"message\":\"The authorization server limits the requests: HTTP 429 Too Many Requests\",\"status\":429,\"hint\":\"Retry later. pulse asks the token endpoint again from 2023-11-14T22:13:50.000Z, in every run of this client; `pulse auth logout` ends the wait now.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 29,
+      "exitCode": 8,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"RETRY_LATER\",\"exitCode\":8,\"message\":\"The authorization server limits the requests: HTTP 429 Too Many Requests, held since 2023-11-14T22:13:20.000Z: nothing was sent\",\"status\":429,\"hint\":\"Retry later. pulse asks the token endpoint again from 2023-11-14T22:13:50.000Z, in every run of this client; `pulse auth logout` ends the wait now.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 31,
+      "exitCode": 0,
+      "sent": [
+        "GET /v2/topology [Bearer tok-after-the-wait]",
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        ""
+      ],
+      "stdoutLines": [
+        "{\"url\":\"http://127.0.0.1:<port>/v2\",\"reachable\":true,\"version\":\"8.9.28\",\"latencyMs\":0,\"auth\":\"clientCredentials\"}",
+        ""
+      ]
+    }
+  ]
+}

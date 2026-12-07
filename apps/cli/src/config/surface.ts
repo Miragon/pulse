@@ -1,10 +1,11 @@
 /**
  * What the CLI serves of an engine of each API dialect, as the MCP server's `surfaceOf`: on the
- * Camunda 7 REST API its four auth types and any process engine, on a Camunda 8 cluster none,
- * Basic and a bearer token from elsewhere (no OAuth login of a person, no client credentials
- * grant) and the cluster alone, which names no process engine. A profile is judged by its own
- * dialect when the file is read (profile-file.ts); a run by the dialect of the flavor it resolved,
- * so a flag or a variable that names what a cluster cannot take fails (CONFIG), never ignored.
+ * Camunda 7 REST API none, Basic, an OAuth login of a person and a bearer token, and any process
+ * engine; on a Camunda 8 cluster none, Basic, a bearer token from elsewhere and the client
+ * credentials grant, and the cluster alone, which names no process engine. A profile is judged by
+ * its own dialect when the file is read (profile-file.ts); a run by the dialect of the flavor it
+ * resolved, so a flag or a variable that names what its engine cannot take fails (CONFIG), never
+ * ignored.
  */
 
 import {
@@ -17,7 +18,6 @@ import {
 } from "@miragon/pulse-profile"
 import { configError } from "./config-error.js"
 import {
-  AUTH_TYPES,
   type AuthType,
   CLUSTER_DEFAULT_URL,
   DEFAULT_FLAVOR,
@@ -31,8 +31,14 @@ import {
 
 /** The auth types the CLI signs in with, by the dialect of the engine. */
 export const SERVED_AUTH_TYPES: Readonly<Record<Dialect, readonly AuthType[]>> = {
-  c7: AUTH_TYPES,
-  c8: ["none", "basic", "bearer"],
+  c7: ["none", "basic", "oauth", "bearer"],
+  c8: ["none", "basic", "bearer", "clientCredentials"],
+}
+
+/** The engines of a dialect, as a refused sign-in names them. */
+const ENGINES: Readonly<Record<Dialect, readonly [string, string]>> = {
+  c7: ["An engine of the Camunda 7 REST API", "such an engine"],
+  c8: ["A Camunda 8 cluster", "a cluster"],
 }
 
 /** What the CLI serves of a profile of `dialect`: a URL from it or else from a flag, every key. */
@@ -69,17 +75,18 @@ function sourceOf(source: Source, variable: string, flag: string): string {
 
 /**
  * Refuses (CONFIG) an auth type the CLI does not sign in to an engine of `dialect` with (an OAuth
- * login on a cluster), before its settings are read, so no message sends the run to settings the
- * cluster then refuses. A profile of the cluster's own flavor is refused when the file is read;
- * this holds the flags, the variables and a profile of another flavor whose run `--flavor` turned
- * to a cluster.
+ * login on a cluster, client credentials on Camunda 7), before its settings are read, so no
+ * message sends the run to settings the engine then refuses. A profile of the engine's own flavor
+ * is refused when the file is read; this holds the flags, the variables and a profile of another
+ * flavor whose run `--flavor` turned to another dialect.
  */
 export function refuseAuthOn(dialect: Dialect, type: AuthType, source: Source): void {
   const served = SERVED_AUTH_TYPES[dialect]
   if (served.includes(type)) return
+  const [engines, one] = ENGINES[dialect]
   throw configError(
-    `A Camunda 8 cluster takes no ${type} sign-in (from ${sourceOf(source, ENV.auth, "--auth")})`,
-    `On a cluster the CLI signs in with ${served.join(", ")}: choose one with --auth or ${ENV.auth}, or another profile.`,
+    `${engines} takes no ${type} sign-in (from ${sourceOf(source, ENV.auth, "--auth")})`,
+    `On ${one} the CLI signs in with ${served.join(", ")}: choose one with --auth or ${ENV.auth}, or another profile.`,
   )
 }
 

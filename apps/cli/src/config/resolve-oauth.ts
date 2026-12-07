@@ -39,7 +39,7 @@ export interface OAuthContext {
 }
 
 /** A value with its source and where exactly it came from (`from PULSE_CLI_OAUTH_ISSUER`). */
-interface Found<T> {
+export interface Found<T> {
   readonly value: T
   readonly source: Source
   readonly label: string
@@ -148,7 +148,8 @@ function endpointGroup(context: OAuthContext): EndpointGroup | undefined {
   return { ...validated, source: group.source }
 }
 
-function fromEnvOrProfile(
+/** A value of the variable `variable`, else of the profile's auth key `key`, with its label. */
+export function fromEnvOrProfile(
   context: OAuthContext,
   variable: string,
   key: keyof ProfileAuth,
@@ -190,7 +191,11 @@ function pickSecret(context: OAuthContext): Found<string> | undefined {
     : { value: stored, source: "profile", label: profileLabel("clientSecret", context.selected) }
 }
 
-function pickScopes(context: OAuthContext): Found<readonly string[]> {
+/** The scopes of the environment, else of the profile, else `fallback` (a login's by default). */
+export function pickScopes(
+  context: OAuthContext,
+  fallback: readonly string[] = DEFAULT_OAUTH_SCOPES,
+): Found<readonly string[]> {
   const fromEnv = nonEmpty(context.env[ENV.oauthScopes])
   if (fromEnv !== undefined) {
     return { value: parseScopes(fromEnv), source: "env", label: `from ${ENV.oauthScopes}` }
@@ -199,7 +204,7 @@ function pickScopes(context: OAuthContext): Found<readonly string[]> {
   if (stored !== undefined) {
     return { value: stored, source: "profile", label: profileLabel("scopes", context.selected) }
   }
-  return { value: DEFAULT_OAUTH_SCOPES, source: "default", label: "the default scopes" }
+  return { value: fallback, source: "default", label: "the default scopes" }
 }
 
 function pickRedirectPort(context: OAuthContext): Found<string | number> {
@@ -253,12 +258,14 @@ function required(context: OAuthContext, selectedBy: string) {
   throw missingError(missing.flat(), selectedBy, context)
 }
 
-function validSecret(context: OAuthContext): Found<string> | undefined {
+/** The client secret, checked: the variable's, the one auth.clientSecretEnv names, the stored. */
+export function validSecret(context: OAuthContext): Found<string> | undefined {
   const secret = pickSecret(context)
   return secret && { ...secret, value: validateClientSecret(secret.value, secret.label) }
 }
 
-function validAudience(context: OAuthContext): Found<string> | undefined {
+/** The audience of the environment, else of the profile, checked. */
+export function validAudience(context: OAuthContext): Found<string> | undefined {
   const audience = fromEnvOrProfile(context, ENV.oauthAudience, "audience")
   return audience && { ...audience, value: validateAudience(audience.value, audience.label) }
 }

@@ -9,8 +9,9 @@
  * each failure for c8-core, which decides its kind (C8Failures).
  */
 
-import type { CamundaFailure, CamundaTransport } from "@miragon/pulse-c8-core"
+import type { CamundaFailure, CamundaTokenFailure, CamundaTransport } from "@miragon/pulse-c8-core"
 import { decodeText, HttpFailure, parseJson } from "@miragon/pulse-http"
+import { TokenFailure } from "@miragon/pulse-http/oauth"
 import { PulseCliError } from "../../errors.js"
 import { type Client, send } from "../../http/client.js"
 import type { HttpRequest, HttpResponse } from "../../http/types.js"
@@ -42,6 +43,15 @@ export class UnreadableAnswerError extends PulseCliError {
   }
 }
 
+/**
+ * The fields of a token request of the client credentials grant that gave no token: its code is
+ * safe as the package makes it, reduced to a code's characters. The CLI caps no answer.
+ */
+function tokenFields(failure: TokenFailure): CamundaTokenFailure {
+  const { kind, status, code, problem, holdMs } = failure
+  return { kind: "token", trouble: kind, status, code, problem, holdMs, capBytes: undefined }
+}
+
 /** The fields c8-core reads of a failure of this wire; undefined for any other error. */
 export function failureOf(error: unknown): CamundaFailure | undefined {
   if (error instanceof ClusterAnswerError) return error.fields
@@ -49,6 +59,7 @@ export function failureOf(error: unknown): CamundaFailure | undefined {
     return { kind: "transport", reason: "invalid-answer", code: undefined }
   }
   const cause = error instanceof PulseCliError ? error.cause : undefined
+  if (cause instanceof TokenFailure) return tokenFields(cause)
   if (!(cause instanceof HttpFailure)) return undefined
   if (cause.reason === "redirect") {
     return {

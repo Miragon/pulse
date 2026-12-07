@@ -25,8 +25,9 @@ differ between the engines are both accepted (`operatonFormRef`, `camundaFormRef
 
 A cluster from 8.9 on speaks the Orchestration Cluster REST API, which the CLI reads without a
 catalog of its own (the [decision](adr/002-camunda-8-is-a-separate-api.md)). `pulse ping` reads
-its topology and prints its version; `commands`, `describe`, `guide` and `config` run too, and
-every other command fails with `DIALECT_NOT_SERVED` before it sends anything.
+its topology and prints its version; `commands`, `describe`, `guide`, `config`, `auth status` and
+`auth logout` run too, and every other command fails with `DIALECT_NOT_SERVED` before it sends
+anything.
 
 ```sh
 pulse config set cluster --url http://localhost:8080/v2 --flavor camunda8
@@ -34,8 +35,8 @@ pulse ping --profile cluster
 ```
 
 The URL is the REST root, `http://localhost:8080/v2` by default. A cluster names no process
-engine, so an `engine` other than `default` is an error there. It signs in with none, Basic auth
-or a bearer token, never with client credentials ([Authentication](authentication.md#camunda-8)).
+engine, so an `engine` other than `default` is an error there. It signs in with none, Basic auth,
+a bearer token or client credentials ([Authentication](authentication.md#camunda-8)).
 
 ## Choosing the engine
 

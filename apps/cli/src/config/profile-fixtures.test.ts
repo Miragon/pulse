@@ -3,10 +3,11 @@
  * user's config file (`parseConfigFile`, policy env-or-literal) and as a project file
  * (`parseProjectFile`, policy none). The CLI fails the file exactly when the format gives no
  * profiles, refuses each profile the format refuses with the format's problems (and a usable one
- * only for what it cannot serve of its dialect: the client credentials of a cluster, the MCP
- * server's passthrough, a cluster's process engine), fails a command that uses a refused profile
- * with the format's sentence, and resolves every other profile, a Camunda 8 cluster's among them,
- * its credentials completed from the environment.
+ * only for what it cannot serve of its dialect: the MCP server's passthrough, a cluster's process
+ * engine), fails a command that uses a refused profile with the format's sentence, and resolves
+ * every other profile, a Camunda 8 cluster's among them, its credentials completed from the
+ * environment, but one whose token endpoint it would not send a client secret to (no https URL
+ * beyond loopback, credentials or a fragment in it), which the format leaves to the reader.
  */
 
 import { describeProblem, PROFILE_NAME } from "@miragon/pulse-profile"
@@ -22,7 +23,6 @@ import { parseConfigFile } from "./file.js"
 import { mergeProject, parseProjectFile } from "./project.js"
 import { resolveConfig, selectProfile } from "./resolve.js"
 import {
-  AUTH_TYPES,
   type ConfigFile,
   ENV,
   FLAVORS,
@@ -63,8 +63,9 @@ function refusedLabels(file: ConfigFile) {
   })
 }
 
-/** The auth types the CLI signs in to a cluster with: no OAuth login, no client credentials. */
-const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer"]
+/** The auth types the CLI signs in with: a login on Camunda 7, client credentials on a cluster. */
+const ENGINE_AUTH_TYPES: readonly unknown[] = ["none", "basic", "oauth", "bearer"]
+const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer", "clientCredentials"]
 
 /**
  * What the CLI refuses of a profile the format takes, whose dialect it speaks whatever its flavor
@@ -73,7 +74,7 @@ const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer"]
 function cliRefusals(profile: Profile | undefined): string[] {
   const flavor = profile?.flavor ?? "camunda7"
   expect(FLAVORS).toContain(flavor)
-  const types: readonly unknown[] = flavor === "camunda8" ? CLUSTER_AUTH_TYPES : AUTH_TYPES
+  const types = flavor === "camunda8" ? CLUSTER_AUTH_TYPES : ENGINE_AUTH_TYPES
   return [
     ...(types.includes(profile?.auth?.type ?? "none") ? [] : ["auth-type-not-served auth.type"]),
     ...engineRefusals(flavor, profile?.engine),
@@ -106,13 +107,40 @@ function basicFallbacksOf(auth: ProfileAuth): Record<string, string> {
   }
 }
 
-/** The values Basic auth and a bearer token leave to PULSE_CLI_USERNAME, _PASSWORD and _TOKEN. */
+/** The values client credentials leave to PULSE_CLI_OAUTH_CLIENT_ID and _CLIENT_SECRET. */
+function clientFallbacksOf(auth: ProfileAuth): Record<string, string> {
+  if (auth.type !== "clientCredentials") return {}
+  const secret = auth.clientSecret ?? auth.clientSecretEnv
+  return {
+    ...(auth.clientId === undefined ? { [ENV.oauthClientId]: "pulse" } : {}),
+    ...(secret === undefined ? { [ENV.oauthClientSecret]: "s3cret" } : {}),
+  }
+}
+
+/** The values Basic auth, a bearer token and client credentials leave to the environment. */
 function fallbacksOf(auth: ProfileAuth): Record<string, string> {
   const token = auth.token ?? auth.tokenEnv
   return {
     ...basicFallbacksOf(auth),
+    ...clientFallbacksOf(auth),
     ...(auth.type === "bearer" && token === undefined ? { [ENV.token]: "t0k3n" } : {}),
   }
+}
+
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"]
+
+/** Whether the CLI sends a client secret to `url`: https or loopback, no user, no fragment. */
+function takesSecret(url: string): boolean {
+  const { protocol, hostname, username, hash } = new URL(url)
+  const secure = protocol === "https:" || (protocol === "http:" && LOOPBACK.includes(hostname))
+  return secure && username === "" && hash === "" && !url.endsWith("#")
+}
+
+/** A token endpoint of client credentials the CLI sends no client secret to. */
+function refusedEndpoint(profile: Profile | undefined): boolean {
+  const auth = profile?.auth
+  const url = auth?.type === "clientCredentials" ? auth.tokenEndpoint?.trim() : undefined
+  return url !== undefined && !(URL.canParse(url) && takesSecret(url))
 }
 
 /** An environment that completes the credentials of `profile`: the variables it names, too. */
@@ -137,6 +165,10 @@ function checkUse(fixture: ProfileFixture, kind: string, file: ConfigFile) {
       expect(error?.message, `${fixture.name}: ${name}`).toContain(
         `cannot be used: ${describeProblem(problems[0]!)}`,
       )
+      continue
+    }
+    if (refusedEndpoint(file.profiles[name])) {
+      expect(error?.message, `${fixture.name}: ${name}`).toMatch(/OAuth token endpoint/)
       continue
     }
     expect(error?.message, `${fixture.name}: ${name}`).toBeUndefined()

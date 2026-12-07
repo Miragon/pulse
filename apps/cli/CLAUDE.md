@@ -66,8 +66,11 @@ secrets only with `--show-secrets`: the CLI is the one caller that sets the tran
 transport's too, `@miragon/pulse-http/oauth`: discovery, PKCE, the callback's check, the token and
 revocation requests on the same wire (the client's own credentials read `Basic ***` in a trace,
 also with `--show-secrets`), and the renewal of a login (`refreshingTokens` over the token cache,
-which `apps/cli/src/auth/oauth/store.ts` maps onto the package's `TokenStore`) and of a token
-command's token (`commandTokens`), both by the shared policy `EXPIRY`; whether a cached token or a
+which `apps/cli/src/auth/oauth/store.ts` maps onto the package's `TokenStore`), of a token
+command's token (`commandTokens`) and of a cluster's client credentials (`clientCredentialsTokens`
+with the client's secret in the form, over the client's file of the token directory,
+`apps/cli/src/auth/oauth/client-store.ts`, which also keeps the hold of a failed token request
+for every run, decision 17 of #841), all by the shared policy `EXPIRY`; whether a cached token or a
 bearer JWT has expired and whether a refresh token can renew it are the package's rules too
 (`isExpired`, `canRefresh`), the CLI's own only the 30 s of clock skew before `TOKEN_EXPIRED`
 (`apps/cli/src/auth/jwt.ts`). The CLI keeps the token cache files (their format unchanged) and

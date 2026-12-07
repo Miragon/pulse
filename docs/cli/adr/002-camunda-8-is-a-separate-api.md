@@ -19,16 +19,17 @@ family's core, over a transport port each one brings.
 **No generated `/v2` catalog.** The CLI reads a cluster through c8-core's reads, never a command
 per operation: writes are out, and the spec is under the Camunda License 1.0 while the CLI is MIT.
 
-**The adapter names its dialect, every command the dialects it serves.** On a cluster `ping` runs,
-and so do the commands that read no engine; every other command fails with `DIALECT_NOT_SERVED`
+**The adapter names its dialect, every command the dialects it serves.** On a cluster `ping`,
+`auth status` and `auth logout` run, and so do the commands that read no engine; every other command fails with `DIALECT_NOT_SERVED`
 before it sends. The commands reach a cluster through `ClusterPort` (`src/engine-port`), whose
 failures arrive as the CLI's errors: c8-core decides the kind, the CLI keeps its wire's code, and
 c8-core's own cases (a cluster below 8.9, an answer of another shape) are `CONFIG`.
 
-**The profile goes per dialect.** A `camunda8` profile takes none, Basic auth and a bearer token,
-names no process engine, and its URL defaults to `http://localhost:8080/v2`. `pulse config`
-changes no single setting of client credentials and gives no profile an auth type its flavor does
-not take.
+**The profile goes per dialect.** A `camunda8` profile takes none, Basic auth, a bearer token and
+client credentials, names no process engine, and its URL defaults to `http://localhost:8080/v2`.
+`pulse config` edits client credentials one setting at a time and gives no profile an auth type its
+flavor does not take. A token of client credentials lives in the token directory, so runs share
+it, and so does the hold of a failed token request.
 
 ## Consequences
 

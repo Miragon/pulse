@@ -11,6 +11,7 @@ import { describeProblems } from "./profile-problems.js"
 import { findProfile } from "./resolve.js"
 import type {
   AuthConfig,
+  ClientCredentialsConfig,
   ConfigFile,
   LoadedConfig,
   OAuthConfig,
@@ -40,7 +41,7 @@ interface ConfigValue<T> {
   readonly source: Source
 }
 
-/** The OAuth rows of `config show`, only for auth type oauth. */
+/** The OAuth rows of `config show`: all for auth type oauth, a part for client credentials. */
 interface OAuthValues {
   readonly issuer: ConfigValue<string | null>
   readonly authorizationEndpoint: ConfigValue<string | null>
@@ -63,7 +64,8 @@ interface TokenValue extends ConfigValue<string> {
 
 /**
  * Output of `pulse config show`: every effective value with its source (`auth` is the type,
- * `username` and `password` the Basic auth credentials, the OAuth settings only for type oauth,
+ * `username` and `password` the Basic auth credentials, the OAuth settings only for type oauth
+ * and those of the grant for type clientCredentials,
  * `token` or `tokenCommand` for type bearer or an unused one). Header values, the password, the
  * client secret and the token are not masked here; the CLI masks them unless --show-secrets is
  * given. A token command is no secret: it is shown as it is.
@@ -161,6 +163,18 @@ function oauthValues(oauth: OAuthConfig): OAuthValues {
   }
 }
 
+/** The rows of client credentials: the token endpoint, the client, its secret, audience, scopes. */
+function clientValues(client: ClientCredentialsConfig): Partial<OAuthValues> {
+  const { sources } = client
+  return {
+    tokenEndpoint: { value: client.tokenEndpoint, source: sources.tokenEndpoint },
+    clientId: { value: client.clientId, source: sources.clientId },
+    clientSecret: { value: client.clientSecret, source: sources.clientSecret },
+    scopes: { value: client.scopes, source: sources.scopes },
+    audience: optionalValue(client.audience, sources.audience),
+  }
+}
+
 /**
  * The `token` (or `tokenCommand`) row: the bearer token or its command, or one the resolved type
  * leaves unused.
@@ -184,6 +198,7 @@ function credentialValues(auth: AuthConfig) {
       username: NOT_SET,
       password: NOT_SET,
       ...(auth.type === "oauth" ? oauthValues(auth) : {}),
+      ...(auth.type === "clientCredentials" ? clientValues(auth) : {}),
     }
   }
   return {

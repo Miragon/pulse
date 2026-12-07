@@ -743,13 +743,17 @@ const DOCS_BUDGETS = {
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
   // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;
-  // and for how a failed read of a Camunda 8 cluster exits, #841 L2).
-  "cli/output-and-errors.md": 690,
+  // and for how a failed read of a Camunda 8 cluster exits, #841 L2, and a refused token request of
+  // its client credentials, #841 L3).
+  "cli/output-and-errors.md": 720,
   "cli/safety.md": 350,
-  // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2).
-  "cli/configuration.md": 1050,
-  // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2).
-  "cli/authentication.md": 1470,
+  // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), and
+  // for the client credentials pulse config stores (#841 L3).
+  "cli/configuration.md": 1090,
+  // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2), and its
+  // client credentials: their keys, the token runs share, the hold of a failed request, the exit
+  // codes, auth status and logout, and how the CLI differs from the server (#841 L3).
+  "cli/authentication.md": 1750,
   // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2).
   "cli/engines.md": 460,
   "cli/agents.md": 590,
@@ -763,7 +767,8 @@ const DOCS_BUDGETS = {
   "cli/adr/index.md": 130,
   // Raised for the port of a cluster beside the engine port (#841 L2).
   "cli/adr/001-engines-as-adapters.md": 460,
-  "cli/adr/002-camunda-8-is-a-separate-api.md": 410,
+  // Raised for a cluster's client credentials and the token and hold runs share (#841 L3).
+  "cli/adr/002-camunda-8-is-a-separate-api.md": 440,
   // The VS Code extension's pages (docs/vscode/).
   "vscode/index.md": 340,
   "vscode/installation.md": 240,

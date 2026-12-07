@@ -24,12 +24,12 @@ list with meanings and variables: `pulse ping --help`.
 | `PULSE_CLI_CONFIG`        | Config file location; the file must exist, and no project file is used                              |
 | `PULSE_CLI_OUTPUT`        | `json` or `table`                                                                                   |
 | `PULSE_CLI_TIMEOUT`       | Request timeout in milliseconds                                                                     |
-| `PULSE_CLI_AUTH`          | Authentication type: `none`, `basic`, `oauth` or `bearer`                                           |
+| `PULSE_CLI_AUTH`          | Authentication type: `none`, `basic`, `oauth`, `bearer` or `clientCredentials` (Camunda 8)          |
 | `PULSE_CLI_USERNAME`      | Username for Basic auth                                                                             |
 | `PULSE_CLI_PASSWORD`      | Password for Basic auth                                                                             |
 | `PULSE_CLI_TOKEN`         | Bearer token obtained elsewhere, see [Bearer tokens](authentication.md#bearer-tokens)               |
 | `PULSE_CLI_TOKEN_COMMAND` | Command that prints a bearer token, see [Token commands](authentication.md#token-commands)          |
-| `PULSE_CLI_OAUTH_*`       | OAuth settings, see [OAuth](authentication.md#oauth)                                                |
+| `PULSE_CLI_OAUTH_*`       | OAuth settings, see [OAuth](authentication.md#oauth) and [Camunda 8](authentication.md#camunda-8)   |
 | `PULSE_CLI_HEADERS`       | Extra headers `Name: value`, one per line, e.g. an API key                                          |
 | `PULSE_CLI_READ_ONLY`     | `1`/`true`/`yes`/`on` or `0`/`false`/`no`/`off`; anything else is an error                          |
 
@@ -86,8 +86,11 @@ The CLI validates every value and writes the file with mode `0600`; you can also
 the commands, help and `describe`. Without it the CLI uses `camunda7`, which works for the three
 engines of the Camunda 7 REST API. Without a URL it reaches `http://localhost:8080/engine-rest`, a
 cluster `http://localhost:8080/v2`. `engine` is the name of a process engine (`/engine/{name}`),
-which a cluster lacks: any but `default` is an error there. An unknown flavor is an error that
-lists the known ones.
+which a cluster lacks: any but `default` is an error there. A cluster signs in with client
+credentials too: `pulse config set` stores their token endpoint, client, secret variable,
+audience and scopes with `--auth clientCredentials` and the `--oauth-*` options
+([Camunda 8](authentication.md#camunda-8)). An unknown flavor is an error that lists the known
+ones.
 
 ```sh
 pulse config set local --url http://localhost:8080/engine-rest --flavor operaton

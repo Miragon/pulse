@@ -50,7 +50,8 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = [
   },
   {
     name: "auth",
-    summary: "Basic auth, bearer tokens and token commands, OAuth logins, what to do on exit 4",
+    summary:
+      "Basic auth, bearer tokens and token commands, OAuth logins, client credentials, exit 4",
     text: AUTH_PAGE,
   },
   {
@@ -131,8 +132,8 @@ pulse ping --profile prod
 - Links to Cockpit: take \`values.cockpitUrl\` from \`pulse config show -o json\`; when it is null,
   ask the user for the Cockpit URL instead of guessing it from the engine URL.
 - Profiles, project files, environment variables, named engines and headers:
-  \`pulse guide config\`. Basic auth, bearer tokens, token commands and OAuth logins:
-  \`pulse guide auth\`.
+  \`pulse guide config\`. Basic auth, bearer tokens, token commands, OAuth logins and a cluster's
+  client credentials: \`pulse guide auth\`.
 
 ## Discover, describe, preview, run
 
@@ -227,9 +228,9 @@ accepted date forms, ...); for unknown names it starts with "Did you mean ...?".
 followed: a 3xx answer is \`HTTP_REDIRECT\` (exit 3), fix \`--url\` (\`https\`, a login page). A command
 on an engine of an API it does not run on is \`DIALECT_NOT_SERVED\` (exit 3), and nothing was sent:
 choose another profile. On a Camunda 8 cluster only \`ping\`, \`commands\`, \`describe\`, \`guide\`,
-\`help\` and \`config\` run. Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a
-task that is already claimed: read \`engineMessage\` and fix the cause instead of retrying. On exit 4:
-\`pulse guide auth\`.
+\`help\`, \`config\`, \`auth status\` and \`auth logout\` run. Camunda 7 engines report many rule
+violations as HTTP 500 (exit 7), e.g. a task that is already claimed: read \`engineMessage\` and fix
+the cause instead of retrying. On exit 4: \`pulse guide auth\`.
 
 ## Safety
 

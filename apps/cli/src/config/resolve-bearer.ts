@@ -161,6 +161,7 @@ const FAMILY: Readonly<Record<Exclude<AuthType, "bearer">, string>> = {
   none: "none",
   basic: "Basic auth",
   oauth: "OAuth",
+  clientCredentials: "the client credentials grant",
 }
 
 /**

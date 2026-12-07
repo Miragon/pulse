@@ -177,7 +177,7 @@ describe("mistyped bearer flags", () => {
         code: "CONFIG",
         message:
           index < 5
-            ? "Unsupported auth type (not one of none, basic, oauth, bearer)"
+            ? "Unsupported auth type (not one of none, basic, oauth, bearer, clientCredentials)"
             : 'Profile "p" of your config file cannot be used: auth.type must be one of none, basic, bearer, oauth, clientCredentials, passthrough (the value is not shown).',
       })
       expect(errorOf(result.stderr).hint).toContain(

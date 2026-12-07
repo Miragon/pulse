@@ -39,12 +39,17 @@ export const FLAVORS = [
 export type Flavor = (typeof FLAVORS)[number]
 export const DEFAULT_FLAVOR: Flavor = "camunda7"
 
-/** The auth types the CLI authenticates with; a profile's `passthrough` is the MCP server's. */
+/**
+ * The auth types the CLI authenticates with, each on the engines of the dialects that take it
+ * (surface.ts): an OAuth login on Camunda 7, the client credentials grant on a cluster. A
+ * profile's `passthrough` is the MCP server's.
+ */
 export const AUTH_TYPES = [
   "none",
   "basic",
   "oauth",
   "bearer",
+  "clientCredentials",
 ] as const satisfies readonly ProfileAuthType[]
 export type AuthType = (typeof AUTH_TYPES)[number]
 
@@ -150,6 +155,31 @@ export interface LoginKey {
 }
 
 /**
+ * The client credentials grant of a client without a person (RFC 6749 §4.4), on a Camunda 8
+ * cluster: its tokens come from the token endpoint, asked with the client's id and secret in the
+ * form (client_secret_post, as the MCP server asks), and are kept in the token directory, so runs
+ * share one token (src/auth/oauth/client-store.ts).
+ */
+export interface ClientCredentialsConfig {
+  readonly type: "clientCredentials"
+  readonly tokenEndpoint: string
+  readonly clientId: string
+  readonly clientSecret: string
+  readonly audience?: string
+  /** Asked for as given; none unless set. */
+  readonly scopes: readonly string[]
+  /** The selected profile. */
+  readonly profile?: string
+  readonly sources: {
+    readonly tokenEndpoint: Source
+    readonly clientId: Source
+    readonly clientSecret: Source
+    readonly scopes: Source
+    readonly audience?: Source
+  }
+}
+
+/**
  * A bearer token obtained outside pulse: sent as `Authorization: Bearer <token>`.
  * A token given as such is never refreshed and never stored; a token command is run
  * again when its token expires or is rejected.
@@ -195,8 +225,12 @@ export interface NoAuthConfig {
   readonly off?: string
 }
 
-/** The resolved authentication: none, Basic auth credentials, OAuth settings or a bearer token. */
-export type AuthConfig = NoAuthConfig | BasicAuthConfig | OAuthConfig | BearerAuthConfig
+/**
+ * The resolved authentication: none, Basic auth credentials, OAuth settings, a bearer token or a
+ * client's credentials.
+ */
+export type AuthConfig =
+  NoAuthConfig | BasicAuthConfig | OAuthConfig | BearerAuthConfig | ClientCredentialsConfig
 
 /**
  * A bearer token given by PULSE_CLI_TOKEN or `--auth-token-stdin`, or the token command of
