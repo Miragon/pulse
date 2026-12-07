@@ -89,12 +89,20 @@ reads and gives one failure the same kind.
   instance, its version from the row itself (key, process, version number, tenant and process name,
   no read and no row left out), its element and the task's name as the element's, its creation,
   priority, assignee, due and follow-up dates, never candidate groups, users or a form (decision 12
-  of #841). The count is the search's total without a row, a lower bound past 10,000 (`atLeast`),
-  and is not shared within a call. A version or instance key that cannot exist finds and counts none
-  without a request. The search never lists a job-worker user task, which runs as a job (U2 of
-  #841), and on 8.10 a client without the `READ_USER_TASK` grant reads fewer tasks or none, not a
-  refusal. The `UserTaskView` an instance's waits read carries the same fields where the cluster
-  answers them.
+  of #841). The search never lists a job-worker user task: a user task drawn without
+  `zeebe:userTask` runs as a job of the type `io.camunda.zeebe:userTask` and the kind
+  `BPMN_ELEMENT`, which 8.10 still runs. So the count adds to the search's total the open
+  job-worker user tasks of the same scope, by the same fields, open as a job is (`JobWorkerTasks`,
+  one jobs count without a row), as Camunda 7 counts every user task (decision 10 of #841, U2):
+  a lower bound past 10,000 where either total stops (`atLeast`), never shared within a call. Where
+  the scope holds such a task, every page of the search says it holds a part (`part`): the Camunda
+  user tasks, oldest first, the job-worker ones left out. A version or instance key that cannot
+  exist finds and counts none without a request. On 8.10 a client without the `READ_USER_TASK`
+  grant reads fewer tasks or none, not a refusal. The `UserTaskView` an instance's waits read
+  carries the same fields where the cluster answers them, and an instance waits at a job-worker
+  user task as at a user task (`userTask`), never as at a worker's task: its assignee and its due
+  date come from its job's headers (`io.camunda.zeebe:assignee`, `io.camunda.zeebe:dueDate`, an
+  instant as an ISO timestamp in UTC, a zone's name after it dropped, none where it is no instant).
 - **An instance's own variables (`getInstanceVariables`).** The contract's read, which engine-core
   admitted beside Camunda 7's answer by its rule ([#841](https://github.com/Miragon/pulse/issues/841),
   M2): `POST /variables/search` by the instance's key as the scope (`scopeKey`), so a variable
@@ -304,7 +312,10 @@ engine-core's `WORLD_DEPLOYMENTS`, `WORLD_INSTANCES` and `WORLD_LOCAL_VARIABLE` 
 each diagram: the Zeebe diagrams of the world, with the kit's element ids, live in `world/` beside
 `src/` (not in the tarball), and each suite reads them from the repository. `world/waits.bpmn`,
 a process that waits for a message, a timer and a signal, is no part of the world: the C8
-adapter's suite deploys it for its wait states, and its `c8:up` reads every diagram there. Three
+adapter's suite deploys it for its wait states, and its `c8:up` reads every diagram there. Nor is
+`world/job-worker-task.bpmn` (`pulse-refund`), which waits at a Camunda user task and at two
+job-worker user tasks, one assigned to `demo` with a due date: the adapter's suite and `c8:up`
+deploy it for the job-worker tasks. Three
 suites seed it: the C8 adapter's conformance suite
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`), the MCP server's
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`),

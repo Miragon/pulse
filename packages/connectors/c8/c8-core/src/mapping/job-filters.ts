@@ -14,10 +14,8 @@ export class JobFilters {
     if (!keys.every((key) => Keys.isKey(key))) {
       return undefined
     }
-    return {
-      endTime: NONE,
-      state: { $neq: ENDED },
-      ...Present.fields({
+    return JobFilters.openOf(
+      Present.fields({
         processDefinitionId: filter.bpmnProcessId,
         processDefinitionKey: filter.definitionId,
         processInstanceKey: filter.instanceId,
@@ -25,7 +23,11 @@ export class JobFilters {
         tenantId: Tenants.filterOf(filter.tenantId),
         retries: filter.withoutRetries === true ? WITHOUT_RETRIES : undefined,
       }),
-    }
+    )
+  }
+
+  static openOf(scope: SearchFilter): SearchFilter {
+    return { endTime: NONE, state: { $neq: ENDED }, ...scope }
   }
 
   private static elementOf(

@@ -242,8 +242,14 @@ adapter once per process.
     `C8Runtime`, ahead of it since #841's U0 and admitted by its U1, through
     `POST /user-tasks/search` in the six open states an instance's waits ask for. A filter names a process with its tenant, a version, an
     instance and an element, each by the field 8.9 matches exactly. The rows come oldest first by
-    the cluster's cursor, each named from its own row, so none is left out; a count is the search's
-    total, a lower bound past 10,000. The search lists no job-worker user task, which runs as a job.
+    the cluster's cursor, each named from its own row, so none is left out. The search lists no
+    job-worker user task (a user task without `zeebe:userTask`), which runs as a job of the type
+    `io.camunda.zeebe:userTask` and the kind `BPMN_ELEMENT`, so a count is the search's total plus
+    those jobs open in the scope (one jobs count, #841's U2), a lower bound past 10,000 where
+    either stops, and a page of a scope that holds such a task is a part (`part`). An instance
+    waits at one as at a user task, its assignee and due date from its job's headers. The
+    adapter's engine suite proves on 8.9 and 8.10 that the jobs search lists the job, the user task
+    search does not, and the instance names a `userTask` wait (`world/job-worker-task.bpmn`).
     The tenant law of the tasks reads the tenant world's claim (`world/claim.bpmn`, a Camunda user
     task), which `C8TenantSeed` starts in `pulse-north` and waits for until its task is exported.
   - An instance's own variables are the contract's `getInstanceVariables` of `C8Runtime`, admitted
@@ -268,7 +274,8 @@ adapter once per process.
   - An instance is read first, because an ended read stops live updates. Its details follow,
     over the whole called tree with at most 50 instances, eight members at a time, and
     `truncated` says when it holds only part of it. The wait states come from the active elements
-    and their open jobs of any kind, so a long history can't push them out. A listener job of the
+    and their open jobs of any kind, so a long history can't push them out; a job-worker user
+    task's job is a user task's wait, any other job a worker's. A listener job of the
     process itself is a wait at the BPMN process id, a container waits only on an open job or an
     incident of its own, and a message subscription belongs to an element by key and element id,
     so a boundary event's message is not its host's wait (bba04dea). The path keeps the newest

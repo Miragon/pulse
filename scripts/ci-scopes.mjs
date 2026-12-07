@@ -251,7 +251,7 @@ export const ALSO_READ_BY = [
           "connectors/c8/c8-core/(?:src|world)/",
           "connectors/c7/c7-core/src/(?:dates|util|select|errors)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|job-search|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|job-search|job-worker-tasks|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",

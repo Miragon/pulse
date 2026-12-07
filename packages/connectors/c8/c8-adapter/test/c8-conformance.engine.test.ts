@@ -44,6 +44,7 @@ import {
   type RunningCluster,
 } from "./support/engine-container.js"
 import { registerJobSearch } from "./support/job-search.js"
+import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
 import { registerTaskSearch } from "./support/task-search.js"
@@ -344,6 +345,8 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
     })
 
     registerTaskSearch(() => cluster ?? expect.fail("the cluster did not start"))
+
+    registerJobWorkerTasks(() => cluster ?? expect.fail("the cluster did not start"))
 
     if (MULTI_TENANT) {
       new ConformanceKit(test).registerTenantLaws(async () => {

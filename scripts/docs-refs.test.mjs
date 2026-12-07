@@ -706,8 +706,8 @@ const DOCS_BUDGETS = {
   // cluster, #841 M1: its row with what it selects by, reads, caps and leaves null, and what its
   // leg proves; raised for a cluster's jobs without retries in the overview's, the process's and
   // engine_process_stats' rows and in its status, how many it reads and the floor every caller
-  // shares, #841 J5).
-  "mcp/camunda8.md": 2380,
+  // shares, #841 J5, and for the legs the law of a task list without a part passed on, #841 U2).
+  "mcp/camunda8.md": 2400,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -785,9 +785,11 @@ const DOCS_BUDGETS = {
   // the tenant laws added with the tenant in the filters, #767 B7, for the legs that ran the
   // checks of a cluster's jobs search, #841 J2, for the legs that ran the job laws, on H2 and
   // on Elasticsearch, #841 J3, for the legs that ran the laws of an instance's own variables
-  // and the check of a value past a cluster's preview, #841 M2, and for the legs that ran the
-  // task laws and the tenant law of the open tasks, #841 U1).
-  "vscode/camunda8.md": 1500,
+  // and the check of a value past a cluster's preview, #841 M2, for the legs that ran the
+  // task laws and the tenant law of the open tasks, #841 U1, for the wait states' row that says a
+  // job-worker user task waits as a user task, #841 U2, and for the legs that ran the law of a task
+  // list without a part and the checks of job-worker user tasks, #841 U2).
+  "vscode/camunda8.md": 1560,
   // Raised for how the definition panel's version picker takes a key (#838).
   "vscode/usage.md": 730,
   "vscode/boards.md": 520,
@@ -807,8 +809,9 @@ const DOCS_BUDGETS = {
   // reads (#767, C3), 5830 since a cause does and the process groups a cluster's incidents by
   // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
   // incident's short id (#838), 5850 since the chat and the web app list a cluster's jobs (#841,
-  // J4).
-  "vscode/parity.md": 5850,
+  // J4), 5870 since a cluster's job-worker user task waits as a user task on every surface (#841,
+  // U2).
+  "vscode/parity.md": 5870,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

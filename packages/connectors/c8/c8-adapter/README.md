@@ -40,8 +40,11 @@ a string and an object past the preview of a value the cluster keeps, listed cut
 instance's own variables and read whole by their names (`test/support/variable-preview.ts`), the
 job laws on the kit's job world, seeded by c8-core's `C8JobSeed`, c8-core's user task search on
 another process (`test/support/task-search.ts`: every filter, oldest first, a completed and a
-canceled task left out) and, on a cluster with multi-tenancy, the tenant laws on the kit's tenant
-world.
+canceled task left out), its job-worker user tasks on c8-core's `world/job-worker-task.bpmn`
+(`test/support/job-worker-tasks.ts`: the jobs search lists their jobs and the user task search
+does not, the count holds them, a search that cannot list one is a part, and the instance waits at
+each as at a user task, the assignee and due date from its job) and, on a cluster with
+multi-tenancy, the tenant laws on the kit's tenant world.
 `test/support/cluster-settings.json` holds the stack: `camunda/camunda` 8.9 and 8.10, H2 or
 Elasticsearch as secondary storage, no security, Basic or OIDC with Keycloak
 (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips

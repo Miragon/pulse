@@ -70,10 +70,34 @@ describe("the cluster's jobs search", () => {
     expect(found?.failedWithRetriesLeft).toBe(false)
   })
 
+  test("reads the assignee and the due date a job-worker user task's headers hold, no other header", async () => {
+    const customHeaders = {
+      "io.camunda.zeebe:assignee": "demo",
+      "io.camunda.zeebe:dueDate": "2030-01-31T10:00Z",
+      "io.camunda.zeebe:candidateGroups": '["sales"]',
+    }
+    const { client } = clientWith([
+      { route: JOBS, answer: page([jobRow("7", { customHeaders }), jobRow("8")]) },
+    ])
+
+    const [named, plain] = (await client.jobs(FILTER, { limit: 2 })).items
+
+    expect(named).toMatchObject({ assignee: "demo", dueDate: "2030-01-31T10:00Z" })
+    expect(Object.keys(named ?? {}).filter((key) => key.includes("andidate"))).toEqual([])
+    expect(plain).not.toHaveProperty("assignee")
+    expect(plain).not.toHaveProperty("dueDate")
+  })
+
   test.each([
     ["its instance", { processInstanceKey: null }, "processInstanceKey is missing"],
     ["its retries", { retries: null }, "retries is missing"],
     ["retries of another type", { retries: "1" }, "retries is not a number"],
+    ["headers that are no object", { customHeaders: "demo" }, "customHeaders is not an object"],
+    [
+      "an assignee header of another type",
+      { customHeaders: { "io.camunda.zeebe:assignee": 7 } },
+      "io.camunda.zeebe:assignee is not a string",
+    ],
   ])("refuses a row without %s", async (_name, extra, message) => {
     const { client } = clientWith([{ route: JOBS, answer: page([jobRow("7", extra)]) }])
 

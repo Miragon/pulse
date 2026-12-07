@@ -122,7 +122,7 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 79 read laws, 15 command laws,
+- **`./testing`:** the conformance kit (`ConformanceKit` with 80 read laws, 15 command laws,
   7 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
@@ -240,23 +240,26 @@ each was created. An `OpenTask` names its id (`TaskId`), when it was created, wh
 instance, its version and its element, with the element's name as the task carries it, each where
 the engine names one), its assignee, its due and follow-up dates and its priority.
 `countOpenTasks` counts what the search lists, `{ count, atLeast: true }` where the engine stopped
-(`TaskCount`). Camunda 7 reads its task query sorted by creation and then by id and counts by its
-task count, an element alone by a walk of its tasks, a lower bound past 5,000; Camunda 8 searches
-its user tasks in the six states of a task not yet ended, by creation, and counts by the search's
-total, a lower bound past 10,000. Three read laws hold both dialects to them over the world: the
+(`TaskCount`), and where the search cannot list a task the count holds, each of its pages says it
+holds a part (`part`, below). Camunda 7 reads its task query sorted by creation and then by id and
+counts by its task count, an element alone by a walk of its tasks, a lower bound past 5,000;
+Camunda 8 searches its user tasks in the six states of a task not yet ended, by creation, and
+counts by the search's total, a lower bound past 10,000, with its open job-worker user tasks,
+which its search cannot list (below). Four read laws hold both dialects to them over the world: the
 open tasks are ORD-1001's on order@1 and ORD-2001's on order@2, both at the review, in every
 scope (the engine, a process with and without its tenant, a version, an element, a process or a
 version with the element, and an instance), none of ended ORD-1003, of failing ORD-1002 or of
 pulse-dispatch; each names its instance, its version and the element of the user task wait
-`getInstanceDetail` names for the instance; and a count equals a walk of the search in every
-scope, exactly, oldest first, every page of one but the last full and the pages in the order of one
-page. A tenant law holds a filter with a tenant to that tenant's open tasks over the tenant world,
+`getInstanceDetail` names for the instance; a count equals a walk of the search in every scope,
+exactly, oldest first, every page of one but the last full and the pages in the order of one page;
+and a listing the engine reads whole names no page a part, the world holding no job-worker user
+task. A tenant law holds a filter with a tenant to that tenant's open tasks over the tenant world,
 whose claim waits at its check in `pulse-north`, and no tenant to those of none. Their saboteurs
 count or list a task of the ended instance, ignore the element, the version, the instance or the
 tenant in the search or the count, read no tenant as every tenant, count a version's process for
 the version, name no element or another version, list the newest first or a page in reverse,
-count past the search, call an exact count a lower bound, leave a page short of its limit or ignore
-the cursor.
+count past the search, call an exact count a lower bound, leave a page short of its limit, ignore
+the cursor, or name every page or a page after the first a part.
 
 An instance's own variables (`getInstanceVariables`) are those of its scope as the engine stores
 them, running or ended, each a `Variable` of the instance scope, never one local to an element; with
@@ -307,13 +310,17 @@ never with a flag that can disagree with what the engine does:
   lower bound, the rows and one more (the cause's last hour, which a cut scan bounds by its rows
   alone, still shows as read: an open point of C7).
 - **A listing may hold a part.** A `Page` with `part: true` says the engine listed a part of what
-  matches, and its items are the newest of that part, so a surface says the list may miss some and
-  never offers "all" of it. Camunda 7 lists at most 5,000 instances with an open incident of a
-  scope (a version, a process, a business key) before it reads their history, so every page of a
-  search with incident past that is a part, while its count of a scope the runtime knows whole stays
-  exact; Camunda 8 pages on to the end and never sets it. The law
-  `instances: a listing the engine reads whole names no page a part` holds both dialects to no
-  part over the world.
+  matches, in the listing's own order (the newest first of the instances, the oldest first of the
+  open tasks), so a surface says the list may miss some and never offers "all" of it. Camunda 7
+  lists at most 5,000 instances with an open incident of a scope (a version, a process, a business
+  key) before it reads their history, so every page of a search with incident past that is a part,
+  while its count of a scope the runtime knows whole stays exact; Camunda 8 pages its instances on
+  to the end and never sets it there. Camunda 8's open tasks are a part wherever a scope holds a
+  job-worker user task, which its task search cannot list and its count holds, so there the count
+  exceeds a walk of the search; Camunda 7 lists every task it counts. The laws
+  `instances: a listing the engine reads whole names no page a part` and
+  `tasks: a listing the engine reads whole names no page a part` hold both dialects to no part over
+  the world.
 - **Incidents are root incidents.** A `DefinitionSummary` counts the open root incidents over
   every version of its process, a `VersionSummary` those of its version (`incidents`): an incident
   counts at the process it was raised in, never as a copy at a calling instance's call activity
@@ -356,11 +363,15 @@ never with a flag that can disagree with what the engine does:
   task, a case task), so an engine-wide read holds them, naming no instance, version or element,
   while a read that names a process, a version, an element or an instance leaves them out. Tasks
   created in the same millisecond come by id there. A cluster's are its Camunda user tasks
-  (`zeebe:userTask`): its search lists no job-worker user task, which runs as a job, and sorts by
-  creation alone, so tasks created in the same instant come in the cluster's order, which the laws
-  allow. On 8.10 a client without the `READ_USER_TASK` grant reads fewer tasks or none, never a
-  refusal. A cluster counts past 10,000 tasks on Elasticsearch and OpenSearch as a lower bound. The
-  worlds hold no task outside an instance, so the laws hold on both.
+  (`zeebe:userTask`) and its job-worker user tasks, which run as jobs of the type
+  `io.camunda.zeebe:userTask` and which 8.10 still runs: its count holds both, its search the
+  Camunda user tasks alone, so a scope that holds a job-worker task lists a part (above), and an
+  instance waits at one as at a user task (`userTask`, with the assignee and due date its job's
+  headers name). Its search sorts by creation alone, so tasks created in the same instant come in
+  the cluster's order, which the laws allow. On 8.10 a client without the `READ_USER_TASK` grant
+  reads fewer tasks or none, never a refusal. A cluster counts past 10,000 tasks on Elasticsearch
+  and OpenSearch as a lower bound. The worlds hold no task outside an instance, so the laws hold on
+  both.
 - **A cluster lists a long value cut.** Camunda 8's secondary storage keeps a preview of any value
   past its own setting (8,191 characters by default, 4,000 on Oracle), an object's and a list's
   too, so `getInstanceVariables` lists such a variable `truncated: true` with the preview as its

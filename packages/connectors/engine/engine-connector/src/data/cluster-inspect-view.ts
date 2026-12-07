@@ -10,7 +10,8 @@
  *   `unread`; an instance no other called is its own root, which Camunda 7 leaves out too.
  * - `waitingAt`: the waits of the instance and of the instances it called, in the detail's order,
  *   one in a called instance naming it (`processInstanceId`); a job a worker takes is the cluster's
- *   `workerTask`, and the element's type, a user task's `taskId` and a job's `jobId` are null.
+ *   `workerTask`, a job-worker user task's job a `userTask` as c8-core reads it, and the element's
+ *   type, a user task's `taskId` and a job's `jobId` are null.
  * - `incidents`: the root incidents of the tree (a cluster copies none), the first 10 by time and
  *   id; its message's first line, one line of at most 300 characters as a row's (a cluster's
  *   message is a worker's whole error text, a stack trace often); the root cause of its whole text

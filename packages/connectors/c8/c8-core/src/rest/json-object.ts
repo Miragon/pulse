@@ -24,6 +24,11 @@ export class JsonObject {
     return JsonObject.of(this.record[key], key)
   }
 
+  optionalObject(key: string): JsonObject | undefined {
+    const value = this.record[key]
+    return value === undefined || value === null ? undefined : JsonObject.of(value, key)
+  }
+
   optionalString(key: string): string | undefined {
     const value = this.record[key]
     if (value === undefined || value === null) {

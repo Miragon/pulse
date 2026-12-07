@@ -72,13 +72,13 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 | Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh                                                                                                                                                                 |
 | Long histories      | An instance shows its newest 10,000 element runs and says that a list is cut off; where it waits comes from its active elements                                                                                                                                                                |
 | Large clusters      | Past 10,000 processes or 10,000 versions of one, the list fails: `<engine> answered in an unexpected way.` and `The cluster holds more than 10,000 …, more than Pulse reads at once.`                                                                                                          |
-| Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it                                                                                                                                                                                    |
+| Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it; a user task without `zeebe:userTask`, which runs as a job, waits as a user task, assigned and due as its job says                                                                 |
 | Tenants             | Every tenant the login may read (with multi-tenancy those it is assigned to, `<default>` too), without a picker: a key in several tenants is a process in each, with its own versions                                                                                                          |
 
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 79 read laws, its 2
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 80 read laws, its 2
 job laws and with tenants its 7 tenant laws, the recorded board's and screens' numbers over the
 kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
@@ -92,8 +92,10 @@ The four variable laws of 2026-12-07 and the check of long values past the clust
 on both versions, with the user task search's checks of that day: on H2 97 of 97 without security,
 99 of 99 with Basic and 105 of 105 with tenants, on Elasticsearch 97 of 97 without security. The
 three task laws and the tenant law of the open tasks, later that day, passed on H2 on both
-versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with tenants. The last
-column says when CI runs a leg:
+versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with tenants. The law
+of a task list without a part and the three checks of job-worker user tasks, last that day, passed
+on H2 on both versions: 104 of 104 without security, 106 of 106 with Basic and 113 of 113 with
+tenants. The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |
