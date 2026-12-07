@@ -25,7 +25,7 @@ import { durationOutliers } from "./lib/duration-outliers.js"
 import { instanceName } from "./lib/write-feedback.js"
 import { useT } from "../messages/use-t.js"
 import { NewestStepsNote } from "./history-newest.js"
-import { HistoryTable, instanceStateLabel, type HistoryEntry } from "./history-steps.js"
+import { HistoryTable, instanceStateLabel, stepNames, type HistoryEntry } from "./history-steps.js"
 import { isUnknownInstance, UnknownInstanceState } from "./instance-detail/unknown-instance.js"
 
 export type { HistoryTimelineData }
@@ -86,7 +86,7 @@ export function explainActivityHandOff(
  * Shell-less activity history: the one steps table (`HistoryTable`), its "explain duration"
  * hand-off at the end of the slowest steps' rows only, so the table is not cluttered
  * (`durationOutliers`), and only where the host shows hand-offs; each names its step by its
- * activity and its start (F112), so two slow steps of one activity differ.
+ * activity and its start (F112), and by its short id where two would read alike (`stepNames`).
  */
 function HistorySteps({
   activities,
@@ -109,6 +109,7 @@ function HistorySteps({
   }
   const isOutlier = durationOutliers(activities.map((a) => a.durationInMillis))
   const explains = handOffs && activities.some((a) => isOutlier(a.durationInMillis))
+  const nameOf = stepNames(t, activities, (a) => isOutlier(a.durationInMillis))
   return (
     <HistoryTable
       entries={activities}
@@ -121,10 +122,7 @@ function HistorySteps({
                   action="explainDuration"
                   variant="icon"
                   size="xs"
-                  about={t("historyTimeline.stepLabel", {
-                    activity: activity.activityName ?? activity.activityId,
-                    time: formatClock(activity.startTime),
-                  })}
+                  about={nameOf(activity)}
                   prompt={ask(explainActivityHandOff(activity, instanceRef, engineId))}
                 />
               )

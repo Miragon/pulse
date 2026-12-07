@@ -7,6 +7,8 @@ import {
   formatCount,
   formatInstant,
   formatRelativeTime,
+  namesApart,
+  shortId,
   type Fact,
 } from "@miragon/pulse-ui"
 import type { IncidentCardData, RootIncidentData } from "@miragon/pulse-screens"
@@ -36,6 +38,11 @@ export interface IncidentCardProps {
   /** The name of the element the incident stops, as the surface knows it (else its id). */
   readonly elementName: string
   /**
+   * The card's name in its list (`useIncidentCardNames`), so two cards that would read alike
+   * read apart; without it the card is named by its type at its element.
+   */
+  readonly name?: string
+  /**
    * Facts the surface knows of the incident beyond the screen's (the editors' local model: its
    * settings and its file), placed before the incident's id.
    */
@@ -48,6 +55,28 @@ export interface IncidentCardProps {
   /** The surface's actions on the incident (the editors' model and code, its retry, a write slot). */
   readonly actions?: ReactNode
   readonly slots: Pick<InstanceSlots, "Link" | "onCopy">
+}
+
+/**
+ * The name of each card of one list, for its `name`: its type at the element it stops, and where
+ * two cards would read alike (two failed jobs of one multi-instance activity in one instance) the
+ * short id of its incident beside it (#838), so a screen reader tells the two, and the actions in
+ * them, apart; every other card keeps its type and element alone.
+ */
+export function useIncidentCardNames(
+  cards: readonly IncidentCardFields[],
+  elementName: (elementId: string) => string,
+): (card: IncidentCardFields) => string {
+  const t = useInstanceWords()
+  const words = (card: IncidentCardFields) => ({
+    type: t("incident.type", { type: card.type }),
+    element: elementName(card.elementId),
+  })
+  return namesApart(
+    cards,
+    (card) => t("incident.label", words(card)),
+    (card) => t("incident.labelApart", { ...words(card), incident: shortId(card.rootIncident.id) }),
+  )
 }
 
 function copyable(id: string, label: string, onCopy: InstanceSlots["onCopy"]): ReactNode {
@@ -140,19 +169,19 @@ function retriesFigure(t: InstanceWords, retriesLeft: number): ReactNode {
  * when, then its facts: the line `RootCauses` names as its root cause (the stack trace's, a
  * worker's error or the engine's message), the message where the cause does not hold it, the
  * called instance it lies in, its job and the retries left (none left with the danger icon and
- * its words, `CountFigure`), the surface's own facts and its id.
+ * its words, `CountFigure`), the surface's own facts and its id, named by its `name` in its list.
  * Under them the surface's way to its text and its actions; a copy at a call activity is never a
  * card.
  */
 export function IncidentCard(props: IncidentCardProps) {
-  const { card, elementName, facts = [], detail, actions, slots } = props
+  const { card, elementName, name, facts = [], detail, actions, slots } = props
   const t = useInstanceWords()
   const type = t("incident.type", { type: card.type })
   return (
     <article
       className="border-border bg-card flex flex-col items-start gap-2.5 rounded-md border px-4 py-3"
       data-part="incident-card"
-      aria-label={t("incident.label", { type, element: elementName })}
+      aria-label={name ?? t("incident.label", { type, element: elementName })}
     >
       <header className="flex w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
         <StateLabel state="incident">

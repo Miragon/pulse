@@ -40,6 +40,7 @@ export const en = {
   "open.toSide": "{title} (Ctrl/Cmd+click: to the side)",
   "row.instance": "Instance {id}",
   "row.instanceAt": "Instance {id} at {element}",
+  "row.instanceAtApart": "Instance {id} at {element}, incident {incident}",
   "summary.inTenant": "{process} · Tenant {tenant}",
   "summary.noIncident": "No instance has an open incident.",
   "summary.noIncidentAnswered": "No instance has an open incident on the engines that answered.",

@@ -780,8 +780,9 @@ const DOCS_BUDGETS = {
   // its history do, its waits and its newest steps in their rows (#767, C5), 5810 since its
   // instance list reads a cluster, a row says how it lists one and the bar names the tenant it
   // reads (#767, C3), 5830 since a cause does and the process groups a cluster's incidents by
-  // activity (#767, C7).
-  "vscode/parity.md": 5830,
+  // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
+  // incident's short id (#838).
+  "vscode/parity.md": 5840,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

@@ -30,6 +30,7 @@ export const instanceEn = {
   "headline.terminated": "This instance is cancelled.",
   "incident.type": ({ type }) => humanized(String(type)),
   "incident.label": "{type} at {element}",
+  "incident.labelApart": "{type} at {element}, incident {incident}",
   "incident.head": "{type} · {element}",
   "incident.since": "since {clock} ({relative})",
   "cause.stacktrace": "Root cause",

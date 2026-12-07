@@ -30,6 +30,8 @@ export const deSweep: MessageCatalog = {
   "clusterDetail.noMatchingIncidents":
     "Keine passenden Incidents. Der Cluster wurde vielleicht inzwischen gelöst.",
   "clusterDetail.rowLabel": "Incident der Instanz {ref}",
+  // Zwei Incidents einer Instanz, durch ihre kurze ID auseinandergehalten (#838).
+  "clusterDetail.rowLabelApart": "Incident {incident} der Instanz {ref}",
   "clusterDetail.searchLabel": "Nach Geschäftsschlüssel oder ID filtern",
   "clusterDetail.searchPlaceholder": "Nach Geschäftsschlüssel oder ID filtern…",
   "clusterDetail.searchLabelId": "Nach ID filtern",
@@ -152,6 +154,9 @@ export const deSweep: MessageCatalog = {
   "historyTimeline.started": "Gestartet {time}",
   // Ein Schritt, benannt nach seiner Aktivität und seinem Start, wie eine Zeilenaktion ihn nennt.
   "historyTimeline.stepLabel": "{activity}, gestartet {time}",
+  // Zwei solche Schritte einer Aktivität, getrennt durch ihre kurze ID, sonst ihre Zeile (#838).
+  "historyTimeline.stepLabelApart": "{activity} {step}, gestartet {time}",
+  "historyTimeline.stepLabelRow": "{activity}, gestartet {time}, Zeile {row}",
   "incidentDetail.activityTreeTitle": "Aktivitätsbaum",
   "incidentDetail.loading": "Wird geladen…",
   "incidentDetail.noBpmnDiagram": "Kein BPMN-Diagramm verfügbar",
@@ -476,6 +481,13 @@ export const deSweep: MessageCatalog = {
   "procIncTable.rowLabelInstance": "Incident der Instanz {name}",
   "procIncTable.rowLabelCopy": "Incident an {element} in der aufgerufenen Instanz {id}, {time}",
   "procIncTable.rowLabelCopyUnread": "Incident in einer aufgerufenen Instanz, {time}",
+  // Zwei Zeilen, die gleich lauten, jede angeführt von der kurzen ID ihres Incidents (#838).
+  "procIncTable.rowLabelElementApart": "Incident {incident} an {element}, {time}",
+  "procIncTable.rowLabelInstanceApart": "Incident {incident} der Instanz {name}",
+  "procIncTable.rowLabelCopyApart":
+    "Incident {incident} an {element} in der aufgerufenen Instanz {id}, {time}",
+  "procIncTable.rowLabelCopyUnreadApart":
+    "Incident {incident} in einer aufgerufenen Instanz, {time}",
   "procIncTable.inCalledInstance": "in {activity} · {id}",
   "procIncTable.openCalledInstance": "Aufgerufene Instanz {id} öffnen",
   "jobPanel.colInstance": "Instanz",
@@ -485,6 +497,8 @@ export const deSweep: MessageCatalog = {
   "jobPanel.badgeWithoutRetries": "{count} ohne Versuche",
   "jobPanel.rowLabel": "Job bei {activity}, Instanz {instance}",
   "jobPanel.rowLabelJob": "Job {job}, Instanz {instance}",
+  // Zwei Jobs einer Aktivität in einer Instanz, durch ihre kurze ID auseinandergehalten (#838).
+  "jobPanel.rowLabelApart": "Job {job} bei {activity}, Instanz {instance}",
   "jobPanel.jobId": "Job-ID",
   "jobPanel.copyHint": "Enter öffnet die Instanz des Jobs, Strg oder Cmd+C kopiert seine Job-ID.",
   "incidentsList.activityTableLabel": "Incidents von {process} nach Aktivität",

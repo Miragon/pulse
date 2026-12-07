@@ -27,10 +27,10 @@ import { incidentTypeWords } from "../lib/incident-type.js"
 import { DoneMark } from "../lib/done-mark.js"
 import { MoreActions } from "../lib/more-actions.js"
 import { WriteError } from "../lib/write-error.js"
-import { instanceName } from "../lib/write-feedback.js"
 import { CalledInstanceLink } from "../lib/called-instance-link.js"
 
 import { type IncidentTarget, targetOf } from "./incident-target.js"
+import { rowLabels } from "./incident-row-label.js"
 
 export type { IncidentTarget }
 
@@ -155,33 +155,6 @@ function IncidentTime({ timestamp }: { timestamp: string }) {
 }
 
 /**
- * What a row opens, its accessible name: the incident, by its instance or by its element and its
- * time, since an instance can hold several incidents at one element; a copy's row opens its root,
- * so it names that one, by its element and its called instance where its root was read.
- */
-function rowLabel(t: T, incident: IncidentInstance, byInstance: boolean) {
-  const time = formatClock(incident.incidentTimestamp, { seconds: false })
-  if (incident.rootIncidentId) {
-    const cause = incident.rootCause ?? null
-    return cause
-      ? t("procIncTable.rowLabelCopy", {
-          element: cause.activityName ?? cause.activityId,
-          id: shortId(cause.processInstanceId),
-          time,
-        })
-      : t("procIncTable.rowLabelCopyUnread", { time })
-  }
-  return byInstance
-    ? t("procIncTable.rowLabelInstance", {
-        name: instanceName(incident.processInstanceId, incident.businessKey),
-      })
-    : t("procIncTable.rowLabelElement", {
-        element: incident.activityName ?? incident.activityId ?? incident.id,
-        time,
-      })
-}
-
-/**
  * A row's further actions at its end, each named by its row, the action's own words first (F112):
  * its remedy, then, while one of its entries shows (`menu`), the menu with the instance in its
  * engine's own web app and the ticket's hand-off. xs, so the row keeps the row height (28 px).
@@ -245,6 +218,7 @@ export function IncidentTable({
   const t = useT()
   const handOffs = useHandOffsShown()
   const byInstance = subject === "instance"
+  const labelOf = rowLabels(t, incidents, byInstance)
   // The row itself opens its incident: a column of actions only while a row shows one (a write,
   // its result, the menu).
   const actions =
@@ -298,10 +272,11 @@ export function IncidentTable({
         const done = recovery.isDone(incident)
         const error = recovery.errorOf(incident)
         const instanceUrl = incident.cockpitInstanceUrl
+        const label = labelOf(incident)
         return (
           <Fragment key={incident.id}>
             <ListRow
-              label={rowLabel(t, incident, byInstance)}
+              label={label}
               onOpen={openOf(incident, done, onAnalyze)}
               copy={targetOf(incident).incidentId}
             >
@@ -331,7 +306,7 @@ export function IncidentTable({
                     <IncidentRowActions
                       incident={incident}
                       recovery={recovery}
-                      row={rowLabel(t, incident, byInstance)}
+                      row={label}
                       menu={instanceUrl || handOffs ? { engine, vendor } : null}
                     />
                   )}

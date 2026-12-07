@@ -144,6 +144,7 @@ import {
   HistoryTable,
   IncidentCard,
   InstanceFacts,
+  useIncidentCardNames,
   type InstanceSlots,
 } from "@miragon/pulse-blocks"
 import type { InstanceScreenData } from "@miragon/pulse-screens"
@@ -157,6 +158,7 @@ export function Instance({
   nameOf: (elementId: string) => string
   slots: InstanceSlots
 }) {
+  const cardName = useIncidentCardNames(screen.incidents, nameOf)
   return (
     <>
       <InstanceFacts
@@ -171,6 +173,7 @@ export function Instance({
           engine={screen.engine}
           card={card}
           elementName={nameOf(card.elementId)}
+          name={cardName(card)}
           slots={slots}
         />
       ))}
@@ -196,7 +199,8 @@ The blocks of an instance read the instance screen's JSON form of `@miragon/puls
   error, the engine's message), the message where the cause does not hold it, the called instance
   it lies in, its job and retries (none left with the danger icon and its words, `CountFigure`),
   the surface's own `facts` and its id; under them the surface's `detail` (its way to the text)
-  and `actions` (its writes).
+  and `actions` (its writes). It is named by its type at its element, or by its `name` in its
+  list: `useIncidentCardNames` adds the incident's short id to two cards that would read alike.
 - `IncidentText`: an incident's text in place, read only when it shows open (`onRead`, the
   surface's `read` handed back; opened from the start with `defaultOpen`, it asks at once), the line
   the read names marked as the root cause's (`rootCauseLine`, the contract's index by
@@ -423,7 +427,7 @@ the parts that follow its own conventions:
 
 - `Table`: a table over the tile's rows (`BoardTableProps`: a label, the columns with each cell,
   the rows and their keys, `onOpen` for a row, `opens` for whether it opens anything, `rowLabel`
-  for a row's accessible name, `copyOf` for a row's copy and `copyHint` for what a screen reader
+  for a row's accessible name (two incidents of one instance at one element add their short ids), `copyOf` for a row's copy and `copyHint` for what a screen reader
   hears it copies where that is no id, what it says without rows and the notes under them). Every surface opens a row on a click or Enter and copies it with Ctrl or Cmd+C, a
   row that opens nothing a plain row; the cockpit fits the rows its card has room for, the editors
   size their columns.

@@ -5,6 +5,9 @@ import {
   formatClock,
   formatDuration,
   formatInstant,
+  formatNumber,
+  namesApart,
+  shortId,
   SITUATION_TONES,
   type StateLabelState,
   type ToneVariant,
@@ -110,6 +113,42 @@ function isOpen(entry: Pick<HistoryEntry, "endTime" | "canceled">): boolean {
 function elapsedSince(startTime: string, now: number = Date.now()): string {
   const start = Date.parse(startTime)
   return formatDuration(Number.isNaN(start) ? null : Math.max(0, now - start))
+}
+
+/** A Camunda 7 step's short id: its activity instance's, past the activity's id it leads with. */
+function shortStepId(id: string, activityId: string): string {
+  return shortId(id.startsWith(`${activityId}:`) ? id.slice(activityId.length + 1) : id)
+}
+
+/**
+ * The name of each of the `named` steps of `entries`, as a row's action says it (F112): its
+ * activity and its start, to the second. Two such steps that read alike (two of one multi-instance
+ * activity started in the same second) add their own short id, or their row where the engine names
+ * no activity instance (a Camunda 8 cluster's path), so their actions read apart (#838).
+ */
+export function stepNames(
+  t: T,
+  entries: readonly HistoryEntry[],
+  named: (entry: HistoryEntry) => boolean,
+): (entry: HistoryEntry) => string {
+  const words = (entry: HistoryEntry) => ({
+    activity: entry.activityName ?? entry.activityId,
+    time: formatClock(entry.startTime),
+  })
+  return namesApart(
+    entries.filter(named),
+    (entry) => t("historyTimeline.stepLabel", words(entry)),
+    (entry) =>
+      entry.id === null
+        ? t("historyTimeline.stepLabelRow", {
+            ...words(entry),
+            row: formatNumber(entries.indexOf(entry) + 1),
+          })
+        : t("historyTimeline.stepLabelApart", {
+            ...words(entry),
+            step: shortStepId(entry.id, entry.activityId),
+          }),
+  )
 }
 
 /**

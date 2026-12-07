@@ -30,6 +30,8 @@ export const enSweep: MessageCatalog = {
   "clusterDetail.noMatchingIncidents":
     "No matching incidents. The cluster may have been resolved in the meantime.",
   "clusterDetail.rowLabel": "Incident of instance {ref}",
+  // Two incidents of one instance, told apart by their short id (#838).
+  "clusterDetail.rowLabelApart": "Incident {incident} of instance {ref}",
   "clusterDetail.searchLabel": "Filter by business key or ID",
   "clusterDetail.searchPlaceholder": "Filter by business key or ID…",
   "clusterDetail.searchLabelId": "Filter by ID",
@@ -151,6 +153,9 @@ export const enSweep: MessageCatalog = {
   "historyTimeline.started": "Started {time}",
   // A step named by its activity and its start, as a row action names it (F112).
   "historyTimeline.stepLabel": "{activity}, started {time}",
+  // Two such steps of one activity, told apart by their own short id, else their row (#838).
+  "historyTimeline.stepLabelApart": "{activity} {step}, started {time}",
+  "historyTimeline.stepLabelRow": "{activity}, started {time}, row {row}",
   "incidentDetail.activityTreeTitle": "Activity tree",
   "incidentDetail.loading": "Loading…",
   "incidentDetail.noBpmnDiagram": "No BPMN diagram available",
@@ -467,6 +472,12 @@ export const enSweep: MessageCatalog = {
   "procIncTable.rowLabelInstance": "Incident of instance {name}",
   "procIncTable.rowLabelCopy": "Incident at {element} in the called instance {id}, {time}",
   "procIncTable.rowLabelCopyUnread": "Incident in a called instance, {time}",
+  // Two rows that read alike, each led by the short id of the incident it opens (#838).
+  "procIncTable.rowLabelElementApart": "Incident {incident} at {element}, {time}",
+  "procIncTable.rowLabelInstanceApart": "Incident {incident} of instance {name}",
+  "procIncTable.rowLabelCopyApart":
+    "Incident {incident} at {element} in the called instance {id}, {time}",
+  "procIncTable.rowLabelCopyUnreadApart": "Incident {incident} in a called instance, {time}",
   "procIncTable.inCalledInstance": "in {activity} · {id}",
   "procIncTable.openCalledInstance": "Open the called instance {id}",
   "jobPanel.colInstance": "Instance",
@@ -476,6 +487,8 @@ export const enSweep: MessageCatalog = {
   "jobPanel.badgeWithoutRetries": "{count} without retries",
   "jobPanel.rowLabel": "Job at {activity}, instance {instance}",
   "jobPanel.rowLabelJob": "Job {job}, instance {instance}",
+  // Two jobs of one activity in one instance (a multi-instance activity's), told apart (#838).
+  "jobPanel.rowLabelApart": "Job {job} at {activity}, instance {instance}",
   "jobPanel.jobId": "Job ID",
   "jobPanel.copyHint": "Enter opens the job's instance, Ctrl or Cmd+C copies its job ID.",
   "incidentsList.activityTableLabel": "Incidents of {process} by activity",

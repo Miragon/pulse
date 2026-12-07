@@ -1,4 +1,4 @@
-import { IncidentCard } from "@miragon/pulse-blocks"
+import { IncidentCard, useIncidentCardNames } from "@miragon/pulse-blocks"
 import { FileTextIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react"
 import type { IncidentRow } from "../../core/protocol/index.js"
 import { EmptyHint } from "../components/empty-hint.js"
@@ -62,17 +62,23 @@ function DetailsButton({ incident }: { readonly incident: IncidentRow }) {
 
 export function IncidentsTab({ engine, incidents, elementName }: IncidentsTabProps) {
   const slots = useInstanceSlots()
+  const rows = incidents.map((incident) => ({ incident, card: InstanceForms.incident(incident) }))
+  const cardName = useIncidentCardNames(
+    rows.map(({ card }) => card),
+    elementName,
+  )
   if (incidents.length === 0) {
     return <EmptyHint text="No open incidents on this instance." />
   }
   return (
     <div className="flex flex-col gap-3 p-3">
-      {incidents.map((incident) => (
+      {rows.map(({ incident, card }) => (
         <IncidentCard
           key={incident.id}
           engine={engine}
-          card={InstanceForms.incident(incident)}
+          card={card}
           elementName={elementName(incident.elementId)}
+          name={cardName(card)}
           facts={IncidentModel.facts(incident.model)}
           detail={<DetailsButton incident={incident} />}
           actions={
