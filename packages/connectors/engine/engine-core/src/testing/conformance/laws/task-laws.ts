@@ -93,4 +93,18 @@ const tasksCounted: ConformanceCase = {
   },
 }
 
-export const TASK_LAWS: readonly ConformanceCase[] = [tasksOpen, tasksNameTheirPlace, tasksCounted]
+const tasksListedWhole: ConformanceCase = {
+  name: CASE.tasksListedWhole,
+  async run(harness) {
+    for (const [filter] of TaskScopes.everyScope(harness)) {
+      await TaskScopes.ensureWhole(harness.runtime, filter, this.name)
+    }
+  },
+}
+
+export const TASK_LAWS: readonly ConformanceCase[] = [
+  tasksOpen,
+  tasksNameTheirPlace,
+  tasksCounted,
+  tasksListedWhole,
+]

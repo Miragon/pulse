@@ -114,6 +114,7 @@ export const CASE = {
     "tasks: an open task names its instance, its version and the element of the instance's user task wait",
   tasksCounted:
     "tasks: a count agrees with a walk of the search, exactly, in every scope, oldest first, every page but the last full and the pages in the order of one",
+  tasksListedWhole: "tasks: a listing the engine reads whole names no page a part",
   verdictOfTheWorld:
     "verdict: the world's open root incidents judge it a warning by the default thresholds",
   verdictAtTheWorldsCounts:

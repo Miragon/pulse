@@ -198,6 +198,21 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
     }),
     [CASE.tasksCounted],
   ],
+  [
+    "the task search names every page a part",
+    listedThrough((found) => ({ ...found, part: true })),
+    [CASE.tasksListedWhole],
+  ],
+  [
+    "the task search names a page after the first a part",
+    (runtime) => ({
+      searchOpenTasks: async (filter, page) => {
+        const found = await runtime.searchOpenTasks(filter, page)
+        return page.after === undefined ? found : { ...found, part: true }
+      },
+    }),
+    [CASE.tasksListedWhole],
+  ],
 ]
 
 describe("the task laws", () => {

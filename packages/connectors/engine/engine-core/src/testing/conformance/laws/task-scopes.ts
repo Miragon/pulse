@@ -75,6 +75,23 @@ export class TaskScopes {
     )
   }
 
+  static async ensureWhole(
+    runtime: ProcessRuntime,
+    filter: TaskFilter,
+    law: string,
+  ): Promise<void> {
+    const what = `${law} (${JSON.stringify(filter)})`
+    const listing = await runtime.searchOpenTasks(filter, PAGE)
+    Ensure.that(listing.part !== true, what, "its one page names itself a part")
+    const pages = await PageWalk.walk((page) => runtime.searchOpenTasks(filter, page), ONE_PER_PAGE)
+    const parts = pages.flatMap((page, index) => (page.part === true ? [index + 1] : []))
+    Ensure.that(
+      parts.length === 0,
+      what,
+      `page ${parts.join(", ")} of ${pages.length} names itself a part`,
+    )
+  }
+
   static ensureOldestFirst(tasks: readonly OpenTask[], what: string): void {
     const newerFirst = tasks.flatMap((task, index) => {
       const before = tasks[index - 1]
