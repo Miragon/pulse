@@ -26,6 +26,23 @@ export const OPTIONS: ClusterJudgementOptions = {
   cutMessage: (message) => message.replace(/\s+/g, " ").trim(),
 }
 
+export function serverCut(message: string): string {
+  const flat = message.replace(/\s+/g, " ").trim()
+  return flat.length > 300 ? `${flat.slice(0, 300)}…` : flat
+}
+
+export function wholeMessage(message: string): string {
+  return message
+}
+
+export const SPACED_MESSAGES = [
+  "Failed  to   connect",
+  "The card gateway failed\n",
+  "  \n",
+  `Card declined ${"x".repeat(400)}`,
+  "java.lang.IllegalStateException: Card declined",
+] as const
+
 export interface IncidentShape {
   readonly process?: string
   readonly tenantId?: string | null

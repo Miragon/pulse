@@ -1,7 +1,14 @@
 import type { Incident } from "@miragon/pulse-engine-core"
 import { describe, expect, test, vi } from "vitest"
 import { IncidentGroups } from "../../src/status/incident-groups.js"
-import { at, incident, OPTIONS } from "../support/status-rows.js"
+import {
+  at,
+  incident,
+  OPTIONS,
+  SPACED_MESSAGES,
+  serverCut,
+  wholeMessage,
+} from "../support/status-rows.js"
 
 const { cutMessage } = OPTIONS
 
@@ -126,6 +133,40 @@ describe("the incident groups of a cluster's status", () => {
     expect(stack?.rootCause).toBe("ConnectException: the card gateway is unreachable")
     expect(empty?.message).toBe("")
     expect(empty).not.toHaveProperty("rootCause")
+  })
+
+  test.each(SPACED_MESSAGES)(
+    "name a root cause alike where the message is kept whole and where it is cut: %j",
+    (message) => {
+      const [whole] = IncidentGroups.of([incident(1, { message })], wholeMessage)
+      const [cut] = IncidentGroups.of([incident(1, { message })], serverCut)
+
+      expect(whole?.message).toBe(message)
+      expect(whole?.rootCause).toBe(cut?.rootCause)
+    },
+  )
+
+  test("leave a root cause out where it says the message read flat", () => {
+    const groups = [" Failed  to\tconnect\n", "\n  Card declined\t "].map(
+      (message) => IncidentGroups.of([incident(1, { message })], wholeMessage)[0],
+    )
+
+    expect(groups.map((group) => group?.rootCause)).toEqual([undefined, undefined])
+    expect(groups.map((group) => group && IncidentGroups.causeOf(group))).toEqual([
+      "Failed to connect",
+      "Card declined",
+    ])
+  })
+
+  test("name a group's root cause where it has one, else its message read flat", () => {
+    const [stack] = IncidentGroups.of([incident(1, { message: STACK })], wholeMessage)
+    const [blank] = IncidentGroups.of([incident(1, { message: " \n\t" })], wholeMessage)
+
+    expect(stack && IncidentGroups.causeOf(stack)).toBe(
+      "ConnectException: the card gateway is unreachable",
+    )
+    expect(blank && IncidentGroups.causeOf(blank)).toBe("")
+    expect(IncidentGroups.flat("\tCard\r\n declined  ")).toBe("Card declined")
   })
 
   test("hold none for no incident", () => {
