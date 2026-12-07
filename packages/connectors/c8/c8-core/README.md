@@ -236,7 +236,14 @@ reads and gives one failure the same kind.
   options (`criticalRule`, `maxGroups`, `cutMessage`; the MCP server's cut is the one its cockpit
   cuts by, one line, cut after 300 characters with an ellipsis). The status lists the processes
   with instances or incidents and every named one, and gives `null` for what a cluster has no read
-  for, each named in `unread`. Its lists are whole; the surface cuts its rows. The scan is
+  for, each named in `unread`. A process's jobs without retries (`FailedJobs`, slice J5) are one
+  count of its open jobs without retries, a key in its tenant, through the surface's count
+  (`countJobs`, which the MCP server keeps on a floor), eight at once; a process whose row shows
+  neither an instance with incident nor an open incident, the scan's included where it raised the
+  row, counts 0 without a read. A count the cluster stopped at is a lower bound
+  (`failedJobsAtLeast`); where a count failed, every row's is `null`, never 0. Its lists are whole;
+  the surface cuts its rows, and where it shows the first ones alone (`shownRows`), only their
+  jobs are counted, every later row's `null`. The scan is
   `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the largest page
   the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
 

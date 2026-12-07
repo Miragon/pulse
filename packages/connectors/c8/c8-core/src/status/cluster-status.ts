@@ -1,6 +1,7 @@
 import type {
   DefinitionSummary,
   EngineVerdict,
+  JobCount,
   ProcessRuntime,
   VerdictThresholds,
 } from "@miragon/pulse-engine-core"
@@ -10,6 +11,7 @@ import {
   ClusterJudgements,
 } from "./cluster-judgements.js"
 import { type ClusterDefinitionStatus, DefinitionRows } from "./definition-rows.js"
+import { type CountJobs, FailedJobs } from "./failed-jobs.js"
 import type { ClusterIncidentGroup } from "./incident-groups.js"
 import { type ClusterIncidentScan, IncidentScans } from "./incident-scans.js"
 import type { ClusterFinding } from "./status-findings.js"
@@ -18,11 +20,13 @@ export interface ClusterStatusReads {
   readonly runtime: ProcessRuntime
   readonly definitions: () => Promise<readonly DefinitionSummary[]>
   readonly scan: (bpmnProcessId?: string) => Promise<ClusterIncidentScan>
+  readonly countJobs: CountJobs
 }
 
 export interface ClusterStatusAsk {
   readonly keys: readonly string[]
   readonly thresholds: VerdictThresholds
+  readonly shownRows?: number
 }
 
 interface TimedVersion {
@@ -54,6 +58,8 @@ interface StatusAnswers {
   readonly keys: readonly string[]
   readonly scan: ClusterIncidentScan
   readonly judged: ClusterJudgement
+  readonly listed: readonly DefinitionSummary[]
+  readonly failedJobs: readonly JobCount[] | null
 }
 
 const UNREAD = [
@@ -64,7 +70,6 @@ const UNREAD = [
   "tasks",
   "batches",
   "definitions.versions",
-  "definitions.failedJobs",
 ] as const
 
 const OUTSIDE_ANY_PROCESS = { count: 0, atLeast: false } as const
@@ -85,7 +90,11 @@ export class ClusterStatus {
       { definitions, keys, incidents: scan.items, thresholds: asked.thresholds },
       options,
     )
-    return ClusterStatus.viewOf({ engine, keys, scan, judged })
+    const listed = DefinitionRows.listed(judged.inScope, keys)
+    const failedJobs = await FailedJobs.of(listed.slice(0, asked.shownRows), reads.countJobs).catch(
+      () => null,
+    )
+    return ClusterStatus.viewOf({ engine, keys, scan, judged, listed, failedJobs })
   }
 
   private static keysOf(keys: readonly string[]): string[] {
@@ -108,13 +117,14 @@ export class ClusterStatus {
     return IncidentScans.merged(await Promise.all(keys.map((key) => reads.scan(key))))
   }
 
-  private static viewOf({ engine, keys, scan, judged }: StatusAnswers): ClusterStatusView {
+  private static viewOf(answers: StatusAnswers): ClusterStatusView {
+    const { engine, keys, scan, judged } = answers
     const notes = ClusterStatus.scanNotes(scan, judged)
     return {
       engine,
       status: judged.status,
       findings: judged.findings,
-      definitions: DefinitionRows.of(judged.inScope, keys),
+      definitions: DefinitionRows.of(answers.listed, answers.failedJobs),
       incidents: judged.groups,
       ...ClusterStatus.rootIncidentsOf(judged),
       ...(keys.length > 0 ? {} : { outsideAnyProcess: OUTSIDE_ANY_PROCESS }),

@@ -16,7 +16,6 @@ const UNREAD = [
   "tasks",
   "batches",
   "definitions.versions",
-  "definitions.failedJobs",
 ]
 
 function readsOver(runtime: ProcessRuntime): ClusterStatusReads {
@@ -28,6 +27,7 @@ function readsOver(runtime: ProcessRuntime): ClusterStatusReads {
         runtime,
         bpmnProcessId === undefined ? {} : { bpmnProcessId: BpmnProcessId(bpmnProcessId) },
       ),
+    countJobs: (filter) => runtime.countJobs(filter),
   }
 }
 
@@ -42,6 +42,7 @@ function readsOf(definitions: readonly DefinitionSummary[], scan: ClusterInciden
       )
       return Promise.resolve({ items, truncated: scan.truncated })
     }),
+    countJobs: vi.fn(() => Promise.resolve({ count: 1 })),
   }
 }
 
@@ -85,10 +86,10 @@ describe("a cluster's status", () => {
       batches: null,
       unread: UNREAD,
     })
-    expect(status.definitions.map(({ key }) => key)).toEqual([
-      "pulse-order",
-      "pulse-label",
-      "pulse-dispatch",
+    expect(status.definitions.map(({ key, failedJobs }) => [key, failedJobs])).toEqual([
+      ["pulse-order", 1],
+      ["pulse-label", 1],
+      ["pulse-dispatch", 0],
     ])
     expect(status.incidents).toHaveLength(2)
     expect(status.findings).toHaveLength(2)
@@ -116,10 +117,21 @@ describe("a cluster's status", () => {
         asked.push("scan")
         return reads.scan()
       },
+      countJobs: (filter) => {
+        asked.push(`jobs of ${filter.bpmnProcessId ?? ""}`)
+        return reads.countJobs(filter)
+      },
     })
 
     expect(status.engine).toEqual({ version: "1.0.0", latencyMs: 42 })
-    expect(asked).toEqual(["version", "processes", "scan"])
+    expect(asked).toEqual([
+      "version",
+      "processes",
+      "scan",
+      "jobs of pulse-order",
+      "jobs of pulse-label",
+      "jobs of pulse-dispatch",
+    ])
   })
 
   test("scans each named process once, without keys of spaces, and stands no outside count beside them", async () => {

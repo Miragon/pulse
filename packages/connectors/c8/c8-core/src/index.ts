@@ -28,6 +28,12 @@ export {
   type ClusterStatusView,
 } from "./status/cluster-status.js"
 export type { ClusterDefinitionStatus } from "./status/definition-rows.js"
+export {
+  type CountedProcess,
+  type CountJobs,
+  FailedJobs,
+  type ProcessRef,
+} from "./status/failed-jobs.js"
 export type { ClusterIncidentCounts } from "./status/incident-counts.js"
 export type { ClusterIncidentGroup } from "./status/incident-groups.js"
 export { type ClusterIncidentScan, IncidentScans } from "./status/incident-scans.js"
