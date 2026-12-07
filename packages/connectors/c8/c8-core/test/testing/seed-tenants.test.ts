@@ -2,13 +2,14 @@ import {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
 } from "@miragon/pulse-engine-core/testing"
 import { describe, expect, test } from "vitest"
 import type { C8SeedAnswer, C8SeedEngine, C8SeedRequest } from "../../src/testing/c8-world.js"
 import { C8TenantSeed } from "../../src/testing/seed-tenants.js"
 
 const ROOT = "http://cluster.test/v2"
-const DIAGRAMS = { label: "<label/>", dispatch: "<dispatch/>" }
+const DIAGRAMS = { label: "<label/>", dispatch: "<dispatch/>", claim: "<claim/>" }
 const PLAN = {
   deployments: WORLD_TENANT_DEPLOYMENTS.map(({ alias, process, tenant, version }) => ({
     alias,
@@ -26,6 +27,8 @@ const TENANCY = {
   ],
 } as const
 const DEFINITIONS = "POST /process-definitions/search"
+
+type Keys = string | { readonly $in: readonly string[] }
 
 function answer(status: number, body?: unknown): C8SeedAnswer {
   const text = body === undefined ? "" : JSON.stringify(body)
@@ -45,7 +48,14 @@ class TenantCluster implements C8SeedEngine {
   private readonly jobsOnce = ["job-1", "job-2", "job-3"]
   private clock = 0
 
-  constructor(private exportedAfter = 0) {}
+  constructor(
+    private exportedAfter = 0,
+    private tasksAfter = 0,
+  ) {}
+
+  private static keysOf(keys: Keys): readonly string[] {
+    return typeof keys === "string" ? [keys] : keys.$in
+  }
 
   get lines(): string[] {
     return this.sent.map(({ line }) => line)
@@ -81,8 +91,11 @@ class TenantCluster implements C8SeedEngine {
       return answer(200, { jobs: jobs.map((jobKey) => ({ jobKey })) })
     }
     if (line === "POST /incidents/search" || line === "POST /process-instances/search") {
-      const { filter } = JSON.parse(body) as { filter: { processInstanceKey: { $in: string[] } } }
-      return answer(200, { items: filter.processInstanceKey.$in })
+      const { filter } = JSON.parse(body) as { filter: { processInstanceKey: Keys } }
+      return answer(200, { items: TenantCluster.keysOf(filter.processInstanceKey) })
+    }
+    if (line === "POST /user-tasks/search") {
+      return answer(200, { items: this.tasksAfter-- <= 0 ? [{}] : [] })
     }
     return answer(line === "POST /tenants" ? 201 : 204)
   }
@@ -146,6 +159,7 @@ describe("C8TenantSeed.seed", () => {
       "south/label@1": "key-pulse-south/label@1",
       "south/label@2": "key-pulse-south/south/label@2",
       "north/dispatch@1": "key-pulse-north/dispatch@1",
+      "north/claim@1": "key-pulse-north/claim@1",
     })
     const deployed = cluster.sent.filter(({ line }) => line === "POST /deployments")
     expect(deployed.map(({ body }) => /name="tenantId"\r\n\r\n(\S+)/.exec(body)?.[1])).toEqual([
@@ -153,18 +167,19 @@ describe("C8TenantSeed.seed", () => {
       "pulse-south",
       "pulse-south",
       "pulse-north",
+      "pulse-north",
     ])
     expect(deployed[1]?.body).toContain("\r\n<label/>\r\n")
     expect(deployed[2]?.body).toContain("\r\n<label/>\n<!-- south/label@2 -->\n\r\n")
   })
 
   test("waits until the secondary storage shows every deployed version by its key", async () => {
-    const cluster = new TenantCluster(5)
+    const cluster = new TenantCluster(6)
 
     await C8TenantSeed.seed(cluster, PLAN)
 
     const searches = cluster.sent.filter(({ line }) => line === DEFINITIONS)
-    expect(searches).toHaveLength(12)
+    expect(searches).toHaveLength(15)
     expect(JSON.parse(searches[0]?.body ?? "") as unknown).toStrictEqual({
       filter: { processDefinitionKey: "key-pulse-north/label@1" },
     })
@@ -215,6 +230,31 @@ describe("C8TenantSeed.seed", () => {
       "POST /incidents/search",
       "POST /process-instances/search",
     ])
+  })
+
+  test("starts the instances that wait at a user task after the failing ones, and waits until the secondary storage shows each and its task", async () => {
+    const cluster = new TenantCluster(0, 2)
+    const plan = { ...PLAN, instances: WORLD_TENANT_INSTANCES, waiting: WORLD_TENANT_WAITING }
+
+    const world = await C8TenantSeed.seed(cluster, plan)
+
+    expect(world.instanceIds).toMatchObject({ "LBL-N-1": "run-LBL-N-1", "CLM-N-1": "run-CLM-N-1" })
+    const started = cluster.sent.filter(({ line }) => line === "POST /process-instances")
+    expect(JSON.parse(started.at(-1)?.body ?? "") as unknown).toStrictEqual({
+      processDefinitionKey: "key-pulse-north/claim@1",
+      tenantId: "pulse-north",
+      businessId: "CLM-N-1",
+      variables: { orderId: "ORD-4004" },
+    })
+    expect(cluster.lines.filter((line) => line.endsWith("/failure"))).toHaveLength(3)
+    const lastStart = cluster.sent.findLastIndex(({ line }) => line === "POST /process-instances")
+    const reads = cluster.sent.slice(lastStart + 1)
+    expect(reads.map(({ line, body }) => `${line} ${body}`)).toStrictEqual(
+      Array.from({ length: 3 }, () => [
+        'POST /user-tasks/search {"filter":{"processInstanceKey":"run-CLM-N-1"}}',
+        'POST /process-instances/search {"filter":{"processInstanceKey":"run-CLM-N-1"}}',
+      ]).flat(),
+    )
   })
 
   test("starts none and fails no job where the plan names no instance", async () => {

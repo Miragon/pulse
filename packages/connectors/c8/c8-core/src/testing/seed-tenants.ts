@@ -19,10 +19,15 @@ export interface C8TenantDeployment<Alias extends string = string> {
   readonly version: number
 }
 
-export interface C8TenantWorldPlan<Alias extends string, Instance extends string = never> {
+export interface C8TenantWorldPlan<
+  Alias extends string,
+  Instance extends string = never,
+  Waiting extends string = never,
+> {
   readonly deployments: readonly C8TenantDeployment<Alias>[]
   readonly diagrams: Readonly<Record<string, string>>
   readonly instances?: readonly C8WorldInstance<Instance, NoInfer<Alias>>[]
+  readonly waiting?: readonly C8WorldInstance<Waiting, NoInfer<Alias>>[]
 }
 
 export interface C8SeededTenantWorld<Alias extends string, Instance extends string = never> {
@@ -53,10 +58,14 @@ export class C8TenantSeed {
     }
   }
 
-  static async seed<Alias extends string, Instance extends string = never>(
+  static async seed<
+    Alias extends string,
+    Instance extends string = never,
+    Waiting extends string = never,
+  >(
     engine: C8SeedEngine,
-    plan: C8TenantWorldPlan<Alias, Instance>,
-  ): Promise<C8SeededTenantWorld<Alias, Instance>> {
+    plan: C8TenantWorldPlan<Alias, Instance, Waiting>,
+  ): Promise<C8SeededTenantWorld<Alias, Instance | Waiting>> {
     const seed = new C8TenantSeed(new C8SeedCalls(engine))
     const definitionIds: Partial<Record<Alias, string>> = {}
     for (const deployment of plan.deployments) {
@@ -64,18 +73,29 @@ export class C8TenantSeed {
     }
     const seeded = definitionIds as Record<Alias, string>
     await seed.untilExported(Object.values<string>(seeded))
-    const instanceIds: Partial<Record<Instance, string>> = {}
-    for (const instance of plan.instances ?? []) {
-      const deployment = plan.deployments.find(({ alias }) => alias === instance.deployment)
-      instanceIds[instance.businessKey] = await seed.start(instance, seeded, deployment)
-    }
-    const started = Object.values<string>(instanceIds as Record<Instance, string>)
+    const failing = await seed.startAll(plan.instances ?? [], seeded, plan.deployments)
+    const started = Object.values<string>(failing)
     if (started.length > 0) {
       const tenants = [...new Set(plan.deployments.map(({ tenantId }) => tenantId))]
       await seed.failJobs(started.length, tenants)
       await seed.untilFailed(started)
     }
-    return { definitionIds: seeded, instanceIds: instanceIds as Record<Instance, string> }
+    const waiting = await seed.startAll(plan.waiting ?? [], seeded, plan.deployments)
+    await seed.untilWaiting(Object.values<string>(waiting))
+    return { definitionIds: seeded, instanceIds: { ...failing, ...waiting } }
+  }
+
+  private async startAll<Alias extends string, Instance extends string>(
+    instances: readonly C8WorldInstance<Instance, Alias>[],
+    definitionIds: Readonly<Record<Alias, string>>,
+    deployments: readonly C8TenantDeployment<Alias>[],
+  ): Promise<Record<Instance, string>> {
+    const instanceIds: Partial<Record<Instance, string>> = {}
+    for (const instance of instances) {
+      const deployment = deployments.find(({ alias }) => alias === instance.deployment)
+      instanceIds[instance.businessKey] = await this.start(instance, definitionIds, deployment)
+    }
+    return instanceIds as Record<Instance, string>
   }
 
   private async start<Alias extends string>(
@@ -137,6 +157,21 @@ export class C8TenantSeed {
       )
       return exported ? true : undefined
     })
+  }
+
+  private async untilWaiting(instanceKeys: readonly string[]): Promise<void> {
+    for (const processInstanceKey of instanceKeys) {
+      await this.calls.until(
+        `the user task of ${processInstanceKey} in its secondary storage`,
+        async () => {
+          const [tasks, instances] = await Promise.all([
+            this.calls.post<Items>("/user-tasks/search", { filter: { processInstanceKey } }),
+            this.calls.post<Items>("/process-instances/search", { filter: { processInstanceKey } }),
+          ])
+          return tasks.items.length > 0 && instances.items.length > 0 ? true : undefined
+        },
+      )
+    }
   }
 
   private async assign(tenantId: string, members: readonly C8TenantMember[]): Promise<void> {
