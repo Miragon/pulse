@@ -11,9 +11,9 @@ import { JobPanelWidget } from "./job-panel.js"
  * its page names (`after`), never by an offset; each segment counts what the cluster counted, a
  * lower bound (`≥ n`) where it stopped, in the bar, the segments and the footer; a cluster's job
  * names no suspension and no priority (null), which no cell shows as a value; nothing writes, so no
- * retry shows even where the toolset holds one, the cluster's profile being read-only; and no
- * hand-off shows until the model reads a cluster's jobs (decision 4), where a Camunda 7 engine's
- * list offers them.
+ * retry shows even where the toolset holds one, the cluster's profile being read-only; its triage
+ * hands off as a Camunda 7 engine's does, now that the model lists a cluster's jobs (#841 M6, which
+ * decision 4 waited for), while a row's hand-offs stay a Camunda 7 engine's.
  */
 
 afterEach(cleanup)
@@ -120,11 +120,17 @@ describe("the jobs of a Camunda 8 cluster", () => {
     expect(screen.queryByRole("columnheader", { name: "Actions" })).toBeNull()
   })
 
-  it("offers no hand-off until the model reads a cluster's jobs: no triage, no row menu", async () => {
+  it("offers the triage, which the model's jobs screen answers, and no row menu", async () => {
     renderJobs()
     await waitFor(() => expect(rows()).toHaveLength(2))
-    expect(screen.queryByRole("button", { name: /^Assess/ })).toBeNull()
+    expect(screen.getByRole("button", { name: /^Assess/ })).toBeTruthy()
     expect(screen.queryByRole("button", { name: /^More actions/ })).toBeNull()
+  })
+
+  it("offers no triage where no job on screen lacks retries", async () => {
+    renderJobs({ data: { ...FIRST, failedCount: 0, jobs: [job("03", 3)] } })
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    expect(screen.queryByRole("button", { name: /^Assess/ })).toBeNull()
   })
 
   it("where a Camunda 7 engine's jobs offer both, the triage and a row's menu", async () => {
