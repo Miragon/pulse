@@ -27,6 +27,17 @@ export type {
   IncidentTotalsModel,
 } from "./incident-list-model.js"
 export { InstanceCounts } from "./instance-counts.js"
+export { JobList } from "./job-list.js"
+export type {
+  JobCountsModel,
+  JobListFacts,
+  JobListModel,
+  JobListReads,
+  JobListRequest,
+  JobPageReads,
+  JobScope,
+  JobSegment,
+} from "./job-list-model.js"
 export { InstanceList } from "./instance-list.js"
 export type {
   EngineInstanceListFacts,
