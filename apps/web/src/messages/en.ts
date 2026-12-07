@@ -55,8 +55,6 @@ export const en = {
   "screen.productUnknown": "The engine didn't say what it is",
   "screen.engine.loading": "Loading the processes of {engine}…",
   "screen.engine.failed": "The processes of {engine} couldn't be loaded",
-  "screen.engine.atInstances.title": "Jobs show at their instances",
-  "screen.engine.atInstances.detail": "Open a process, then an instance.",
   "screen.cluster.floor.title": "Pulse reads Camunda {floor} or newer",
   "screen.cluster.floor.detail":
     "The cluster of {engine} is on Camunda {runs}. Ask whoever runs it to update it to {floor} or newer.",

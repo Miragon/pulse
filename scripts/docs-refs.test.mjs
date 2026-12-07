@@ -727,7 +727,7 @@ const DOCS_BUDGETS = {
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
   // cluster's incidents page, #767 C2, and for how the version picker takes a key, #838).
-  "web/index.md": 1400,
+  "web/index.md": 1390,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1600,
   // The CLI's pages (docs/cli/).

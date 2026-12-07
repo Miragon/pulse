@@ -3,7 +3,6 @@ import type { ProcessFilterData } from "@miragon/pulse-screens"
 import { ViewBarSlots } from "@miragon/pulse-ui"
 import { PAGE_MENU } from "../../frame/drawer.js"
 import type { Navigate } from "../../router/page-link.js"
-import { sectionsOf } from "../../frame/nav-sections.js"
 import { useEngineDialect, useScreenShown } from "../screen-shown.js"
 import { EngineScreen } from "./engine-screen.js"
 import { hasVerdict } from "./verdict-feed.js"
@@ -42,7 +41,6 @@ export function EngineRoute({
         filter={filter}
         onFilter={onFilter}
         ready={shown === "screen"}
-        atInstances={dialect !== undefined && !sectionsOf(dialect).includes("jobs")}
         verdict={hasVerdict(dialect)}
       />
     </ViewBarSlots>

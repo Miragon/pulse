@@ -6,9 +6,9 @@ import { type ScreenPlace, useScreenShown } from "../src/screens/screen-shown.js
 
 /**
  * What the page shows at a place of its own screens, per engine and place (#767, slices C2 and
- * C7): a Camunda 8 engine has its processes and its incidents on the web, the cockpit's incidents
- * route reading a cluster, and an incident the page knows by its id alone, which the cockpit's
- * start opens at its instance (`INCIDENT_BY_ID`); the jobs stay Camunda 7's.
+ * C7, #841 J4): a Camunda 8 engine has its processes, its incidents and its jobs on the web, the
+ * cockpit's incidents and jobs routes reading a cluster, and an incident the page knows by its id
+ * alone, which the cockpit's start opens at its instance (`INCIDENT_BY_ID`).
  */
 
 afterEach(cleanup)
@@ -42,7 +42,7 @@ describe("the page's screens per engine and place", () => {
     ["prod", "incident", "screen"],
     ["orders", "processes", "screen"],
     ["orders", "incidents", "screen"],
-    ["orders", "jobs", "fallback"],
+    ["orders", "jobs", "screen"],
     ["orders", "incident", "screen"],
     ["nowhere", "processes", "fallback"],
   ] as const)("%s at %s: %s", async (engine, place, shown) => {
