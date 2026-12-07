@@ -15,9 +15,9 @@
  * finds running, a batch's statistics and history for a Stop), `JsonView`, the checked reads of an
  * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, the one
  * engine id rule (`isEngineId`) and the rules of the instance search's cursor, an offset
- * (`isOffsetCursor`), of the incident search's (`isIncidentCursor`) and of the job search's
- * (`isJobCursor`). An entry of its own, so a
- * bundle that answers no contract (the CLI's) never carries it.
+ * (`isOffsetCursor`), of the incident search's, with an element or without (`isIncidentCursor`),
+ * and of the job search's (`isJobCursor`). An entry of its own, so a bundle that answers no
+ * contract (the CLI's) never carries it.
  */
 
 export {

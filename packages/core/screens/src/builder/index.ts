@@ -20,6 +20,7 @@ export type {
 export { IncidentList } from "./incident-list.js"
 export type {
   IncidentListFacts,
+  IncidentListFilter,
   IncidentListModel,
   IncidentListReads,
   IncidentListRequest,

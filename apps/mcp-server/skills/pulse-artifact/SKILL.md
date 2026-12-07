@@ -76,10 +76,12 @@ processes, an instance, an instance list, a search, the open incidents or the jo
 `engine_get_screen` (`screen` `engine`, `instance`, `instances` with its `scope`, one version's
 `processDefinitionId` (the process screen's `data.selected.id`) or none for the whole engine, `find`
 with its `text`, `incidents`, one version's or the whole engine's beside the processes that hold
-them, or `jobs`, its open jobs or with `failedOnly` those without retries, beside the counts of
-both, which a page shows and never counts from the rows) or `engine_get_board` the same way, and
-every version's counts per element of a process read `engine_activity_counts`: the tool joins its
-variant's list in `VARIANT_TOOLS` and `src/data/recorded-reads.ts` first.
+them, narrowed by `processInstanceId`, `activityId`, `incidentType`, `incidentTimestampAfter` and
+`incidentTimestampBefore` (a filtered page counts no process), or `jobs`, its open jobs or with
+`failedOnly` those without retries, beside the counts of both, which a page shows and never counts
+from the rows) or `engine_get_board` the same way, and every version's counts per element of a
+process read `engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and
+`src/data/recorded-reads.ts` first.
 
 ## Over your own connector
 

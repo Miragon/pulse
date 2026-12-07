@@ -266,28 +266,26 @@ const WITHOUT_OUTPUT_GOLDEN = {}
 /** @type {Record<string, string[]>} */
 const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
 /**
- * The tools whose answer's form follows an argument: each value's output goldens
- * (`<tool>-<value>`; the value `bare` under the tool's own name), so a page's list is held to the
- * lists' golden, never to the process screen's. A value whose answers take more than one shape
- * names each golden, and their shapes join: one version's instance list names its version, the
- * whole engine's each row's (#767); the whole engine's incident list holds the processes beside its
- * rows, one version's names its version and holds none; an instance screen on Camunda 7 and on a
- * cluster, each with the keys its engine reads (#841 U5).
+ * The tools whose answer's form follows an argument: each value's output goldens, each by its
+ * name after the tool's (`<tool>-<name>`; the value `bare` under the tool's own name, a value
+ * without goldens of its own under `<tool>-<value>`), so a page's list is held to the lists'
+ * golden, never to the process screen's. A value whose answers take more than one shape names each
+ * golden, and their shapes join: one version's instance list names its version, the whole engine's
+ * each row's (#767); the whole engine's incident list holds the processes beside its rows, one
+ * version's names its version and holds none, a process's narrowed by its filters names its
+ * process and holds none (#841 M5); an instance screen on Camunda 7 and on a cluster, each with the
+ * keys its engine reads (#841 U5).
  */
 const KIND_GOLDENS = {
   engine_get_screen: {
     argument: "screen",
     bare: "process",
     goldens: {
-      instances: ["engine_get_screen-instances", "engine_get_screen-instances-engine"],
-      find: ["engine_get_screen-find"],
-      incidents: ["engine_get_screen-incidents", "engine_get_screen-incidents-version"],
-      jobs: [
-        "engine_get_screen-jobs",
-        "engine_get_screen-jobs-process",
-        "engine_get_screen-jobs-version",
-      ],
-      instance: ["engine_get_screen-instance", "engine_get_screen-instance-c8"],
+      instances: ["instances", "instances-engine"],
+      find: ["find"],
+      incidents: ["incidents", "incidents-version", "incidents-filtered"],
+      jobs: ["jobs", "jobs-process", "jobs-version"],
+      instance: ["instance", "instance-c8"],
     },
   },
 }
@@ -300,13 +298,17 @@ export function goldenNamesOf(tool, args) {
   const kinds = KIND_GOLDENS[tool]
   const kind = kinds === undefined ? undefined : args?.[kinds.argument]
   if (kind === undefined || kind === kinds?.bare) return [tool]
-  return kinds.goldens[kind] ?? [`${tool}-${kind}`]
+  return (kinds.goldens[kind] ?? [kind]).map((name) => `${tool}-${name}`)
 }
 
 /** Each golden KIND_GOLDENS names that `goldens` (repoSide's) lacks, as a finding. */
 export function kindGoldenFindings(goldens) {
-  return Object.values(KIND_GOLDENS)
-    .flatMap(({ goldens: named }) => Object.values(named).flat())
+  return Object.entries(KIND_GOLDENS)
+    .flatMap(([tool, kinds]) =>
+      Object.values(kinds.goldens)
+        .flat()
+        .map((name) => `${tool}-${name}`),
+    )
     .filter((name) => !goldens.has(name))
     .map((name) => `KIND_GOLDENS names ${name}, which ${OUTPUT_GOLDENS} lacks`)
 }

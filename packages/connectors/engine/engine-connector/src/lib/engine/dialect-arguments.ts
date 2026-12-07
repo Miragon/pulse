@@ -17,6 +17,16 @@
  * #841 M1, and `engine_get_process_instance_variables`, M3); on Camunda 7 it is an engine id
  * (`isEngineId`). So is an incident's, so a Camunda 7 incident's id is refused on a cluster alike
  * (`engine_format_incident_issue`, #841 M4): one rule, `refuseForeignId`.
+ *
+ * The incident list narrows by an instance by the same rule and by an incident type (#841 M5):
+ * Camunda 7 holds any type, its own (failedJob, failedExternalTask) or one a process raises, where
+ * a cluster answers a type none of its versions names with 400 (c8-core's `IncidentTypes`), so such
+ * a type is refused before anything is read in the words a cluster takes. A type a later version
+ * adds than the cluster runs (8.10's on 8.9) it answers with 400 too, so that one is refused once
+ * the cluster's version is read and before the search, in the words of that version
+ * (`refuseIncidentTypeOfLaterVersion`): a cluster reads its version before any other read
+ * (c8-core's version floor), so this asks nothing more. Camunda 7's incident search pages an
+ * element's list by a cursor of its own (`isIncidentCursor` with the element).
  */
 
 import {
@@ -25,8 +35,8 @@ import {
   isJobCursor,
   isOffsetCursor,
 } from "@miragon/pulse-c7-core/runtime"
-import { Keys, PageCursors } from "@miragon/pulse-c8-core"
-import { PageCursor } from "@miragon/pulse-engine-core"
+import { IncidentTypes, Keys, PageCursors } from "@miragon/pulse-c8-core"
+import { ElementId, PageCursor, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { EngineDialect } from "../../view-models.js"
 import { WorkflowToolError } from "../core-adapter/workflow-errors.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
@@ -39,8 +49,8 @@ export interface DialectArguments {
   readonly versionIdIs: string
   /** True for a cursor the dialect's instance search hands out. */
   readonly cursor: (value: string) => boolean
-  /** True for a cursor the dialect's incident search hands out. */
-  readonly incidentCursor: (value: string) => boolean
+  /** True for a cursor the dialect's incident search hands out, at the element where one is asked. */
+  readonly incidentCursor: (value: string, elementId?: string) => boolean
   /** True for an id the dialect gives an instance. */
   readonly instanceId: (value: string) => boolean
   /** An instance's id in the dialect, for a refusal to say what the call takes. */
@@ -51,6 +61,12 @@ export interface DialectArguments {
   readonly incidentIdIs: string
   /** True for a cursor the dialect's job search hands out. */
   readonly jobCursor: (value: string) => boolean
+  /** True for an incident type the dialect can hold. */
+  readonly incidentType: (value: string) => boolean
+  /** An incident type in the dialect, for a refusal to say what the call takes. */
+  readonly incidentTypeIs: string
+  /** The incident types an engine of the dialect names at `version`, where they depend on it. */
+  readonly incidentTypesAt?: (version: string) => readonly string[]
 }
 
 const clusterCursor = (value: string): boolean => PageCursors.holds(PageCursor(value))
@@ -60,12 +76,15 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     versionId: (value) => isEngineId(value),
     versionIdIs: "the engine's id of a version (order:3:1f2…)",
     cursor: (value) => isOffsetCursor(value),
-    incidentCursor: (value) => isIncidentCursor(value),
+    incidentCursor: (value, elementId) =>
+      isIncidentCursor(value, elementId === undefined ? {} : { elementId: ElementId(elementId) }),
     instanceId: (value) => isEngineId(value),
     instanceIdIs: "the engine's id of an instance",
     incidentId: (value) => isEngineId(value),
     incidentIdIs: "the engine's id of an incident",
     jobCursor: (value) => isJobCursor(value),
+    incidentType: () => true,
+    incidentTypeIs: "failedJob, failedExternalTask or a custom type",
   },
   c8: {
     versionId: (value) => Keys.isKey(value),
@@ -77,6 +96,9 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     incidentId: (value) => Keys.isKey(value),
     incidentIdIs: "an incident's numeric key",
     jobCursor: clusterCursor,
+    incidentType: (value) => IncidentTypes.holds(value),
+    incidentTypeIs: `a cluster's word: ${IncidentTypes.WORDS.join(", ")} (${IncidentTypes.FROM_8_10.join(", ")} from 8.10 on)`,
+    incidentTypesAt: (version) => IncidentTypes.of(version),
   },
 }
 
@@ -85,7 +107,7 @@ export function dialectArgumentsOf(engine: RuntimeEngine): DialectArguments {
   return DIALECT_ARGUMENTS["client" in engine ? "c7" : engine.dialect]
 }
 
-/** An id a call types: its parameter, the dialect's rule for it and what a refusal says it takes. */
+/** What a call types: its parameter, the dialect's rule for it and what a refusal says it takes. */
 interface ForeignIdRule {
   readonly parameter: string
   readonly holds: (dialect: DialectArguments, value: string) => boolean
@@ -103,6 +125,11 @@ const FOREIGN_IDS = {
     parameter: "incidentId",
     holds: (dialect, value) => dialect.incidentId(value),
     takes: (dialect) => `${dialect.incidentIdIs}, the id of an incident's row`,
+  },
+  "incident type": {
+    parameter: "incidentType",
+    holds: (dialect, value) => dialect.incidentType(value),
+    takes: (dialect) => dialect.incidentTypeIs,
   },
 } satisfies Record<string, ForeignIdRule>
 
@@ -124,5 +151,29 @@ export function refuseForeignId(
     "INVALID_SELECTION",
     `${rule.parameter} "${id}" is no ${kind} on engine "${engine.engineId}": it takes ` +
       `${rule.takes(dialect)}.${more === undefined ? "" : ` ${more}`}`,
+  )
+}
+
+/**
+ * Refuses `type` where `engine` names it only from a later version than the one `runtime` reads it
+ * at (a cluster before 8.10 and `SECRET_RESOLUTION_ERROR`), once that version is read and before
+ * the search the engine would answer with 400: the refusal says what that version takes
+ * (INVALID_SELECTION). A dialect whose types depend on no version (Camunda 7) reads no version for
+ * it, and no type passes.
+ */
+export async function refuseIncidentTypeOfLaterVersion(
+  engine: RuntimeEngine,
+  runtime: Pick<ProcessRuntime, "describeEngine">,
+  type: string | undefined,
+): Promise<void> {
+  const typesAt = dialectArgumentsOf(engine).incidentTypesAt
+  if (type === undefined || typesAt === undefined) return
+  const { version } = await runtime.describeEngine()
+  const types = typesAt(version)
+  if (types.includes(type)) return
+  throw new WorkflowToolError(
+    "INVALID_SELECTION",
+    `incidentType "${type}" is no incident type on engine "${engine.engineId}", a cluster of ` +
+      `${version}: it takes a word of that version: ${types.join(", ")}.`,
   )
 }

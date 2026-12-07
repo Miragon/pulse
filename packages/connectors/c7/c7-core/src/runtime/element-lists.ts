@@ -62,13 +62,16 @@ function foreign(after: string): RangeError {
   return new RangeError(`"${after}" is not a page cursor of this engine`)
 }
 
+/** Whether `text` spells the places of `count` lists: each a cursor of `TiedPages` or the end. */
+function holdsPlaces(text: string, count: number): boolean {
+  const parts = text.split(SEPARATOR)
+  return parts.length === count && parts.every((part) => part === END || TiedPages.isCursor(part))
+}
+
 /** The places of `count` lists in `text`, a part of the cursor `after`. */
 function placesIn(text: string, count: number, after: string): readonly Place[] {
-  const parts = text.split(SEPARATOR)
-  if (parts.length !== count || !parts.every((part) => part === END || TiedPages.isCursor(part))) {
-    throw foreign(after)
-  }
-  return parts.map((part) => (part === END ? END : PageCursor(part)))
+  if (!holdsPlaces(text, count)) throw foreign(after)
+  return text.split(SEPARATOR).map((part) => (part === END ? END : PageCursor(part)))
 }
 
 /** The id a cursor spells percent-encoded; none where it is no such spelling. */
@@ -172,6 +175,14 @@ function cursorOf<Item>(
 /** Pages the lists of one scope, or of each version of one process, as one, merged by `precedes`. */
 export class ElementLists<Item> {
   constructor(private readonly precedes: Precedes<Item>) {}
+
+  /**
+   * Whether `after` is a cursor of one scope's `count` lists, which a surface checks a cursor a
+   * caller typed by before it reads: `page` fails any other as a `RangeError`.
+   */
+  static isCursor(after: string, count: number): boolean {
+    return holdsPlaces(after, count)
+  }
 
   /** The page `page` asks for of the lists `lists` reads (the element's and its body's), merged. */
   async page(lists: Lists<Item>, page: PageRequest): Promise<Page<Item>> {

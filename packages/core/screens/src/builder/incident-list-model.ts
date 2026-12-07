@@ -2,6 +2,7 @@ import type {
   DefinitionId,
   DefinitionSummary,
   Incident,
+  IncidentFilter,
   Page,
   PageCursor,
   ProcessRuntime,
@@ -12,9 +13,15 @@ export type IncidentPageReads = Pick<ProcessRuntime, "searchIncidents">
 
 export type IncidentListReads = Pick<ProcessRuntime, "searchIncidents" | "listDefinitions">
 
+export type IncidentListFilter = Pick<
+  IncidentFilter,
+  "instanceId" | "elementId" | "type" | "createdAfter" | "createdBefore"
+>
+
 export interface IncidentListRequest {
   readonly definitionId?: DefinitionId
   readonly process?: ProcessInTenant
+  readonly filter?: IncidentListFilter
   readonly after?: PageCursor
 }
 

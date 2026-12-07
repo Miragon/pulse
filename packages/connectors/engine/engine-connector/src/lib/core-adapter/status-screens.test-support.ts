@@ -14,7 +14,10 @@
  * (status-world.engine.test.ts). Last it reads the cockpit's jobs view beside the model's jobs
  * screen of the same jobs (`STATUS_JOB_LISTS`, job-lists.test-support.ts), whose answers the
  * recording keeps without an expected form, for the job list's numbers test
- * (data/screens/job-list-data.numbers.test.ts, #841 M6).
+ * (data/screens/job-list-data.numbers.test.ts, #841 M6), and then the model's incident list of the
+ * whole engine narrowed by each of its filters (incident-filters.test-support.ts), whose answers it
+ * keeps alike for the filters' numbers test (data/screens/incident-list-data.filters.numbers.test.ts,
+ * #841 M5).
  */
 
 import fs from "node:fs"
@@ -31,6 +34,7 @@ import {
   ENGINE_SCREEN_PROCESS_DATA,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
+import { readIncidentFilters, screenCallOf } from "./incident-filters.test-support.js"
 import { type JobsAsked, readEachJobList } from "./job-lists.test-support.js"
 
 /**
@@ -127,11 +131,10 @@ export async function readStatusScreens(
     })
     const instance = await call(ENGINE_SCREEN_INSTANCE_DATA, { engine, instance: instanceId })
     const board = await call(ENGINE_BOARD_DATA, { board: BOARD })
-    await readEachJobList(
-      async <Data>(name: string, args: Record<string, unknown>) =>
-        (await call(name, { engine, ...args })) as Data,
-      STATUS_JOB_LISTS,
-    )
+    const read = async <Data>(name: string, args: Record<string, unknown>) =>
+      (await call(name, { engine, ...args })) as Data
+    await readEachJobList(read, STATUS_JOB_LISTS)
+    await readIncidentFilters(screenCallOf(read))
     return {
       process: without(process, "webApp"),
       instances,

@@ -129,11 +129,18 @@ reads and gives one failure the same kind.
   followed by the `tail` of the surface's words where it gives one (the server's `(engine c8)`),
   and a 404 that names no missing resource gets the hint that the profile's url must be the
   cluster's REST root and end in `/v2`.
-- **What a caller names (`Keys`, `PageCursors`).** A surface checks what a caller typed by the
-  rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a Java long, so
-  a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN process id,
-  which the readers take for no version and find nothing by; `PageCursors.holds` whether a cursor
-  is one a search handed out, since the readers start any other at the first page.
+- **What a caller names (`Keys`, `PageCursors`, `IncidentTypes`).** A surface checks what a caller
+  typed by the rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a
+  Java long, so a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN
+  process id, which the readers take for no version and find nothing by; `PageCursors.holds`
+  whether a cursor is one a search handed out, since the readers start any other at the first
+  page; `IncidentTypes.holds` whether a type is one a supported cluster names (`WORDS`, the error
+  types of 8.10.9's incident search, 8.9.28's and `SECRET_RESOLUTION_ERROR`, `FROM_8_10`), since a
+  cluster answers any other with 400, 8.9 that one too; `IncidentTypes.of` the types a cluster of a
+  version names, its version as the floor read it (8.9's without `FROM_8_10`, a version it cannot
+  read every word), so a surface refuses 8.10's type on 8.9 before the search, at no request more.
+  The incident search itself sends any word of the cluster's shape, so a type a later version adds
+  reads as that version answers it.
 - **The transport port (`src/port`).** `CamundaTransport` is what a surface hands the REST client:
   `get` and `post` resolve the JSON of an answer (read losslessly), `text` the text of one (a
   diagram's XML), and every request is a read. `failure(error)` reads a rejection of the transport

@@ -67,7 +67,10 @@ const SCREENS_ABOUT =
   "only at its multi-instance body), the instance screen of APR-139-2, whose multi-instance " +
   "body holds the root incident, and a board with a diagram of that process and a counter of " +
   "its instances at Activity_ApproveEach, at asOf, and what the MCP server's feeds give of " +
-  "them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world."
+  "them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world; " +
+  "beside them, without an expected form, the cockpit's jobs beside the model's job lists and " +
+  "the model's incident list narrowed by each of its filters, whose numbers tests hold each to " +
+  "the other over the same answers."
 
 /** What the server's surfaces give of one engine, by default and at the world's edge. */
 interface Judged {

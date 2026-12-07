@@ -718,8 +718,10 @@ const DOCS_BUDGETS = {
   // user task's key and priority since its creation, and an inspection whose task id is a user
   // task's key, #841 U5; raised for each element's open user tasks in engine_activity_counts and
   // the process view, null where a Camunda user task runs and the cluster lists none, a job-worker
-  // user task's oldest null, and what its leg proves, #841 U3).
-  "mcp/camunda8.md": 2670,
+  // user task's oldest null, and what its leg proves, #841 U3; raised for the incident list's
+  // filters, #841 M5: what its feed and the model's list narrow by and refuse, what the leg proves
+  // and the day it passed).
+  "mcp/camunda8.md": 2720,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -730,9 +732,10 @@ const DOCS_BUDGETS = {
   // it reads, #841 M1, for the marks of a cluster's lower bounds in a process's numbers, #841 J5,
   // for the ticket draft on every dialect with a link to what a cluster's leaves out, #841 M4,
   // for an instance's variables on Camunda 8, an ended one's too, #841 M3, and for the job list's
-  // kind, its arguments and the jobs a write drops from the floor, #841 M6) and the common
-  // settings.
-  "mcp/reference.md": 1970,
+  // kind, its arguments and the jobs a write drops from the floor, #841 M6, and for the incident
+  // list's filters in engine_list_incidents' names and the processes' counts a filtered page
+  // leaves out, #841 M5) and the common settings.
+  "mcp/reference.md": 2000,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the

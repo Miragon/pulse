@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { VariableConditionTypes } from "@miragon/pulse-screens"
 import { findText, INSTANCE_SCOPES } from "../schemas/index.js"
+import { engineDateParam } from "../schemas/shared.js"
 import {
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
@@ -45,6 +46,10 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * on a floor of 30 s per caller and arguments, as a board's build does, a cluster's per engine and
  * arguments for every caller (`screens/screen-floor.ts`); an instance and an incident's text run
  * none of them.
+ *
+ * The incident list's feed narrows by instance, element, type and time in the names
+ * `engine_list_incidents` takes them by (#841 M5), its processes' counts on the engine's unfiltered
+ * first page alone.
  */
 
 const engineScreenFeed = contractFeed({
@@ -186,7 +191,7 @@ const incidentsFeed = contractFeed({
   name: ENGINE_SCREEN_INCIDENTS_DATA,
   title: "Incident list data (internal)",
   description:
-    "Internal JSON feed (no UI) for a page's incident list: a page of 50 open root incidents of one engine or one version, newest first, and on the engine's first page the processes that hold them with their counts.",
+    "Internal JSON feed (no UI) for a page's incident list: a page of 50 open root incidents of one engine or one version, newest first, by instance, element, type and time, and on the engine's unfiltered first page the processes that hold them with their counts.",
   dialects: EVERY_DIALECT,
   shape: {
     definitionId: z
@@ -194,10 +199,16 @@ const incidentsFeed = contractFeed({
       .min(1)
       .optional()
       .describe("One version's id; the whole engine without it."),
+    processInstanceId: z.string().min(1).optional().describe("One instance's id."),
+    activityId: z.string().min(1).optional().describe("The element they were raised at."),
+    incidentType: z.string().min(1).optional().describe("Their type."),
+    incidentTimestampAfter: engineDateParam("Raised after it."),
+    incidentTimestampBefore: engineDateParam("Raised before it."),
     after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
   },
   engines: "contract",
-  read: ({ definitionId, after }, engine) => buildIncidentListData(engine, { definitionId, after }),
+  read: ({ definitionId, after, ...filters }, engine) =>
+    buildIncidentListData(engine, { definitionId, ...filters, after }),
 })
 
 const jobsFeed = contractFeed({

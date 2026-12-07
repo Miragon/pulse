@@ -11,6 +11,10 @@ import { MediumCluster, PART } from "./medium-c8-world.js"
 import { CAPS, capsOf } from "./request-counts-c8-caps.js"
 import { JOB_AFTER_FIRST, JOB_CALLS } from "./request-counts-c8-jobs.js"
 import {
+  C8_INCIDENT_FILTER_AFTER_FIRST,
+  C8_INCIDENT_FILTER_CALLS,
+} from "./request-counts-incident-filters.js"
+import {
   type Counted,
   countedOf,
   expectAsGolden,
@@ -150,6 +154,8 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
   ],
   // The cockpit's jobs after their own first page (#841 J4).
   ...JOB_AFTER_FIRST,
+  // The incident list's failed charges narrowed by their filters, after its first page (#841 M5).
+  ...C8_INCIDENT_FILTER_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -209,6 +215,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_incidents_data", {}],
   ["engine_instance_detail_data", { processInstanceId: INSTANCE }],
   ...JOB_CALLS,
+  // The incident list narrowed by its filters, and its feed alike (#841 M5).
+  ...C8_INCIDENT_FILTER_CALLS,
   ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   // An instance's inspection (#841 M1): by its key, its business key, a process's latest, the run.
   ["engine_inspect_process_instance", { processInstanceId: INSTANCE }],

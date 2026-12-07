@@ -1,5 +1,6 @@
 export { C8Failures, type C8Words, type C8WordsOf } from "./c8-failures.js"
 export { C8Runtime, type C8RuntimeOptions } from "./c8-runtime.js"
+export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
 export type { JobFilter } from "./model/jobs.js"
 export { PageCursors } from "./mapping/page-cursors.js"

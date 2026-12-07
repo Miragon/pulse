@@ -22,11 +22,7 @@
   "camunda8/inspect-an-order": "passes",
   "camunda8/order-variables": "passes",
   "camunda8/incident-ticket": "passes",
-  "camunda8/refused-mails": {
-    "failsAt": 1,
-    "failure": "engine_get_screen takes no incidentType",
-    "reason": "the incidents screen narrows by no element or incident type yet; #841 M5 adds the filters"
-  },
+  "camunda8/refused-mails": "passes",
   "camunda8/jobs-without-retries": "passes",
   "camunda8/waiting-user-tasks": {
     "failsAt": 1,

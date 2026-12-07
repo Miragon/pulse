@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { BOARD_ID } from "../board-files.js"
+import { engineDateParam } from "./shared.js"
 
 /** The screens of the web app whose JSON form `engine_get_screen` returns. */
 const SCREEN_KINDS = [
@@ -33,9 +34,10 @@ export const findText = z.string().trim().min(1).max(256)
  * tenant as the process screen takes them (#767 B7; the whole engine without either), with the
  * instance list feed's scope, element, business key and cursor in the model's names; a search by
  * its text, as the search's feed takes it; an incident list by the version's id or by a process
- * alike (the whole engine without either) and its cursor, as the incident list's feed takes them;
- * a job list alike, every open job or those without retries alone (`failedOnly`, the name the
- * cockpit's jobs view takes it by).
+ * alike (the whole engine without either), narrowed by an instance, an element, a type and a window
+ * of when they were raised in the names `engine_list_incidents` takes them by (#841 M5), and its
+ * cursor, as the incident list's feed takes them; a job list alike, every open job or those without
+ * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by).
  * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
  * flat shape.
  */
@@ -53,7 +55,7 @@ export const getScreenInput = z.object({
     .min(1)
     .optional()
     .describe("process: the version's number; the latest without it."),
-  processInstanceId: z.string().min(1).optional().describe("instance (required)."),
+  processInstanceId: z.string().min(1).optional().describe("instance (required), incidents."),
   processDefinitionId: z
     .string()
     .min(1)
@@ -66,8 +68,15 @@ export const getScreenInput = z.object({
     .enum(INSTANCE_SCOPES)
     .optional()
     .describe("instances (required); withIncident: running with an open incident."),
-  activityId: z.string().min(1).optional().describe("instances: active at this element."),
+  activityId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("instances: active at this element; incidents: raised at it."),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
+  incidentType: z.string().min(1).optional().describe("incidents."),
+  incidentTimestampAfter: engineDateParam("incidents."),
+  incidentTimestampBefore: engineDateParam("incidents."),
   failedOnly: z.boolean().optional().describe("jobs: only jobs without retries."),
   after: z
     .string()

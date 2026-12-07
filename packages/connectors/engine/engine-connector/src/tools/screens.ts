@@ -17,6 +17,12 @@
  * (`dialect-arguments.ts`): a BPMN process id, which Camunda 8's own API calls processDefinitionId,
  * would list nothing and count exact zeros, and a cursor no search of the list handed out would
  * read its first page again on a cluster.
+ *
+ * The incident list narrows by an instance, an element, a type and a window of when they were
+ * raised, in the names `engine_list_incidents` takes them by (#841, slice M5), its processes'
+ * counts on the whole engine's unfiltered first page alone; a filter the engine's dialect cannot
+ * hold (a Camunda 7 instance's id on a cluster, a type no cluster names) its builder refuses before
+ * anything is read, for the tool and the feed alike.
  */
 
 import type { BoardFiles } from "../board-files.js"
@@ -52,6 +58,9 @@ interface ScreenArgs {
   readonly scope?: InstanceScope | undefined
   readonly activityId?: string | undefined
   readonly businessKey?: string | undefined
+  readonly incidentType?: string | undefined
+  readonly incidentTimestampAfter?: string | undefined
+  readonly incidentTimestampBefore?: string | undefined
   readonly failedOnly?: boolean | undefined
   readonly after?: string | undefined
   readonly text?: string | undefined
@@ -74,7 +83,17 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
     "after",
   ],
   find: ["text"],
-  incidents: ["processDefinitionId", "processDefinitionKey", "tenantId", "after"],
+  incidents: [
+    "processDefinitionId",
+    "processDefinitionKey",
+    "tenantId",
+    "processInstanceId",
+    "activityId",
+    "incidentType",
+    "incidentTimestampAfter",
+    "incidentTimestampBefore",
+    "after",
+  ],
   jobs: ["processDefinitionId", "processDefinitionKey", "tenantId", "failedOnly", "after"],
 }
 
@@ -131,6 +150,11 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
     screen: "incidents",
     list: {
       definitionId: args.processDefinitionId,
+      processInstanceId: args.processInstanceId,
+      activityId: args.activityId,
+      incidentType: args.incidentType,
+      incidentTimestampAfter: args.incidentTimestampAfter,
+      incidentTimestampBefore: args.incidentTimestampBefore,
       after: args.after,
       process: args.processDefinitionKey,
       tenantId: args.tenantId,
@@ -180,8 +204,9 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
  * `target` when `engine`'s dialect can hold the version's id and the cursor it names; otherwise the
  * refusal that says what the call takes, before anything is read. The incident list and the job
  * list take a version's id by the same rule and a cursor by their own search's (Camunda 7's
- * incident cursor names a place within incidents raised at once, its job cursor a row of its job
- * search's total order, each by `TiedPages`).
+ * incident cursor names a place within incidents raised at once, at an element the places of the
+ * element's list and its body's, its job cursor a row of its job search's total order, each by
+ * `TiedPages`).
  */
 function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarget {
   if (!("list" in target)) return target
@@ -192,9 +217,10 @@ function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarg
       `processDefinitionId "${definitionId}" is no version on engine "${engine.engineId}": it takes ${dialect.versionIdIs}, the process screen's data.selected.id.`,
     )
   }
+  const element = target.screen === "incidents" ? target.list.activityId : undefined
   const cursorHeld = {
     instances: dialect.cursor,
-    incidents: dialect.incidentCursor,
+    incidents: (value: string) => dialect.incidentCursor(value, element),
     jobs: dialect.jobCursor,
   }[target.screen]
   if (after !== undefined && !cursorHeld(after)) {
@@ -215,9 +241,9 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
       "(its processes with their counts), process (each version's counts, one version's badges " +
       "per element), instance (its incidents, waits, path, variables), instances (50 a page, " +
       "each scope's count on the first), find (the instance with an id, 20 with a business " +
-      "key), incidents (open root incidents, 50 a page, their processes' counts on the " +
-      "whole engine's first page) or jobs (open jobs, without retries first, 50 a page, both " +
-      "counts on every page). Check formatVersion.",
+      "key), incidents (open root incidents, 50 a page, their processes' counts on the whole " +
+      "engine's unfiltered first page) or jobs (open jobs, without retries first, 50 a page, " +
+      "both counts on every page). Check formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the screen feeds: through the engine contract, an engine of every dialect.
     dialects: EVERY_DIALECT,
