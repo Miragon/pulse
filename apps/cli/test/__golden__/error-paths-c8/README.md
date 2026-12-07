@@ -5,10 +5,13 @@ What the CLI writes when a read of a Camunda 8 cluster fails, pinned byte for by
 runtime with the real `fetch`) with `PULSE_CLI_FLAVOR=camunda8` against loopback clusters
 (`apps/cli/test/support/loopback-engine.ts`) and runs `pulse ping`, which reads the cluster's
 topology behind c8-core's version floor, unless a case names its own command lines. One case runs
-it once more with `-o table`, the error as a person reads it. The cases and the cluster answers
-that make them are `apps/cli/test/support/error-cases-c8.ts`, a copy of the C8 adapter's
-(`packages/connectors/c8/c8-adapter/test/goldens/error-cases.ts`), and the world they build on is
-`apps/cli/test/support/c8-cluster-world.ts`, a copy of the adapter's world;
+it once more with `-o table`, the error as a person reads it. Where the reads of `pulse status`
+meet a case (a version by its key, keys beyond 2^53, searches, statistics), the case runs it, over
+`apps/cli/test/support/status-cases-c8.ts` where the case needs an open incident, which the shared
+answers do not hold; its clock stands still, so it reads the cluster in 0 ms. The cases and the
+cluster answers that make them are `apps/cli/test/support/error-cases-c8.ts`, a copy of the C8
+adapter's (`packages/connectors/c8/c8-adapter/test/goldens/error-cases.ts`), and the world they
+build on is `apps/cli/test/support/c8-cluster-world.ts`, a copy of the adapter's world;
 `scripts/error-path-goldens.test.mjs` holds the copies equal, and the adapter's README
 (`packages/connectors/c8/c8-adapter/test/__golden__/error-paths/README.md`) explains each answer.
 
@@ -16,7 +19,8 @@ A golden holds the case, the environment it runs with (`config`), and per comman
 code, stdout and stderr (as lines: joined with a line break they are the bytes) and the requests
 the cluster saw (`sent`, sorted, with the Authorization they carried). Ports read
 `127.0.0.1:<port>`. Each command line names its round, the reads it starts before any answer, and
-the cluster answers none before they all arrived.
+the cluster answers none before they all arrived; `pulse status` names two, the topology and then
+the three reads that wait for it.
 
 The CLI keeps the code its wire gives a failure, as on Camunda 7: a redirect is `HTTP_REDIRECT`
 (exit 3), a 401 `UNAUTHORIZED` (exit 4), a 404 `NOT_FOUND` (exit 5), a 5xx
@@ -43,7 +47,7 @@ answers `.invalid` with NXDOMAIN.
 | `unauthorized-bearer` | pinned | an OIDC cluster's 401 without a body to a bearer token from PULSE_CLI_TOKEN (the adapter's token comes from client credentials, whose refusals the CLI pins in the second table): `UNAUTHORIZED` with the bearer token's hint | none planned |
 | `unauthorized-passthrough` | not reachable | the CLI has no caller whose token it could forward: passthrough is the MCP server's alone | |
 | `wrong-rest-root` | pinned | the URL lacks `/v2`, and the cluster answers `/topology` with its own 404: `NOT_FOUND`, exit 5, with the `/v2` hint; as JSON and as text | none planned |
-| `missing-resource` | deferred | `pulse ping` reads no resource by its key, and every command that names one refuses a cluster before sending (`path-value-dot`); pinned once a command reads one | |
+| `missing-resource` | pinned | `pulse status` of a cluster whose one open incident names a version the cluster answers with its 404 `NOT_FOUND`: exit 0, the incident counted (`rootIncidentsTotal` 1, the process's `incidents` 1, `warning`), but in no group and no finding, and nothing says one is missing, since the contract lists no incident of a version gone (the MCP server's `incident-of-a-version-gone`); a command that names a resource refuses a cluster before sending (`path-value-dot`) | open point: whether the status groups such an incident or names it as missing, a decision for `engine_status` too |
 | `engine-text-echoes-secret-basic` | pinned | a 500 whose detail echoes the Basic value, the password, a token and a client secret: `HTTP_SERVER_ERROR`, exit 7, the configured password and Basic value read `***`, the rest stays, the message cut after 500 characters | none planned |
 | `engine-text-echoes-secret-bearer` | pinned | the same 500 to a bearer token from PULSE_CLI_TOKEN: the token reads `***` | none planned |
 | `deadline-exceeded` | pinned | PULSE_CLI_TIMEOUT=300 against a cluster that never answers: `TIMEOUT`, exit 8 | none planned |
@@ -56,7 +60,7 @@ answers `.invalid` with NXDOMAIN.
 | `double-slash-root` | pinned | a URL ending in `//`: the slashes are trimmed, the topology read succeeds | none planned |
 | `token-line-break-inside` | pinned | a bearer token with a line break inside is refused as CONFIG, exit 3, without echoing it, and nothing goes to the cluster | none planned |
 | `token-line-break-trailing` | pinned | a trailing line break is trimmed: the topology read succeeds | none planned |
-| `integer-beyond-2-53` | deferred | `pulse ping` reads no key or variable of a cluster; the transport keeps every digit of an integer beyond 2^53 (`apps/cli/src/api/camunda8-rest/transport.test.ts`); pinned once a command reads one | |
+| `integer-beyond-2-53` | pinned | `pulse status` of the same cluster, the version answered: the instance `9007199254740993` keeps its digits in its group's `processInstanceIds`, the version `9007199254741009` in the request for it; the transport keeps every digit of an integer beyond 2^53 (`apps/cli/src/api/camunda8-rest/transport.test.ts`) | none planned |
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
 token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
@@ -73,5 +77,5 @@ token request and the stored token reach every later run.
 | `unauthorized-after-the-one-retry` | pinned | the cluster takes no token: at 31 s the attempt with the renewed token fails too, and no third token is asked for | none planned |
 | `version-below-the-floor` | pinned | a cluster on 8.8.12: `CONFIG`, exit 3, "Pulse reads Camunda 8.9 or newer" with the hint to point the URL at such a cluster | none planned |
 | `url-of-operate` | pinned | the URL is Operate's address (`/operate`): the cluster's 404, `NOT_FOUND`, exit 5, with the `/v2` hint | none planned |
-| `no-secondary-storage` | pinned | the cluster answers its topology, so `pulse ping` succeeds: it reads no search | none planned |
-| `statistics-past-10000-rows` | deferred | `pulse ping` reads no statistics of a cluster; `apps/cli/src/api/camunda8-rest/failures.test.ts` holds a read past the 10,000 rows to CONFIG | |
+| `no-secondary-storage` | pinned | the cluster answers its topology, so `pulse ping` succeeds: it reads no search; `pulse status` fails at its first search, the processes: `CONFIG`, exit 3, with c8-core's sentence and hint, the cluster's 403 and the request in the details | none planned |
+| `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: `pulse status` reads 20 pages of 500 and fails `CONFIG`, exit 3, with c8-core's sentence and no hint, never processes whose counts stop at 10,000 rows; it fails alike for a named process (`--process-definition-key`), since a status lists every process | open point: whether a status of named processes reads their statistics alone |

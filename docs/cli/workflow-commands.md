@@ -62,6 +62,14 @@ Next:
   operation that needs `--yes`, which `--tenant-id` or `--without-tenant-id` narrows to one process.
 - **`status`** groups incidents by cause with the MCP cockpit's mask (ids, numbers and quoted
   values masked) and is critical from 50 open root incidents, 25 of one cause or an overdue job.
+- **`status` on a [Camunda 8](engines.md#camunda-8) cluster** gives what the MCP server's
+  `engine_status` gives, by the same rules and the default thresholds: the processes with their
+  jobs without retries, the newest 1,000 open incidents by cause and the open user tasks, as
+  exported, so a new incident may show on a later run only. A lower bound is marked `atLeast`, a
+  count it could not read is `null`, and what only Camunda 7 reads is `null` and named in
+  `unread`. Where the cluster lists no process to the client there is no status (`null`), and
+  `--fail-on` fails with exit 9. `--process-definition-key` names BPMN process IDs,
+  `--stale-after` is a usage error, and `--dry-run` shows the requests no answer shapes.
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.
 - `plan-migration` writes its file on engine problems too and replaces one only with `--replace`;
   `--dry-run` names it only with the target version or `--plan-file`; `--out-file` writes the view.

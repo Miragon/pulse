@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "status",
+    "--flavor",
+    "camunda8",
+    "--fail-on",
+    "critical",
+    "-o",
+    "table"
+  ],
+  "exitCode": 9,
+  "sent": [
+    "GET /v2/topology",
+    "POST /v2/incidents/search",
+    "POST /v2/process-definitions/search",
+    "POST /v2/process-definitions/statistics/process-instances"
+  ],
+  "stderrLines": [
+    "Error: The cluster lists no process to this client, so it has no status to check against --fail-on critical",
+    "  Details: {\"status\":null,\"findings\":[]}",
+    "  Hint: Deploy a process, or give the client READ_PROCESS_DEFINITION and READ_PROCESS_INSTANCE on the resource PROCESS_DEFINITION: without them the cluster answers with empty lists.",
+    ""
+  ],
+  "stdoutLines": [
+    "Engine  http://127.0.0.1:<port>/v2 (version 8.9.28, 0ms)",
+    "Status  unknown: the cluster lists no process to this client",
+    "Read    as exported: a new incident may show on a later run only",
+    "",
+    "Tasks      unknown open",
+    "Incidents  unknown root",
+    "Unread     rootIncidentsTotal, tasks, incidentsTotal, propagated, externalTasks, jobs, batches, definitions.versions",
+    ""
+  ]
+}

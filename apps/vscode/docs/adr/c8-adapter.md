@@ -299,7 +299,8 @@ adapter once per process.
 - **The plug (`C8Adapter`).** `runtime(connection)` builds c8-core's `C8Runtime` over the
   connection's transport, which its `CamundaTransports` builds, and the adapter's words, so every
   runtime of the adapter shares its token sources. `commands` and `cli` answer `undefined`: the
-  adapter writes nothing, and the `pulse` CLI reads no Camunda 8 cluster. `webUi(webUiUrl)` gives
+  adapter writes nothing, and no `pulse` command triggers a wait of a Camunda 8 cluster, where the
+  CLI reads only its ping and status. `webUi(webUiUrl)` gives
   `OperateWebUi`, the links into Operate, for a URL whose path ends in `/operate` (on SaaS
   `<region>.api.camunda.io/<cluster>/operate`; the legacy host `<region>.operate.camunda.io`,
   deprecated with 8.9, is due to go with 8.10): the overview its root, an instance

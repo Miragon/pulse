@@ -1,13 +1,15 @@
 /**
  * `pulse describe <workflow-command>`: usage, description, effect, arguments,
- * options, the operations it may call and examples, as a JSON view and as readable text. Pure.
+ * options, the operations it may call and examples, as a JSON view and as readable text, and per
+ * dialect: what it does on a Camunda 8 cluster and the requests it sends there, where it serves
+ * one. Pure.
  */
 
 import { findByOperationId } from "../catalog/catalog.js"
 import type { Catalog, Effect } from "../catalog/types.js"
 import { compact } from "../util.js"
 import { columns, paragraphLines, wrap, wrapCommand } from "./text.js"
-import type { WorkflowDoc } from "./workflow.js"
+import type { ClusterDoc, WorkflowDoc } from "./workflow-doc.js"
 
 interface WorkflowOptionView {
   readonly flag: string
@@ -37,6 +39,8 @@ export interface WorkflowDescribeView {
   /** The catalog operations it may send, with their generated command. */
   readonly calls: readonly { readonly operationId: string; readonly command: string }[]
   readonly examples: readonly string[]
+  /** What it does on a Camunda 8 cluster and the requests it sends there; none without one. */
+  readonly cluster?: ClusterDoc
 }
 
 export function describeWorkflow(doc: WorkflowDoc, catalog: Catalog): WorkflowDescribeView {
@@ -71,6 +75,7 @@ export function describeWorkflow(doc: WorkflowDoc, catalog: Catalog): WorkflowDe
       }
     }),
     examples: doc.examples,
+    ...compact({ cluster: doc.cluster }),
   }
 }
 
@@ -88,6 +93,16 @@ function optionText(option: WorkflowOptionView): string {
   return option.enum === undefined
     ? option.description
     : `${option.description}. One of: ${option.enum.join(", ")}.`
+}
+
+/** What a command does on a cluster and the requests it sends there; nothing without one. */
+function clusterLines(cluster: ClusterDoc | undefined): string[] {
+  if (cluster === undefined) return []
+  return [
+    ...paragraphLines(cluster.description),
+    "",
+    ...wrap(`Requests: ${cluster.requests}.`, "  "),
+  ]
 }
 
 /** Human readable `pulse describe <workflow-command>`, with a trailing newline. */
@@ -115,6 +130,7 @@ export function renderWorkflowDescribeText(view: WorkflowDescribeView): string {
       "EXAMPLES",
       view.examples.flatMap((example) => wrapCommand(example, "  ")),
     ),
+    ...section("ON A CAMUNDA 8 CLUSTER", clusterLines(view.cluster)),
   ]
   return `${lines.join("\n")}\n`
 }

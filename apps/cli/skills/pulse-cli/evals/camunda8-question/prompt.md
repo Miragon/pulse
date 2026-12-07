@@ -1,5 +1,5 @@
 ---
-description: Camunda 8 calls its incident web app Operate, but the skill is for Camunda 7 engines and stays unloaded.
+description: The question asks about Operate, Camunda 8's incident web app, not the CLI, which reads a cluster's ping and status only, so the skill stays unloaded.
 tags: [no-trigger]
 max_turns: 4
 allowed_tools: [Skill]

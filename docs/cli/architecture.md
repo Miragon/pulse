@@ -34,15 +34,15 @@ flowchart TB
 
 ## Layers
 
-| Folder            | What it holds                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/engine-port` | What the CLI needs from an engine: `EnginePort`, `ClusterPort` and `EngineAdapter`. Types only                           |
-| `src/engines`     | One adapter per engine: `operaton`, `cibseven`, `camunda7`, `camunda8`                                                   |
-| `src/api`         | One folder per engine API. `camunda7-rest` builds catalog and port, `camunda8-rest` c8-core's transport port             |
-| `src/workflow`    | The workflow commands. They know the port, never an adapter or an API                                                    |
-| c7-core           | `packages/connectors/c7/c7-core`, the Camunda 7 REST family's core: selection, inspect, status, plans, engine REST rules |
-| c8-core           | `packages/connectors/c8/c8-core`, the Camunda 8 family's core: `C8Runtime`, the version floor, `C8Failures`              |
-| `src/cli`         | Selects the adapter and registers its commands                                                                           |
+| Folder            | What it holds                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `src/engine-port` | What the CLI needs from an engine: `EnginePort`, `ClusterPort` and `EngineAdapter`. Types only                               |
+| `src/engines`     | One adapter per engine: `operaton`, `cibseven`, `camunda7`, `camunda8`                                                       |
+| `src/api`         | One folder per engine API. `camunda7-rest` builds catalog and port, `camunda8-rest` c8-core's transport port                 |
+| `src/workflow`    | The workflow commands. They know the port, never an adapter or an API                                                        |
+| c7-core           | `packages/connectors/c7/c7-core`, the Camunda 7 REST family's core: selection, inspect, status, plans, engine REST rules     |
+| c8-core           | `packages/connectors/c8/c8-core`, the Camunda 8 family's core: `C8Runtime`, `ClusterStatus`, the version floor, `C8Failures` |
+| `src/cli`         | Selects the adapter and registers its commands                                                                               |
 
 dependency-cruiser enforces the boundaries (`pnpm lint:architecture && pnpm lint:architecture:cli`):
 

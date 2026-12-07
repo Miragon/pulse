@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "status",
+    "--flavor",
+    "camunda8",
+    "--dry-run",
+    "--auth",
+    "basic",
+    "--auth-user",
+    "demo"
+  ],
+  "exitCode": 0,
+  "sent": [],
+  "stderrLines": [
+    "Note: The other reads of the status follow from the answers: the further pages of the newest open incidents, the versions they name, each process's jobs without retries and the open user tasks.",
+    ""
+  ],
+  "stdoutLines": [
+    "{\"requests\":[{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\",\"headers\":{\"Accept\":\"application/json\",\"Authorization\":\"Basic ***\"},\"curl\":\"curl 'http://127.0.0.1:<port>/v2/topology' -H 'Accept: application/json' -H 'Authorization: Basic ***'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-definitions/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\",\"Authorization\":\"Basic ***\"},\"body\":{\"filter\":{\"isLatestVersion\":true},\"page\":{\"limit\":500}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-definitions/search' -H 'Accept: application/json' -H 'Content-Type: application/json' -H 'Authorization: Basic ***' --data-raw '{\\\"filter\\\":{\\\"isLatestVersion\\\":true},\\\"page\\\":{\\\"limit\\\":500}}'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-definitions/statistics/process-instances\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\",\"Authorization\":\"Basic ***\"},\"body\":{\"page\":{\"from\":0,\"limit\":500}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-definitions/statistics/process-instances' -H 'Accept: application/json' -H 'Content-Type: application/json' -H 'Authorization: Basic ***' --data-raw '{\\\"page\\\":{\\\"from\\\":0,\\\"limit\\\":500}}'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/incidents/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\",\"Authorization\":\"Basic ***\"},\"body\":{\"filter\":{\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":100}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/incidents/search' -H 'Accept: application/json' -H 'Content-Type: application/json' -H 'Authorization: Basic ***' --data-raw '{\\\"filter\\\":{\\\"state\\\":\\\"ACTIVE\\\"},\\\"sort\\\":[{\\\"field\\\":\\\"creationTime\\\",\\\"order\\\":\\\"DESC\\\"},{\\\"field\\\":\\\"incidentKey\\\",\\\"order\\\":\\\"ASC\\\"}],\\\"page\\\":{\\\"limit\\\":100}}'\"}]}",
+    ""
+  ]
+}

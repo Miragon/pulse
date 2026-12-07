@@ -40,10 +40,12 @@ export interface LoopbackEngine {
   /**
    * Starts a probe: forgets the requests so far and answers none before `round` have arrived
    * (0: each at once), so a read that fails cannot end the command before a parallel read of the
-   * same round went out. `round` is the number of reads the command starts before any answer.
+   * same round went out. `round` is the number of reads the command starts before any answer, and
+   * each of `later` the number it starts once the round before is answered, before any further
+   * answer (a cluster's status: its topology, then the reads that wait for it).
    */
-  begin(round: number): void
-  /** After a probe: how many requests had come when the brake answered a round never filled. */
+  begin(round: number, ...later: readonly number[]): void
+  /** After a probe: how many requests of a round never filled had come when the brake answered. */
   shortRound(): number | undefined
   close(): Promise<void>
 }
@@ -72,41 +74,61 @@ function recorded(req: IncomingMessage): SentRequest {
 /** How long a held round waits for its missing requests before the engine answers anyway. */
 const BRAKE_MS = 2_000
 
-/** The barrier behind `begin`: answers wait until the round is complete, or the brake ends it. */
+/** A round of the barrier: the requests it waits for, those that came and the answers it holds. */
+interface Round {
+  readonly size: number
+  arrived: number
+  complete: boolean
+  readonly held: (() => void)[]
+}
+
+/** The round of `size` requests; none (each answered at once) for 0 or no round left. */
+const roundOf = (size: number | undefined): Round | undefined =>
+  size === undefined || size === 0 ? undefined : { size, arrived: 0, complete: false, held: [] }
+
+/**
+ * The barrier behind `begin`: the answers of a round wait until it is complete, or the brake ends
+ * it and every later round.
+ */
 function barrier() {
-  let round = 0
-  let arrived = 0
-  let held: (() => void)[] = []
+  let filling: Round | undefined
+  let later: number[] = []
   let brake: ReturnType<typeof setTimeout> | undefined
   let short: number | undefined
-  const open = (): void => {
+  const release = (round: Round): void => {
     clearTimeout(brake)
     brake = undefined
-    const waiting = held
-    held = []
-    for (const send of waiting) send()
+    round.complete = true
+    for (const send of round.held.splice(0)) send()
   }
   return {
-    begin(requests: number): void {
-      open()
-      round = requests
-      arrived = 0
+    begin(requests: number, ...next: readonly number[]): void {
+      if (filling !== undefined) release(filling)
+      filling = roundOf(requests)
+      later = [...next]
       short = undefined
     },
-    arrive(): void {
-      arrived += 1
-      if (arrived >= round) open()
+    /** Counts a request in the round filling: the round its answer waits for, if any. */
+    arrive(): Round | undefined {
+      const round = filling
+      if (round === undefined) return undefined
+      round.arrived += 1
+      if (round.arrived < round.size) return round
+      filling = roundOf(later.shift())
+      release(round)
+      return undefined
     },
-    answer(send: () => void): void {
-      if (arrived >= round) {
+    answer(round: Round | undefined, send: () => void): void {
+      if (round === undefined || round.complete) {
         send()
         return
       }
-      held.push(send)
+      round.held.push(send)
       brake ??= setTimeout(() => {
-        short = arrived
-        round = 0
-        open()
+        short = round.arrived
+        filling = undefined
+        later = []
+        release(round)
       }, BRAKE_MS)
     },
     short: (): number | undefined => short,
@@ -119,10 +141,10 @@ function handler(answer: EngineAnswer, requests: SentRequest[], gate: Barrier) {
   return (req: IncomingMessage, res: ServerResponse) => {
     const request = recorded(req)
     requests.push(request)
-    gate.arrive()
+    const round = gate.arrive()
     req.resume()
     req.on("end", () => {
-      gate.answer(() => {
+      gate.answer(round, () => {
         reply(res, answer(request))
       })
     })
@@ -141,9 +163,9 @@ async function listening(
   return {
     origin: `${scheme}://127.0.0.1:${String(port)}`,
     requests,
-    begin(round) {
+    begin(round, ...later) {
       requests.length = 0
-      gate.begin(round)
+      gate.begin(round, ...later)
     },
     shortRound: gate.short,
     close: () =>

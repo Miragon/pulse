@@ -1,8 +1,11 @@
 /**
  * The recording script of c8-core's recorded status engine (`C8_STATUS_ENGINE`, its
- * src/testing/status-engine.json, #767 slice B6): it records only with RECORD_C8_STATUS=1, which
- * `record:c8-status` of this package sets (Docker), and every other run skips it, `pnpm test`
- * among them, and loads none of its engine code.
+ * src/testing/status-engine.json, #767 slice B6), the server's half: it records only with
+ * RECORD_C8_STATUS=1, which `record:c8-status` of this package sets (Docker), and
+ * `pnpm record:c8-status` from the repository's root runs it, then the CLI's half
+ * (apps/cli/src/cli/status-world-c8.numbers.test.ts with the same variable, #841 L4), which adds
+ * what `pulse status` prints over the answers this half keeps. Every other run skips it,
+ * `pnpm test` among them, and loads none of its engine code.
  *
  * It starts camunda/camunda:8.10.9 on H2 without security (c8-cluster.test-support.ts), seeds the
  * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/, waits until
@@ -21,9 +24,11 @@
  * jobs of the cluster and of pulse-order beside the model's job list of each (M6), the model's
  * incident list of the cluster narrowed by each of its filters (M5) and the model's task lists
  * beside the process and instance screens of the same tasks (U6), whose answers the routes' and the
- * lists' numbers tests replay; then it writes the cluster's answers and what each surface gave. It
- * fails where the recorded engine could not replay an answer
- * (recording-proxy.test-support.ts).
+ * lists' numbers tests replay, and last the cluster's status of the whole cluster and of `byKey` as
+ * `pulse status` reads it (c8-cli-status.test-support.ts), whose answers the CLI's half replays;
+ * then it writes the cluster's answers and what each surface gave, `cliStatus` and
+ * `cliStatusByKey` empty for the CLI's half to write. It fails where the recorded engine could not
+ * replay an answer (recording-proxy.test-support.ts).
  */
 
 import fs from "node:fs"
@@ -50,11 +55,12 @@ const ABOUT =
   "The answers of one cluster of Camunda 8 to the reads of engine_status, of the web app's " +
   "verdict feed, of the chat overview's health, of engine_process_stats, of the web app's process " +
   "screen and of the cockpit's routes beside the model's and the web app's reads of the same " +
-  "numbers, under /v2, recorded by pnpm --filter @miragon/pulse-engine-connector record:c8-status " +
+  "numbers and of the CLI's pulse status, under /v2, recorded by pnpm record:c8-status " +
   "from the world C8WorldSeed seeds on camunda/camunda:8.10.9 with H2 and no security, once it " +
   "exported the world's two open incidents (pulse-order's charge, pulse-label's label) and " +
-  "pulse-order's four starts and one end and its two open user tasks: engine_status of the whole cluster and of byKey (a " +
-  "deployed process and one the cluster lacks), the verdict feed and the overview's health at " +
+  "pulse-order's four starts and one end and its two open user tasks: engine_status and " +
+  "pulse status of the whole cluster and of byKey (a deployed process and one the cluster " +
+  "lacks), the verdict feed and the overview's health at " +
   "asOf by the default thresholds, what the status, the verdict and the health judge critical " +
   "from the open root incidents the status counts and from one more, and the numbers (the last " +
   "14 days by day in UTC) and process screens of pulse-order and pulse-dispatch. The overview's " +
@@ -126,6 +132,7 @@ test.skipIf(!RECORDING_RUN)(
     const { startC8Cluster } = await import("./c8-cluster.test-support.js")
     const { startRecordingProxy } = await import("./recording-proxy.test-support.js")
     const { readC8Status } = await import("./c8-status.test-support.js")
+    const { readAsPulseStatus } = await import("./c8-cli-status.test-support.js")
     const cluster = await startC8Cluster(IMAGE)
     try {
       expect(cluster.reader).toEqual({ type: "none" })
@@ -135,8 +142,10 @@ test.skipIf(!RECORDING_RUN)(
       const proxy = await startRecordingProxy(new URL(cluster.url).origin)
       vi.useFakeTimers({ toFake: ["Date"], now: asOf })
       try {
-        const expected = await readC8Status(ENGINE, `${proxy.origin}/v2`, BY_KEY)
+        const surfaces = await readC8Status(ENGINE, `${proxy.origin}/v2`, BY_KEY)
+        await readAsPulseStatus(ENGINE, `${proxy.origin}/v2`, BY_KEY)
         expect(proxy.problems).toEqual([])
+        const expected = { cliStatus: null, cliStatusByKey: null, ...surfaces }
         const recording = {
           about: ABOUT,
           engine: ENGINE,

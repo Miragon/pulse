@@ -9,7 +9,7 @@ server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
 model's tools, and for the judgement of a cluster's status:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
-published, and the Pulse CLI, which bundles it for `pulse ping` on a cluster
+published, and the Pulse CLI, which bundles it for `pulse ping` and `pulse status` on a cluster
 ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
 version and update all `@miragon/pulse-*` packages together.
 
@@ -238,10 +238,10 @@ reads and gives one failure the same kind.
   `scripts/xml-tag-readers.test.mjs`), and the root cause by engine-core's `RootCauses`.
 - **A cluster's status (`src/status`).** `ClusterStatus.read` builds what `engine_status` answers
   of a cluster in Camunda 7's keys, for the named keys and the verdict's thresholds, so the MCP
-  server and, later, the CLI write it once
-  ([#841](https://github.com/Miragon/pulse/issues/841), slice J1). A surface hands it its reads
-  (`ClusterStatusReads`: the runtime, through which it times what the cluster says it is, the list
-  of processes, and a scan of the newest open incidents of the whole cluster or of one named
+  server and the CLI's `pulse status` write it once
+  ([#841](https://github.com/Miragon/pulse/issues/841), slices J1 and L4). A surface hands it its
+  reads (`ClusterStatusReads`: the runtime, through which it times what the cluster says it is, the
+  list of processes, and a scan of the newest open incidents of the whole cluster or of one named
   process) and keeps its floors. From the named keys, without blanks and each once, it judges
   once (`ClusterJudgements.judge`, which the server's verdict feed and cockpit count by too):
   a process counts at least the incidents scanned of it, and a process the list lacks yet adds
@@ -249,17 +249,19 @@ reads and gives one failure the same kind.
   `Verdicts`) stands over the open root incidents and the findings, and where the cluster lists
   no process there is no verdict, no total and no finding. The incident groups go by process, a
   key in its tenant, and by the contract's cause (`IncidentCauses`), largest first, each message
-  as the surface cuts an engine's message, with its root cause beside it where that differs
-  (`RootCauses`). The findings are worded as Camunda 7's; c8-core imports no other family's core,
-  so the threshold sentence, how many groups get a finding and the cut of a message come in as
-  options (`criticalRule`, `maxGroups`, `cutMessage`; the MCP server's cut is the one its cockpit
-  cuts by, one line, cut after 300 characters with an ellipsis). The status lists the processes
-  with instances or incidents and every named one, and gives `null` for what a cluster has no read
-  for, each named in `unread`. A process's jobs without retries (`FailedJobs`, slice J5) are one
-  count of its open jobs without retries, a key in its tenant, through the surface's count
-  (`countJobs`, which the MCP server keeps on a floor), eight at once; a process whose row shows
-  neither an instance with incident nor an open incident, the scan's included where it raised the
-  row, counts 0 without a read. A count the cluster stopped at is a lower bound
+  as the surface cuts an engine's message, with its root cause beside it where that says more than
+  the message read flat (`RootCauses`), which a group's finding names, else that flat message: a
+  surface that keeps each message whole (the CLI) names the root causes and findings of one that
+  cuts it (the MCP server). The findings are worded as Camunda 7's; c8-core imports no other
+  family's core, so the threshold sentence, how many groups get a finding and the cut of a message
+  come in as options (`criticalRule`, `maxGroups`, `cutMessage`; the MCP server's cut is the one
+  its cockpit cuts by, one line, cut after 300 characters with an ellipsis). The status lists the
+  processes with instances or incidents and every named one, and gives `null` for what a cluster
+  has no read for, each named in `unread`. A process's jobs without retries (`FailedJobs`, slice
+  J5) are one count of its open jobs without retries, a key in its tenant, through the surface's
+  count (`countJobs`, which the MCP server keeps on a floor), eight at once; a process whose row
+  shows neither an instance with incident nor an open incident, the scan's included where it
+  raised the row, counts 0 without a read. A count the cluster stopped at is a lower bound
   (`failedJobsAtLeast`); where a count failed, every row's is `null`, never 0. Its lists are whole;
   the surface cuts its rows, and where it shows the first ones alone (`shownRows`), only their
   jobs are counted, every later row's `null`. Its open user tasks (`StatusTasks`, slice U4) are
@@ -270,9 +272,11 @@ reads and gives one failure the same kind.
   in `unread` beside the total. They are the tasks the cluster lists: a client without the
   `READ_USER_TASK` grant counts none of its Camunda user tasks, which decision 13 of #841 says as
   `null` only at an element and a process, whose running versions the status does not read. The
-  scan is
-  `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the largest page
-  the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
+  scan is `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the
+  largest page the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
+  A surface that keeps no floor reads through `StatusReads.over(runtime)`: the runtime's processes,
+  that walk of the whole cluster or of a named process in every tenant, and its counts as they are
+  filtered (the CLI, on one runtime whose reads share one call for its run, slice L4).
 
 ## Rules
 
@@ -422,13 +426,18 @@ versions; one that reads more is recorded again with the others in one run, neve
 another recording.
 
 `C8_STATUS_ENGINE` is the same for a cluster's status and the chat's cockpit on it (#767): one
-cluster's answers to the reads of the MCP server's `engine_status`, its verdict feed and the chat
-overview's health under `/v2`, the time they read at (`asOf`), the processes a status by key names
-(`byKey`) and what each gives (`expected`: the status of the whole cluster and of `byKey`, the
-verdict, the health, what the three judge at the two thresholds on the world's edge, and, for
-pulse-order and pulse-dispatch, the MCP server's `engine_process_stats` over the last 14 days by day
-in UTC beside the web app's process screen, #767 B4). The MCP server's own Camunda 8 wire gives each
-exactly (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
+cluster's answers to the reads of the CLI's `pulse status`, the MCP server's `engine_status`, its
+verdict feed and the chat overview's health under `/v2`, the time they read at (`asOf`), the
+processes a status by key names (`byKey`) and what each gives (`expected`: the status of the whole
+cluster and of `byKey` as the CLI's `pulse status` prints it, `cliStatus` and `cliStatusByKey`,
+#841 L4, and as the MCP server's `engine_status` gives it, the verdict, the health, what the three
+judge at the two thresholds on the world's edge, and, for pulse-order and pulse-dispatch, the MCP
+server's `engine_process_stats` over the last 14 days by day in UTC beside the web app's process
+screen, #767 B4). The CLI's wire prints its two exactly
+(`apps/cli/src/cli/status-world-c8.numbers.test.ts`), `test/testing/status-engine.test.ts` holds
+them to the server's status but each incident group's message, which the server flattens and cuts,
+and the MCP server's own Camunda 8 wire gives the rest exactly
+(`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
 for the verdict
 `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`, for
 the health `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`,
@@ -441,9 +450,11 @@ of each of its versions among them
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-cockpit-reads.test-support.ts`),
 and the model's task lists beside the process and instance screens of the same tasks (#841 U6),
 which the routes' and the lists' numbers tests hold equal over them (D2), without an expected form
-of their own. A script records it: `record:c8-status` of the engine module starts
+of their own. A script records it: `pnpm record:c8-status` runs `record:c8-status` of the engine
+module, which starts
 `camunda/camunda:8.10.9` with H2 and no security, seeds the world with `C8WorldSeed`, waits until
 the cluster exported its two incidents, pulse-order's starts and end and its two open user tasks,
-and reads each surface through a proxy that keeps every
+and reads each surface, `pulse status`'s reads among them, through a proxy that keeps every
 request with its answer
-(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`).
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`), then
+the CLI's half, which writes what `pulse status` prints over those answers.

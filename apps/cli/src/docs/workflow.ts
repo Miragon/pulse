@@ -15,6 +15,7 @@ import {
   WAIT_COMMAND_OPTIONS,
 } from "./workflow-options.js"
 import { PLAN_MIGRATION_DOC } from "./workflow-plan-migration.js"
+import { CLUSTER_STATUS_DOC } from "./workflow-status-cluster.js"
 
 export type { WorkflowDoc } from "./workflow-doc.js"
 
@@ -262,6 +263,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
       "getExternalTaskErrorDetails",
     ]),
     examples: ["pulse status", "pulse status --process-definition-key payment --fail-on warning"],
+    cluster: CLUSTER_STATUS_DOC,
   },
   PLAN_MIGRATION_DOC,
 ]
@@ -278,8 +280,22 @@ export const WORKFLOW_GROUP = {
   commands: WORKFLOW_DOCS.length,
 } as const
 
-/** Help description: what it does, the requests in order and the effect. */
+/**
+ * Help description: what it does, the requests in order and the effect, then what it does on a
+ * Camunda 8 cluster and the requests it sends there.
+ */
 export function workflowDescription(doc: WorkflowDoc): string {
   const effect = doc.effectNote === undefined ? doc.effect : `${doc.effect}; ${doc.effectNote}`
-  return [doc.description, "", `Requests: ${doc.requests}.`, "", `Effect: ${effect}`].join("\n")
+  const cluster =
+    doc.cluster === undefined
+      ? []
+      : ["", doc.cluster.description, "", `Requests on a cluster: ${doc.cluster.requests}.`]
+  return [
+    doc.description,
+    "",
+    `Requests: ${doc.requests}.`,
+    ...cluster,
+    "",
+    `Effect: ${effect}`,
+  ].join("\n")
 }

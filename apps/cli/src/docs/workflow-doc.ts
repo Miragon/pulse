@@ -7,6 +7,14 @@
 import type { Effect } from "../catalog/types.js"
 import type { ArgumentDoc, OptionDoc } from "./options.js"
 
+/** What a workflow command does on a Camunda 8 cluster, for one whose mark names c8. */
+export interface ClusterDoc {
+  /** What it does there, in paragraphs. */
+  readonly description: string
+  /** The requests in order, as prose for `--help` and `describe`. */
+  readonly requests: string
+}
+
 export interface WorkflowDoc {
   readonly name: string
   /** `pulse inspect [process-instance-id] [options]` */
@@ -24,4 +32,6 @@ export interface WorkflowDoc {
   /** Every operationId the command may send. */
   readonly calls: readonly string[]
   readonly examples: readonly string[]
+  /** What it does on a Camunda 8 cluster; none where it serves no cluster. */
+  readonly cluster?: ClusterDoc
 }

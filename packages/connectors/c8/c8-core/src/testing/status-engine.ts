@@ -9,6 +9,8 @@ export interface C8EdgeVerdict {
 }
 
 export interface C8ExpectedStatus {
+  readonly cliStatus: unknown
+  readonly cliStatusByKey: unknown
   readonly engineStatus: unknown
   readonly engineStatusByKey: unknown
   readonly verdict: unknown

@@ -135,8 +135,15 @@ function statusLines(view: StatusView): string[] {
   ])
 }
 
+/** A finding as a status prints it; a cluster's names no next command. */
+interface ListedFinding {
+  readonly severity: string
+  readonly message: string
+  readonly next?: string
+}
+
 /** Findings as a list: the next command on its own line, never truncated. */
-function findingLines(view: StatusView): string[] {
+export function findingLines(view: { readonly findings: readonly ListedFinding[] }): string[] {
   if (view.findings.length === 0) return []
   const width = Math.max(...view.findings.map((finding) => finding.severity.length))
   const indent = `  ${" ".repeat(width)}  `
@@ -151,7 +158,10 @@ function findingLines(view: StatusView): string[] {
  * The TENANT column beside KEY where a row names one (a process is a key in one tenant, so a key
  * in two tenants is two rows); none on an engine without tenants.
  */
-function withTenant(columns: readonly string[], rows: readonly { tenantId?: string }[]): string[] {
+export function withTenant(
+  columns: readonly string[],
+  rows: readonly { tenantId?: string }[],
+): string[] {
   if (!rows.some((row) => row.tenantId !== undefined)) return [...columns]
   return columns.flatMap((column) => (column === "KEY" ? ["KEY", "TENANT"] : [column]))
 }

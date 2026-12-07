@@ -1,10 +1,12 @@
 /**
  * Error-path goldens of the CLI on a Camunda 8 cluster: the stderr line, the exit code and stdout
- * of `pulse ping` on a cluster (flavor camunda8) for each way a read of it can fail, byte for
- * byte, with the requests the cluster saw, through `run` and the real `fetch` against loopback
- * clusters. A case of client credentials runs its probes as runs of one machine, which share the
- * token directory, at the seconds they name (`atSecond`). The case names and the cluster answers
- * are test/support/error-cases-c8.ts's, a copy of the C8 adapter's;
+ * of `pulse ping` on a cluster (flavor camunda8) for each way a read of it can fail, and of
+ * `pulse status` where its reads meet a case (a version by its key, keys beyond 2^53, searches,
+ * statistics), byte for byte, with the requests the cluster saw, through `run` and the real
+ * `fetch` against loopback clusters. A case of client credentials runs its probes as runs of one
+ * machine, which share the token directory, at the seconds they name (`atSecond`). The case names
+ * and the cluster answers are test/support/error-cases-c8.ts's, a copy of the C8 adapter's, and,
+ * for a status of an open incident, test/support/status-cases-c8.ts's;
  * test/__golden__/error-paths-c8/README.md says per case what is pinned, what is not and why.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-cli golden:update` (refused
  * in CI).
@@ -26,6 +28,7 @@ import {
   redirectToLogin,
   refusingEveryToken,
   refusingTheClient,
+  statisticsPastTheCap,
   TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
@@ -43,6 +46,7 @@ import {
   UNRESOLVABLE_ORIGIN,
   withoutPorts,
 } from "../../../test/support/loopback-engine.js"
+import { incidentOfAVersionGone, incidentWorld } from "../../../test/support/status-cases-c8.js"
 import { run } from "../run.js"
 
 type Cluster = Omit<LoopbackEngine, "origin"> & {
@@ -54,8 +58,12 @@ interface Probe {
   readonly argv: readonly string[]
   /** The reads the command starts before any answer: the cluster answers none before they came. */
   readonly round: number
+  /** The reads it starts once each round before is answered, before any further answer. */
+  readonly later?: readonly number[]
   /** The second of a case of client credentials the run starts at. */
   readonly atSecond?: number
+  /** The clock stands still during the run: c8-core times a status's version by it (0 ms). */
+  readonly frozenClock?: true
 }
 
 type Case = (typeof ERROR_PATH_CASES)[number] | (typeof CAMUNDA_8_CASES)[number]
@@ -70,8 +78,15 @@ interface PinnedCase {
   readonly client?: true
 }
 
-/** The one command of the CLI that reads a cluster: its topology, a single GET. */
+/** `pulse ping`: the cluster's topology, a single GET. */
 const PING: Probe = { argv: ["ping"], round: 1 }
+
+/**
+ * `pulse status`: the topology, then the three reads that wait for it (the processes, their
+ * statistics and the newest open incidents), all three held until they came, so the first answer
+ * that fails the run is the same in every run.
+ */
+const STATUS: Probe = { argv: ["status"], round: 1, later: [3], frozenClock: true }
 
 /** The same command line for a person: the error as text instead of JSON. */
 const asTable = (probe: Probe): Probe => ({ ...probe, argv: [...probe.argv, "-o", "table"] })
@@ -123,6 +138,7 @@ const PINNED: readonly PinnedCase[] = [
     env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123" },
   },
   { name: "wrong-rest-root", cluster: at("", outsideV2), probes: [PING, asTable(PING)] },
+  { name: "missing-resource", cluster: restRoot(incidentOfAVersionGone), probes: [STATUS] },
   {
     name: "engine-text-echoes-secret-basic",
     cluster: restRoot(echoesSecrets),
@@ -178,6 +194,7 @@ const PINNED: readonly PinnedCase[] = [
     cluster: restRoot(clusterWorld),
     env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123\n" },
   },
+  { name: "integer-beyond-2-53", cluster: restRoot(incidentWorld), probes: [STATUS] },
   {
     name: "token-endpoint-refusal",
     cluster: restRoot(refusingTheClient),
@@ -204,7 +221,20 @@ const PINNED: readonly PinnedCase[] = [
   },
   { name: "version-below-the-floor", cluster: restRoot(belowTheFloor) },
   { name: "url-of-operate", cluster: at("/operate", operateInsteadOfV2) },
-  { name: "no-secondary-storage", cluster: restRoot(withoutSecondaryStorage) },
+  {
+    name: "no-secondary-storage",
+    cluster: restRoot(withoutSecondaryStorage),
+    probes: [PING, STATUS],
+  },
+  {
+    name: "statistics-past-10000-rows",
+    cluster: restRoot(statisticsPastTheCap),
+    // Named or not, a status lists every process of the cluster.
+    probes: [
+      STATUS,
+      { ...STATUS, argv: ["status", "--process-definition-key", "pulse-process-7"] },
+    ],
+  },
 ]
 
 /** The files a run left, for the next run of the same machine. */
@@ -223,17 +253,22 @@ async function probed(
   env: Readonly<Record<string, string>>,
   before?: FakeRuntime,
 ) {
-  cluster.begin(probe.round)
+  const later = probe.later ?? []
+  cluster.begin(probe.round, ...later)
   const second = probe.atSecond
   const at = second === undefined ? {} : { now: () => START + second * 1000 }
   const files = before === undefined ? {} : { files: filesOf(before) }
   const runtime = fakeRuntime({ env, fetch: globalThis.fetch, ...at, ...files })
-  const outcome = await execute(run, probe.argv, runtime)
+  if (probe.frozenClock === true) vi.useFakeTimers({ toFake: ["Date"], now: START })
+  const outcome = await execute(run, probe.argv, runtime).finally(() => {
+    vi.useRealTimers()
+  })
   const short = cluster.shortRound()
   if (short !== undefined) {
+    const rounds = [probe.round, ...later].join(", then ")
     throw new Error(
-      `pulse ${probe.argv.join(" ")} started ${String(short)} reads before the cluster answered, ` +
-        `not ${String(probe.round)}: set the probe's round to the reads it starts in parallel.`,
+      `pulse ${probe.argv.join(" ")} started ${String(short)} reads of a round before the cluster ` +
+        `answered, not as its rounds (${rounds}) say: set them to the reads it starts in parallel.`,
     )
   }
   return { outcome, runtime }

@@ -87,7 +87,7 @@ export async function readC8Status(
   engine: string,
   url: string,
   byKey: readonly string[],
-): Promise<C8ExpectedStatus> {
+): Promise<Omit<C8ExpectedStatus, "cliStatus" | "cliStatusByKey">> {
   const server = c8StatusServer(engine, url)
   const [engineStatus, engineStatusByKey, verdict, health, processStats, processScreens] =
     await Promise.all([

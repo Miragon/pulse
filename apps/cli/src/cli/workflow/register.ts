@@ -1,7 +1,9 @@
 /**
  * Commander wiring of the workflow commands: registered eagerly from their
  * WORKFLOW_DOCS entry with their own options and every global option, under the root help heading
- * "Workflow commands:". The action opens the session, checks the guard and prints the result.
+ * "Workflow commands:". The action opens the session, checks the guard and prints the result; on a
+ * Camunda 8 cluster the command's action of a cluster runs, over the cluster's port
+ * (cluster-run.ts).
  */
 
 import type { Command } from "commander"
@@ -23,6 +25,7 @@ import { addGlobalOptions, readGlobals } from "../globals.js"
 import { examplesText } from "../help.js"
 import { addOperationOptions, commandValues, type RegisteredOption } from "../options.js"
 import { clientOf, guardsOf, openSession, type Session, targetOf } from "../session.js"
+import { type ClusterRun, startCluster } from "./cluster-run.js"
 import { emitView } from "./emit-view.js"
 
 const WORKFLOW_HEADING = "Workflow commands:"
@@ -38,11 +41,17 @@ export interface WorkflowRun {
   readonly deps: WaitDeps
 }
 
-/** A workflow command's action and the dialects whose engines it serves (its mark, ../dialects.ts). */
-export interface WorkflowCommand {
-  readonly action: (run: WorkflowRun) => Promise<void>
-  readonly dialects: readonly Dialect[]
-}
+/**
+ * A workflow command's action and the dialects whose engines it serves (its mark, ../dialects.ts):
+ * a command whose mark names c8 brings its action on a cluster.
+ */
+export type WorkflowCommand =
+  | { readonly action: (run: WorkflowRun) => Promise<void>; readonly dialects: readonly ["c7"] }
+  | {
+      readonly action: (run: WorkflowRun) => Promise<void>
+      readonly dialects: readonly Dialect[]
+      readonly onCluster: (run: ClusterRun) => Promise<void>
+    }
 
 /**
  * The `--dry-run` view (with the auth notes on stderr) or the command's view, printed; a failure
@@ -102,9 +111,9 @@ export function registerWorkflow(
   program: Command,
   doc: WorkflowDoc,
   context: CliContext,
-  { action, dialects }: WorkflowCommand,
+  workflow: WorkflowCommand,
 ): Command {
-  const command = subcommand(program, doc.name, dialects)
+  const command = subcommand(program, doc.name, workflow.dialects)
     .summary(doc.summary)
     .description(workflowDescription(doc))
     .usage(
@@ -125,6 +134,12 @@ export function registerWorkflow(
   const registered = addOperationOptions(command, doc.options)
   addGlobalOptions(command)
   command.addHelpText("after", () => examplesText(doc.examples))
-  command.action(async () => action(await start(command, registered, context, doc.name)))
+  command.action(async () => {
+    if (context.engine.dialect === "c8" && "onCluster" in workflow) {
+      await workflow.onCluster(await startCluster(command, registered, context, doc.name))
+      return
+    }
+    await workflow.action(await start(command, registered, context, doc.name))
+  })
   return command
 }

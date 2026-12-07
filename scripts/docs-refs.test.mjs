@@ -636,7 +636,8 @@ const DOCS_BUDGETS = {
   "index.md": 20,
   // The index on GitHub: a row per client, and the UI kit's (#768).
   "README.md": 160,
-  // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2).
+  // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2; its status
+  // there, #841 L4, fits the budget).
   "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
@@ -724,8 +725,9 @@ const DOCS_BUDGETS = {
   // lists among the model's reads and what the leg proves, and the part a job-worker task leaves;
   // raised for a process's open user tasks per tenant in engine_process_stats' row, null where a
   // Camunda user task runs and the cluster lists none, the cluster's in its status, counting only
-  // the tasks it lists without null, and what its leg proves, #841 U4).
-  "mcp/camunda8.md": 2830,
+  // the tasks it lists without null, and what its leg proves, #841 U4; raised for the CLI's
+  // pulse status, which gives a cluster's status by the same rules, #841 L4).
+  "mcp/camunda8.md": 2850,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -767,14 +769,17 @@ const DOCS_BUDGETS = {
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
   "cli/installation.md": 760,
-  "cli/workflow-commands.md": 520,
+  // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
+  // bounds and nulls, --fail-on without a status, and its options there (#841 L4).
+  "cli/workflow-commands.md": 640,
   "cli/commands.md": 700,
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
   // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;
   // and for how a failed read of a Camunda 8 cluster exits, #841 L2, and a refused token request of
-  // its client credentials, #841 L3).
-  "cli/output-and-errors.md": 720,
+  // its client credentials, #841 L3; and for pulse status on a cluster, whose --fail-on fails where
+  // the cluster lists no process, #841 L4).
+  "cli/output-and-errors.md": 740,
   "cli/safety.md": 350,
   // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), and
   // for the client credentials pulse config stores (#841 L3).
@@ -783,8 +788,9 @@ const DOCS_BUDGETS = {
   // client credentials: their keys, the token runs share, the hold of a failed request, the exit
   // codes, auth status and logout, and how the CLI differs from the server (#841 L3).
   "cli/authentication.md": 1750,
-  // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2).
-  "cli/engines.md": 460,
+  // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2), and for its
+  // status beside its ping and the versions its loopback answers come from (#841 L4).
+  "cli/engines.md": 480,
   "cli/agents.md": 590,
   // The CLI's layers, how it selects its engine, and the rule that refuses a command on an engine
   // whose API dialect it does not serve (raised for that rule, #841 L1, and for the cluster's
@@ -796,12 +802,15 @@ const DOCS_BUDGETS = {
   "cli/adr/index.md": 130,
   // Raised for the port of a cluster beside the engine port (#841 L2).
   "cli/adr/001-engines-as-adapters.md": 460,
-  // Raised for a cluster's client credentials and the token and hold runs share (#841 L3).
-  "cli/adr/002-camunda-8-is-a-separate-api.md": 440,
+  // Raised for a cluster's client credentials and the token and hold runs share (#841 L3), and for
+  // pulse status on a cluster, the server's status builder (#841 L4).
+  "cli/adr/002-camunda-8-is-a-separate-api.md": 450,
   // The VS Code extension's pages (docs/vscode/).
   "vscode/index.md": 340,
   "vscode/installation.md": 240,
-  "vscode/configuration.md": 880,
+  // Raised for the CLI releases that read a camunda8 profile's cluster with pulse ping and
+  // pulse status (#841 L4).
+  "vscode/configuration.md": 890,
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
   // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts

@@ -20,10 +20,11 @@ family's core, over a transport port each one brings.
 per operation: writes are out, and the spec is under the Camunda License 1.0 while the CLI is MIT.
 
 **The adapter names its dialect, every command the dialects it serves.** On a cluster `ping`,
-`auth status` and `auth logout` run, and so do the commands that read no engine; every other command fails with `DIALECT_NOT_SERVED`
-before it sends. The commands reach a cluster through `ClusterPort` (`src/engine-port`), whose
-failures arrive as the CLI's errors: c8-core decides the kind, the CLI keeps its wire's code, and
-c8-core's own cases (a cluster below 8.9, an answer of another shape) are `CONFIG`.
+`status`, `auth status` and `auth logout` run, and so do the commands that read no engine; every
+other command fails with `DIALECT_NOT_SERVED` before it sends. `status` is c8-core's status
+builder, the server's too. The commands reach a cluster through `ClusterPort` (`src/engine-port`),
+whose failures arrive as the CLI's errors: c8-core decides the kind, the CLI keeps its wire's code,
+and c8-core's own cases (a cluster below 8.9, an answer of another shape) are `CONFIG`.
 
 **The profile goes per dialect.** A `camunda8` profile takes none, Basic auth, a bearer token and
 client credentials, names no process engine, and its URL defaults to `http://localhost:8080/v2`.
