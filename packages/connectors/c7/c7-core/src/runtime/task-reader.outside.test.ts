@@ -91,13 +91,19 @@ describe("TaskReader, the tasks outside any process instance", () => {
     expect([ids(second.items), second.next]).toEqual([["t-2"], undefined])
   })
 
-  it("leave an element's count alone a lower bound past 5,000 tasks", async () => {
+  it("leave an element's count alone a lower bound past 5,000 tasks, read in ten full requests and one of a row", async () => {
     const many = Array.from({ length: 5_001 }, (_, index) => task(`t-${String(index)}`, 1))
-    const reader = taskReaderOver(taskPort(many))
+    const port = taskPort(many)
+    const reader = taskReaderOver(port)
 
     expect(await reader.count({ elementId: ElementId(REVIEW) })).toStrictEqual({
       count: 5_000,
       atLeast: true,
     })
+    const walked = port.calls.filter(({ operationId }) => operationId === "getTasks")
+    expect(walked.map(({ input }) => input.query.maxResults)).toEqual([
+      ...Array.from({ length: 10 }, () => "500"),
+      "1",
+    ])
   })
 })
