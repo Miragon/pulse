@@ -364,6 +364,7 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       `${CONNECTOR}/src/data/screens/find-data.ts`,
       `${CONNECTOR}/src/data/screens/incident-list-data.ts`,
       `${CONNECTOR}/src/data/screens/job-list-data.ts`,
+      `${CONNECTOR}/src/data/screens/task-list-data.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(scopes(file).includes("mcp-engines"), file)
