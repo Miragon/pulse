@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Refund" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Refund" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
   <bpmn:process id="pulse-refund" name="Refund" isExecutable="true">
     <bpmn:startEvent id="Event_RefundRequested" name="Refund requested">
       <bpmn:outgoing>Flow_RefundRequestedToFork</bpmn:outgoing>
@@ -47,4 +47,71 @@
     <bpmn:sequenceFlow id="Flow_RecordRefundToJoin" sourceRef="Activity_RecordRefund" targetRef="Gateway_Join" />
     <bpmn:sequenceFlow id="Flow_JoinToRefunded" sourceRef="Gateway_Join" targetRef="Event_Refunded" />
   </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_pulse-refund">
+    <bpmndi:BPMNPlane id="BPMNPlane_pulse-refund" bpmnElement="pulse-refund">
+      <bpmndi:BPMNShape id="BPMNShape_Event_RefundRequested" bpmnElement="Event_RefundRequested">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="126" y="225" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Gateway_Fork" bpmnElement="Gateway_Fork">
+        <dc:Bounds x="245" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Activity_CheckRefund" bpmnElement="Activity_CheckRefund">
+        <dc:Bounds x="350" y="60" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Activity_ApproveRefund" bpmnElement="Activity_ApproveRefund">
+        <dc:Bounds x="350" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Activity_RecordRefund" bpmnElement="Activity_RecordRefund">
+        <dc:Bounds x="350" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Gateway_Join" bpmnElement="Gateway_Join">
+        <dc:Bounds x="505" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_Event_Refunded" bpmnElement="Event_Refunded">
+        <dc:Bounds x="612" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="605" y="225" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_RefundRequestedToFork" bpmnElement="Flow_RefundRequestedToFork">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="245" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_ForkToCheckRefund" bpmnElement="Flow_ForkToCheckRefund">
+        <di:waypoint x="270" y="175" />
+        <di:waypoint x="270" y="100" />
+        <di:waypoint x="350" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_ForkToApproveRefund" bpmnElement="Flow_ForkToApproveRefund">
+        <di:waypoint x="295" y="200" />
+        <di:waypoint x="350" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_ForkToRecordRefund" bpmnElement="Flow_ForkToRecordRefund">
+        <di:waypoint x="270" y="225" />
+        <di:waypoint x="270" y="300" />
+        <di:waypoint x="350" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_CheckRefundToJoin" bpmnElement="Flow_CheckRefundToJoin">
+        <di:waypoint x="450" y="100" />
+        <di:waypoint x="530" y="100" />
+        <di:waypoint x="530" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_ApproveRefundToJoin" bpmnElement="Flow_ApproveRefundToJoin">
+        <di:waypoint x="450" y="200" />
+        <di:waypoint x="505" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_RecordRefundToJoin" bpmnElement="Flow_RecordRefundToJoin">
+        <di:waypoint x="450" y="300" />
+        <di:waypoint x="530" y="300" />
+        <di:waypoint x="530" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_Flow_JoinToRefunded" bpmnElement="Flow_JoinToRefunded">
+        <di:waypoint x="555" y="200" />
+        <di:waypoint x="612" y="200" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
 </bpmn:definitions>

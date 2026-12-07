@@ -170,6 +170,28 @@ const READS = [
     },
   ],
   [
+    "an instance waits at a job-worker user task as at a user task, assigned to demo",
+    async (window) => {
+      await runCommand(window, "View: Close All Editors")
+      const instance = await panelOpenedBy(window, async () => {
+        await runCommand(window, "Pulse: Go to Process Instance")
+        await answer(window, "Go to Process Instance", "REF-5001")
+      })
+      await instance.getByRole("tab", { name: /^Waiting/ }).click()
+      const approval = instance.getByRole("row", { name: /Approve refund/ })
+      await approval.getByText("User task").waitFor({ timeout: 30_000 })
+      await approval.getByText("Assigned to demo").waitFor()
+      await instance
+        .getByRole("row", { name: /Record refund/ })
+        .getByText("Unassigned")
+        .waitFor()
+      if ((await instance.getByText("Worker task").count()) > 0) {
+        throw new Error("a job-worker user task waits as a worker's task")
+      }
+      await shot(window, "c8-10-job-worker-task")
+    },
+  ],
+  [
     "a click on the engine opens its overview",
     async (window) => {
       await runCommand(window, "View: Close All Editors")

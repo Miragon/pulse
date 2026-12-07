@@ -161,6 +161,7 @@ async function deployAll(calls) {
     "order@2": await deploy(calls, "order", "order@2"),
     dispatch: await deploy(calls, "dispatch"),
     waits: await deploy(calls, "waits"),
+    refund: await deploy(calls, "job-worker-task"),
   }
 }
 
@@ -185,6 +186,7 @@ async function startAll(calls, definitions) {
     await start("dispatch", businessId, { orderId: "ORD-1001" })
   }
   await start("waits", "WAIT-4001", { orderId: "ORD-1001" })
+  await start("refund", "REF-5001", { orderId: "ORD-1001" })
 }
 
 async function failJobs(calls, type, expected) {
