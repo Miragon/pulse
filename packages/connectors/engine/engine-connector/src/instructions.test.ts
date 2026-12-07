@@ -70,15 +70,16 @@ describe("engineModule.instructions", () => {
     const rule =
       "- Camunda 8 engines (dialect c8 in engine_list_engines): engine_get_screen, " +
       "engine_get_board, engine_get_process_definition_xml, engine_status, " +
-      "engine_activity_counts, engine_process_stats, engine_inspect_process_instance and " +
-      "engine_format_incident_issue read them, engine_open_cockpit shows them (view overview, " +
-      "incidents, cluster-detail, process-detail, process-instances, instance-detail, " +
-      "incident-detail, jobs, history, board or landing); on them processDefinitionKey(In) is a " +
-      "BPMN process ID, processDefinitionId a version's numeric key; a state (TERMINATED), a " +
-      "wait's kind (workerTask) and an incident's type (JOB_NO_RETRIES) are the cluster's " +
-      "words; counts are as exported, atLeast a lower bound; one instance: " +
-      "engine_inspect_process_instance, capped, not the uncapped instance screen; a ticket: " +
-      "engine_format_incident_issue by an incident's key; other tools refuse a c8 default: " +
+      "engine_activity_counts, engine_process_stats, engine_inspect_process_instance, " +
+      "engine_get_process_instance_variables and engine_format_incident_issue read them, " +
+      "engine_open_cockpit shows them (view overview, incidents, cluster-detail, process-detail, " +
+      "process-instances, instance-detail, incident-detail, jobs, history, board or landing); on " +
+      "them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's " +
+      "numeric key; a state (TERMINATED), a wait's kind (workerTask) and an incident's type " +
+      "(JOB_NO_RETRIES) are the cluster's words; counts are as exported, atLeast a lower bound; " +
+      "one instance: engine_inspect_process_instance, capped, not the uncapped instance screen; " +
+      "a variable's type is null (its value is JSON); a ticket: engine_format_incident_issue by " +
+      "an incident's key; other tools refuse a c8 default: " +
       "ENGINE_DIALECT_NOT_SERVED. A diagram badge or engine_activity_counts row with " +
       "undivided: true counts in incidents the element's own incidents together with those " +
       "inside it and in called instances (over several versions, those inside only from the " +
@@ -99,7 +100,7 @@ describe("engineModule.instructions", () => {
     expect(refused).not.toContain("Camunda 8 engines")
   })
 
-  // A server of Camunda 8 engines alone registers ten tools and 21 feeds: its rules name what
+  // A server of Camunda 8 engines alone registers eleven tools and 21 feeds: its rules name what
   // they do and nothing of Camunda 7's tools, whatever its toolset.
   it("a server of Camunda 8 engines alone: says what reads them, and nothing of Camunda 7", () => {
     const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
@@ -113,7 +114,7 @@ describe("engineModule.instructions", () => {
         .split("\n")
     expect(lines("admin")).toEqual([
       "engine (Camunda 8, read-only):",
-      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance and engine_format_incident_issue read them, engine_open_cockpit shows them (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key; a state (TERMINATED), a wait's kind (workerTask) and an incident's type (JOB_NO_RETRIES) are the cluster's words; counts are as exported, atLeast a lower bound; one instance: engine_inspect_process_instance, capped, not the uncapped instance screen; a ticket: engine_format_incident_issue by an incident's key; in its facts null is unknown, never 0. A diagram badge or engine_activity_counts row with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances (over several versions, those inside only from the versions that left it undivided): incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
+      "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance, engine_get_process_instance_variables and engine_format_incident_issue read them, engine_open_cockpit shows them (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key; a state (TERMINATED), a wait's kind (workerTask) and an incident's type (JOB_NO_RETRIES) are the cluster's words; counts are as exported, atLeast a lower bound; one instance: engine_inspect_process_instance, capped, not the uncapped instance screen; a variable's type is null (its value is JSON); a ticket: engine_format_incident_issue by an incident's key; in its facts null is unknown, never 0. A diagram badge or engine_activity_counts row with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances (over several versions, those inside only from the versions that left it undivided): incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
       expect.stringMatching(/^- Widget hand-offs /),
     ])
     expect(lines("read-only")).toEqual(lines("admin"))
@@ -128,6 +129,7 @@ describe("engineModule.instructions", () => {
       "engine_format_incident_issue",
       "engine_get_board",
       "engine_get_process_definition_xml",
+      "engine_get_process_instance_variables",
       "engine_get_screen",
       "engine_inspect_process_instance",
       "engine_list_engines",

@@ -27,7 +27,10 @@
  * c8-incident-issue.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
- * with nothing sent. The job laws hold on the kit's job world, seeded after the routes
+ * with nothing sent. `engine_get_process_instance_variables` reads an instance's own variables, an
+ * ended one's too, and a value past the cluster's preview whole by its name, on a process of its
+ * own, deployed after the world's reads (#841 M3, c8-variables.test-support.ts). The job laws hold
+ * on the kit's job world, seeded after the routes
  * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, last, on
  * its tenant world with its instances (c8-tenants.test-support.ts), as the server's lists of a
  * process read
@@ -112,6 +115,7 @@ import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { seedC8JobWorldAt } from "./c8-job-world.test-support.js"
 import { incidentIssueOfCluster } from "./c8-incident-issue.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
+import { variablesOfCluster } from "./c8-variables.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
@@ -411,6 +415,14 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       } finally {
         sent.mockRestore()
       }
+    })
+
+    // An instance's own variables on a cluster (#841 M3), last before the job laws: the long values
+    // start an instance of a process the world's reads above do not know.
+    test("model: engine_get_process_instance_variables reads ORD-1002 and the ended ORD-1003 as the world holds them, and a value past the cluster's preview whole by its name", () => {
+      const { cluster, server, harness } = prepared()
+      const seed = seedEngineOf(cluster.url, cluster.seed)
+      return variablesOfCluster(clusterReadOf(server.call, ENGINE), harness.world, seed)
     })
 
     new ConformanceKit(test).registerJobLaws(async () => {

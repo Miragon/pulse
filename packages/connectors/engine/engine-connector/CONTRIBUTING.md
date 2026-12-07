@@ -130,7 +130,10 @@ the ended ORD-1003 by its business key and the latest dispatch by its process
 (`src/lib/core-adapter/c8-inspect.test-support.ts`); the model's ticket draft of ORD-1002's
 incident, a Camunda 7 incident's id and an unknown key refused
 (`src/lib/core-adapter/c8-incident-issue.test-support.ts`); a Camunda 7 tool refuses the cluster
-with nothing sent; the kit's job laws on its job world,
+with nothing sent; the model's read of ORD-1002's and the ended ORD-1003's own variables, and a
+string and an object past the cluster's preview, listed cut and read whole by their names, on an
+instance of c8-core's `pulse-waits` it starts after the world's reads and the ticket draft, before
+the job laws (`src/lib/core-adapter/c8-variables.test-support.ts`); the kit's job laws on its job world,
 seeded by c8-core's `C8JobSeed` (`src/lib/core-adapter/c8-job-world.test-support.ts`);
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7

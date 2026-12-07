@@ -30,7 +30,7 @@ import { type JsonSchema, requiredOf } from "./schema-args.js"
  * incidents and its
  * verdict, #767), the screens and boards as JSON for the model (#666), a version's diagram XML,
  * the triage, a process's counts per element and its numbers (#767), an instance's inspection
- * (#841 M1) and an incident's ticket draft (#841 M4).
+ * (#841 M1), its own variables (M3) and an incident's ticket draft (#841 M4).
  */
 const SERVE = [
   "engine_list_engines",
@@ -63,6 +63,7 @@ const SERVE = [
   "engine_activity_counts",
   "engine_process_stats",
   "engine_inspect_process_instance",
+  "engine_get_process_instance_variables",
   "engine_format_incident_issue",
 ] as const
 
@@ -99,7 +100,8 @@ const REFUSAL =
   "the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On this " +
   "server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
   "engine_status, engine_activity_counts, engine_process_stats, " +
-  "engine_inspect_process_instance and engine_format_incident_issue read a Camunda 8 engine, " +
+  "engine_inspect_process_instance, engine_get_process_instance_variables and " +
+  "engine_format_incident_issue read a Camunda 8 engine, " +
   "engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, " +
   "process-instances, instance-detail, incident-detail, jobs, history, board or landing); " +
   `no board names "c8" yet, the server's operator adds one.`
@@ -163,13 +165,13 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 31 serve and are listed, 45 are not", () => {
+  it("classifies every tool and feed of the admin golden: 32 serve and are listed, 44 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(45)
+    expect(absent).toHaveLength(44)
     expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(32)
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(33)
     expect(c8.sent()).toEqual([])
   })
 
@@ -351,11 +353,11 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 31 serve, 1 reads no engine, 44 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 32 serve, 1 reads no engine, 43 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
-    expect(refusing).toHaveLength(44)
-    expect(refusing.filter(isModelVisible)).toHaveLength(41)
+    expect(refusing).toHaveLength(43)
+    expect(refusing.filter(isModelVisible)).toHaveLength(40)
     expect(refusing.filter((tool) => !isModelVisible(tool))).toHaveLength(3)
     expect(refusing.map((tool) => [tool.name, offered(tool)])).toEqual(
       refusing.map(({ name }) => [name, [SHOP]]),

@@ -30,6 +30,7 @@ import {
   updateSuspensionStateById,
 } from "@miragon/pulse-c7-client/sdk"
 import { clusterInspectForModel } from "../data/cluster-inspect.js"
+import { clusterVariablesForModel } from "../data/cluster-variables.js"
 import { inspectForModel } from "../lib/core-adapter/composites.js"
 import { paginatedListOutput, toPaginatedList } from "../lib/mcp/pagination.js"
 import { CUT_VALUE_WRITE_RULE, variableRead } from "../lib/mcp/variable-truncation.js"
@@ -39,7 +40,10 @@ import {
   resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
 import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
-import { ENGINE_INSPECT_PROCESS_INSTANCE } from "../tool-names.js"
+import {
+  ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
+  ENGINE_INSPECT_PROCESS_INSTANCE,
+} from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
 
 function registerStartProcessInstance(register: EngineToolRegistrar) {
@@ -184,21 +188,30 @@ function registerModifyProcessInstance(register: EngineToolRegistrar) {
   })
 }
 
+/**
+ * Camunda 7's runtime read of a running instance's variables, a Camunda 8 cluster's of a running or
+ * ended one's own over the engine contract (`clusterVariablesForModel`, #841 M3), with the same
+ * keys but `valueInfo`, which a cluster does not store, dispatched as `engine_status`. The
+ * description says what each dialect's value is, since it is listed on both.
+ */
 function registerGetProcessInstanceVariables(register: EngineToolRegistrar) {
   register({
-    name: "engine_get_process_instance_variables",
+    name: ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
     category: "process-instances",
     description:
-      "Get all variables of a process instance (Json/Xml/Object: serialized string + valueInfo).",
+      "Get all variables of a running process instance (Json/Xml/Object: serialized string + " +
+      "valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-    dialects: ["c7"],
+    dialects: EVERY_DIALECT,
     inputSchema: { ...getProcessInstanceVariablesInput.shape, ...engineParamShape },
-    handler: withEngine(async (client, args) =>
-      variableRead(
-        await readProcessInstanceVariables(client, args.processInstanceId),
+    handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
+      const engine = resolveRuntimeEngine(args.engine, registry, call)
+      if (!("client" in engine)) return clusterVariablesForModel(engine, args)
+      return variableRead(
+        await readProcessInstanceVariables(engine.client, args.processInstanceId),
         args.variableName,
-      ),
-    ),
+      )
+    },
   })
 }
 

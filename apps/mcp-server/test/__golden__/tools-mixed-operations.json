@@ -624,13 +624,14 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Get all variables of a process instance (Json/Xml/Object: serialized string + valueInfo).",
+    "description": "Get all variables of a running process instance (Json/Xml/Object: serialized string + valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

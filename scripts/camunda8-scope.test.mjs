@@ -66,8 +66,9 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     ])
     assert.ok(SCOPE.tools.includes("engine_get_screen") && SCOPE.tools.includes("engine_get_board"))
     assert.ok(SCOPE.tools.includes("engine_status"))
-    // An instance's inspection reads a cluster too (#841 M1).
+    // An instance's inspection reads a cluster too (#841 M1), and its variables (M3).
     assert.ok(SCOPE.tools.includes("engine_inspect_process_instance"))
+    assert.ok(SCOPE.tools.includes("engine_get_process_instance_variables"))
     // The model drafts a ticket of a cluster's incident too (#841 M4).
     assert.ok(SCOPE.tools.includes("engine_format_incident_issue"))
   })
@@ -87,12 +88,14 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
       `d.md:1: "The server reads a Camunda 8 cluster on boards only." (${SHOWN})`,
     ])
     // Before the cockpit read a cluster, the tools that read it beyond the cockpit's said so; the
-    // inspection of an instance (#841 M1) and an incident's ticket draft (#841 M4) among them.
+    // inspection of an instance (#841 M1), its variables (M3) and an incident's ticket draft
+    // (#841 M4) among them.
     assert.deepEqual(scopeFindings(docs, BEFORE), [
       'd.md:1: "The server reads a Camunda 8 cluster on boards only." (engine_activity_counts, ' +
         "engine_format_incident_issue, engine_get_board, engine_get_process_definition_xml, " +
-        "engine_get_screen, engine_inspect_process_instance, engine_process_stats and " +
-        "engine_status read it too: name the chat's cockpit, or say so)",
+        "engine_get_process_instance_variables, engine_get_screen, " +
+        "engine_inspect_process_instance, engine_process_stats and engine_status read it too: " +
+        "name the chat's cockpit, or say so)",
     ])
     // One tool alone is named as it is.
     const alone = { ...BEFORE, tools: ["engine_list_engines", "engine_get_board"] }

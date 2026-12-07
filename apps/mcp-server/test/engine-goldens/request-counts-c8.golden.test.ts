@@ -172,6 +172,13 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_format_incident_issue", { incidentId: INCIDENT }],
   ["engine_get_board", { board: "fleet" }],
   ["engine_get_process_definition_xml", { processDefinitionId: LATEST_KEY }],
+  // An instance's own variables (#841 M3): its list, one by its name, the run's, one of them cut.
+  ["engine_get_process_instance_variables", { processInstanceId: INSTANCE }],
+  [
+    "engine_get_process_instance_variables:name",
+    { processInstanceId: INSTANCE, variableName: "amount" },
+  ],
+  ["engine_get_process_instance_variables:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_get_screen", { screen: "engine" }],
   ["engine_get_screen:find", { screen: "find", text: `bk-${INSTANCE}` }],
   ["engine_get_screen:find:key", { screen: "find", text: INSTANCE }],
@@ -206,6 +213,11 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_inspect_process_instance:business-key", { businessKey: CALLER_KEY }],
   ["engine_inspect_process_instance:latest", { processDefinitionKey: PROCESS, latest: true }],
   ["engine_inspect_process_instance:run", { ...ON_CAPPED, processInstanceId: RUN }],
+  // Its variables come with the detail's own read, so asking for them costs nothing more (#841 M3).
+  [
+    "engine_inspect_process_instance:variables",
+    { processInstanceId: INSTANCE, includeVariables: true },
+  ],
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],
   ["engine_open_cockpit:board", { view: "board", board: "fleet" }],

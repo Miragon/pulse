@@ -253,6 +253,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
           variable("text", JSON.stringify("x".repeat(2500))),
           variable("json", JSON.stringify({ items: "y".repeat(2500) })),
           variable("cut", '{"items": "yyy', true),
+          variable("cutText", '"zzz\\nzz\\u00', true),
           variable("small", '{"a":[1,2]}'),
         ],
       },
@@ -264,6 +265,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
     expect(variables).toMatchObject({
       big: "9223372036854775807",
       cut: { value: '{"items": "yyy', truncated: true },
+      cutText: { value: "zzz\nzz", truncated: true },
       small: { a: [1, 2] },
       text: { value: "x".repeat(2000), truncated: true, valueLength: 2500 },
     })
@@ -273,7 +275,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
       valueLength: JSON.stringify({ items: "y".repeat(2500) }).length,
     })
     expect(variables.cut).not.toHaveProperty("valueLength")
-    expect(view.truncated).toEqual(["variables: 100 of 106 shown"])
+    expect(view.truncated).toEqual(["variables: 100 of 107 shown"])
   })
 
   it("shows the newest 100 steps of its path as its timeline, oldest first, and names the cluster's own cuts", async () => {

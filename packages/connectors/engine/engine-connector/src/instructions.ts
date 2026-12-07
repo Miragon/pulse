@@ -144,16 +144,18 @@ const BOARD_RULE =
  * words, and a count is as the cluster exported it, a lower bound where it stopped counting (#767).
  * One instance reads best through the inspection, whose lists are capped, rather than the instance
  * screen, which hands every row a page needs (#841 M1, decision 9); an id that is no cluster's key
- * its refusal names (`dialect-arguments.ts`), so the line need not. A ticket drafts from an open
- * incident by its key (#841 M4), which a server of clusters alone says nowhere else: its rules hold
- * no remediation line.
+ * its refusal names (`dialect-arguments.ts`), so the line need not. A variable has no type there,
+ * since a cluster stores its value as JSON (#841 M3). A ticket drafts from an open incident by its
+ * key (#841 M4), which a server of clusters alone says nowhere else: its rules hold no remediation
+ * line.
  */
 const CAMUNDA_8_WORDS =
   "on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's " +
   "numeric key; a state (TERMINATED), a wait's kind (workerTask) and an incident's type " +
   "(JOB_NO_RETRIES) are the cluster's words; counts are as exported, atLeast a lower bound; one " +
   "instance: engine_inspect_process_instance, capped, not the uncapped instance screen; a " +
-  "ticket: engine_format_incident_issue by an incident's key"
+  "variable's type is null (its value is JSON); a ticket: engine_format_incident_issue by an " +
+  "incident's key"
 
 /**
  * Where a Camunda 8 engine is: what a diagram badge or a row of the counts per element the engine

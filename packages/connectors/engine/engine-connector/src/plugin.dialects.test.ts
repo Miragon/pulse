@@ -31,6 +31,7 @@ import {
   ENGINE_BPMN_XML_DATA,
   ENGINE_CLUSTER_DETAIL_DATA,
   ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
   ENGINE_HEALTH_DATA,
   ENGINE_HISTORY_TIMELINE_DATA,
   ENGINE_INCIDENTS_DATA,
@@ -155,7 +156,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
     // triage, a process's counts per activity and its numbers (#767), an instance's inspection
-    // (#841 M1).
+    // (#841 M1) and its own variables (M3).
     "engine_get_screen",
     "engine_get_board",
     "engine_get_process_definition_xml",
@@ -163,6 +164,7 @@ describe("createPlugin on an engine of another dialect", () => {
     "engine_activity_counts",
     "engine_process_stats",
     ENGINE_INSPECT_PROCESS_INSTANCE,
+    ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
     // An incident's ticket draft (#841 M4).
     "engine_format_incident_issue",
   ]
@@ -179,7 +181,7 @@ describe("createPlugin on an engine of another dialect", () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
-    expect(others).toHaveLength(44)
+    expect(others).toHaveLength(43)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -197,6 +199,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_process_stats")).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_INSPECT_PROCESS_INSTANCE)).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_GET_PROCESS_INSTANCE_VARIABLES)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_format_incident_issue")).toEqual(["a", "c8"])
     for (const feed of [
       ENGINE_COCKPIT_OVERVIEW_DATA,

@@ -12,7 +12,7 @@ import {
 /**
  * The settlement run's own lists (medium-c8-settlement.ts) as medium-c8-routes.ts answers them: its
  * element instances, its jobs and its variables, each page made of its rows alone, since the run
- * holds 12,000 of each.
+ * holds 12,000 of each, and the variables of its own scope.
  */
 
 /**
@@ -51,3 +51,18 @@ export function runJobs(
 /** A page of its variables, its own and its lines', in their keys' order. */
 export const runVariablePage = (search: SearchBody, run: RunOf) =>
   rowsPage(search.cursor(), runVariables(run))
+
+/** A variable of the run as the world answers it. */
+interface RunVariable {
+  readonly name: string
+  readonly isTruncated: boolean
+  readonly scopeKey: string
+}
+
+/** Its own variables, those of its scope, in their keys' order (#841 M3). */
+export function runOwnVariables(run: RunOf): RunVariable[] {
+  const rows = runVariables(run)
+  return Array.from({ length: rows.count }, (_, j) => rows.row(j) as RunVariable).filter(
+    ({ scopeKey }) => scopeKey === String(run.key),
+  )
+}

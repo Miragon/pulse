@@ -338,6 +338,37 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
+    "description": "Get all variables of a running process instance (Json/Xml/Object: serialized string + valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "variableName": {
+          "description": "Return only this variable, whole (never cut)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_process_instance_variables"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
     "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key) or incidents (open root incidents, 50 a page, their processes' counts on the whole engine's first page). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,

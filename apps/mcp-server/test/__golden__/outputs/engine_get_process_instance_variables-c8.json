@@ -1,0 +1,52 @@
+{
+  "arguments": {
+    "processInstanceId": "2252079813685328"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"amount\": {",
+          "    \"type\": null,",
+          "    \"value\": 105",
+          "  },",
+          "  \"customer\": {",
+          "    \"type\": null,",
+          "    \"value\": \"Customer 5\"",
+          "  },",
+          "  \"orderId\": {",
+          "    \"type\": null,",
+          "    \"value\": \"bk-2252079813685328\"",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "amount": {
+        "type": null,
+        "value": 105
+      },
+      "customer": {
+        "type": null,
+        "value": "Customer 5"
+      },
+      "orderId": {
+        "type": null,
+        "value": "bk-2252079813685328"
+      }
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-instances/2252079813685328 [Bearer c8-access-token]",
+    "POST /v2/variables/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_process_instance_variables"
+}

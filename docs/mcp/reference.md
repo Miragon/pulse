@@ -35,6 +35,7 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   why, running or ended, by id, business key or definition key; Camunda 8 too, with
   [what it reads](camunda8.md#what-a-server-offers)), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables
+  (`get_process_instance_variables` reads Camunda 8 too, an ended instance's as well)
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's
