@@ -409,8 +409,9 @@ missing.
   which its rule admits beside them. `isOffsetCursor(cursor)` is the rule of the
   instance search's cursor, the offset of a row, which a surface checks a cursor a caller typed by
   before it reads: the search fails any other with a `RangeError` only once it asks for its window.
-  `isIncidentCursor(cursor)` is the incident search's, a row's offset with its place within the
-  incidents raised at once, which that search fails as a `RangeError` before it reads, and
+  `isIncidentCursor(cursor, filter)` is the incident search's, a row's offset with its place within
+  the incidents raised at once, and of a filter with an element the places of the element's list
+  and of its multi-instance body's, which that search fails as a `RangeError` before it reads, and
   `isJobCursor(cursor)` the job search's without an element, a row's place in its order without
   ties, which it fails alike.
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:

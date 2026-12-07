@@ -62,13 +62,22 @@ import { engineWindowOf } from "./time-windows.js"
 /** The most pages of 500 a count walks before it says it is a lower bound. */
 const MOST_COUNTED_PAGES = 10
 
+/** The lists of an element's incidents: its own and its multi-instance body's (`listsOf`). */
+const ELEMENT_LISTS = 2
+
 /**
- * Whether `after` is a cursor of the incident search without an element, a row's offset with its
- * place within the incidents raised at once (`TiedPages`), which a surface checks a cursor a caller
- * typed by before it reads: the search fails any other with a `RangeError`.
+ * Whether `after` is a cursor of the incident search of `filter`, which a surface checks a cursor a
+ * caller typed by before it reads: without an element a row's offset with its place within the
+ * incidents raised at once (`TiedPages`), at an element the places of its list and its body's
+ * (`ElementLists`). The search fails any other with a `RangeError`.
  */
-export function isIncidentCursor(after: string): boolean {
-  return TiedPages.isCursor(after)
+export function isIncidentCursor(
+  after: string,
+  filter: Pick<IncidentFilter, "elementId"> = {},
+): boolean {
+  return filter.elementId === undefined
+    ? TiedPages.isCursor(after)
+    : ElementLists.isCursor(after, ELEMENT_LISTS)
 }
 
 function optional(value: string | undefined, rule: (value: string) => string): string | undefined {
