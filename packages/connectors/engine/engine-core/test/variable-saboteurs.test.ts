@@ -7,15 +7,17 @@ import {
   type RuntimeFailure,
   type VariableCondition,
 } from "../src/index.js"
-import { CASE, WORLD_LOCAL_VARIABLE, type CaseName } from "../src/testing/index.js"
+import { CASE, ConformanceKit, WORLD_LOCAL_VARIABLE, type CaseName } from "../src/testing/index.js"
 import { SabotagedRuntime, type Sabotage } from "./support/sabotaged-runtime.js"
 
 const ALL = { limit: 1000 }
 
-const VARIABLE_CASES: readonly CaseName[] = Object.values(CASE).filter(
-  (name) =>
-    name.startsWith("variables:") && name !== CASE.variablesEmpty && name !== CASE.variablesNamed,
-)
+const VARIABLE_CASES = ConformanceKit.instanceLaws()
+  .map(({ name }) => name as CaseName)
+  .filter(
+    (name) =>
+      name.startsWith("variables:") && name !== CASE.variablesEmpty && name !== CASE.variablesNamed,
+  )
 
 const COUNTED_IN_WINDOWS = [
   CASE.instancesCounted,

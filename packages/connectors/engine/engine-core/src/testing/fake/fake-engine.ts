@@ -29,6 +29,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  Variable,
   VersionSummary,
 } from "../../model/read-models.js"
 import type { ProcessCommands, TokenMove, VariableChange } from "../../ports/process-commands.js"
@@ -97,6 +98,19 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
 
   getInstanceDetail(instanceId: InstanceId): Promise<InstanceDetail | undefined> {
     return Promise.resolve(this.instanceDetail(instanceId))
+  }
+
+  getInstanceVariables(
+    instanceId: InstanceId,
+    name?: string,
+  ): Promise<readonly Variable[] | undefined> {
+    const instance = this.state.instances.find((candidate) => candidate.summary.id === instanceId)
+    return Promise.resolve(
+      instance?.variables.filter(
+        (variable) =>
+          variable.scope.kind === "instance" && (name === undefined || variable.name === name),
+      ),
+    )
   }
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {

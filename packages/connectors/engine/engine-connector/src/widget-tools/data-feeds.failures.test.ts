@@ -62,6 +62,7 @@ const READS = [
   "countInstances",
   "listVariableNames",
   "getInstanceDetail",
+  "getInstanceVariables",
   "searchIncidents",
   "countIncidents",
   "getIncident",

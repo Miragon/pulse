@@ -30,6 +30,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  Variable,
   VersionSummary,
 } from "../model/read-models.js"
 
@@ -50,6 +51,10 @@ export interface ProcessRuntime {
   refusedVariableConditions?(): readonly VariableConditionKind[]
   listVariableNames(definitionId: DefinitionId): Promise<readonly string[]>
   getInstanceDetail(instanceId: InstanceId): Promise<InstanceDetail | undefined>
+  getInstanceVariables(
+    instanceId: InstanceId,
+    name?: string,
+  ): Promise<readonly Variable[] | undefined>
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>>
   countIncidents(filter: IncidentFilter): Promise<IncidentCount>
   getIncident(incidentId: IncidentId): Promise<Incident | undefined>

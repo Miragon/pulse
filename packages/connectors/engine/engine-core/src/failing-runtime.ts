@@ -11,6 +11,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  Variable,
   VersionSummary,
 } from "./model/read-models.js"
 import { RuntimeError } from "./model/runtime-error.js"
@@ -62,6 +63,10 @@ export class FailingRuntime implements ProcessRuntime {
   }
 
   getInstanceDetail(): Promise<InstanceDetail | undefined> {
+    return this.fail()
+  }
+
+  getInstanceVariables(): Promise<readonly Variable[] | undefined> {
     return this.fail()
   }
 

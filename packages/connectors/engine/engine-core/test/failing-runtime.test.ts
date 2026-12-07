@@ -26,6 +26,7 @@ const EVERY_METHOD: Readonly<
   listVariableNames: (runtime) => runtime.listVariableNames(DefinitionId("order:1")),
   countInstances: (runtime) => runtime.countInstances({}),
   getInstanceDetail: (runtime) => runtime.getInstanceDetail(InstanceId("instance")),
+  getInstanceVariables: (runtime) => runtime.getInstanceVariables(InstanceId("instance"), "route"),
   searchIncidents: (runtime) => runtime.searchIncidents({}, { limit: 1 }),
   countIncidents: (runtime) => runtime.countIncidents({}),
   getIncident: (runtime) => runtime.getIncident(IncidentId("incident")),
