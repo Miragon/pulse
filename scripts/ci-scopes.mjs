@@ -239,7 +239,8 @@ export const ALSO_READ_BY = [
   // reasons in c7-core's src/select and src/errors, their words and the variable cut it shares with
   // Camunda 7's, #841 M1, its check c8-inspect.test-support.ts), a cluster's jobs without retries
   // in the overview, the status, the process and its numbers (src/data/contract/job-counts and the
-  // routes' facts that flag a lower bound, #841 J5), an instance's variables
+  // routes' facts that flag a lower bound, #841 J5) and per element (src/data/contract/
+  // element-failed-jobs and src/lib/engine/jobs-without-element, #841 J6), an instance's variables
   // (src/data/cluster-variables and the value it shares with the inspection, #841 M3, its check
   // c8-variables.test-support.ts, which starts c8-core's world/waits.bpmn), an incident's ticket
   // draft (the tool and its input, its read of a cluster in src/data/contract and the draft it

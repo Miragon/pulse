@@ -711,8 +711,10 @@ const DOCS_BUDGETS = {
   // as its message and stacktrace and refuses, the prompt a server of clusters alone registers, the
   // draft among the model's reads and what its leg proves, and the day it passed; raised for an
   // instance's variables on a cluster, #841 M3: the intro, its row with what it reads, cuts and
-  // leaves null, and what its leg proves).
-  "mcp/camunda8.md": 2550,
+  // leaves null, and what its leg proves; raised for each element's jobs without retries in
+  // engine_activity_counts and the process view, a lower bound where a job names no element,
+  // #841 J6).
+  "mcp/camunda8.md": 2570,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -817,8 +819,8 @@ const DOCS_BUDGETS = {
   // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
   // incident's short id (#838), 5850 since the chat and the web app list a cluster's jobs (#841,
   // J4), 5870 since a cluster's job-worker user task waits as a user task on every surface (#841,
-  // U2).
-  "vscode/parity.md": 5870,
+  // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6).
+  "vscode/parity.md": 5880,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

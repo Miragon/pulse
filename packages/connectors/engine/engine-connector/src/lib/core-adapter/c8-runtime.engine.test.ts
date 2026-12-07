@@ -13,8 +13,8 @@
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
  * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
  * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does;
- * `engine_activity_counts` counts what the process screens draw, summed
- * (c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
+ * `engine_activity_counts` counts what the process screens draw, summed, and its elements' jobs
+ * without retries as the process's own (#841 J6, c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
  * starts and ends in their windows (c8-process-stats.test-support.ts); the cockpit's overview,
  * incidents and process judge and count it as `engine_status`, the screens and
  * `engine_activity_counts` do, its instance list lists it as the model's list does, and its
@@ -330,8 +330,9 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       expect(verdict).toEqual(expected.verdict)
     })
 
-    // The model's counts per element on a cluster (#767, B2): the process screen's, summed.
-    test("numbers: engine_activity_counts sums each version's process screen badges, null what a cluster does not hold", () => {
+    // The model's counts per element on a cluster (#767, B2): the process screen's, summed; its
+    // elements' jobs without retries the process's own (#841 J6): the charge's and the render's.
+    test("numbers: engine_activity_counts sums each version's process screen badges and counts each element's jobs without retries, null what a cluster does not hold", () => {
       const { server, harness } = prepared()
       return clusterCountsPerElement(clusterReadOf(server.call, ENGINE), harness.runtime)
     })

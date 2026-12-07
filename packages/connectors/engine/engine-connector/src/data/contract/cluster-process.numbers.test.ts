@@ -1,39 +1,36 @@
 /**
  * The same numbers on both surfaces (D2): the cockpit's process on a Camunda 8 cluster (#767, slice
  * C4) shows what the web app's screens show of the process over the same reads. c8-core's recorded
- * screen engine (`C8_SCREEN_ENGINE`, recorded from the kit's world on a cluster) served on loopback
- * and read over the server's own wire: pulse-order's two versions, whose process screens the
- * recording holds at its latest version and at version 1, and pulse-dispatch, whose call activity
- * waits for the incident of the instance it called. The process's running instances are its
- * process screen's versions' summed, its diagram the screen's latest version, its counts per
+ * status engine (`C8_STATUS_ENGINE`, the kit's world on camunda/camunda:8.10.9, recorded with the
+ * process screen of each version of each process) served on loopback and read over the server's own
+ * wire at the recording's instant: pulse-order's two versions and pulse-dispatch, whose call
+ * activity waits for the incident of the instance it called. The process's running instances are
+ * its process screen's versions' summed, its diagram the screen's latest version, its counts per
  * element the badges the screen draws on each version, summed (as `engine_activity_counts` gives
- * them), its incidents per activity (#767 C7) the incidents those badges hold raised at each element,
- * never a called instance's at the call activity, and its open incidents the engine screen's row
- * of it. The recording holds no search of a process's incidents, so the scan beside them and each
- * element's latest incident are unread: enrichments, the process's latest incident null and its
- * count the list's alone.
+ * them), its incidents per activity (#767 C7) the incidents those badges hold raised at each
+ * element, never a called instance's at the call activity, its open incidents the engine screen's
+ * row of it, and its latest incident the newest the scan of its key holds. The counts per element
+ * read their elements' jobs without retries beside them (#841 J6), so this test moved here from
+ * the recorded screen engine (`C8_SCREEN_ENGINE`), which holds no such count; that each element's
+ * are the tool's and sum to the process's is cluster-element-failed-jobs.numbers.test.ts's.
  */
 
-import { afterEach, describe, expect, it } from "vitest"
-import { C8_SCREEN_ENGINE } from "@miragon/pulse-c8-core/testing"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import type { EngineScreenData, ProcessScreenData } from "@miragon/pulse-screens"
-import { ENGINE_PROCESS_INCIDENTS_DATA, ENGINE_SCREEN_PROCESS_DATA } from "../../tool-names.js"
-import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
-  bootRecorded,
-  RECORDED_C8,
-  recordedEngines,
-} from "../../tools/test-support/recorded-screens.js"
+  ENGINE_PROCESS_INCIDENTS_DATA,
+  ENGINE_SCREEN_PROCESS_DATA,
+  ENGINE_SCREEN_PROCESSES_DATA,
+} from "../../tool-names.js"
 import type { ProcessElementCounts, ProcessIncidentsData } from "../../view-models.js"
+import {
+  atRecordedInstant,
+  bootRecordedCluster,
+  closeRecordedClusters,
+} from "./recorded-cluster.test-support.js"
 
-afterEach(async () => {
-  await Promise.all(recordedEngines.splice(0).map((engine) => engine.close()))
-})
-
-const EXPECTED = C8_SCREEN_ENGINE.expected as Record<
-  "process" | "olderVersion" | "callingProcess",
-  ProcessScreenData
-> & { engine: EngineScreenData }
+beforeEach(atRecordedInstant)
+afterEach(closeRecordedClusters)
 
 type Figures = Record<string, readonly [number, number, number | null]>
 
@@ -71,30 +68,34 @@ const figuresOf = (elements: ProcessElementCounts | null | undefined): Figures =
 
 describe("the cockpit's process on the recorded cluster: the web app's screens' numbers", () => {
   it.each([
-    ["pulse-order", [EXPECTED.process, EXPECTED.olderVersion]],
-    ["pulse-dispatch", [EXPECTED.callingProcess]],
-  ] as const)("%s", async (process, screens) => {
-    const { call } = await bootRecorded(RECORDED_C8)
+    ["pulse-order", true],
+    ["pulse-dispatch", false],
+  ] as const)("%s", async (process, raisesIncidents) => {
+    const { engine, read } = await bootRecordedCluster()
 
-    const [route, screen] = await Promise.all([
-      call(ENGINE_PROCESS_INCIDENTS_DATA, { processDefinitionKey: process }),
-      call(ENGINE_SCREEN_PROCESS_DATA, { process }),
+    const [data, latest, listed] = await Promise.all([
+      read<ProcessIncidentsData>(ENGINE_PROCESS_INCIDENTS_DATA, { processDefinitionKey: process }),
+      read<ProcessScreenData>(ENGINE_SCREEN_PROCESS_DATA, { process }),
+      read<EngineScreenData>(ENGINE_SCREEN_PROCESSES_DATA, {}),
     ])
-    const data = feedPayload<ProcessIncidentsData>(route)
-    const shown = feedPayload<ProcessScreenData>(screen)
+    const screens = await Promise.all(
+      latest.versions.map(({ definition }) =>
+        read<ProcessScreenData>(ENGINE_SCREEN_PROCESS_DATA, {
+          process,
+          version: definition.version,
+        }),
+      ),
+    )
 
-    const [latest] = screens
-    const row = EXPECTED.engine.processes.find(({ bpmnProcessId }) => bpmnProcessId === process)
-    expect(shown.versions).toStrictEqual(latest.versions)
+    const row = listed.processes.find(({ bpmnProcessId }) => bpmnProcessId === process)
     expect(data).toMatchObject({
       processDefinitionKey: process,
       diagramVersion: latest.selected?.version,
       diagramDefinitionId: latest.selected?.id,
       runningInstances: latest.versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
-      failedJobs: null,
-      latestIncident: null,
     })
+    expect(data.latestIncident !== null).toBe(raisesIncidents)
     expect(figuresOf(data.elements)).toStrictEqual(summed(...screens))
     expect(data.activities?.map((a) => [a.activityId, a.incidentCount])).toEqual(
       raisedOf(summed(...screens)),
@@ -104,5 +105,6 @@ describe("the cockpit's process on the recorded cluster: the web app's screens' 
       version: latest.selected?.version,
       versionsCounted: latest.versions.length,
     })
+    expect(engine.unanswered).toEqual([])
   })
 })

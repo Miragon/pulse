@@ -11,6 +11,8 @@
  * chose them and kept only within it (the answer's floor, `contract/activity-counts.ts`), so no
  * version's counts sum with counts read at another time: an instance migrated between two
  * versions counts once. Every version's read is primary: one left out would undercount the process.
+ * Each version's own statistics stay beside the sum: the elements a version shows an incident at
+ * are the ones whose jobs without retries are counted (element-failed-jobs.ts, #841 J6).
  */
 
 import type { DiagramBadge } from "@miragon/pulse-board/builder"
@@ -62,19 +64,32 @@ function summed(left: DiagramBadge, right: DiagramBadge): DiagramBadge {
   }
 }
 
+/** A version's element statistics, as the contract reads them. */
+export interface VersionStatistics {
+  readonly id: string
+  readonly statistics: readonly ElementStatistics[]
+}
+
 /**
- * The counts of the versions `versionIds` names, summed per element, read through `runtime` (the
- * call's, so a diagram is read once a call).
+ * The statistics of each version `versionIds` names, read through `runtime` (the call's, so a
+ * diagram is read once a call).
  */
-export async function readContractElementCounts(
+export function readVersionStatistics(
   runtime: ProcessRuntime,
   versionIds: readonly string[],
-): Promise<Map<string, DiagramBadge>> {
-  const perVersion = await mapLimit([...new Set(versionIds)], VERSION_READS_AT_ONCE, (id) =>
-    runtime.getElementStatistics(DefinitionId(id)),
-  )
+): Promise<VersionStatistics[]> {
+  return mapLimit([...new Set(versionIds)], VERSION_READS_AT_ONCE, async (id) => ({
+    id,
+    statistics: await runtime.getElementStatistics(DefinitionId(id)),
+  }))
+}
+
+/** The statistics of `versions`, summed per element. */
+export function summedPerElement(
+  versions: readonly VersionStatistics[],
+): Map<string, DiagramBadge> {
   const byElement = new Map<string, DiagramBadge>()
-  for (const statistic of perVersion.flat()) {
+  for (const statistic of versions.flatMap(({ statistics }) => statistics)) {
     const known = byElement.get(statistic.elementId)
     byElement.set(statistic.elementId, known === undefined ? statistic : summed(known, statistic))
   }

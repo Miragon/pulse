@@ -2,7 +2,8 @@
  * The cockpit's process of a Camunda 8 cluster (#767, slice C4): the process feed and
  * `engine_open_cockpit`'s process over the engine contract's runtime of a cluster (the kit's fake
  * world, patched per case). Its versions and running instances are the web app's process
- * screen's, its counts per element `engine_activity_counts`' (D2), its open incidents the engine
+ * screen's, its counts per element `engine_activity_counts`' (D2) with their jobs without retries
+ * (#841 J6), its open incidents the engine
  * screen's list's, at least as many as the cluster's scan of its key holds (as the overview's and
  * the incidents' rows that open it count it); what a cluster does not hold is null, never a 0.
  */
@@ -122,8 +123,13 @@ describe("the process of a Camunda 8 cluster", () => {
         running: one.running,
         incidents: one.incidents,
         incidentsInCalledInstances: one.incidentsInCalledInstances,
+        failedJobs: one.failedJobs,
       })),
     })
+    // Its elements' jobs without retries are its own, ORD-1002's at the charge (#841 J6).
+    const elements = data.elements as ProcessIncidentsData["elements"]
+    const charge = elements?.activities.find(({ activityId }) => activityId.includes("Charge"))
+    expect(charge?.failedJobs).toBe(data.failedJobs)
     // The charge holds the world's incident: one group (#767 C7), one activity of the diagram's
     // affected, and of the key's.
     const groups = data.activities as ProcessIncidentsData["activities"]

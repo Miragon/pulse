@@ -626,7 +626,11 @@ point 10: the screens' JSON forms as data for any page.
      jobs on 2026-12-07 (#841 J4): a cluster's open jobs and those without retries, of the cluster
      or a key, paged by cursor, each segment counted, a lower bound past its count, no write and
      no hand-off, in the chat and on the web app's jobs page; so every route of one engine reads a
-     cluster but the incident view, which opens at its instance. Executed on 2026-11-21: the page's
+     cluster but the incident view, which opens at its instance. Executed for jobs without retries
+     on 2026-12-07 (#841 J5, J6), in place of C4's `null`: the chat's process of a cluster counts
+     them as the overview's rows do, and each element in Running's values as
+     `engine_activity_counts` counts it, a lower bound where the cluster stopped counting or a job
+     names no element, an element's "—" where its count failed. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

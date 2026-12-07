@@ -46,7 +46,8 @@ import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
  * subprocess on its shape too) without call links. No XML: the definition id names the diagram.
  * This is Camunda 7's read; a Camunda 8 cluster answers in the same form through the engine
  * contract (`contract/activity-counts.ts`), its counts the contract does not hold null, a container
- * it left undivided marked so (`undivided`, engine-core's rule for such a row).
+ * it left undivided marked so (`undivided`, engine-core's rule for such a row), its jobs without
+ * retries a lower bound where it stopped counting or a job names no element (`failedJobsAtLeast`).
  */
 
 /** An incident's message and when it was raised. */
@@ -79,8 +80,19 @@ export interface ActivityCountsRow {
    * `undivided`, since how `incidents` splits is unknown there.
    */
   incidentsInCalledInstances: number | null
-  /** Null on a Camunda 8 cluster, whose jobs the engine contract does not count. */
+  /**
+   * Open jobs without retries here; on a Camunda 8 cluster counted where a version counted shows
+   * an incident raised there, else none (#841 J6), a lower bound where `failedJobsAtLeast`. The
+   * tool's answer always counts them (a failed count fails the call); null only where the
+   * cockpit's process on a cluster reads them as an enrichment and a count failed.
+   */
   failedJobs: number | null
+  /**
+   * Set where a Camunda 8 cluster's count is a lower bound: it stopped counting (past 10,000), or a
+   * version counted holds jobs without retries that name no element (8.9 with Elasticsearch or
+   * OpenSearch). Camunda 7 never sets it.
+   */
+  failedJobsAtLeast?: true
   /**
    * The newest of its incidents of each kind; null where it holds none, or where its newest lies
    * past the newest 200 incidents of the process (`INCIDENT_SCAN_LIMIT`), as in the cockpit.
