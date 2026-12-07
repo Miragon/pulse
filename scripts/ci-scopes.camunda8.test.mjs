@@ -123,6 +123,12 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/tools/process-instances.ts`,
       `${CONNECTOR}/src/lib/core-adapter/workflow-errors.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-inspect.test-support.ts`,
+      // An incident's ticket draft on a cluster, its input and the draft it shares (#841 M4).
+      `${CONNECTOR}/src/tools/incident-issue.ts`,
+      `${CONNECTOR}/src/schemas/incidents.ts`,
+      `${CONNECTOR}/src/lib/mcp/incident-issue-draft.ts`,
+      `${CONNECTOR}/src/data/contract/cluster-incident-issue.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-incident-issue.test-support.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)

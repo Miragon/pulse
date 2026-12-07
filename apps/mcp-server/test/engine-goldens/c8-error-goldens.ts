@@ -1,6 +1,7 @@
 import { vi } from "vitest"
 import { bootServer, type BootedServer } from "../boot-server.js"
 import type { Camunda8Case, ErrorPathCase } from "./error-cases-c8.js"
+import type { ToolCase } from "./tool-cases-c8.js"
 import { c8SentLines, type LoopbackServer } from "./fake-c8-cluster.js"
 import { modelResult } from "./goldens.js"
 
@@ -33,7 +34,7 @@ export interface SignIn {
 }
 
 export interface PinnedCase {
-  readonly name: ErrorPathCase | Camunda8Case
+  readonly name: ErrorPathCase | Camunda8Case | ToolCase
   readonly engine: () => Promise<Engine>
   readonly signIn?: (origin: string) => SignIn
   /** The profile's deadline in ms, the server's own (60000) when absent. */

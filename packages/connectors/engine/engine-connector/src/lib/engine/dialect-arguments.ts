@@ -14,6 +14,8 @@
  * read, and lists nothing. An instance's id is a key on Camunda 8 too, so an id Camunda 7 gives an
  * instance (a UUID, say) is refused on a cluster before anything is read
  * (`engine_inspect_process_instance`, #841 M1); on Camunda 7 it is an engine id (`isEngineId`).
+ * So is an incident's, so a Camunda 7 incident's id is refused on a cluster alike
+ * (`engine_format_incident_issue`, #841 M4).
  */
 
 import { isEngineId, isIncidentCursor, isOffsetCursor } from "@miragon/pulse-c7-core/runtime"
@@ -36,6 +38,10 @@ export interface DialectArguments {
   readonly instanceId: (value: string) => boolean
   /** An instance's id in the dialect, for a refusal to say what the call takes. */
   readonly instanceIdIs: string
+  /** True for an id the dialect gives an incident. */
+  readonly incidentId: (value: string) => boolean
+  /** An incident's id in the dialect, for a refusal to say what the call takes. */
+  readonly incidentIdIs: string
 }
 
 const clusterCursor = (value: string): boolean => PageCursors.holds(PageCursor(value))
@@ -48,6 +54,8 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     incidentCursor: (value) => isIncidentCursor(value),
     instanceId: (value) => isEngineId(value),
     instanceIdIs: "the engine's id of an instance",
+    incidentId: (value) => isEngineId(value),
+    incidentIdIs: "the engine's id of an incident",
   },
   c8: {
     versionId: (value) => Keys.isKey(value),
@@ -56,6 +64,8 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     incidentCursor: clusterCursor,
     instanceId: (value) => Keys.isKey(value),
     instanceIdIs: "the instance's numeric processInstanceKey",
+    incidentId: (value) => Keys.isKey(value),
+    incidentIdIs: "an incident's numeric key",
   },
 }
 

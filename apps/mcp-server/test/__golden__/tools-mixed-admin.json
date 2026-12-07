@@ -738,13 +738,14 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from a Camunda 7 / CIB seven incident. Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes (their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
+    "description": "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes (their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

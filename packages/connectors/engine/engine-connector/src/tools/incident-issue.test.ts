@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildIncidentIssuePayload } from "./incident-issue.js"
+import { c7IncidentIssuePayload } from "./incident-issue.js"
 import { cibsevenProvider, operatonProvider } from "../providers/index.js"
 
 const engineWithCockpit = (cockpitUrl: string) => ({
@@ -11,7 +11,7 @@ const engineWithCockpit = (cockpitUrl: string) => ({
 /** No cockpitUrl and a baseUrl without /engine-rest suffix: no link derivable. */
 const engineWithoutCockpit = { baseUrl: "http://engine.internal/api", provider: cibsevenProvider }
 
-describe("buildIncidentIssuePayload", () => {
+describe("a Camunda 7 incident's draft", () => {
   const baseIncident = {
     id: "inc-1",
     incidentType: "failedJob",
@@ -28,7 +28,7 @@ describe("buildIncidentIssuePayload", () => {
   const baseDefinition = { key: "invoice", version: 7 }
 
   it("produces a deterministic title and body that mirrors the bug-report template sections", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       processInstance: { id: "pi-42" },
@@ -66,7 +66,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("names the resolved engine's vendor in the Process Engine section", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       engine: { baseUrl: "http://op.example/engine-rest", provider: operatonProvider },
@@ -77,7 +77,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("returns null suggestedRepository and a draft-only nextStep when no repo is configured", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       engine: engineWithoutCockpit,
@@ -90,7 +90,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("emits a clickable prefilled GitHub new-issue URL when a repo is configured", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       engine: engineWithoutCockpit,
@@ -106,7 +106,7 @@ describe("buildIncidentIssuePayload", () => {
 
   it("truncates the body in the prefilled URL when it would exceed GitHub's URL length cap", () => {
     const huge = "x".repeat(20000)
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: { ...baseIncident, incidentMessage: huge },
       processDefinition: baseDefinition,
       engine: engineWithoutCockpit,
@@ -119,7 +119,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("omits the cockpit section when no cockpitUrl is configured", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       engine: engineWithoutCockpit,
@@ -129,7 +129,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("falls back gracefully when the engine omits message / activity / definition", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: { id: "inc-x", incidentType: "failedExternalTask" },
       engine: engineWithoutCockpit,
       repository: "owner/repo",
@@ -151,7 +151,7 @@ describe("buildIncidentIssuePayload", () => {
       "\tat java.base/sun.nio.ch.SocketChannelImpl.checkConnect(Native Method)",
       "\tat com.acme.http.HttpClient.connect(HttpClient.java:88)",
     ].join("\n")
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       stacktrace,
@@ -170,7 +170,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("shows a placeholder under Actual Behaviour when no stacktrace is available", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       stacktrace: null,
@@ -181,7 +181,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 
   it("trims trailing slashes from cockpitUrl when building the deeplink", () => {
-    const result = buildIncidentIssuePayload({
+    const result = c7IncidentIssuePayload({
       incident: baseIncident,
       processDefinition: baseDefinition,
       engine: engineWithCockpit("http://localhost:8080/webapp///"),
@@ -193,7 +193,7 @@ describe("buildIncidentIssuePayload", () => {
   })
 })
 
-describe("buildIncidentIssuePayload with untrusted failure text", () => {
+describe("a Camunda 7 incident's draft with untrusted failure text", () => {
   const incident = {
     id: "inc-1",
     incidentType: "failedExternalTask",
@@ -201,7 +201,7 @@ describe("buildIncidentIssuePayload with untrusted failure text", () => {
     processInstanceId: "pi-42",
   }
   const draft = (over: { stacktrace?: string; incidentMessage?: string }) =>
-    buildIncidentIssuePayload({
+    c7IncidentIssuePayload({
       incident: { ...incident, incidentMessage: over.incidentMessage },
       processDefinition: { key: "invoice", version: 7 },
       stacktrace: over.stacktrace,

@@ -1,0 +1,53 @@
+{
+  "arguments": {
+    "incidentId": "2252079813685353"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"title\": \"[Bug]: Engine incident (JOB_NO_RETRIES) in process-28\",",
+          "  \"body\": \"### Description\\nEngine incident `JOB_NO_RETRIES` was raised on activity `charge` of process `process-28`.\\nEngine message:\\n\\n```\\nCard declined: insufficient funds\\n```\\n### Steps to Reproduce\\n1. Start an instance of the affected process definition (see below).\\n2. Reach the failed activity with the same input variables that produced this incident.\\n3. Observe the incident in the engine.\\n### Expected Behaviour\\nThe activity completes without raising an incident.\\n### Actual Behaviour\\nAn incident of type `JOB_NO_RETRIES` is raised.\\n_No stacktrace available._\\n### Engine context\\n| Field | Value |\\n| --- | --- |\\n| Incident ID | `2252079813685353` |\\n| Incident type | `JOB_NO_RETRIES` |\\n| Activity ID | `charge` |\\n| Process definition key | `process-28` |\\n| Process definition ID | `2251799813689623` |\\n| Process instance ID | `2252079813685344` |\\n| Business key | `bk-2252079813685344` |\\n| Tenant | `—` |\\n| Timestamp | `2026-10-09T12:49:20.000Z` |\\n| Root cause incident ID | `2252079813685353` |\\n### Affected Module\\nengine\\n### Process Engine\\nCamunda 8\\n### Operate\\n\\nhttps://operate.example.com/operate\\n\\n_Drafted via the `engine_format_incident_issue` MCP tool._\",",
+          "  \"labels\": [",
+          "    \"bug\",",
+          "    \"incident\"",
+          "  ],",
+          "  \"suggestedRepository\": \"acme/orders\",",
+          "  \"prefilledUrl\": \"https://github.com/acme/orders/issues/new?title=%5BBug%5D%3A+Engine+incident+%28JOB_NO_RETRIES%29+in+process-28&body=%23%23%23+Description%0AEngine+incident+%60JOB_NO_RETRIES%60+was+raised+on+activity+%60charge%60+of+process+%60process-28%60.%0AEngine+message%3A%0A%0A%60%60%60%0ACard+declined%3A+insufficient+funds%0A%60%60%60%0A%23%23%23+Steps+to+Reproduce%0A1.+Start+an+instance+of+the+affected+process+definition+%28see+below%29.%0A2.+Reach+the+failed+activity+with+the+same+input+variables+that+produced+this+incident.%0A3.+Observe+the+incident+in+the+engine.%0A%23%23%23+Expected+Behaviour%0AThe+activity+completes+without+raising+an+incident.%0A%23%23%23+Actual+Behaviour%0AAn+incident+of+type+%60JOB_NO_RETRIES%60+is+raised.%0A_No+stacktrace+available._%0A%23%23%23+Engine+context%0A%7C+Field+%7C+Value+%7C%0A%7C+---+%7C+---+%7C%0A%7C+Incident+ID+%7C+%602252079813685353%60+%7C%0A%7C+Incident+type+%7C+%60JOB_NO_RETRIES%60+%7C%0A%7C+Activity+ID+%7C+%60charge%60+%7C%0A%7C+Process+definition+key+%7C+%60process-28%60+%7C%0A%7C+Process+definition+ID+%7C+%602251799813689623%60+%7C%0A%7C+Process+instance+ID+%7C+%602252079813685344%60+%7C%0A%7C+Business+key+%7C+%60bk-2252079813685344%60+%7C%0A%7C+Tenant+%7C+%60%E2%80%94%60+%7C%0A%7C+Timestamp+%7C+%602026-10-09T12%3A49%3A20.000Z%60+%7C%0A%7C+Root+cause+incident+ID+%7C+%602252079813685353%60+%7C%0A%23%23%23+Affected+Module%0Aengine%0A%23%23%23+Process+Engine%0ACamunda+8%0A_Drafted+via+the+%60engine_format_incident_issue%60+MCP+tool._&labels=bug%2Cincident\",",
+          "  \"nextStep\": \"Present this draft to the user in the chat (title, full body, labels) for review and reuse. Do NOT file it anywhere on your own; the user decides where it goes. If they ask to file it, use whatever issue-tracker capability is available; for GitHub, repository \\\"acme/orders\\\" is preconfigured and prefilledUrl offers one-click submission without any integration.\",",
+          "  \"unread\": [",
+          "    \"stacktrace\"",
+          "  ]",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "body": "### Description\nEngine incident `JOB_NO_RETRIES` was raised on activity `charge` of process `process-28`.\nEngine message:\n\n```\nCard declined: insufficient funds\n```\n### Steps to Reproduce\n1. Start an instance of the affected process definition (see below).\n2. Reach the failed activity with the same input variables that produced this incident.\n3. Observe the incident in the engine.\n### Expected Behaviour\nThe activity completes without raising an incident.\n### Actual Behaviour\nAn incident of type `JOB_NO_RETRIES` is raised.\n_No stacktrace available._\n### Engine context\n| Field | Value |\n| --- | --- |\n| Incident ID | `2252079813685353` |\n| Incident type | `JOB_NO_RETRIES` |\n| Activity ID | `charge` |\n| Process definition key | `process-28` |\n| Process definition ID | `2251799813689623` |\n| Process instance ID | `2252079813685344` |\n| Business key | `bk-2252079813685344` |\n| Tenant | `—` |\n| Timestamp | `2026-10-09T12:49:20.000Z` |\n| Root cause incident ID | `2252079813685353` |\n### Affected Module\nengine\n### Process Engine\nCamunda 8\n### Operate\n\nhttps://operate.example.com/operate\n\n_Drafted via the `engine_format_incident_issue` MCP tool._",
+      "labels": [
+        "bug",
+        "incident"
+      ],
+      "nextStep": "Present this draft to the user in the chat (title, full body, labels) for review and reuse. Do NOT file it anywhere on your own; the user decides where it goes. If they ask to file it, use whatever issue-tracker capability is available; for GitHub, repository \"acme/orders\" is preconfigured and prefilledUrl offers one-click submission without any integration.",
+      "prefilledUrl": "https://github.com/acme/orders/issues/new?title=%5BBug%5D%3A+Engine+incident+%28JOB_NO_RETRIES%29+in+process-28&body=%23%23%23+Description%0AEngine+incident+%60JOB_NO_RETRIES%60+was+raised+on+activity+%60charge%60+of+process+%60process-28%60.%0AEngine+message%3A%0A%0A%60%60%60%0ACard+declined%3A+insufficient+funds%0A%60%60%60%0A%23%23%23+Steps+to+Reproduce%0A1.+Start+an+instance+of+the+affected+process+definition+%28see+below%29.%0A2.+Reach+the+failed+activity+with+the+same+input+variables+that+produced+this+incident.%0A3.+Observe+the+incident+in+the+engine.%0A%23%23%23+Expected+Behaviour%0AThe+activity+completes+without+raising+an+incident.%0A%23%23%23+Actual+Behaviour%0AAn+incident+of+type+%60JOB_NO_RETRIES%60+is+raised.%0A_No+stacktrace+available._%0A%23%23%23+Engine+context%0A%7C+Field+%7C+Value+%7C%0A%7C+---+%7C+---+%7C%0A%7C+Incident+ID+%7C+%602252079813685353%60+%7C%0A%7C+Incident+type+%7C+%60JOB_NO_RETRIES%60+%7C%0A%7C+Activity+ID+%7C+%60charge%60+%7C%0A%7C+Process+definition+key+%7C+%60process-28%60+%7C%0A%7C+Process+definition+ID+%7C+%602251799813689623%60+%7C%0A%7C+Process+instance+ID+%7C+%602252079813685344%60+%7C%0A%7C+Business+key+%7C+%60bk-2252079813685344%60+%7C%0A%7C+Tenant+%7C+%60%E2%80%94%60+%7C%0A%7C+Timestamp+%7C+%602026-10-09T12%3A49%3A20.000Z%60+%7C%0A%7C+Root+cause+incident+ID+%7C+%602252079813685353%60+%7C%0A%23%23%23+Affected+Module%0Aengine%0A%23%23%23+Process+Engine%0ACamunda+8%0A_Drafted+via+the+%60engine_format_incident_issue%60+MCP+tool._&labels=bug%2Cincident",
+      "suggestedRepository": "acme/orders",
+      "title": "[Bug]: Engine incident (JOB_NO_RETRIES) in process-28",
+      "unread": [
+        "stacktrace"
+      ]
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/incidents/2252079813685353 [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689623 [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_format_incident_issue"
+}

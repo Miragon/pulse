@@ -48,6 +48,15 @@ import {
 } from "./fake-c8-cluster.js"
 import { closedPort, UNRESOLVABLE_ORIGIN, withoutPorts } from "./fake-engines.js"
 import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from "./goldens.js"
+import {
+  incidentOfAVersionGone,
+  missingIncident,
+  RESOLVED_INCIDENT_KEY,
+  resolvedIncident,
+  TOOL_CASES,
+  UNKNOWN_INCIDENT_KEY,
+  VERSION_GONE_INCIDENT_KEY,
+} from "./tool-cases-c8.js"
 
 /**
  * Error-path goldens of Camunda 8 (T0): what the server reports when a Camunda 8 cluster's call
@@ -59,7 +68,9 @@ import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from 
  * its hint) and the requests the cluster and its token endpoint saw. The case names and the
  * answers are error-cases-c8.ts's, a copy of the C8 adapter's; each probe names the adapter's
  * call whose failure it must equal (`matches`), which scripts/error-path-goldens.test.mjs holds
- * case by case. `__golden__/error-paths-c8/README.md` says per case what is pinned and why.
+ * case by case. The cases a tool of the server's own makes stand apart (tool-cases-c8.ts), with
+ * no call of the adapter's to match. `__golden__/error-paths-c8/README.md` says per case what is
+ * pinned and why.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -315,7 +326,36 @@ const CAMUNDA_8: readonly PinnedCase[] = [
   },
 ]
 
-const PINNED: readonly PinnedCase[] = [...SHARED, ...CAMUNDA_8]
+/** A ticket draft of `incidentId` (#841 M4), as the model asks for one. */
+const draftOf = (incidentId: string): Probe => ({
+  tool: "engine_format_incident_issue",
+  arguments: { engine: ENGINE, incidentId },
+})
+
+const TOOLS: readonly PinnedCase[] = [
+  {
+    name: "incident-resolved",
+    engine: restRoot(always(resolvedIncident)),
+    probes: [draftOf(RESOLVED_INCIDENT_KEY)],
+  },
+  {
+    name: "incident-of-a-version-gone",
+    engine: restRoot(always(incidentOfAVersionGone)),
+    probes: [draftOf(VERSION_GONE_INCIDENT_KEY)],
+  },
+  {
+    name: "incident-unknown",
+    engine: restRoot(always(missingIncident)),
+    probes: [draftOf(UNKNOWN_INCIDENT_KEY)],
+  },
+  {
+    name: "incident-id-of-camunda-7",
+    engine: restRoot(always(clusterWorld)),
+    probes: [draftOf("inc-1")],
+  },
+]
+
+const PINNED: readonly PinnedCase[] = [...SHARED, ...CAMUNDA_8, ...TOOLS]
 
 let boardsDir: string
 
@@ -351,7 +391,7 @@ describe("what the server reports when a Camunda 8 cluster's call fails", () => 
     expectReadmeMatches(
       ERROR_PATH_C8_DIR,
       PINNED.map((pinned) => pinned.name),
-      [...ERROR_PATH_CASES, ...CAMUNDA_8_CASES],
+      [...ERROR_PATH_CASES, ...CAMUNDA_8_CASES, ...TOOL_CASES],
     )
   })
 

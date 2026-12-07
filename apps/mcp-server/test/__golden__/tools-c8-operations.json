@@ -261,6 +261,33 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
+    "description": "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes (their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "incidentId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_format_incident_issue"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
     "description": "A board as JSON data, no UI, in the form @miragon/pulse-blocks renders, read from the engines it names as engine_open_cockpit shows it. Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,

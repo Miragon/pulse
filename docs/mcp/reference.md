@@ -38,7 +38,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's
-  `failedJob`/`failedExternalTask` clear by a retry), `format_incident_issue`, `list_jobs`,
+  `failedJob`/`failedExternalTask` clear by a retry), `format_incident_issue` (every dialect, a
+  cluster's [stacktrace from its error text](camunda8.md#what-a-server-offers)), `list_jobs`,
   `get_job_stacktrace`, `set_job_retries`
 - **History, migrations & batches:** `query_historic_*` (ISO 8601 dates; incidents incl. resolved
   ones, which the engine records at history level FULL only: below it, a history query by incident

@@ -1,0 +1,30 @@
+{
+  "case": "incident-id-of-camunda-7",
+  "probes": [
+    {
+      "arguments": {
+        "engine": "c8",
+        "incidentId": "inc-1"
+      },
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[INVALID_SELECTION] incidentId \"inc-1\" is no incident on engine \"c8\": it takes an incident's numeric key, the id of an incident's row. engine_get_screen with screen incidents lists the open ones."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [],
+      "tool": "engine_format_incident_issue"
+    }
+  ],
+  "profile": {
+    "flavor": "camunda8",
+    "url": "http://127.0.0.1:<port>/v2"
+  },
+  "secrets": {}
+}

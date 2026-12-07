@@ -163,6 +163,8 @@ describe("createPlugin on an engine of another dialect", () => {
     "engine_activity_counts",
     "engine_process_stats",
     ENGINE_INSPECT_PROCESS_INSTANCE,
+    // An incident's ticket draft (#841 M4).
+    "engine_format_incident_issue",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -177,7 +179,7 @@ describe("createPlugin on an engine of another dialect", () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
-    expect(others).toHaveLength(45)
+    expect(others).toHaveLength(44)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -195,6 +197,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_process_stats")).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_INSPECT_PROCESS_INSTANCE)).toEqual(["a", "c8"])
+    expect(offered(recording, "engine_format_incident_issue")).toEqual(["a", "c8"])
     for (const feed of [
       ENGINE_COCKPIT_OVERVIEW_DATA,
       ENGINE_HEALTH_DATA,

@@ -706,8 +706,11 @@ const DOCS_BUDGETS = {
   // cluster, #841 M1: its row with what it selects by, reads, caps and leaves null, and what its
   // leg proves; raised for a cluster's jobs without retries in the overview's, the process's and
   // engine_process_stats' rows and in its status, how many it reads and the floor every caller
-  // shares, #841 J5, and for the legs the law of a task list without a part passed on, #841 U2).
-  "mcp/camunda8.md": 2400,
+  // shares, #841 J5, and for the legs the law of a task list without a part passed on, #841 U2;
+  // raised for an incident's ticket draft on a cluster, #841 M4: its row with what it reads, takes
+  // as its message and stacktrace and refuses, the prompt a server of clusters alone registers, the
+  // draft among the model's reads and what its leg proves, and the day it passed).
+  "mcp/camunda8.md": 2490,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -715,9 +718,10 @@ const DOCS_BUDGETS = {
   // for every caller, #767 B6, for the counts per activity on Camunda 8 with a link to what
   // they leave null and their floor per engine, #767 B2, for the lists of a process across its
   // versions in its tenant, #767 B7, for an instance's inspection on Camunda 8 with a link to what
-  // it reads, #841 M1, and for the marks of a cluster's lower bounds in a process's numbers, #841
-  // J5) and the common settings.
-  "mcp/reference.md": 1930,
+  // it reads, #841 M1, for the marks of a cluster's lower bounds in a process's numbers, #841 J5,
+  // and for the ticket draft on every dialect with a link to what a cluster's leaves out, #841 M4)
+  // and the common settings.
+  "mcp/reference.md": 1940,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
