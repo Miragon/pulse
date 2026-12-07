@@ -33,6 +33,8 @@ const EVERY_METHOD: Readonly<
   getIncidentDetails: (runtime) => runtime.getIncidentDetails(IncidentId("incident")),
   searchJobs: (runtime) => runtime.searchJobs({ withoutRetries: true }, { limit: 1 }),
   countJobs: (runtime) => runtime.countJobs({ withoutRetries: true }),
+  searchOpenTasks: (runtime) => runtime.searchOpenTasks({}, { limit: 1 }),
+  countOpenTasks: (runtime) => runtime.countOpenTasks({}),
   getBulkOperation: (runtime) => runtime.getBulkOperation(BulkOperationId("bulk")),
   getBulkFailures: (runtime) => runtime.getBulkFailures(BulkOperationId("bulk")),
   proposeMigration: (runtime) =>

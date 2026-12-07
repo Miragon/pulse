@@ -98,7 +98,7 @@ default), `basic` or `oidc`, `PULSE_C8_TENANCY` `single` (the default) or `multi
 multi-tenancy on, which it refuses on an unprotected API, so with `basic` or `oidc` only; the suite
 then creates the tenants `pulse-north` and `pulse-south` through the cluster's REST API, assigns its
 logins to them and to `<default>`, seeds the world into `<default>` and, after every other check,
-the kit's tenant world with its instances through c8-core's `C8TenantSeed`, for the 6 tenant laws.
+the kit's tenant world with its instances through c8-core's `C8TenantSeed`, for the 7 tenant laws.
 `c8:up` takes the same as `--storage`, `--security` and `--tenancy` (with `multi` it seeds the
 tenants and the kit's tenant world's deployments through `C8TenantSeed` too, from the build above)
 and starts the newest image of `cluster-settings.json` unless `PULSE_ENGINE_IMAGE` names another,

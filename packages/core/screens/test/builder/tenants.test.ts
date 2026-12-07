@@ -40,7 +40,7 @@ describe("the screens of an engine with tenants", () => {
       [NORTH, 1, 1],
     ])
     expect(labels[1]).not.toHaveProperty("tenantId")
-    expect(screen.totals.processes).toBe(6)
+    expect(screen.totals.processes).toBe(7)
   })
 
   test("pick a process's version by key, tenant and number, never another tenant's", async () => {

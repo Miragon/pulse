@@ -1,5 +1,11 @@
-import { C7Runtime, type OpenTask, type TaskFilter } from "@miragon/pulse-c7-core/runtime"
-import { BpmnProcessId, ElementId, type PageCursor } from "@miragon/pulse-engine-core"
+import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
+import {
+  BpmnProcessId,
+  ElementId,
+  type OpenTask,
+  type PageCursor,
+  type TaskFilter,
+} from "@miragon/pulse-engine-core"
 import { WORLD_ELEMENT, WORLD_PROCESS, type SeededWorld } from "@miragon/pulse-engine-core/testing"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { C7Adapter } from "../src/index.js"

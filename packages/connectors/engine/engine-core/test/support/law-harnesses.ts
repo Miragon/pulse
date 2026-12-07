@@ -13,7 +13,7 @@ export interface SabotagedWorlds {
   readonly jobWorld: SeededJobWorld
 }
 
-export type JobSabotage = (
+export type WorldSabotage = (
   runtime: ProcessRuntime,
   worlds: SabotagedWorlds,
 ) => Partial<ProcessRuntime>
@@ -25,8 +25,8 @@ interface Law<Harness> {
 
 type FakeState = ReturnType<typeof FakeWorld.seed>["state"]
 
-export class JobHarnesses {
-  static async failingLaws(sabotage?: JobSabotage): Promise<string[]> {
+export class LawHarnesses {
+  static async failingLaws(sabotage?: WorldSabotage): Promise<string[]> {
     const { jobWorld } = FakeWorld.seedWithJobs()
     const runtimeOf = (state: FakeState, world: SeededWorld): ProcessRuntime => {
       const runtime = new FakeEngine(state)
@@ -39,17 +39,17 @@ export class JobHarnesses {
     const jobs = FakeWorld.seedWithJobs()
     const unreachableRuntime = FailingRuntime.unreachable("http://unreachable.invalid")
     const failing = [
-      ...(await JobHarnesses.failing(ConformanceKit.runtimeLaws(), {
+      ...(await LawHarnesses.failing(ConformanceKit.runtimeLaws(), {
         runtime: runtimeOf(read.state, read.world),
         unreachableRuntime,
         world: read.world,
       })),
-      ...(await JobHarnesses.failing(ConformanceKit.tenantLaws(), {
+      ...(await LawHarnesses.failing(ConformanceKit.tenantLaws(), {
         runtime: runtimeOf(tenants.state, tenants.world),
         world: tenants.world,
         tenantWorld: tenants.tenantWorld,
       })),
-      ...(await JobHarnesses.failing(ConformanceKit.jobLaws(), {
+      ...(await LawHarnesses.failing(ConformanceKit.jobLaws(), {
         runtime: runtimeOf(jobs.state, jobs.world),
         world: jobs.world,
         jobWorld: jobs.jobWorld,

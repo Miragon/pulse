@@ -9,6 +9,7 @@ export {
   IsoTimestamp,
   JobId,
   PageCursor,
+  TaskId,
   TenantId,
 } from "./model/ids.js"
 export type { BulkFailure, BulkOperation, BulkOperationKind } from "./model/bulk-operations.js"
@@ -27,6 +28,8 @@ export type {
   JobFilter,
   Page,
   PageRequest,
+  TaskCount,
+  TaskFilter,
   VariableComparison,
   VariableCondition,
   VariableConditionKind,
@@ -46,6 +49,7 @@ export type {
   InstanceState,
   InstanceSummary,
   JobSummary,
+  OpenTask,
   ValueKind,
   Variable,
   VersionSummary,

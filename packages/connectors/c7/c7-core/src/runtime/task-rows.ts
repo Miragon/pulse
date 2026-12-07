@@ -10,7 +10,8 @@ import {
   type DefinitionRef,
   ElementId,
   InstanceId,
-  type IsoTimestamp,
+  type OpenTask,
+  TaskId,
 } from "@miragon/pulse-engine-core"
 import { JsonView } from "../json-view.js"
 import { compact } from "../util.js"
@@ -29,24 +30,6 @@ export interface TaskRow {
   readonly processInstanceId?: string
   readonly processDefinitionId?: string
   readonly taskDefinitionKey?: string
-}
-
-/**
- * An open task as a task search lists it: its id, when it was created, its assignee, due and
- * follow-up dates and priority, and where it waits in an instance, its version where the engine
- * lists it, its element and the element's name as the task carries it.
- */
-export interface OpenTask {
-  readonly id: string
-  readonly instanceId?: InstanceId
-  readonly definition?: DefinitionRef
-  readonly elementId?: ElementId
-  readonly elementName?: string
-  readonly assignee?: string
-  readonly createdAt: IsoTimestamp
-  readonly dueAt?: IsoTimestamp
-  readonly followUpAt?: IsoTimestamp
-  readonly priority?: number
 }
 
 function taskOf(record: JsonView): TaskRow {
@@ -83,10 +66,14 @@ function placeOf(row: TaskRow, versions: ReadonlyMap<string, DefinitionRef>) {
   })
 }
 
-/** `row` as the task a search lists, its version read from `versions` by its id. */
+/**
+ * `row` as the contract's open task a search lists: its id, when it was created, its assignee, due
+ * and follow-up dates and priority, and where it waits in an instance, its version read from
+ * `versions` by its id, its element and the element's name as the task carries it.
+ */
 export function openTaskOf(row: TaskRow, versions: ReadonlyMap<string, DefinitionRef>): OpenTask {
   return {
-    id: row.id,
+    id: TaskId(row.id),
     createdAt: timestampOf(row.created),
     ...placeOf(row, versions),
     ...compact({

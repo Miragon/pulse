@@ -144,7 +144,7 @@ finds among its oldest 10,000 element instances, 500 a request. Past 10,000 proc
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
-Testcontainers: its 76 read laws and 2 job laws, with multi-tenancy its 6 tenant laws, the recorded
+Testcontainers: its 79 read laws and 2 job laws, with multi-tenancy its 7 tenant laws, the recorded
 board's numbers over the kit's world, the web app's screen feeds, the model's instance lists,
 search, incident lists, counts per element, a process's numbers, the cockpit's overview, incidents,
 process, instance list, an instance with its history, a cause, an incident at its instance and its
@@ -156,8 +156,8 @@ concerns Camunda 8, then its tenant laws with Basic, the other legs nightly. On 
 passed the 57 read laws of that day, one at a time (the time includes starting the containers); the
 twelve added since passed on H2 with Basic on both versions on 2026-12-01, the tenant laws with
 multi-tenancy too, the job laws on 2026-12-06 alike and on Elasticsearch without security, the
-variable laws on 2026-12-07 with Basic, with tenants too, and the nightly legs run them from the
-merge on:
+variable laws and the task laws on 2026-12-07 with Basic, with tenants too, and the nightly legs run
+them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |

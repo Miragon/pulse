@@ -13,6 +13,7 @@ import {
   type MigrationInstanceAlias,
   type WorldDeployment,
   type WorldInstance,
+  type WorldProcess,
 } from "../conformance/world/world.js"
 import {
   WORLD_TENANT,
@@ -56,6 +57,10 @@ const LOCAL_VARIABLE: Variable = {
   kind: "string",
 }
 
+export type ReadWorldTenantDeployment = Pick<WorldTenantDeployment, "tenant" | "version"> & {
+  readonly process: WorldProcess
+}
+
 export type AnyWorldInstance = WorldInstance<
   InstanceAlias | CommandInstanceAlias | BulkInstanceAlias | MigrationInstanceAlias
 >
@@ -83,7 +88,7 @@ export class FakeWorldSimulation {
     return FakeWorldSimulation.deployed(deployment, `${bpmnProcessId}:${deployment.version}`, null)
   }
 
-  static tenantDefinitionOf(deployment: WorldTenantDeployment): FakeDefinition {
+  static tenantDefinitionOf(deployment: ReadWorldTenantDeployment): FakeDefinition {
     const tenantId = WORLD_TENANT[deployment.tenant]
     const bpmnProcessId = WORLD_PROCESS[deployment.process]
     return FakeWorldSimulation.deployed(

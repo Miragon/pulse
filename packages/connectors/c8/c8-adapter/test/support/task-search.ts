@@ -1,9 +1,11 @@
-import { C8Runtime, type OpenTask, type TaskFilter } from "@miragon/pulse-c8-core"
+import { C8Runtime } from "@miragon/pulse-c8-core"
 import {
   BpmnProcessId,
   DefinitionId,
   ElementId,
   InstanceId,
+  type OpenTask,
+  type TaskFilter,
   TenantId,
 } from "@miragon/pulse-engine-core"
 import { WORLD_TENANT } from "@miragon/pulse-engine-core/testing"

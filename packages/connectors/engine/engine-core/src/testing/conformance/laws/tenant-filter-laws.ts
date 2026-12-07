@@ -1,19 +1,31 @@
 import { BpmnProcessId, ElementId, TenantId, type InstanceId } from "../../../model/ids.js"
-import type { IncidentFilter, InstanceFilter, JobFilter } from "../../../model/queries.js"
+import type {
+  IncidentFilter,
+  InstanceFilter,
+  JobFilter,
+  TaskFilter,
+} from "../../../model/queries.js"
 import type { DefinitionRef } from "../../../model/read-models.js"
 import { Ensure } from "../ensure.js"
 import { TENANT_CASE, type TenantConformanceCase, type TenantHarness } from "../tenant-harness.js"
-import { WORLD_TENANT, type TenantInstanceAlias } from "../world/tenant-world.js"
+import {
+  WORLD_TENANT,
+  WORLD_TENANT_CLAIM,
+  type TenantInstanceAlias,
+} from "../world/tenant-world.js"
 import { WORLD_ELEMENT, WORLD_PROCESS } from "../world/world.js"
 import { WindowInstants } from "./window-instants.js"
 
 const PAGE = { limit: 50 } as const
 const LABEL = BpmnProcessId(WORLD_PROCESS.label)
 const DISPATCH = BpmnProcessId(WORLD_PROCESS.dispatch)
+const ORDER = BpmnProcessId(WORLD_PROCESS.order)
+const CLAIM = BpmnProcessId(WORLD_TENANT_CLAIM.process)
 const NORTH = TenantId(WORLD_TENANT.north)
 const SOUTH = TenantId(WORLD_TENANT.south)
 const SOUTH_FIRST: TenantInstanceAlias = "LBL-S-1"
 const RENDER = ElementId(WORLD_ELEMENT.renderLabel)
+const CHECK = ElementId(WORLD_TENANT_CLAIM.elementId)
 
 type Expectation<Filter> = readonly [Filter, readonly InstanceId[]]
 
@@ -21,6 +33,7 @@ interface Runs {
   readonly north: InstanceId
   readonly south: readonly [InstanceId, InstanceId]
   readonly label: readonly InstanceId[]
+  readonly claim: InstanceId
 }
 
 interface WindowsAroundTheLabelInEveryTenant {
@@ -39,6 +52,7 @@ class TenantFilters {
       north: instanceIds["LBL-N-1"],
       south: [instanceIds["LBL-S-1"], instanceIds["LBL-S-2"]],
       label,
+      claim: instanceIds["CLM-N-1"],
     }
   }
 
@@ -73,13 +87,13 @@ class TenantFilters {
     windows: WindowsAroundTheLabelInEveryTenant,
   ): Expectation<InstanceFilter>[] {
     const { definitionIds } = harness.tenantWorld
-    const { north, south, label } = runs
+    const { north, south, label, claim } = runs
     const running = { lifecycle: "running" } as const
     return [
       [{ bpmnProcessId: LABEL, tenantId: NORTH }, [north]],
       [{ bpmnProcessId: LABEL, tenantId: SOUTH }, south],
       [{ bpmnProcessId: LABEL, tenantId: null }, label],
-      [{ tenantId: NORTH }, [north]],
+      [{ tenantId: NORTH }, [north, claim]],
       [{ tenantId: SOUTH }, south],
       [{ bpmnProcessId: LABEL, tenantId: SOUTH, ...running, withIncident: true }, south],
       [{ bpmnProcessId: LABEL, tenantId: SOUTH, ...running, withIncident: false }, []],
@@ -138,9 +152,31 @@ class TenantFilters {
     ]
   }
 
+  static tasks(harness: TenantHarness, runs: Runs): Expectation<TaskFilter>[] {
+    const { definitionIds } = harness.tenantWorld
+    const { claim } = runs
+    const review = harness.world.instanceIds["ORD-1001"]
+    return [
+      [{ bpmnProcessId: CLAIM, tenantId: NORTH }, [claim]],
+      [{ bpmnProcessId: CLAIM, tenantId: SOUTH }, []],
+      [{ bpmnProcessId: CLAIM, tenantId: null }, []],
+      [{ bpmnProcessId: ORDER, tenantId: NORTH }, []],
+      [{ tenantId: NORTH }, [claim]],
+      [{ tenantId: SOUTH }, []],
+      [{ definitionId: definitionIds["north/claim@1"], tenantId: NORTH }, [claim]],
+      [{ definitionId: definitionIds["north/claim@1"], tenantId: SOUTH }, []],
+      [{ elementId: CHECK, tenantId: NORTH }, [claim]],
+      [{ elementId: CHECK, tenantId: null }, []],
+      [{ instanceId: claim, tenantId: NORTH }, [claim]],
+      [{ instanceId: claim, tenantId: null }, []],
+      [{ instanceId: review, tenantId: null }, [review]],
+      [{ instanceId: review, tenantId: NORTH }, []],
+    ]
+  }
+
   static namedTenants(
     refs: readonly DefinitionRef[],
-    filter: InstanceFilter | IncidentFilter | JobFilter,
+    filter: InstanceFilter | IncidentFilter | JobFilter | TaskFilter,
     law: string,
   ): void {
     const others = refs.filter(({ tenantId }) => tenantId !== filter.tenantId)
@@ -222,8 +258,33 @@ const tenantJobs: TenantConformanceCase = {
   },
 }
 
+const tenantTasks: TenantConformanceCase = {
+  name: TENANT_CASE.tenantTasks,
+  async run(harness) {
+    const runs = await TenantFilters.runs(harness, this.name)
+    for (const [filter, expected] of TenantFilters.tasks(harness, runs)) {
+      const what = `${this.name} (${Ensure.describe(filter)})`
+      const found = (await harness.runtime.searchOpenTasks(filter, PAGE)).items
+      Ensure.sameSet(
+        found.map(({ instanceId }) => instanceId ?? "no instance"),
+        expected,
+        what,
+      )
+      TenantFilters.namedTenants(
+        found.flatMap(({ definition }) => (definition === undefined ? [] : [definition])),
+        filter,
+        this.name,
+      )
+      const counted = Ensure.describe(await harness.runtime.countOpenTasks(filter))
+      const exact = Ensure.describe({ count: expected.length })
+      Ensure.that(counted === exact, what, `counted ${counted}, expected ${exact}`)
+    }
+  },
+}
+
 export const TENANT_FILTER_LAWS: readonly TenantConformanceCase[] = [
   tenantInstances,
   tenantIncidents,
   tenantJobs,
+  tenantTasks,
 ]

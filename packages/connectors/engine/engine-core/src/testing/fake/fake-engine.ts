@@ -17,6 +17,8 @@ import type {
   JobFilter,
   Page,
   PageRequest,
+  TaskCount,
+  TaskFilter,
 } from "../../model/queries.js"
 import type {
   CalledInstance,
@@ -29,6 +31,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  OpenTask,
   Variable,
   VersionSummary,
 } from "../../model/read-models.js"
@@ -40,6 +43,7 @@ import { FakeJobs } from "./fake-jobs.js"
 import { FakeMigration } from "./fake-migration.js"
 import { FakeMove } from "./fake-move.js"
 import { FakeQueries } from "./fake-queries.js"
+import { FakeTasks } from "./fake-tasks.js"
 import { FakeTransitions } from "./fake-transitions.js"
 
 export class FakeEngine implements ProcessRuntime, ProcessCommands {
@@ -139,6 +143,14 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
 
   countJobs(filter: JobFilter): Promise<JobCount> {
     return Promise.resolve({ count: new FakeJobs(this.state).matching(filter).length })
+  }
+
+  searchOpenTasks(filter: TaskFilter, page: PageRequest): Promise<Page<OpenTask>> {
+    return Promise.resolve(FakeQueries.pageOf(new FakeTasks(this.state).matching(filter), page))
+  }
+
+  countOpenTasks(filter: TaskFilter): Promise<TaskCount> {
+    return Promise.resolve({ count: new FakeTasks(this.state).matching(filter).length })
   }
 
   retryIncident(incidentId: IncidentId): Promise<void> {

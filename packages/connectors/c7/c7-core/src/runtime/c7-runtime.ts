@@ -34,9 +34,12 @@ import {
   type JobSummary,
   type MigrationCheck,
   type MigrationPlan,
+  type OpenTask,
   type Page,
   type PageRequest,
   type ProcessRuntime,
+  type TaskCount,
+  type TaskFilter,
   type TenantId,
   type Variable,
   type VersionSummary,
@@ -61,8 +64,7 @@ import { JobSearch } from "./job-search.js"
 import { MigrationReader } from "./migration-reader.js"
 import type { IncidentWithRow } from "./root-incidents.js"
 import { RunningFinder, type RunningFinds } from "./running-finder.js"
-import { type TaskCount, type TaskFilter, TaskReader } from "./task-reader.js"
-import type { OpenTask } from "./task-rows.js"
+import { TaskReader } from "./task-reader.js"
 import { VariableNameReader } from "./variable-name-reader.js"
 import type { WithIncidentCounting } from "./with-incident-per-version.js"
 
@@ -287,7 +289,7 @@ export class C7Runtime implements ProcessRuntime {
   }
 
   /**
-   * Beyond the contract: a page of the open user tasks `filter` finds, oldest first, then by id,
+   * A page of the open user tasks `filter` finds, active and suspended, oldest first, then by id,
    * paged by offset; a read that names no process, version, element or instance also holds the
    * tasks outside any process instance, which name none (`TaskReader`).
    */
@@ -296,8 +298,8 @@ export class C7Runtime implements ProcessRuntime {
   }
 
   /**
-   * Beyond the contract: how many open user tasks `searchOpenTasks` lists for `filter`, exact, but
-   * for an element alone a lower bound past 5,000 (`TaskReader`).
+   * How many open user tasks `searchOpenTasks` lists for `filter`, exact, but for an element alone
+   * a lower bound past 5,000 (`TaskReader`).
    */
   countOpenTasks(filter: TaskFilter): Promise<TaskCount> {
     return this.answered(() => this.readers.tasks.count(filter))

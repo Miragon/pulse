@@ -18,6 +18,7 @@ import {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
   type SeededJobWorld,
   type SeededTenantWorld,
   type SeededWorld,
@@ -176,6 +177,7 @@ export async function seedTenantWorld(
     deployments,
     diagrams,
     instances: WORLD_TENANT_INSTANCES,
+    waiting: WORLD_TENANT_WAITING,
   })
   return {
     definitionIds: branded(world.definitionIds, DefinitionId),

@@ -238,12 +238,14 @@ adapter once per process.
     whose version the cluster does not answer, gone or not yet exported, or that names none, is left
     out and the page filled from the next pages. A count is the search's total, a lower bound past
     10,000.
-  - A cluster's open user tasks come ahead of the contract, as `searchOpenTasks` and
-    `countOpenTasks` of `C8Runtime` (#841, U0), through `POST /user-tasks/search` in the six open
-    states an instance's waits ask for. A filter names a process with its tenant, a version, an
+  - A cluster's open user tasks are the contract's `searchOpenTasks` and `countOpenTasks` of
+    `C8Runtime`, ahead of it since #841's U0 and admitted by its U1, through
+    `POST /user-tasks/search` in the six open states an instance's waits ask for. A filter names a process with its tenant, a version, an
     instance and an element, each by the field 8.9 matches exactly. The rows come oldest first by
     the cluster's cursor, each named from its own row, so none is left out; a count is the search's
     total, a lower bound past 10,000. The search lists no job-worker user task, which runs as a job.
+    The tenant law of the tasks reads the tenant world's claim (`world/claim.bpmn`, a Camunda user
+    task), which `C8TenantSeed` starts in `pulse-north` and waits for until its task is exported.
   - An instance's own variables are the contract's `getInstanceVariables` of `C8Runtime`, admitted
     by #841's M2: the variable search by the instance's key as the scope, so a variable local to an
     element is never among them, beside the instance's GET, which tells an unknown instance. A value

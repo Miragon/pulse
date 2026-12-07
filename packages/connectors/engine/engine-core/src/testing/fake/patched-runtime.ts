@@ -16,6 +16,8 @@ import type {
   JobFilter,
   Page,
   PageRequest,
+  TaskCount,
+  TaskFilter,
 } from "../../model/queries.js"
 import type {
   CalledProcess,
@@ -27,6 +29,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  OpenTask,
   Variable,
   VersionSummary,
 } from "../../model/read-models.js"
@@ -138,6 +141,14 @@ export class PatchedRuntime implements ProcessRuntime {
 
   countJobs(filter: JobFilter): Promise<JobCount> {
     return this.patch.countJobs?.(filter) ?? this.base.countJobs(filter)
+  }
+
+  searchOpenTasks(filter: TaskFilter, page: PageRequest): Promise<Page<OpenTask>> {
+    return this.patch.searchOpenTasks?.(filter, page) ?? this.base.searchOpenTasks(filter, page)
+  }
+
+  countOpenTasks(filter: TaskFilter): Promise<TaskCount> {
+    return this.patch.countOpenTasks?.(filter) ?? this.base.countOpenTasks(filter)
   }
 
   getBulkOperation(bulkOperationId: BulkOperationId): Promise<BulkOperation | undefined> {

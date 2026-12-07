@@ -6,6 +6,7 @@ import type {
   InstanceId,
   IsoTimestamp,
   JobId,
+  TaskId,
   TenantId,
 } from "./ids.js"
 
@@ -121,6 +122,19 @@ export interface JobSummary {
   readonly retriesLeft: number
   readonly message?: string
   readonly createdAt?: IsoTimestamp
+}
+
+export interface OpenTask {
+  readonly id: TaskId
+  readonly instanceId?: InstanceId
+  readonly definition?: DefinitionRef
+  readonly elementId?: ElementId
+  readonly elementName?: string
+  readonly assignee?: string
+  readonly createdAt: IsoTimestamp
+  readonly dueAt?: IsoTimestamp
+  readonly followUpAt?: IsoTimestamp
+  readonly priority?: number
 }
 
 export interface CalledInstance {

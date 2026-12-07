@@ -20,6 +20,7 @@ import {
   WORLD_TENANT,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
   type CommandWorld,
   type SeededJobWorld,
   type SeededTenantWorld,
@@ -109,6 +110,7 @@ export async function seedTenantWorld(engineUrl: string): Promise<SeededTenantWo
     deployments,
     diagrams,
     instances: WORLD_TENANT_INSTANCES,
+    waiting: WORLD_TENANT_WAITING,
   })
   return {
     definitionIds: branded(world.definitionIds, DefinitionId),

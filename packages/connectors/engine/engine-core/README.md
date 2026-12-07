@@ -64,21 +64,23 @@ it found when one fails. Your harness deploys diagrams with the world's element 
 world's instances; the fake seeds it in memory. An engine whose reads lag behind its writes
 declares `writeVisibility`, one whose bulk work runs in the background `asyncWork`. The tenant
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
-(`WORLD_TENANT_DEPLOYMENTS`) and a label failing on each of their label versions
-(`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`, each with
-its open incident), which your harness seeds after the read laws ran or into an engine of its
-own, since the read laws that read every incident or job without retries of the engine and the
-read world's other readers (a recorded board, the screens) count them. The job laws read the job
+(`WORLD_TENANT_DEPLOYMENTS`) beside a process of its own in `pulse-north`, `pulse-claim`, whose
+one user task checks a claim (`WORLD_TENANT_CLAIM`), a label failing on each of their label
+versions (`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`,
+each with its open incident) and a claim waiting at its check (`WORLD_TENANT_WAITING`), which your
+harness seeds after the read laws ran or into an engine of its own, since the read laws that read
+every incident, job without retries or open task of the engine and the read world's other readers
+(a recorded board, the screens) count them. The job laws read the job
 world beside the read world: one version of `pulse-invoice` whose one task runs as a job
 (`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
 left, a completed job, and a job run out of retries whose instance was canceled then, which your
 harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
-writes fail and retry jobs of their own. The kit proves itself: 197 saboteurs, each the fake with
+writes fail and retry jobs of their own. The kit proves itself: 216 saboteurs, each the fake with
 one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (22 methods, from `describeEngine` to `checkMigration?`,
+- **`.`:** the ports `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
   three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
   token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
   admission rule's table lists); the branded ids
@@ -89,10 +91,10 @@ one flaw, fail exactly their laws (the package's `test/`).
   version's id and tenant, `CallingVersion`); the read models
   (`DefinitionSummary` and `VersionSummary` with their counts of running instances, instances with
   an incident and open root incidents, `InstanceSummary`, `InstanceDetail`, `Incident`,
-  `JobSummary`, `ElementStatistics` with its `undivided`, `Variable` …), the queries
+  `JobSummary`, `OpenTask`, `ElementStatistics` with its `undivided`, `Variable` …), the queries
   (`InstanceFilter` and `IncidentFilter` with their time windows and their tenant, the incidents'
-  element and type, `JobFilter`, `VariableCondition`, `PageRequest`, `Page` with its `part`,
-  `InstanceCount`, `IncidentCount` and `JobCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
+  element and type, `JobFilter`, `TaskFilter`, `VariableCondition`, `PageRequest`, `Page` with its
+  `part`, `InstanceCount`, `IncidentCount`, `JobCount` and `TaskCount`), bulk operations and migration plans; `RuntimeError` with its closed `RuntimeFailure`, and `FailingRuntime`, a runtime that
   refuses every call with one error; the rules `ValueKinds` (the kind of a JSON value, with
   `isWholeNumber` whether it is a whole number of 64 bits, from `WHOLE_NUMBER_MIN` to
   `WHOLE_NUMBER_MAX`, exact on its digits, and with `isFiniteNumber` whether it is a number a
@@ -120,10 +122,10 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 76 read laws, 15 command laws,
-  6 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
+- **`./testing`:** the conformance kit (`ConformanceKit` with 79 read laws, 15 command laws,
+  7 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
-  `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`), its job world (`WORLD_JOB`,
+  `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
   `WORLD_JOB_INSTANCES`) and
   `FakeEngine`, an in-memory engine that passes every law (`FakeWorld.seedWithTenants` adds the
   tenant world, `FakeWorld.seedWithJobs` the job world), with `PatchedRuntime` and
@@ -231,6 +233,31 @@ instances' jobs engine-wide, give a called instance's job to the call activity, 
 another version, count past the search, call an exact count a lower bound, reverse a page, list jobs
 of equal retries by id the highest first, leave a page short of its limit or ignore the cursor.
 
+The open user tasks are an engine's user tasks that have not ended (`searchOpenTasks`,
+`countOpenTasks`). `TaskFilter` narrows them to a process with its tenant, a version, an instance
+and an element, each field as it narrows the jobs, and a search lists them oldest first, by when
+each was created. An `OpenTask` names its id (`TaskId`), when it was created, where it waits (its
+instance, its version and its element, with the element's name as the task carries it, each where
+the engine names one), its assignee, its due and follow-up dates and its priority.
+`countOpenTasks` counts what the search lists, `{ count, atLeast: true }` where the engine stopped
+(`TaskCount`). Camunda 7 reads its task query sorted by creation and then by id and counts by its
+task count, an element alone by a walk of its tasks, a lower bound past 5,000; Camunda 8 searches
+its user tasks in the six states of a task not yet ended, by creation, and counts by the search's
+total, a lower bound past 10,000. Three read laws hold both dialects to them over the world: the
+open tasks are ORD-1001's on order@1 and ORD-2001's on order@2, both at the review, in every
+scope (the engine, a process with and without its tenant, a version, an element, a process or a
+version with the element, and an instance), none of ended ORD-1003, of failing ORD-1002 or of
+pulse-dispatch; each names its instance, its version and the element of the user task wait
+`getInstanceDetail` names for the instance; and a count equals a walk of the search in every
+scope, exactly, oldest first, every page of one but the last full and the pages in the order of one
+page. A tenant law holds a filter with a tenant to that tenant's open tasks over the tenant world,
+whose claim waits at its check in `pulse-north`, and no tenant to those of none. Their saboteurs
+count or list a task of the ended instance, ignore the element, the version, the instance or the
+tenant in the search or the count, read no tenant as every tenant, count a version's process for
+the version, name no element or another version, list the newest first or a page in reverse,
+count past the search, call an exact count a lower bound, leave a page short of its limit or ignore
+the cursor.
+
 An instance's own variables (`getInstanceVariables`) are those of its scope as the engine stores
 them, running or ended, each a `Variable` of the instance scope, never one local to an element; with
 a name that one alone and whole, none for a name the scope lacks, and `undefined` for an instance
@@ -324,6 +351,16 @@ never with a flag that can disagree with what the engine does:
   OpenSearch as a lower bound, and counts a job of a version it no longer answers, which its search
   leaves out, as with the incidents; Camunda 7 counts a process's or a version's jobs as a lower
   bound past 5,000 message jobs.
+- **An open task is each engine's own.** Camunda 7's are the tasks of its task query, active and
+  suspended; it has no filter that leaves out a task outside any process instance (a standalone
+  task, a case task), so an engine-wide read holds them, naming no instance, version or element,
+  while a read that names a process, a version, an element or an instance leaves them out. Tasks
+  created in the same millisecond come by id there. A cluster's are its Camunda user tasks
+  (`zeebe:userTask`): its search lists no job-worker user task, which runs as a job, and sorts by
+  creation alone, so tasks created in the same instant come in the cluster's order, which the laws
+  allow. On 8.10 a client without the `READ_USER_TASK` grant reads fewer tasks or none, never a
+  refusal. A cluster counts past 10,000 tasks on Elasticsearch and OpenSearch as a lower bound. The
+  worlds hold no task outside an instance, so the laws hold on both.
 - **A cluster lists a long value cut.** Camunda 8's secondary storage keeps a preview of any value
   past its own setting (8,191 characters by default, 4,000 on Oracle), an object's and a list's
   too, so `getInstanceVariables` lists such a variable `truncated: true` with the preview as its
@@ -470,7 +507,13 @@ Elasticsearch without security) over the wires above; and an instance's own vari
 implementation outside this repository, its four laws passing on the fake, on Operaton and CIB
 seven over the wires above and on a local Camunda 8 cluster, 8.9.28 and 8.10.9, over the C8
 adapter's wire (H2 without security, with Basic and with Basic and multi-tenancy, Elasticsearch
-without security) and the MCP server's (H2 with Basic and with Basic and multi-tenancy). Three
+without security) and the MCP server's (H2 with Basic and with Basic and multi-tenancy); and the
+open user tasks (`TaskId`, `TaskFilter`, `OpenTask`, `TaskCount`, `searchOpenTasks` and
+`countOpenTasks`) on 2026-12-07 (slice U1 of #841), the two members required, a breaking change for
+an implementation outside this repository, their three read laws and the tenant law passing on the
+fake, on Operaton and CIB seven over the wires above and on a local Camunda 8 cluster, 8.9.28 and
+8.10.9, over the C8 adapter's wire (H2 without security, with Basic and with Basic and
+multi-tenancy) and the MCP server's (H2 with Basic and with Basic and multi-tenancy). Three
 answers Camunda 8 needs entered ahead before the first release (a count that may be a lower bound,
 the failure `unsupported` and the declared variable conditions) and stand by the rule since the
 read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).

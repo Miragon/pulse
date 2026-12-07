@@ -3,12 +3,6 @@ import type { SeededWorld } from "../conformance/harness.js"
 import type { SeededJobWorld } from "../conformance/job-harness.js"
 import type { SeededTenantWorld } from "../conformance/tenant-harness.js"
 import {
-  WORLD_TENANT_DEPLOYMENTS,
-  WORLD_TENANT_INSTANCES,
-  type TenantDeploymentAlias,
-  type TenantInstanceAlias,
-} from "../conformance/world/tenant-world.js"
-import {
   WORLD_BULK_INSTANCES,
   WORLD_COMMAND_INSTANCES,
   WORLD_DEPLOYMENTS,
@@ -21,6 +15,7 @@ import {
 import { BulkOperationId, DefinitionId, IncidentId, InstanceId } from "../../model/ids.js"
 import type { FakeEngineState } from "./fake-engine-state.js"
 import { FakeJobWorld } from "./fake-job-world.js"
+import { FakeTenantWorld } from "./fake-tenant-world.js"
 import { FakeWorldSimulation, type AnyWorldInstance } from "./fake-world-simulation.js"
 
 export interface FakeWorldSeed {
@@ -62,34 +57,16 @@ export class FakeWorld {
 
   static seedWithTenants(): FakeTenantWorldSeed {
     const { state, world } = FakeWorld.seed()
-    const deployed = WORLD_TENANT_DEPLOYMENTS.map((deployment) => ({
-      alias: deployment.alias,
-      definition: FakeWorldSimulation.tenantDefinitionOf(deployment),
-    }))
-    const refs = new Map(deployed.map(({ alias, definition }) => [alias, definition.ref]))
-    const simulation = new FakeWorldSimulation()
-    const runs = WORLD_TENANT_INSTANCES.flatMap((instance) => {
-      const ref = refs.get(instance.deployment)
-      return ref === undefined ? [] : [simulation.simulateTenantLabel(instance, ref)]
-    })
-    const definitionIds = Object.fromEntries(
-      deployed.map(({ alias, definition }) => [alias, definition.ref.id]),
-    ) as Record<TenantDeploymentAlias, DefinitionId>
-    const instanceIds = Object.fromEntries(
-      WORLD_TENANT_INSTANCES.map(({ businessKey }) => [
-        businessKey,
-        InstanceId(`fake-${businessKey}`),
-      ]),
-    ) as Record<TenantInstanceAlias, InstanceId>
+    const { definitions, instances, incidents, tenantWorld } = FakeTenantWorld.simulated()
     return {
       state: {
         ...state,
-        definitions: [...state.definitions, ...deployed.map(({ definition }) => definition)],
-        instances: [...state.instances, ...runs.flatMap((run) => run.instances)],
-        incidents: [...state.incidents, ...runs.flatMap((run) => run.incidents)],
+        definitions: [...state.definitions, ...definitions],
+        instances: [...state.instances, ...instances],
+        incidents: [...state.incidents, ...incidents],
       },
       world,
-      tenantWorld: { definitionIds, instanceIds },
+      tenantWorld,
     }
   }
 

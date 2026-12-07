@@ -1,6 +1,6 @@
 import type { BulkFailure, BulkOperation } from "./model/bulk-operations.js"
 import type { MigrationCheck, MigrationPlan } from "./model/migrations.js"
-import type { IncidentCount, InstanceCount, JobCount, Page } from "./model/queries.js"
+import type { IncidentCount, InstanceCount, JobCount, Page, TaskCount } from "./model/queries.js"
 import type {
   CalledProcess,
   DefinitionSummary,
@@ -11,6 +11,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  OpenTask,
   Variable,
   VersionSummary,
 } from "./model/read-models.js"
@@ -91,6 +92,14 @@ export class FailingRuntime implements ProcessRuntime {
   }
 
   countJobs(): Promise<JobCount> {
+    return this.fail()
+  }
+
+  searchOpenTasks(): Promise<Page<OpenTask>> {
+    return this.fail()
+  }
+
+  countOpenTasks(): Promise<TaskCount> {
     return this.fail()
   }
 
