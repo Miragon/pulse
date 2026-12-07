@@ -1,0 +1,62 @@
+{
+  "case": "token-endpoint-refusal",
+  "config": {
+    "PULSE_CLI_AUTH": "clientCredentials",
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_OAUTH_CLIENT_ID": "pulse-reader",
+    "PULSE_CLI_OAUTH_CLIENT_SECRET": "reader-secret",
+    "PULSE_CLI_OAUTH_TOKEN_ENDPOINT": "http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 0,
+      "exitCode": 4,
+      "sent": [
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"The token endpoint refused client pulse-reader (unauthorized_client: Invalid client or Invalid client credentials)\",\"status\":401,\"hint\":\"Check the client id and its secret (PULSE_CLI_OAUTH_CLIENT_SECRET), and that the client may use the client credentials grant. pulse asks the token endpoint again from 2023-11-14T22:14:20.000Z, in every run of this client; `pulse auth logout` ends the wait now.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 59,
+      "exitCode": 4,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"The token endpoint refused client pulse-reader (unauthorized_client: Invalid client or Invalid client credentials), held since 2023-11-14T22:13:20.000Z: nothing was sent\",\"status\":401,\"hint\":\"Check the client id and its secret (PULSE_CLI_OAUTH_CLIENT_SECRET), and that the client may use the client credentials grant. pulse asks the token endpoint again from 2023-11-14T22:14:20.000Z, in every run of this client; `pulse auth logout` ends the wait now.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 61,
+      "exitCode": 4,
+      "sent": [
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"The token endpoint refused client pulse-reader (unauthorized_client: Invalid client or Invalid client credentials)\",\"status\":401,\"hint\":\"Check the client id and its secret (PULSE_CLI_OAUTH_CLIENT_SECRET), and that the client may use the client credentials grant. pulse asks the token endpoint again from 2023-11-14T22:15:21.000Z, in every run of this client; `pulse auth logout` ends the wait now.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

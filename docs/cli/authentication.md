@@ -3,10 +3,12 @@
 `pulse` supports [Basic auth](#basic-auth), [OAuth 2.0](#oauth) (authorization code flow with
 PKCE, for Keycloak, Microsoft Entra ID, Auth0 or another OpenID Connect provider),
 [bearer tokens](#bearer-tokens) you get elsewhere, [token commands](#token-commands) that fetch
-one, and [headers](#other-headers) for other schemes. Every option: `pulse auth <command> --help`.
+one, a Camunda 8 cluster's [client credentials](#camunda-8), and [headers](#other-headers) for
+other schemes. Every option: `pulse auth <command> --help`.
 
-- The type comes from `--auth none|basic|oauth|bearer`, `PULSE_CLI_AUTH` or the profile. Without
-  one, a username selects `basic` and a token selects `bearer`. OAuth is never implied.
+- The type comes from `--auth none|basic|oauth|bearer|clientCredentials`, `PULSE_CLI_AUTH` or the
+  profile. Without one, a username selects `basic` and a token selects `bearer`. OAuth and client
+  credentials are never implied.
 - Each value resolves on its own: flag > environment variable > profile. A URL without `--profile`
   (`--url` or `PULSE_CLI_URL`) selects [no profile](configuration.md#profiles), so no profile's
   credentials or headers go along. Beside `--profile` either URL replaces the profile's URL, so its
@@ -46,8 +48,8 @@ pulse config set staging --url https://staging.example.com/engine-rest --auth ba
 
 A person logs in once with `pulse auth login` in a terminal; other commands use and refresh the
 cached tokens. Without a usable login they fail with `LOGIN_REQUIRED` (exit 4) and name the command
-to run, so agents never wait for a browser. Client credentials and the device flow are not
-supported.
+to run, so agents never wait for a browser. The device flow is not supported; client credentials
+serve a [Camunda 8 cluster](#camunda-8).
 
 ```sh
 pulse config set sso --url https://camunda.example.com/engine-rest --auth oauth --oauth-issuer https://login.example.com/realms/camunda --oauth-client-id pulse-cli --oauth-audience engine-rest
@@ -170,8 +172,8 @@ Only the environment sets a token command, never a profile or a
 ## Other headers
 
 Gateway headers such as API keys go into a profile's `--header`, `PULSE_CLI_HEADERS` or `-H` per
-call, merged per name in that order. `Authorization` beside Basic auth, OAuth or a bearer token is a
-configuration error. A name with auth, cookie, credential, jwt, key, passwd, password, secret,
+call, merged per name in that order. `Authorization` beside Basic auth, OAuth, a bearer token or
+client credentials is a configuration error. A name with auth, cookie, credential, jwt, key, passwd, password, secret,
 session or token marks a secret header, masked unless `--show-secrets`.
 
 ```sh
@@ -181,8 +183,37 @@ pulse config set prod --url https://camunda.example.com/engine-rest --header 'X-
 
 ## Camunda 8
 
-A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth and a bearer token, from
-`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say).
-The CLI has no OAuth login and no client credentials grant there: `--auth oauth` on a cluster is a
-configuration error, and so is a `camunda8` profile with client credentials, which Pulse's other
-clients take, when a command uses it.
+A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth, a bearer token from
+`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say),
+and the client credentials of an API client. `--auth oauth` on a cluster is a configuration error.
+
+| Value            | Environment                                          | Profile (`auth` object)                             |
+| ---------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| type             | `PULSE_CLI_AUTH`                                     | `type`: `clientCredentials`                         |
+| token endpoint   | `PULSE_CLI_OAUTH_TOKEN_ENDPOINT`                     | `tokenEndpoint`                                     |
+| client           | `PULSE_CLI_OAUTH_CLIENT_ID`                          | `clientId`                                          |
+| secret           | `PULSE_CLI_OAUTH_CLIENT_SECRET`                      | `clientSecretEnv` (variable name) or `clientSecret` |
+| audience, scopes | `PULSE_CLI_OAUTH_AUDIENCE`, `PULSE_CLI_OAUTH_SCOPES` | `audience`, `scopes` (none by default)              |
+
+```text
+pulse config set saas --url https://bru-2.api.camunda.io/<cluster-id>/v2 --flavor camunda8 --auth clientCredentials --oauth-token-endpoint https://login.cloud.camunda.io/oauth/token --oauth-client-id <client-id> --oauth-client-secret-env CAMUNDA_CLIENT_SECRET --oauth-audience zeebe.camunda.io
+pulse ping --profile saas
+```
+
+- `pulse` asks the token endpoint (`https://` beyond `localhost`) with the client's id and secret
+  in the form, as Pulse's MCP server does, and keeps the token in `~/.config/pulse-cli/tokens`
+  (`client-<hash>.json`, mode `0600`) under a lock. Every run of the client sends it until shortly
+  before it expires, so runs at once ask once: SaaS allows about one token request a second.
+- A failed token request holds every run of the client: a refusal a minute, a 429 its
+  `Retry-After` (else a minute, at most a day), no answer, a 5xx, a 408 or a 425 five seconds.
+  Meanwhile a run fails the same way and asks nothing; after a 429, a 5xx, a 408, a 425 or no
+  answer it sends a stored token that has not expired. The hold ends at its time, for another client, secret,
+  audience or scopes, or with `pulse auth logout`.
+- A refused client exits 4 (`UNAUTHORIZED`), a refused scope or grant 3, a 429, 408 or 425 8
+  (`RETRY_LATER`), a 5xx 7, no answer 8.
+- `pulse auth status` shows the client, the stored token's expiry and a hold, never the token, and
+  exits as the next run would; `pulse auth logout` removes token and hold. `pulse auth login` is
+  Camunda 7's.
+- `--dry-run` shows the token request, the secret masked; `--verbose` traces it, the secret never
+  shown, also with `--show-secrets`.
+- Pulse's MCP server refuses a token over plain http beyond loopback; the CLI warns, as on Camunda 7.

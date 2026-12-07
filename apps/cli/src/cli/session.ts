@@ -156,12 +156,14 @@ export function sessionAuthDeps(session: Session, runtime: Runtime): AuthDeps {
 const BEARER_TOKENS: Readonly<Record<string, string>> = {
   oauth: "the OAuth access token",
   bearer: "the bearer token",
+  clientCredentials: "the client's access token",
 }
 
 /**
- * The warning for a Bearer token (OAuth or a token from elsewhere) over plain http to a host
- * beyond loopback: the token is readable and reusable on the way (RFC 6750 §5.3: clients MUST use
- * TLS). Not for --dry-run (nothing is sent).
+ * The warning for a Bearer token (OAuth, client credentials or a token from elsewhere) over plain
+ * http to a host beyond loopback: the token is readable and reusable on the way (RFC 6750 §5.3:
+ * clients MUST use TLS). A warning, not a refusal as on the MCP server, as on Camunda 7. Not for
+ * --dry-run (nothing is sent).
  */
 function plainHttpWarning(session: Session): string | undefined {
   const { config, globals } = session

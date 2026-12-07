@@ -2,8 +2,9 @@
  * `pulse config set` changes of a profile's OAuth settings: only given values
  * change; `--oauth-issuer` alone goes back to discovery (stored endpoints are removed), the two
  * endpoint options come together and keep the issuer (the `iss` check), the client secret is
- * stored as the name of a variable (recommended) or literally. Values are validated with the
- * resolve validators.
+ * stored as the name of a variable (recommended) or literally. Client credentials take the token
+ * endpoint alone and none of a login's settings (issuer, authorization endpoint, callback port).
+ * Values are validated with the resolve validators.
  */
 
 import { compact } from "../util.js"
@@ -50,6 +51,13 @@ const OAUTH_OPTIONS = [
 type Endpoints = Pick<ProfileAuth, "issuer" | "authorizationEndpoint" | "tokenEndpoint">
 type Secret = Pick<ProfileAuth, "clientSecret" | "clientSecretEnv">
 
+/** The options of a person's login, which client credentials never take. */
+const LOGIN_OPTIONS = [
+  ["oauthIssuer", "--oauth-issuer"],
+  ["oauthAuthorizationEndpoint", "--oauth-authorization-endpoint"],
+  ["oauthRedirectPort", "--oauth-redirect-port"],
+] as const satisfies readonly (readonly [keyof OAuthChanges, string])[]
+
 /** True when any OAuth option was given. */
 export function hasOAuthOptions(changes: OAuthChanges): boolean {
   return OAUTH_OPTIONS.some((key) => changes[key] !== undefined)
@@ -94,6 +102,29 @@ function endpointsOf(existing: ProfileAuth | undefined, changes: OAuthChanges): 
   })
 }
 
+/** The callback port of a login, given or stored. */
+function redirectPortOf(existing: ProfileAuth | undefined, changes: OAuthChanges) {
+  const given = ifGiven(changes.oauthRedirectPort, (port) =>
+    parseRedirectPort(port, "from --oauth-redirect-port"),
+  )
+  return compact({ redirectPort: given ?? existing?.redirectPort })
+}
+
+/** The token endpoint of client credentials, given or stored; a login's option fails. */
+function grantEndpoint(existing: ProfileAuth | undefined, changes: OAuthChanges): Endpoints {
+  const login = LOGIN_OPTIONS.find(([key]) => changes[key] !== undefined)
+  if (login !== undefined) {
+    throw configError(
+      `${login[1]} is a setting of a person's login, which client credentials do not take`,
+      "Client credentials ask the token endpoint of --oauth-token-endpoint for their tokens.",
+    )
+  }
+  const given = ifGiven(changes.oauthTokenEndpoint, (url) =>
+    validateOAuthUrl(url, "token endpoint", "from --oauth-token-endpoint"),
+  )
+  return compact({ tokenEndpoint: given ?? existing?.tokenEndpoint })
+}
+
 function secretOf(existing: ProfileAuth | undefined, changes: OAuthChanges): Secret {
   const { oauthClientSecretEnv: variable, oauthClientSecret: secret } = changes
   if (variable !== undefined && secret !== undefined) {
@@ -114,13 +145,20 @@ function secretOf(existing: ProfileAuth | undefined, changes: OAuthChanges): Sec
   })
 }
 
-/** The OAuth keys of the changed auth object: stored values, overridden by the given options. */
+/**
+ * The OAuth keys of the changed auth object: stored values, overridden by the given options; of
+ * client credentials (`grant`) without a login's settings.
+ */
 export function changedOAuthKeys(
   existing: ProfileAuth | undefined,
   changes: OAuthChanges,
+  grant = false,
 ): Partial<ProfileAuth> {
+  const login = grant
+    ? {}
+    : { ...endpointsOf(existing, changes), ...redirectPortOf(existing, changes) }
   return {
-    ...endpointsOf(existing, changes),
+    ...(grant ? grantEndpoint(existing, changes) : login),
     ...compact({
       clientId:
         ifGiven(changes.oauthClientId, (id) => validateClientId(id, "from --oauth-client-id")) ??
@@ -133,10 +171,6 @@ export function changedOAuthKeys(
         ifGiven(changes.oauthAudience, (audience) =>
           validateAudience(audience, "from --oauth-audience"),
         ) ?? existing?.audience,
-      redirectPort:
-        ifGiven(changes.oauthRedirectPort, (port) =>
-          parseRedirectPort(port, "from --oauth-redirect-port"),
-        ) ?? existing?.redirectPort,
     }),
     ...secretOf(existing, changes),
   }

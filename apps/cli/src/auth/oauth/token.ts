@@ -106,7 +106,7 @@ function responseOf(record: TokenRecord): TokenResponse {
 }
 
 /** A 200 answer without a usable token (RFC 6749 §5.1). */
-function answerError(failure: TokenFailure): PulseCliError {
+export function answerError(failure: TokenFailure): PulseCliError {
   if (failure.problem === "not-json") {
     return unusable("The token endpoint did not answer with a JSON object.")
   }

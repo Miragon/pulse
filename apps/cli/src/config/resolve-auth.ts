@@ -2,8 +2,9 @@
  * Resolves the authentication. Type: `--auth` > PULSE_CLI_AUTH > the
  * profile's auth.type; without a type anywhere, a username from any source or
  * `--auth-password-stdin` selects Basic auth, a token from `--auth-token-stdin` or PULSE_CLI_TOKEN
- * selects bearer auth (both at once is a CONFIG error), otherwise none (OAuth is never implied;
- * resolve-oauth.ts resolves it, resolve-bearer.ts the bearer token). Username: `--auth-user` >
+ * selects bearer auth (both at once is a CONFIG error), otherwise none (OAuth and client
+ * credentials are never implied; resolve-oauth.ts and resolve-client-credentials.ts resolve them,
+ * resolve-bearer.ts the bearer token, resolve-none.ts none). Username: `--auth-user` >
  * PULSE_CLI_USERNAME > the profile's auth.username. Password: `--auth-password-stdin` >
  * PULSE_CLI_PASSWORD > the variable named by the profile's auth.passwordEnv > the profile's
  * auth.password. Basic auth needs both values; errors never show a secret.
@@ -13,9 +14,7 @@ import type { Dialect } from "@miragon/pulse-profile"
 import type { PulseCliError } from "../errors.js"
 import { compact } from "../util.js"
 import { validateAuthType, validatePassword, validateUsername } from "./auth.js"
-import { hasBearerKeys } from "./bearer.js"
 import { configError } from "./config-error.js"
-import { hasOAuthKeys } from "./oauth.js"
 import { type Env, nonEmpty, pick } from "./pick.js"
 import {
   type BearerSource,
@@ -28,7 +27,9 @@ import {
   unusedToken,
   unusedTokenNote,
 } from "./resolve-bearer.js"
-import { oauthEnvVariable, resolveOAuth } from "./resolve-oauth.js"
+import { resolveClientCredentials } from "./resolve-client-credentials.js"
+import { withoutAuth } from "./resolve-none.js"
+import { resolveOAuth } from "./resolve-oauth.js"
 import { dialectOfFlavor, refuseAuthOn } from "./surface.js"
 import {
   type AuthConfig,
@@ -37,7 +38,6 @@ import {
   DEFAULT_FLAVOR,
   ENV,
   type Flavor,
-  type NoAuthConfig,
   type ProfileAuth,
   type SelectedProfile,
   type Source,
@@ -234,49 +234,6 @@ function impliedType(
   return { value: "bearer", source: token.source, label }
 }
 
-/** Where a password is set that nothing uses (no username, no type); never reads a variable. */
-function unusedPassword({ env, selected }: Context): string | undefined {
-  if (present(env[ENV.password]) !== undefined) return `from ${ENV.password}`
-  if (selected.profile === undefined) return undefined
-  const { name, profile } = selected
-  if (profile.auth?.passwordEnv !== undefined) return `auth.passwordEnv of profile "${name}"`
-  return profile.auth?.password === undefined ? undefined : `auth.password of profile "${name}"`
-}
-
-/**
- * Why nothing is sent although settings exist: an unused password, or OAuth env values, which
- * on a cluster no auth type takes.
- */
-function unusedSettings(context: Context): string | undefined {
-  const password = unusedPassword(context)
-  if (password !== undefined) return `a password is set (${password}), but no username`
-  const variable = oauthEnvVariable(context.env)
-  if (variable === undefined) return undefined
-  const set = `OAuth settings are set (from ${variable})`
-  return context.dialect === "c8"
-    ? `${set}, but a Camunda 8 cluster takes no OAuth sign-in`
-    : `${set}, but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
-}
-
-/** What an explicit none switches off: stored OAuth settings, a bearer token, else Basic auth. */
-function offFamily(context: Context): string {
-  const auth = context.selected.profile?.auth
-  if (hasOAuthKeys(auth)) return "OAuth"
-  return hasBearerKeys(auth) || givenToken(context) !== undefined ? "Bearer auth" : "Basic auth"
-}
-
-/**
- * No credentials, and why when that may surprise: an explicit none (switching off the OAuth
- * settings of the profile, else Basic auth), an unused password or OAuth values in the env.
- */
-function withoutAuth(type: Found<AuthType> | undefined, context: Context): NoAuthConfig {
-  if (type !== undefined) {
-    return { type: "none", off: `${offFamily(context)} is switched off by ${type.label}` }
-  }
-  const off = unusedSettings(context)
-  return off === undefined ? { type: "none" } : { type: "none", off }
-}
-
 function authOf(
   type: Found<AuthType> | undefined,
   username: Found<string> | undefined,
@@ -285,12 +242,14 @@ function authOf(
   switch (type?.value) {
     case "oauth":
       return resolveOAuth(context, type.label)
+    case "clientCredentials":
+      return resolveClientCredentials(context, type.label)
     case "bearer":
       return resolveBearer(context, type.label)
     case "basic":
       return basicAuth(username, type.label, context)
     default:
-      return withoutAuth(type, context)
+      return withoutAuth(type?.label, context)
   }
 }
 
@@ -340,6 +299,7 @@ const CREDENTIALS: Readonly<Record<Exclude<AuthType, "none">, readonly [string, 
   basic: ["Basic auth", "with Basic auth, pulse sends the credentials in it"],
   oauth: ["OAuth", "with OAuth, pulse sends the access token in it"],
   bearer: ["Bearer auth", "with bearer auth, pulse sends the token in it"],
+  clientCredentials: ["Client credentials", "with client credentials, pulse sends its token in it"],
 }
 
 /**

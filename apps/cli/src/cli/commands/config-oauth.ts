@@ -6,11 +6,12 @@
 
 import type { Command } from "commander"
 import {
-  FAMILY_NAMES,
+  type Family,
   replacedAuthorization,
   replacedFamily,
   SETTING_NAMES,
   settingsFamily,
+  signInOf,
   storedFamily,
 } from "../../config/auth-edit.js"
 import type { OAuthChanges } from "../../config/oauth-edit.js"
@@ -48,7 +49,10 @@ const OAUTH_OPTIONS: readonly (readonly [flags: string, description: string])[] 
     "--oauth-authorization-endpoint <url>",
     "Authorization endpoint (with --oauth-token-endpoint, instead of discovery)",
   ],
-  ["--oauth-token-endpoint <url>", "Token endpoint (with --oauth-authorization-endpoint)"],
+  [
+    "--oauth-token-endpoint <url>",
+    "Token endpoint (with --oauth-authorization-endpoint; alone for client credentials)",
+  ],
   ["--oauth-client-id <id>", "OAuth client id"],
   [
     "--oauth-client-secret-env <VAR>",
@@ -60,7 +64,7 @@ const OAUTH_OPTIONS: readonly (readonly [flags: string, description: string])[] 
   ],
   [
     "--oauth-scopes <scopes>",
-    "Scopes separated by spaces or commas, default \"openid offline_access\"; '' for none",
+    "Scopes separated by spaces or commas, default \"openid offline_access\" for a login; '' for none",
   ],
   ["--oauth-audience <audience>", "Audience parameter of the authorization request"],
   [
@@ -140,11 +144,17 @@ export interface SetOutcome {
   readonly env: Env
 }
 
+/** `OAuth replaces`, `client credentials replace`: what a profile now signs in with, as a subject. */
+function replacing(after: Profile | undefined, family: Family): string {
+  const { name, type } = signInOf(after?.auth, family)
+  return `${name} ${type === "clientCredentials" ? "replace" : "replaces"}`
+}
+
 function familyNotice(outcome: SetOutcome): string | undefined {
   const replaced = replacedFamily(outcome.before?.auth, outcome.after?.auth)
   const by = settingsFamily(outcome.after?.auth)
   if (replaced === undefined || by === undefined) return undefined
-  return `Notice: removed the ${SETTING_NAMES[replaced]} settings of the profile; ${FAMILY_NAMES[by]} replaces them.`
+  return `Notice: removed the ${SETTING_NAMES[replaced]} settings of the profile; ${replacing(outcome.after, by)} them.`
 }
 
 function headerNotice(outcome: SetOutcome): string | undefined {
@@ -152,7 +162,7 @@ function headerNotice(outcome: SetOutcome): string | undefined {
   if (family === undefined || !replacedAuthorization(outcome.before, outcome.after)) {
     return undefined
   }
-  return `Notice: removed the Authorization header of the profile; ${FAMILY_NAMES[family]} replaces it.`
+  return `Notice: removed the Authorization header of the profile; ${replacing(outcome.after, family)} it.`
 }
 
 /**

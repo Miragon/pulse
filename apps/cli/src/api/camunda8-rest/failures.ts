@@ -7,7 +7,8 @@
  * UNAUTHORIZED and FORBIDDEN 4, NOT_FOUND 5, any other 4xx 6, 5xx 7. c8-core's own cases are
  * CONFIG, exit 3: a cluster below 8.9, an answer of another shape, a read past the 10,000 rows
  * c8-core reads at once, and a 403 it reads as a cluster without secondary storage
- * (`misconfigured`, not `forbidden`).
+ * (`misconfigured`, not `forbidden`). A token request of client credentials that gave no token
+ * keeps the code of its words (src/auth/oauth/client-errors.ts, owner decision F130).
  */
 
 import { type C8Words, type C8WordsOf, UnexpectedAnswerError } from "@miragon/pulse-c8-core"

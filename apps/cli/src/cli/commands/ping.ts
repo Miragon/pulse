@@ -86,7 +86,8 @@ function userOf(
   provider: AuthProvider,
 ): { user?: string | null; subject?: string | null } {
   if (auth.type === "basic") return { user: auth.username }
-  if (auth.type === "none") return {}
+  // a client signs in without a user: `pulse auth status` names the client
+  if (auth.type === "none" || auth.type === "clientCredentials") return {}
   // the token of OAuth and of a token command is known once the provider got it
   if (auth.type === "oauth" || auth.command !== undefined) {
     return { user: provider.principal?.user ?? null }

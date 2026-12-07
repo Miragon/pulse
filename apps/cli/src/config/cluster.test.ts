@@ -11,7 +11,7 @@ import { resolveConfig } from "./resolve.js"
 import { defaultUrlOf, storedDialect, surfaceOf } from "./surface.js"
 
 describe("the surface of each dialect", () => {
-  it("serves Camunda 7's four auth types and any engine, a cluster's three and none", () => {
+  it("serves Camunda 7's four auth types and any engine, a cluster's four and none", () => {
     expect(surfaceOf("c7")).toEqual({
       dialects: ["c7"],
       authTypes: ["none", "basic", "oauth", "bearer"],
@@ -21,7 +21,7 @@ describe("the surface of each dialect", () => {
     })
     expect(surfaceOf("c8")).toEqual({
       dialects: ["c8"],
-      authTypes: ["none", "basic", "bearer"],
+      authTypes: ["none", "basic", "bearer", "clientCredentials"],
       urlRequired: false,
       defaultEngineOnly: true,
       refusedKeys: [],

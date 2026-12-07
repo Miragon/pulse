@@ -127,7 +127,7 @@ describe("pulse ping on a cluster", () => {
     expect(result.error).toMatchObject({
       code: "CONFIG",
       message: "A Camunda 8 cluster takes no oauth sign-in (from PULSE_CLI_AUTH)",
-      hint: "On a cluster the CLI signs in with none, basic, bearer: choose one with --auth or PULSE_CLI_AUTH, or another profile.",
+      hint: "On a cluster the CLI signs in with none, basic, bearer, clientCredentials: choose one with --auth or PULSE_CLI_AUTH, or another profile.",
     })
     expect(result.requests).toEqual([])
   })

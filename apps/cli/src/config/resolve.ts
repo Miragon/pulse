@@ -16,7 +16,7 @@ import type { PulseCliError } from "../errors.js"
 import { compact, isRecord, withoutTrailingSlashes } from "../util.js"
 import { configError } from "./config-error.js"
 import { refusalOf } from "./profile-file.js"
-import { defaultFileOf, defaultProfileError, refusedProfileError } from "./profile-problems.js"
+import { defaultProfileError, refusedProfileError } from "./profile-problems.js"
 import { redactUrl } from "./redact.js"
 import { resolveHeaders } from "./headers.js"
 import { defaultUrlOf, refuseEngineOn, storedDialect } from "./surface.js"
@@ -150,7 +150,6 @@ export function selectProfile(
     const where = {
       project: projectOf(file, selected.name)?.path,
       configFile: file.configFile,
-      defaultOf: selected.origin === "default" ? defaultFileOf(file) : undefined,
       dialect: storedDialect(storedProfile(file, selected.name)),
     }
     throw refusedProfileError(selected.name, problems, where)

@@ -52,7 +52,9 @@ describe("createAuthProvider", () => {
       expect((error as PulseCliError).code).toBe("CONFIG")
       expect((error as PulseCliError).exitCode).toBe(3)
       expect((error as PulseCliError).message).toBe(`Unsupported auth type "${type}"`)
-      expect((error as PulseCliError).details.hint).toBe("Supported: none, basic, oauth, bearer.")
+      expect((error as PulseCliError).details.hint).toBe(
+        "Supported: none, basic, oauth, bearer, clientCredentials.",
+      )
       return
     }
     throw new Error("expected an error")

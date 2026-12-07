@@ -1,0 +1,50 @@
+{
+  "case": "unauthorized-renewed",
+  "config": {
+    "PULSE_CLI_AUTH": "clientCredentials",
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_OAUTH_CLIENT_ID": "pulse-reader",
+    "PULSE_CLI_OAUTH_CLIENT_SECRET": "reader-secret",
+    "PULSE_CLI_OAUTH_TOKEN_ENDPOINT": "http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 0,
+      "exitCode": 4,
+      "sent": [
+        "GET /v2/topology [Bearer tok-old-1]",
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"HTTP 401 Unauthorized\",\"status\":401,\"hint\":\"The cluster rejected the access token of client pulse-reader from http://127.0.0.1:<port>/realms/pulse/protocol/openid-connect/token. pulse asks for a new token after a 401 only to a token at least 30 s old: check that the cluster trusts the issuer of that endpoint and the audience the token is for (auth.audience, PULSE_CLI_OAUTH_AUDIENCE).\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping"
+      ],
+      "atSecond": 31,
+      "exitCode": 0,
+      "sent": [
+        "GET /v2/topology [Bearer tok-new-2]",
+        "GET /v2/topology [Bearer tok-old-1]",
+        "POST /realms/pulse/protocol/openid-connect/token"
+      ],
+      "stderrLines": [
+        ""
+      ],
+      "stdoutLines": [
+        "{\"url\":\"http://127.0.0.1:<port>/v2\",\"reachable\":true,\"version\":\"8.9.28\",\"latencyMs\":0,\"auth\":\"clientCredentials\"}",
+        ""
+      ]
+    }
+  ]
+}
