@@ -9,5 +9,5 @@ sections: Context, Decision, Consequences, Rejected alternatives.
 
 1. [Engines as adapters, the API as its own folder](001-engines-as-adapters.md): one adapter per
    engine behind one port, shared code per API.
-2. [Camunda 8 is a separate API](002-camunda-8-is-a-separate-api.md): why Camunda 8 would be a new
-   API with its own adapter, not a fourth engine of the Camunda 7 REST API.
+2. [Camunda 8 is a separate API](002-camunda-8-is-a-separate-api.md): why Camunda 8 is a second
+   dialect with its own adapter over c8-core, not a fourth engine or a generated catalog.

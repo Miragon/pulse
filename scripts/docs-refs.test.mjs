@@ -636,7 +636,8 @@ const DOCS_BUDGETS = {
   "index.md": 20,
   // The index on GitHub: a row per client, and the UI kit's (#768).
   "README.md": 160,
-  "overview.md": 350,
+  // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2).
+  "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1).
@@ -738,21 +739,28 @@ const DOCS_BUDGETS = {
   "cli/commands.md": 700,
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
-  // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1).
-  "cli/output-and-errors.md": 670,
+  // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;
+  // and for how a failed read of a Camunda 8 cluster exits, #841 L2).
+  "cli/output-and-errors.md": 690,
   "cli/safety.md": 350,
-  "cli/configuration.md": 1020,
-  "cli/authentication.md": 1400,
-  "cli/engines.md": 380,
+  // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2).
+  "cli/configuration.md": 1050,
+  // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2).
+  "cli/authentication.md": 1470,
+  // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2).
+  "cli/engines.md": 460,
   "cli/agents.md": 590,
   // The CLI's layers, how it selects its engine, and the rule that refuses a command on an engine
-  // whose API dialect it does not serve (raised for that rule, #841 L1).
-  "cli/architecture.md": 490,
-  "cli/development.md": 1070,
+  // whose API dialect it does not serve (raised for that rule, #841 L1, and for the cluster's
+  // adapter, API and core, #841 L2).
+  "cli/architecture.md": 540,
+  // Raised for the layers of a Camunda 8 cluster and who imports c8-core (#841 L2).
+  "cli/development.md": 1090,
   "cli/releasing.md": 690,
   "cli/adr/index.md": 130,
-  "cli/adr/001-engines-as-adapters.md": 440,
-  "cli/adr/002-camunda-8-is-a-separate-api.md": 420,
+  // Raised for the port of a cluster beside the engine port (#841 L2).
+  "cli/adr/001-engines-as-adapters.md": 460,
+  "cli/adr/002-camunda-8-is-a-separate-api.md": 410,
   // The VS Code extension's pages (docs/vscode/).
   "vscode/index.md": 340,
   "vscode/installation.md": 240,

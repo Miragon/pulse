@@ -1,0 +1,25 @@
+{
+  "case": "no-secondary-storage",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 0,
+      "sent": [
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        ""
+      ],
+      "stdoutLines": [
+        "{\"url\":\"http://127.0.0.1:<port>/v2\",\"reachable\":true,\"version\":\"8.9.28\",\"latencyMs\":0,\"auth\":\"none\"}",
+        ""
+      ]
+    }
+  ]
+}

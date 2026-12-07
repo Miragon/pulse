@@ -1,0 +1,27 @@
+{
+  "case": "token-line-break-trailing",
+  "config": {
+    "PULSE_CLI_AUTH": "bearer",
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_TOKEN": "tok-demo-123\n",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 0,
+      "sent": [
+        "GET /v2/topology [Bearer tok-demo-123]"
+      ],
+      "stderrLines": [
+        ""
+      ],
+      "stdoutLines": [
+        "{\"url\":\"http://127.0.0.1:<port>/v2\",\"reachable\":true,\"version\":\"8.9.28\",\"latencyMs\":0,\"auth\":\"bearer\"}",
+        ""
+      ]
+    }
+  ]
+}

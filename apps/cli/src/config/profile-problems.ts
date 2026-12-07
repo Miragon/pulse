@@ -7,13 +7,15 @@
 
 import {
   describeProblem,
+  type Dialect,
   type Problem,
   type ProblemCode,
   PROFILE_NAME,
 } from "@miragon/pulse-profile"
 import type { PulseCliError } from "../errors.js"
 import { configError } from "./config-error.js"
-import { AUTH_TYPES, type DefaultProblem, ENV, FLAVORS, type LoadedConfig } from "./types.js"
+import { SERVED_AUTH_TYPES } from "./surface.js"
+import { AUTH_TYPES, type DefaultProblem, ENV, type LoadedConfig } from "./types.js"
 
 /** The problems of a profile as one text: the format's sentences in order. */
 export function describeProblems(problems: readonly Problem[]): string {
@@ -38,6 +40,8 @@ export interface ProfileOrigin {
   readonly configFile?: string | undefined
   /** It was selected as the defaultProfile of the project file or of the config file. */
   readonly defaultOf?: "project" | "config" | undefined
+  /** The API dialect its flavor speaks, which decides the auth types the CLI takes there. */
+  readonly dialect?: Dialect | undefined
 }
 
 /** The file a profile comes from as messages name it: `your config file` for the user's own. */
@@ -70,23 +74,28 @@ const SET_OPTIONS: Readonly<Record<string, string>> = {
   headers: "-H 'Name: value'",
 }
 
-/**
- * The way out of a problem a code has one for, by code; `flag` is " --project" or "", `use` the
- * way to make another profile the default when the file's defaultProfile chose it, else "".
- */
+/** What a hint names besides the profile: the way to another default (`use`), its dialect. */
+interface HintContext {
+  /** How to make another profile the default when the file's defaultProfile chose it, else "". */
+  readonly use: string
+  readonly dialect?: Dialect | undefined
+}
+
+/** The way out of a problem a code has one for, by code; `flag` is " --project" or "". */
 const CODE_HINTS: Readonly<
-  Partial<Record<ProblemCode, (name: string, flag: string, use: string) => string>>
+  Partial<Record<ProblemCode, (name: string, flag: string, context: HintContext) => string>>
 > = {
   "secret-header": (name, flag) =>
     `A project file is shared, so secret headers go into ${ENV.headers} or a profile of your own config file. Remove it with \`pulse config unset ${name} headers${flag}\`.`,
-  "auth-type-not-served": (name, flag) => authTypeHint(name, flag),
+  "auth-type-not-served": (name, flag, { use, dialect }) =>
+    dialect === "c8" ? clusterAuthHint(use) : authTypeHint(name, flag),
   "auth-type-unknown": (name, flag) => authTypeHint(name, flag),
   "auth-type-not-in-dialect": (name, flag) =>
     `Fix auth.type or flavor in the file, or remove all auth settings with \`pulse config unset ${name} auth${flag}\`.`,
   "token-endpoint-missing": () =>
     "Set auth.tokenEndpoint in the file: pulse config does not edit client credentials.",
-  "dialect-not-served": (_name, _flag, use) =>
-    `The CLI reads engines of the Camunda 7 REST API (${FLAVORS.join(", ")}) and leaves this profile as it stands for Pulse for VS Code and Pulse for Orca, which read Camunda 8 too: choose another one with --profile or ${ENV.profile}${use}, or give --url, which selects no profile.`,
+  "process-engine-not-served": (name, flag) =>
+    `A Camunda 8 cluster names no process engine: remove it with \`pulse config unset ${name} engine${flag}\`.`,
 }
 
 /** The file whose defaultProfile chose a profile: the project file when it names one, else yours. */
@@ -103,6 +112,14 @@ function useHint(defaultOf: ProfileOrigin["defaultOf"]): string {
 
 function authTypeHint(name: string, flag: string): string {
   return `The CLI authenticates with ${AUTH_TYPES.join(", ")} (passthrough is the MCP server's): \`pulse config set ${name} --auth <type>${flag}\`. A bearer token itself goes into ${ENV.token} or --auth-token-stdin.`
+}
+
+/**
+ * A cluster's profile whose sign-in the CLI lacks (the client credentials grant, which Pulse's
+ * other clients take): the profile stays as it is for them.
+ */
+function clusterAuthHint(use: string): string {
+  return `The CLI has no client credentials grant: it signs in to a Camunda 8 cluster with ${SERVED_AUTH_TYPES.c8.join(", ")}, a token of the client from ${ENV.token} or ${ENV.tokenCommand}. Keep this profile for Pulse's other clients and choose another one with --profile or ${ENV.profile}${use}, or give --url and --flavor camunda8, which select no profile.`
 }
 
 /** The entry of `table` for `key`; own entries only, so `constructor` finds none. */
@@ -135,12 +152,13 @@ export function problemHint(
   name: string,
   problem: Problem,
   project: boolean,
-  defaultOf?: ProfileOrigin["defaultOf"],
+  origin: Pick<ProfileOrigin, "defaultOf" | "dialect"> = {},
 ): string {
   const flag = project ? " --project" : ""
   const shown = PROFILE_NAME.test(name) ? name : "<profile>"
+  const context = { use: useHint(origin.defaultOf), dialect: origin.dialect }
   return (
-    CODE_HINTS[problem.code]?.(shown, flag, useHint(defaultOf)) ??
+    CODE_HINTS[problem.code]?.(shown, flag, context) ??
     keyHint(shown, problem, flag) ??
     `Fix the profile in the file, or change it with \`pulse config set ${shown} <options>${flag}\`.`
   )
@@ -158,7 +176,7 @@ export function refusedProfileError(
     `${shown} of ${fileOf(origin)} cannot be used: ${describeProblems(problems)}`,
     first === undefined
       ? undefined
-      : problemHint(name, first, origin.project !== undefined, origin.defaultOf),
+      : problemHint(name, first, origin.project !== undefined, origin),
   )
 }
 

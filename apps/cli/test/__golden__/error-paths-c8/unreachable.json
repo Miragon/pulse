@@ -1,0 +1,41 @@
+{
+  "case": "unreachable",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 8,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"NETWORK\",\"exitCode\":8,\"message\":\"Cannot reach http://127.0.0.1:<port>/v2/topology (ECONNREFUSED)\",\"hint\":\"Is the engine running? Check --url, PULSE_CLI_URL or `pulse config show`. Run `pulse ping` to test the connection.\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping",
+        "-o",
+        "table"
+      ],
+      "exitCode": 8,
+      "sent": [],
+      "stderrLines": [
+        "Error: Cannot reach http://127.0.0.1:<port>/v2/topology (ECONNREFUSED)",
+        "  Request: GET http://127.0.0.1:<port>/v2/topology",
+        "  Hint: Is the engine running? Check --url, PULSE_CLI_URL or `pulse config show`. Run `pulse ping` to test the connection.",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

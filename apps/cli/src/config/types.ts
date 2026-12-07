@@ -26,11 +26,15 @@ export {
   type ProfileKey,
 } from "@miragon/pulse-profile"
 
-/** The engine vendors pulse has an adapter for (`flavor`); without one it uses `camunda7`. */
+/**
+ * The engine vendors pulse has an adapter for (`flavor`); without one it uses `camunda7`. The
+ * first three speak the Camunda 7 REST API, `camunda8` Camunda 8's Orchestration Cluster REST API.
+ */
 export const FLAVORS = [
   "operaton",
   "cibseven",
   "camunda7",
+  "camunda8",
 ] as const satisfies readonly ProfileFlavor[]
 export type Flavor = (typeof FLAVORS)[number]
 export const DEFAULT_FLAVOR: Flavor = "camunda7"
@@ -361,6 +365,8 @@ type ResolvedKey =
   "url" | "engine" | "flavor" | "auth" | "output" | "timeout" | "headers" | "readOnly"
 
 export const DEFAULT_URL = "http://localhost:8080/engine-rest"
+/** The REST root of a Camunda 8 cluster without a URL: its Orchestration Cluster REST API. */
+export const CLUSTER_DEFAULT_URL = "http://localhost:8080/v2"
 export const DEFAULT_TIMEOUT_MS = 30_000
 
 /** The prefix of every environment variable pulse reads (never bare PULSE_, PulseAudio's). */

@@ -2,7 +2,10 @@
  * `pulse ping`: `GET /version` and `GET /engine`, printed as
  * `{url, engine, reachable, version, engines, latencyMs, auth}`, plus `user` with Basic auth and
  * OAuth, and `user` and `subject` of a bearer token that is a JWT. Failures are normal errors; a
- * configured engine name that the REST API does not serve is a CONFIG error.
+ * configured engine name that the REST API does not serve is a CONFIG error. On a Camunda 8
+ * cluster `GET /topology` behind c8-core's version floor (8.9), printed as
+ * `{url, reachable, version, latencyMs, auth}` with `user` and `subject` alike: a cluster names
+ * no process engine, and a cluster below 8.9 is a CONFIG error.
  */
 
 import type { Command } from "commander"
@@ -11,8 +14,10 @@ import type { AuthProvider } from "../../auth/types.js"
 import { findByOperationId } from "../../catalog/catalog.js"
 import type { Catalog, OperationSpec } from "../../catalog/types.js"
 import type { AuthConfig } from "../../config/types.js"
+import type { C8EngineAdapter } from "../../engine-port/engine-adapter.js"
 import { PulseCliError } from "../../errors.js"
 import { dryRunPreview, sendRequest } from "../../operation/execute.js"
+import { previewRequest } from "../../operation/preview.js"
 import { buildRequest, type OperationInput } from "../../operation/request.js"
 import type { OperationResult } from "../../operation/result.js"
 import { maskUrl } from "../../output/secrets.js"
@@ -32,6 +37,8 @@ const DESCRIPTION = [
   "Check the connection to the engine: REST API version, process engines and latency.",
   "",
   "Sends GET /version and GET /engine; --dry-run shows the first request.",
+  "",
+  "On a Camunda 8 cluster (flavor camunda8) it sends GET /topology and prints the cluster's version.",
 ].join("\n")
 
 function catalogOperation(catalog: Catalog, operationId: string): OperationSpec {
@@ -123,14 +130,49 @@ async function runPing(command: Command, context: CliContext): Promise<void> {
   await emitResult({ kind: "json", status: 200, value, request: version.request }, session, runtime)
 }
 
+/** `pulse ping` on a Camunda 8 cluster: its version from its topology, and the latency. */
+async function runClusterPing(
+  command: Command,
+  context: CliContext,
+  engine: C8EngineAdapter,
+): Promise<void> {
+  const { runtime } = context
+  const session = await openSession(context, readGlobals(command))
+  const client = clientOf(session, runtime)
+  const cluster = engine.cluster(targetOf(session), client)
+  if (session.globals.dryRun) {
+    await emitResult(await dryRunPreview(cluster.versionRequest, client.auth), session, runtime)
+    return
+  }
+  const started = runtime.now()
+  const version = await cluster.version()
+  const latencyMs = runtime.now() - started
+  const { config, globals } = session
+  const value = {
+    url: maskUrl(config.url, globals.showSecrets),
+    reachable: true,
+    version,
+    latencyMs,
+    auth: config.auth.type,
+    ...userOf(config.auth, client.auth),
+  }
+  const request = previewRequest(cluster.versionRequest)
+  await emitResult({ kind: "json", status: 200, value, request }, session, runtime)
+}
+
 export const pingCommand: UtilityCommand = {
   name: "ping",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "ping", ["c7"])
+    const command = subcommand(program, "ping", ["c7", "c8"])
       .summary("Check the connection to the engine")
       .description(DESCRIPTION)
     addGlobalOptions(command)
-    command.action(() => runPing(command, context))
+    command.action(() => {
+      const { engine } = context
+      return engine.dialect === "c8"
+        ? runClusterPing(command, context, engine)
+        : runPing(command, context)
+    })
   },
 }

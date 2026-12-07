@@ -86,6 +86,7 @@ and credential headers must not travel to another host. A 3xx answer is the erro
 naming the target; point `--url` at the REST API root itself (e.g. `https://`).
 
 Each command names the APIs it runs on. On an engine of another API it fails with
-`DIALECT_NOT_SERVED` before it reads stdin or sends a request. Every command runs on the Camunda 7
-REST API, the only API of the engines the CLI selects: a `camunda8` profile is a configuration
-error ([Engines](engines.md)).
+`DIALECT_NOT_SERVED` before it reads stdin or sends a request: on a
+[Camunda 8 cluster](engines.md#camunda-8) only `ping` and the commands that read no engine run. A
+failed read of a cluster exits as on Camunda 7; a cluster below 8.9 or without secondary storage, an
+answer of another shape and a read past 10,000 rows are `CONFIG` (exit 3).

@@ -1,6 +1,7 @@
 /**
- * Camunda 8 profiles in a file the CLI reads: the file loads, a command that uses one fails with
- * the CLI's way out (profile-problems.ts), and `config set` and `config unset` change no single
+ * Camunda 8 profiles in a file the CLI reads: the file loads, a command reaches the cluster of one
+ * without auth, with Basic auth or a bearer token and fails with the CLI's way out on one with
+ * client credentials or a process engine (profile-problems.ts), and `config set` and `config unset` change no single
  * setting of Camunda 8's client credentials, which another Pulse client serves and whose rules the
  * CLI does not know, while `config unset <profile> auth` removes the whole object, the MCP
  * server's passthrough (it holds no setting) and a type no client knows stay repairable, and no
@@ -116,7 +117,7 @@ describe("an auth type the flavor of a profile does not take", () => {
       'Profile "open" would sign in with oauth, which its flavor camunda8 does not take',
     )
     expect(error.details.hint).toBe(
-      "Flavor camunda8 takes the auth types none, basic, bearer, clientCredentials: choose one of them with --auth, or remove all auth settings with `pulse config unset open auth` first.",
+      "On flavor camunda8 pulse signs in with none, basic, bearer: choose one of them with --auth, or remove all auth settings with `pulse config unset open auth` first.",
     )
   })
 
@@ -159,59 +160,75 @@ function useError(profiles: Readonly<Record<string, unknown>>, name: string) {
   return failure(() => resolveConfig({ profile: name }, {}, file))
 }
 
+/** The hint of a cluster's profile with client credentials, `use` the way to another default. */
+const clientCredentialsHint = (use = "") =>
+  `The CLI has no client credentials grant: it signs in to a Camunda 8 cluster with none, basic, bearer, a token of the client from PULSE_CLI_TOKEN or PULSE_CLI_TOKEN_COMMAND. Keep this profile for Pulse's other clients and choose another one with --profile or PULSE_CLI_PROFILE${use}, or give --url and --flavor camunda8, which select no profile.`
+
+/** A file whose default is the cluster profile `c8` of FILE, which signs in with client credentials. */
+const DEFAULT_C8 = JSON.stringify({ defaultProfile: "c8", profiles: { c8: FILE.profiles.c8 } })
+
 describe("a command that uses a Camunda 8 profile", () => {
-  it("fails with the CLI's dialect, never a way that changes the profile", () => {
+  it("reaches the cluster without auth, with Basic auth and with a bearer token", () => {
+    const profiles = {
+      open: { url: C8_URL, flavor: "camunda8" },
+      basic: { url: C8_URL, flavor: "camunda8", auth: { username: "demo", password: "pw" } },
+      token: { url: C8_URL, flavor: "camunda8", auth: { type: "bearer", tokenEnv: "C8_TOKEN" } },
+    }
+    const file = parseConfigFile(JSON.stringify({ profiles }), "/home/me/config.json")
+    const env = { C8_TOKEN: "tok-c8" }
+    for (const [name, type] of [
+      ["open", "none"],
+      ["basic", "basic"],
+      ["token", "bearer"],
+    ] as const) {
+      const config = resolveConfig({ profile: name }, env, file)
+      expect(config).toMatchObject({ url: C8_URL, flavor: "camunda8", auth: { type } })
+    }
+  })
+
+  it("refuses client credentials, naming the grant the CLI lacks, never a way that changes it", () => {
     const error = useError(FILE.profiles, "c8")
     expect(error.code).toBe("CONFIG")
     expect(error.message).toBe(
-      'Profile "c8" of your config file cannot be used: This client does not speak the API of this flavor. This client cannot authenticate with this auth.type.',
+      'Profile "c8" of your config file cannot be used: This client cannot authenticate with this auth.type.',
     )
-    expect(error.details.hint).toBe(
-      "The CLI reads engines of the Camunda 7 REST API (operaton, cibseven, camunda7) and leaves this profile as it stands for Pulse for VS Code and Pulse for Orca, which read Camunda 8 too: choose another one with --profile or PULSE_CLI_PROFILE, or give --url, which selects no profile.",
-    )
+    expect(error.details.hint).toBe(clientCredentialsHint())
   })
 
   it("names the way to another default when the file's defaultProfile chose it", () => {
-    const own = parseConfigFile(
-      JSON.stringify({
-        defaultProfile: "open",
-        profiles: { open: { url: C8_URL, flavor: "camunda8" } },
-      }),
-      "/home/me/config.json",
-    )
+    const own = parseConfigFile(DEFAULT_C8, "/home/me/config.json")
     expect(failure(() => resolveConfig({}, {}, own)).details.hint).toBe(
-      "The CLI reads engines of the Camunda 7 REST API (operaton, cibseven, camunda7) and leaves this profile as it stands for Pulse for VS Code and Pulse for Orca, which read Camunda 8 too: choose another one with --profile or PULSE_CLI_PROFILE, make another one the default with `pulse config use <profile>`, or give --url, which selects no profile.",
-    )
-    const project = parseProjectFile(
-      JSON.stringify({
-        defaultProfile: "open",
-        profiles: { open: { url: C8_URL, flavor: "camunda8" } },
-      }),
-      "/repo/.pulse.json",
+      clientCredentialsHint(", make another one the default with `pulse config use <profile>`"),
     )
     const loaded = mergeProject(undefined, {
       source: { path: "/repo/.pulse.json", directory: "/repo" },
-      file: project,
+      file: parseProjectFile(DEFAULT_C8, "/repo/.pulse.json"),
     })
-    expect(failure(() => resolveConfig({}, {}, loaded)).details.hint).toContain(
-      "make another one the default with `pulse config use <profile> --project`, or give --url",
+    expect(failure(() => resolveConfig({}, {}, loaded)).details.hint).toBe(
+      clientCredentialsHint(
+        ", make another one the default with `pulse config use <profile> --project`",
+      ),
     )
   })
 
   it("names no default when a flag or PULSE_CLI_PROFILE chose the profile", () => {
-    const own = parseConfigFile(
-      JSON.stringify({
-        defaultProfile: "open",
-        profiles: { open: { url: C8_URL, flavor: "camunda8" } },
-      }),
-      "/home/me/config.json",
-    )
+    const own = parseConfigFile(DEFAULT_C8, "/home/me/config.json")
     for (const hint of [
-      failure(() => resolveConfig({ profile: "open" }, {}, own)).details.hint,
-      failure(() => resolveConfig({}, { PULSE_CLI_PROFILE: "open" }, own)).details.hint,
+      failure(() => resolveConfig({ profile: "c8" }, {}, own)).details.hint,
+      failure(() => resolveConfig({}, { PULSE_CLI_PROFILE: "c8" }, own)).details.hint,
     ]) {
-      expect(hint).not.toContain("pulse config use")
+      expect(hint).toBe(clientCredentialsHint())
     }
+  })
+
+  it("refuses a process engine on a cluster, with the way to remove it", () => {
+    const error = useError({ c8: { url: C8_URL, flavor: "camunda8", engine: "other" } }, "c8")
+    expect(error.message).toBe(
+      'Profile "c8" of your config file cannot be used: engine names a process engine this client does not reach: it reaches only "default".',
+    )
+    expect(error.details.hint).toBe(
+      "A Camunda 8 cluster names no process engine: remove it with `pulse config unset c8 engine`.",
+    )
   })
 
   it("names the way out of an auth type the flavor does not take, in the project file too", () => {

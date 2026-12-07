@@ -13,10 +13,12 @@ handled with checks of the engine name across the code base.
 **Three questions, three folders.**
 
 - `src/engine-port`: what the CLI needs from an engine. `EnginePort` (call, find, list, text,
-  preview, route) and `EngineAdapter` (name, dialect, catalog, port). Types only.
+  preview, route), `ClusterPort` (a cluster's version) and `EngineAdapter` (name, dialect,
+  catalog, and `port` or, on Camunda 8, `cluster`). Types only.
 - `src/engines/<name>/adapter.ts`: who speaks to the engine. One adapter per engine.
 - `src/api/<api>`: which language. `camunda7-rest` builds the catalog and the port for every
-  engine that speaks the Camunda 7 REST API.
+  engine that speaks the Camunda 7 REST API, `camunda8-rest` a cluster's transport
+  ([ADR 2](002-camunda-8-is-a-separate-api.md)).
 
 **Today every adapter passes through.** `cibseven` is `createCamunda7RestClient('cibseven', …)`. A
 divergence is either a catalog of its own for that engine, generated with an extra spec patch, or a

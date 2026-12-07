@@ -106,7 +106,7 @@ async function printProfiles(command: Command, context: CliContext): Promise<voi
 export const OPTIONS_GROUP = "Options:"
 
 /** The dialects the commands of `pulse config` serve (their mark, ../dialects.ts). */
-export const CONFIG_DIALECTS: readonly Dialect[] = ["c7"]
+export const CONFIG_DIALECTS: readonly Dialect[] = ["c7", "c8"]
 
 export function configSubcommand(
   parent: Command,

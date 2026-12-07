@@ -1,0 +1,25 @@
+{
+  "case": "url-of-operate",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/operate"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 5,
+      "sent": [
+        "GET /operate/topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"NOT_FOUND\",\"exitCode\":5,\"message\":\"HTTP 404 Not Found: No endpoint GET /operate/topology.\",\"status\":404,\"engineMessage\":\"No endpoint GET /operate/topology.\",\"hint\":\"The profile's url must be the REST root of the cluster and end in /v2.\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/operate/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

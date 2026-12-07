@@ -1,0 +1,23 @@
+{
+  "case": "dns-failure",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://engine.pulse-golden.invalid/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 8,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"NETWORK\",\"exitCode\":8,\"message\":\"Cannot reach http://engine.pulse-golden.invalid/v2/topology (ENOTFOUND)\",\"hint\":\"The host name does not resolve. Check --url, PULSE_CLI_URL or your profile.\",\"request\":{\"method\":\"GET\",\"url\":\"http://engine.pulse-golden.invalid/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

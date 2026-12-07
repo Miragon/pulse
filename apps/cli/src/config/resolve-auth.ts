@@ -9,6 +9,7 @@
  * auth.password. Basic auth needs both values; errors never show a secret.
  */
 
+import type { Dialect } from "@miragon/pulse-profile"
 import type { PulseCliError } from "../errors.js"
 import { compact } from "../util.js"
 import { validateAuthType, validatePassword, validateUsername } from "./auth.js"
@@ -28,11 +29,14 @@ import {
   unusedTokenNote,
 } from "./resolve-bearer.js"
 import { oauthEnvVariable, resolveOAuth } from "./resolve-oauth.js"
+import { dialectOfFlavor, refuseAuthOn } from "./surface.js"
 import {
   type AuthConfig,
   type AuthType,
   type ConfigFlags,
+  DEFAULT_FLAVOR,
   ENV,
+  type Flavor,
   type NoAuthConfig,
   type ProfileAuth,
   type SelectedProfile,
@@ -46,6 +50,18 @@ interface Context {
   readonly env: Env
   readonly selected: SelectedProfile
   readonly authCommand?: boolean
+  /** The dialect of the engine the run reads; Camunda 7's REST API without one. */
+  readonly dialect?: Dialect
+}
+
+/**
+ * How `resolveAuth` resolves: `authCommand` for `pulse auth` commands, whose hints never suggest
+ * `--auth`; `flavor` for the engine the run reads, whose dialect's auth types alone it resolves
+ * (the default flavor's without one).
+ */
+export interface AuthOptions {
+  readonly authCommand?: boolean
+  readonly flavor?: Flavor
 }
 
 /** A value, its source and where exactly it came from, for messages (which never show values). */
@@ -227,14 +243,19 @@ function unusedPassword({ env, selected }: Context): string | undefined {
   return profile.auth?.password === undefined ? undefined : `auth.password of profile "${name}"`
 }
 
-/** Why nothing is sent although settings exist: an unused password, or OAuth env values. */
+/**
+ * Why nothing is sent although settings exist: an unused password, or OAuth env values, which
+ * on a cluster no auth type takes.
+ */
 function unusedSettings(context: Context): string | undefined {
   const password = unusedPassword(context)
   if (password !== undefined) return `a password is set (${password}), but no username`
   const variable = oauthEnvVariable(context.env)
-  return variable === undefined
-    ? undefined
-    : `OAuth settings are set (from ${variable}), but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
+  if (variable === undefined) return undefined
+  const set = `OAuth settings are set (from ${variable})`
+  return context.dialect === "c8"
+    ? `${set}, but a Camunda 8 cluster takes no OAuth sign-in`
+    : `${set}, but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
 }
 
 /** What an explicit none switches off: stored OAuth settings, a bearer token, else Basic auth. */
@@ -280,15 +301,21 @@ function typeOf(context: Context) {
   return { explicit, username, type: explicit ?? impliedType(username, context) }
 }
 
-/** `authCommand`: for `pulse auth` commands, whose hints never suggest `--auth`. */
+/**
+ * The auth of a run. An auth type the engine of `options.flavor` does not take (an OAuth login on
+ * a cluster) fails (CONFIG) before its settings are read.
+ */
 export function resolveAuth(
   flags: ConfigFlags,
   env: Env,
   selected: SelectedProfile,
-  authCommand = false,
+  options: AuthOptions = {},
 ): ResolvedAuth {
-  const context: Context = { flags, env, selected, authCommand }
+  const { authCommand = false, flavor = DEFAULT_FLAVOR } = options
+  const dialect = dialectOfFlavor(flavor)
+  const context: Context = { flags, env, selected, authCommand, dialect }
   const { explicit, username, type } = typeOf(context)
+  if (type !== undefined) refuseAuthOn(dialect, type.value, type.source)
   const unused =
     explicit === undefined || explicit.value === "bearer"
       ? undefined

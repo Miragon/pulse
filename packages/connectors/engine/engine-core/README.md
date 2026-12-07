@@ -503,8 +503,9 @@ keeps no contract of its own, and in the board builder of `@miragon/pulse-board`
 alone. The engine connector, the MCP server's module, runs it in its server layers, its main entry
 alone, admitted for the server's boards (the owner's decision of 2026-11-16, the case #488 names:
 a second interface needs the same use case with the same rules). The Pulse CLI reaches it through
-c7-core; importing it directly waits until the CLI serves a second dialect, an admission decision
-in review. The repository holds that to its import graph (`engine-core-consumers` in its
+c7-core on the Camunda 7 REST API and imports its main entry in its layers of a Camunda 8 cluster
+alone, where c8-core's `C8Runtime` answers `pulse ping` (#841 L2). The repository holds that to its
+import graph (`engine-core-consumers` and `cli-c8-cores-by-their-main-entries` in its
 dependency-cruiser config) and the package to its own modules (`family-core-is-a-leaf`).
 
 ## Stability

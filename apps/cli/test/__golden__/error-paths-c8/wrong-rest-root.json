@@ -1,0 +1,45 @@
+{
+  "case": "wrong-rest-root",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 5,
+      "sent": [
+        "GET /topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"NOT_FOUND\",\"exitCode\":5,\"message\":\"HTTP 404 Not Found: No message available\",\"status\":404,\"engineMessage\":\"No message available\",\"hint\":\"The profile's url must be the REST root of the cluster and end in /v2.\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping",
+        "-o",
+        "table"
+      ],
+      "exitCode": 5,
+      "sent": [
+        "GET /topology"
+      ],
+      "stderrLines": [
+        "Error: HTTP 404 Not Found: No message available",
+        "  Request: GET http://127.0.0.1:<port>/topology",
+        "  Hint: The profile's url must be the REST root of the cluster and end in /v2.",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

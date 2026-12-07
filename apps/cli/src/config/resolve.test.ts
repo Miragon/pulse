@@ -266,7 +266,8 @@ describe("resolveConfig precedence", () => {
     const urls = fc.constantFrom("http://a:1/engine-rest", "https://b/rest", "http://c")
     const engines = fc.stringMatching(/^[a-z][a-z0-9-]{0,8}$/)
     const outputs = fc.constantFrom("json" as const, "table" as const)
-    const flavors = fc.constantFrom(...FLAVORS)
+    // the flavors of the Camunda 7 REST API: a cluster names no process engine (cluster.test.ts)
+    const flavors = fc.constantFrom(...FLAVORS.filter((flavor) => flavor !== "camunda8"))
     const timeouts = fc.integer({ min: 1, max: MAX_TIMEOUT_MS })
     fc.assert(
       fc.property(

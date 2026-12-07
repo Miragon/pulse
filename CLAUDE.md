@@ -41,7 +41,7 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `apps/web/`: the web app (`@miragon/pulse-web`, private), the server's views as pages under
   `/app`
 - `apps/cli/`: the CLI (npm `@miragon/pulse-cli`), every engine REST operation as a command plus
-  the workflow commands
+  the workflow commands, and `pulse ping` on a Camunda 8 cluster
 - `apps/vscode/`, `apps/orca/`: Pulse for VS Code (`pulse-cockpit`, a .vsix) and Pulse for Orca
   (`@miragon/pulse-orca`), the editor hosts of the runtime view
 - `packages/connectors/engine/engine-connector/`: the engine module, the one MCP module of every
@@ -130,8 +130,10 @@ stays in its family; `packages/core/` holds what every family builds on. engine-
 a port, read model or rule enters it when two dialects answer it with the same meaning, proven by
 the conformance laws on both (what stands there ahead of that, the table of its README lists,
 `scripts/engine-core-admission.test.mjs`); ports only the editor hosts need (`EngineAdapter`, the
-engine's web UI, the local model) stay in the runtime view's `src/ports`. The CLI importing it
-waits until it serves a second dialect.
+engine's web UI, the local model) stay in the runtime view's `src/ports`. The CLI serves a second
+dialect (a cluster's `pulse ping`, #841 L2) and imports engine-core and c8-core by their main
+entries in its c8 layers alone (`cli-c8-cores-only-in-c8-layers`,
+`cli-c8-cores-by-their-main-entries`).
 
 ### What the surfaces share
 

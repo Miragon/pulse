@@ -209,10 +209,10 @@ describe("validateFlavor", () => {
   })
 
   it("rejects other values with the list of known engines", () => {
-    const error = failure(() => validateFlavor("camunda8"))
+    const error = failure(() => validateFlavor("zeebe"))
     expect(error.code).toBe("CONFIG")
-    expect(error.message).toBe('Unknown flavor "camunda8"')
-    expect(error.details.hint).toBe("Use one of: operaton, cibseven, camunda7")
+    expect(error.message).toBe('Unknown flavor "zeebe"')
+    expect(error.details.hint).toBe("Use one of: operaton, cibseven, camunda7, camunda8")
   })
 })
 

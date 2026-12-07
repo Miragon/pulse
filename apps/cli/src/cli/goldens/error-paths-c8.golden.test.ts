@@ -1,0 +1,221 @@
+/**
+ * Error-path goldens of the CLI on a Camunda 8 cluster: the stderr line, the exit code and stdout
+ * of `pulse ping` on a cluster (flavor camunda8) for each way a read of it can fail, byte for
+ * byte, with the requests the cluster saw, through `run` and the real `fetch` against loopback
+ * clusters. The case names and the cluster answers are test/support/error-cases-c8.ts's, a copy of
+ * the C8 adapter's; test/__golden__/error-paths-c8/README.md says per case what is pinned, what is
+ * not and why. Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-cli
+ * golden:update` (refused in CI).
+ */
+
+import { afterEach, beforeEach, describe, it, vi } from "vitest"
+import type { EngineAnswer } from "../../../test/support/c8-loopback.js"
+import { clusterWorld } from "../../../test/support/c8-cluster-world.js"
+import {
+  belowTheFloor,
+  CAMUNDA_8_CASES,
+  echoesSecrets,
+  ERROR_PATH_CASES,
+  operateInsteadOfV2,
+  outsideV2,
+  redirectToLogin,
+  refusingEveryToken,
+  unauthorizedBasic,
+  unauthorizedWithoutLogin,
+  withoutSecondaryStorage,
+} from "../../../test/support/error-cases-c8.js"
+import { execute, fakeRuntime } from "../../../test/support/fake-runtime.js"
+import { assertGolden, expectReadmeMatches, linesOf } from "../../../test/support/golden.js"
+import {
+  closedPort,
+  type LoopbackEngine,
+  sentLines,
+  startEngine,
+  startSilentEngine,
+  startTlsEngine,
+  UNRESOLVABLE_ORIGIN,
+  withoutPorts,
+} from "../../../test/support/loopback-engine.js"
+import { run } from "../run.js"
+
+type Cluster = Omit<LoopbackEngine, "origin"> & {
+  /** The cluster's REST root as configured (PULSE_CLI_URL). */
+  readonly url: string
+}
+
+interface Probe {
+  readonly argv: readonly string[]
+  /** The reads the command starts before any answer: the cluster answers none before they came. */
+  readonly round: number
+}
+
+type Case = (typeof ERROR_PATH_CASES)[number] | (typeof CAMUNDA_8_CASES)[number]
+
+interface PinnedCase {
+  readonly name: Case
+  readonly cluster: () => Promise<Cluster>
+  readonly env?: Readonly<Record<string, string>>
+  /** The command lines to run; default: `pulse ping`, the topology read. */
+  readonly probes?: readonly Probe[]
+}
+
+/** The one command of the CLI that reads a cluster: its topology, a single GET. */
+const PING: Probe = { argv: ["ping"], round: 1 }
+
+/** The same command line for a person: the error as text instead of JSON. */
+const asTable = (probe: Probe): Probe => ({ ...probe, argv: [...probe.argv, "-o", "table"] })
+
+const at = (suffix: string, answer: EngineAnswer) => async (): Promise<Cluster> => {
+  const engine = await startEngine(answer)
+  return { ...engine, url: `${engine.origin}${suffix}` }
+}
+
+const restRoot = (answer: EngineAnswer) => at("/v2", answer)
+
+const nothingListens = (url: string): Cluster => ({
+  url,
+  requests: [],
+  begin: () => undefined,
+  shortRound: () => undefined,
+  close: () => Promise.resolve(),
+})
+
+const BASIC = { PULSE_CLI_AUTH: "basic", PULSE_CLI_USERNAME: "demo" }
+const BEARER = { PULSE_CLI_AUTH: "bearer" }
+
+const PINNED: readonly PinnedCase[] = [
+  { name: "redirect", cluster: restRoot(redirectToLogin) },
+  {
+    name: "unauthorized-none",
+    cluster: restRoot(unauthorizedWithoutLogin),
+    probes: [PING, asTable(PING)],
+  },
+  {
+    name: "unauthorized-basic",
+    cluster: restRoot(unauthorizedBasic),
+    env: { ...BASIC, PULSE_CLI_PASSWORD: "demo-secret" },
+  },
+  {
+    name: "unauthorized-bearer",
+    cluster: restRoot(refusingEveryToken),
+    env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123" },
+  },
+  { name: "wrong-rest-root", cluster: at("", outsideV2), probes: [PING, asTable(PING)] },
+  {
+    name: "engine-text-echoes-secret-basic",
+    cluster: restRoot(echoesSecrets),
+    env: { ...BASIC, PULSE_CLI_PASSWORD: "demo-secret" },
+  },
+  {
+    name: "engine-text-echoes-secret-bearer",
+    cluster: restRoot(echoesSecrets),
+    env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123" },
+  },
+  {
+    name: "deadline-exceeded",
+    cluster: async () => {
+      const engine = await startSilentEngine()
+      return { ...engine, url: `${engine.origin}/v2` }
+    },
+    env: { PULSE_CLI_TIMEOUT: "300" },
+  },
+  {
+    name: "unreachable",
+    cluster: async () => nothingListens(`http://127.0.0.1:${String(await closedPort())}/v2`),
+    probes: [PING, asTable(PING)],
+  },
+  {
+    name: "tls-failure",
+    cluster: async () => {
+      const engine = await startTlsEngine(clusterWorld)
+      return { ...engine, url: `${engine.origin}/v2` }
+    },
+  },
+  {
+    name: "dns-failure",
+    cluster: () => Promise.resolve(nothingListens(`${UNRESOLVABLE_ORIGIN}/v2`)),
+  },
+  {
+    name: "basic-password-euro",
+    cluster: restRoot(clusterWorld),
+    env: { ...BASIC, PULSE_CLI_PASSWORD: "pässw€rd" },
+  },
+  {
+    name: "path-value-dot",
+    cluster: restRoot(clusterWorld),
+    probes: [".", ".."].map((key) => ({ argv: ["process-instance", "get", key], round: 0 })),
+  },
+  { name: "double-slash-root", cluster: at("/v2//", clusterWorld) },
+  {
+    name: "token-line-break-inside",
+    cluster: restRoot(clusterWorld),
+    env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123\nsecond-line" },
+  },
+  {
+    name: "token-line-break-trailing",
+    cluster: restRoot(clusterWorld),
+    env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123\n" },
+  },
+  { name: "version-below-the-floor", cluster: restRoot(belowTheFloor) },
+  { name: "url-of-operate", cluster: at("/operate", operateInsteadOfV2) },
+  { name: "no-secondary-storage", cluster: restRoot(withoutSecondaryStorage) },
+]
+
+/** Runs one command line behind the cluster's barrier; a round it never filled fails the case. */
+async function probed(cluster: Cluster, probe: Probe, env: Readonly<Record<string, string>>) {
+  cluster.begin(probe.round)
+  const runtime = fakeRuntime({ env, fetch: globalThis.fetch })
+  const outcome = await execute(run, probe.argv, runtime)
+  const short = cluster.shortRound()
+  if (short !== undefined) {
+    throw new Error(
+      `pulse ${probe.argv.join(" ")} started ${String(short)} reads before the cluster answered, ` +
+        `not ${String(probe.round)}: set the probe's round to the reads it starts in parallel.`,
+    )
+  }
+  return outcome
+}
+
+/** Runs each probe on a fresh runtime with the case's environment against its cluster. */
+async function goldenOf({ name, cluster: start, env = {}, probes = [PING] }: PinnedCase) {
+  const cluster = await start()
+  const config = { PULSE_CLI_FLAVOR: "camunda8", PULSE_CLI_URL: cluster.url, ...env }
+  try {
+    const results = []
+    for (const probe of probes) {
+      const outcome = await probed(cluster, probe, config)
+      results.push({
+        argv: probe.argv,
+        exitCode: outcome.code,
+        stdoutLines: linesOf(outcome.stdout),
+        stderrLines: linesOf(outcome.stderr),
+        sent: sentLines(cluster.requests),
+      })
+    }
+    return { case: name, config, probes: results }
+  } finally {
+    await cluster.close()
+  }
+}
+
+beforeEach(() => {
+  vi.stubEnv("TZ", "UTC")
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+describe("what the CLI reports when a read of a cluster fails", () => {
+  it.each(PINNED.map((pinned) => [pinned.name, pinned] as const))("%s", async (name, pinned) => {
+    assertGolden("error-paths-c8", name, withoutPorts(await goldenOf(pinned)))
+  })
+
+  it("the README names every case in its two tables, and exactly the pinned ones have a golden", () => {
+    expectReadmeMatches(
+      "error-paths-c8",
+      PINNED.map((pinned) => pinned.name),
+      [...ERROR_PATH_CASES, ...CAMUNDA_8_CASES],
+    )
+  })
+})

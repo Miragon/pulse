@@ -14,27 +14,13 @@ import {
   type Problem,
   PROFILE_NAME,
   type ProfileVerdict,
-  refusalsOn,
   ROOT_KEYS,
   SECRET_KEYS,
-  type Surface,
   VARIABLE_KEYS,
 } from "@miragon/pulse-profile"
 import { isRecord } from "../util.js"
-import { AUTH_TYPES, type ConfigFile, type Profile } from "./types.js"
-
-/**
- * What the CLI serves of a profile: the Camunda 7 REST dialect, its four auth types (not the MCP
- * server's passthrough), a URL from the profile or else from a flag, the environment or the
- * default, any process engine, and every key.
- */
-const CLI_SURFACE: Surface = {
-  dialects: ["c7"],
-  authTypes: AUTH_TYPES,
-  urlRequired: false,
-  defaultEngineOnly: false,
-  refusedKeys: [],
-}
+import { refusalsOf } from "./surface.js"
+import type { ConfigFile, Profile } from "./types.js"
 
 const BYTE_ORDER_MARK = "﻿"
 
@@ -56,9 +42,12 @@ function keysOf(stored: Readonly<Record<string, unknown>>, verdicts: readonly Pr
   })
 }
 
-/** Why the CLI cannot use the profile of `verdict`: the format's problems, else the CLI's. */
+/**
+ * Why the CLI cannot use the profile of `verdict`: the format's problems, else what the CLI does
+ * not serve of its dialect (surface.ts).
+ */
 function problemsOf(verdict: ProfileVerdict): readonly Problem[] {
-  return verdict.profile === undefined ? verdict.problems : refusalsOn(verdict.profile, CLI_SURFACE)
+  return verdict.profile === undefined ? verdict.problems : refusalsOf(verdict.profile)
 }
 
 function refusedOf(stored: Readonly<Record<string, unknown>>, verdicts: readonly ProfileVerdict[]) {
