@@ -124,12 +124,16 @@ describe("the process of a Camunda 8 cluster", () => {
         incidents: one.incidents,
         incidentsInCalledInstances: one.incidentsInCalledInstances,
         failedJobs: one.failedJobs,
+        openTasks: one.openTasks,
       })),
     })
-    // Its elements' jobs without retries are its own, ORD-1002's at the charge (#841 J6).
+    // Its elements' jobs without retries are its own, ORD-1002's at the charge (#841 J6), and its
+    // open user tasks ORD-1001's and ORD-2001's at the review (U3).
     const elements = data.elements as ProcessIncidentsData["elements"]
     const charge = elements?.activities.find(({ activityId }) => activityId.includes("Charge"))
     expect(charge?.failedJobs).toBe(data.failedJobs)
+    const review = elements?.activities.find(({ activityId }) => activityId.includes("Review"))
+    expect(review).toMatchObject({ running: 2, openTasks: 2 })
     // The charge holds the world's incident: one group (#767 C7), one activity of the diagram's
     // affected, and of the key's.
     const groups = data.activities as ProcessIncidentsData["activities"]

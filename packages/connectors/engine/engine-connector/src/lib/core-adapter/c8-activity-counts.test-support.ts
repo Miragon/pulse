@@ -3,10 +3,11 @@
  * c8-runtime.engine.test.ts runs on its seeded world through the model tool
  * `engine_activity_counts`: per element the badges the web app's process screen draws for each
  * version, summed over the versions (D2), the newest incident raised at an element the one the
- * cluster's search of the process lists first there, its jobs without retries (#841 J6), and null
- * for what the engine contract does not hold. pulse-order's two versions sum ORD-1001 and ORD-2001
- * at their review and ORD-1002's failed charge, whose job ran out of retries; pulse-dispatch's call
- * activity holds the incident of the instance DSP-3001 called apart, its message the called
+ * cluster's search of the process lists first there, its jobs without retries (#841 J6) and open
+ * user tasks (U3), and null for what the engine contract does not hold. pulse-order's two versions
+ * sum ORD-1001 and ORD-2001 at their review, whose two tasks wait there, the oldest the one the
+ * cluster lists first, and ORD-1002's failed charge, whose job ran out of retries; pulse-dispatch's
+ * call activity holds the incident of the instance DSP-3001 called apart, its message the called
  * process's and so unread here, and none of its jobs: the label's render holds that job. Each
  * process's elements sum to its own count of jobs without retries (J5's, `engine_process_stats`);
  * where 8.9 with Elasticsearch cleared the failed job's element, the charge or the render counts it
@@ -14,7 +15,7 @@
  * compares are of the same world.
  */
 
-import { BpmnProcessId, type ProcessRuntime } from "@miragon/pulse-engine-core"
+import { BpmnProcessId, ElementId, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import { WORLD_ELEMENT, WORLD_PROCESS } from "@miragon/pulse-engine-core/testing"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { expect } from "vitest"
@@ -85,13 +86,19 @@ async function countsOf(read: ClusterRead, process: string): Promise<ActivityCou
   expect(figuresOf(counts), process).toStrictEqual(await screensSummed(read, process))
   for (const row of counts.activities) {
     expect(row, `${process} ${row.activityId}`).toMatchObject({
-      openTasks: null,
-      oldestOpenTask: null,
       latestIncidentInCalledInstances: null,
     })
   }
   return counts
 }
+
+/** The elements whose open user tasks `counts` counts: how many, and the oldest's creation. */
+export const openTasksOf = ({ activities }: ActivityCountsData) =>
+  Object.fromEntries(
+    activities.flatMap(({ activityId, openTasks, oldestOpenTask }) =>
+      openTasks === 0 ? [] : [[activityId, [openTasks, oldestOpenTask]]],
+    ),
+  )
 
 /**
  * The jobs without retries of the process `counts` counts at `element`, the world's one there, and
@@ -142,6 +149,14 @@ export async function clusterCountsPerElement(
   })
   expect(first).toMatchObject({ version: 1, versionsCounted: 1 })
   await failedJobsAt(read, order, WORLD_ELEMENT.chargePayment)
+  // ORD-1001's and ORD-2001's tasks at the review, the oldest the one the cluster lists first.
+  const review = ElementId(WORLD_ELEMENT.reviewOrder)
+  const waiting = await runtime.searchOpenTasks(
+    { bpmnProcessId: BpmnProcessId(WORLD_PROCESS.order), elementId: review },
+    { limit: 10 },
+  )
+  expect(waiting.items).toHaveLength(2)
+  expect(openTasksOf(order)).toEqual({ [review]: [2, waiting.items[0]?.createdAt] })
   const dispatch = await countsOf(read, WORLD_PROCESS.dispatch)
   const call = dispatch.activities.find(
     ({ activityId }) => activityId === WORLD_ELEMENT.printShippingLabel,
@@ -154,4 +169,5 @@ export async function clusterCountsPerElement(
   })
   const label = await countsOf(read, WORLD_PROCESS.label)
   await failedJobsAt(read, label, WORLD_ELEMENT.renderLabel)
+  expect([openTasksOf(dispatch), openTasksOf(label)]).toEqual([{}, {}])
 }

@@ -5,7 +5,8 @@ import type { ProcessIncidentsData } from "../view-models.js"
  * answers it: its running instances and diagram the process screen's, its open incidents a lower
  * bound (the cluster's scan held more than its list counted), its counts per element
  * `engine_activity_counts`' with a container the cluster left undivided and each element's jobs
- * without retries (#841 J6), the undivided one's a lower bound, the process's jobs without retries
+ * without retries (#841 J6) and open user tasks (U3), the undivided one's jobs a lower bound, the
+ * process's jobs without retries
  * null as where their count failed, and null what a cluster does not hold (the incidents per
  * activity, the affected activities beside an undivided container), so the views' tests render
  * what the server sends.
@@ -63,6 +64,7 @@ export const CLUSTER_PROCESS: ProcessIncidentsData = {
         incidents: 0,
         incidentsInCalledInstances: 0,
         failedJobs: 0,
+        openTasks: 2,
       },
       {
         activityId: "Activity_Ship",
@@ -73,6 +75,7 @@ export const CLUSTER_PROCESS: ProcessIncidentsData = {
         incidentsInCalledInstances: null,
         failedJobs: 1,
         failedJobsAtLeast: true,
+        openTasks: 0,
         undivided: true,
       },
       {
@@ -83,6 +86,7 @@ export const CLUSTER_PROCESS: ProcessIncidentsData = {
         incidents: 1,
         incidentsInCalledInstances: 0,
         failedJobs: 1,
+        openTasks: 0,
       },
     ],
   },

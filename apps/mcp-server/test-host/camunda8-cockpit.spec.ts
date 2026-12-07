@@ -10,6 +10,7 @@ import {
   gate,
   hostLog,
   openCockpit,
+  processOf,
   type Scenario,
   screenCalls,
   systemColour,
@@ -26,7 +27,7 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * with their jobs without retries (#841 J5), the head's Overview, Incidents and Jobs; its incidents
  * a card per process. A row of its processes opens its process: its counts, its jobs without
  * retries a drill to them in its jobs view, its diagram's counts per element, "Running" from them
- * with each element's jobs without retries (#841 J6),
+ * with each element's jobs without retries (#841 J6) and open user tasks (U3),
  * "Throughput" saying why it has none, and its incidents by activity
  * grouped from its counts per element, a group's rows offering no remedy; its running instances
  * open its instance list (C3, camunda8-instances.spec.ts). A cause of its overview opens its cause
@@ -57,18 +58,6 @@ async function overviewOf(page: Page, engine: string, theme?: "light" | "dark") 
   const app = await openCockpit(page, theme === undefined ? {} : { theme })
   await engineRow(app, new RegExp(`^${engine} , `)).click()
   await expect(overview(app, engine)).toBeVisible({ timeout: 15_000 })
-  return app
-}
-
-/** The cluster's overview, then the process its processes' row opens. */
-async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
-  const app = await openCockpit(page, scenario)
-  await engineRow(app, new RegExp(`^${engine} , `)).click()
-  // The process's row, by its name in either language: "Process", "Prozess".
-  await app.getByRole("row", { name: /^(Process|Prozess) Order fulfillment/ }).click()
-  await expect(app.getByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeVisible({
-    timeout: 15_000,
-  })
   return app
 }
 
@@ -170,9 +159,12 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       const values = app.getByRole("region", { name: "Values per activity" })
       const charge = values.getByRole("row", { name: /Charge payment/ })
       await expect(charge).toBeVisible()
-      // Each element's jobs without retries, as on Camunda 7 (#841 J6): the failed order's.
+      // Each element's jobs without retries, as on Camunda 7 (#841 J6): the failed order's; and
+      // its open user tasks (U3), none at a service task, which reads none.
       await expect(values.getByRole("columnheader", { name: "Jobs without retries" })).toBeVisible()
-      await expect(charge.getByRole("cell").last()).toHaveText("1")
+      await expect(values.getByRole("columnheader", { name: "Open user tasks" })).toBeVisible()
+      await expect(charge.getByRole("cell").nth(-2)).toHaveText("1")
+      await expect(charge.getByRole("cell").last()).toHaveText("0")
       if (theme === "dark") {
         expect(await backgroundLuminance(charge.locator("xpath=ancestor::table[1]"))).toBeLessThan(
           0.3,

@@ -10,8 +10,9 @@ import {
 } from "./engines.js"
 
 /**
- * What the Camunda 8 scenarios of the built bundle share (camunda8.spec.ts, camunda8-cockpit.spec.ts):
- * the host page of the Camunda 8 deployment (global-setup.ts) opened on `engine_open_cockpit`, its
+ * What the Camunda 8 scenarios of the built bundle share (camunda8.spec.ts,
+ * camunda8-cockpit.spec.ts, camunda8-process-tasks.spec.ts): the host page of the Camunda 8
+ * deployment (global-setup.ts) opened on `engine_open_cockpit`, its process from its overview, its
  * log of tool calls, what the loopback cluster was asked, the landmarks they find and the checks
  * of axe, forced colours and the dark ground. Kept free of the server graph, as the specs are.
  */
@@ -70,6 +71,18 @@ export async function callsForCamunda8(page: Page) {
   return (await hostLog(page)).toolCalls.filter((call) =>
     named.includes(String(call.arguments.engine)),
   )
+}
+
+/** The cluster's overview from its landing row, then the process its processes' row opens. */
+export async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
+  const app = await openCockpit(page, scenario)
+  await engineRow(app, new RegExp(`^${engine} , `)).click()
+  // The process's row, by its name in either language: "Process", "Prozess".
+  await app.getByRole("row", { name: /^(Process|Prozess) Order fulfillment/ }).click()
+  await expect(app.getByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeVisible({
+    timeout: 15_000,
+  })
+  return app
 }
 
 export const landing = (app: FrameLocator) =>

@@ -97,7 +97,7 @@ describe("the process of a Camunda 8 cluster whose count of an element's jobs fa
 
     const [tool, view] = await Promise.allSettled([
       buildContractActivityCounts(engine, ORDER),
-      buildContractActivityCounts(engine, ORDER, { jobs: "enrichment" }),
+      buildContractActivityCounts(engine, ORDER, { counts: "enrichment" }),
     ])
 
     expect(tool).toEqual({ status: "rejected", reason: REFUSED })

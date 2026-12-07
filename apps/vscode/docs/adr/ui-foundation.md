@@ -630,9 +630,12 @@ point 10: the screens' JSON forms as data for any page.
      on 2026-12-07 (#841 J5, J6), in place of C4's `null`: the chat's process of a cluster counts
      them as the overview's rows do, and each element in Running's values as
      `engine_activity_counts` counts it, a lower bound where the cluster stopped counting or a job
-     names no element, an element's "—" where its count failed. Since the model reads a cluster's
-     jobs (#841 M6, 2026-12-07), the chat's jobs of a cluster offer the triage hand-off; a row's
-     hand-offs stay Camunda 7's. Executed on 2026-11-21: the page's
+     names no element, an element's "—" where its count failed; and for open user tasks per
+     element the same day (#841 U3): Running's values count each element's as the tool does, a
+     lower bound where the cluster stopped counting, "—" where a Camunda user task runs and the
+     cluster lists none or the count failed, a column Camunda 7's Running does not show. Since the
+     model reads a cluster's jobs (#841 M6, 2026-12-07), the chat's jobs of a cluster offer the
+     triage hand-off; a row's hand-offs stay Camunda 7's. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

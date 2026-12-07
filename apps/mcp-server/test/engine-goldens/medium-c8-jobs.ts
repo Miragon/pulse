@@ -22,13 +22,17 @@ import type { Segment, SortKey } from "./medium-segments.js"
  * paged by cursor and counted to 10,000. A running instance waiting at its charge or its notification holds that job,
  * failed for good where it raised its incident there (`jobRows`); the settlement run holds a job
  * per open order line, every 50th failed for good (medium-c8-settlement.ts), so the cluster that
- * holds it counts its open jobs past 10,000.
+ * holds it counts its open jobs past 10,000. The world holds no job-worker user task: a search of
+ * their jobs (type `io.camunda.zeebe:userTask`, kind `BPMN_ELEMENT`, #841 U2) lists none.
  */
 
 const FEWEST_RETRIES_FIRST: readonly SortKey[] = [
   { key: "retries", descending: false },
   { key: "jobKey", descending: false },
 ]
+
+/** The type and kind of a job-worker user task's job, the one job a search may name by them. */
+const USER_TASK_JOB = { type: "io.camunda.zeebe:userTask", kind: "BPMN_ELEMENT" } as const
 
 /** The retries of a job that has not failed, and of one that failed for good. */
 const RETRIES = { open: 3, failed: 0 } as const
@@ -127,6 +131,11 @@ export function jobList(cluster: MediumCluster, search: SearchBody): EngineReply
   if (retries !== undefined && retries !== 0) {
     return refused("The world tells the jobs apart by no retries alone.")
   }
+  const [type, kind] = [search.value("type"), search.value("kind")]
+  const userTasks = type !== undefined || kind !== undefined
+  if (userTasks && (type !== USER_TASK_JOB.type || kind !== USER_TASK_JOB.kind)) {
+    return refused("The world tells jobs apart by a job-worker user task's type and kind alone.")
+  }
   const process = search.value("processDefinitionId")
   const tenant = search.value("tenantId")
   const key = search.value("processDefinitionKey")
@@ -137,6 +146,8 @@ export function jobList(cluster: MediumCluster, search: SearchBody): EngineReply
       (tenant === undefined || tenantOf(version) === tenant) &&
       (key === undefined || cluster.definitionKeyOf(version) === key),
   )
-  const segments = versions.flatMap((version) => jobsOf(cluster, version, retries === 0, element))
+  const segments = userTasks
+    ? []
+    : versions.flatMap((version) => jobsOf(cluster, version, retries === 0, element))
   return segmentPage(search.cursor(), segments, FEWEST_RETRIES_FIRST, (row) => row)
 }

@@ -379,6 +379,7 @@ export const enSweep: MessageCatalog = {
   "procIncFlow.valuesColCanceled": "Cancelled",
   "procIncFlow.valuesColFailedJobs": "Jobs without retries",
   "procIncFlow.valuesColIncidents": "Incidents",
+  "procIncFlow.valuesColOpenTasks": "Open user tasks",
   "procIncFlow.valuesColPassed": "Passes",
   "procIncFlow.valuesColRunning": "Running",
   "procIncFlow.valuesTitle": "Values per activity",

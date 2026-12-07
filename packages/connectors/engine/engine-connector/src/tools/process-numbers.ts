@@ -56,7 +56,7 @@ export function registerProcessNumberTools(register: EngineToolRegistrar) {
       "Per activity, over every version: running tokens, open user tasks " +
       "(and the oldest), open root incidents, incidents of called instances, jobs without " +
       "retries, each kind's latest incident; plus the diagram's decorations. null is unknown, " +
-      "on Camunda 8: tasks, a called instance's latest. definitionId names the diagram " +
+      "on Camunda 8: a called instance's latest. definitionId names the diagram " +
       "counted on (XML: engine_get_process_definition_xml).",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the process screen's element statistics: a cluster through the engine contract.

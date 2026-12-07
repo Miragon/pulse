@@ -568,7 +568,9 @@ for every workspace package.
      numbers the model and the web app show (a process's jobs without retries the same on the
      overview, `engine_status`, the process view, the jobs view and `engine_process_stats`, its
      elements' those of `engine_activity_counts`, which sum to it where every job names its
-     element), as its instance and history do over `C8_SCREEN_ENGINE` (the numbers tests in
+     element, and an element's open user tasks the user task waits of the instances there on the
+     tool and the process view), as its instance and history do over `C8_SCREEN_ENGINE` (the
+     numbers tests in
      `packages/connectors/engine/engine-connector/src/data/contract/`), and its jobs the model's
      job list's of the same scope, on Camunda 7 over `C7_STATUS_SCREENS` too
      (`packages/connectors/engine/engine-connector/src/data/screens/job-list-data.numbers.test.ts`),
@@ -604,7 +606,8 @@ for every workspace package.
      cluster's screen reads, incident scan, count of a process's jobs without retries (which the
      overview, `engine_status`, the process view and `engine_process_stats` share,
      `data/contract/job-counts.ts`) and answers of `engine_activity_counts` (its elements' jobs
-     without retries read with it) and `engine_process_stats` per engine and arguments for every
+     without retries and open user tasks read with it) and `engine_process_stats` per engine and
+     arguments for every
      caller, who all read it through the
      server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
      each answer of those counts reads anew the statistics of the versions its version list counts

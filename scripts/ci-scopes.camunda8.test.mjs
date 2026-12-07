@@ -128,6 +128,13 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/contract/element-failed-jobs.ts`,
       `${CONNECTOR}/src/lib/engine/jobs-without-element.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-activity-counts.test-support.ts`,
+      // Each element's open user tasks on a cluster, the sum it shares with Camunda 7's (#841 U3).
+      `${CONNECTOR}/src/data/contract/element-open-tasks.ts`,
+      `${CONNECTOR}/src/data/contract/element-scopes.ts`,
+      `${CONNECTOR}/src/data/activity-open-tasks.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-open-tasks.test-support.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-open-tasks-reads.test-support.ts`,
+      "packages/connectors/c8/c8-core/world/job-worker-task.bpmn",
       // An instance's variables on a cluster, the value it shares with the inspection (#841 M3).
       `${CONNECTOR}/src/data/cluster-variables.ts`,
       `${CONNECTOR}/src/data/cluster-variable-value.ts`,

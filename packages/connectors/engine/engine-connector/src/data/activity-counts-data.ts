@@ -47,7 +47,8 @@ import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
  * This is Camunda 7's read; a Camunda 8 cluster answers in the same form through the engine
  * contract (`contract/activity-counts.ts`), its counts the contract does not hold null, a container
  * it left undivided marked so (`undivided`, engine-core's rule for such a row), its jobs without
- * retries a lower bound where it stopped counting or a job names no element (`failedJobsAtLeast`).
+ * retries a lower bound where it stopped counting or a job names no element (`failedJobsAtLeast`),
+ * its open user tasks one where it stopped counting (`openTasksAtLeast`).
  */
 
 /** An incident's message and when it was raised. */
@@ -64,9 +65,20 @@ export interface ActivityCountsRow {
   inDiagram: boolean | null
   /** Tokens without those a root incident raised here holds; a lower bound where `undivided`. */
   running: number
-  /** Null on a Camunda 8 cluster, whose user tasks the engine contract reads per instance alone. */
+  /**
+   * Open user tasks here; on a Camunda 8 cluster counted through the engine contract, the
+   * job-worker ones among them (#841 U3), a lower bound where `openTasksAtLeast`, null where a
+   * Camunda user task runs a token while the cluster lists no task there (a grant it lacks, or its
+   * exporter lagging) and where the cockpit's process on a cluster reads them as an enrichment and
+   * a count failed.
+   */
   openTasks: number | null
-  /** When its oldest open task was created; null without one, and on a Camunda 8 cluster. */
+  /** Set where a Camunda 8 cluster stopped counting them (past 10,000). Camunda 7 never sets it. */
+  openTasksAtLeast?: true
+  /**
+   * When its oldest open task was created; null without one, and on a Camunda 8 cluster where it
+   * counts job-worker user tasks, which its task search does not list.
+   */
   oldestOpenTask: string | null
   /**
    * Open root incidents raised here; where `undivided`, its own incidents together with those of

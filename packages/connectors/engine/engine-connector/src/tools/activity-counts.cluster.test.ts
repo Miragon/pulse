@@ -3,8 +3,9 @@
  * camunda8 profile, the runtime handed in as the engine contract's: every version of a key that
  * runs something summed per element, in each tenant the engine's processes name it in or the one
  * `tenantId` names, the latest incident raised at each element from the newest 200 of the key, its
- * jobs without retries (#841 J6, activity-counts.cluster-jobs.test.ts), and null for what the
- * contract does not hold (open tasks, a called instance's latest incident); a container the
+ * jobs without retries (#841 J6, activity-counts.cluster-jobs.test.ts) and open user tasks (U3,
+ * activity-counts.cluster-tasks.test.ts), and null for what the contract does not hold (a called
+ * instance's latest incident); a container the
  * cluster left undivided by engine-core's rule (its incidents
  * together, their split null, its running a lower bound); an unknown key, tenant or number refused;
  * a failed read worded by the contract's failure. The floors are activity-counts.floors.test.ts's,
@@ -43,13 +44,16 @@ const ORDER_2 = world.definitionIds["order@2"]
 const server = (patch?: (engine: ProcessRuntime) => Partial<ProcessRuntime>) =>
   clusterServer(runtime, { patch })
 
-/** A row as the cluster gives it: what the contract does not hold, null; no job without retries. */
+/**
+ * A row as the cluster gives it: what the contract does not hold, null; no open user task, no job
+ * without retries.
+ */
 const row = (activityId: string, counts: Record<string, unknown>) => ({
   activityId,
   name: expect.any(String) as unknown,
   inDiagram: true,
   running: 0,
-  openTasks: null,
+  openTasks: 0,
   oldestOpenTask: null,
   incidents: 0,
   incidentsInCalledInstances: 0,
@@ -60,6 +64,8 @@ const row = (activityId: string, counts: Record<string, unknown>) => ({
 })
 
 const LATEST_FAILURE = { message: "Cannot resolve identifier", at: "2026-10-21T08:00:02.000Z" }
+/** ORD-1001's review task, the world's oldest. */
+const OLDEST_TASK = "2026-10-21T08:00:01.000Z"
 
 describe("engine_activity_counts on a Camunda 8 cluster", () => {
   it("sums every version of the key per element onto its latest diagram, what it lacks null", async () => {
@@ -77,7 +83,7 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
     })
     expect(data).not.toHaveProperty("tenants")
     expect(data.activities).toStrictEqual([
-      row("Activity_ReviewOrder", { running: 2 }),
+      row("Activity_ReviewOrder", { running: 2, openTasks: 2, oldestOpenTask: OLDEST_TASK }),
       row("Activity_ChargePayment", {
         incidents: 1,
         failedJobs: 1,
@@ -121,7 +127,7 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
     expect(all).toMatchObject({ versionsCounted: 2, definitionId: ORDER_2 })
     expect(first).toMatchObject({ versionsCounted: 1, definitionId: ORDER_1, version: 1 })
     expect(first.activities).toStrictEqual([
-      row("Activity_ReviewOrder", { running: 1 }),
+      row("Activity_ReviewOrder", { running: 1, openTasks: 1, oldestOpenTask: OLDEST_TASK }),
       row("Activity_ChargePayment", {
         incidents: 1,
         failedJobs: 1,

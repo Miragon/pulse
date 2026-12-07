@@ -28,7 +28,9 @@ export interface CountTerm extends Readonly<Record<GlossaryLanguage, string>> {
  * apart from those inside it and in the instances it called (#767): one sum, never its incidents.
  * "Jobs without retries" are an engine's open jobs whose retries ran out, each engine's own jobs
  * (#841): each such job stopped and holds an open incident, so the count overlaps the incidents,
- * is never summed into them and never a rate.
+ * is never summed into them and never a rate. "Open user tasks" are the user tasks that wait at an
+ * element (#841 U3), each where a token waits, so the count overlaps the running, is never summed
+ * into it and never a rate, and unknown where a cluster holds a token there but lists no task.
  */
 export const COUNT_TERMS = {
   incidents: {
@@ -70,5 +72,11 @@ export const COUNT_TERMS = {
       "an engine's open jobs whose retries ran out (Camunda 7's job executor's jobs, a Camunda 8 cluster's jobs of every kind), each holding an open incident: never summed into the incidents, never a rate, a lower bound where the cluster stopped counting",
     de: "Jobs ohne Versuche",
     en: "Jobs without retries",
+  },
+  openUserTasks: {
+    counts:
+      "the user tasks open at an element (a Camunda 8 cluster's Camunda and job-worker user tasks), each where a token waits: never summed into the running, never a rate, a lower bound where the cluster stopped counting, unknown where a token runs at what may be a Camunda user task while the cluster lists none",
+    de: "Offene Benutzeraufgaben",
+    en: "Open user tasks",
   },
 } as const satisfies Readonly<Record<string, CountTerm>>

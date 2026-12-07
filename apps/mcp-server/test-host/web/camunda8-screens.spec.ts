@@ -228,10 +228,11 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await expect(tabs.getByRole("tab", { name: /^Variables\s*at least 1,000$/ })).toBeVisible({
       timeout: 15_000,
     })
-    // The lists the cluster gave whole count exactly: its path, its incidents, where it waits.
-    await expect(tabs.getByRole("tab", { name: /^History\s*2$/ })).toBeVisible()
+    // The lists the cluster gave whole count exactly: its path, its incidents, where it waits (the
+    // charge and its review, a Camunda user task).
+    await expect(tabs.getByRole("tab", { name: /^History\s*3$/ })).toBeVisible()
     await expect(tabs.getByRole("tab", { name: /^Incidents\s*0$/ })).toBeVisible()
-    await expect(tabs.getByRole("tab", { name: /^Waiting\s*1$/ })).toBeVisible()
+    await expect(tabs.getByRole("tab", { name: /^Waiting\s*2$/ })).toBeVisible()
     await expect(tabs.getByText(/at least/)).toHaveCount(1)
     await expect(
       page.getByText("Some lists are cut off, so Pulse shows only part of them."),

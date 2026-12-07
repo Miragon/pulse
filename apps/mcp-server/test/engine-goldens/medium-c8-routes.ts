@@ -24,6 +24,7 @@ import {
 } from "./medium-c8-world.js"
 import { type ClusterTake, ELEMENT_AT } from "./medium-c8-processes.js"
 import { jobList } from "./medium-c8-jobs.js"
+import { taskList } from "./medium-c8-tasks.js"
 import { runElementPage, runJobs, runOwnVariables, runVariablePage } from "./medium-c8-run-reads.js"
 import { lineOf } from "./medium-c8-settlement.js"
 import { type Segment, type SortKey, within } from "./medium-segments.js"
@@ -247,11 +248,14 @@ function jobSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   return listPage(search.cursor(), rows)
 }
 
-/** An instance's open user tasks, by the states asked for. */
+/**
+ * An instance's open user tasks, by the states asked for; beyond one instance, those of a process
+ * or a version at an element (medium-c8-tasks.ts, #841 U3).
+ */
 function taskSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const key = search.value("processInstanceKey")
+  if (key === undefined) return taskList(cluster, search)
   const states = search.values("state")
-  if (key === undefined) return unscoped("/v2/user-tasks/search")
   const rows = instanceAt(cluster, key)
     .flatMap((instance) => taskRows(cluster, instance))
     .filter((task) => states === undefined || states.includes(task.state))

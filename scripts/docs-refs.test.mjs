@@ -641,8 +641,8 @@ const DOCS_BUDGETS = {
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
-  // they name the jobs without retries (#841 J5).
-  "glossary.md": 720,
+  // they name the jobs without retries (#841 J5); 780 since they name the open user tasks (#841 U3).
+  "glossary.md": 780,
   // The MCP server's pages (docs/mcp/).
   "mcp/index.md": 250,
   "mcp/getting-started.md": 360,
@@ -716,8 +716,10 @@ const DOCS_BUDGETS = {
   // #841 J6; raised for the model's job list, #841 M6: the row of its feed and the job lists among
   // the model's reads and what the leg proves; raised for a cluster's instance whose waits name a
   // user task's key and priority since its creation, and an inspection whose task id is a user
-  // task's key, #841 U5).
-  "mcp/camunda8.md": 2620,
+  // task's key, #841 U5; raised for each element's open user tasks in engine_activity_counts and
+  // the process view, null where a Camunda user task runs and the cluster lists none, a job-worker
+  // user task's oldest null, and what its leg proves, #841 U3).
+  "mcp/camunda8.md": 2670,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's

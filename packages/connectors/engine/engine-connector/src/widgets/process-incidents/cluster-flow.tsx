@@ -24,7 +24,8 @@ import { ActivityValues, type ValueColumn } from "./activity-values.js"
  * diagram they were summed onto, in the one badge scheme. "Incidents" draws each element's open
  * root incidents and an undivided container's incidents together as one quiet badge; "Running"
  * every count with the values per activity, each element's jobs without retries among them as on
- * Camunda 7 (#841 J6), a lower bound shown as one; "Throughput" says why a cluster has none.
+ * Camunda 7 (#841 J6) and its open user tasks (U3), a lower bound shown as one; "Throughput" says
+ * why a cluster has none.
  */
 
 /** How many elements the model context names: the ones with the most running. */
@@ -41,9 +42,12 @@ function incidentDecorations(elements: ProcessElementCounts): DiagramDecoration[
     .filter(({ counts }) => counts.length > 0)
 }
 
-/** A row's jobs without retries: exact, a lower bound where the cluster's is one, else unread. */
-const failedJobsOf = ({ failedJobs, failedJobsAtLeast }: ProcessElementRow): Count =>
-  failedJobs !== null && failedJobsAtLeast === true ? { atLeast: failedJobs } : failedJobs
+/**
+ * A row's jobs without retries or open user tasks: exact, a lower bound where the cluster's is
+ * one, else unread.
+ */
+const boundOf = (count: number | null, atLeast: true | undefined): Count =>
+  count !== null && atLeast === true ? { atLeast: count } : count
 
 /** A row's root incidents: exact, an undivided one's known own as a lower bound, else unknown. */
 function ownIncidentsOf(row: ProcessElementRow): Count {
@@ -170,7 +174,16 @@ function ClusterValues({ rows }: { rows: readonly ProcessElementRow[] }) {
           },
         ]
       : []),
-    { label: t("procIncFlow.valuesColFailedJobs"), value: failedJobsOf, hideBelow: "sm" },
+    {
+      label: t("procIncFlow.valuesColFailedJobs"),
+      value: (row) => boundOf(row.failedJobs, row.failedJobsAtLeast),
+      hideBelow: "sm",
+    },
+    {
+      label: t("procIncFlow.valuesColOpenTasks"),
+      value: (row) => boundOf(row.openTasks, row.openTasksAtLeast),
+      hideBelow: "sm",
+    },
   ]
   return (
     <ActivityValues<ProcessElementRow>

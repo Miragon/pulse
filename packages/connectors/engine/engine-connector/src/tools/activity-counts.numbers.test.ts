@@ -9,8 +9,9 @@
  * it called, whose message is the called process's and so unread. The counts read their elements'
  * jobs without retries beside them (#841 J6), so they moved here from the recorded screen engine
  * (`C8_SCREEN_ENGINE`), which holds no such count; their sums are
- * data/contract/cluster-element-failed-jobs.numbers.test.ts's. The real cluster's counts are
- * c8-runtime.engine.test.ts's.
+ * data/contract/cluster-element-failed-jobs.numbers.test.ts's, their open user tasks (#841 U3) the
+ * instances' waits of data/contract/cluster-element-open-tasks.numbers.test.ts. The real
+ * cluster's counts are c8-runtime.engine.test.ts's.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -102,7 +103,7 @@ describe("engine_activity_counts on the recorded cluster: the process screen's b
     expect(figuresOf(counts)).toStrictEqual(summed(...screens))
     expect(counts).toMatchObject(versionsOf(latest))
     for (const row of counts.activities) {
-      expect(row).toMatchObject({ openTasks: null, latestIncidentInCalledInstances: null })
+      expect(row).toMatchObject({ latestIncidentInCalledInstances: null })
       // The newest incident raised at an element is read: none where it holds none.
       expect(row.latestIncident === null).toBe(row.incidents === 0)
     }
