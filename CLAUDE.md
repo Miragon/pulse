@@ -578,7 +578,10 @@ for every workspace package.
      jobs outside any instance (a timer start event's, a signal start event's asynchronous one) and
      counts exactly past 5,000 message jobs, where the model's list reads one tenant and only jobs
      in instances, its count a lower bound (`atLeast`) past those 5,000
-     (`packages/connectors/engine/engine-connector/src/data/screens/job-list-data.apart.test.ts`).
+     (`packages/connectors/engine/engine-connector/src/data/screens/job-list-data.apart.test.ts`);
+     the model's task lists hold on both the user task waits of the web app's instance screens and
+     the tokens its process screen counts running at the task
+     (`packages/connectors/engine/engine-connector/src/data/screens/task-list-data.numbers.test.ts`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`

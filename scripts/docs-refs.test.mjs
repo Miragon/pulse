@@ -720,8 +720,9 @@ const DOCS_BUDGETS = {
   // the process view, null where a Camunda user task runs and the cluster lists none, a job-worker
   // user task's oldest null, and what its leg proves, #841 U3; raised for the incident list's
   // filters, #841 M5: what its feed and the model's list narrow by and refuse, what the leg proves
-  // and the day it passed).
-  "mcp/camunda8.md": 2720,
+  // and the day it passed; raised for the model's task list, #841 U6: the row of its feed, the task
+  // lists among the model's reads and what the leg proves, and the part a job-worker task leaves).
+  "mcp/camunda8.md": 2770,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -731,11 +732,12 @@ const DOCS_BUDGETS = {
   // versions in its tenant, #767 B7, for an instance's inspection on Camunda 8 with a link to what
   // it reads, #841 M1, for the marks of a cluster's lower bounds in a process's numbers, #841 J5,
   // for the ticket draft on every dialect with a link to what a cluster's leaves out, #841 M4,
-  // for an instance's variables on Camunda 8, an ended one's too, #841 M3, and for the job list's
-  // kind, its arguments and the jobs a write drops from the floor, #841 M6, and for the incident
+  // for an instance's variables on Camunda 8, an ended one's too, #841 M3, for the job list's
+  // kind, its arguments and the jobs a write drops from the floor, #841 M6, for the incident
   // list's filters in engine_list_incidents' names and the processes' counts a filtered page
-  // leaves out, #841 M5) and the common settings.
-  "mcp/reference.md": 2000,
+  // leaves out, #841 M5, and for the task list's kind, its arguments, its part and the tasks a
+  // write drops, #841 U6) and the common settings.
+  "mcp/reference.md": 2020,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -746,8 +748,9 @@ const DOCS_BUDGETS = {
   // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
   // takes the process screen until their cost is measured (#767 B4), for its pointer to the UI
   // kit's pages (#768), for the recorder's sign-in by a bearer token or a header, against a
-  // test engine (#768, slice 7), and for the jobs a page lists on every engine (#841 M6).
-  "mcp/claude-artifacts.md": 700,
+  // test engine (#768, slice 7), for the jobs a page lists on every engine (#841 M6), and for the
+  // open user tasks it lists there too (#841 U6).
+  "mcp/claude-artifacts.md": 710,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,

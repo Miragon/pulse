@@ -115,8 +115,8 @@ connector" below in their place.
 | `engine_get_screen` (camunda8)                 | `screen: "process"`, `processDefinitionKey`                      | Bar, key figures, diagram, by element, versions |
 | `engine_get_process_definition_xml` (camunda8) | `processDefinitionId`, the screen's `data.selected.id`           | Bar, diagram, the elements' names               |
 
-`engine_get_screen` also gives the web app's instance list and search, an incident list and a job
-list, on every engine: `screen: "instances"` with its `scope`, one version's `processDefinitionId`, the screen's
+`engine_get_screen` also gives the web app's instance list and search, an incident list, a job list
+and a task list, on every engine: `screen: "instances"` with its `scope`, one version's `processDefinitionId`, the screen's
 `data.selected.id` (none for the whole engine, each row naming its version), `activityId` and
 `businessKey` (its cursor `after` stays the model's: a page never pages), `screen: "find"` with its
 `text`, an instance's id or exact business key, or `screen: "incidents"`, the newest 50 open root
@@ -125,7 +125,10 @@ that hold them with their counts and sum (`processes`, `totals`; a page shows th
 rows), narrowed by `processInstanceId`, `activityId`, `incidentType`, `incidentTimestampAfter`
 and `incidentTimestampBefore` (a filtered page: both `null`), or `screen: "jobs"`, 50 open jobs of a version, a process or the whole engine, those
 without retries first (`failedOnly` lists them alone), beside the counts of both (`counts`, a
-lower bound named in `atLeast`). A row of a list by business key that another instance called says `called`, and a Camunda 7
+lower bound named in `atLeast`), or `screen: "tasks"`, the 50 oldest open user tasks of a version,
+a process, an element (`activityId`), an instance (`processInstanceId`) or the whole engine, beside
+their count (`totals`, a lower bound named in `openTasksAtLeast`) and `part: true` where the rows
+may miss some (a cluster counts job-worker user tasks its search cannot list). A row of a list by business key that another instance called says `called`, and a Camunda 7
 list whose history misses running instances names the gap (`historyGap`). A section that shows one
 adds the call to its variant's list and reads and its fields to `src/data/recorded-reads.ts`, within
 three calls a load.
