@@ -2,6 +2,7 @@ import type { DefinitionSummary, Incident, Page, PageCursor } from "@miragon/pul
 import { ProcessOrder, type ProcessRank } from "../format/process-order.js"
 import type {
   IncidentListFacts,
+  IncidentListFilter,
   IncidentListModel,
   IncidentListReads,
   IncidentListRequest,
@@ -21,27 +22,33 @@ export class IncidentList {
     now: () => Date,
   ): Promise<IncidentListModel> {
     const asOf = now()
-    const { definitionId, process, after } = request
+    const { definitionId, process, filter, after } = request
     const [page, definitions] = await Promise.all([
-      IncidentList.page(reads, definitionId ?? process, after),
+      IncidentList.page(reads, definitionId ?? process, after, filter),
       IncidentList.readsProcesses(request) ? reads.listDefinitions() : undefined,
     ])
     return IncidentList.of({ engine, asOf, definitionId, process, page, definitions })
   }
 
-  static readsProcesses({ definitionId, process, after }: IncidentListRequest): boolean {
-    return definitionId === undefined && process === undefined && after === undefined
+  static readsProcesses({ definitionId, process, filter, after }: IncidentListRequest): boolean {
+    return (
+      definitionId === undefined &&
+      process === undefined &&
+      after === undefined &&
+      !IncidentList.narrows(filter)
+    )
   }
 
   static page(
     reads: IncidentPageReads,
     scope: ListScope,
     after?: PageCursor,
+    filter: IncidentListFilter = {},
   ): Promise<Page<Incident>> {
-    return reads.searchIncidents(InstanceQuery.scopeOf(scope), {
-      limit: IncidentList.PAGE_SIZE,
-      ...(after === undefined ? {} : { after }),
-    })
+    return reads.searchIncidents(
+      { ...InstanceQuery.scopeOf(scope), ...filter },
+      { limit: IncidentList.PAGE_SIZE, ...(after === undefined ? {} : { after }) },
+    )
   }
 
   static of(facts: IncidentListFacts): IncidentListModel {
@@ -58,6 +65,10 @@ export class IncidentList {
       next: facts.page.next,
       part: facts.page.part === true,
     }
+  }
+
+  private static narrows(filter: IncidentListFilter = {}): boolean {
+    return Object.values<unknown>(filter).some((value) => value !== undefined)
   }
 
   private static processesOf(definitions: readonly DefinitionSummary[]): DefinitionSummary[] {

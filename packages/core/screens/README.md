@@ -15,9 +15,10 @@ incidents; the process
 screen, a process's versions with their counts, the badges of a version's diagram, its call
 targets and the notice that older versions still run; the instance list, a version's instances by
 scope (or the whole engine's), page by page, with the count of each scope; the incident list, an
-engine's or a version's open root incidents, page by page, beside the processes that hold them;
-the job list, an engine's, a process's or a version's open jobs, page by page, with the count of
-every open job and of those without retries; and the instance screen, an instance with its root incidents, where it waits, its path, its call
+engine's or a version's open root incidents, page by page, by instance, element, type and time,
+beside the processes that hold them; the job list, an engine's, a process's or a version's open
+jobs, page by page, with the count of every open job and of those without retries; and the instance
+screen, an instance with its root incidents, where it waits, its path, its call
 links, its head strip and the markers of its diagram.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
 
@@ -190,16 +191,18 @@ import { IncidentList, ScreenJson } from "@miragon/pulse-screens/builder"
 const list = ScreenJson.incidentList(await IncidentList.read("prod-a", {}, runtime, now))
 ```
 
-`IncidentList.read(engine, { definitionId, process, after }, reads, now)` asks the clock once and
-reads a page of 50 open root incidents (`searchIncidents`) of the whole engine, of one version with
-`definitionId` or of a process across its versions in its tenant with `process`
-(`ProcessInTenant`, the contract's `bpmnProcessId` and `tenantId`), after the cursor `after` where
-it continues a list, newest first as the contract lists them; and, on the whole engine's first
-page alone (`IncidentList.readsProcesses`), the engine's processes (`listDefinitions`). The rows
-and the processes are the list, so a failure of either is the list's, as thrown. A surface that
-holds the reads already (a list of processes it keeps for its engine screen) reads the page alone
-with `IncidentList.page(reads, scope, after)`, its scope a `ListScope` as the instance list's, and
-hands both to `IncidentList.of`. Incidents are open root incidents, as
+`IncidentList.read(engine, { definitionId, process, filter, after }, reads, now)` asks the clock
+once and reads a page of 50 open root incidents (`searchIncidents`) of the whole engine, of one
+version with `definitionId` or of a process across its versions in its tenant with `process`
+(`ProcessInTenant`, the contract's `bpmnProcessId` and `tenantId`), narrowed by `filter`
+(`IncidentListFilter`, the contract's `instanceId`, `elementId`, `type`, `createdAfter` and
+`createdBefore`, each of them where it is given), after the cursor `after` where it continues a
+list, newest first as the contract lists them; and, on the whole engine's first page without a
+filter alone (`IncidentList.readsProcesses`), the engine's processes (`listDefinitions`), whose
+counts no filter narrows. The rows and the processes are the list, so a failure of either is the
+list's, as thrown. A surface that holds the reads already (a list of processes it keeps for its
+engine screen) reads the page alone with `IncidentList.page(reads, scope, after, filter)`, its
+scope a `ListScope` as the instance list's, and hands both to `IncidentList.of`. Incidents are open root incidents, as
 every screen counts them: each dialect's search lists an incident where it was raised and never
 its copy at a calling instance's call activity, so a caller that waits for one is no row. The
 model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
@@ -213,7 +216,7 @@ model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
   incidents first and then in the engine screen's order, and their sum (`totals`: how many
   processes, how many incidents, `incidentsAtLeast` where one of them is a lower bound), counted by
   the engine per process and never from the rows; both `null` on a version's list and a
-  process's (their counts are the process screen's) and on a later page;
+  process's (their counts are the process screen's), on a filtered page and on a later page;
 - each row's id, its instance, its version, the element it was raised at, the engine's type and
   message, when it was raised and, where the engine names them, its retries left and its job;
 - the cursor of the next page, `null` on the last, and whether the engine listed a part of what
