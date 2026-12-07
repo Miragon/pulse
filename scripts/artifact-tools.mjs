@@ -281,6 +281,11 @@ const KIND_GOLDENS = {
       instances: ["engine_get_screen-instances", "engine_get_screen-instances-engine"],
       find: ["engine_get_screen-find"],
       incidents: ["engine_get_screen-incidents", "engine_get_screen-incidents-version"],
+      jobs: [
+        "engine_get_screen-jobs",
+        "engine_get_screen-jobs-process",
+        "engine_get_screen-jobs-version",
+      ],
     },
   },
 }

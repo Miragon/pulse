@@ -1,17 +1,18 @@
 /**
  * The JSON forms the model's screen and board tools hand on (`tools/screens.ts`, owner decision
  * 2026-11-24, #666): a web app screen's form (`@miragon/pulse-screens`) or a built board's
- * (`@miragon/pulse-board`), with the form's version, which a page checks before it renders the
- * form with @miragon/pulse-blocks. No builder of their own: each is read by the builder its feed
- * calls (`screens/*-screen-data.ts`, `board-data.ts`), the engine and process screens and a board
- * on that feed's floor of 30 s per caller and arguments, so a caller asking alike through the tool
- * and the feed costs the engine one read; an instance's screen has no floor, as its feed has none,
- * and is read anew on every call. The instance list and the search are their feeds' whole
- * payloads, on their floors (the list's first page, the search's searches and the history's gap);
- * the list takes no version beside the feed's too, the whole engine, and names the gap of a
- * Camunda 7 engine's history, which the web app shows beside it (`screens/instance-list-form.ts`).
- * So is an engine's or a version's incident list, on its feed's floors (its first page's rows, the
- * engine screen's processes). What only the web app reads beside a form (its link into the
+ * (`@miragon/pulse-board`), with the form's version, which a page checks before it renders the form
+ * with @miragon/pulse-blocks. No builder of their own: each is read by the builder its feed calls
+ * (`screens/*-screen-data.ts`, `board-data.ts`), the engine and process screens and a board on that
+ * feed's floor of 30 s per caller and arguments, so a caller asking alike through the tool and the
+ * feed costs the engine one read; an instance's screen has no floor, as its feed has none, and is
+ * read anew on every call. The instance list and the search are their feeds' whole payloads, on
+ * their floors (the list's first page, the search's searches and the history's gap); the list takes
+ * no version beside the feed's too, the whole engine, and names the gap of a Camunda 7 engine's
+ * history, which the web app shows beside it (`screens/instance-list-form.ts`). So is an engine's
+ * or a version's incident list, on its feed's floors (its first page's rows, the engine screen's
+ * processes), and a job list, on its feed's floor (its first page with both counts: per caller on
+ * Camunda 7, per engine on a cluster). What only the web app reads beside a form (its link into the
  * engine's web app, a card's cause in the cockpit) stays out, so `data` is the form and nothing
  * else.
  */
@@ -22,6 +23,7 @@ import {
   type FindScreenData,
   type IncidentListData,
   type InstanceScreenData,
+  type JobListData,
   type ProcessScreenData,
   ScreenFormat,
 } from "@miragon/pulse-screens"
@@ -40,6 +42,7 @@ import {
   type InstanceListFormRequest,
 } from "./screens/instance-list-form.js"
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
+import { buildJobListData, type JobListRequestData } from "./screens/job-list-data.js"
 import { buildProcessScreenData } from "./screens/process-screen-data.js"
 
 /** A screen's JSON form as the tool returns it: which screen, the form's version, the form. */
@@ -62,6 +65,7 @@ export type ScreenFormData =
       readonly formatVersion: number
       readonly data: IncidentListData
     }
+  | { readonly screen: "jobs"; readonly formatVersion: number; readonly data: JobListData }
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -84,6 +88,7 @@ export type ScreenFormTarget =
   | { readonly screen: "instances"; readonly list: InstanceListFormRequest }
   | { readonly screen: "find"; readonly text: string }
   | { readonly screen: "incidents"; readonly list: IncidentListRequestData }
+  | { readonly screen: "jobs"; readonly list: JobListRequestData }
 
 /** A feed's payload without what only the web app reads beside the form: the form alone. */
 function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
@@ -125,6 +130,10 @@ export async function readScreenForm(
     case "incidents": {
       const data = await buildIncidentListData(engine, target.list)
       return { screen: "incidents", formatVersion, data }
+    }
+    case "jobs": {
+      const data = await buildJobListData(engine, target.list)
+      return { screen: "jobs", formatVersion, data }
     }
   }
 }

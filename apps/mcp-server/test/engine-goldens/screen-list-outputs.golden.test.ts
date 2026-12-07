@@ -8,18 +8,19 @@ import { mediumRoutes } from "./medium-routes.js"
 import { instanceIdOf, MediumWorld } from "./medium-world.js"
 
 /**
- * Output goldens of the model's lists as screens (#767, slices A3 and A4): what the model, and a
- * Claude artifact, reads of `engine_get_screen` with the kinds `instances`, `find` and
- * `incidents`, byte for byte, through the real app (`createApp`) on the medium engine of the
- * request-count golden (medium-world.ts) under the goldens' fixed clock and in UTC: one version's
- * instances with an incident (the list names its version), the whole engine's instances with an
- * exact business key (each row names its version), what the search finds by that key, the whole
- * engine's open root incidents beside the processes that hold them, and one version's. The form is
- * one format for every dialect (`ScreenFormat`), held to it on recorded engines of both
- * (engine-connector's screens.lists.numbers.test.ts and screens.incidents.numbers.test.ts), so
- * scripts/artifact-tools.test.mjs holds an artifact's recorded answer of each kind to its golden
- * by shape (`engine_get_screen-<kind>`). Each is its feed's payload. Intended change:
- * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
+ * Output goldens of the model's lists as screens (#767, slices A3 and A4; #841, slice M6): what the
+ * model, and a Claude artifact, reads of `engine_get_screen` with the kinds `instances`, `find`,
+ * `incidents` and `jobs`, byte for byte, through the real app (`createApp`) on the medium engine of
+ * the request-count golden (medium-world.ts) under the goldens' fixed clock and in UTC: one
+ * version's instances with an incident (the list names its version), the whole engine's instances
+ * with an exact business key (each row names its version), what the search finds by that key, the
+ * whole engine's open root incidents beside the processes that hold them, and one version's, the
+ * whole engine's jobs without retries, a process's open jobs across its versions and one version's.
+ * The form is one format for every dialect (`ScreenFormat`), held to it on recorded engines of both
+ * (engine-connector's screens.lists.numbers.test.ts, screens.incidents.numbers.test.ts and the job
+ * list's numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer of
+ * each kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload.
+ * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
 const ENGINE = "prod-1"
@@ -119,5 +120,25 @@ describe("the model-facing results of the lists as screens", () => {
     const { golden, data } = await goldenOf(args)
     assertGolden("engine_get_screen-incidents-version", withoutPorts(golden), OUTPUT_DIR)
     expect(data).toMatchObject({ definitionId, processes: null, totals: null })
+  })
+
+  it("engine_get_screen of the whole engine's jobs without retries, the job list feed's", async () => {
+    const { golden, data } = await goldenOf({ screen: "jobs", failedOnly: true })
+    assertGolden("engine_get_screen-jobs", withoutPorts(golden), OUTPUT_DIR)
+    expect(data).toMatchObject({ scope: {}, segment: "withoutRetries" })
+    expect(data).toEqual(await feed("engine_screen_jobs_data", { failedOnly: true }))
+  })
+
+  it("engine_get_screen of a process's open jobs across its versions, and of a version's", async () => {
+    const process = await goldenOf({ screen: "jobs", processDefinitionKey: "process-04" })
+    assertGolden("engine_get_screen-jobs-process", withoutPorts(process.golden), OUTPUT_DIR)
+    expect(process.data).toMatchObject({
+      scope: { bpmnProcessId: "process-04", tenantId: null },
+      segment: "all",
+    })
+    const definitionId = SECOND?.id ?? expect.fail("no second version")
+    const version = await goldenOf({ screen: "jobs", processDefinitionId: definitionId })
+    assertGolden("engine_get_screen-jobs-version", withoutPorts(version.golden), OUTPUT_DIR)
+    expect(version.data).toMatchObject({ scope: { definitionId } })
   })
 })

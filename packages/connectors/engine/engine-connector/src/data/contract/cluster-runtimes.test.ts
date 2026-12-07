@@ -15,12 +15,14 @@ import { worldRuntime } from "../cluster-incidents.test-support.js"
 import {
   ENGINE_ACTIVITY_COUNTS,
   ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_GET_SCREEN,
   ENGINE_HEALTH_DATA,
   ENGINE_INCIDENTS_DATA,
   ENGINE_OPEN_COCKPIT,
   ENGINE_PROCESS_INSTANCES_DATA,
   ENGINE_PROCESS_STATS,
   ENGINE_SCREEN_INCIDENTS_DATA,
+  ENGINE_SCREEN_JOBS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_STATUS,
@@ -42,6 +44,12 @@ describe("the runtime a Camunda 8 cluster's routes and feeds read through", () =
     ],
     ["the web app's engine screen", ENGINE_SCREEN_PROCESSES_DATA, {}],
     ["the web app's incident list", ENGINE_SCREEN_INCIDENTS_DATA, {}],
+    ["the job list feed", ENGINE_SCREEN_JOBS_DATA, { failedOnly: true }],
+    [
+      "the model's job list of a key",
+      ENGINE_GET_SCREEN,
+      { screen: "jobs", processDefinitionKey: ORDER, failedOnly: true },
+    ],
     ["the web app's verdict", ENGINE_SCREEN_VERDICT_DATA, {}],
     ["engine_status", ENGINE_STATUS, {}],
     [

@@ -68,6 +68,9 @@ const REVIEW = instanceIdOf(LATEST, 0)
 /** A process's instance list and its incident list across its versions, without a tenant. */
 const PROCESS_INSTANCES = { screen: "instances", processDefinitionKey: PROCESS, scope: "running" }
 const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: PROCESS }
+/** The jobs without retries of the whole engine and of a process across its versions. */
+const JOBS = { screen: "jobs", failedOnly: true }
+const PROCESS_JOBS = { ...JOBS, processDefinitionKey: PROCESS }
 
 /**
  * The later pages counted after their first page on the same server, as the model pages a list:
@@ -76,6 +79,7 @@ const PROCESS_INCIDENTS = { screen: "incidents", processDefinitionKey: PROCESS }
 const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
   "engine_get_screen:instances-process-later": PROCESS_INSTANCES,
   "engine_get_screen:incidents-process-later": PROCESS_INCIDENTS,
+  "engine_get_screen:jobs-later": JOBS,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -109,6 +113,10 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:incidents-version", { screen: "incidents", processDefinitionId: LATEST.id }],
   ["engine_get_screen:incidents-process", PROCESS_INCIDENTS],
   ["engine_get_screen:incidents-process-later", PROCESS_INCIDENTS],
+  ["engine_get_screen:jobs", JOBS],
+  ["engine_get_screen:jobs-later", JOBS],
+  ["engine_get_screen:jobs-process", PROCESS_JOBS],
+  ["engine_get_screen:jobs-version", { screen: "jobs", processDefinitionId: LATEST.id }],
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],
@@ -140,6 +148,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_incident_text_data", { incident: `inc-${CALLED}` }],
   ["engine_screen_incidents_data", {}],
+  ["engine_screen_jobs_data", { failedOnly: true }],
   ["engine_screen_instance_data", { instance: INSTANCE }],
   ["engine_screen_instances_data", { definitionId: LATEST.id, scope: "running" }],
   ["engine_screen_process_data", { process: PROCESS }],

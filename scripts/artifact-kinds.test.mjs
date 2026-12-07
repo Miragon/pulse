@@ -16,8 +16,9 @@ import {
  * `engine_get_screen` answers in the form of the screen its `screen` names, so a page's instance
  * list is held to the lists' goldens (one version's and the whole engine's, joined), its search
  * to the search's, its incident list to the incident lists' (the whole engine's and one
- * version's, joined), and its process screen to the tool's own golden, as before; a kind without
- * a golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
+ * version's, joined), its job list to the job lists' (the whole engine's, a process's and one
+ * version's, joined, #841 M6), and its process screen to the tool's own golden, as before; a kind
+ * without a golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
  */
 
 const FILE = "p.json"
@@ -44,6 +45,16 @@ const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
         processes: null,
         rows: [{ id: "n", definition: { id: "v" } }],
       }),
+      "engine_get_screen-jobs": form("jobs", {
+        scope: {},
+        counts: { all: 3, withoutRetries: 2, atLeast: ["all"] },
+        rows: [{ id: "j", retriesLeft: 0 }],
+      }),
+      "engine_get_screen-jobs-process": form("jobs", {
+        scope: { bpmnProcessId: "p", tenantId: null },
+        rows: [{ id: "j", definition: { id: "v" } }],
+      }),
+      "engine_get_screen-jobs-version": form("jobs", { scope: { definitionId: "v" }, rows: [] }),
     }),
   ),
   tools: new Map(),
@@ -70,6 +81,11 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
     assert.deepEqual(screen("incidents"), [
       "engine_get_screen-incidents",
       "engine_get_screen-incidents-version",
+    ])
+    assert.deepEqual(screen("jobs"), [
+      "engine_get_screen-jobs",
+      "engine_get_screen-jobs-process",
+      "engine_get_screen-jobs-version",
     ])
     assert.deepEqual(screen("engine"), ["engine_get_screen-engine"])
     assert.deepEqual(goldenNamesOf("engine_status", { screen: "find" }), ["engine_status"])
@@ -104,6 +120,9 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       `KIND_GOLDENS names engine_get_screen-find, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-incidents, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-incidents-version, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-jobs, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-jobs-process, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-jobs-version, which ${OUTPUT_GOLDENS} lacks`,
     ])
   })
 
@@ -122,6 +141,25 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       `${FILE}: engine_get_screen's answer holds data.rows[].definition.id as number, where the ` +
         `output golden holds string; ${remedy}`,
       `${FILE}: engine_get_screen's answer holds data.counts, ${LACKS}; ${remedy}`,
+    ])
+  })
+
+  it("holds a job list to the job lists' goldens joined, a process's scope and a version's among them", () => {
+    const calls = [
+      call(
+        { screen: "jobs", failedOnly: true },
+        { scope: {}, rows: [{ id: "j", retriesLeft: 0 }] },
+      ),
+      call({ screen: "jobs" }, { scope: { bpmnProcessId: "p", tenantId: "eu" }, rows: [] }),
+      call({ screen: "jobs" }, { scope: { definitionId: "v" }, counts: { atLeast: ["all"] } }),
+      call({ screen: "jobs" }, { scope: {}, rows: [{ id: "j", retriesLeft: "0" }] }),
+      call({ screen: "jobs" }, { scope: { elementId: "e" }, rows: [] }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], SIDE), [
+      `${FILE}: engine_get_screen's answer holds data.rows[].retriesLeft as string, where the ` +
+        `output golden holds number; ${remedy}`,
+      `${FILE}: engine_get_screen's answer holds data.scope.elementId, ${LACKS}; ${remedy}`,
     ])
   })
 })

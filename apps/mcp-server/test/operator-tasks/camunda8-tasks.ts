@@ -286,14 +286,19 @@ const SLOTS = [
       )
     },
   }),
+  // payment's outage holds more jobs out of retries than the cluster counts: the list of those
+  // alone, every row out of retries, the outage's charges among them, and its count a lower bound.
   slot("jobs-without-retries", "M6", "Which jobs of the cluster ran out of retries?", {
     tool: "engine_get_screen",
-    args: { screen: "jobs" },
+    args: { screen: "jobs", failedOnly: true },
     answers: ({ json }) => {
-      const { screen, data } = json as Listed
+      const { screen, data } = json as Listed & Form<{ segment: string; counts: Data }>
       expect({ screen, engine: data.engine }).toEqual({ screen: "jobs", engine: "c8" })
+      expect(data.segment).toBe("withoutRetries")
+      expect(data.counts.withoutRetries).toBe(10_000)
+      expect(data.counts.atLeast).toContain("withoutRetries")
       // Out of retries, every one, the failed charges of payment's outage among them.
-      expect(data.rows.length).toBeGreaterThan(0)
+      expect(data.rows).toHaveLength(50)
       expect(data.rows.filter(({ retriesLeft }) => retriesLeft !== 0)).toEqual([])
       expect(data.rows.map(({ elementId }) => elementId)).toContain("charge")
     },

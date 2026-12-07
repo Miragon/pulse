@@ -474,6 +474,53 @@
       },
       "total": 10
     },
+    "engine_get_screen:jobs": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 7
+    },
+    "engine_get_screen:jobs-later": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 6,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3
+        }
+      },
+      "total": 10
+    },
+    "engine_get_screen:jobs-process": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 17,
+          "POST /v2/jobs/search": 3,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 24
+    },
+    "engine_get_screen:jobs-tenant": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 2,
+          "POST /v2/jobs/search": 3,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 9
+    },
     "engine_get_screen:process": {
       "requests": {
         "prod-1": {
@@ -1240,6 +1287,17 @@
         }
       },
       "total": 6
+    },
+    "engine_screen_jobs_data": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 7
     },
     "engine_screen_process_data": {
       "requests": {
