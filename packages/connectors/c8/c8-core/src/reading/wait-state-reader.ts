@@ -6,11 +6,13 @@ import {
   type WaitState,
 } from "@miragon/pulse-engine-core"
 import { BpmnText } from "../mapping/bpmn-text.js"
+import { JobWorkerTasks } from "../mapping/job-worker-tasks.js"
 import {
   Present,
   type ElementInstanceView,
   type IncidentView,
   type InstanceView,
+  type JobView,
 } from "../rest/index.js"
 import type { Diagrams } from "./diagrams.js"
 import { WaitsByElement, type MemberWaitRows } from "./waits-by-element.js"
@@ -67,12 +69,7 @@ export class WaitStateReader {
     }
     const job = byElement.jobOf(element.key)
     if (job !== undefined) {
-      return {
-        ...base,
-        kind: "workerTask",
-        taskType: job.type,
-        ...Present.fields({ retriesLeft: job.retries }),
-      }
+      return WaitStateReader.jobWaitOf(base, job)
     }
     if (NO_WAIT_OF_ITS_OWN.has(element.type)) {
       return element.incidentKey === undefined
@@ -104,6 +101,22 @@ export class WaitStateReader {
     return kind === undefined
       ? { ...base, kind: "other", description: element.type }
       : { ...base, kind }
+  }
+
+  private static jobWaitOf(base: WaitBase, job: JobView): WaitState {
+    if (JobWorkerTasks.holds(job)) {
+      return {
+        ...base,
+        kind: "userTask",
+        ...Present.fields({ assignee: job.assignee, dueAt: JobWorkerTasks.dueAtOf(job.dueDate) }),
+      }
+    }
+    return {
+      ...base,
+      kind: "workerTask",
+      taskType: job.type,
+      ...Present.fields({ retriesLeft: job.retries }),
+    }
   }
 
   private static processWaitOf(

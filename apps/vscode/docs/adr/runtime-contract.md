@@ -288,8 +288,9 @@ for any workspace, and the conformance kit does not cover them
   also holds every row of the world divided, which the world never reaches
   ([c8-adapter.md](c8-adapter.md)).
 - **Neutral work vocabulary.** A `workerTask` wait names its `taskType` (C7 topic, C8
-  job type); `Incident.job?` names the unit of work that failed (C7 job or external
-  task with its topic, C8 job key and type).
+  job type), and a C8 job-worker user task's job, of the type `io.camunda.zeebe:userTask`, is a
+  `userTask` wait instead, as Camunda 7's user task is; `Incident.job?` names the unit of work
+  that failed (C7 job or external task with its topic, C8 job key and type).
 - **Calls are resolved by the adapter.** `CalledProcess` names a call activity's
   `elementId`, the `bpmnProcessId` it calls and, as `definition`, the deployed version its
   binding starts right now (latest, a fixed version, the caller's deployment, a version
@@ -403,10 +404,12 @@ for any workspace, and the conformance kit does not cover them
   engine-wide read also holds the tasks outside any process instance (a standalone or a case task),
   which name none. A cluster searches its Camunda user tasks in the six states of a task not yet
   ended, sorted by creation alone, so tasks of one instant come in its order, and counts by the
-  search's total, a lower bound past 10,000. Three read laws hold both dialects to it over the
-  world, whose open tasks are ORD-1001's and ORD-2001's at the review: the scopes, the place each
-  names (that of the instance's user task wait) and a count equal to a walk of the search, oldest
-  first. A tenant law holds the tenant over the tenant world's claim, `pulse-claim` in `pulse-north`,
+  search's total plus its open job-worker user tasks (one jobs count of the type
+  `io.camunda.zeebe:userTask`), a lower bound past 10,000 where either stops; a search of a scope
+  holding one is a part (`part`), since it cannot list them. Three read laws hold both dialects to
+  it over the world, whose open tasks are ORD-1001's and ORD-2001's at the review: the scopes, the
+  place each names (that of the instance's user task wait) and a count equal to a walk of the
+  search, oldest first. A tenant law holds the tenant over the tenant world's claim, `pulse-claim` in `pulse-north`,
   whose one instance waits at its user task; the read laws run before the C7 family's command
   world, which puts more tokens at the review.
 - **An instance's own variables.** `getInstanceVariables` reads the variables of an instance's
@@ -511,11 +514,14 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   the exporter clears the element of a job it writes failed in the batch that created it, so such a
   job names none and an element's search and count miss it, a lower bound its caller marks; the
   seeds of the read and job worlds fail a job only once its created row shows its element.
-- **Camunda user tasks alone.** `searchOpenTasks` and `countOpenTasks` read
-  `POST /user-tasks/search` in the six open states an instance's waits ask for; the search lists no
-  job-worker user task, which runs as a job, and on 8.10 a client without the `READ_USER_TASK`
-  grant reads fewer tasks or none, never a refusal. A count past 10,000 on Elasticsearch is a lower
-  bound.
+- **User tasks of two kinds.** `searchOpenTasks` and `countOpenTasks` read
+  `POST /user-tasks/search` in the six open states an instance's waits ask for. It lists no
+  job-worker user task, which runs as a job of the type `io.camunda.zeebe:userTask`, so the count
+  adds those open in the scope by one jobs count, and where the scope holds one every page of the
+  search is a part (`part`), its count beyond a walk of it; an instance waits at one as at a user
+  task, its assignee and due date from its job's headers (#841, U2). On 8.10 a client without the
+  `READ_USER_TASK` grant reads fewer tasks or none, never a refusal. A count past 10,000 on
+  Elasticsearch is a lower bound.
 - **A long value listed cut.** The secondary storage keeps a preview of any value past its own
   setting (8,191 characters by default, 4,000 on Oracle), an object's too, so
   `getInstanceVariables` lists such a variable `truncated` with the preview as its value and reads

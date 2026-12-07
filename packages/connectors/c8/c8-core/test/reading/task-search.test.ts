@@ -9,10 +9,12 @@ import {
 import { describe, expect, test } from "vitest"
 import { TaskSearch } from "../../src/reading/task-search.js"
 import { clientWith, page, type SearchBody } from "../support/fake-transport.js"
+import { jobSearchOver } from "../support/job-cluster.js"
 import { ENDED_AT, STARTED_AT } from "../support/rows.js"
 import { OPEN_STATES, type TaskRow, taskRow, taskSearchOver } from "../support/task-cluster.js"
 
 const TASKS = "POST /user-tasks/search"
+const NO_JOB_WORKER_TASKS = { route: "POST /jobs/search", answer: jobSearchOver([]) }
 const AT = (second: number) => `2026-11-05T10:00:0${String(second)}.000Z`
 
 const WORLD: readonly TaskRow[] = [
@@ -25,7 +27,10 @@ const WORLD: readonly TaskRow[] = [
 ]
 
 function searchOver(rows: readonly TaskRow[], counted?: number) {
-  const { camunda, client } = clientWith([{ route: TASKS, answer: taskSearchOver(rows, counted) }])
+  const { camunda, client } = clientWith([
+    { route: TASKS, answer: taskSearchOver(rows, counted) },
+    NO_JOB_WORKER_TASKS,
+  ])
   const bodies = () => camunda.bodiesOf(TASKS) as SearchBody[]
   return { camunda, bodies, tasks: new TaskSearch(client) }
 }
@@ -85,7 +90,10 @@ describe("the open user tasks of a cluster", () => {
     ["names no cursor", 1, { totalItems: 5 }],
     ["answers a short page, whatever its total", 2, { totalItems: 5, endCursor: "1" }],
   ])("end where the cluster %s", async (_name, limit, extra) => {
-    const { client } = clientWith([{ route: TASKS, answer: page([taskRow("7")], extra) }])
+    const { client } = clientWith([
+      { route: TASKS, answer: page([taskRow("7")], extra) },
+      NO_JOB_WORKER_TASKS,
+    ])
 
     const found = await new TaskSearch(client).search({}, { limit })
 

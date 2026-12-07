@@ -79,6 +79,8 @@ export type JobView = {
   readonly elementId: string | undefined
   readonly message: string | undefined
   readonly endedAt: string | undefined
+  readonly assignee: string | undefined
+  readonly dueDate: string | undefined
 }>
 
 export type JobRowView = JobView & {

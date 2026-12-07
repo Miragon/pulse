@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Refund" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:process id="pulse-refund" name="Refund" isExecutable="true">
+    <bpmn:startEvent id="Event_RefundRequested" name="Refund requested">
+      <bpmn:outgoing>Flow_RefundRequestedToFork</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="Gateway_Fork">
+      <bpmn:incoming>Flow_RefundRequestedToFork</bpmn:incoming>
+      <bpmn:outgoing>Flow_ForkToCheckRefund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ForkToApproveRefund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ForkToRecordRefund</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="Activity_CheckRefund" name="Check refund">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ForkToCheckRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckRefundToJoin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Activity_ApproveRefund" name="Approve refund">
+      <bpmn:extensionElements>
+        <zeebe:assignmentDefinition assignee="demo" />
+        <zeebe:taskSchedule dueDate="2030-01-31T10:00:00Z" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ForkToApproveRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_ApproveRefundToJoin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Activity_RecordRefund" name="Record refund">
+      <bpmn:incoming>Flow_ForkToRecordRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_RecordRefundToJoin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="Gateway_Join">
+      <bpmn:incoming>Flow_CheckRefundToJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_ApproveRefundToJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_RecordRefundToJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinToRefunded</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="Event_Refunded" name="Refunded">
+      <bpmn:incoming>Flow_JoinToRefunded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_RefundRequestedToFork" sourceRef="Event_RefundRequested" targetRef="Gateway_Fork" />
+    <bpmn:sequenceFlow id="Flow_ForkToCheckRefund" sourceRef="Gateway_Fork" targetRef="Activity_CheckRefund" />
+    <bpmn:sequenceFlow id="Flow_ForkToApproveRefund" sourceRef="Gateway_Fork" targetRef="Activity_ApproveRefund" />
+    <bpmn:sequenceFlow id="Flow_ForkToRecordRefund" sourceRef="Gateway_Fork" targetRef="Activity_RecordRefund" />
+    <bpmn:sequenceFlow id="Flow_CheckRefundToJoin" sourceRef="Activity_CheckRefund" targetRef="Gateway_Join" />
+    <bpmn:sequenceFlow id="Flow_ApproveRefundToJoin" sourceRef="Activity_ApproveRefund" targetRef="Gateway_Join" />
+    <bpmn:sequenceFlow id="Flow_RecordRefundToJoin" sourceRef="Activity_RecordRefund" targetRef="Gateway_Join" />
+    <bpmn:sequenceFlow id="Flow_JoinToRefunded" sourceRef="Gateway_Join" targetRef="Event_Refunded" />
+  </bpmn:process>
+</bpmn:definitions>

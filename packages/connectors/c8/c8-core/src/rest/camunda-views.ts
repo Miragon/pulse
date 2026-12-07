@@ -17,6 +17,9 @@ import type {
   VersionStatisticsView,
 } from "./views.js"
 
+const ASSIGNEE_HEADER = "io.camunda.zeebe:assignee"
+const DUE_DATE_HEADER = "io.camunda.zeebe:dueDate"
+
 export class CamundaViews {
   static topology(json: JsonObject): TopologyView {
     return { gatewayVersion: json.requiredString("gatewayVersion") }
@@ -112,6 +115,7 @@ export class CamundaViews {
         elementId: json.optionalString("elementId"),
         message: json.optionalString("errorMessage"),
         endedAt: json.optionalString("endTime"),
+        ...CamundaViews.userTaskHeaders(json.optionalObject("customHeaders")),
       }),
     }
   }
@@ -196,6 +200,15 @@ export class CamundaViews {
       truncated: json.flag("isTruncated"),
       scopeKey: json.requiredString("scopeKey"),
       instanceKey: json.requiredString("processInstanceKey"),
+    }
+  }
+
+  private static userTaskHeaders(
+    headers: JsonObject | undefined,
+  ): Readonly<Record<"assignee" | "dueDate", string | undefined>> {
+    return {
+      assignee: headers?.optionalString(ASSIGNEE_HEADER),
+      dueDate: headers?.optionalString(DUE_DATE_HEADER),
     }
   }
 }
