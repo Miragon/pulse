@@ -15,10 +15,15 @@ import { MediumCluster } from "./medium-c8-world.js"
  * (medium-c8-world.ts) behind the client credentials grant: payment's versions summed per element,
  * each element's running tokens, open root incidents and incidents of called instances, its jobs
  * without retries (the charge's past the cluster's 10,000 a lower bound, `failedJobsAtLeast`), its
- * latest incident; what only Camunda 7 reads null (open tasks, a called instance's latest
- * incident); and the requests the cluster and its token endpoint saw, among them one count of
- * the process's jobs without retries per element with an incident and one of those naming none.
- * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
+ * open user tasks (none at its service tasks, read for none, #841 U3), its latest incident; what
+ * only Camunda 7 reads null (a called instance's latest incident); and the requests the cluster and
+ * its token endpoint saw, among them one count of the process's jobs without retries per element
+ * with an incident and one of those naming none. Beside it process-04, whose instances wait at
+ * their review, a Camunda user task (`engine_activity_counts-c8-review`): the review's open tasks
+ * summed over its three versions and the oldest's creation, read by one count of its tasks in its
+ * tenant (the cluster's task search and the jobs of its job-worker user tasks) and one search of
+ * the oldest, and the requests that call sent. Intended change:
+ * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
 const ENGINE = "prod-1"
@@ -52,18 +57,28 @@ afterAll(async () => {
   vi.restoreAllMocks()
 })
 
+/** The counts of `processDefinitionKey` as the model reads them, and the requests the call sent. */
+async function countsOf(processDefinitionKey: string) {
+  const before = c8.sent().length
+  const args = { processDefinitionKey }
+  const result = await server.client.callTool({ name: "engine_activity_counts", arguments: args })
+  expect(result.isError).not.toBe(true)
+  expect(sent.filter(({ status }) => status >= 400)).toEqual([])
+  const golden = {
+    tool: "engine_activity_counts",
+    arguments: args,
+    result: modelResult(result),
+    sent: c8SentLines(c8.sent().slice(before)),
+  }
+  return withoutPorts(golden)
+}
+
 describe("the model-facing result of a cluster's counts per element", () => {
   it("engine_activity_counts", async () => {
-    const args = { processDefinitionKey: "payment" }
-    const result = await server.client.callTool({ name: "engine_activity_counts", arguments: args })
-    expect(result.isError).not.toBe(true)
-    expect(sent.filter(({ status }) => status >= 400)).toEqual([])
-    const golden = {
-      tool: "engine_activity_counts",
-      arguments: args,
-      result: modelResult(result),
-      sent: c8SentLines(c8.sent()),
-    }
-    assertGolden("engine_activity_counts-c8", withoutPorts(golden), OUTPUT_DIR)
+    assertGolden("engine_activity_counts-c8", await countsOf("payment"), OUTPUT_DIR)
+  })
+
+  it("engine_activity_counts of a process whose instances wait at a user task", async () => {
+    assertGolden("engine_activity_counts-c8-review", await countsOf("process-04"), OUTPUT_DIR)
   })
 })

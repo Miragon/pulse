@@ -139,23 +139,25 @@ what it removed; its jobs without retries counted in each tenant, a lower bound 
 `failedJobsAtLeast` says so; open tasks, the counts and durations per end event, the median and P90
 and the history's time to live are unknown (`null`), each named in the answer's `unread`. The
 dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy for a cluster
-widens `openTasks` to `null` and adds `incidentsAtLeast`, `failedJobsAtLeast` and `unread`. Its
-counts per activity (`engine_activity_counts`) sum every version, an element's jobs without
-retries a lower bound where its `failedJobsAtLeast` says so, its open tasks and a called instance's
-latest incident unknown (`null`), an `undivided` row's split too (its incidents together, its
-running a lower bound). Whether the dashboard serves a
-cluster stays open until its reads are measured on a medium cluster with Elasticsearch: the
-request-count golden of the Pulse repository's MCP server
-(`apps/mcp-server/test/__golden__/request-counts-c8.json`) counts its requests on a loopback
-cluster of that size, 89 for 14 days by day of a process of 19 versions, 32 of them counts of
-instances and one of its jobs without retries, but not how long the cluster takes to answer them.
-Until then a cluster takes the template's other variant, the process screen
-(`src/screen-app.tsx`, its sections in `src/screen-sections/`), reads the JSON form of the web
-app's process screen (`engine_get_screen`, `src/data/process-screen.ts`) and the diagram of the
-version it shows (`engine_get_process_definition_xml`), which the server serves for an engine of
-every dialect, so its numbers are the web app's process screen's: each version's running instances
-and those with incident, and the shown version's counts per element, on its diagram and in its
-tables. Its example is `pulse-order` of a local cluster, `fixtures/pulse-order.json`.
+widens `openTasks` to `null` and adds `incidentsAtLeast`, `failedJobsAtLeast`, `openTasksAtLeast`
+and `unread`, and shows each count such a flag marks as a lower bound (`{ atLeast: n }`), never as
+exact. Its counts per activity (`engine_activity_counts`) sum every version, an element's jobs
+without retries a lower bound where its `failedJobsAtLeast` says so, its open tasks one where its
+`openTasksAtLeast` does and `null` where a Camunda user task, or an element its diagram cannot tell,
+runs and the cluster lists none, a called instance's latest incident unknown (`null`), an
+`undivided` row's split too (its incidents together, its running a lower bound). Whether the
+dashboard serves a cluster stays open until its reads are measured on a medium cluster with
+Elasticsearch: the request-count golden of the Pulse repository's MCP server
+(`apps/mcp-server/test/__golden__/request-counts-c8.json`) counts its requests on a loopback cluster
+of that size, 89 for 14 days by day of a process of 19 versions, 32 of them counts of instances and
+one of its jobs without retries, but not how long the cluster takes to answer them. Until then a
+cluster takes the template's other variant, the process screen (`src/screen-app.tsx`, its sections
+in `src/screen-sections/`), reads the JSON form of the web app's process screen
+(`engine_get_screen`, `src/data/process-screen.ts`) and the diagram of the version it shows
+(`engine_get_process_definition_xml`), which the server serves for an engine of every dialect, so
+its numbers are the web app's process screen's: each version's running instances and those with
+incident, and the shown version's counts per element, on its diagram and in its tables. Its example
+is `pulse-order` of a local cluster, `fixtures/pulse-order.json`.
 
 1. In `src/page.config.ts` set `VARIANT = "camunda8"` (`PAGE_TOOLS` follows it) and `PAGE_KEY`
    to the cluster's BPMN process id (`pulse-order` shows the example), and the title in

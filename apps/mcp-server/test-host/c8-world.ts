@@ -5,9 +5,11 @@ import type { EngineReply } from "../test/engine-goldens/fake-c8-cluster.js"
 /**
  * The world of test:host's Camunda 8 cluster (c8-engine.ts), in the answers a cluster on 8.9 gives
  * under `/v2` (their shapes those of c8-core's recorded screen engine): one process, "Order
- * fulfillment" (`pulse-order`) in one version, a small Zeebe process with a service task; three
- * running orders that wait at "Charge payment", one of them with an incident there (a job without
- * retries), one of them with 1,001 variables, past the 1,000 a cluster's read of an instance gives;
+ * fulfillment" (`pulse-order`) in one version, a small Zeebe process with a service task and, on a
+ * path of its own, a Camunda user task (`zeebe:userTask`); three running orders that wait at
+ * "Charge payment" and at "Review order" both, one of them with an incident at the charge (a job
+ * without retries), one of them with 1,001 variables, past the 1,000 a cluster's read of an
+ * instance gives;
  * and ten thousand ended orders and more, which a cluster counts no further (`hasMoreTotalItems`),
  * so an ended or an all-lifecycle count is a lower bound, the oldest of them a split order: its root
  * called an order for a back-ordered part under its own business id. Its keys are a
@@ -16,8 +18,8 @@ import type { EngineReply } from "../test/engine-goldens/fake-c8-cluster.js"
  * newest first, paged by cursor; an instance, an incident or a version it does not hold is the
  * cluster's NOT_FOUND. Its jobs, one at each running order's "Charge payment", answer by their
  * instance and element or by their keys, and as the cluster's list (open, `retries $lte 0` without
- * retries, a process), the fewest retries first, then by key. What a board reads of it, and what
- * the web app's screens read.
+ * retries, a process), the fewest retries first, then by key; their review tasks are
+ * c8-tasks.ts'. What a board reads of it, and what the web app's screens read.
  */
 
 const ORDER_DEFINITION_KEY = "2251799813685326"
@@ -104,9 +106,13 @@ export const VERSION_STATISTICS = [
 export const ELEMENTS = [
   { elementId: "Event_OrderReceived", active: 0, canceled: 0, incidents: 0, completed: 3 },
   { elementId: "Activity_ChargePayment", active: 2, canceled: 0, incidents: 1, completed: 0 },
+  { elementId: "Activity_ReviewOrder", active: 3, canceled: 0, incidents: 0, completed: 0 },
 ]
 
-interface Order {
+/** "Review order", the Camunda user task each running order waits at beside "Charge payment". */
+export const REVIEW_ORDER = "Activity_ReviewOrder"
+
+export interface Order {
   readonly key: string
   readonly businessId: string | null
   readonly hasIncident: boolean
@@ -147,7 +153,7 @@ function at(hour: number, minute: number, second = "12.345"): string {
   return `2026-11-15T${pad(hour)}:${pad(minute)}:${second}Z`
 }
 
-const RUNNING: readonly Order[] = [
+export const RUNNING: readonly Order[] = [
   running(FAILED_ORDER_KEY, "ORD-7001", true, 41),
   running(LONG_ORDER_KEY, null, false, 38),
   running(QUIET_ORDER_KEY, "ORD-7003", false, 35),
@@ -252,7 +258,7 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** Whether `actual` meets `condition`: equality, or one of the operators Pulse sends. */
-function meets(actual: unknown, condition: Condition): boolean {
+export function meets(actual: unknown, condition: Condition): boolean {
   if (!isRecord(condition)) return actual === condition
   if ("$in" in condition) return (condition.$in as unknown[]).includes(actual)
   if ("$eq" in condition) return actual === condition.$eq
@@ -350,36 +356,46 @@ export function incidentsFor(search: Search): EngineReply {
   return pageOf(hit ? [INCIDENT] : [], search)
 }
 
-/** An order's elements, newest first: its start event done, "Charge payment" waiting. */
+/** The keys of an order's review: its element instance and its task, after its charge's job. */
+export const reviewKeysOf = (order: Order) => ({
+  element: String(BigInt(order.key) + 9n),
+  task: String(BigInt(order.key) + 10n),
+})
+
+/**
+ * An order's elements, newest first: its start event done, "Charge payment" and "Review order"
+ * waiting.
+ */
 function elementsOf(order: Order, activeOnly: boolean): unknown[] {
   if (order.endDate !== null) return []
-  const element = (id: string, name: string, type: string, key: string, active: boolean) => ({
-    processDefinitionId: "pulse-order",
-    startDate: order.startDate,
-    endDate: active ? null : order.startDate,
-    elementId: id,
-    elementName: name,
-    type,
-    state: active ? "ACTIVE" : "COMPLETED",
-    hasIncident: active && order.hasIncident,
-    tenantId: "<default>",
-    elementInstanceKey: key,
-    processInstanceKey: order.key,
-    rootProcessInstanceKey: order.key,
-    processDefinitionKey: ORDER_DEFINITION_KEY,
-    ...(active && order.hasIncident ? { incidentKey: INCIDENT_KEY } : {}),
-  })
+  /** An element instance, `failed` where the order's incident is raised there (its charge). */
+  const element = (id: string, name: string, type: string, key: string, active: boolean) => {
+    const failed = id === "Activity_ChargePayment" && active && order.hasIncident
+    return {
+      processDefinitionId: "pulse-order",
+      startDate: order.startDate,
+      endDate: active ? null : order.startDate,
+      elementId: id,
+      elementName: name,
+      type,
+      state: active ? "ACTIVE" : "COMPLETED",
+      hasIncident: failed,
+      tenantId: "<default>",
+      elementInstanceKey: key,
+      processInstanceKey: order.key,
+      rootProcessInstanceKey: order.key,
+      processDefinitionKey: ORDER_DEFINITION_KEY,
+      ...(failed ? { incidentKey: INCIDENT_KEY } : {}),
+    }
+  }
   const base = BigInt(order.key)
-  const charge = element(
-    "Activity_ChargePayment",
-    "Charge payment",
-    "SERVICE_TASK",
-    String(base + 6n),
-    true,
-  )
-  if (activeOnly) return [charge]
+  const waiting = [
+    element("Activity_ChargePayment", "Charge payment", "SERVICE_TASK", String(base + 6n), true),
+    element(REVIEW_ORDER, "Review order", "USER_TASK", reviewKeysOf(order).element, true),
+  ]
+  if (activeOnly) return waiting
   return [
-    charge,
+    ...waiting,
     element("Event_OrderReceived", "Order received", "START_EVENT", String(base + 2n), false),
   ]
 }

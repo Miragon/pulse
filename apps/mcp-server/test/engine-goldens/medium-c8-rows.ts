@@ -236,6 +236,7 @@ export function taskRows(cluster: MediumCluster, instance: ClusterInstance) {
       elementInstanceKey: cluster.keyOf(instance, PART.review),
       processDefinitionId: instance.version.key,
       processDefinitionKey: cluster.definitionKeyOf(instance.version),
+      processDefinitionVersion: instance.version.version,
       processInstanceKey: cluster.keyOf(instance),
       tenantId: tenantOf(instance.version),
       creationDate: clusterDate(startOf(instance) + TIMES.taskAfter),

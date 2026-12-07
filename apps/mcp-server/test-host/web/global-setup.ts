@@ -9,7 +9,7 @@ import {
   type FakeOidcOptions,
 } from "@miragon/pulse-widget-shell/testing/oidc"
 import { createApp } from "../../src/app.js"
-import { startC8HostEngine } from "../c8-engine.js"
+import { NO_TASK_GRANT_CLIENT, startC8HostEngine } from "../c8-engine.js"
 import {
   BROKEN_ENGINE,
   C8_CONTROL_ENV,
@@ -212,13 +212,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // Camunda 8 beside the stub: a board page over both, and the page's screens on a Camunda 8 engine,
   // which the page reads whole (the chat its overview, incidents, process, instance list, an
   // instance and its history); the one no board names is the default, which a page without
-  // `engine` goes to.
+  // `engine` goes to, its client one the cluster grants no READ_USER_TASK, as in test:host.
   const c8 = await startC8HostEngine()
   const camunda8 = await deploy(
     {
       [HEALTHY_ENGINE]: { url: engine.baseUrl },
       [C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8", { cockpitUrl: C8_OPERATE }),
-      [C8_UNBOARDED_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8"),
+      [C8_UNBOARDED_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8", {}, NO_TASK_GRANT_CLIENT),
     },
     {
       env: {

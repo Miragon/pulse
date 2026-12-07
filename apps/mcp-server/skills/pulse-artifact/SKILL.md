@@ -58,29 +58,28 @@ history's time to live `null` (named in `unread`) and a count `{ atLeast: n }` (
 `incidentsAtLeast`, the jobs without retries `failedJobsAtLeast`) where the cluster stopped
 counting;
 `engine_activity_counts` every version's counts per element summed, an element's jobs without
-retries a lower bound where its `failedJobsAtLeast` says so, its open tasks and a called instance's
-latest incident `null`, an `undivided` row's split too (its incidents together, its running a lower
-bound). Until the
-dashboard's reads are measured on a medium cluster with Elasticsearch, a cluster takes the
-template's other variant: set `VARIANT = "camunda8"` in `src/page.config.ts` and
-`PAGE_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form
-of the web app's process screen (`engine_get_screen`, `screen` `process`, its `formatVersion`
-checked) with the diagram of the version it shows (`engine_get_process_definition_xml` of
-`data.selected.id`, a cluster's process definition key), two calls a load. Its numbers are the web
-app's process screen's: each version's running instances and those with incident, the shown
-version's counts per element on its diagram and in its tables. Its example is `pulse-order`,
-recorded from a local cluster (`fixtures/pulse-order.json`); record your own with `pnpm record`
-against a Pulse MCP server with a `camunda8` profile. The server serves both tools for every
-engine, so this variant reads a Camunda 7 engine too. A page of an engine's processes, an
-instance, an instance list, a search, the open incidents or the jobs, or a board reads
+retries a lower bound where its `failedJobsAtLeast` says so, its open tasks one where its
+`openTasksAtLeast` does and `null` where a Camunda user task, or an element its diagram cannot tell,
+runs and the cluster lists none, a called instance's latest incident `null`, an `undivided` row's
+split too (its incidents together, its running a lower bound). Until the dashboard's reads are
+measured on a medium cluster with Elasticsearch, a cluster takes the template's other variant: set
+`VARIANT = "camunda8"` in `src/page.config.ts` and `PAGE_KEY` to the cluster's BPMN process id, and
+the page is the process screen, the JSON form of the web app's process screen (`engine_get_screen`,
+`screen` `process`, its `formatVersion` checked) with the diagram of the version it shows
+(`engine_get_process_definition_xml` of `data.selected.id`, a cluster's process definition key), two
+calls a load. Its numbers are the web app's process screen's: each version's running instances and
+those with incident, the shown version's counts per element on its diagram and in its tables. Its
+example is `pulse-order`, recorded from a local cluster (`fixtures/pulse-order.json`); record your
+own with `pnpm record` against a Pulse MCP server with a `camunda8` profile. The server serves both
+tools for every engine, so this variant reads a Camunda 7 engine too. A page of an engine's
+processes, an instance, an instance list, a search, the open incidents or the jobs, or a board reads
 `engine_get_screen` (`screen` `engine`, `instance`, `instances` with its `scope`, one version's
-`processDefinitionId` (the process screen's `data.selected.id`) or none for the whole engine,
-`find` with its `text`, `incidents`, one version's or the whole engine's beside the processes that
-hold them, or `jobs`, its open jobs or with `failedOnly` those without retries, beside the counts
-of both, which a page shows and never counts from the rows) or
-`engine_get_board` the same way, and every version's counts per element of a process read
-`engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and
-`src/data/recorded-reads.ts` first.
+`processDefinitionId` (the process screen's `data.selected.id`) or none for the whole engine, `find`
+with its `text`, `incidents`, one version's or the whole engine's beside the processes that hold
+them, or `jobs`, its open jobs or with `failedOnly` those without retries, beside the counts of
+both, which a page shows and never counts from the rows) or `engine_get_board` the same way, and
+every version's counts per element of a process read `engine_activity_counts`: the tool joins its
+variant's list in `VARIANT_TOOLS` and `src/data/recorded-reads.ts` first.
 
 ## Over your own connector
 

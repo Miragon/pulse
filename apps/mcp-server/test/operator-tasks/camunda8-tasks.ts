@@ -102,7 +102,8 @@ const wherePaymentStops: OperatorTask = {
         const charge = activities.find(({ activityId }) => activityId === "charge")!
         // Counted whole past the cluster's 10,000, from the statistics, never a capped search.
         expect(charge.incidents).toBeGreaterThan(10_000)
-        expect(charge.openTasks).toBeNull()
+        // A service task holds no user task: none, counted without a read (#841 U3).
+        expect(charge.openTasks).toBe(0)
         return { atCharge: charge.incidents }
       },
     },

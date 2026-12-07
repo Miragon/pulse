@@ -13,9 +13,11 @@
  * (`C8_BOARD_ENGINE`), read through the board feed over the seeded world, shows every tile with
  * the numbers the kit's fake world gives and its recording holds; `engine_status` and the web app's
  * verdict feed judge it as c8-core's recorded status engine (`C8_STATUS_ENGINE`) does;
- * `engine_activity_counts` counts what the process screens draw, summed, and its elements' jobs
- * without retries as the process's own (#841 J6, c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the world's
- * starts and ends in their windows (c8-process-stats.test-support.ts); the cockpit's overview,
+ * `engine_activity_counts` counts what the process screens draw, summed, its elements' jobs
+ * without retries as the process's own (#841 J6) and the world's open user tasks at the review
+ * (U3, c8-activity-counts.test-support.ts); `engine_process_stats` what they show now and the
+ * world's starts and ends in their windows (c8-process-stats.test-support.ts); the cockpit's
+ * overview,
  * incidents and process judge and count it as `engine_status`, the screens and
  * `engine_activity_counts` do, its instance list lists it as the model's list does, and its
  * instance and history read an instance as the web app's instance screen does
@@ -29,7 +31,10 @@
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. `engine_get_process_instance_variables` reads an instance's own variables, an
  * ended one's too, and a value past the cluster's preview whole by its name, on a process of its
- * own, deployed after the world's reads (#841 M3, c8-variables.test-support.ts). The job laws hold
+ * own, deployed after the world's reads (#841 M3, c8-variables.test-support.ts), and
+ * `engine_activity_counts` counts the open user tasks of `pulse-refund`'s Camunda user task and
+ * job-worker user tasks at their elements, deployed after those (#841 U3,
+ * c8-open-tasks.test-support.ts). The job laws hold
  * on the kit's job world, seeded after the routes
  * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, last, on
  * its tenant world with its instances (c8-tenants.test-support.ts), as the server's lists of a
@@ -114,6 +119,7 @@ import {
 import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { seedC8JobWorldAt } from "./c8-job-world.test-support.js"
 import { incidentIssueOfCluster } from "./c8-incident-issue.test-support.js"
+import { openTasksOfCluster } from "./c8-open-tasks.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
 import { variablesOfCluster } from "./c8-variables.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
@@ -424,6 +430,14 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const { cluster, server, harness } = prepared()
       const seed = seedEngineOf(cluster.url, cluster.seed)
       return variablesOfCluster(clusterReadOf(server.call, ENGINE), harness.world, seed)
+    })
+
+    // A process's open user tasks per element on a cluster (#841 U3), after the world's reads:
+    // pulse-refund's job-worker user tasks are jobs the world's job reads would count.
+    test("numbers: engine_activity_counts counts a Camunda user task's and each job-worker user task's open task at its element, the oldest where the cluster lists it", () => {
+      const { cluster, server, harness } = prepared()
+      const seed = seedEngineOf(cluster.url, cluster.seed)
+      return openTasksOfCluster(clusterReadOf(server.call, ENGINE), harness.runtime, seed)
     })
 
     new ConformanceKit(test).registerJobLaws(async () => {

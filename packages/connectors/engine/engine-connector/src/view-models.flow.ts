@@ -107,8 +107,8 @@ export interface ActivityThroughputData {
 /**
  * One element of a Camunda 8 cluster's process, summed over the versions that run something, as
  * `engine_activity_counts` counts it (#767, slice B2): what the engine contract holds, its jobs
- * without retries among them (#841 J6), and where the cluster left a container undivided, its
- * incidents together and their split unknown.
+ * without retries (#841 J6) and open user tasks (U3) among them, and where the cluster left a
+ * container undivided, its incidents together and their split unknown.
  */
 export interface ProcessElementRow {
   activityId: string
@@ -129,6 +129,13 @@ export interface ProcessElementRow {
   failedJobs: number | null
   /** Set where `failedJobs` is a lower bound: the cluster stopped counting, or a job named none. */
   failedJobsAtLeast?: true
+  /**
+   * Open user tasks here (#841 U3): none read where nothing may wait for one; null where a Camunda
+   * user task runs a token while the cluster lists no task there, or where a count failed.
+   */
+  openTasks: number | null
+  /** Set where `openTasks` is a lower bound: the cluster stopped counting. */
+  openTasksAtLeast?: true
   /** Set where the cluster left the container undivided in a version counted. */
   undivided?: true
   /** Where `undivided`, the root incidents known to be raised here. */

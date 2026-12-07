@@ -1,7 +1,9 @@
 /**
  * The open user tasks of `engine_activity_counts`: per element that holds a token where tasks can
  * wait, the open tasks and the oldest's creation, summed over the scopes the counts read (a
- * version's, the key's runs, or a version number's in each tenant that has it).
+ * version's, the key's runs, or a version number's in each tenant that has it). A Camunda 8 cluster
+ * counts its own through the engine contract (contract/element-open-tasks.ts) and sums them by the
+ * same rule (`summed`), its lower bounds and unknown oldest with them.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
@@ -16,6 +18,13 @@ export type TaskScope = Record<string, string | boolean>
 export interface OpenTasks {
   count: number
   oldest: string | null
+  /** Set where `count` is a lower bound: a Camunda 8 cluster stopped counting. */
+  atLeast?: true
+  /**
+   * Set where the oldest of the tasks counted is unknown: a Camunda 8 cluster counts job-worker
+   * user tasks its task search does not list, so the oldest it lists may not be theirs.
+   */
+  oldestUnknown?: true
 }
 
 /**
@@ -47,12 +56,19 @@ async function openTasksAt(
   return { count, oldest: oldest?.created ?? null }
 }
 
-/** Two scopes' open tasks as one: their counts summed, the older of their oldest. */
-function summed(known: OpenTasks | undefined, open: OpenTasks): OpenTasks {
+/**
+ * Two scopes' open tasks as one: their counts summed, the older of their oldest, a lower bound or
+ * an unknown oldest where either is one (Camunda 7 sets neither).
+ */
+export function summed(known: OpenTasks | undefined, open: OpenTasks): OpenTasks {
   if (known === undefined) return open
+  const atLeast = known.atLeast === true || open.atLeast === true
+  const oldestUnknown = known.oldestUnknown === true || open.oldestUnknown === true
   return {
     count: known.count + open.count,
     oldest: earliestEngineDate([known.oldest, open.oldest]),
+    ...(atLeast ? { atLeast } : {}),
+    ...(oldestUnknown ? { oldestUnknown } : {}),
   }
 }
 

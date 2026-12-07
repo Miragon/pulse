@@ -3,10 +3,10 @@
  * cockpit's process on it, #841 J6): one count of the contract's open jobs without retries
  * (`countJobs` with `withoutRetries`, J3) per scope counted and element whose statistics in a
  * version of that scope running something show an incident raised there (its own, or an
- * `undivided` container's together), summed per element over the scopes. A scope is the key's
- * process in a tenant where every version of it is counted (no `version` asked), the filter of the
- * process's own count (c8-core's `FailedJobs`, J5) with the element, so a process's elements and
- * its count sum alike, at a cost that does not grow with its versions; else each version counted.
+ * `undivided` container's together), summed per element over the scopes (element-scopes.ts): the
+ * key's process in a tenant where every version of it is counted (no `version` asked), the filter
+ * of the process's own count (c8-core's `FailedJobs`, J5) with the element, so a process's elements
+ * and its count sum alike, at a cost that does not grow with its versions; else each version.
  * Every other element counts 0 without a read, by the rule the process's count follows: a job
  * whose retries ran out raises a `*_NO_RETRIES` incident at its own element in its own instance and
  * holds it until the incident is resolved, so its element shows an open incident raised there in
@@ -23,64 +23,21 @@
 
 import { mapLimit } from "@miragon/pulse-c7-core"
 import {
-  BpmnProcessId,
-  DefinitionId,
   ElementId,
   type ElementStatistics,
   type JobCount,
   type JobFilter,
   type ProcessRuntime,
-  type TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { countJobsWithoutElement } from "../../lib/engine/jobs-without-element.js"
-import type { ActivityCountsArgs } from "../activity-counts-data.js"
-import type { VersionStatistics } from "./element-counts.js"
+import type { ElementScope } from "./element-scopes.js"
 
 /** Counts read at once, as the overview and the status read a process's (`FewAtOnce`). */
 const COUNTS_AT_ONCE = 8
 
-/** Where the jobs are counted: a process in its tenant, or a version, and its versions held. */
-export interface JobScope {
-  /** The jobs it holds: `{ bpmnProcessId, tenantId }` or `{ definitionId }`. */
-  readonly filter: JobFilter
-  /** The statistics of its versions that run something. */
-  readonly versions: readonly VersionStatistics[]
-}
-
-/**
- * The scopes the jobs of `versions` are counted in: without a version asked, every version of the
- * key counted, the key's process in each tenant `summaries` name them in; else each version.
- */
-export function jobScopesOf(
-  args: ActivityCountsArgs,
-  summaries: readonly VersionSummary[],
-  versions: readonly VersionStatistics[],
-): JobScope[] {
-  if (args.version !== undefined) {
-    return versions.map((version) => ({
-      filter: { definitionId: DefinitionId(version.id) },
-      versions: [version],
-    }))
-  }
-  const tenantOf = new Map<string, TenantId | null>(
-    summaries.map(({ definition }) => [definition.id, definition.tenantId]),
-  )
-  const byTenant = new Map<TenantId | null, VersionStatistics[]>()
-  for (const version of versions) {
-    const tenantId = tenantOf.get(version.id) ?? null
-    byTenant.set(tenantId, [...(byTenant.get(tenantId) ?? []), version])
-  }
-  const bpmnProcessId = BpmnProcessId(args.processDefinitionKey)
-  return [...byTenant].map(([tenantId, held]) => ({
-    filter: { bpmnProcessId, tenantId },
-    versions: held,
-  }))
-}
-
 /** One count of a scope: of an element's jobs without retries, or of those that name none. */
 interface Ask {
-  readonly scope: JobScope
+  readonly scope: ElementScope
   readonly elementId?: string
 }
 
@@ -88,7 +45,7 @@ interface Ask {
 const mayHold = (statistic: ElementStatistics): boolean => statistic.incidents > 0
 
 /** A scope's counts: each element that may hold one in a version of it, then those naming none. */
-function asksOf(scope: JobScope): Ask[] {
+function asksOf(scope: ElementScope): Ask[] {
   const held = new Set(
     scope.versions.flatMap(({ statistics }) =>
       statistics.filter(mayHold).map(({ elementId }) => elementId),
@@ -121,7 +78,7 @@ function countOf(runtime: ProcessRuntime, { scope, elementId }: Ask): Promise<Jo
  */
 export async function readElementFailedJobs(
   runtime: ProcessRuntime,
-  scopes: readonly JobScope[],
+  scopes: readonly ElementScope[],
 ): Promise<Map<string, JobCount>> {
   const read = await mapLimit(scopes.flatMap(asksOf), COUNTS_AT_ONCE, async (ask) => ({
     ask,

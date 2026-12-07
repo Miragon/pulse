@@ -54,7 +54,7 @@
           "      \"name\": \"Charge\",",
           "      \"inDiagram\": true,",
           "      \"running\": 1560,",
-          "      \"openTasks\": null,",
+          "      \"openTasks\": 0,",
           "      \"oldestOpenTask\": null,",
           "      \"incidents\": 13280,",
           "      \"incidentsInCalledInstances\": 0,",
@@ -71,7 +71,7 @@
           "      \"name\": \"Notify\",",
           "      \"inDiagram\": true,",
           "      \"running\": 780,",
-          "      \"openTasks\": null,",
+          "      \"openTasks\": 0,",
           "      \"oldestOpenTask\": null,",
           "      \"incidents\": 0,",
           "      \"incidentsInCalledInstances\": 0,",
@@ -101,7 +101,7 @@
           "latestIncidentInCalledInstances": null,
           "name": "Charge",
           "oldestOpenTask": null,
-          "openTasks": null,
+          "openTasks": 0,
           "running": 1560
         },
         {
@@ -114,7 +114,7 @@
           "latestIncidentInCalledInstances": null,
           "name": "Notify",
           "oldestOpenTask": null,
-          "openTasks": null,
+          "openTasks": 0,
           "running": 780
         }
       ],

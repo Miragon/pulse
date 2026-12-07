@@ -112,6 +112,7 @@ const OLDER_ONLY: ProcessIncidentsData = {
         incidents: 1,
         incidentsInCalledInstances: 0,
         failedJobs: 0,
+        openTasks: 0,
       },
     ],
   },
@@ -191,16 +192,21 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
     expect(ship.textContent).toContain(
       "2 incidents together, here, inside it and in called instances",
     )
-    // Each element's jobs without retries as on Camunda 7, a lower bound as one (#841 J6), the
-    // column a narrow region drops as Camunda 7's (its cells' rule).
-    expect(values.querySelector("thead")?.textContent).toContain("Jobs without retries")
+    // Each element's jobs without retries as on Camunda 7, a lower bound as one (#841 J6), and
+    // its open user tasks (U3), the columns a narrow region drops as Camunda 7's (its cells' rule).
+    const head = values.querySelector("thead")?.textContent
+    expect(head).toContain("Jobs without retries")
+    expect(head).toContain("Open user tasks")
     const rules = values.closest("[data-list-table]")?.querySelector("style")?.textContent ?? ""
     expect(rules).toContain(":nth-child(5) { display: none; }")
+    expect(rules).toContain(":nth-child(6) { display: none; }")
     const cellsOf = (row: HTMLElement) =>
       [...row.querySelectorAll("td")].map((cell) => cell.textContent).slice(1)
-    expect(cellsOf(ship)).toEqual(["≥ 1", "—", "—", "≥ 1"])
+    expect(cellsOf(ship)).toEqual(["≥ 1", "—", "—", "≥ 1", "0"])
     const charge = within(values).getByRole("row", { name: /Charge payment/ })
-    expect(cellsOf(charge)).toEqual(["0", "1", "0", "1"])
+    expect(cellsOf(charge)).toEqual(["0", "1", "0", "1", "0"])
+    const review = within(values).getByRole("row", { name: /Review order/ })
+    expect(cellsOf(review)).toEqual(["2", "0", "0", "0", "2"])
     expect(drawn.at(-1)?.decorations).toEqual(CLUSTER_PROCESS.elements?.decorations)
     expect(calls(ENGINE_ACTIVITY_STATISTICS_DATA)).toEqual([])
   })
@@ -218,7 +224,25 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
       "1",
       "0",
       "—",
+      "0",
     ])
+  })
+
+  it("says each element's open user tasks, a lower bound as one, — where they are unknown", async () => {
+    const { elements } = CLUSTER_PROCESS
+    if (!elements) return expect.fail("the payload counts per element")
+    const activities = elements.activities.map((row) =>
+      row.activityId === "Activity_ReviewOrder"
+        ? { ...row, openTasks: 10_000, openTasksAtLeast: true as const }
+        : { ...row, openTasks: null },
+    )
+    renderProcess({ ...CLUSTER_PROCESS, elements: { ...elements, activities } })
+    await mode("Running")
+    const values = await screen.findByRole("region", { name: "Values per activity" })
+    const tasksOf = (name: RegExp) =>
+      [...within(values).getByRole("row", { name }).querySelectorAll("td")].at(-1)?.textContent
+    expect(tasksOf(/Review order/)).toMatch(/^≥\s10,000$/u)
+    expect(tasksOf(/Charge payment/)).toBe("—")
   })
 
   it("says why a cluster has no throughput, and reads none", async () => {

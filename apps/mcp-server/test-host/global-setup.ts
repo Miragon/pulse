@@ -25,7 +25,7 @@ import {
   REFUSED_ENGINE,
   REFUSED_HOST_ENV,
 } from "./engines.js"
-import { startC8HostEngine } from "./c8-engine.js"
+import { NO_TASK_GRANT_CLIENT, startC8HostEngine } from "./c8-engine.js"
 import { startHostBackend, type HostBackend } from "./host-backend.js"
 import { buildKitViewDocument } from "./kit-view-document.js"
 import { kitViewServer } from "./kit-view-server.js"
@@ -186,7 +186,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const kitView = await startHostBackend(kitViewClient)
   // Camunda 8 beside the stub (camunda8.spec.ts, camunda8-cockpit.spec.ts): a cluster under two
   // profiles of the client credentials grant, one a board names with its Operate, one no board
-  // names; the cockpit reads each one's overview and incidents (#767 C2), its process (C4), its
+  // names, whose client the cluster grants no READ_USER_TASK (camunda8-process-tasks.spec.ts);
+  // the cockpit reads each one's overview and incidents (#767 C2), its process (C4), its
   // instance list (C3), an instance and its history (C5) and its boards, and the one state of its
   // other views (its jobs, causes and incident view) reads nothing of it.
   const camunda8 = await deploy({
@@ -194,7 +195,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       profiles: {
         [HEALTHY_ENGINE]: { url: engine.baseUrl },
         [C8_ENGINE]: c8.profile("ENGINE_SECRET_HOST_SIM_C8", { cockpitUrl: C8_OPERATE }),
-        [C8_UNBOARDED_ENGINE]: c8.profile("ENGINE_SECRET_HOST_SIM_C8"),
+        [C8_UNBOARDED_ENGINE]: c8.profile("ENGINE_SECRET_HOST_SIM_C8", {}, NO_TASK_GRANT_CLIENT),
       },
     }),
     ENGINE_SECRET_HOST_SIM_C8: "host-sim-client-secret",

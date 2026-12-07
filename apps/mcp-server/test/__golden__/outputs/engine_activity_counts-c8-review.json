@@ -1,0 +1,311 @@
+{
+  "arguments": {
+    "processDefinitionKey": "process-04"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"engine\": \"prod-1\",",
+          "  \"processDefinitionKey\": \"process-04\",",
+          "  \"processDefinitionName\": \"Process 04\",",
+          "  \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "  \"definitionId\": \"2251799813689370\",",
+          "  \"version\": 3,",
+          "  \"versionsCounted\": 3,",
+          "  \"decorations\": [",
+          "    {",
+          "      \"elementId\": \"review\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 310,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": false,",
+          "      \"call\": null",
+          "    },",
+          "    {",
+          "      \"elementId\": \"notify\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"incidents\",",
+          "          \"count\": 8,",
+          "          \"scope\": \"withIncident\"",
+          "        },",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 113,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": true,",
+          "      \"call\": null",
+          "    },",
+          "    {",
+          "      \"elementId\": \"callBilling\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"incidentsInCalledInstances\",",
+          "          \"count\": 8,",
+          "          \"scope\": \"withIncident\"",
+          "        },",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 62,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": false,",
+          "      \"call\": null",
+          "    },",
+          "    {",
+          "      \"elementId\": \"charge\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"incidents\",",
+          "          \"count\": 62,",
+          "          \"scope\": \"withIncident\"",
+          "        },",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 61,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": true,",
+          "      \"call\": null",
+          "    }",
+          "  ],",
+          "  \"activities\": [",
+          "    {",
+          "      \"activityId\": \"review\",",
+          "      \"name\": \"Review\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 310,",
+          "      \"openTasks\": 310,",
+          "      \"oldestOpenTask\": \"2026-10-05T08:21:18.000Z\",",
+          "      \"incidents\": 0,",
+          "      \"incidentsInCalledInstances\": 0,",
+          "      \"failedJobs\": 0,",
+          "      \"latestIncident\": null,",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    },",
+          "    {",
+          "      \"activityId\": \"notify\",",
+          "      \"name\": \"Notify\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 113,",
+          "      \"openTasks\": 0,",
+          "      \"oldestOpenTask\": null,",
+          "      \"incidents\": 8,",
+          "      \"incidentsInCalledInstances\": 0,",
+          "      \"failedJobs\": 8,",
+          "      \"latestIncident\": {",
+          "        \"message\": \"Unhandled error event MAIL_REFUSED\",",
+          "        \"at\": \"2026-10-09T12:17:50.000Z\"",
+          "      },",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    },",
+          "    {",
+          "      \"activityId\": \"callBilling\",",
+          "      \"name\": \"Bill\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 62,",
+          "      \"openTasks\": 0,",
+          "      \"oldestOpenTask\": null,",
+          "      \"incidents\": 0,",
+          "      \"incidentsInCalledInstances\": 8,",
+          "      \"failedJobs\": 0,",
+          "      \"latestIncident\": null,",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    },",
+          "    {",
+          "      \"activityId\": \"charge\",",
+          "      \"name\": \"Charge\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 61,",
+          "      \"openTasks\": 0,",
+          "      \"oldestOpenTask\": null,",
+          "      \"incidents\": 62,",
+          "      \"incidentsInCalledInstances\": 0,",
+          "      \"failedJobs\": 62,",
+          "      \"latestIncident\": {",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"at\": \"2026-10-09T12:50:50.000Z\"",
+          "      },",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    }",
+          "  ]",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "activities": [
+        {
+          "activityId": "review",
+          "failedJobs": 0,
+          "inDiagram": true,
+          "incidents": 0,
+          "incidentsInCalledInstances": 0,
+          "latestIncident": null,
+          "latestIncidentInCalledInstances": null,
+          "name": "Review",
+          "oldestOpenTask": "2026-10-05T08:21:18.000Z",
+          "openTasks": 310,
+          "running": 310
+        },
+        {
+          "activityId": "notify",
+          "failedJobs": 8,
+          "inDiagram": true,
+          "incidents": 8,
+          "incidentsInCalledInstances": 0,
+          "latestIncident": {
+            "at": "2026-10-09T12:17:50.000Z",
+            "message": "Unhandled error event MAIL_REFUSED"
+          },
+          "latestIncidentInCalledInstances": null,
+          "name": "Notify",
+          "oldestOpenTask": null,
+          "openTasks": 0,
+          "running": 113
+        },
+        {
+          "activityId": "callBilling",
+          "failedJobs": 0,
+          "inDiagram": true,
+          "incidents": 0,
+          "incidentsInCalledInstances": 8,
+          "latestIncident": null,
+          "latestIncidentInCalledInstances": null,
+          "name": "Bill",
+          "oldestOpenTask": null,
+          "openTasks": 0,
+          "running": 62
+        },
+        {
+          "activityId": "charge",
+          "failedJobs": 62,
+          "inDiagram": true,
+          "incidents": 62,
+          "incidentsInCalledInstances": 0,
+          "latestIncident": {
+            "at": "2026-10-09T12:50:50.000Z",
+            "message": "Card declined: insufficient funds"
+          },
+          "latestIncidentInCalledInstances": null,
+          "name": "Charge",
+          "oldestOpenTask": null,
+          "openTasks": 0,
+          "running": 61
+        }
+      ],
+      "asOf": "2026-10-09T14:00:00.000Z",
+      "decorations": [
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 310,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "review",
+          "incident": false
+        },
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 8,
+              "kind": "incidents",
+              "scope": "withIncident"
+            },
+            {
+              "count": 113,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "notify",
+          "incident": true
+        },
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 8,
+              "kind": "incidentsInCalledInstances",
+              "scope": "withIncident"
+            },
+            {
+              "count": 62,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "callBilling",
+          "incident": false
+        },
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 62,
+              "kind": "incidents",
+              "scope": "withIncident"
+            },
+            {
+              "count": 61,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "charge",
+          "incident": true
+        }
+      ],
+      "definitionId": "2251799813689370",
+      "engine": "prod-1",
+      "processDefinitionKey": "process-04",
+      "processDefinitionName": "Process 04",
+      "version": 3,
+      "versionsCounted": 3
+    }
+  },
+  "sent": [
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689368/xml [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689369/xml [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689370/xml [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/2251799813689368/statistics/element-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/2251799813689369/statistics/element-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/2251799813689370/statistics/element-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/statistics/process-instances-by-version [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_activity_counts"
+}

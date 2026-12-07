@@ -17,9 +17,10 @@
  * - Its counts per element are summed over the versions that run something; a container the
  *   cluster left undivided holds its incidents together, its own and its called instances' split
  *   null (B1), never a false split. Each element's jobs without retries are among them (#841 J6),
- *   the column the flow's values show as on Camunda 7. Its affected activities are counted from
- *   them as Camunda 7 counts its own: those of the latest diagram, and those over every version,
- *   so an activity only older versions have is named apart, never lost.
+ *   the column the flow's values show as on Camunda 7, and its open user tasks (U3), a column
+ *   Camunda 7's flow, whose feed reads none, does not show. Its affected activities are counted
+ *   from them as Camunda 7 counts its own: those of the latest diagram, and those over every
+ *   version, so an activity only older versions have is named apart, never lost.
  * - Its incidents per activity (`activities`, slice C7) are told from those counts, an undivided
  *   container's own as its group's first page counts them (cluster-activities.ts), kept 30 s per
  *   engine for every caller as the screens' reads are (`containerFloor`); where they are read, its
@@ -35,9 +36,10 @@
  * tenant that holds none of it, is refused as on Camunda 7 (`unknownKeyError`,
  * `unknownProcessError`), never a view of zeros. The scan, the diagram, the counts per element and
  * the jobs without retries are enrichments, each null where its read failed, so the view keeps what
- * it read; the elements' jobs without retries are one apart from their other counts (each row's
- * null where a count failed, where `engine_activity_counts` fails the call), so a failed count of
- * them leaves the diagram's badges, the other values and the incidents per activity as read. The
+ * it read; the elements' jobs without retries and open user tasks are each one apart from their
+ * other counts (each row's null where its count failed, where `engine_activity_counts` fails the
+ * call), so a failed count of them leaves the diagram's badges, the other values and the incidents
+ * per activity as read. The
  * counts per element are the process's alone: where its key is deployed in other tenants too and
  * the process has none, `engine_activity_counts` would fold every tenant, so they are null. Where
  * their own read found another latest version than the process screen (a version deployed between
@@ -185,6 +187,8 @@ const rowOf = (row: ActivityCountsRow): ProcessElementRow => ({
   incidentsInCalledInstances: row.incidentsInCalledInstances,
   failedJobs: row.failedJobs,
   ...(row.failedJobsAtLeast === undefined ? {} : { failedJobsAtLeast: row.failedJobsAtLeast }),
+  openTasks: row.openTasks,
+  ...(row.openTasksAtLeast === undefined ? {} : { openTasksAtLeast: row.openTasksAtLeast }),
   ...(row.undivided === undefined ? {} : { undivided: row.undivided }),
   ...(row.ownIncidentsAtLeast === undefined
     ? {}
@@ -201,9 +205,9 @@ const elementCountsOf = (counts: ActivityCountsData): ProcessElementCounts => ({
 
 /**
  * The process's counts per element, `engine_activity_counts`' answer for its key in its tenant,
- * read through the call's runtime, their jobs without retries an enrichment (each row's null where
- * a count failed); none where they would not be its alone (a process of none whose key other
- * tenants deploy too, which the tool folds) or their read failed.
+ * read through the call's runtime, their jobs without retries and open user tasks an enrichment
+ * (each row's null where its count failed); none where they would not be its alone (a process of
+ * none whose key other tenants deploy too, which the tool folds) or their read failed.
  */
 function countsOf(
   { engine, runtime }: Call,
@@ -217,7 +221,7 @@ function countsOf(
     ...(process.tenantId === null ? {} : { tenantId: process.tenantId }),
   }
   return enrichment(
-    buildContractActivityCounts(engine, args, { runtime, jobs: "enrichment" }),
+    buildContractActivityCounts(engine, args, { runtime, counts: "enrichment" }),
     missed,
   )
 }

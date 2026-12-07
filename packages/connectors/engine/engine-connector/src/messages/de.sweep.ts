@@ -384,6 +384,7 @@ export const deSweep: MessageCatalog = {
   "procIncFlow.valuesColCanceled": "Abgebrochen",
   "procIncFlow.valuesColFailedJobs": "Jobs ohne Versuche",
   "procIncFlow.valuesColIncidents": "Incidents",
+  "procIncFlow.valuesColOpenTasks": "Offene Benutzeraufgaben",
   "procIncFlow.valuesColPassed": "Durchläufe",
   "procIncFlow.valuesColRunning": "Laufend",
   "procIncFlow.valuesTitle": "Werte je Aktivität",

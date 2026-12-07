@@ -172,6 +172,8 @@ describe("the count terms", () => {
     ["fleet.landscape.colFailedJobs", COUNT_TERMS.jobsWithoutRetries],
     ["procIncFlow.valuesColFailedJobs", COUNT_TERMS.jobsWithoutRetries],
     ["procIncKpi.failedJobs", COUNT_TERMS.jobsWithoutRetries],
+    // One word for the user tasks open at an element, a cluster's flow first (#841 U3).
+    ["procIncFlow.valuesColOpenTasks", COUNT_TERMS.openUserTasks],
   ])("%s", (key, term) => {
     expect(catalogs.de[key]).toBe(term.de)
     expect(catalogs.en[key]).toBe(term.en)
