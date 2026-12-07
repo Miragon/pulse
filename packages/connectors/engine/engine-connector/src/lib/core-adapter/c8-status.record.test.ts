@@ -16,10 +16,11 @@
  * (#767 B4); then the cockpit's routes beside the model's and the web app's reads of the same
  * numbers (c8-cockpit-reads.test-support.ts), each process's jobs without retries among them (#841
  * J5), its counts per element with their jobs without retries (J6) and open user tasks (U3) beside
- * the instance screen of each instance that runs, the process screen of each of its versions and
- * the jobs of the cluster and of pulse-order beside the model's job list of each (M6), whose
- * answers the routes' numbers tests replay; then it writes the cluster's answers and what each
- * surface gave. It fails where the recorded engine could not replay an answer
+ * the instance screen of each instance that runs, the process screen of each of its versions, the
+ * jobs of the cluster and of pulse-order beside the model's job list of each (M6) and the model's
+ * incident list of the cluster narrowed by each of its filters (M5), whose answers the routes'
+ * numbers tests replay; then it writes the cluster's answers and what each surface gave. It fails
+ * where the recorded engine could not replay an answer
  * (recording-proxy.test-support.ts).
  */
 
@@ -59,8 +60,9 @@ const ABOUT =
   "lists, each process's jobs " +
   "without retries on the overview, engine_status, the process view, the jobs view and " +
   "engine_process_stats, its counts per element with their jobs without retries and open user " +
-  "tasks (engine_activity_counts) beside the instance screen of each instance that runs, and " +
-  "the process screen of each of its versions have no expected " +
+  "tasks (engine_activity_counts) beside the instance screen of each instance that runs, " +
+  "the process screen of each of its versions and the model's incident list narrowed by each " +
+  "of its filters have no expected " +
   "form here: their numbers tests hold each to what the model and the web app show over the " +
   "same answers."
 

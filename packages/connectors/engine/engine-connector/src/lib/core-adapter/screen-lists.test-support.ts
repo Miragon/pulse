@@ -15,7 +15,9 @@
  * (#767, B7): pulse-order's instances of both versions, its one root incident. The job list
  * (#841, M6) holds the world's two jobs without retries, the kit world's figures, each naming its
  * instance, its version and its element, and every open job counts at least them; a version's and
- * a process's hold pulse-order's one, the process in the tenant its key names (none).
+ * a process's hold pulse-order's one, the process in the tenant its key names (none). The incident
+ * list narrowed by each of its filters (#841, M5) is the whole list's rows that hold the filter
+ * (incident-filters.test-support.ts).
  * The suites' other cases may start or end instances around a check (those that raise an incident
  * end their instances), so the whole engine's instance checks compare with reads of the same
  * moment and look for the world's instances among the rows.
@@ -42,6 +44,7 @@ import type { ScreenFormData } from "../../data/json-forms.js"
 import { engineModule } from "../../module.js"
 import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
+import { holdIncidentFilters, readIncidentFilters } from "./incident-filters.test-support.js"
 import {
   INCIDENT_LIST_FORM,
   JOB_LIST_FORM,
@@ -308,5 +311,9 @@ export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[]
   [
     "screens: engine_get_screen lists the world's jobs without retries, of the engine, a version and a process",
     jobLists,
+  ],
+  [
+    "screens: engine_get_screen narrows the incident list by instance, element, type and time to the whole list's rows that hold the filter",
+    async ({ screen }) => holdIncidentFilters(await readIncidentFilters(screen)),
   ],
 ]

@@ -120,6 +120,7 @@ import { openC8Tenants, seedC8TenantWorld } from "./c8-tenants.test-support.js"
 import { seedC8JobWorldAt } from "./c8-job-world.test-support.js"
 import { incidentIssueOfCluster } from "./c8-incident-issue.test-support.js"
 import { openTasksOfCluster } from "./c8-open-tasks.test-support.js"
+import { incidentTypesOfCluster } from "./c8-incident-types.test-support.js"
 import { statusFigures } from "./c8-status.test-support.js"
 import { variablesOfCluster } from "./c8-variables.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
@@ -406,6 +407,10 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       const { server, harness } = prepared()
       return incidentIssueOfCluster(server.call, ENGINE, harness)
     })
+
+    // The incident list's types on a cluster (#841 M5): each its version names reads.
+    test("screens: engine_get_screen narrows the incident list by each type the cluster's version names, and refuses one none names", () =>
+      incidentTypesOfCluster(prepared().server.call, ENGINE, ENGINE_IMAGE.name))
 
     // Every view of the cockpit reads a cluster since #841 J4: only a tool refuses it.
     test("no tool of the Camunda 7 REST API reaches the cluster: alone none registers, beside one the default refuses, nothing sent", async () => {
