@@ -34,6 +34,7 @@ export const de: Readonly<Record<WordKey, Message>> = {
   "open.toSide": "{title} (Strg/Cmd+Klick: daneben)",
   "row.instance": "Instanz {id}",
   "row.instanceAt": "Instanz {id} bei {element}",
+  "row.instanceAtApart": "Instanz {id} bei {element}, Incident {incident}",
   "summary.inTenant": "{process} · Mandant {tenant}",
   "summary.noIncident": "Keine Instanz hat einen offenen Incident.",
   "summary.noIncidentAnswered":

@@ -8,6 +8,7 @@ import {
   NavTab,
   NavTabs,
   useLocale,
+  useSelectChoice,
 } from "@miragon/pulse-ui"
 import { Cog, Layers, LayoutDashboard, TriangleAlert } from "lucide-react"
 import { EnvironmentChip } from "../lib/engine-context.js"
@@ -15,7 +16,6 @@ import type { NavIntent } from "../navigation.js"
 import { translator } from "../../messages/use-t.js"
 import type { EngineDialect } from "../../view-models.js"
 import { routeServes } from "../../view-models.dialects.js"
-import { useEngineChoice } from "./engine-choice.js"
 import { CockpitRefreshButton } from "./refresh-button.js"
 
 export type TopSection = "overview" | "incidents" | "jobs"
@@ -53,8 +53,8 @@ function EngineOptions({ engineGroups }: { engineGroups: EngineGroups }) {
 /**
  * #322 U4: environment chip plus engine select, optgroups by environment. A key in the closed
  * select only shows an engine and Enter switches to it, which its description says; a pick from
- * its list switches at once (`useEngineChoice`, F109). The switch is a navigation: focus moves to
- * the new view's heading, which names the engine.
+ * its list switches at once, and leaving it shows the open engine again (`useSelectChoice`, F109).
+ * The switch is a navigation: focus moves to the new view's heading, which names the engine.
  */
 export function EngineSwitch({
   engineId,
@@ -69,7 +69,7 @@ export function EngineSwitch({
 }) {
   const locale = useLocale()
   const hint = useId()
-  const choice = useEngineChoice(engineId, onSwitch)
+  const choice = useSelectChoice(engineId, onSwitch, { leave: "revert" })
   const engines = engineGroups.flatMap((g) => g.engines)
   return (
     <div data-slot="engine-context" className="flex min-w-0 items-center gap-2">

@@ -596,6 +596,12 @@
       "SegmentedCountTone": {
         "declared": "type SegmentedCountTone = \"danger\" | \"warning\""
       },
+      "SelectChoice": {
+        "declared": "interface SelectChoice { readonly value: string; readonly ref: RefCallback<HTMLSelectElement>; readonly onKeyDown: (event: KeyboardEvent<HTMLSelectElement>) => void; readonly onChange: (event: ChangeEvent<HTMLSelectElement>) => void; readonly onBlur: () => void; }"
+      },
+      "SelectChoiceOptions": {
+        "declared": "interface SelectChoiceOptions { readonly leave: \"commit\" | \"revert\"; }"
+      },
       "SelectionBoxProps": {
         "declared": "interface SelectionBoxProps { \"aria-label\": string; checked: \"indeterminate\" | boolean; onCheckedChange: () => void; tabIndex?: number; className?: string; }"
       },
@@ -941,6 +947,9 @@
       "isToneVariant": {
         "declared": "function isToneVariant(value: unknown): value is ToneVariant"
       },
+      "namesApart": {
+        "declared": "function namesApart<Row>(rows: readonly Row[], nameOf: (row: Row) => string, apartOf: (row: Row) => string): (row: Row) => string"
+      },
       "rampSeriesFindings": {
         "declared": "function rampSeriesFindings(series: readonly ChartSeries[], chart?: string): RampSeriesFinding[]"
       },
@@ -982,6 +991,9 @@
       },
       "useResetOnChange": {
         "declared": "function useResetOnChange(key: unknown, reset: () => void): void"
+      },
+      "useSelectChoice": {
+        "declared": "function useSelectChoice(current: string, onCommit: (value: string) => void, options: SelectChoiceOptions): SelectChoice"
       },
       "useToast": {
         "declared": "function useToast(): ToastApi"
@@ -1092,6 +1104,9 @@
       },
       "getFormatTimeZone": {
         "declared": "function getFormatTimeZone(): string"
+      },
+      "namesApart": {
+        "declared": "function namesApart<Row>(rows: readonly Row[], nameOf: (row: Row) => string, apartOf: (row: Row) => string): (row: Row) => string"
       },
       "rampSeriesFindings": {
         "declared": "function rampSeriesFindings(series: readonly ChartSeries[], chart?: string): RampSeriesFinding[]"

@@ -46,7 +46,8 @@ instances with incident and open incidents over every version, the numbers Pulse
 (a legend says why a caller waiting for a called instance's incident counts with incident yet holds
 none); scopes and search filter in the browser, a row opens its process, **Refresh** reads again (on
 its own when you return after 60 s; the server reads the engine at most every 30 s per user).
-A process shows one version, picked with the running instances and those with incident of each,
+A process shows one version, picked with the running instances and those with incident of each
+(an arrow key only moves through them; Enter, a click or leaving the picker shows the version),
 older versions that still run, its diagram with the counts on each element (incidents in called
 instances apart) and its instances, 50 at a time with **Load more**, by scope, element, exact
 business key and variable conditions; a count's click filters to its element, Escape clears it

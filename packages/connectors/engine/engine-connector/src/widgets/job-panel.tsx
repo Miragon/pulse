@@ -26,7 +26,7 @@ import { ENGINE_JOBS_DATA } from "../tool-names.js"
 import { useNav } from "./navigation.js"
 import { useEngineAction } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff, type ViewContext } from "./lib/hand-off.js"
-import { JobRetryError, JobRow, type RetryArgs } from "./job-panel/job-row.js"
+import { JobRetryError, JobRow, jobRowLabels, type RetryArgs } from "./job-panel/job-row.js"
 import { useT, type T } from "../messages/use-t.js"
 
 export type { JobPanelData }
@@ -54,6 +54,12 @@ function jobsFeedArgs({ engine, processDefinitionKey, onlyTenant, failedOnly }: 
   if (processDefinitionKey && onlyTenant !== undefined) args.onlyTenant = onlyTenant
   return args
 }
+
+/** A job still failing: no retries left, and no retry of it done from this view (`done`). */
+const failing =
+  (done: ReadonlyMap<string, unknown>) =>
+  (job: JobPanelData["jobs"][number]): boolean =>
+    job.retries === 0 && !done.has(job.id)
 
 // The feed counts every job of the process scope and its jobs without retries in either listed
 // scope, so the total is stated in both, never "N jobs, all of them failed".
@@ -255,10 +261,11 @@ export function JobPanelWidget({
   }
 
   const jobs = paged.items
-  const failedJobs = jobs.filter((j) => j.retries === 0 && !retry.done.has(j.id))
   // The rows on screen answer the page's scope, which may still be the other segment's.
   const listsWithoutRetries = data.filters.failedOnly === true
   const columns = jobColumns(t, listsWithoutRetries, retry.allowed || handOffs)
+  // Two jobs of one activity in one instance add their short id (#838).
+  const labelOf = jobRowLabels(t, jobs)
 
   return (
     <WidgetShell
@@ -269,7 +276,9 @@ export function JobPanelWidget({
           scope={scope}
           onScope={onScope}
           busy={paged.refreshing}
-          triage={handOffs && failedJobs.length > 0 ? ask(triageJobsHandOff(data, engine)) : null}
+          triage={
+            handOffs && jobs.some(failing(retry.done)) ? ask(triageJobsHandOff(data, engine)) : null
+          }
         />
       }
     >
@@ -295,6 +304,7 @@ export function JobPanelWidget({
                 <Fragment key={job.id}>
                   <JobRow
                     job={job}
+                    label={labelOf(job)}
                     retry={retry}
                     engineId={engine}
                     showProcess={!data.filters.processDefinitionKey}

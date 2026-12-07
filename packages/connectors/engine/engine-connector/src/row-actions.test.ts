@@ -32,7 +32,7 @@ const COMPOSES_ROWS = /<Td\b|<tr\b|<ListTable\b|<ListRow\b/
 /** The tables whose rows open a view of the cockpit, each through `ListRow`. */
 const OPENING_TABLES = [
   "board/board-table.tsx",
-  "cluster-detail.tsx",
+  "cluster-detail-row.tsx",
   "engine-health-clusters.tsx",
   "incidents-dashboard/activity-table.tsx",
   "job-panel/job-row.tsx",

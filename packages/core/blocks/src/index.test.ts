@@ -40,6 +40,7 @@ describe("the @miragon/pulse-blocks entry", () => {
       "useCallLabel",
       "useDiagramDecorations",
       "useFleetSums",
+      "useIncidentCardNames",
       "useInstanceRows",
       "useNoteLines",
       "useProblemWords",

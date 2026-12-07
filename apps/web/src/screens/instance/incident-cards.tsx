@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import {
   IncidentCard,
   IncidentText,
+  useIncidentCardNames,
   type IncidentTextRead,
   type InstanceSlots,
 } from "@miragon/pulse-blocks"
@@ -153,11 +154,13 @@ export interface IncidentCardsProps {
  * ("Located in"), never a copy at a call activity. Each card's text reads only when it opens; a card
  * leads to its incident in focus, at the address under the instance that holds it. The card in focus
  * opens its text from the start and scrolls into sight, and on either dialect leads to every incident with
- * its cause (the cockpit's cause view). No card offers a write: the page writes nothing.
+ * its cause (the cockpit's cause view). No card offers a write: the page writes nothing. Two cards
+ * that would read alike name their incident's short id too (`useIncidentCardNames`).
  */
 export function IncidentCards(props: IncidentCardsProps) {
   const { engine, incidents, causes, focus, nameOf, navigate, slots } = props
   const t = useT()
+  const cardName = useIncidentCardNames(incidents, nameOf)
   const focused = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // After the frame's move of focus to the page's heading, which runs in the same commit where
@@ -201,6 +204,7 @@ export function IncidentCards(props: IncidentCardsProps) {
                 engine={engine}
                 card={card}
                 elementName={nameOf(card.elementId)}
+                name={cardName(card)}
                 detail={
                   kind !== null && (
                     <CardText

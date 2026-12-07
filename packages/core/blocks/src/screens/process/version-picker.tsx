@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { NativeSelect, formatCount } from "@miragon/pulse-ui"
+import { useId, useState } from "react"
+import { NativeSelect, formatCount, useSelectChoice } from "@miragon/pulse-ui"
 import type { DefinitionRefData } from "@miragon/pulse-screens"
 import { useProcessWords, type ProcessWords } from "../../messages/process-words.js"
 
@@ -52,7 +52,9 @@ function optionOf(t: ProcessWords, { definition, running, withIncident }: Versio
 
 /**
  * The versions of a process to pick from, each with its running instances and, where there are,
- * its instances with incident. A pick shows at once and asks for the version through `onPick`.
+ * its instances with incident. A pick shows at once and asks for the version through `onPick`: a
+ * pick from the open list, Enter, or leaving the picker, never a key that only passes a version
+ * (#838, WCAG 3.2.2), so an arrow loads no numbers, as its description says (`useSelectChoice`).
  */
 export function VersionPicker({
   versions,
@@ -62,32 +64,42 @@ export function VersionPicker({
   onPick,
 }: VersionPickerProps) {
   const t = useProcessWords()
+  const hint = useId()
   const [shown, hold] = useShownPick(selected)
+  const choice = useSelectChoice(
+    shown ?? "",
+    (definitionId) => {
+      hold(definitionId)
+      onPick(definitionId)
+    },
+    { leave: "commit" },
+  )
+  // The description stands apart from the label, which names the picker alone; hidden, it takes
+  // no place among the bar's actions, so the picker's label is still followed by the next action.
   return (
-    <label className="flex min-w-0">
-      <span className="sr-only">{label ?? t("version.label")}</span>
-      <NativeSelect
-        className="max-w-70 cursor-pointer truncate px-1.5 tabular-nums max-[760px]:max-w-42"
-        value={shown ?? ""}
-        onChange={(event) => {
-          const definitionId = event.currentTarget.value
-          if (definitionId !== "") {
-            hold(definitionId)
-            onPick(definitionId)
-          }
-        }}
-      >
-        {placeholder !== undefined && shown === undefined && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {versions.map((option) => (
-          <option key={option.definition.id} value={option.definition.id}>
-            {optionOf(t, option)}
-          </option>
-        ))}
-      </NativeSelect>
-    </label>
+    <>
+      <span id={hint} className="sr-only">
+        {t("version.hint")}
+      </span>
+      <label className="flex min-w-0">
+        <span className="sr-only">{label ?? t("version.label")}</span>
+        <NativeSelect
+          className="max-w-70 cursor-pointer truncate px-1.5 tabular-nums max-[760px]:max-w-42"
+          aria-describedby={hint}
+          {...choice}
+        >
+          {placeholder !== undefined && shown === undefined && (
+            <option value="" disabled>
+              {placeholder}
+            </option>
+          )}
+          {versions.map((option) => (
+            <option key={option.definition.id} value={option.definition.id}>
+              {optionOf(t, option)}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+    </>
   )
 }

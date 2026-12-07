@@ -539,7 +539,7 @@ export const INSTANCE_WORDING = {
     incidents: {
       cards: [
         {
-          label: "Failed task at Charge payment",
+          label: "Failed task at Charge payment, incident incident-of-fake-ORD-1002",
           head: "Failed task · Charge paymentsince <clock> (<relative>)",
           facts: [
             "Root cause: MissingBean: Cannot resolve identifier",
@@ -554,7 +554,7 @@ export const INSTANCE_WORDING = {
           ],
         },
         {
-          label: "Failed task at Charge payment",
+          label: "Failed task at Charge payment, incident second-incident",
           head: "Failed task · Charge paymentsince <clock> (<relative>)",
           facts: [
             "Root cause: MissingBean: Cannot resolve identifier",

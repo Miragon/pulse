@@ -117,6 +117,7 @@ export { HeadlineStrip, type HeadlineStripProps } from "./screens/instance/headl
 export { HistoryTable, type HistoryTableProps } from "./screens/instance/history-table.js"
 export {
   IncidentCard,
+  useIncidentCardNames,
   type IncidentCardFields,
   type IncidentCardProps,
 } from "./screens/instance/incident-card.js"

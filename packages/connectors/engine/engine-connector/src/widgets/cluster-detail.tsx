@@ -4,11 +4,8 @@ import {
   Button,
   Icon,
   LogText,
-  NamedId,
   SectionHeading,
   TableEmptyState,
-  Td,
-  formatClock,
   formatInstant,
   formatNumber,
   formatRelativeTime,
@@ -20,7 +17,6 @@ import {
 } from "@miragon/pulse-ui"
 import {
   HandOffButton,
-  ListRow,
   ListTable,
   PagedRows,
   ViewDataState,
@@ -36,6 +32,7 @@ import {
   type EngineDialect,
 } from "../view-models.js"
 import { ClusterKpis, CountedByMessage, searchesKeys } from "./cluster-detail-counts.js"
+import { IncidentRow, rowLabels } from "./cluster-detail-row.js"
 import { DetailPage } from "./detail-page.js"
 import { useNav } from "./navigation.js"
 import { ENGINE_CLUSTER_DETAIL_DATA } from "../tool-names.js"
@@ -47,9 +44,6 @@ import {
 } from "./remediation.js"
 import { useActionAllowed } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type ViewContext } from "./lib/hand-off.js"
-import { InstanceLabel } from "./lib/identity.js"
-import { incidentPlaceOf } from "./lib/incident-place.js"
-import { instanceName } from "./lib/write-feedback.js"
 import { useT } from "../messages/use-t.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 
@@ -228,65 +222,6 @@ function spansProcesses(data: ClusterDetailData): boolean {
 }
 
 /**
- * One incident of the cause (#322 U2, U13), named by its instance: the row opens the incident on a
- * click or Enter (on a Camunda 8 cluster the instance that holds it, the incident in focus:
- * `incidentPlaceOf`) and copies its id on Ctrl or Cmd with C (one row convention); its instance is
- * a step on from the incident. A row the engine reported without an incident id opens nothing.
- */
-function IncidentRow({
-  row,
-  activityName,
-  showProcess,
-  dialect,
-}: {
-  row: ClusterIncidentRow
-  activityName: string | null
-  showProcess: boolean
-  dialect: EngineDialect | undefined
-}) {
-  const go = useNav()
-  const t = useT()
-  const label = instanceName(row.processInstanceId, row.businessKey)
-  return (
-    <ListRow
-      label={t("clusterDetail.rowLabel", { ref: label })}
-      onOpen={
-        row.incidentId
-          ? () =>
-              go(
-                incidentPlaceOf(
-                  {
-                    incidentId: row.incidentId,
-                    processInstanceId: row.processInstanceId,
-                    activityName,
-                    businessKey: row.businessKey,
-                  },
-                  dialect,
-                ),
-              )
-          : undefined
-      }
-      copy={row.incidentId || undefined}
-    >
-      <Td>
-        <InstanceLabel id={row.processInstanceId} businessKey={row.businessKey} />
-      </Td>
-      {showProcess && (
-        <Td>
-          <NamedId name={row.processDefinitionName} id={row.processDefinitionKey} />
-        </Td>
-      )}
-      <Td align="right" className="text-muted-foreground text-small whitespace-nowrap tabular-nums">
-        {/* The clock without seconds, its day on another day, the whole instant in its title. */}
-        <span title={formatInstant(row.incidentTimestamp)}>
-          {formatClock(row.incidentTimestamp, { seconds: false })}
-        </span>
-      </Td>
-    </ListRow>
-  )
-}
-
-/**
  * Whether the rows carry business keys, read from an unsearched page and kept while a search
  * narrows it, so the search box keeps saying what it finds: a business key or an id, or an id
  * alone where no row has a key (a called instance has none).
@@ -324,6 +259,7 @@ function ClusterDetailView({
   })
   const data = paged.firstPage
   const keyed = useKeyedRows(paged.items, search.trim() !== "") && searchesKeys(dialect)
+  const labelOf = rowLabels(t, paged.items)
 
   if (!data) {
     // Loading or failed, the route keeps its title, the page's one heading.
@@ -402,6 +338,7 @@ function ClusterDetailView({
                       // instance+timestamp so React keys stay unique per incident row.
                       key={row.incidentId || `${row.processInstanceId}-${row.incidentTimestamp}`}
                       row={row}
+                      label={labelOf(row)}
                       activityName={data.activityName}
                       showProcess={spansProcesses(data)}
                       dialect={dialect}

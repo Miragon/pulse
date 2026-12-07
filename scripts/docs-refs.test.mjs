@@ -724,8 +724,8 @@ const DOCS_BUDGETS = {
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
-  // cluster's incidents page, #767 C2).
-  "web/index.md": 1380,
+  // cluster's incidents page, #767 C2, and for how the version picker takes a key, #838).
+  "web/index.md": 1400,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1600,
   // The CLI's pages (docs/cli/).
@@ -763,7 +763,8 @@ const DOCS_BUDGETS = {
   // checks of a cluster's jobs search, #841 J2, and for the legs that ran the job laws, on H2 and
   // on Elasticsearch, #841 J3).
   "vscode/camunda8.md": 1410,
-  "vscode/usage.md": 710,
+  // Raised for how the definition panel's version picker takes a key (#838).
+  "vscode/usage.md": 730,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
   "vscode/migration-plans.md": 720,
@@ -779,8 +780,9 @@ const DOCS_BUDGETS = {
   // its history do, its waits and its newest steps in their rows (#767, C5), 5810 since its
   // instance list reads a cluster, a row says how it lists one and the bar names the tenant it
   // reads (#767, C3), 5830 since a cause does and the process groups a cluster's incidents by
-  // activity (#767, C7).
-  "vscode/parity.md": 5830,
+  // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
+  // incident's short id (#838).
+  "vscode/parity.md": 5840,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

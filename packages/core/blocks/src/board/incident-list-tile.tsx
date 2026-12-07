@@ -1,4 +1,4 @@
-import { formatClock, formatCount, formatInstant, shortId } from "@miragon/pulse-ui"
+import { formatClock, formatCount, formatInstant, namesApart, shortId } from "@miragon/pulse-ui"
 import type { IncidentData, IncidentGroupData, IncidentListData } from "@miragon/pulse-board"
 import { useWords, type Words } from "../messages/translate.js"
 import { BoardCard, EmptyNote, GROUP_NOTES, MissingNote } from "./board-card.js"
@@ -80,6 +80,23 @@ function GroupNote({ group }: { readonly group: IncidentGroupData }) {
   )
 }
 
+/**
+ * A row's name, after what it opens, the instance, at the element its incident is at; two rows that
+ * would read alike (two failed jobs of one multi-instance activity in one instance) add the short
+ * id of their incident (#838).
+ */
+function rowLabels(t: Words, rows: readonly IncidentRow[]): (row: IncidentRow) => string {
+  const words = ({ incident }: IncidentRow) => ({
+    id: shortId(incident.instanceId),
+    element: incident.elementId,
+  })
+  return namesApart(
+    rows,
+    (row) => t("row.instanceAt", words(row)),
+    (row) => t("row.instanceAtApart", { ...words(row), incident: shortId(row.incident.id) }),
+  )
+}
+
 /** The open incidents of each engine, newest first, in one table over the surface's table. */
 export function IncidentListTile({ tile, slots }: IncidentListTileProps) {
   const t = useWords()
@@ -106,10 +123,7 @@ export function IncidentListTile({ tile, slots }: IncidentListTileProps) {
           if (target !== undefined) onOpen(target, how)
         }}
         opens={(row) => openable(slots, targetOf(row)) !== undefined}
-        // Named after what it opens, the instance, at the element its incident is at.
-        rowLabel={({ incident }) =>
-          t("row.instanceAt", { id: shortId(incident.instanceId), element: incident.elementId })
-        }
+        rowLabel={rowLabels(t, rows)}
         copyOf={({ incident }) => ({ text: incident.message, label: t("incidents.copy") })}
         copyHint={t("incidents.copyHint")}
         empty={<EmptyNote text={t(unread ? "noEngineRead" : "incidents.empty")} />}

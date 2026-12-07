@@ -41,6 +41,7 @@ export const instanceDe: Readonly<Record<InstanceWordKey, Message>> = {
   "headline.terminated": "Diese Instanz ist abgebrochen.",
   "incident.type": ({ type }) => INCIDENT_TYPES[String(type)] ?? humanized(String(type)),
   "incident.label": "{type} an {element}",
+  "incident.labelApart": "{type} an {element}, Incident {incident}",
   "incident.head": "{type} · {element}",
   "incident.since": "seit {clock} ({relative})",
   "cause.stacktrace": "Grundursache",

@@ -15,6 +15,7 @@ export const processDe: Readonly<Record<ProcessWordKey, Message>> = {
   "version.label": "Version",
   "version.option": "v{version} · {running} laufend",
   "version.optionWithIncident": "v{version} · {running} laufend · {withIncident} mit Incident",
+  "version.hint": "Wähl eine Version und drück Enter, um sie zu zeigen.",
   "older.title": ({ running }) => `${stillRun(running)}.`,
   "older.titleWithIncident": ({ running, withIncident }) =>
     `${stillRun(running)}, ${String(withIncident)} davon mit Incident.`,

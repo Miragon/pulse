@@ -5,6 +5,7 @@ import {
   formatNumber,
   LogText,
   NamedId,
+  namesApart,
   shortId,
   Td,
 } from "@miragon/pulse-ui"
@@ -93,19 +94,20 @@ function JobSubject({ job, showProcess }: { job: Job; showProcess: boolean }) {
 /** A failed job's actions: its retry, then the hand-offs about it in its menu. */
 function JobActions({
   job,
+  row,
   retry,
   engineId,
   handOffs,
 }: {
   job: Job
+  /** The row's name: each action is named by it, its own words first (F112). */
+  row: string
   retry: EngineAction<RetryArgs, unknown>
   engineId: string
   handOffs: boolean
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  // Each action named by its row, its own words first (F112): two jobs at one activity differ.
-  const row = jobRowLabel(t, job)
   if (retry.done.has(job.id)) return <DoneMark>{t("jobPanel.retried")}</DoneMark>
   if (job.retries !== 0) return null
   return (
@@ -146,28 +148,37 @@ function JobActions({
   )
 }
 
-/** What the row opens, its instance, named by the job: its activity, else its own short id. */
-function jobRowLabel(t: T, job: Job): string {
+/**
+ * What the row opens, its instance, named by the job: its activity, else its own short id, and
+ * `apart` both, for a job whose activity and instance another row of the list shares.
+ */
+function jobRowLabel(t: T, job: Job, apart = false): string {
   const instance = shortId(job.processInstanceId)
   const activity = job.activityName ?? job.activityId
-  return activity
-    ? t("jobPanel.rowLabel", { activity, instance })
-    : t("jobPanel.rowLabelJob", { job: shortId(job.id), instance })
+  const id = shortId(job.id)
+  if (!activity) return t("jobPanel.rowLabelJob", { job: id, instance })
+  return apart
+    ? t("jobPanel.rowLabelApart", { job: id, activity, instance })
+    : t("jobPanel.rowLabel", { activity, instance })
 }
 
-// #322 U2, U11, U13. A done retry shows a check, never a dimmed row that reads as disabled. The row
-// opens the job's instance, where its incident shows, on a click or Enter and copies the job's id
-// on Ctrl or Cmd with C (one row convention); its retry and its menu at its end open nothing.
-export function JobRow({
-  job,
-  retry,
-  engineId,
-  showProcess,
-  showRetries,
-  handOffs,
-  onOpen,
-}: {
+/**
+ * The name of each row of the list `jobs`: two failed jobs of one multi-instance activity in one
+ * instance add their own short id, so their rows and actions read apart (#838); the rest keep
+ * their activity and instance alone.
+ */
+export function jobRowLabels(t: T, jobs: readonly Job[]): (job: Job) => string {
+  return namesApart(
+    jobs,
+    (job) => jobRowLabel(t, job),
+    (job) => jobRowLabel(t, job, true),
+  )
+}
+
+export interface JobRowProps {
   job: Job
+  /** The row's name in its list (`jobRowLabels`). */
+  label: string
   retry: EngineAction<RetryArgs, unknown>
   engineId: string
   showProcess: boolean
@@ -176,16 +187,25 @@ export function JobRow({
   /** Whether the host shows hand-offs; with no retry either, the row has no actions cell. */
   handOffs: boolean
   onOpen: (job: Job) => void
-}) {
+}
+
+// #322 U2, U11, U13. A done retry shows a check, never a dimmed row that reads as disabled. The row
+// opens the job's instance, where its incident shows, on a click or Enter and copies the job's id
+// on Ctrl or Cmd with C (one row convention); its retry and its menu at its end open nothing.
+export function JobRow({
+  job,
+  label,
+  retry,
+  engineId,
+  showProcess,
+  showRetries,
+  handOffs,
+  onOpen,
+}: JobRowProps) {
   const t = useT()
   const retried = retry.done.has(job.id)
   return (
-    <ListRow
-      label={jobRowLabel(t, job)}
-      onOpen={() => onOpen(job)}
-      copy={job.id}
-      copyLabel={t("jobPanel.jobId")}
-    >
+    <ListRow label={label} onOpen={() => onOpen(job)} copy={job.id} copyLabel={t("jobPanel.jobId")}>
       <Td>
         <JobSubject job={job} showProcess={showProcess} />
       </Td>
@@ -211,7 +231,7 @@ export function JobRow({
       </Td>
       {(retry.allowed || handOffs) && (
         <Td align="right">
-          <JobActions job={job} retry={retry} engineId={engineId} handOffs={handOffs} />
+          <JobActions job={job} row={label} retry={retry} engineId={engineId} handOffs={handOffs} />
         </Td>
       )}
     </ListRow>
