@@ -5,6 +5,7 @@ import { CamundaSearch, type Enough } from "./camunda-search.js"
 import { CamundaViews } from "./camunda-views.js"
 import { JsonObject } from "./json-object.js"
 import { PastTheCapError } from "./past-the-cap-error.js"
+import { Present } from "./present.js"
 import type {
   DefinitionView,
   ElementInstanceView,
@@ -315,6 +316,15 @@ export class RestCamundaClient implements CamundaClient {
       (json) => CamundaViews.variable(json),
     )
     return answer.items
+  }
+
+  scopeVariables(scopeKey: string, name?: string): Promise<readonly VariableView[]> {
+    return this.search.allAfter(
+      name === undefined ? "/variables/search" : "/variables/search?truncateValues=false",
+      { filter: { scopeKey, ...Present.fields({ name }) } },
+      (json) => CamundaViews.variable(json),
+      `variables of the scope ${scopeKey}`,
+    )
   }
 
   private static at(collection: string, key: string): string {

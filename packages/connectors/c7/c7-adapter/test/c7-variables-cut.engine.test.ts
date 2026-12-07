@@ -16,30 +16,37 @@ const VARIABLES_ONE_PAST_THE_TYPED_READ = 501
 const TYPED_VARIABLES_READ = 500
 const LIST_LAWS = ConformanceKit.runtimeLaws().filter(({ name }) => name === CASE.detailListsWhole)
 
+const CLUSTER_PREVIEW_CHARACTERS = 8_191
+const LONG_NOTE = JSON.stringify({ note: "n".repeat(CLUSTER_PREVIEW_CHARACTERS * 2) })
+
 interface TypedValue {
   readonly value: string | number
-  readonly type: "String" | "Integer"
+  readonly type: "String" | "Integer" | "Json"
 }
 
-async function startReviewedOrderWithVariables(
+const ROUTE: TypedValue = { value: "review", type: "String" }
+
+function linesOf(count: number): Record<string, TypedValue> {
+  return Object.fromEntries(
+    Array.from({ length: count - 1 }, (_, index): [string, TypedValue] => [
+      `line${String(index).padStart(3, "0")}`,
+      { value: index, type: "Integer" },
+    ]),
+  )
+}
+
+async function startReviewedOrder(
   url: string,
   definitionId: string,
-  count: number,
+  businessKey: string,
+  variables: Readonly<Record<string, TypedValue>>,
 ): Promise<string> {
-  const lines = Array.from({ length: count - 1 }, (_, index): [string, TypedValue] => [
-    `line${String(index).padStart(3, "0")}`,
-    { value: index, type: "Integer" },
-  ])
-  const route: TypedValue = { value: "review", type: "String" }
   const response = await fetch(
     `${url}/process-definition/${encodeURIComponent(definitionId)}/start`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        businessKey: "VAR-501",
-        variables: { route, ...Object.fromEntries(lines) },
-      }),
+      body: JSON.stringify({ businessKey, variables: { route: ROUTE, ...variables } }),
     },
   )
   if (!response.ok) {
@@ -66,10 +73,11 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`the lists of an instance on ${ENGINE_IMAGE}
       world,
     }
     cut = InstanceId(
-      await startReviewedOrderWithVariables(
+      await startReviewedOrder(
         engine.url,
         world.definitionIds["order@1"],
-        VARIABLES_ONE_PAST_THE_TYPED_READ,
+        "VAR-501",
+        linesOf(VARIABLES_ONE_PAST_THE_TYPED_READ),
       ),
     )
   })
@@ -86,9 +94,11 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`the lists of an instance on ${ENGINE_IMAGE}
     LIST_LAWS,
   )
 
-  function started(): { harness: ConformanceHarness; cut: InstanceId } {
-    if (harness === undefined || cut === undefined) throw new Error("the engine did not start")
-    return { harness, cut }
+  function started(): { harness: ConformanceHarness; cut: InstanceId; url: string } {
+    if (harness === undefined || cut === undefined || engine === undefined) {
+      throw new Error("the engine did not start")
+    }
+    return { harness, cut, url: engine.url }
   }
 
   test("detail: an order past its 500 typed variables says its variables alone cut, never its path, its incidents or its waits", async () => {
@@ -117,5 +127,28 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`the lists of an instance on ${ENGINE_IMAGE}
     expect(screen.truncated).toBe(true)
     expect(screen.variables).toHaveLength(TYPED_VARIABLES_READ)
     expect(screen.headline?.code).not.toBe("incidentsAtLeast")
+  })
+
+  test("variables: a value as long as one a cluster lists cut reads whole, listed and by its name", async () => {
+    const { harness: seeded, url } = started()
+    const id = InstanceId(
+      await startReviewedOrder(url, seeded.world.definitionIds["order@1"], "VAR-LONG", {
+        note: { value: LONG_NOTE, type: "Json" },
+      }),
+    )
+    const whole = {
+      name: "note",
+      scope: { kind: "instance" },
+      valueJson: LONG_NOTE,
+      truncated: false,
+      kind: "json",
+      type: "Json",
+    }
+
+    const listed = await seeded.runtime.getInstanceVariables(id)
+    const named = await seeded.runtime.getInstanceVariables(id, "note")
+
+    expect(listed?.find(({ name }) => name === "note")).toStrictEqual(whole)
+    expect(named).toStrictEqual([whole])
   })
 })

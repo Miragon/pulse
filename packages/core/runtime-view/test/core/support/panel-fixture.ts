@@ -35,6 +35,7 @@ const RUNTIME_METHODS = [
   "countInstances",
   "listVariableNames",
   "getInstanceDetail",
+  "getInstanceVariables",
   "searchIncidents",
   "countIncidents",
   "getIncident",

@@ -13,14 +13,15 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * of the conformance kit on both; what stands there ahead of that, the table of the package's
  * README lists ("## The admission rule"). This guard holds every name the main entry exports, and
  * each member of `ProcessRuntime`, to exactly one of the two: proven (`PROVEN`, by the topics the
- * kit names its laws by, `definitions:`, `incidents:` …, each a law of a set every dialect's
- * suites register), or a row of the table, whose last cell names the topics that admit it once
- * both dialects run them. A row whose laws both run fails as admitted; a proof whose laws one
- * dialect runs alone fails as unproven. Which sets a dialect runs is read from its suites
- * (`HARNESSES`, each call of `registerRuntimeLaws`, `registerCommandLaws`, `registerTenantLaws`,
- * `registerJobLaws` with the whole set), and laws that hold only for a runtime with an optional
- * pair of members (`OPTIONAL_TOPICS`: the migration plan laws pass without a plan) prove it only
- * where every dialect's runtime declares the pair.
+ * kit names its laws by, `definitions:`, `incidents:` …, or where a member's laws share a topic
+ * with others the prefix their names alone share, `variables: an instance's own`, each a law of a
+ * set every dialect's suites register), or a row of the table, whose last cell names the topics
+ * that admit it once both dialects run them. A row whose laws both run fails as admitted; a proof
+ * whose laws one dialect runs alone fails as unproven. Which sets a dialect runs is read from its
+ * suites (`HARNESSES`, each call of `registerRuntimeLaws`, `registerCommandLaws`,
+ * `registerTenantLaws`, `registerJobLaws` with the whole set), and laws that hold only for a
+ * runtime with an optional pair of members (`OPTIONAL_TOPICS`: the migration plan laws pass
+ * without a plan) prove it only where every dialect's runtime declares the pair.
  */
 
 const CORE = "packages/connectors/engine/engine-core"
@@ -31,6 +32,7 @@ const HARNESSES = {
   c7: [
     "packages/connectors/c7/c7-adapter/test/c7-conformance.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-history-audit.engine.test.ts",
+    "packages/connectors/c7/c7-adapter/test/c7-own-variables.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-tenants.engine.test.ts",
     "packages/connectors/c7/c7-adapter/test/c7-variables-cut.engine.test.ts",
     "packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-runtime.engine.test.ts",
@@ -137,6 +139,7 @@ const PROVEN = {
   "ProcessRuntime.refusedVariableConditions": ["variables:"],
   "ProcessRuntime.listVariableNames": ["variables:"],
   "ProcessRuntime.getInstanceDetail": ["detail:"],
+  "ProcessRuntime.getInstanceVariables": ["variables: an instance's own"],
   "ProcessRuntime.searchIncidents": ["incidents:"],
   "ProcessRuntime.countIncidents": ["incidents:"],
   "ProcessRuntime.getIncident": ["incidents:"],

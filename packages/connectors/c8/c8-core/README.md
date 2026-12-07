@@ -94,6 +94,17 @@ reads and gives one failure the same kind.
   #841), and on 8.10 a client without the `READ_USER_TASK` grant reads fewer tasks or none, not a
   refusal. The `UserTaskView` an instance's waits read carries the same fields where the cluster
   answers them.
+- **An instance's own variables (`getInstanceVariables`).** The contract's read, which engine-core
+  admitted beside Camunda 7's answer by its rule ([#841](https://github.com/Miragon/pulse/issues/841),
+  M2): `POST /variables/search` by the instance's key as the scope (`scopeKey`), so a variable
+  local to an element is never among them, every page by the cluster's cursor and past 10,000 a
+  `PastTheCapError`, beside the instance's GET, which tells an unknown instance (none) from one
+  without variables. Each is a variable of the instance scope with its value as the search answers
+  it: past the preview the secondary storage keeps of any value (its own setting, 8,191 characters
+  by default, 4,000 on Oracle) the preview, which may be no JSON, and `truncated`.
+  With a name the search also filters by it and asks for whole values (`truncateValues=false`,
+  8.9 and later), so a variable read by its name is never cut. A key that cannot exist reads none
+  without a request.
 - **The kind of a failure (`C8Failures`).** `C8Failures.kindOf` is the one rule from a
   `CamundaFailure` to the contract's failure, total over the statuses, the transport's reasons and
   the token's troubles: 401 `unauthorized`, 403 `forbidden`, a redirect and a 404 `misconfigured`,
@@ -161,12 +172,12 @@ reads and gives one failure the same kind.
   sending it (`.`, `..`, an empty segment); any other failure fails the read.
 - **The readers (`src/reading`) and mappings (`src/mapping`).** One reader per question of the
   contract (definitions and versions, diagrams, element statistics, called processes, instances and
-  their counts, an instance's detail and wait states, incidents, variable names) and the version
-  floor (8.9), each a class over the REST client (a process is listed, and a call bound to its
-  latest version names it, at its newest version not deleted, `KeptVersions`: where the cluster
-  marks only deleted versions of a process the latest, as it does once a deleted version's
-  instances ended, one search per 1,000 such processes reads their versions; the incident search
-  names the versions of a page's incidents it has not read yet by key where they are eight or
+  their counts, an instance's detail and wait states, its own variables, incidents, jobs, variable
+  names) and the version floor (8.9), each a class over the REST client (a process is listed, and a
+  call bound to its latest version names it, at its newest version not deleted, `KeptVersions`:
+  where the cluster marks only deleted versions of a process the latest, as it does once a deleted
+  version's instances ended, one search per 1,000 such processes reads their versions; the incident
+  search names the versions of a page's incidents it has not read yet by key where they are eight or
   fewer, all at once (`FewAtOnce`), else by one search of their processes' versions per 1,000
   processes, newest first (`versionsAmong`), since the definition search takes no list of keys
   (8.9 and 8.10 refuse `$in` and `$eq` on `processDefinitionKey` and an `$or` with 400): the walk

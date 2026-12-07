@@ -59,6 +59,14 @@ export const CASE = {
   variablesUnknownName: "variables: an unknown variable name matches nothing",
   variablesNamed: "variables: a version names the variables of its instances, sorted and once each",
   variablesEmpty: "variables: an empty list of conditions constrains nothing",
+  variablesOwnScope:
+    "variables: an instance's own variables are its scope's alone, each once and whole, never one local to an element",
+  variablesOfEndedInstance:
+    "variables: an instance's own variables outlast its end, a named one too",
+  variablesOneByName:
+    "variables: an instance's own variable asked for by its name comes alone and whole, as its list holds it, an unknown name or one of another scope none",
+  variablesOfUnknownInstance:
+    "variables: an instance's own variables read for an unknown instance are undefined, by a name too",
   detailUnknown: "detail: an unknown instance is undefined",
   detailUserTask: "detail: a user task wait state with the instance variables",
   detailIncident: "detail: an incident at the failing element",

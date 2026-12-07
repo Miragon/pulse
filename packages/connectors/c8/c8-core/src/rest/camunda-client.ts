@@ -51,4 +51,5 @@ export interface CamundaClient {
   incidents(filter: SearchFilter, window: Window): Promise<SearchPage<IncidentView>>
   incident(key: string): Promise<IncidentView | undefined>
   variables(instanceKeys: readonly string[], limit: number): Promise<readonly VariableView[]>
+  scopeVariables(scopeKey: string, name?: string): Promise<readonly VariableView[]>
 }

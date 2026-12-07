@@ -204,8 +204,8 @@ export const ALSO_READ_BY = [
   // adapter's conformance suite with the support it imports or reads (the cluster's start and
   // settings, the realm, the seed, the recorded board, the security checks, the walk of an
   // instance's element instances in key order, the names of a page's versions by a search of their
-  // processes, the jobs search's and the user task search's filters and order), its src, manifest
-  // and vitest configs;
+  // processes, the jobs search's and the user task search's filters and order, a variable past the
+  // cluster's preview), its src, manifest and vitest configs;
   // c8-core's src and world (the runtime, the seed and the recordings, the diagrams the suites
   // deploy);
   // engine-core's src (the contract and its conformance kit); the transport
@@ -244,7 +244,7 @@ export const ALSO_READ_BY = [
           "connectors/c8/c8-core/(?:src|world)/",
           "connectors/c7/c7-core/src/(?:dates|util)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|job-search|recorded-board|scope-walk|security-checks|seed-world|task-search|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|job-search|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",

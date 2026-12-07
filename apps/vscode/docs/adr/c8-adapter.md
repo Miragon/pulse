@@ -244,6 +244,13 @@ adapter once per process.
     instance and an element, each by the field 8.9 matches exactly. The rows come oldest first by
     the cluster's cursor, each named from its own row, so none is left out; a count is the search's
     total, a lower bound past 10,000. The search lists no job-worker user task, which runs as a job.
+  - An instance's own variables are the contract's `getInstanceVariables` of `C8Runtime`, admitted
+    by #841's M2: the variable search by the instance's key as the scope, so a variable local to an
+    element is never among them, beside the instance's GET, which tells an unknown instance. A value
+    past the preview the secondary storage keeps of any value (its own setting, 8,191 characters
+    by default, 4,000 on Oracle) is listed as that preview, `truncated`; asked for by its name, the
+    search asks for whole values (`truncateValues=false`), so it is never cut. The adapter's engine
+    suite holds both with a string and an object twice that long, on 8.9 and 8.10.
   - `calledFromElementId` comes from `parentElementInstanceKey`, a called process from
     `zeebe:calledElement` by its binding (latest, or its version tag; a deployment binding names
     no definition, and a call whose process a FEEL expression decides is left out). The latest

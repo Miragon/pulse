@@ -1,7 +1,10 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-06 (the jobs: `searchJobs` and `countJobs` stand in `ProcessRuntime`, an
+- Last reviewed: 2026-12-07 (an instance's own variables: `getInstanceVariables` stands in
+  `ProcessRuntime`, the variables of an instance's scope, running or ended, one of them whole by its
+  name, a cluster's long value listed as its cut preview, held by four read laws on both dialects:
+  76 read laws); 2026-12-06 (the jobs: `searchJobs` and `countJobs` stand in `ProcessRuntime`, an
   engine's open jobs by process, version, tenant, instance and element, those without retries
   apart, held by three read laws, a tenant law and two job laws over a job world of their own on
   both dialects: 72 read laws, 6 tenant laws, 2 job laws); 2026-12-01, last (the open incidents by
@@ -81,6 +84,7 @@ engine question:
 | `countInstances`             | How many instances the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                |
 | `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, sorted and once each; a hint, not a complete list        |
 | `getInstanceDetail`          | Wait states (across called instances), root incidents, called instances, variables, the path (elements run, with start and end)      |
+| `getInstanceVariables`       | The variables of one instance's own scope, running or ended; with a name that one alone and whole; `undefined` for an unknown one    |
 | `searchIncidents`            | Root incidents by process, version, tenant, instance, element, type or the time they were raised; cursor paging                      |
 | `countIncidents`             | How many root incidents the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting           |
 | `getIncident`                | One open root incident by its id, as the search lists it; `undefined` for an unknown, resolved or copied one                         |
@@ -383,6 +387,21 @@ for any workspace, and the conformance kit does not cover them
   ran out) hold `withoutRetries` in each scope and engine-wide, search and count, and that ended
   jobs are listed and counted nowhere. A harness seeds the job world after the read laws and, on the
   C7 family, before the command world, whose retries and bulk operations make jobs of their own.
+- **An instance's own variables.** `getInstanceVariables` reads the variables of an instance's
+  own scope, never one local to an element, running or ended: the C7 family's runtime map of the
+  process scope beside the runtime's instance while it runs (the map answers any execution's id,
+  the instance GET a process instance's alone) and its history's rows of that scope beside the
+  history's record once it ended, every value whole; a cluster's variable search by the instance's
+  key as the scope. With a name it answers that one alone and whole, none for a name the scope
+  lacks, and `undefined` for an instance the engine does not know. An engine at history level
+  ACTIVITY keeps an ended instance and none of its variables, so there they fail as `unsupported`,
+  never as none. Four read laws, named `variables: an instance's own …`, hold both dialects to it
+  over the world: the running instances' own variables, each once and whole, ended ORD-1003's, by
+  name too, each of ORD-1002's by its name as its list holds it with none for an unknown name, the
+  local variable's or another instance's, and an unknown instance. The world's values fit a
+  cluster's preview, so each adapter's engine suite holds the long value (below), and the C7
+  adapter's `c7-own-variables.engine.test.ts` runs the three laws of running and unknown instances
+  at history level ACTIVITY and holds an execution's id and the ended instance there.
 - **Instances by id.** `InstanceFilter.instanceIds` narrows `searchInstances` and
   `countInstances` to at most 1000 ids, combined with the other fields (version,
   lifecycle): ids of another version than `definitionId` are not found. An empty list
@@ -470,6 +489,12 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   the exporter clears the element of a job it writes failed in the batch that created it, so such a
   job names none and an element's search and count miss it, a lower bound its caller marks; the
   seeds of the read and job worlds fail a job only once its created row shows its element.
+- **A long value listed cut.** The secondary storage keeps a preview of any value past its own
+  setting (8,191 characters by default, 4,000 on Oracle), an object's too, so
+  `getInstanceVariables` lists such a variable `truncated` with the preview as its value and reads
+  it whole by its name (`truncateValues=false`). The C8 adapter's engine suite holds both on 8.9
+  and 8.10 with a string and an object twice that long, and the C7 adapter's reads a value as long
+  whole both ways.
 - **Error messages.** `IncidentDetails` is the incident's error message as the worker or the
   engine wrote it (`kind: "errorMessage"`), with its root cause by `RootCauses`.
 - **Undivided rows.** A container's statistics row keeps the cluster's counts and is `undivided`
@@ -482,7 +507,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 72 read laws, 15 command laws]
+  kit[ConformanceKit: 76 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -490,7 +515,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 72 read laws and 15 command laws as executable cases, beside the tenant and job laws,
+holds 76 read laws and 15 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
@@ -640,7 +665,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 185 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 197 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

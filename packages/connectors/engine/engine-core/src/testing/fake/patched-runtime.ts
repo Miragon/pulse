@@ -27,6 +27,7 @@ import type {
   InstanceDetail,
   InstanceSummary,
   JobSummary,
+  Variable,
   VersionSummary,
 } from "../../model/read-models.js"
 import type { CallingVersion, ProcessRuntime } from "../../ports/process-runtime.js"
@@ -103,6 +104,16 @@ export class PatchedRuntime implements ProcessRuntime {
 
   getInstanceDetail(instanceId: InstanceId): Promise<InstanceDetail | undefined> {
     return this.patch.getInstanceDetail?.(instanceId) ?? this.base.getInstanceDetail(instanceId)
+  }
+
+  getInstanceVariables(
+    instanceId: InstanceId,
+    name?: string,
+  ): Promise<readonly Variable[] | undefined> {
+    return (
+      this.patch.getInstanceVariables?.(instanceId, name) ??
+      this.base.getInstanceVariables(instanceId, name)
+    )
   }
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {

@@ -38,6 +38,7 @@ import {
   type PageRequest,
   type ProcessRuntime,
   type TenantId,
+  type Variable,
   type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import type { EnginePort } from "../port.js"
@@ -55,6 +56,7 @@ import { IncidentReader } from "./incident-reader.js"
 import { IncidentSearch } from "./incident-search.js"
 import { InstanceDetailReader, type InstanceDetailWithCauses } from "./instance-detail-reader.js"
 import { InstanceSearch } from "./instance-search.js"
+import { InstanceVariableReader } from "./instance-variable-reader.js"
 import { JobSearch } from "./job-search.js"
 import { MigrationReader } from "./migration-reader.js"
 import type { IncidentWithRow } from "./root-incidents.js"
@@ -104,6 +106,7 @@ interface C7Readers {
   readonly instances: InstanceSearch
   readonly variableNames: VariableNameReader
   readonly instanceDetails: InstanceDetailReader
+  readonly instanceVariables: InstanceVariableReader
   readonly incidents: IncidentSearch
   readonly incident: IncidentReader
   readonly incidentDetails: IncidentDetailsReader
@@ -134,6 +137,7 @@ export class C7Runtime implements ProcessRuntime {
         instances: new InstanceSearch(port, options.historyIdChunk),
         variableNames: new VariableNameReader(port),
         instanceDetails: new InstanceDetailReader(port),
+        instanceVariables: new InstanceVariableReader(port),
         incidents: new IncidentSearch(port, definitions),
         incident: new IncidentReader(port, definitions),
         incidentDetails: new IncidentDetailsReader(port),
@@ -198,6 +202,17 @@ export class C7Runtime implements ProcessRuntime {
 
   getInstanceDetail(instanceId: InstanceId): Promise<InstanceDetail | undefined> {
     return this.answered(() => this.readers.instanceDetails.read(instanceId))
+  }
+
+  /**
+   * The variables of the instance's own scope, every value whole, from the runtime while it runs
+   * and from the history once it ended; with `name` that one alone (`InstanceVariableReader`).
+   */
+  getInstanceVariables(
+    instanceId: InstanceId,
+    name?: string,
+  ): Promise<readonly Variable[] | undefined> {
+    return this.answered(() => this.readers.instanceVariables.read(instanceId, name))
   }
 
   /**

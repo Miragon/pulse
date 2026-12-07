@@ -14,6 +14,7 @@ import { INCIDENT_FILTER_LAWS } from "./laws/incident-filter-laws.js"
 import { INCIDENT_LAWS } from "./laws/incident-laws.js"
 import { INCIDENT_WINDOW_LAWS } from "./laws/incident-window-laws.js"
 import { INSTANCE_LAWS } from "./laws/instance-laws.js"
+import { INSTANCE_VARIABLE_LAWS } from "./laws/instance-variable-laws.js"
 import { INSTANCE_WINDOW_LAWS } from "./laws/instance-window-laws.js"
 import { JOB_LAWS } from "./laws/job-laws.js"
 import { JOB_WORLD_LAWS } from "./laws/job-world-laws.js"
@@ -46,6 +47,7 @@ export class ConformanceKit {
       ...VARIABLE_LAWS,
       ...DETAIL_LAWS,
       ...DETAIL_LIST_LAWS,
+      ...INSTANCE_VARIABLE_LAWS,
       ...INCIDENT_LAWS,
       ...INCIDENT_FILTER_LAWS,
       ...INCIDENT_WINDOW_LAWS,
