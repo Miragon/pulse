@@ -260,7 +260,16 @@ missing.
   repeats; each value as `JSON.stringify` writes it, so an integer the wire kept as raw JSON keeps
   its digits; beyond the contract, `getInstanceDetailWithCauses` gives the same detail with each root
   incident's cause as the cockpit's cause view takes it, `causeKeyOf` over the incident as the
-  engine names it, a body's by its own id), `IncidentSearch` (the root incidents newest first, then by
+  engine names it, a body's by its own id), `InstanceVariableReader` (an instance's own variables,
+  `getInstanceVariables`: while it runs the runtime's map of its process scope, raw, with a name
+  that one of it alone, beside the runtime's instance, since the map answers any execution's id and
+  the instance GET a process instance's alone; once it ended, or where it ends meanwhile, the
+  history's rows of that scope, by the name where one is asked, beside the history's record of the
+  instance, which tells an ended instance from an unknown one, and where those rows hold none the
+  history's first variable row, so an engine at history level ACTIVITY, whose history keeps no
+  variable, fails as `unsupported` rather than answer none; every value whole, since the engine cuts
+  none, made as the detail makes its variables; none for an instance neither knows, and none
+  without a request for an id no engine assigns), `IncidentSearch` (the root incidents newest first, then by
   id, across pages too, since up to 500 incident rows raised at one instant are read whole, copies
   and the other rows it drops counted, with the version each was raised in (read by the ids of the
   versions a window's incidents name, each once per search, never the statistics of the whole

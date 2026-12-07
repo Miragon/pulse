@@ -73,12 +73,12 @@ world beside the read world: one version of `pulse-invoice` whose one task runs 
 (`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
 left, a completed job, and a job run out of retries whose instance was canceled then, which your
 harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
-writes fail and retry jobs of their own. The kit proves itself: 185 saboteurs, each the fake with
+writes fail and retry jobs of their own. The kit proves itself: 197 saboteurs, each the fake with
 one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (21 methods, from `describeEngine` to `checkMigration?`,
+- **`.`:** the ports `ProcessRuntime` (22 methods, from `describeEngine` to `checkMigration?`,
   three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
   token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
   admission rule's table lists); the branded ids
@@ -120,7 +120,7 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 72 read laws, 15 command laws,
+- **`./testing`:** the conformance kit (`ConformanceKit` with 76 read laws, 15 command laws,
   6 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`), its job world (`WORLD_JOB`,
@@ -231,6 +231,29 @@ instances' jobs engine-wide, give a called instance's job to the call activity, 
 another version, count past the search, call an exact count a lower bound, reverse a page, list jobs
 of equal retries by id the highest first, leave a page short of its limit or ignore the cursor.
 
+An instance's own variables (`getInstanceVariables`) are those of its scope as the engine stores
+them, running or ended, each a `Variable` of the instance scope, never one local to an element; with
+a name that one alone and whole, none for a name the scope lacks, and `undefined` for an instance
+the engine does not know. A value listed may be cut where the engine keeps a preview of it
+(`truncated`, below), never one read by its name. Camunda 7 reads a running instance's scope from
+the runtime and an ended one's rows of its process scope from the history, raw, each beside the
+instance, so the id of an execution that is no instance reads as unknown; Camunda 8 searches the
+variables of the instance's scope, by the name too and then uncut (`truncateValues=false`), and
+tells an unknown instance by reading it. Four laws, named `variables: an instance's own …`, hold
+both to it over the world: the running
+instances' own variables are the world's, each once, whole and of the instance scope, ORD-1001's
+without the variable local to its review; ended ORD-1003 keeps its own, by its name too; each of
+ORD-1002's by its name comes alone as its list holds it, while an unknown name, the local variable's
+and another instance's find none; and an unknown instance has none to read, by a name too. Their
+saboteurs read every scope as the detail does, ignore the name, look a name up in every instance,
+cut a named value, say a whole value cut, answer numbers as text, name an element as the scope, list
+a variable twice, answer an ended instance with none or as unknown, an unknown instance with an
+empty list, or an unknown name as an unknown instance. The world's values fit every preview, so the
+engine suites hold the cut: the C8 adapter's lists a string and an object past the cluster's preview
+cut and reads each whole by its name, the C7 adapter's reads a value as long whole both ways and,
+at history level ACTIVITY, runs the three laws of running and unknown instances, reads an
+execution's id as unknown and ended ORD-1003's variables as `unsupported`.
+
 ## Where dialects differ
 
 Two dialects answer the same question with the same meaning, or the contract says where they part,
@@ -301,6 +324,15 @@ never with a flag that can disagree with what the engine does:
   OpenSearch as a lower bound, and counts a job of a version it no longer answers, which its search
   leaves out, as with the incidents; Camunda 7 counts a process's or a version's jobs as a lower
   bound past 5,000 message jobs.
+- **A cluster lists a long value cut.** Camunda 8's secondary storage keeps a preview of any value
+  past its own setting (8,191 characters by default, 4,000 on Oracle), an object's and a list's
+  too, so `getInstanceVariables` lists such a variable `truncated: true` with the preview as its
+  `valueJson`, which may be no JSON, and reads it whole by its name; Camunda 7 cuts none. A cluster
+  answers an ended instance's variables until its retention removes them, Camunda 7 while its
+  history keeps them: at history level NONE an ended instance is unknown, and at ACTIVITY, whose
+  history keeps the instance and no variable, its variables fail as `unsupported`, never as none.
+  A cluster's scope past 10,000 variables fails as `unexpectedResponse`, more than Pulse reads at
+  once.
 - **A question an engine cannot answer** fails as `RuntimeError` `unsupported`, never as
   `rejected` (a refused change) or `misconfigured` (a connection to fix). So does a command on a
   connection that only reads: it fails before the write leaves, never as a missing item.
@@ -397,8 +429,9 @@ beyond its incidents) stays in that dialect's core until the other answers it to
 contract's own runtime that refuses every call with one error, answers no engine and stands
 outside the rule, as the `./testing` entry does. `scripts/engine-core-admission.test.mjs` holds
 every export of the main entry and each member of `ProcessRuntime` to one of these, by the topics
-the kit names its laws by (`definitions:`, `incidents:` …): a proof by laws one dialect runs alone
-fails, and so does a row whose laws both run.
+the kit names its laws by (`definitions:`, `incidents:` …), or by the prefix a member's laws alone
+share where others share their topic (`variables: an instance's own`): a proof by laws one dialect
+runs alone fails, and so does a row whose laws both run.
 
 | Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
@@ -432,10 +465,15 @@ and 8.10.9 on H2) over the wires above; and the jobs (`JobId`, `JobFilter`, `Job
 required, a breaking change for an implementation outside this repository, their three read laws,
 the tenant law and the two job laws passing on the fake, on Operaton and CIB seven and on a local
 Camunda 8 cluster (8.9.28 and 8.10.9 on H2, with Basic and with Basic and multi-tenancy, and on
-Elasticsearch without security) over the wires above. Three answers Camunda 8 needs entered ahead
-before the first release (a count that may be a lower bound, the failure `unsupported` and the
-declared variable conditions) and stand by the rule since the read laws passed on Camunda 8
-(2026-11-17 and 2026-11-21).
+Elasticsearch without security) over the wires above; and an instance's own variables
+(`getInstanceVariables`) on 2026-12-07 (slice M2 of #841), required, a breaking change for an
+implementation outside this repository, its four laws passing on the fake, on Operaton and CIB
+seven over the wires above and on a local Camunda 8 cluster, 8.9.28 and 8.10.9, over the C8
+adapter's wire (H2 without security, with Basic and with Basic and multi-tenancy, Elasticsearch
+without security) and the MCP server's (H2 with Basic and with Basic and multi-tenancy). Three
+answers Camunda 8 needs entered ahead before the first release (a count that may be a lower bound,
+the failure `unsupported` and the declared variable conditions) and stand by the rule since the
+read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
 details name their root cause in one line and point at a line of their text" holds both to the
 bounds of its reading, and its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by

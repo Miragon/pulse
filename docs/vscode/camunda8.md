@@ -78,7 +78,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 72 read laws, its 2
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 76 read laws, its 2
 job laws and with tenants its 6 tenant laws, the recorded board's and screens' numbers over the
 kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
@@ -88,7 +88,10 @@ them from the merge on. The three jobs search checks of 2026-12-06 passed on bot
 of 84 without security, 86 of 86 with Basic and 91 of 91 with tenants, on Elasticsearch 84 of 84
 without security. The job laws of that day passed on both versions too: on H2 89 of 89 without
 security, 91 of 91 with Basic and 97 of 97 with tenants, on Elasticsearch 89 of 89 without security.
-The last column says when CI runs a leg:
+The four variable laws of 2026-12-07 and the check of long values past the cluster's preview passed
+on both versions, with the user task search's checks of that day: on H2 97 of 97 without security,
+99 of 99 with Basic and 105 of 105 with tenants, on Elasticsearch 97 of 97 without security. The
+last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |
