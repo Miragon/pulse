@@ -137,8 +137,9 @@ const paymentInNumbers: OperatorTask = {
         expect(stats.now).toMatchObject({ incidents: 10_000, incidentsAtLeast: true })
         // Its charges out of retries past what the cluster counts: a lower bound (#841 J5).
         expect(stats.now).toMatchObject({ failedJobs: 10_000, failedJobsAtLeast: true })
+        // Its instances wait at no user task: none open, counted (#841 U4).
+        expect(stats.now.openTasks).toBe(0)
         // What a cluster does not count is unknown, never 0.
-        expect(stats.now.openTasks).toBeNull()
         expect(stats.history.timeToLiveDays).toBeNull()
         expect(stats.buckets).toHaveLength(14)
       },

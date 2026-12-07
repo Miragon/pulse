@@ -15,12 +15,14 @@ import { type CountJobs, FailedJobs } from "./failed-jobs.js"
 import type { ClusterIncidentGroup } from "./incident-groups.js"
 import { type ClusterIncidentScan, IncidentScans } from "./incident-scans.js"
 import type { ClusterFinding } from "./status-findings.js"
+import { type ClusterTasks, type CountTasks, StatusTasks } from "./status-tasks.js"
 
 export interface ClusterStatusReads {
   readonly runtime: ProcessRuntime
   readonly definitions: () => Promise<readonly DefinitionSummary[]>
   readonly scan: (bpmnProcessId?: string) => Promise<ClusterIncidentScan>
   readonly countJobs: CountJobs
+  readonly countTasks: CountTasks
 }
 
 export interface ClusterStatusAsk {
@@ -47,7 +49,7 @@ export interface ClusterStatusView {
   readonly propagated: null
   readonly externalTasks: null
   readonly jobs: null
-  readonly tasks: null
+  readonly tasks: ClusterTasks | null
   readonly batches: null
   readonly unread: readonly string[]
   readonly truncated?: readonly string[]
@@ -60,6 +62,7 @@ interface StatusAnswers {
   readonly judged: ClusterJudgement
   readonly listed: readonly DefinitionSummary[]
   readonly failedJobs: readonly JobCount[] | null
+  readonly tasks: ClusterTasks | null
 }
 
 const UNREAD = [
@@ -67,7 +70,6 @@ const UNREAD = [
   "propagated",
   "externalTasks",
   "jobs",
-  "tasks",
   "batches",
   "definitions.versions",
 ] as const
@@ -91,10 +93,22 @@ export class ClusterStatus {
       options,
     )
     const listed = DefinitionRows.listed(judged.inScope, keys)
-    const failedJobs = await FailedJobs.of(listed.slice(0, asked.shownRows), reads.countJobs).catch(
-      () => null,
-    )
-    return ClusterStatus.viewOf({ engine, keys, scan, judged, listed, failedJobs })
+    const [failedJobs, tasks] = await Promise.all([
+      FailedJobs.of(listed.slice(0, asked.shownRows), reads.countJobs).catch(() => null),
+      ClusterStatus.tasksOf(reads, keys, judged),
+    ])
+    return ClusterStatus.viewOf({ engine, keys, scan, judged, listed, failedJobs, tasks })
+  }
+
+  private static tasksOf(
+    reads: ClusterStatusReads,
+    keys: readonly string[],
+    judged: ClusterJudgement,
+  ): Promise<ClusterTasks | null> {
+    if (judged.status === null) {
+      return Promise.resolve(null)
+    }
+    return StatusTasks.of(keys, reads.countTasks).catch(() => null)
   }
 
   private static keysOf(keys: readonly string[]): string[] {
@@ -132,9 +146,9 @@ export class ClusterStatus {
       propagated: null,
       externalTasks: null,
       jobs: null,
-      tasks: null,
+      tasks: answers.tasks,
       batches: null,
-      unread: judged.status === null ? ["rootIncidentsTotal", ...UNREAD] : UNREAD,
+      unread: judged.status === null ? ["rootIncidentsTotal", "tasks", ...UNREAD] : UNREAD,
       ...(notes.length > 0 ? { truncated: notes } : {}),
     }
   }

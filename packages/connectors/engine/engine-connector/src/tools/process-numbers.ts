@@ -33,8 +33,8 @@ export function registerProcessNumberTools(register: EngineToolRegistrar) {
       "instances with an incident, jobs without retries, open tasks, started and ended in 24 h), " +
       "and per day or hour bucket started, ended and ended per end event, with median and P90 " +
       "duration in ms overall and per end event. A count is { atLeast } where history may be " +
-      "removed (history.keptFrom), null unknown (history.recorded false: no history written). " +
-      "On Camunda 8 null, named in unread: tasks, per end event, durations, history.keptFrom " +
+      "removed (history.keptFrom), null unknown (e.g. history.recorded false: no history " +
+      "written). On Camunda 8 null, named in unread: per end event, durations, history.keptFrom " +
       "(retention unknown: old buckets may be low).",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // Per bucket the contract's counts in a time window: a cluster through the engine contract.

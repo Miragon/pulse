@@ -84,12 +84,13 @@ connector" below in their place.
   badge does (below), and for an element's open tasks where a Camunda user task, or an element its
   diagram cannot tell, runs and the cluster lists none, an element's jobs without retries and open
   tasks a lower bound where its `failedJobsAtLeast` and `openTasksAtLeast` say so, and
-  `engine_process_stats` for open tasks, the counts and durations per end event, the median and P90
-  and the history's time to live and `keptFrom`, each named in its `unread`, its open incidents and
-  jobs without retries a lower bound where `incidentsAtLeast` and `failedJobsAtLeast` say so and a
-  bucket `{ atLeast: n }` where the cluster stopped counting. Where the process screen's `unread`
-  names `statistics`, its counts per element were not read (`countsPerElementRead`): the diagram and
-  the tables by element say so, never an empty table.
+  `engine_process_stats` for the counts and durations per end event, the median and P90 and the
+  history's time to live and `keptFrom`, each named in its `unread`, and for open tasks where a
+  Camunda user task runs and the cluster lists none, its open incidents, jobs without retries and
+  open tasks a lower bound where `incidentsAtLeast`, `failedJobsAtLeast` and `openTasksAtLeast` say
+  so and a bucket `{ atLeast: n }` where the cluster stopped counting. Where the process screen's
+  `unread` names `statistics`, its counts per element were not read (`countsPerElementRead`): the
+  diagram and the tables by element say so, never an empty table.
 - **Incidents are open root incidents.** A call activity's copy counts in the called process
   (`incidentsInCalledInstances`), never in the process's own count; "With incident" reads the
   runtime. A badge marked `undivided` counts an element's incidents together, its own with those

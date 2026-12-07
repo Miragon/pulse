@@ -48,9 +48,10 @@ interface Kinds {
 /**
  * The kinds the diagram `xml` (null where unread) tells: a user task may wait where it draws one
  * or names no element (unread, or only another version draws it), a Camunda user task where it
- * draws one with `zeebe:userTask` or names no element; it names every element of any tag.
+ * draws one with `zeebe:userTask` or names no element; it names every element of any tag. A
+ * process's count judges its running elements by the same rule (process-open-tasks.ts, #841 U4).
  */
-function kindsOf(xml: string | null): Kinds {
+export function kindsOf(xml: string | null): Kinds {
   if (xml === null) return { mayHold: () => true, camunda: () => true }
   const tags = bpmnTagsById(xml)
   const camunda = new Set(bpmnCamundaUserTaskIds(xml))

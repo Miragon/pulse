@@ -76,7 +76,10 @@ const CLUSTER_FINDING_CODES: readonly string[] = ["INCIDENTS_CRITICAL", "INCIDEN
  * How a Camunda 8 cluster's status comes about (cluster-status.ts): the same verdict over its
  * incidents alone, as exported, none where it lists no process to the server, and what its counts
  * and nulls mean, `outsideAnyProcess` none since a cluster raises every incident in a process
- * instance.
+ * instance. Its open user tasks are those the cluster lists to the server (#841 U4): decision 13's
+ * `null`, where a Camunda user task runs and none is listed, guards an element and a process, not
+ * this total, which would read every running process's versions to tell, so the rule says what a
+ * client without the READ_USER_TASK grant counts, as the issue's totals rely on that grant.
  */
 export function clusterStatusRule(thresholds: VerdictThresholds): string {
   const says = (severity: "critical" | "warning") =>
@@ -84,13 +87,17 @@ export function clusterStatusRule(thresholds: VerdictThresholds): string {
   return (
     `critical: ${says("critical")}; warning: ${says("warning")}; else ok; null where the ` +
     "cluster lists no process to the server (none deployed, or a client without read rights), " +
-    "rootIncidentsTotal too, with no finding. As exported: a cluster's searches lag behind it, so " +
-    "a new incident may count on a later call only. rootIncidentsTotal counts the definitions' " +
-    "open root incidents, never fewer than the incidents loaded, at least that many where " +
-    "rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped counting, or " +
-    "more were loaded than it counted); outsideAnyProcess is 0: a cluster raises every incident " +
-    "in a process instance; the incident groups count the newest incidents loaded; unread names " +
-    "what a cluster has no read for, each null."
+    "rootIncidentsTotal and tasks too, with no finding. As exported: a cluster's searches lag " +
+    "behind it, so a new incident or task may count on a later call only. rootIncidentsTotal " +
+    "counts the definitions' open root incidents, never fewer than the incidents loaded, at least " +
+    "that many where rootIncidentsAtLeast (a definition's incidentsAtLeast: the cluster stopped " +
+    "counting, or more were loaded than it counted); outsideAnyProcess is 0: a cluster raises " +
+    "every incident in a process instance; the incident groups count the newest incidents " +
+    "loaded; tasks.open counts the open user tasks the cluster lists to the server, job-worker " +
+    "ones among them, none of its Camunda user tasks for a client without the READ_USER_TASK " +
+    "grant (engine_process_stats says null for a process whose running Camunda user task it " +
+    "lists none of), at least that many where tasks.openAtLeast, tasks null where the count " +
+    "failed; unread names what a cluster has no read for, each null."
   )
 }
 

@@ -48,7 +48,6 @@ export type Count = number | { readonly atLeast: number } | null
  * it (data/contract/process-stats.ts), each by its path; Camunda 7's answer names none.
  */
 export type ProcessStatsUnread =
-  | "now.openTasks"
   | "history.timeToLiveDays"
   | "history.keptFrom"
   | "buckets.endedAt"
@@ -129,8 +128,16 @@ export interface ProcessStatsData {
      * bound, as the overview and `engine_status` say it.
      */
     failedJobsAtLeast?: true
-    /** Null on a Camunda 8 cluster (`unread`). */
+    /**
+     * Open user tasks; on a Camunda 8 cluster its Camunda and job-worker user tasks, null where a
+     * Camunda user task runs a token while the cluster lists none (decision 13 of #841).
+     */
     openTasks: number | null
+    /**
+     * Only on a Camunda 8 cluster, where its search stopped counting: `openTasks` is a lower bound,
+     * as an activity's `openTasksAtLeast` of `engine_activity_counts` says it.
+     */
+    openTasksAtLeast?: true
     startedLast24h: Count
     endedLast24h: Count
   }

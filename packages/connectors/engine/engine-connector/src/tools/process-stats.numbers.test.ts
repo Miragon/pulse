@@ -6,17 +6,20 @@
  * tool asks only what the recording answers and gives exactly the JSON it recorded; where the web
  * app shows the same number it shows it alike: running and with incident what the process screen
  * shows of each version, summed, and the open root incidents what the engine screen's list of
- * processes counts of the process (the status's `definitions`, which read that list). Its starts
- * and ends per day are the cluster's counts in each window, which the real cluster's suite holds to
- * the world (c8-runtime.engine.test.ts).
+ * processes counts of the process (the status's `definitions`, which read that list); its open
+ * user tasks, one count a tenant (#841 U4), those `engine_activity_counts` counts at its elements
+ * (U3), summed. Its starts and ends per day are the cluster's counts in each window, which the real
+ * cluster's suite holds to the world (c8-runtime.engine.test.ts).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { C8_STATUS_ENGINE } from "@miragon/pulse-c8-core/testing"
 import { type RecordedEngine, startRecordedEngine } from "@miragon/pulse-http/testing/loopback"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
+import type { ActivityCountsData } from "../data/activity-counts-data.js"
 import type { ProcessStatsData } from "../data/process-stats-data.js"
 import { c8StatusServer, NUMBERED_PROCESSES } from "../lib/core-adapter/c8-status.test-support.js"
+import { ENGINE_ACTIVITY_COUNTS } from "../tool-names.js"
 
 const { engine, asOf, expected } = C8_STATUS_ENGINE
 let recorded: RecordedEngine
@@ -47,6 +50,9 @@ describe("engine_process_stats over c8-core's recorded status engine", () => {
 
       const stats = (await server.stats(key)) as ProcessStatsData
       const screen = (await server.screen(key)) as ProcessScreenData
+      const counts = await server.read<ActivityCountsData>(ENGINE_ACTIVITY_COUNTS, {
+        processDefinitionKey: key,
+      })
 
       expect(stats).toEqual(expected.processStats[key])
       expect(screen).toEqual(expected.processScreens[key])
@@ -56,7 +62,12 @@ describe("engine_process_stats over c8-core's recorded status engine", () => {
         running: sum(({ running }) => running),
         withIncident: sum(({ withIncident }) => withIncident),
         incidents: listedIncidents(key),
+        openTasks: counts.activities.reduce(
+          (total, { openTasks }) => total + (openTasks ?? NaN),
+          0,
+        ),
       })
+      expect(stats.now).not.toHaveProperty("openTasksAtLeast")
       expect(stats.versions.count).toBe(screen.versions.length)
       expect(recorded.unanswered).toEqual([])
     },

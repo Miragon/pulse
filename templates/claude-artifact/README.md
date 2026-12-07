@@ -135,9 +135,11 @@ count running instances and those with incident as the web app's process screen 
 incidents as its engine screen counts them (a lower bound where `incidentsAtLeast` says so), and
 the instances started and ended in each day, each a count of the cluster's, a lower bound
 (`{ atLeast: n }`) where it stopped counting, a day older than the cluster's retention missing
-what it removed; its jobs without retries counted in each tenant, a lower bound where
-`failedJobsAtLeast` says so; open tasks, the counts and durations per end event, the median and P90
-and the history's time to live are unknown (`null`), each named in the answer's `unread`. The
+what it removed; its jobs without retries and open tasks counted in each tenant, a lower bound
+where `failedJobsAtLeast` and `openTasksAtLeast` say so, the open tasks unknown (`null`) where a
+Camunda user task runs and the cluster lists none; the counts and durations per end event, the
+median and P90 and the history's time to live are unknown (`null`), each named in the answer's
+`unread`. The
 dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy for a cluster
 widens `openTasks` to `null` and adds `incidentsAtLeast`, `failedJobsAtLeast`, `openTasksAtLeast`
 and `unread`, and shows each count such a flag marks as a lower bound (`{ atLeast: n }`), never as
