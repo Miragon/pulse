@@ -146,6 +146,8 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/lib/mcp/incident-issue-draft.ts`,
       `${CONNECTOR}/src/data/contract/cluster-incident-issue.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-incident-issue.test-support.ts`,
+      // The model's incident list narrowed by its filters, its check (#841 M5).
+      `${CONNECTOR}/src/lib/core-adapter/incident-filters.test-support.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
