@@ -81,6 +81,7 @@ const PROVEN = {
   IncidentId: ["incidents:"],
   InstanceId: ["instances:", "detail:"],
   JobId: ["jobs:"],
+  TaskId: ["tasks:"],
   IsoTimestamp: ["instances:", "incidents:"],
   PageCursor: ["instances:", "incidents:"],
   TenantId: ["tenants:"],
@@ -90,6 +91,8 @@ const PROVEN = {
   InstanceFilter: ["instances:", "variables:", "tenants:"],
   JobCount: ["jobs:"],
   JobFilter: ["jobs:", "tenants:"],
+  TaskCount: ["tasks:"],
+  TaskFilter: ["tasks:", "tenants:"],
   Page: ["instances:", "incidents:"],
   PageRequest: ["instances:", "incidents:"],
   VariableComparison: ["variables:"],
@@ -110,6 +113,7 @@ const PROVEN = {
   InstanceState: ["instances:"],
   InstanceSummary: ["instances:"],
   JobSummary: ["jobs:"],
+  OpenTask: ["tasks:"],
   ValueKind: ["detail:"],
   Variable: ["detail:", "variables:"],
   VersionSummary: ["versions:"],
@@ -146,6 +150,8 @@ const PROVEN = {
   "ProcessRuntime.getIncidentDetails": ["incidents:"],
   "ProcessRuntime.searchJobs": ["jobs:"],
   "ProcessRuntime.countJobs": ["jobs:"],
+  "ProcessRuntime.searchOpenTasks": ["tasks:"],
+  "ProcessRuntime.countOpenTasks": ["tasks:"],
 }
 
 /** @param {string} file */

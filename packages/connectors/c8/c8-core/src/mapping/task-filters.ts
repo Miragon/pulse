@@ -1,4 +1,4 @@
-import type { TaskFilter } from "../model/tasks.js"
+import type { TaskFilter } from "@miragon/pulse-engine-core"
 import { Present, type SearchFilter } from "../rest/index.js"
 import { Keys } from "./keys.js"
 import { Tenants } from "./tenants.js"

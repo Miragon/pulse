@@ -1,8 +1,7 @@
-import type { Page, PageRequest } from "@miragon/pulse-engine-core"
+import type { OpenTask, Page, PageRequest, TaskCount, TaskFilter } from "@miragon/pulse-engine-core"
 import { OpenTasks } from "../mapping/open-tasks.js"
 import { PageCursors } from "../mapping/page-cursors.js"
 import { TaskFilters } from "../mapping/task-filters.js"
-import type { OpenTask, TaskCount, TaskFilter } from "../model/tasks.js"
 import type { CamundaClient } from "../rest/index.js"
 
 export class TaskSearch {

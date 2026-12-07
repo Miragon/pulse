@@ -20,9 +20,12 @@ import type {
   InstanceSummary,
   JobCount,
   JobSummary,
+  OpenTask,
   Page,
   PageRequest,
   ProcessRuntime,
+  TaskCount,
+  TaskFilter,
   TenantId,
   Variable,
   VariableConditionKind,
@@ -32,7 +35,6 @@ import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
 import type { JobFilter } from "./model/jobs.js"
-import type { OpenTask, TaskCount, TaskFilter } from "./model/tasks.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"

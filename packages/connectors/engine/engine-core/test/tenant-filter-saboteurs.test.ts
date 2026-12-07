@@ -163,7 +163,7 @@ describe("the tenant filter laws", () => {
     const runtime = new FakeEngine({ ...state, instances, incidents })
 
     expect(await failingCases({ runtime, world, tenantWorld })).toEqual(
-      [...BOTH, TENANT_CASE.tenantJobs].sort(),
+      [...BOTH, TENANT_CASE.tenantJobs, TENANT_CASE.tenantTasks].sort(),
     )
   })
 })

@@ -69,6 +69,8 @@ const READS = [
   "getIncidentDetails",
   "searchJobs",
   "countJobs",
+  "searchOpenTasks",
+  "countOpenTasks",
   "getBulkOperation",
   "getBulkFailures",
 ] as const satisfies ReadonlyArray<keyof ProcessRuntime>

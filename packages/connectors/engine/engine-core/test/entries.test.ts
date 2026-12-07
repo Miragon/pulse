@@ -20,6 +20,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "ProcessTenants",
       "RootCauses",
       "RuntimeError",
+      "TaskId",
       "TenantId",
       "ValueKinds",
       "Verdicts",
@@ -50,8 +51,10 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_PROCESS",
       "WORLD_SECOND_TOKEN",
       "WORLD_TENANT",
+      "WORLD_TENANT_CLAIM",
       "WORLD_TENANT_DEPLOYMENTS",
       "WORLD_TENANT_INSTANCES",
+      "WORLD_TENANT_WAITING",
     ])
   })
 })

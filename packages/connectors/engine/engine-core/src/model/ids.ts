@@ -7,6 +7,7 @@ export type DefinitionId = Opaque<"DefinitionId">
 export type InstanceId = Opaque<"InstanceId">
 export type IncidentId = Opaque<"IncidentId">
 export type JobId = Opaque<"JobId">
+export type TaskId = Opaque<"TaskId">
 export type ElementId = Opaque<"ElementId">
 export type IsoTimestamp = Opaque<"IsoTimestamp">
 export type PageCursor = Opaque<"PageCursor">
@@ -18,6 +19,7 @@ export const DefinitionId = (value: string): DefinitionId => value as Definition
 export const InstanceId = (value: string): InstanceId => value as InstanceId
 export const IncidentId = (value: string): IncidentId => value as IncidentId
 export const JobId = (value: string): JobId => value as JobId
+export const TaskId = (value: string): TaskId => value as TaskId
 export const ElementId = (value: string): ElementId => value as ElementId
 export const PageCursor = (value: string): PageCursor => value as PageCursor
 export const BulkOperationId = (value: string): BulkOperationId => value as BulkOperationId

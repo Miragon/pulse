@@ -74,6 +74,16 @@ export interface JobFilter {
 
 export type JobCount = InstanceCount
 
+export interface TaskFilter {
+  readonly bpmnProcessId?: BpmnProcessId
+  readonly definitionId?: DefinitionId
+  readonly instanceId?: InstanceId
+  readonly elementId?: ElementId
+  readonly tenantId?: TenantId | null
+}
+
+export type TaskCount = InstanceCount
+
 export interface PageRequest {
   readonly limit: number
   readonly after?: PageCursor

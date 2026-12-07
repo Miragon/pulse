@@ -5,11 +5,11 @@
  * one reader per question (the engine, its processes, the counts on a diagram, the processes a
  * version calls, its instances and their count, a version's variable names, an instance's detail
  * and its own variables, the open incidents and an incident's details, the jobs and their count,
- * those without retries apart, a bulk operation and its failures, a migration's plan and its
- * check), and beyond the contract the counts on a diagram with each element's jobs without
- * retries for the MCP server's process flow, the open user tasks and their count, oldest first
- * (`TaskFilter`, `OpenTask`, `TaskCount`), the page of the incident search with the engine's row
- * of each incident for its page of an activity's incidents, and the running
+ * those without retries apart, the open user tasks and their count, oldest first, a bulk
+ * operation and its failures, a migration's plan and its check), and beyond the contract the
+ * counts on a diagram with each element's jobs without retries for the MCP server's process flow,
+ * the page of the incident search with the engine's row of each incident for its page of an
+ * activity's incidents, and the running
  * instances by id or business key from the runtime for the web app's search on an engine whose history misses them. Beside it the reads a surface's commands check before they write (the
  * activity instance tree a move cancels a token of, the history's instances a migration still
  * finds running, a batch's statistics and history for a Stop), `JsonView`, the checked reads of an
@@ -44,6 +44,4 @@ export {
 export { JsonView } from "../json-view.js"
 export { isOffsetCursor, type OffsetWindow } from "./offset-paging.js"
 export type { RunningFinds } from "./running-finder.js"
-export type { TaskCount, TaskFilter } from "./task-reader.js"
-export type { OpenTask } from "./task-rows.js"
 export type { WithIncidentCounting, WithIncidentPath } from "./with-incident-per-version.js"

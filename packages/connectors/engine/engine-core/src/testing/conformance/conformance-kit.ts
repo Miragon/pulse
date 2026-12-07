@@ -22,6 +22,7 @@ import { MIGRATION_LAWS } from "./laws/migration-laws.js"
 import { MIGRATION_PLAN_LAWS } from "./laws/migration-plan-laws.js"
 import { MOVE_LAWS } from "./laws/move-laws.js"
 import { INSTANCE_PAGE_LAWS, PAGE_LAWS } from "./laws/page-laws.js"
+import { TASK_LAWS } from "./laws/task-laws.js"
 import { TENANT_FILTER_LAWS } from "./laws/tenant-filter-laws.js"
 import { TENANT_LAWS } from "./laws/tenant-laws.js"
 import { VARIABLE_LAWS } from "./laws/variable-laws.js"
@@ -52,6 +53,7 @@ export class ConformanceKit {
       ...INCIDENT_FILTER_LAWS,
       ...INCIDENT_WINDOW_LAWS,
       ...JOB_LAWS,
+      ...TASK_LAWS,
       ...VERDICT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,

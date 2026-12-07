@@ -108,6 +108,12 @@ export const CASE = {
     "jobs: a job without retries names its instance, its version, the element it waits at and no retries left",
   jobsCounted:
     "jobs: a count agrees with a walk of the search, exactly, in every scope, every page but the last full and the pages in the order of one, jobs of equal retries by id",
+  tasksOpen:
+    "tasks: the open user tasks are ORD-1001's and ORD-2001's at the review, exactly, in every scope, none of an ended instance or another process",
+  tasksNameTheirPlace:
+    "tasks: an open task names its instance, its version and the element of the instance's user task wait",
+  tasksCounted:
+    "tasks: a count agrees with a walk of the search, exactly, in every scope, oldest first, every page but the last full and the pages in the order of one",
   verdictOfTheWorld:
     "verdict: the world's open root incidents judge it a warning by the default thresholds",
   verdictAtTheWorldsCounts:

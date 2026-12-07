@@ -17,7 +17,7 @@ import {
   WORLD_JOB,
   WORLD_PROCESS,
 } from "../src/testing/index.js"
-import { JobHarnesses, type JobSabotage } from "./support/job-harnesses.js"
+import { LawHarnesses, type WorldSabotage } from "./support/law-harnesses.js"
 import { without } from "./support/window-filters.js"
 
 const RENDER = ElementId(WORLD_ELEMENT.renderLabel)
@@ -30,13 +30,13 @@ const EVERY_COUNT = [
   JOB_CASE.jobsEnded,
 ]
 
-function searchThrough(rewrite: (filter: JobFilter) => JobFilter): JobSabotage {
+function searchThrough(rewrite: (filter: JobFilter) => JobFilter): WorldSabotage {
   return (runtime) => ({
     searchJobs: (filter, page) => runtime.searchJobs(rewrite(filter), page),
   })
 }
 
-function countThrough(rewrite: (filter: JobFilter) => JobFilter): JobSabotage {
+function countThrough(rewrite: (filter: JobFilter) => JobFilter): WorldSabotage {
   return (runtime) => ({ countJobs: (filter) => runtime.countJobs(rewrite(filter)) })
 }
 
@@ -44,13 +44,13 @@ function dropping(field: keyof JobFilter): (filter: JobFilter) => JobFilter {
   return (filter) => without(filter, [field])
 }
 
-function listedThrough(rewrite: (page: Page<JobSummary>) => Page<JobSummary>): JobSabotage {
+function listedThrough(rewrite: (page: Page<JobSummary>) => Page<JobSummary>): WorldSabotage {
   return (runtime) => ({
     searchJobs: async (filter, page) => rewrite(await runtime.searchJobs(filter, page)),
   })
 }
 
-function eachJob(rewrite: (job: JobSummary) => JobSummary): JobSabotage {
+function eachJob(rewrite: (job: JobSummary) => JobSummary): WorldSabotage {
   return listedThrough((found) => ({ ...found, items: found.items.map(rewrite) }))
 }
 
@@ -58,7 +58,7 @@ function engineWide(filter: JobFilter, ...fields: (keyof JobFilter)[]): boolean 
   return Object.keys(filter).every((field) => fields.includes(field as keyof JobFilter))
 }
 
-function pagedInOrder(compare: (left: JobSummary, right: JobSummary) => number): JobSabotage {
+function pagedInOrder(compare: (left: JobSummary, right: JobSummary) => number): WorldSabotage {
   return (runtime) => ({
     searchJobs: async (filter, page) => {
       const every = (await runtime.searchJobs(filter, EVERY_JOB)).items.toSorted(compare)
@@ -70,7 +70,7 @@ function pagedInOrder(compare: (left: JobSummary, right: JobSummary) => number):
   })
 }
 
-const SABOTAGES: readonly (readonly [string, JobSabotage, readonly string[]])[] = [
+const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[] = [
   [
     "the job search ignores whether a job is without retries",
     searchThrough(dropping("withoutRetries")),
@@ -238,11 +238,11 @@ const SABOTAGES: readonly (readonly [string, JobSabotage, readonly string[]])[] 
 
 describe("the job laws", () => {
   test("hold on the fake over the read world, its tenants and the job world", async () => {
-    expect(await JobHarnesses.failingLaws()).toEqual([])
+    expect(await LawHarnesses.failingLaws()).toEqual([])
   })
 
   test.each(SABOTAGES)("catch a runtime where %s", async (_flaw, sabotage, expected) => {
-    expect(await JobHarnesses.failingLaws(sabotage)).toEqual([...expected].sort())
+    expect(await LawHarnesses.failingLaws(sabotage)).toEqual([...expected].sort())
   })
 
   test("name the job world's process apart from the read world's and register as their own set", () => {

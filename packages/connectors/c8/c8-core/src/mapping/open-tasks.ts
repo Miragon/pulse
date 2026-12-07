@@ -1,12 +1,17 @@
-import { ElementId, InstanceId, IsoTimestamp } from "@miragon/pulse-engine-core"
-import type { OpenTask, TaskId } from "../model/tasks.js"
+import {
+  ElementId,
+  InstanceId,
+  IsoTimestamp,
+  type OpenTask,
+  TaskId,
+} from "@miragon/pulse-engine-core"
 import { Present, type UserTaskRowView } from "../rest/index.js"
 import { DefinitionRefs } from "./definition-refs.js"
 
 export class OpenTasks {
   static of(view: UserTaskRowView): OpenTask {
     return {
-      id: view.key as TaskId,
+      id: TaskId(view.key),
       instanceId: InstanceId(view.instanceKey),
       definition: DefinitionRefs.ofInstance(view),
       elementId: ElementId(view.elementId),

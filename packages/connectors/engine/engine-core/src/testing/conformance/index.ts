@@ -17,12 +17,17 @@ export { WORLD_JOB, WORLD_JOB_INSTANCES } from "./world/job-world.js"
 export type { JobInstanceAlias, JobOutcome, WorldJobInstance } from "./world/job-world.js"
 export {
   WORLD_TENANT,
+  WORLD_TENANT_CLAIM,
   WORLD_TENANT_DEPLOYMENTS,
   WORLD_TENANT_INSTANCES,
+  WORLD_TENANT_WAITING,
 } from "./world/tenant-world.js"
 export type {
   TenantDeploymentAlias,
+  TenantFailingAlias,
   TenantInstanceAlias,
+  TenantProcess,
+  TenantWaitingAlias,
   WorldTenant,
   WorldTenantDeployment,
   WorldTenantInstance,

@@ -16,16 +16,7 @@
  * id, 500 a request, those in an instance counted, a lower bound past 5,000 (`atLeast`).
  */
 
-import type {
-  BpmnProcessId,
-  DefinitionId,
-  ElementId,
-  InstanceCount,
-  InstanceId,
-  Page,
-  PageRequest,
-  TenantId,
-} from "@miragon/pulse-engine-core"
+import type { OpenTask, Page, PageRequest, TaskCount, TaskFilter } from "@miragon/pulse-engine-core"
 import { tenantBody, tenantPortQuery } from "../filters.js"
 import { JsonView } from "../json-view.js"
 import { type EnginePort, PAGE_SIZE, type Query } from "../port.js"
@@ -35,19 +26,7 @@ import type { DefinitionReader } from "./definition-reader.js"
 import { definitionIdOf, engineIdOf } from "./engine-ids.js"
 import { FillingPages } from "./filling-pages.js"
 import { versionIdsOf } from "./job-rows.js"
-import { type OpenTask, openTaskOf, type TaskRow, taskRowsOf } from "./task-rows.js"
-
-/** Which open tasks a search or a count finds; every field narrows it. */
-export interface TaskFilter {
-  readonly bpmnProcessId?: BpmnProcessId
-  readonly definitionId?: DefinitionId
-  readonly instanceId?: InstanceId
-  readonly elementId?: ElementId
-  readonly tenantId?: TenantId | null
-}
-
-/** How many open tasks a filter finds: exact, but an element's alone a lower bound past 5,000. */
-export type TaskCount = InstanceCount
+import { openTaskOf, type TaskRow, taskRowsOf } from "./task-rows.js"
 
 /** Oldest first, then by id: total, since an id is unique. */
 const OLDEST_FIRST = [
