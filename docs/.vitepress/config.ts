@@ -5,6 +5,7 @@ import { miragonDocs } from "@miragon/docs-starter"
 
 export default miragonDocs({
   repo: "Miragon/pulse",
+  siteUrl: "https://miragon.github.io",
   // The tab reads "<page> | Miragon" like the other Miragon docs; the product name, Pulse,
   // stands next to the Komet. Miragon AI is the family of all tools, this repo is Pulse, and
   // so are its technical names (#415): the repo Miragon/pulse, the Docker image
