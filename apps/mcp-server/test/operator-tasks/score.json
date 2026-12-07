@@ -19,11 +19,7 @@
   "camunda8/fleet-board": "passes",
   "camunda8/order-by-key": "passes",
   "camunda8/refused-incident-list": "passes",
-  "camunda8/inspect-an-order": {
-    "failsAt": 1,
-    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
-    "reason": "engine_inspect_process_instance reads no cluster yet; #841 M1 serves it"
-  },
+  "camunda8/inspect-an-order": "passes",
   "camunda8/order-variables": {
     "failsAt": 1,
     "failure": "[ENGINE_DIALECT_NOT_SERVED]",

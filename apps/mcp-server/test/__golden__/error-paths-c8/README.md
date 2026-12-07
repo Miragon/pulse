@@ -37,7 +37,8 @@ both surfaces pin. A board's engine fails at its first read, the cluster's versi
 failure's code. Where the adapter asks for an instance alone, the board's version read passes as
 the adapter's does, and neither fails; the model reads an instance by its key on its instance
 screen (`engine_get_screen`), whose code for an instance the cluster knows not
-(`UNKNOWN_INSTANCE`) is no failure, as the adapter's read returns none. A cluster without
+(`UNKNOWN_INSTANCE`) is no failure, as the adapter's read returns none, and inspects it
+(`engine_inspect_process_instance`), whose `NOT_FOUND` is none either. A cluster without
 secondary storage passes the version read and fails the board's engine at its definitions, as
 the adapter's instance read fails. A cluster whose statistics hold more rows than c8-core reads
 fails the engine screen, as the adapter's `listDefinitions` fails, while the board's engine
@@ -65,7 +66,7 @@ these goldens. A later step that changes one names itself in its row's last colu
 | `unauthorized-bearer` | pinned | client credentials: the token endpoint issues a token, the cluster refuses it with a 401 without a body: `unauthorized` with the hint to check the client's rights and `auth.audience`, a changed client ID or secret in the profile or its variable; the token is younger than 30 s, so one request goes out | none planned |
 | `unauthorized-passthrough` | not reachable | the server forwards no caller's token to a Camunda 8 cluster: a `camunda8` profile signs in with none, Basic or client credentials | |
 | `wrong-rest-root` | pinned | the url lacks `/v2`, and the cluster answers `/topology` with its own 404: `misconfigured` with the `/v2` hint alone, never the Camunda 7 root hint; the diagram's XML feed fails alike, its tool error `[misconfigured]` with the hint after the message | 8.11: the XML feed's probe |
-| `missing-resource` | pinned | the cluster knows no instance `9007199254740993`: its instance screen (`engine_get_screen`) reads the cluster's version, asks for the instance by its key and answers `UNKNOWN_INSTANCE`, no failure, as the adapter's `getInstanceDetail` returns no detail | #694: the instance screen |
+| `missing-resource` | pinned | the cluster knows no instance `9007199254740993`: its instance screen (`engine_get_screen`) reads the cluster's version, asks for the instance by its key and answers `UNKNOWN_INSTANCE`, no failure, as the adapter's `getInstanceDetail` returns no detail; its inspection (`engine_inspect_process_instance`) by that key answers `NOT_FOUND` alike, saying the cluster answers as exported; an id the cluster gives no instance (a UUID) is refused, `INVALID_SELECTION`, before anything is sent; and by the business key `ORD-1001`, which the case's searches find on two orders and on the instance the first called, `AMBIGUOUS_SELECTION` names the two orders after the two searches of 11, the running and the ended, not the called instance, which carries its caller's business ID | #694: the instance screen; #841 M1: the inspection |
 | `engine-text-echoes-secret-basic` | pinned | a 500 whose detail echoes the Basic value, the password, a token and a client secret: `engineFailure`, the configured password and Basic value read `***`, the rest stays, the message on one line and cut after 500 characters | none planned |
 | `engine-text-echoes-secret-bearer` | pinned | the same 500 to the token the endpoint issued: the token and the client secret read `***`, though the secret went to the token endpoint alone | none planned |
 | `deadline-exceeded` | pinned | a cluster that never answers, the profile's `timeout` 300 ms: `unreachable`, the deadline named | none planned |
@@ -78,7 +79,7 @@ these goldens. A later step that changes one names itself in its row's last colu
 | `double-slash-root` | pinned | a url ending in `//`: the slashes are trimmed, the board reads the cluster | none planned |
 | `token-line-break-inside` | pinned | the token endpoint issues a token with a line break inside: no Bearer token (RFC 6750), so `unexpectedResponse`, and nothing goes to the cluster | none planned |
 | `token-line-break-trailing` | pinned | a token that ends in a line break is refused alike: the server takes a token as the endpoint issues it | none planned |
-| `integer-beyond-2-53` | pinned | the board reads instances by search, so this case adds the world's instance to every instance search: its key `9007199254740993` keeps its digits in the tile | none planned |
+| `integer-beyond-2-53` | pinned | the board reads instances by search, so this case adds the world's instance to every instance search: its key `9007199254740993` keeps its digits in the tile, and in its inspection by its business key, which reads it by that key, its variable `big` its digits `9223372036854775807` | #841 M1: the inspection |
 
 The cases of Camunda 8 alone, the second table of the C8 adapter's README: a token endpoint that
 refuses or holds, the renewal of a refused token, the version floor, the `/v2` hint for Operate's

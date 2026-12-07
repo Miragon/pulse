@@ -500,6 +500,48 @@
     "title": "Incidents dashboard data (internal)"
   },
   {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Where one process instance waits and why, running or ended: root-cause incidents, called instances. Select by processInstanceId, businessKey or processDefinitionKey.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "businessKey": {
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "includeHistory": {
+          "type": "boolean"
+        },
+        "includeStacktraces": {
+          "type": "boolean"
+        },
+        "includeVariables": {
+          "type": "boolean"
+        },
+        "latest": {
+          "type": "boolean"
+        },
+        "processDefinitionKey": {
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_inspect_process_instance"
+  },
+  {
     "_meta": {
       "openai/widgetAccessible": true,
       "ui": {

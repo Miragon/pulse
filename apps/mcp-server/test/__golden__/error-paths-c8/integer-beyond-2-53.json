@@ -83,6 +83,110 @@
         "POST /v2/process-instances/search"
       ],
       "tool": "engine_open_cockpit"
+    },
+    {
+      "arguments": {
+        "businessKey": "ORD-1001",
+        "engine": "c8",
+        "includeVariables": true
+      },
+      "failure": null,
+      "matches": "getInstanceDetail 9007199254740993",
+      "result": {
+        "_meta": {
+          "mimeType": "application/json"
+        },
+        "content": [
+          {
+            "textLines": [
+              "{",
+              "  \"id\": \"9007199254740993\",",
+              "  \"businessKey\": \"ORD-1001\",",
+              "  \"definition\": {",
+              "    \"key\": \"pulse-order\",",
+              "    \"version\": 2,",
+              "    \"name\": \"Order fulfillment\",",
+              "    \"id\": \"2251799813685326\"",
+              "  },",
+              "  \"state\": \"ACTIVE\",",
+              "  \"startTime\": \"2026-11-15T08:41:12.345Z\",",
+              "  \"waitingAt\": [",
+              "    {",
+              "      \"activityId\": \"Activity_ChargePayment\",",
+              "      \"activityName\": \"Charge payment\",",
+              "      \"activityType\": null,",
+              "      \"since\": \"2026-11-15T08:41:12.345Z\",",
+              "      \"kind\": \"workerTask\",",
+              "      \"jobId\": null,",
+              "      \"taskType\": \"charge-payment\",",
+              "      \"retries\": 3",
+              "    }",
+              "  ],",
+              "  \"incidents\": [],",
+              "  \"children\": [],",
+              "  \"variables\": {",
+              "    \"big\": \"9223372036854775807\"",
+              "  },",
+              "  \"unread\": [",
+              "    \"waitingAt.activityType\",",
+              "    \"waitingAt.taskId\",",
+              "    \"waitingAt.jobId\"",
+              "  ]",
+              "}"
+            ],
+            "type": "text"
+          }
+        ],
+        "structuredContent": {
+          "businessKey": "ORD-1001",
+          "children": [],
+          "definition": {
+            "id": "2251799813685326",
+            "key": "pulse-order",
+            "name": "Order fulfillment",
+            "version": 2
+          },
+          "id": "9007199254740993",
+          "incidents": [],
+          "startTime": "2026-11-15T08:41:12.345Z",
+          "state": "ACTIVE",
+          "unread": [
+            "waitingAt.activityType",
+            "waitingAt.taskId",
+            "waitingAt.jobId"
+          ],
+          "variables": {
+            "big": "9223372036854775807"
+          },
+          "waitingAt": [
+            {
+              "activityId": "Activity_ChargePayment",
+              "activityName": "Charge payment",
+              "activityType": null,
+              "jobId": null,
+              "kind": "workerTask",
+              "retries": 3,
+              "since": "2026-11-15T08:41:12.345Z",
+              "taskType": "charge-payment"
+            }
+          ]
+        }
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/element-instances/search",
+        "POST /v2/element-instances/search",
+        "POST /v2/incidents/search",
+        "POST /v2/jobs/search",
+        "POST /v2/message-subscriptions/search",
+        "POST /v2/process-instances/search",
+        "POST /v2/process-instances/search",
+        "POST /v2/process-instances/search",
+        "POST /v2/user-tasks/search",
+        "POST /v2/variables/search"
+      ],
+      "tool": "engine_inspect_process_instance"
     }
   ],
   "profile": {

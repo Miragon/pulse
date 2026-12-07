@@ -80,6 +80,22 @@ const INSTANCE_PROBE: Probe = {
   matches: DETAIL,
 }
 
+/**
+ * The world's instance inspected (#841 M1): by its key, read as the adapter's `getInstanceDetail`
+ * reads it; by an id the cluster gives no instance, refused before anything is sent; by a business
+ * key two orders carry, both named, and the instance one of them called, which carries it too, not.
+ */
+const inspectProbe = (selection: Readonly<Record<string, unknown>>, matches?: AdapterCall) => ({
+  tool: "engine_inspect_process_instance",
+  arguments: { engine: ENGINE, ...selection },
+  ...(matches === undefined ? {} : { matches }),
+})
+const INSPECT_PROBES: readonly Probe[] = [
+  inspectProbe({ processInstanceId: INSTANCE_KEY }, DETAIL),
+  inspectProbe({ processInstanceId: "f81d4fae-7dec-11d0-a765-00a0c91e6bf6" }),
+  inspectProbe({ businessKey: "ORD-1001" }),
+]
+
 /** The diagram's XML feed, the one read of a key the server takes: no key, no request. */
 const xmlOf = (id: string, matches: AdapterCall = `getInstanceDetail ${id}`): Probe => ({
   tool: "engine_bpmn_xml_data",
@@ -127,13 +143,35 @@ const clientCredentials = (origin: string): SignIn => ({
 
 /**
  * The world, and its one instance in every instance search: the board reads instances by search,
- * never by key, so the instance beyond 2^53 reaches it here.
+ * never by key, so the instance beyond 2^53 reaches it here. It calls no instance, so a search of
+ * the instances it called finds none (an inspection's, #841 M1).
  */
 const listingTheInstance: EngineAnswer = (request) => {
   if (request.target !== "/v2/process-instances/search") return clusterWorld(request)
+  const { filter } = JSON.parse(request.body ?? "{}") as { filter?: Record<string, unknown> }
+  if (filter?.parentProcessInstanceKey !== undefined) return clusterWorld(request)
   const instance = clusterWorld({ method: "GET", target: `/v2/process-instances/${INSTANCE_KEY}` })
   const page = { totalItems: 1, hasMoreTotalItems: false, startCursor: null, endCursor: null }
   return { body: { items: [instance.body], page } }
+}
+
+/**
+ * The world without its instance (`missingInstance`), whose instance searches list three others
+ * with the business key ORD-1001: two orders and the instance the first called, which a cluster
+ * hands its caller's business id, so a selection names the two orders alone (#841 M1).
+ */
+const missingWithTwoOrders: EngineAnswer = (request) => {
+  if (request.target !== "/v2/process-instances/search") return missingInstance(request)
+  const { body } = clusterWorld({ method: "GET", target: `/v2/process-instances/${INSTANCE_KEY}` })
+  const order = { ...(body as object), processInstanceKey: "9007199254740995" }
+  const called = {
+    ...order,
+    processInstanceKey: "9007199254740997",
+    parentProcessInstanceKey: "9007199254740995",
+  }
+  const other = { ...order, processInstanceKey: "9007199254740999" }
+  const page = { totalItems: 3, hasMoreTotalItems: false, startCursor: null, endCursor: null }
+  return { body: { items: [order, called, other], page } }
 }
 
 const MORE_THAN_THE_CAP = String(64 * 1024 * 1024 + 1)
@@ -156,7 +194,11 @@ const SHARED: readonly PinnedCase[] = [
     engine: restRoot(always(outsideV2), ""),
     probes: [BOARD_PROBE, XML_PROBE],
   },
-  { name: "missing-resource", engine: restRoot(always(missingInstance)), probes: [INSTANCE_PROBE] },
+  {
+    name: "missing-resource",
+    engine: restRoot(always(missingWithTwoOrders)),
+    probes: [INSTANCE_PROBE, ...INSPECT_PROBES],
+  },
   {
     name: "engine-text-echoes-secret-basic",
     engine: restRoot(always(echoesSecrets)),
@@ -222,7 +264,11 @@ const SHARED: readonly PinnedCase[] = [
   {
     name: "integer-beyond-2-53",
     engine: restRoot(always(listingTheInstance)),
-    probes: [board(undefined, DETAIL)],
+    // Inspected by its business key, the instance and its variable keep their digits (#841 M1).
+    probes: [
+      board(undefined, DETAIL),
+      inspectProbe({ businessKey: "ORD-1001", includeVariables: true }, DETAIL),
+    ],
   },
 ]
 

@@ -25,6 +25,7 @@ export const FLEET_BOARD = {
 
 const FAILED = { version: CLUSTER.versionsOf("process-28")[0], n: 6, ended: false }
 const ORDER = CLUSTER.keyOf(FAILED)
+const INCIDENT = CLUSTER.keyOf(FAILED, PART.incident)
 const CARD_DECLINED = "Card declined: insufficient funds"
 const OUTAGE = "card gateway unreachable"
 
@@ -224,14 +225,25 @@ const slot = (id: string, at: string, asks: string, step: Step): OperatorTask =>
 })
 
 const SLOTS = [
+  // M1 serves it: the order runs, stopped at its charge, whose job ran out of retries on the card's
+  // decline, the incident that holds it there; read as the instance screen reads it, nothing again.
   slot("inspect-an-order", "M1", `What happened to order ${ORDER}?`, {
     tool: "engine_inspect_process_instance",
     args: { processInstanceId: ORDER },
-    answers: matching({
-      id: ORDER,
-      waitingAt: [{ activityId: "charge" }],
-      incidents: [{ message: CARD_DECLINED }],
-    }),
+    answers: ({ json, sent }) => {
+      expect(json).toMatchObject({
+        id: ORDER,
+        businessKey: `bk-${ORDER}`,
+        definition: { key: "process-28", id: CLUSTER.definitionKeyOf(FAILED.version) },
+        state: "ACTIVE",
+        waitingAt: [{ activityId: "charge", kind: "workerTask", retries: 0, incidentId: INCIDENT }],
+        incidents: [
+          { id: INCIDENT, type: "JOB_NO_RETRIES", activityId: "charge", message: CARD_DECLINED },
+        ],
+        children: [],
+      })
+      expect(sent.map(({ operation }) => operation)).not.toContain("GET /v2/incidents/{key}")
+    },
   }),
   slot("order-variables", "M3", `Which amount does order ${ORDER} carry?`, {
     tool: "engine_get_process_instance_variables",

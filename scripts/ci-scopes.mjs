@@ -234,7 +234,10 @@ export const ALSO_READ_BY = [
   // src/data/contract, the cause view's arguments and its search by ids it shares with Camunda
   // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7), the
   // jobs' read of a cluster (their mapper in src/data/contract over the screens' job list and the
-  // process its key names, #841 J4, its check c8-jobs.test-support.ts),
+  // process its key names, #841 J4, its check c8-jobs.test-support.ts), an instance's inspection
+  // (src/data/cluster-inspect and its view, the tool and its input, the selection's rule and
+  // reasons in c7-core's src/select and src/errors, their words and the variable cut it shares with
+  // Camunda 7's, #841 M1, its check c8-inspect.test-support.ts),
   // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
@@ -244,7 +247,7 @@ export const ALSO_READ_BY = [
       "^packages/(?:" +
         [
           "connectors/c8/c8-core/(?:src|world)/",
-          "connectors/c7/c7-core/src/(?:dates|util)\\.ts$",
+          "connectors/c7/c7-core/src/(?:dates|util|select|errors)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|job-search|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
@@ -255,8 +258,8 @@ export const ALSO_READ_BY = [
           "core/widget-shell/src/testing/",
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
           "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
+          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
+          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data|inspect|inspect-view)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
         ].join("|") +
         ")",

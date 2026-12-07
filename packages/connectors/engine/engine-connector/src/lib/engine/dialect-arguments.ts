@@ -11,7 +11,9 @@
  * the incident search an offset with its place within incidents raised at once
  * (`isIncidentCursor`). Camunda 7 gives a version whose `key:version:id` would pass 64 characters
  * its generated id alone, so a process key there can't be told from a version's id without a
- * read, and lists nothing.
+ * read, and lists nothing. An instance's id is a key on Camunda 8 too, so an id Camunda 7 gives an
+ * instance (a UUID, say) is refused on a cluster before anything is read
+ * (`engine_inspect_process_instance`, #841 M1); on Camunda 7 it is an engine id (`isEngineId`).
  */
 
 import { isEngineId, isIncidentCursor, isOffsetCursor } from "@miragon/pulse-c7-core/runtime"
@@ -30,6 +32,10 @@ export interface DialectArguments {
   readonly cursor: (value: string) => boolean
   /** True for a cursor the dialect's incident search hands out. */
   readonly incidentCursor: (value: string) => boolean
+  /** True for an id the dialect gives an instance. */
+  readonly instanceId: (value: string) => boolean
+  /** An instance's id in the dialect, for a refusal to say what the call takes. */
+  readonly instanceIdIs: string
 }
 
 const clusterCursor = (value: string): boolean => PageCursors.holds(PageCursor(value))
@@ -40,12 +46,16 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     versionIdIs: "the engine's id of a version (order:3:1f2…)",
     cursor: (value) => isOffsetCursor(value),
     incidentCursor: (value) => isIncidentCursor(value),
+    instanceId: (value) => isEngineId(value),
+    instanceIdIs: "the engine's id of an instance",
   },
   c8: {
     versionId: (value) => Keys.isKey(value),
     versionIdIs: "the version's numeric processDefinitionKey, never the BPMN process id",
     cursor: clusterCursor,
     incidentCursor: clusterCursor,
+    instanceId: (value) => Keys.isKey(value),
+    instanceIdIs: "the instance's numeric processInstanceKey",
   },
 }
 

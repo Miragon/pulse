@@ -34,6 +34,7 @@ import {
   ENGINE_HEALTH_DATA,
   ENGINE_HISTORY_TIMELINE_DATA,
   ENGINE_INCIDENTS_DATA,
+  ENGINE_INSPECT_PROCESS_INSTANCE,
   ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_JOBS_DATA,
   ENGINE_LIST_ENGINES,
@@ -153,13 +154,15 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_ACTIVITY_INCIDENTS_DATA,
     ENGINE_WIDGET_ACTIONS_DATA,
     // The screens and boards as JSON (#666), as the feeds they build alike, a version's XML, the
-    // triage, a process's counts per activity and its numbers (#767).
+    // triage, a process's counts per activity and its numbers (#767), an instance's inspection
+    // (#841 M1).
     "engine_get_screen",
     "engine_get_board",
     "engine_get_process_definition_xml",
     ENGINE_STATUS,
     "engine_activity_counts",
     "engine_process_stats",
+    ENGINE_INSPECT_PROCESS_INSTANCE,
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
 
@@ -174,7 +177,7 @@ describe("createPlugin on an engine of another dialect", () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
-    expect(others).toHaveLength(46)
+    expect(others).toHaveLength(45)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -191,6 +194,7 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, "engine_get_process_definition_xml")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_activity_counts")).toEqual(["a", "c8"])
     expect(offered(recording, "engine_process_stats")).toEqual(["a", "c8"])
+    expect(offered(recording, ENGINE_INSPECT_PROCESS_INSTANCE)).toEqual(["a", "c8"])
     for (const feed of [
       ENGINE_COCKPIT_OVERVIEW_DATA,
       ENGINE_HEALTH_DATA,

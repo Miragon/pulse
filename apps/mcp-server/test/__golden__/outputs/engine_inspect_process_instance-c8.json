@@ -1,0 +1,200 @@
+{
+  "arguments": {
+    "includeHistory": true,
+    "includeVariables": true,
+    "processInstanceId": "2252079813685328"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"id\": \"2252079813685328\",",
+          "  \"businessKey\": \"bk-2252079813685328\",",
+          "  \"definition\": {",
+          "    \"key\": \"process-28\",",
+          "    \"version\": 19,",
+          "    \"name\": \"Process 28\",",
+          "    \"id\": \"2251799813689623\"",
+          "  },",
+          "  \"state\": \"ACTIVE\",",
+          "  \"startTime\": \"2026-10-09T12:58:20.000Z\",",
+          "  \"waitingAt\": [",
+          "    {",
+          "      \"processInstanceId\": \"2252103813698528\",",
+          "      \"activityId\": \"charge\",",
+          "      \"activityName\": \"Charge\",",
+          "      \"activityType\": null,",
+          "      \"since\": \"2026-10-03T05:43:29.000Z\",",
+          "      \"incidentId\": \"2252103813698537\",",
+          "      \"kind\": \"workerTask\",",
+          "      \"jobId\": null,",
+          "      \"taskType\": \"charge-payment\",",
+          "      \"retries\": 0",
+          "    }",
+          "  ],",
+          "  \"incidents\": [",
+          "    {",
+          "      \"id\": \"2252103813698537\",",
+          "      \"type\": \"JOB_NO_RETRIES\",",
+          "      \"activityId\": \"charge\",",
+          "      \"processInstanceId\": \"2252103813698528\",",
+          "      \"message\": \"Card declined: insufficient funds\",",
+          "      \"jobId\": \"2252103813698535\",",
+          "      \"since\": \"2026-10-03T05:45:27.000Z\"",
+          "    }",
+          "  ],",
+          "  \"children\": [",
+          "    {",
+          "      \"id\": \"2252103813698528\",",
+          "      \"parentId\": \"2252079813685328\",",
+          "      \"key\": \"billing\",",
+          "      \"state\": \"ACTIVE\"",
+          "    }",
+          "  ],",
+          "  \"variables\": {",
+          "    \"amount\": 105,",
+          "    \"customer\": \"Customer 5\",",
+          "    \"orderId\": \"bk-2252079813685328\"",
+          "  },",
+          "  \"timeline\": [",
+          "    {",
+          "      \"activityId\": \"start\",",
+          "      \"activityName\": \"Received\",",
+          "      \"activityType\": null,",
+          "      \"startTime\": \"2026-10-09T12:58:20.000Z\",",
+          "      \"endTime\": \"2026-10-09T12:58:21.000Z\",",
+          "      \"durationMs\": 1000",
+          "    },",
+          "    {",
+          "      \"activityId\": \"review\",",
+          "      \"activityName\": \"Review\",",
+          "      \"activityType\": null,",
+          "      \"startTime\": \"2026-10-09T12:58:21.000Z\",",
+          "      \"endTime\": \"2026-10-09T12:58:22.000Z\",",
+          "      \"durationMs\": 1000",
+          "    },",
+          "    {",
+          "      \"activityId\": \"callBilling\",",
+          "      \"activityName\": \"Bill\",",
+          "      \"activityType\": null,",
+          "      \"startTime\": \"2026-10-09T12:58:22.000Z\"",
+          "    }",
+          "  ],",
+          "  \"unread\": [",
+          "    \"waitingAt.activityType\",",
+          "    \"waitingAt.taskId\",",
+          "    \"waitingAt.jobId\",",
+          "    \"timeline.activityType\",",
+          "    \"timeline.calledProcessInstanceId\"",
+          "  ]",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "businessKey": "bk-2252079813685328",
+      "children": [
+        {
+          "id": "2252103813698528",
+          "key": "billing",
+          "parentId": "2252079813685328",
+          "state": "ACTIVE"
+        }
+      ],
+      "definition": {
+        "id": "2251799813689623",
+        "key": "process-28",
+        "name": "Process 28",
+        "version": 19
+      },
+      "id": "2252079813685328",
+      "incidents": [
+        {
+          "activityId": "charge",
+          "id": "2252103813698537",
+          "jobId": "2252103813698535",
+          "message": "Card declined: insufficient funds",
+          "processInstanceId": "2252103813698528",
+          "since": "2026-10-03T05:45:27.000Z",
+          "type": "JOB_NO_RETRIES"
+        }
+      ],
+      "startTime": "2026-10-09T12:58:20.000Z",
+      "state": "ACTIVE",
+      "timeline": [
+        {
+          "activityId": "start",
+          "activityName": "Received",
+          "activityType": null,
+          "durationMs": 1000,
+          "endTime": "2026-10-09T12:58:21.000Z",
+          "startTime": "2026-10-09T12:58:20.000Z"
+        },
+        {
+          "activityId": "review",
+          "activityName": "Review",
+          "activityType": null,
+          "durationMs": 1000,
+          "endTime": "2026-10-09T12:58:22.000Z",
+          "startTime": "2026-10-09T12:58:21.000Z"
+        },
+        {
+          "activityId": "callBilling",
+          "activityName": "Bill",
+          "activityType": null,
+          "startTime": "2026-10-09T12:58:22.000Z"
+        }
+      ],
+      "unread": [
+        "waitingAt.activityType",
+        "waitingAt.taskId",
+        "waitingAt.jobId",
+        "timeline.activityType",
+        "timeline.calledProcessInstanceId"
+      ],
+      "variables": {
+        "amount": 105,
+        "customer": "Customer 5",
+        "orderId": "bk-2252079813685328"
+      },
+      "waitingAt": [
+        {
+          "activityId": "charge",
+          "activityName": "Charge",
+          "activityType": null,
+          "incidentId": "2252103813698537",
+          "jobId": null,
+          "kind": "workerTask",
+          "processInstanceId": "2252103813698528",
+          "retries": 0,
+          "since": "2026-10-03T05:43:29.000Z",
+          "taskType": "charge-payment"
+        }
+      ]
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-instances/2252079813685328 [Bearer c8-access-token]",
+    "POST /v2/element-instances/search [Bearer c8-access-token]",
+    "POST /v2/element-instances/search [Bearer c8-access-token]",
+    "POST /v2/element-instances/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/message-subscriptions/search [Bearer c8-access-token]",
+    "POST /v2/message-subscriptions/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/variables/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_inspect_process_instance"
+}

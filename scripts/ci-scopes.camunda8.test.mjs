@@ -112,6 +112,15 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/id-search.ts`,
       `${CONNECTOR}/src/data/start-reroute.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-causes.test-support.ts`,
+      // An instance's inspection on a cluster, its tool, the selection's rule and reasons it
+      // shares with Camunda 7's and their words (#841 M1).
+      "packages/connectors/c7/c7-core/src/select.ts",
+      "packages/connectors/c7/c7-core/src/errors.ts",
+      `${CONNECTOR}/src/data/cluster-inspect.ts`,
+      `${CONNECTOR}/src/data/cluster-inspect-view.ts`,
+      `${CONNECTOR}/src/tools/process-instances.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/workflow-errors.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-inspect.test-support.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
@@ -132,7 +141,7 @@ describe("the camunda8 scope", () => {
       "packages/core/widget-shell/src/composed-server.ts",
       `${CONNECTOR}/src/lib/core-adapter/engine-port.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c7-runtime.engine.test.ts`,
-      `${CONNECTOR}/src/tools/process-instances.ts`,
+      `${CONNECTOR}/src/tools/history.ts`,
       `${CONNECTOR}/src/data/screens/find-data.numbers.test.ts`,
       `${CONNECTOR}/src/providers/operaton.ts`,
       `${CONNECTOR}/src/widgets/views.tsx`,

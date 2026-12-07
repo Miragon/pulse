@@ -31,7 +31,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   `null` where none is written (`history.recorded`). No XML (`definitionId` names it): a page loads
   in 3 calls, each kept 30 s per caller, on Camunda 8 per engine
 - **Process instances:** `start`, `list`, `inspect_process_instance` (where one instance waits and
-  why, running or ended, by id, business key or definition key), `delete`, `modify`,
+  why, running or ended, by id, business key or definition key; Camunda 8 too, with
+  [what it reads](camunda8.md#what-a-server-offers)), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`

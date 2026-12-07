@@ -29,10 +29,18 @@ import {
   setProcessInstanceVariable,
   updateSuspensionStateById,
 } from "@miragon/pulse-c7-client/sdk"
+import { clusterInspectForModel } from "../data/cluster-inspect.js"
 import { inspectForModel } from "../lib/core-adapter/composites.js"
 import { paginatedListOutput, toPaginatedList } from "../lib/mcp/pagination.js"
 import { CUT_VALUE_WRITE_RULE, variableRead } from "../lib/mcp/variable-truncation.js"
+import {
+  type EngineCallContext,
+  type EngineRegistry,
+  resolveRuntimeEngine,
+} from "../lib/engine/resolve-engine.js"
 import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
+import { ENGINE_INSPECT_PROCESS_INSTANCE } from "../tool-names.js"
+import { EVERY_DIALECT } from "../view-models.dialects.js"
 
 function registerStartProcessInstance(register: EngineToolRegistrar) {
   register({
@@ -90,17 +98,25 @@ function registerListProcessInstances(register: EngineToolRegistrar) {
   })
 }
 
+/**
+ * Camunda 7's inspection over c7-core (`inspectForModel`), a Camunda 8 cluster's with the same
+ * keys over the engine contract (`clusterInspectForModel`, #841 M1), dispatched as `engine_status`.
+ */
 function registerInspectProcessInstance(register: EngineToolRegistrar) {
   register({
-    name: "engine_inspect_process_instance",
+    name: ENGINE_INSPECT_PROCESS_INSTANCE,
     category: "process-instances",
     description:
       "Where one process instance waits and why, running or ended: root-cause incidents, called " +
       "instances. Select by processInstanceId, businessKey or processDefinitionKey.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
-    dialects: ["c7"],
+    dialects: EVERY_DIALECT,
     inputSchema: { ...inspectProcessInstanceInput.shape, ...engineParamShape },
-    handler: withEngine((client, args, { engineId }) => inspectForModel(client, args, engineId)),
+    handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
+      const engine = resolveRuntimeEngine(args.engine, registry, call)
+      if ("client" in engine) return inspectForModel(engine.client, args, engine.engineId)
+      return clusterInspectForModel(engine, args)
+    },
   })
 }
 
