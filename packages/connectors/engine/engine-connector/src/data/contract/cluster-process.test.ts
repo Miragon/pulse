@@ -101,7 +101,8 @@ describe("the process of a Camunda 8 cluster", () => {
       diagramDefinitionId: selected?.id,
       runningInstances: versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
-      failedJobs: null,
+      // ORD-1002's charge ran out of retries: the overview's row counts the same.
+      failedJobs: 1,
       siblingsWithIncidents: null,
       cockpitUrl: null,
       engineId: "c8",
@@ -346,7 +347,9 @@ describe("the process of a Camunda 8 cluster", () => {
       processDefinitionKey: ORDER,
       rootIncidentCount: 1,
       rootIncidentCountAtLeast: true,
-      failedJobs: null,
+      // Its statistics show no instance with incident yet, but the scan holds its incident: its
+      // count is read, as its row's on the overview, never a 0 unread beside an open incident.
+      failedJobs: 1,
       affectedActivities: 1,
     })
   })

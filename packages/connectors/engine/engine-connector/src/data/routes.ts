@@ -4,7 +4,6 @@ import {
   type CockpitSection,
   type CockpitStartData,
   type CockpitView,
-  type EngineHealthData,
   type InstancesCount,
   type ProcessInstancesData,
 } from "../view-models.js"
@@ -13,6 +12,7 @@ import { outsideFacts } from "../lib/shared/outside-facts.js"
 import { boardFacts } from "./board-facts.js"
 import { boardFeed, type NamedReadContext, type ReadContext } from "./feeds.js"
 import { tenantedProcesses } from "./health-processes.js"
+import { atLeastFact, flagFact } from "./route-fact-flags.js"
 import { landingDataOf, landingFacts } from "./landing-data.js"
 import {
   clusterDetailFeed,
@@ -121,23 +121,6 @@ function clip(text: string | null, max: number): string | null {
 }
 
 /**
- * A count the health says is a lower bound (a Camunda 8 cluster's, its `atLeast`), as a fact of
- * its own beside it; none where it is exact, as every Camunda 7 count is.
- */
-function atLeastFact(
-  atLeast: EngineHealthData["summary"]["atLeast"],
-  count: NonNullable<EngineHealthData["summary"]["atLeast"]>[number],
-  fact: string,
-): Facts {
-  return atLeast?.includes(count) === true ? { [fact]: true } : {}
-}
-
-/** A flag a view model sets (a cluster's lower bound, say) as a fact; none where it is unset. */
-function flagFact(flag: true | undefined, fact: string): Facts {
-  return flag === true ? { [fact]: true } : {}
-}
-
-/**
  * A count of the instance list the cluster stopped at, as a fact of its own beside it
  * (`totalCountAtLeast`); none where it is exact, as every Camunda 7 count is.
  */
@@ -196,6 +179,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         ...atLeastFact(s.atLeast, "completed24h", "completed24hAtLeast"),
         historyRecorded: s.historyRecorded,
         totalFailedJobs: definitions.summary.totalFailedJobs,
+        ...flagFact(definitions.summary.totalFailedJobsAtLeast, "totalFailedJobsAtLeast"),
         topCluster: top
           ? {
               activityId: top.activityId,
@@ -264,7 +248,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       ),
     // The tenant it read: the one asked for, else the one the key names; none left out. A
     // cluster's affected activities are counted over every version as Camunda 7 lists them, null
-    // where unknown, and its incident count a lower bound where so flagged.
+    // where unknown, its incident count and jobs without retries a lower bound where so flagged.
     facts: (view, data) => ({
       processDefinitionKey: data.processDefinitionKey,
       tenantId: data.tenantId,
@@ -274,6 +258,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       rootIncidentCount: data.incidentCount,
       ...(data.incidentCountAtLeast === true ? { rootIncidentCountAtLeast: true } : {}),
       failedJobs: data.failedJobs,
+      ...flagFact(data.failedJobsAtLeast, "failedJobsAtLeast"),
       affectedActivities: data.activities?.length ?? data.affectedActivityCount ?? null,
     }),
   },

@@ -54,7 +54,10 @@ export function engineStatusKind(health: {
         /** Null where a cluster lists no process to the server, as its other totals. */
         totalDefinitions: number | null
         totalRunningInstances: number | null
-        /** Null where the engine has none to read (a Camunda 8 cluster). */
+        /**
+         * Null where a Camunda 8 cluster lists no process to the server or a count of its
+         * processes failed.
+         */
         totalFailedJobs: number | null
         totalIncidents: number | null
       }

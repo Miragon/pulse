@@ -4,8 +4,12 @@
  * app's engine screen shows (D2), as the overview's table: a process a key in one tenant, its
  * running instances and its open incidents over every version (a cluster copies none), at least
  * that many where the cluster stopped counting, the most incidents first, then the most running,
- * then the screens' order. Failed jobs and incidents by type are null: a cluster counts neither
- * (a job without retries raises an incident, which counts). The list and the cluster's one scan of
+ * then the screens' order. Its jobs without retries are counted per process (job-counts.ts, #841
+ * J5): a process whose row, counted with the scan, shows an instance with incident or an open
+ * incident one count, eight at once, else 0 without a read, each on its floor; a lower bound where
+ * the cluster stopped counting, and an enrichment, so where a count failed every row's and the
+ * total are null, never 0. Incidents by type are null: a cluster
+ * counts none by type. The list and the cluster's one scan of
  * its newest incidents (`scanClusterIncidents`, which the health reads too) stand on floors of
  * their own, and a cluster's searches lag, so the rows and the total count as the health's
  * judgement does (c8-core's, through `judgeCluster` of lib/engine/cluster-judgement.ts): a process
@@ -17,13 +21,15 @@
  * none (cluster-health.ts).
  */
 
-import type { DefinitionSummary, VerdictThresholds } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, JobCount, VerdictThresholds } from "@miragon/pulse-engine-core"
 import { judgeCluster } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
+import { enrichment } from "./enrichment.js"
+import { failedJobsOf, summedJobs } from "./job-counts.js"
 
 /** The totals of a cluster that lists no process to the server: none says anything. */
 const UNLISTED: CockpitDashboardData["summary"] = {
@@ -33,8 +39,12 @@ const UNLISTED: CockpitDashboardData["summary"] = {
   totalIncidents: null,
 }
 
-/** A process of the list as the overview's row. */
-function rowOf(process: DefinitionSummary, sharesKey: boolean): DefinitionStat {
+/** A process of the list as the overview's row, its jobs without retries `failed` (null: unread). */
+function rowOf(
+  process: DefinitionSummary,
+  sharesKey: boolean,
+  failed: JobCount | null,
+): DefinitionStat {
   const { latest, running, incidents, incidentsAtLeast } = process
   return {
     id: latest.id,
@@ -44,11 +54,23 @@ function rowOf(process: DefinitionSummary, sharesKey: boolean): DefinitionStat {
     name: latest.name ?? null,
     latestVersion: latest.version,
     instances: running,
-    failedJobs: null,
+    failedJobs: failed?.count ?? null,
+    ...(failed?.atLeast === true ? { failedJobsAtLeast: true as const } : {}),
     incidents: null,
     incidentCount: incidents,
     ...(incidentsAtLeast === true ? { incidentCountAtLeast: true as const } : {}),
   }
+}
+
+/** The total of the rows' jobs without retries: null where unread, a lower bound where one is. */
+function failedTotalOf(
+  failed: readonly JobCount[] | null,
+): Pick<CockpitDashboardData["summary"], "totalFailedJobs" | "totalFailedJobsAtLeast"> {
+  if (failed === null) return { totalFailedJobs: null }
+  const { count, atLeast } = summedJobs(failed)
+  return atLeast === true
+    ? { totalFailedJobs: count, totalFailedJobsAtLeast: true }
+    : { totalFailedJobs: count }
 }
 
 /**
@@ -78,9 +100,12 @@ export async function buildClusterOverviewData(
   for (const { latest } of inScope) {
     ofKey.set(latest.bpmnProcessId, (ofKey.get(latest.bpmnProcessId) ?? 0) + 1)
   }
+  const failed = await enrichment(failedJobsOf({ engine, runtime }, inScope), { part: false })
   // Stable: the list's own order (the screens') among equals.
   const rows = inScope
-    .map((process) => rowOf(process, (ofKey.get(process.latest.bpmnProcessId) ?? 0) > 1))
+    .map((process, i) =>
+      rowOf(process, (ofKey.get(process.latest.bpmnProcessId) ?? 0) > 1, failed?.[i] ?? null),
+    )
     .sort(
       (left, right) =>
         (right.incidentCount ?? 0) - (left.incidentCount ?? 0) || right.instances - left.instances,
@@ -89,7 +114,7 @@ export async function buildClusterOverviewData(
     summary: {
       totalDefinitions: rows.length,
       totalRunningInstances: rows.reduce((sum, { instances }) => sum + instances, 0),
-      totalFailedJobs: null,
+      ...failedTotalOf(failed),
       totalIncidents: counts.openRootIncidents,
       ...(counts.atLeast ? { totalIncidentsAtLeast: true as const } : {}),
     },

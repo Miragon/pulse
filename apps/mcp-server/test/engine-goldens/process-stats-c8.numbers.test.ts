@@ -14,7 +14,9 @@ import { MediumCluster } from "./medium-c8-world.js"
  *   more than 10,000: each total is its days' sum, exact, never the cluster's lower bound.
  * - payment, whose latest version holds 13,175 open incidents: the answer's open incidents are
  *   those the web app's engine screen (`engine_get_screen`) and `engine_status` show of it, a lower
- *   bound past 10,000 marked `incidentsAtLeast`, never the versions' searches summed.
+ *   bound past 10,000 marked `incidentsAtLeast`, never the versions' searches summed; its jobs
+ *   without retries, the outage's charges, are those `engine_status` and the cockpit's overview
+ *   show, a lower bound past 10,000 marked `failedJobsAtLeast` (#841 J5).
  */
 
 const ENGINE = "prod-1"
@@ -62,6 +64,19 @@ interface Incidents {
   readonly incidentsAtLeast?: true
 }
 
+/** What the jobs without retries of a process read on a surface. */
+interface Failed {
+  readonly key?: string
+  readonly failedJobs: number | null
+  readonly failedJobsAtLeast?: true
+}
+
+/** payment's jobs without retries as `rows` give them. */
+function failedOf(rows: readonly Failed[]) {
+  const row = rows.find(({ key }) => key === "payment")
+  return { failedJobs: row?.failedJobs, failedJobsAtLeast: row?.failedJobsAtLeast }
+}
+
 /** The JSON `tool` answers with `args`; a failed call fails the test. */
 async function read<T>(tool: string, args: Record<string, unknown>): Promise<T> {
   const result = await server.client.callTool({ name: tool, arguments: args })
@@ -104,5 +119,21 @@ describe("engine_process_stats on a medium cluster, past its count of 10,000", (
     expect(stats.now).toMatchObject(shown)
     expect(incidentsOf(screen.data.processes as never, "payment")).toStrictEqual(shown)
     expect(incidentsOf(status.definitions as never, "payment")).toStrictEqual(shown)
+  })
+
+  it("gives payment's jobs without retries as engine_status and the overview show them", async () => {
+    const [stats, status, overview] = await Promise.all([
+      read<{ now: Failed }>("engine_process_stats", {
+        processDefinitionKey: "payment",
+        bucket: "day",
+      }),
+      read<{ definitions: Failed[] }>("engine_status", {}),
+      read<{ definitions: Failed[] }>("engine_cockpit_overview_data", {}),
+    ])
+
+    const shown = { failedJobs: 10_000, failedJobsAtLeast: true }
+    expect(stats.now).toMatchObject(shown)
+    expect(failedOf(status.definitions)).toStrictEqual(shown)
+    expect(failedOf(overview.definitions)).toStrictEqual(shown)
   })
 })

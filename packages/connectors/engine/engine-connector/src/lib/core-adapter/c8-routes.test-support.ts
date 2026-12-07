@@ -4,8 +4,9 @@
  * the overview's verdict and open incidents are the ones `engine_status` judges, its processes the
  * web app's engine screen's (D2), its causes the world's two incidents (pulse-order's charge,
  * pulse-label's label), each exact since the scan holds both; the incidents' cards and their sum
- * are the model's incident list's, each card's breakdown its one incident. Failed jobs and
- * incidents by type stay null, as a cluster counts neither. The instance list of pulse-order (#767,
+ * are the model's incident list's, each card's breakdown its one incident. Its jobs without retries
+ * are `engine_status`'s per process (#841 J5); incidents by type stay null, as a cluster counts
+ * none by type. The instance list of pulse-order (#767,
  * slice C3) is the model's list of the process (one builder on one floor, D2): its running
  * instances of both versions, each naming its process and version, its suspension null; the whole
  * cluster's lists every process. An instance and its history (#767, slice C5) are the web app's
@@ -82,7 +83,13 @@ export async function overviewOfCluster(read: ClusterRead): Promise<void> {
       .map(({ bpmnProcessId, running, incidents }) => [bpmnProcessId, running, incidents])
       .sort(),
   )
-  expect(definitions.summary.totalFailedJobs).toBeNull()
+  // The world's jobs without retries (#841 J5): ORD-1002's charge and the label DSP-3001 called,
+  // each in its process's row as engine_status counts it.
+  expect(definitions.summary.totalFailedJobs).toBe(2)
+  const rows = status.definitions as readonly { key: string; failedJobs: number | null }[]
+  expect(definitions.definitions.map(({ key, failedJobs }) => [key, failedJobs]).sort()).toEqual(
+    rows.map(({ key, failedJobs }) => [key, failedJobs]).sort(),
+  )
   expect(definitions.definitions.every(({ incidents }) => incidents === null)).toBe(true)
   // The world's two incidents, a cause each, exact: the scan holds every open incident.
   expect(
@@ -100,9 +107,9 @@ export async function overviewOfCluster(read: ClusterRead): Promise<void> {
  * The process of pulse-order and of pulse-dispatch (#767, slice C4), held to the web app's process
  * screen (its versions' running instances, its latest version), to `engine_activity_counts` (its
  * counts per element, and its incidents per activity those raised at each element, C7) and to the
- * engine screen (its open incidents, exact, since the scan holds the world's charge); null what a
- * cluster does not hold. pulse-dispatch holds no incident of its own, so it names the processes
- * that do.
+ * engine screen (its open incidents, exact, since the scan holds the world's charge), and its jobs
+ * without retries counted (#841 J5); null what a cluster does not hold. pulse-dispatch holds no
+ * incident of its own, so it names the processes that do.
  */
 export async function processOfCluster(read: ClusterRead): Promise<void> {
   const figures = (rows: ReadonlyArray<Omit<ProcessElementRow, "activityName" | "inDiagram">>) =>
@@ -130,7 +137,8 @@ export async function processOfCluster(read: ClusterRead): Promise<void> {
       diagramVersion: screen.selected?.version,
       runningInstances: screen.versions.reduce((sum, { running }) => sum + running, 0),
       incidentCount: row?.incidents,
-      failedJobs: null,
+      // ORD-1002's charge ran out of retries; pulse-dispatch's call waits on the label's.
+      failedJobs: process === "pulse-order" ? 1 : 0,
     })
     expect(data).not.toHaveProperty("incidentCountAtLeast")
     expect(figures(data.elements?.activities ?? []), process).toEqual(figures(counts.activities))

@@ -135,19 +135,20 @@ count running instances and those with incident as the web app's process screen 
 incidents as its engine screen counts them (a lower bound where `incidentsAtLeast` says so), and
 the instances started and ended in each day, each a count of the cluster's, a lower bound
 (`{ atLeast: n }`) where it stopped counting, a day older than the cluster's retention missing
-what it removed; jobs without retries, open tasks, the counts and durations per end event, the
-median and P90 and the history's time to live are unknown (`null`), each named in the answer's
-`unread`. The dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy
-for a cluster widens `failedJobs` and `openTasks` to `null` and adds `incidentsAtLeast` and
-`unread`. Its counts per activity (`engine_activity_counts`)
-sum every version, with its open tasks, jobs without retries and a called instance's latest
-incident unknown (`null`), an `undivided` row's split too (its incidents together, its running a
-lower bound). Whether the dashboard serves a cluster stays open until its reads are measured on a
-medium cluster with Elasticsearch: the request-count golden of the Pulse repository's MCP server
+what it removed; its jobs without retries counted in each tenant, a lower bound where
+`failedJobsAtLeast` says so; open tasks, the counts and durations per end event, the median and P90
+and the history's time to live are unknown (`null`), each named in the answer's `unread`. The
+dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy for a cluster
+widens `openTasks` to `null` and adds `incidentsAtLeast`, `failedJobsAtLeast` and `unread`. Its
+counts per activity (`engine_activity_counts`) sum every version, with its open tasks, jobs
+without retries and a called instance's latest incident unknown (`null`), an `undivided` row's
+split too (its incidents together, its running a lower bound). Whether the dashboard serves a
+cluster stays open until its reads are measured on a medium cluster with Elasticsearch: the
+request-count golden of the Pulse repository's MCP server
 (`apps/mcp-server/test/__golden__/request-counts-c8.json`) counts its requests on a loopback
 cluster of that size, 89 for 14 days by day of a process of 19 versions, 32 of them counts of
-instances, but not how long the cluster takes to answer them. Until then a cluster takes the
-template's other variant, the process screen
+instances and one of its jobs without retries, but not how long the cluster takes to answer them.
+Until then a cluster takes the template's other variant, the process screen
 (`src/screen-app.tsx`, its sections in `src/screen-sections/`), reads the JSON form of the web
 app's process screen (`engine_get_screen`, `src/data/process-screen.ts`) and the diagram of the
 version it shows (`engine_get_process_definition_xml`), which the server serves for an engine of

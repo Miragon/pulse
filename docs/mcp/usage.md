@@ -96,7 +96,8 @@ tool results the assistant reads are English; it still answers you in your langu
   its activity, type and masked message over every process, as the top failures count it and name
   its processes; the incident groups of `engine_status` and `pulse status` split it per process, a
   key in two tenants two); `engine_status` also judges overdue jobs, workers and batches, a
-  cluster's as exported and without them, `null` where it lists no process to the server
+  cluster's as exported and without them, its processes' jobs without retries counted, `null` where
+  it lists no process to the server
   ([Camunda 8](camunda8.md#its-status)). A root incident outside any process (a batch's or the
   history cleanup's failed job) counts toward the verdict, never toward a process: the overview (its
   tiles, the last hour and the top failures then counting the processes' alone), the landing, the

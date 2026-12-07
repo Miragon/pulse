@@ -128,8 +128,10 @@ const paymentInNumbers: OperatorTask = {
       answers: ({ json }) => {
         const stats = json as { now: Data; history: Data; buckets: Data[] }
         expect(stats.now).toMatchObject({ incidents: 10_000, incidentsAtLeast: true })
+        // Its charges out of retries past what the cluster counts: a lower bound (#841 J5).
+        expect(stats.now).toMatchObject({ failedJobs: 10_000, failedJobsAtLeast: true })
         // What a cluster does not count is unknown, never 0.
-        expect(stats.now).toMatchObject({ failedJobs: null, openTasks: null })
+        expect(stats.now.openTasks).toBeNull()
         expect(stats.history.timeToLiveDays).toBeNull()
         expect(stats.buckets).toHaveLength(14)
       },

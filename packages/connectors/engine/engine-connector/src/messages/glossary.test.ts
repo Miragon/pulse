@@ -167,6 +167,11 @@ describe("the count terms", () => {
     ["procIncKpi.openIncidents", COUNT_TERMS.incidents.long],
     ["procIncHeader.allVersions", COUNT_TERMS.allVersions],
     ["processInstances.allVersions", COUNT_TERMS.allVersions],
+    // One word for the jobs whose retries ran out, on either dialect (#841 J5).
+    ["cockpitDefs.colFailedJobs", COUNT_TERMS.jobsWithoutRetries],
+    ["fleet.landscape.colFailedJobs", COUNT_TERMS.jobsWithoutRetries],
+    ["procIncFlow.valuesColFailedJobs", COUNT_TERMS.jobsWithoutRetries],
+    ["procIncKpi.failedJobs", COUNT_TERMS.jobsWithoutRetries],
   ])("%s", (key, term) => {
     expect(catalogs.de[key]).toBe(term.de)
     expect(catalogs.en[key]).toBe(term.en)

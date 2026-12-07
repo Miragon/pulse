@@ -42,14 +42,15 @@ export function useEngineHealth(engineId: string) {
 }
 
 /**
- * The counts a row names: its open incidents, a lower bound where a Camunda 8 cluster's is one,
- * and its jobs without retries, none to name where the engine has none to count (a cluster).
+ * The counts a row names: its open incidents and its jobs without retries, each a lower bound where
+ * a Camunda 8 cluster's is one; none to name where they are unknown.
  */
 function countsOf(summary: CockpitDashboardData["summary"] | undefined) {
+  const failed = summary?.totalFailedJobs ?? 0
   return {
     incidents: summary?.totalIncidents ?? 0,
     incidentsAtLeast: summary?.totalIncidentsAtLeast === true,
-    failed: summary?.totalFailedJobs ?? 0,
+    failed: summary?.totalFailedJobsAtLeast ? { atLeast: failed } : failed,
   }
 }
 

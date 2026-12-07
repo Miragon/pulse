@@ -14,7 +14,8 @@ import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
  * processes are the web app's engine screen's (D2), its verdict and its total the ones
  * `engine_status` judges, the incidents' cards the model's incident list's, a process's running
  * instances its process screen's, its counts per element and its incidents per activity
- * `engine_activity_counts`', the instance list's rows and counts the model's process list's, each
+ * `engine_activity_counts`', the instance list's rows and counts the model's process list's, a
+ * process's jobs without retries `engine_status`'s and `engine_process_stats`' (#841 J5), each
  * lower bound said as one; an instance and its history are the model's instance screen's: its root
  * incidents, its path counted whole; a cause's count is the contract's past its scan; an incident
  * by its id opens at the instance that holds it, the incident in focus, one the cluster does not
@@ -87,8 +88,14 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
     expect(rows.map((row) => figures(row, "key", "incidentCountAtLeast")).sort()).toEqual(
       processes.map((row) => figures(row, "bpmnProcessId", "incidentsAtLeast")).sort(),
     )
-    expect(rows.every(({ failedJobs }) => failedJobs === null)).toBe(true)
     const triage = JSON.parse(textOf(status)) as Data
+    // Each process's jobs without retries are engine_status's, payment's past 10,000 (#841 J5).
+    const failed = (row: Data) => figures(row, "key", "failedJobs", "failedJobsAtLeast")
+    expect(rows.map(failed).sort()).toEqual((triage.definitions as Data[]).map(failed).sort())
+    expect(rows.find(({ key }) => key === "payment")).toMatchObject({
+      failedJobs: 10_000,
+      failedJobsAtLeast: true,
+    })
     const { health } = start.data
     expect(health.status).toBe(triage.status)
     expect(health.summary).toMatchObject({ totalIncidents: triage.rootIncidentsTotal })
@@ -98,7 +105,8 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
       status: triage.status,
       openRootIncidents: triage.rootIncidentsTotal,
       openRootIncidentsAtLeast: triage.rootIncidentsAtLeast,
-      totalFailedJobs: null,
+      totalFailedJobs: (start.data.definitions.summary as Data).totalFailedJobs,
+      totalFailedJobsAtLeast: true,
     })
   })
 
@@ -131,10 +139,16 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
       start: { view: { section: string }; data: Data }
     }
     expect(start.view.section).toBe("process-detail")
-    const [screen, counts] = await Promise.all([
+    const [screen, counts, numbers] = await Promise.all([
       call("engine_screen_process_data", { engine: ENGINE, process: "payment" }),
       call("engine_activity_counts", { engine: ENGINE, processDefinitionKey: "payment" }),
+      call("engine_process_stats", {
+        engine: ENGINE,
+        processDefinitionKey: "payment",
+        bucket: "day",
+      }),
     ])
+    const { now } = JSON.parse(textOf(numbers)) as { now: Data }
     const { versions, selected } = JSON.parse(textOf(screen)) as {
       versions: Array<{ running: number }>
       selected: { id: string; version: number }
@@ -147,9 +161,11 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
       diagramVersion: selected.version,
       runningInstances: versions.reduce((sum, { running }) => sum + running, 0),
       incidentCountAtLeast: true,
-      failedJobs: null,
+      failedJobs: now.failedJobs,
+      failedJobsAtLeast: now.failedJobsAtLeast,
       engineId: ENGINE,
     })
+    expect(now).toMatchObject({ failedJobs: 10_000, failedJobsAtLeast: true })
     expect(data.incidentCount).toBeGreaterThanOrEqual(10_000)
     // Its incidents per activity are those raised at each element as the counts count them (C7).
     const groups = (data.activities as Data[]).map((a) => [a.activityId, a.incidentCount])
@@ -167,7 +183,8 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
       view: "process-detail",
       rootIncidentCount: data.incidentCount,
       rootIncidentCountAtLeast: true,
-      failedJobs: null,
+      failedJobs: 10_000,
+      failedJobsAtLeast: true,
     })
   })
 

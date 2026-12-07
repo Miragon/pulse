@@ -75,7 +75,7 @@ describe("engine_process_stats on a Camunda 8 cluster", () => {
         running: 3,
         incidents: 1,
         withIncident: 1,
-        failedJobs: null,
+        failedJobs: 1,
         openTasks: null,
         startedLast24h: 4,
         endedLast24h: 1,
@@ -104,7 +104,6 @@ describe("engine_process_stats on a Camunda 8 cluster", () => {
       ],
       durations: null,
       unread: [
-        "now.failedJobs",
         "now.openTasks",
         "history.timeToLiveDays",
         "history.keptFrom",

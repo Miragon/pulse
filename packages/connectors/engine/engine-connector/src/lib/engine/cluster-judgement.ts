@@ -9,7 +9,10 @@
  * of a group's message, the server's one cut of an engine's message (`truncateMessage`), so a
  * group words an incident as the cockpit's cards and causes do. Of the engine module's shipped
  * code only src/lib/engine imports c8-core, so the data builders judge through here; their
- * floors, the call's runtime, the row cut and `statusRule` stay theirs.
+ * floors, the call's runtime, the row cut and `statusRule` stay theirs. A process's jobs without
+ * retries are counted by c8-core's rule too (`FailedJobs`, #841 J5), over the count the server
+ * keeps on its floor (data/contract/job-counts.ts), so the status, the overview and the process
+ * count them alike.
  */
 
 import { criticalIncidentsRule } from "@miragon/pulse-c7-core"
@@ -23,18 +26,23 @@ import {
   type ClusterStatusAsk,
   type ClusterStatusReads,
   type ClusterStatusView,
+  type CountedProcess,
+  FailedJobs,
   IncidentScans,
+  type ProcessRef,
 } from "@miragon/pulse-c8-core"
 import type {
   DefinitionSummary,
   Incident,
   IncidentFilter,
+  JobCount,
+  JobFilter,
   ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { MAX_STATUS_ROWS } from "../core-adapter/composites.js"
 import { truncateMessage } from "../mcp/failure-text.js"
 
-export type { ClusterIncidentScan, ClusterJudgement }
+export type { ClusterIncidentScan, ClusterJudgement, CountedProcess }
 
 /**
  * The server's options of every judgement: c7-core's threshold sentence, its listed groups and its
@@ -84,4 +92,26 @@ export function readClusterStatus(
   asked: ClusterStatusAsk,
 ): Promise<ClusterStatusView> {
   return ClusterStatus.read(reads, asked, SERVER_JUDGEMENT)
+}
+
+/** The open jobs without retries of `process`, a key in its tenant: the filter of its count. */
+export function failedJobsFilterOf(process: ProcessRef): JobFilter {
+  return FailedJobs.filterOf(process)
+}
+
+/**
+ * The jobs without retries of each of `processes` by `count`, eight at once: 0 without a read for
+ * a process whose row shows neither an instance with incident nor an open incident (the scan's
+ * included where it raised the row); a failed count fails them all.
+ */
+export function countFailedJobsOf<Counted extends JobCount>(
+  processes: readonly CountedProcess[],
+  count: (filter: JobFilter) => Promise<Counted>,
+): Promise<(Counted | JobCount)[]> {
+  return FailedJobs.of(processes, count)
+}
+
+/** Counts summed: a lower bound where one of them is. */
+export function sumJobCounts(counts: readonly JobCount[]): JobCount {
+  return FailedJobs.sum(counts)
 }

@@ -1,7 +1,9 @@
 import type { Count } from "@miragon/pulse-ui"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 
-export interface DefinitionRow extends DefinitionStat {
+export interface DefinitionRow extends Omit<DefinitionStat, "failedJobs"> {
+  /** Its jobs without retries, a lower bound where a Camunda 8 cluster stopped counting. */
+  failedJobs: Count
   /** Its open incidents: by type summed, else its count, a lower bound where it is one. */
   totalIncidents: Count
 }
@@ -16,6 +18,15 @@ function incidentsOf({
   return incidentCountAtLeast === true ? { atLeast: incidentCount } : incidentCount
 }
 
+/** A process's jobs without retries, a lower bound where it is one; unknown where unread. */
+function failedJobsOf({ failedJobs, failedJobsAtLeast }: DefinitionStat): Count {
+  return failedJobsAtLeast ? { atLeast: failedJobs ?? 0 } : failedJobs
+}
+
 export function buildRows(data: CockpitDashboardData): DefinitionRow[] {
-  return data.definitions.map((def) => ({ ...def, totalIncidents: incidentsOf(def) }))
+  return data.definitions.map((def) => ({
+    ...def,
+    failedJobs: failedJobsOf(def),
+    totalIncidents: incidentsOf(def),
+  }))
 }

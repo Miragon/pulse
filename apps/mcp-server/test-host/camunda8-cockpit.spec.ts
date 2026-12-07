@@ -23,9 +23,10 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * over the loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
- * failed jobs unknown, the head's Overview, Incidents and Jobs; its incidents a card per process. A
- * row of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
- * element, "Running" from them, "Throughput" saying why it has none, and its incidents by activity
+ * with their jobs without retries (#841 J5), the head's Overview, Incidents and Jobs; its incidents
+ * a card per process. A row of its processes opens its process: its counts, its jobs without
+ * retries a drill to them in its jobs view, its diagram's counts per element, "Running" from them,
+ * "Throughput" saying why it has none, and its incidents by activity
  * grouped from its counts per element, a group's rows offering no remedy; its running instances
  * open its instance list (C3, camunda8-instances.spec.ts). A cause of its overview opens its cause
  * view (C7): its count, its incident, an explanation and never a plan, a search by ids; its row
@@ -33,7 +34,8 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * does. Its jobs (#841 J4), which an engine switch from the stub's keeps, list its open jobs, those
  * without retries first, each segment counted, with no retry and no hand-off, a row opening its
  * instance, and under forced colours its open tab keeps its bar and a tone's icon its text's
- * colour; no view of the cockpit shows a cluster its one state (the gate) any more. A board's
+ * colour, and its process's jobs without retries open there, those of the failed order alone; no
+ * view of the cockpit shows a cluster its one state (the gate) any more. A board's
  * incident row opens the instance that holds it (C5), on its incidents with that one first, with no
  * write, and the instance's View process opens its process; its history shows the newest steps of
  * its path and pages none. None of it calls a screen feed of the web app's (`engine_screen_*`).
@@ -122,8 +124,9 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents", "Jobs"])
       const row = app.getByRole("row", { name: /^Process Order fulfillment/ })
       await expect(row).toBeVisible()
-      // Failed jobs unknown on a cluster: a dash, never a 0.
-      await expect(row.getByText("—")).toBeVisible()
+      // Its jobs without retries counted (#841 J5): the failed order's, never a dash.
+      await expect(row).toContainText("Has jobs without retries")
+      await expect(row.getByText("—")).toHaveCount(0)
       expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toEqual(
         expect.arrayContaining(["engine_health_data", "engine_cockpit_overview_data"]),
       )
@@ -145,14 +148,14 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       await expectAxeClean(page, `incidents of ${C8_ENGINE} (${theme})`)
     })
 
-    test(`its process: its counts, failed jobs unknown, its flow from its counts per element (${theme})`, async ({
+    test(`its process: its counts, its flow from its counts per element (${theme})`, async ({
       page,
     }) => {
       const app = await processOf(page, C8_ENGINE, { theme })
       const kpis = app.getByRole("group", { name: "Process health" })
       await expect(kpis).toContainText("Running3")
       await expect(kpis).toContainText("Open incidents1")
-      await expect(kpis).toContainText("Jobs without retries—")
+      await expect(kpis).toContainText("Jobs without retries1")
       // Its incidents by activity, a group per element (#767 C7), whose rows offer no remedy.
       await expect(app.getByRole("heading", { name: "Incidents by activity" })).toBeVisible()
       await app.getByRole("button", { name: /^Charge payment/ }).click()
@@ -276,6 +279,20 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  test("its process's jobs without retries open in its jobs view, the failed order's alone", async ({
+    page,
+  }) => {
+    const app = await processOf(page, C8_ENGINE)
+    const kpis = app.getByRole("group", { name: "Process health" })
+    await expect(kpis).toContainText("Jobs without retries1")
+    await kpis.getByRole("button", { name: /Jobs without retries/ }).click()
+    await expect(app.getByRole("heading", { level: 1, name: `${C8_ENGINE} · Jobs` })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(app.getByRole("row", { name: /^Job at Charge payment, instance / })).toHaveCount(1)
+    await expect(app.getByText("1 without retries")).toBeVisible()
   })
 
   test("in German: the jobs' words, its segments counted", async ({ page }) => {

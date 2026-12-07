@@ -48,7 +48,6 @@ export type Count = number | { readonly atLeast: number } | null
  * it (data/contract/process-stats.ts), each by its path; Camunda 7's answer names none.
  */
 export type ProcessStatsUnread =
-  | "now.failedJobs"
   | "now.openTasks"
   | "history.timeToLiveDays"
   | "history.keptFrom"
@@ -123,8 +122,14 @@ export interface ProcessStatsData {
     incidentsAtLeast?: true
     /** Instances with an open incident, from the runtime. */
     withIncident: number
-    /** Null on a Camunda 8 cluster (`unread`), as `openTasks` is. */
+    /** Jobs without retries; on a Camunda 8 cluster its open jobs whose retries ran out. */
     failedJobs: number | null
+    /**
+     * Only on a Camunda 8 cluster, where its search stopped counting: `failedJobs` is a lower
+     * bound, as the overview and `engine_status` say it.
+     */
+    failedJobsAtLeast?: true
+    /** Null on a Camunda 8 cluster (`unread`). */
     openTasks: number | null
     startedLast24h: Count
     endedLast24h: Count

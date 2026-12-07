@@ -12,7 +12,8 @@ import type { CockpitDashboardData, EngineHealthData } from "../view-models.js"
 
 /**
  * The cockpit's overview of a Camunda 8 cluster (#767, slice C2), rendered: a count the cluster
- * stopped counting shows as a lower bound (`≥ n`), failed jobs as unknown ("—"), a cluster that
+ * stopped counting shows as a lower bound (`≥ n`), its jobs without retries too (#841 J5) and as
+ * unknown ("—") where their count failed, a cluster that
  * lists no process to the server no verdict but why; a cause opens its cause view, which reads a
  * cluster since C7, and a cause's hand-off explains, never plans a fix on the read-only engine.
  */
@@ -135,10 +136,27 @@ describe("the overview of a Camunda 8 cluster", { timeout: 15_000 }, () => {
     }
   })
 
-  it("its processes table: failed jobs unknown, incidents a lower bound", () => {
+  it("its processes table: jobs without retries unknown where unread, incidents a lower bound", () => {
     renderOn(<ProcessDefinitionsTable data={DEFINITIONS} engine="c8" />)
     const row = screen.getByRole("row", { name: /^Process Order fulfillment/ })
     expect(within(row).getByText("—")).toBeTruthy()
     expect(within(row).getByText("≥ 10,000")).toBeTruthy()
+  })
+
+  it("its processes table: jobs without retries counted, a lower bound where the cluster stopped", () => {
+    const [order] = DEFINITIONS.definitions
+    const counted: CockpitDashboardData = {
+      ...DEFINITIONS,
+      definitions: [
+        { ...order, failedJobs: 10_000, failedJobsAtLeast: true, incidentCount: 12_000 },
+        { ...order, id: "2251799813685250", key: "pulse-label", name: "Label", failedJobs: 2 },
+      ],
+    }
+    renderOn(<ProcessDefinitionsTable data={counted} engine="c8" />)
+    const capped = screen.getByRole("row", { name: /^Process Order fulfillment/ })
+    expect(within(capped).getByText(/≥\s10,000/u)).toBeTruthy()
+    expect(within(capped).getByText(/≥\s12,000/u)).toBeTruthy()
+    expect(within(capped).queryByText("—")).toBeNull()
+    expect(within(screen.getByRole("row", { name: /^Process Label/ })).getByText("2")).toBeTruthy()
   })
 })

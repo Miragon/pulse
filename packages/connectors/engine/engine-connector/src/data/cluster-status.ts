@@ -14,9 +14,14 @@
  *   or, with `processDefinitionKeyIn` (BPMN process ids on a cluster), of each named process, each
  *   on its floor of 30 s, so a process counts at least the incidents scanned of it whichever read
  *   is the newer;
+ * - the count of each process's jobs without retries (#841 J5), which c8-core asks for each row
+ *   with an instance with incident or an open incident, on its floor of 30 s per engine and process
+ *   for every caller (data/contract/job-counts.ts), so where a row and the overview's row of the
+ *   process both read a count, it is the same one;
  * - the call's one runtime, which every read of the call reads through;
  * - the row cut: every list cut as Camunda 7's is (`MAX_STATUS_ROWS`), each cut named in
- *   `truncated` after the scan's;
+ *   `truncated` after the scan's; c8-core counts the jobs of the rows shown alone (`shownRows`),
+ *   so a cut row costs no count;
  * - `statusRule`, how the status comes about (`clusterStatusRule`).
  */
 
@@ -30,6 +35,7 @@ import { readClusterStatus } from "../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { scanClusterIncidents } from "./cluster-incident-scan.js"
+import { countFailedJobs } from "./contract/job-counts.js"
 import { readEngineProcesses } from "./screens/engine-screen-data.js"
 
 /** The first `MAX_STATUS_ROWS` rows; a cut is named in `notes`. */
@@ -56,8 +62,9 @@ export async function clusterStatusForModel(
           engine,
           bpmnProcessId === undefined ? { runtime } : { bpmnProcessId, runtime },
         ),
+      countJobs: (filter) => countFailedJobs({ engine, runtime }, filter),
     },
-    { keys: args.processDefinitionKeyIn ?? [], thresholds },
+    { keys: args.processDefinitionKeyIn ?? [], thresholds, shownRows: MAX_STATUS_ROWS },
   )
   const notes = [...(status.truncated ?? [])]
   const incidents = firstRows(status.incidents, "incident groups", notes)

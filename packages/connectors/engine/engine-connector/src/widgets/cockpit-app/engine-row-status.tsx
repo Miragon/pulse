@@ -38,7 +38,7 @@ function engineRowWords(kind: EngineStatusKind, health: RowHealth, t: T): string
     })
   }
   if (kind === "failedJobs") {
-    return t("cockpit.landing.status.failedJobs", { count: formatNumber(health.failed) })
+    return t("cockpit.landing.status.failedJobs", { count: formatCount(health.failed) })
   }
   if (kind === "outside") {
     return t("cockpit.landing.status.outside", { count: outsideCount(health) })
