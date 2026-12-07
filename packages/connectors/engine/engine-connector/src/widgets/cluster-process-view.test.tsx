@@ -25,7 +25,8 @@ import { ProcessDefinitionView } from "./process-incidents/view.js"
  * (cluster-process.test-support.ts): its counts a lower bound where the cluster's scan held more,
  * "—" where a cluster holds none (the affected activities beside an undivided container) or a
  * count failed (jobs without retries, a lower bound where counted and a drill to the jobs view),
- * its diagram and "Running" drawn from the counts per element in its payload, never
+ * its diagram and "Running" drawn from the counts per element in its payload, each element's jobs
+ * without retries among its values (#841 J6), never
  * Camunda 7's feed, "Throughput" saying why it has none, and its incidents by activity saying
  * where they show, by what the flow draws; an affected activity only older versions have named
  * under its tile and handed to the chat, as on Camunda 7; a version deployed between two reads, and
@@ -110,6 +111,7 @@ const OLDER_ONLY: ProcessIncidentsData = {
         running: 0,
         incidents: 1,
         incidentsInCalledInstances: 0,
+        failedJobs: 0,
       },
     ],
   },
@@ -189,15 +191,34 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
     expect(ship.textContent).toContain(
       "2 incidents together, here, inside it and in called instances",
     )
-    expect(
-      within(ship)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent)
-        .slice(1),
-    ).toEqual(["≥ 1", "—", "—"])
-    expect(within(values).queryByRole("columnheader", { name: "Jobs without retries" })).toBeNull()
+    // Each element's jobs without retries as on Camunda 7, a lower bound as one (#841 J6), the
+    // column a narrow region drops as Camunda 7's (its cells' rule).
+    expect(values.querySelector("thead")?.textContent).toContain("Jobs without retries")
+    const rules = values.closest("[data-list-table]")?.querySelector("style")?.textContent ?? ""
+    expect(rules).toContain(":nth-child(5) { display: none; }")
+    const cellsOf = (row: HTMLElement) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent).slice(1)
+    expect(cellsOf(ship)).toEqual(["≥ 1", "—", "—", "≥ 1"])
+    const charge = within(values).getByRole("row", { name: /Charge payment/ })
+    expect(cellsOf(charge)).toEqual(["0", "1", "0", "1"])
     expect(drawn.at(-1)?.decorations).toEqual(CLUSTER_PROCESS.elements?.decorations)
     expect(calls(ENGINE_ACTIVITY_STATISTICS_DATA)).toEqual([])
+  })
+
+  it("says an element's jobs without retries whose count failed as —, its other values as read", async () => {
+    const { elements } = CLUSTER_PROCESS
+    if (!elements) return expect.fail("the payload counts per element")
+    const activities = elements.activities.map((row) => ({ ...row, failedJobs: null }))
+    renderProcess({ ...CLUSTER_PROCESS, elements: { ...elements, activities } })
+    await mode("Running")
+    const values = await screen.findByRole("region", { name: "Values per activity" })
+    const charge = within(values).getByRole("row", { name: /Charge payment/ })
+    expect([...charge.querySelectorAll("td")].map((cell) => cell.textContent).slice(1)).toEqual([
+      "0",
+      "1",
+      "0",
+      "—",
+    ])
   })
 
   it("says why a cluster has no throughput, and reads none", async () => {

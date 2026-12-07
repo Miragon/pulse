@@ -25,7 +25,8 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
  * with their jobs without retries (#841 J5), the head's Overview, Incidents and Jobs; its incidents
  * a card per process. A row of its processes opens its process: its counts, its jobs without
- * retries a drill to them in its jobs view, its diagram's counts per element, "Running" from them,
+ * retries a drill to them in its jobs view, its diagram's counts per element, "Running" from them
+ * with each element's jobs without retries (#841 J6),
  * "Throughput" saying why it has none, and its incidents by activity
  * grouped from its counts per element, a group's rows offering no remedy; its running instances
  * open its instance list (C3, camunda8-instances.spec.ts). A cause of its overview opens its cause
@@ -168,6 +169,9 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       const values = app.getByRole("region", { name: "Values per activity" })
       const charge = values.getByRole("row", { name: /Charge payment/ })
       await expect(charge).toBeVisible()
+      // Each element's jobs without retries, as on Camunda 7 (#841 J6): the failed order's.
+      await expect(values.getByRole("columnheader", { name: "Jobs without retries" })).toBeVisible()
+      await expect(charge.getByRole("cell").last()).toHaveText("1")
       if (theme === "dark") {
         expect(await backgroundLuminance(charge.locator("xpath=ancestor::table[1]"))).toBeLessThan(
           0.3,

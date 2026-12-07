@@ -1,0 +1,185 @@
+{
+  "arguments": {
+    "processDefinitionKey": "payment"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"engine\": \"prod-1\",",
+          "  \"processDefinitionKey\": \"payment\",",
+          "  \"processDefinitionName\": \"Payment\",",
+          "  \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "  \"definitionId\": \"2251799813689376\",",
+          "  \"version\": 3,",
+          "  \"versionsCounted\": 3,",
+          "  \"decorations\": [",
+          "    {",
+          "      \"elementId\": \"charge\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"incidents\",",
+          "          \"count\": 13280,",
+          "          \"scope\": \"withIncident\"",
+          "        },",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 1560,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": true,",
+          "      \"call\": null",
+          "    },",
+          "    {",
+          "      \"elementId\": \"notify\",",
+          "      \"counts\": [",
+          "        {",
+          "          \"kind\": \"running\",",
+          "          \"count\": 780,",
+          "          \"scope\": \"running\"",
+          "        }",
+          "      ],",
+          "      \"incident\": false,",
+          "      \"call\": null",
+          "    }",
+          "  ],",
+          "  \"activities\": [",
+          "    {",
+          "      \"activityId\": \"charge\",",
+          "      \"name\": \"Charge\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 1560,",
+          "      \"openTasks\": null,",
+          "      \"oldestOpenTask\": null,",
+          "      \"incidents\": 13280,",
+          "      \"incidentsInCalledInstances\": 0,",
+          "      \"failedJobs\": 10000,",
+          "      \"failedJobsAtLeast\": true,",
+          "      \"latestIncident\": {",
+          "        \"message\": \"io.grpc.StatusRuntimeException: UNAVAILABLE: card gateway unreachable\",",
+          "        \"at\": \"2026-10-09T13:56:43.000Z\"",
+          "      },",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    },",
+          "    {",
+          "      \"activityId\": \"notify\",",
+          "      \"name\": \"Notify\",",
+          "      \"inDiagram\": true,",
+          "      \"running\": 780,",
+          "      \"openTasks\": null,",
+          "      \"oldestOpenTask\": null,",
+          "      \"incidents\": 0,",
+          "      \"incidentsInCalledInstances\": 0,",
+          "      \"failedJobs\": 0,",
+          "      \"latestIncident\": null,",
+          "      \"latestIncidentInCalledInstances\": null",
+          "    }",
+          "  ]",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "activities": [
+        {
+          "activityId": "charge",
+          "failedJobs": 10000,
+          "failedJobsAtLeast": true,
+          "inDiagram": true,
+          "incidents": 13280,
+          "incidentsInCalledInstances": 0,
+          "latestIncident": {
+            "at": "2026-10-09T13:56:43.000Z",
+            "message": "io.grpc.StatusRuntimeException: UNAVAILABLE: card gateway unreachable"
+          },
+          "latestIncidentInCalledInstances": null,
+          "name": "Charge",
+          "oldestOpenTask": null,
+          "openTasks": null,
+          "running": 1560
+        },
+        {
+          "activityId": "notify",
+          "failedJobs": 0,
+          "inDiagram": true,
+          "incidents": 0,
+          "incidentsInCalledInstances": 0,
+          "latestIncident": null,
+          "latestIncidentInCalledInstances": null,
+          "name": "Notify",
+          "oldestOpenTask": null,
+          "openTasks": null,
+          "running": 780
+        }
+      ],
+      "asOf": "2026-10-09T14:00:00.000Z",
+      "decorations": [
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 13280,
+              "kind": "incidents",
+              "scope": "withIncident"
+            },
+            {
+              "count": 1560,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "charge",
+          "incident": true
+        },
+        {
+          "call": null,
+          "counts": [
+            {
+              "count": 780,
+              "kind": "running",
+              "scope": "running"
+            }
+          ],
+          "elementId": "notify",
+          "incident": false
+        }
+      ],
+      "definitionId": "2251799813689376",
+      "engine": "prod-1",
+      "processDefinitionKey": "payment",
+      "processDefinitionName": "Payment",
+      "version": 3,
+      "versionsCounted": 3
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689375/xml [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689376/xml [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/2251799813689375/statistics/element-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/2251799813689376/statistics/element-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]",
+    "POST /v2/process-definitions/statistics/process-instances-by-version [Bearer c8-access-token]"
+  ],
+  "tool": "engine_activity_counts"
+}

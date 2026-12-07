@@ -16,9 +16,10 @@ import type { Segment, SortKey } from "./medium-segments.js"
 /**
  * The job list of the medium Camunda 8 cluster (medium-c8-world.ts), `POST /v2/jobs/search` beyond
  * one instance as medium-c8-routes.ts answers it (slice J4 of #841): the open jobs (no `endTime`,
- * not `ERROR_THROWN`), those without retries alone (`retries $lte 0`), of the whole cluster or of a
- * process, in every tenant or one, the fewest retries first, then by key, paged by cursor and
- * counted to 10,000. A running instance waiting at its charge or its notification holds that job,
+ * not `ERROR_THROWN`), those without retries alone (`retries $lte 0`), of the whole cluster, of a
+ * process or of a version, in every tenant or one, at one element or at none (`elementId $exists
+ * false`, J6: every job of the world names its element), the fewest retries first, then by key,
+ * paged by cursor and counted to 10,000. A running instance waiting at its charge or its notification holds that job,
  * failed for good where it raised its incident there (`jobRows`); the settlement run holds a job
  * per open order line, every 50th failed for good (medium-c8-settlement.ts), so the cluster that
  * holds it counts its open jobs past 10,000.
@@ -75,14 +76,32 @@ function runJobs(cluster: MediumCluster, version: ClusterVersion, failed: boolea
   ]
 }
 
-/** The open jobs of `version`, those without retries alone where `withoutRetries`. */
-function jobsOf(cluster: MediumCluster, version: ClusterVersion, withoutRetries: boolean) {
+/** The element a search names its jobs by: one, none (`null`), or any (`undefined`). */
+type ElementAsked = string | null | undefined
+
+/**
+ * The open jobs of `version`, those without retries alone where `withoutRetries`, at the element
+ * `element` names.
+ */
+function jobsOf(
+  cluster: MediumCluster,
+  version: ClusterVersion,
+  withoutRetries: boolean,
+  element: ElementAsked,
+) {
   const outcomes = withoutRetries ? [true] : [true, false]
+  const at = (name: string) => element === undefined || element === name
   return outcomes.flatMap((failed) => [
-    ...waitingJobs(cluster, version, "charge", failed),
-    ...waitingJobs(cluster, version, "notify", failed),
-    ...runJobs(cluster, version, failed),
+    ...(at("charge") ? waitingJobs(cluster, version, "charge", failed) : []),
+    ...(at("notify") ? waitingJobs(cluster, version, "notify", failed) : []),
+    ...(at("settle") ? runJobs(cluster, version, failed) : []),
   ])
+}
+
+/** The element a search names: its value, none where it asks `$exists false`, else any. */
+function elementOf(search: SearchBody): ElementAsked {
+  const named = search.value("elementId")
+  return named ?? (search.exists("elementId") === false ? null : undefined)
 }
 
 /** A search the world does not answer as asked: `why`. */
@@ -90,8 +109,9 @@ const refused = (why: string): EngineReply =>
   problemOf(400, "INVALID_ARGUMENT", why, "/v2/jobs/search")
 
 /**
- * The open jobs a search names, of a process (`processDefinitionId`) in a tenant (`tenantId`), those
- * without retries alone where it asks `retries $lte 0`, the fewest retries first, then by key.
+ * The open jobs a search names, of a process (`processDefinitionId`) in a tenant (`tenantId`) or of
+ * a version (`processDefinitionKey`), at an element or at none, those without retries alone where it
+ * asks `retries $lte 0`, the fewest retries first, then by key.
  */
 export function jobList(cluster: MediumCluster, search: SearchBody): EngineReply {
   search.sortedBy([
@@ -109,11 +129,14 @@ export function jobList(cluster: MediumCluster, search: SearchBody): EngineReply
   }
   const process = search.value("processDefinitionId")
   const tenant = search.value("tenantId")
+  const key = search.value("processDefinitionKey")
+  const element = elementOf(search)
   const versions = cluster.versions.filter(
     (version) =>
       (process === undefined || version.key === process) &&
-      (tenant === undefined || tenantOf(version) === tenant),
+      (tenant === undefined || tenantOf(version) === tenant) &&
+      (key === undefined || cluster.definitionKeyOf(version) === key),
   )
-  const segments = versions.flatMap((version) => jobsOf(cluster, version, retries === 0))
+  const segments = versions.flatMap((version) => jobsOf(cluster, version, retries === 0, element))
   return segmentPage(search.cursor(), segments, FEWEST_RETRIES_FIRST, (row) => row)
 }

@@ -57,9 +57,10 @@ per day, with open tasks, the counts and durations per end event, the median and
 history's time to live `null` (named in `unread`) and a count `{ atLeast: n }` (the open incidents
 `incidentsAtLeast`, the jobs without retries `failedJobsAtLeast`) where the cluster stopped
 counting;
-`engine_activity_counts` every version's counts per element summed, its open tasks, jobs without
-retries and a called instance's latest incident `null`, an
-`undivided` row's split too (its incidents together, its running a lower bound). Until the
+`engine_activity_counts` every version's counts per element summed, an element's jobs without
+retries a lower bound where its `failedJobsAtLeast` says so, its open tasks and a called instance's
+latest incident `null`, an `undivided` row's split too (its incidents together, its running a lower
+bound). Until the
 dashboard's reads are measured on a medium cluster with Elasticsearch, a cluster takes the
 template's other variant: set `VARIANT = "camunda8"` in `src/page.config.ts` and
 `PAGE_KEY` to the cluster's BPMN process id, and the page is the process screen, the JSON form

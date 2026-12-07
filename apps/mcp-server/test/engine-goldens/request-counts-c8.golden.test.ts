@@ -156,6 +156,8 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
 const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_activity_counts", { processDefinitionKey: PROCESS }],
   ["engine_activity_counts:outage", { processDefinitionKey: "payment" }],
+  // One version: its own counts, its jobs without retries counted in it (#841 J6).
+  ["engine_activity_counts:version", { processDefinitionKey: PROCESS, version: LATEST.version }],
   // A key in two tenants: in eu alone, its call activity undivided; summed over both.
   ["engine_activity_counts:tenant", IN_EU],
   ["engine_activity_counts:tenants", SHIPPING],

@@ -2,9 +2,10 @@
  * `engine_activity_counts` on a Camunda 8 cluster (#767, slice B2), over the kit's fake engine on a
  * camunda8 profile, the runtime handed in as the engine contract's: every version of a key that
  * runs something summed per element, in each tenant the engine's processes name it in or the one
- * `tenantId` names, the latest incident raised at each element from the newest 200 of the key, and
- * null for what the contract does not hold (open tasks, jobs without retries, a called instance's
- * latest incident); a container the cluster left undivided by engine-core's rule (its incidents
+ * `tenantId` names, the latest incident raised at each element from the newest 200 of the key, its
+ * jobs without retries (#841 J6, activity-counts.cluster-jobs.test.ts), and null for what the
+ * contract does not hold (open tasks, a called instance's latest incident); a container the
+ * cluster left undivided by engine-core's rule (its incidents
  * together, their split null, its running a lower bound); an unknown key, tenant or number refused;
  * a failed read worded by the contract's failure. The floors are activity-counts.floors.test.ts's,
  * the tenants' activity-counts.tenants.test.ts's, the recorded cluster's numbers against the web
@@ -42,7 +43,7 @@ const ORDER_2 = world.definitionIds["order@2"]
 const server = (patch?: (engine: ProcessRuntime) => Partial<ProcessRuntime>) =>
   clusterServer(runtime, { patch })
 
-/** A row as the cluster gives it: what the contract does not hold, null. */
+/** A row as the cluster gives it: what the contract does not hold, null; no job without retries. */
 const row = (activityId: string, counts: Record<string, unknown>) => ({
   activityId,
   name: expect.any(String) as unknown,
@@ -52,7 +53,7 @@ const row = (activityId: string, counts: Record<string, unknown>) => ({
   oldestOpenTask: null,
   incidents: 0,
   incidentsInCalledInstances: 0,
-  failedJobs: null,
+  failedJobs: 0,
   latestIncident: null,
   latestIncidentInCalledInstances: null,
   ...counts,
@@ -61,7 +62,7 @@ const row = (activityId: string, counts: Record<string, unknown>) => ({
 const LATEST_FAILURE = { message: "Cannot resolve identifier", at: "2026-10-21T08:00:02.000Z" }
 
 describe("engine_activity_counts on a Camunda 8 cluster", () => {
-  it("sums every version of the key per element onto its latest diagram, the rest null", async () => {
+  it("sums every version of the key per element onto its latest diagram, what it lacks null", async () => {
     const { asked, counts } = server()
 
     const data = await counts({ processDefinitionKey: "pulse-order" })
@@ -77,7 +78,11 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
     expect(data).not.toHaveProperty("tenants")
     expect(data.activities).toStrictEqual([
       row("Activity_ReviewOrder", { running: 2 }),
-      row("Activity_ChargePayment", { incidents: 1, latestIncident: LATEST_FAILURE }),
+      row("Activity_ChargePayment", {
+        incidents: 1,
+        failedJobs: 1,
+        latestIncident: LATEST_FAILURE,
+      }),
     ])
     expect(asked.statistics.sort()).toStrictEqual([ORDER_1, ORDER_2].sort())
     const charge = data.decorations.find(({ elementId }) => elementId === "Activity_ChargePayment")
@@ -117,7 +122,11 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
     expect(first).toMatchObject({ versionsCounted: 1, definitionId: ORDER_1, version: 1 })
     expect(first.activities).toStrictEqual([
       row("Activity_ReviewOrder", { running: 1 }),
-      row("Activity_ChargePayment", { incidents: 1, latestIncident: LATEST_FAILURE }),
+      row("Activity_ChargePayment", {
+        incidents: 1,
+        failedJobs: 1,
+        latestIncident: LATEST_FAILURE,
+      }),
     ])
   })
 
@@ -133,7 +142,7 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
     })
     expect(every).toMatchObject({ version: 2 })
     expect(every.activities).toStrictEqual([
-      row("Activity_RenderLabel", { incidents: 1, latestIncident: LATEST_FAILURE }),
+      row("Activity_RenderLabel", { incidents: 1, failedJobs: 1, latestIncident: LATEST_FAILURE }),
     ])
     expect(south).toMatchObject({ tenantId: "pulse-south", versionsCounted: 2, activities: [] })
     expect(south).not.toHaveProperty("tenants")
@@ -220,6 +229,7 @@ describe("engine_activity_counts on a Camunda 8 cluster", () => {
       row("Activity_ChargePayment", {
         incidents: 12,
         incidentsInCalledInstances: null,
+        failedJobs: 1,
         latestIncident: LATEST_FAILURE,
         undivided: true,
       }),

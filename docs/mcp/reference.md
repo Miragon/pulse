@@ -29,7 +29,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   [their rows](camunda8.md#what-a-server-offers) say. A figure is a count,
   `{ atLeast }` where history may be removed (`history.keptFrom`) or a cluster stopped counting,
   `null` where none is written (`history.recorded`); a cluster's open incidents and jobs without
-  retries name theirs (`now.incidentsAtLeast`, `now.failedJobsAtLeast`). No XML (`definitionId` names it): a page loads
+  retries name theirs (`now.incidentsAtLeast`, `now.failedJobsAtLeast`, an activity's
+  `failedJobsAtLeast`). No XML (`definitionId` names it): a page loads
   in 3 calls, each kept 30 s per caller, on Camunda 8 per engine
 - **Process instances:** `start`, `list`, `inspect_process_instance` (where one instance waits and
   why, running or ended, by id, business key or definition key; Camunda 8 too, with

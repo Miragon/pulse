@@ -30,7 +30,8 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
     "processInstanceKey; sort elementInstanceKey ASC",
   ],
   // jobsOf, jobsByKey; jobs, the open jobs of the cluster, of a process, in a tenant, and of
-  // those without retries alone, each its page and its count
+  // those without retries alone, each its page and its count; a process's in its tenant or a
+  // version's without retries at an element and those that name none, counted (#841 J6)
   "POST /v2/jobs/search": [
     "elementInstanceKey $in, processInstanceKey",
     "jobKey $in",
@@ -40,6 +41,10 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
     "endTime $exists, processDefinitionId, retries $lte, state $neq; sort retries ASC, jobKey ASC",
     "endTime $exists, processDefinitionId, state $neq, tenantId; sort retries ASC, jobKey ASC",
     "endTime $exists, processDefinitionId, retries $lte, state $neq, tenantId; sort retries ASC, jobKey ASC",
+    "elementId, endTime $exists, processDefinitionId, retries $lte, state $neq, tenantId; sort retries ASC, jobKey ASC",
+    "elementId $exists, endTime $exists, processDefinitionId, retries $lte, state $neq, tenantId; sort retries ASC, jobKey ASC",
+    "elementId, endTime $exists, processDefinitionKey, retries $lte, state $neq; sort retries ASC, jobKey ASC",
+    "elementId $exists, endTime $exists, processDefinitionKey, retries $lte, state $neq; sort retries ASC, jobKey ASC",
   ],
   // userTasks, messageSubscriptions, variables; scopeVariables, an instance's own and one of them
   // by its name, read whole (#841 M3)

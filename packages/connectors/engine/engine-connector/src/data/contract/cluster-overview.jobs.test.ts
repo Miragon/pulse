@@ -109,7 +109,9 @@ describe("a cluster's jobs without retries on the overview and engine_status", (
     )
     expect(process).toMatchObject({ incidentCount: 1, incidentCountAtLeast: true, failedJobs: 1 })
     expect(overview.summary).toMatchObject({ totalFailedJobs: 2 })
-    expect(asked.filter(({ bpmnProcessId }) => bpmnProcessId === "pulse-order")).toHaveLength(1)
+    // The process's count once; its view's counts per element count its charge apart (#841 J6).
+    const ofOrder = asked.filter(({ bpmnProcessId }) => bpmnProcessId === "pulse-order")
+    expect(ofOrder.filter(({ elementId }) => elementId === undefined)).toHaveLength(1)
   })
 
   it("says a count the cluster stopped at as a lower bound, in the row, the total and the facts", async () => {

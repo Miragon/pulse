@@ -123,6 +123,11 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/tools/process-instances.ts`,
       `${CONNECTOR}/src/lib/core-adapter/workflow-errors.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-inspect.test-support.ts`,
+      // Each element's jobs without retries on a cluster, and those that name no element
+      // (#841 J6).
+      `${CONNECTOR}/src/data/contract/element-failed-jobs.ts`,
+      `${CONNECTOR}/src/lib/engine/jobs-without-element.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-activity-counts.test-support.ts`,
       // An instance's variables on a cluster, the value it shares with the inspection (#841 M3).
       `${CONNECTOR}/src/data/cluster-variables.ts`,
       `${CONNECTOR}/src/data/cluster-variable-value.ts`,

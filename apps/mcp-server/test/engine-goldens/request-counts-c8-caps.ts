@@ -5,7 +5,7 @@
  * fails here, and so does one that gains one. `capsOf` names the caps an answer shows; `CAPS`
  * holds them for every call that shows one, every other call showing none. payment's charges out
  * of retries in its outage count past 10,000, so every call that counts a process's jobs without
- * retries shows that lower bound (#841 J5).
+ * retries shows that lower bound (#841 J5), and so does payment's charge counted per element (J6).
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -47,6 +47,7 @@ export function capsOf(text: string): string[] {
 
 /** The caps each call shows, by its name in the golden; a call not named here shows none. */
 export const CAPS: Readonly<Record<string, readonly string[]>> = {
+  "engine_activity_counts:outage": ["failedJobsAtLeast"],
   "engine_activity_counts:tenant": ["atLeast", "undivided"],
   "engine_activity_counts:tenants": ["atLeast", "undivided"],
   engine_activity_incidents_data: ["totalCountAtLeast"],

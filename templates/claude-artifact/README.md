@@ -140,9 +140,10 @@ what it removed; its jobs without retries counted in each tenant, a lower bound 
 and the history's time to live are unknown (`null`), each named in the answer's `unread`. The
 dashboard's types (`src/data/process-dashboard.ts`) hold Camunda 7's answer: a copy for a cluster
 widens `openTasks` to `null` and adds `incidentsAtLeast`, `failedJobsAtLeast` and `unread`. Its
-counts per activity (`engine_activity_counts`) sum every version, with its open tasks, jobs
-without retries and a called instance's latest incident unknown (`null`), an `undivided` row's
-split too (its incidents together, its running a lower bound). Whether the dashboard serves a
+counts per activity (`engine_activity_counts`) sum every version, an element's jobs without
+retries a lower bound where its `failedJobsAtLeast` says so, its open tasks and a called instance's
+latest incident unknown (`null`), an `undivided` row's split too (its incidents together, its
+running a lower bound). Whether the dashboard serves a
 cluster stays open until its reads are measured on a medium cluster with Elasticsearch: the
 request-count golden of the Pulse repository's MCP server
 (`apps/mcp-server/test/__golden__/request-counts-c8.json`) counts its requests on a loopback

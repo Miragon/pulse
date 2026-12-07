@@ -3,7 +3,7 @@ import type { EngineReply } from "./fake-c8-cluster.js"
 import { TENANTS } from "./medium-c8-processes.js"
 import { answerOf } from "./medium-c8-routes.js"
 import { FAILED, LINES, SETTLED } from "./medium-c8-settlement.js"
-import { COUNTED, MediumCluster } from "./medium-c8-world.js"
+import { COUNTED, MediumCluster, tenantOf } from "./medium-c8-world.js"
 
 /**
  * The job list of the medium Camunda 8 cluster (medium-c8-jobs.ts, slice J4 of #841) answers as a
@@ -11,7 +11,8 @@ import { COUNTED, MediumCluster } from "./medium-c8-world.js"
  * open jobs the fewest retries first, then by key, page after page by cursor, each once; those
  * without retries a part of them, counted as the instances whose job failed for good there and the
  * settlement run's failed lines; a process's in one tenant its own alone; a count past 10,000 a
- * lower bound; a search the world does not tell apart refused. On a small cluster with every
+ * lower bound; a version's at each element together all of its own, none naming no element (#841
+ * J6); a search the world does not tell apart refused. On a small cluster with every
  * process of its own, read in-process, each search in a shape c8-core's client sends.
  */
 
@@ -90,6 +91,27 @@ describe("the open jobs of the medium Camunda 8 cluster", () => {
     expect(inUs.every((row) => row.tenantId === TENANTS.us)).toBe(true)
     expect(inUs.length + inEu.length).toBe(every.length)
     expect(inUs.length).toBeGreaterThan(0)
+  })
+
+  it("lists a process's in its tenant and a version's at each element, together all of theirs, none naming no element", () => {
+    const atEach = (of: Json) =>
+      ["charge", "notify", "settle"].flatMap((elementId) =>
+        walk({ ...of, elementId }).filter((row) => row.elementId === elementId),
+      )
+    const keysOf = (rows: readonly Json[]) => rows.map((row) => String(row.jobKey)).sort()
+    for (const version of cluster.versions) {
+      const key = cluster.definitionKeyOf(version)
+      const process = { ...WITHOUT_RETRIES, processDefinitionId: version.key }
+      const inTenant = { ...process, tenantId: tenantOf(version) }
+      const of = { ...WITHOUT_RETRIES, processDefinitionKey: key }
+      const all = walk(inTenant)
+      const own = all.filter((row) => row.processDefinitionKey === key)
+      expect(keysOf(atEach(of)), version.key).toEqual(keysOf(own))
+      expect(keysOf(atEach(inTenant)), version.key).toEqual(keysOf(all))
+      for (const scope of [of, inTenant]) {
+        expect(pageOf({ ...scope, elementId: { $exists: false } }).page.totalItems).toBe(0)
+      }
+    }
   })
 
   it("refuses what it does not tell apart: ended jobs, another bound on the retries", () => {

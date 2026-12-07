@@ -79,9 +79,10 @@ connector" below in their place.
 - **A count is a `Count`:** exact, `{ atLeast: n }` where the engine may have removed history
   (before `history.keptFrom`), or `null`, unknown (where `history.recorded` is false). The
   `format*` helpers and the charts show each as it is; never show one as 0. On a Camunda 8 cluster
-  `engine_activity_counts` says `null` for open tasks, jobs without retries, a called instance's
-  latest incident and the split of a row marked `undivided`, which holds its incidents together,
-  its running a lower bound, as such a badge does (below), and `engine_process_stats` for open
+  `engine_activity_counts` says `null` for open tasks, a called instance's latest incident and the
+  split of a row marked `undivided`, which holds its incidents together, its running a lower bound,
+  as such a badge does (below), an element's jobs without retries a lower bound where its
+  `failedJobsAtLeast` says so, and `engine_process_stats` for open
   tasks, the counts and durations per end event, the median and P90 and the history's time to live
   and `keptFrom`, each named in its `unread`, its open incidents and jobs without retries a lower
   bound where `incidentsAtLeast` and `failedJobsAtLeast` say so and a bucket `{ atLeast: n }` where

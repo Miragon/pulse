@@ -5,7 +5,8 @@
  * the versions their incidents fall in from that search, so no version is read again by its key or
  * in a search of its own, as each was before (by key where they named eight or fewer, else in a
  * search of their own). The engine's list of every process's latest version still answers the
- * latest version beside the process's own search: a different question, read once.
+ * latest version beside the process's own search: a different question, read once. Each version's
+ * jobs without retries at charge (#841 J6) are counts, which name no version.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -98,6 +99,14 @@ function clusterOf(count: number) {
       return page(found.slice(0, asked?.limit ?? found.length), found.length)
     },
     "POST /process-instances/search": () => page([]),
+    // Counted only: each incident's job, out of retries at charge; none names no element.
+    "POST /jobs/search": ({ filter, page: asked }) => {
+      const found = incidents
+        .map((row) => ({ ...row, elementId: "charge" }))
+        .filter((row) => matches(row, filter))
+      expect(asked?.limit).toBe(0)
+      return page([], found.length)
+    },
   }
   const sent: string[] = []
   const answer = (route: string, body: Search = {}) => {
@@ -175,7 +184,11 @@ describe("the versions the process of a Camunda 8 cluster reads in a call", () =
       buildContractActivityCounts(engine, { processDefinitionKey: PROCESS }),
     )
 
-    expect(counts).toMatchObject({ versionsCounted: 2, activities: [{ incidents: 2 }] })
+    expect(counts).toMatchObject({
+      versionsCounted: 2,
+      activities: [{ incidents: 2, failedJobs: 2 }],
+    })
+    expect(counts.activities[0]).not.toHaveProperty("failedJobsAtLeast")
     expect(counts.activities[0]?.latestIncident).not.toBeNull()
     expect(versionReads(sent)).toEqual([LATEST, OF_PROCESS])
   })

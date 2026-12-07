@@ -15,7 +15,9 @@
  *   incident's process (the process view's activity incidents) and the cockpit opened at that
  *   incident by its id alone;
  * - each process's jobs without retries on the overview, `engine_status`, the process view, the
- *   jobs view and `engine_process_stats` (#841 J5, c8-failed-jobs-reads.test-support.ts).
+ *   jobs view and `engine_process_stats` (#841 J5), its counts per element with their jobs without
+ *   retries (J6) and the process screen of each of its versions
+ *   (c8-failed-jobs-reads.test-support.ts).
  *
  * Each reads through the module's own tools and feeds as a client calls them (`ClusterRead`).
  */
