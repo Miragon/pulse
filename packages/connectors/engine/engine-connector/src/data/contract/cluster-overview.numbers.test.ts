@@ -165,14 +165,15 @@ function holdProcesses({ definitions, health, status, screen }: OverviewReads) {
     totalDefinitions: health.summary.totalDefinitions,
     totalRunningInstances: health.summary.runningInstances,
     totalIncidents: health.summary.totalIncidents,
-    totalFailedJobs: null,
   })
   expect(definitions.summary.totalIncidentsAtLeast === true).toBe(
     health.summary.atLeast?.includes("totalIncidents") === true,
   )
-  expect(
-    definitions.definitions.every(({ failedJobs, incidents }) => !failedJobs && !incidents),
-  ).toBe(true)
+  // Its jobs without retries are engine_status's per process (cluster-failed-jobs.numbers.test.ts).
+  const failed = (rows: readonly { key: string; failedJobs: number | null }[]) =>
+    rows.map(({ key, failedJobs }) => [key, failedJobs]).sort()
+  expect(failed(definitions.definitions)).toEqual(failed(status.definitions))
+  expect(definitions.definitions.every(({ incidents }) => incidents === null)).toBe(true)
 }
 
 describe("the overview's health on the recorded cluster", () => {

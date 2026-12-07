@@ -23,16 +23,20 @@
  *   container's own as its group's first page counts them (cluster-activities.ts), kept 30 s per
  *   engine for every caller as the screens' reads are (`containerFloor`); where they are read, its
  *   affected activities are those groups, those of the latest diagram among them.
- * - Null is what the contract does not hold or the cockpit reads only on Camunda 7: jobs without
- *   retries. Its Throughput, which reads a history per element, the widget leaves out and says
- *   why.
+ * - Its jobs without retries are counted by the overview's rule (job-counts.ts, #841 J5): one
+ *   count of its open jobs without retries in its tenant, 0 without a read where its row, raised
+ *   by the scan of its key (the overview raises its rows by the cluster's scan of its newest
+ *   incidents), shows neither an instance with incident nor an open incident, a lower bound where
+ *   the cluster stopped counting; the KPI drills to them in the jobs view. Its Throughput, which
+ *   reads a history per element, the widget leaves out and says why.
  *
  * The versions and the list of processes are primary: a key no version of which is deployed, or a
  * tenant that holds none of it, is refused as on Camunda 7 (`unknownKeyError`,
- * `unknownProcessError`), never a view of zeros. The scan, the diagram and the counts per element
- * are enrichments, each null where its read failed, so the view keeps what it read. The counts per
- * element are the process's alone: where its key is deployed in other tenants too and the process
- * has none, `engine_activity_counts` would fold every tenant, so they are null. Where their own read
+ * `unknownProcessError`), never a view of zeros. The scan, the diagram, the counts per element and
+ * the jobs without retries are enrichments, each null where its read failed, so the view keeps what
+ * it read. The counts per element are the process's alone: where its key is deployed in other
+ * tenants too and the process has none, `engine_activity_counts` would fold every tenant, so they
+ * are null. Where their own read
  * found another latest version than the process screen (a version deployed between the two reads,
  * each on its floor), they name the version they were summed onto, which the view says.
  *
@@ -46,6 +50,7 @@ import type {
   DefinitionSummary,
   Incident,
   IncidentCount,
+  JobCount,
   ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import type { DefinitionRefData } from "@miragon/pulse-screens"
@@ -77,6 +82,7 @@ import { screenFloor } from "../screens/screen-floor.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
 import { clusterActivitiesOf, type OwnCount, raisedCount } from "./cluster-activities.js"
 import { enrichment, type Missed } from "./enrichment.js"
+import { failedJobsOfProcess } from "./job-counts.js"
 
 /**
  * An undivided container's own open incidents (`raisedCount`, a search and where it has more a
@@ -139,18 +145,17 @@ const counted = (incidents: number, atLeast: boolean): OpenIncidents =>
   atLeast ? { incidentCount: incidents, incidentCountAtLeast: true } : { incidentCount: incidents }
 
 /**
- * The process's open root incidents: its row of the list, at least the incidents `scanned` holds
- * of it; without a row (the list lags), the scanned ones, exact where the scan holds every open
- * incident of the key, else a lower bound (none read: `≥ 0`).
+ * The process's open root incidents: its row of the list counted with the scan (`judged`, at least
+ * the incidents `scanned` holds of it); without a row (the list lags), the scanned ones, exact
+ * where the scan holds every open incident of the key, else a lower bound (none read: `≥ 0`).
  */
 function incidentsOf(
-  row: DefinitionSummary | undefined,
+  judged: DefinitionSummary | undefined,
   scanned: readonly Incident[],
   scan: ClusterIncidentScan | null,
 ): OpenIncidents {
-  if (row === undefined) return counted(scanned.length, scan?.truncated !== false)
-  const [process = row] = countingScanned([row], scanned)
-  return counted(process.incidents, process.incidentsAtLeast === true)
+  if (judged === undefined) return counted(scanned.length, scan?.truncated !== false)
+  return counted(judged.incidents, judged.incidentsAtLeast === true)
 }
 
 /** The engine's other processes with open incidents, the most first, as the list counts them. */
@@ -258,6 +263,20 @@ const oldestOf = (...instants: ReadonlyArray<string | undefined>) =>
     .filter((instant): instant is string => instant !== undefined)
     .reduce((older, instant) => (Date.parse(instant) < Date.parse(older) ? instant : older))
 
+/** The jobs without retries as the view shows them: null where unread, a lower bound flagged. */
+function failedJobsOf(
+  counted: JobCount | null,
+): Pick<ProcessIncidentsData, "failedJobs" | "failedJobsAtLeast"> {
+  if (counted === null) return { failedJobs: null }
+  return counted.atLeast === true
+    ? { failedJobs: counted.count, failedJobsAtLeast: true }
+    : { failedJobs: counted.count }
+}
+
+/** When a count was read where it was (ISO); none where it was not read. */
+const readTimeOf = (counted: { readonly readAt?: number } | null) =>
+  counted?.readAt === undefined ? undefined : new Date(counted.readAt).toISOString()
+
 /** The reads the view model is built from: the process, its screen and its version shown first. */
 interface Reads {
   readonly process: Process
@@ -336,23 +355,29 @@ export async function buildClusterProcessData(
   const { process, screen, listed, scan, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
   const scanned = (scan?.items ?? []).filter(({ definition }) => isOf(process)(definition))
-  const activities = await activitiesOf(call, reads, elements, scanned)
   const row = listed.definitions.find(({ latest }) => isOf(process)(latest))
-  const incidents = incidentsOf(row, scanned, scan)
+  // Its row at least the incidents the scan of its key holds of it, as the overview raises its
+  // rows by the cluster's scan.
+  const [judged] = row === undefined ? [] : countingScanned([row], scanned)
+  const [activities, failed] = await Promise.all([
+    activitiesOf(call, reads, elements, scanned),
+    enrichment(failedJobsOfProcess(call, process, judged), { part: false }),
+  ])
+  const incidents = incidentsOf(judged, scanned, scan)
   const none = incidents.incidentCount === 0 && incidents.incidentCountAtLeast === undefined
   return {
     ...identityOf(reads),
     cockpitUrl: null,
     runningInstances: screen.versions.reduce((sum, { running }) => sum + running, 0),
     ...incidents,
-    failedJobs: null,
+    ...failedJobsOf(failed),
     ...activityScopeOf(xml, elements, activities),
     latestIncident: scanned[0]?.createdAt ?? null,
     activities,
     elements,
     siblingsWithIncidents: none ? siblingsOf(listed.definitions, process) : null,
     // The oldest read's time: each part may answer from its floor (30 s).
-    fetchedAt: oldestOf(screen.asOf, listed.asOf.toISOString(), counts?.asOf),
+    fetchedAt: oldestOf(screen.asOf, listed.asOf.toISOString(), counts?.asOf, readTimeOf(failed)),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }

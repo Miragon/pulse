@@ -48,6 +48,7 @@ export function triageProcessHandOff(
       openRootIncidents: data.incidentCount,
       openRootIncidentsAtLeast: data.incidentCountAtLeast,
       failedJobs: data.failedJobs,
+      failedJobsAtLeast: data.failedJobsAtLeast,
       runningInstances: data.runningInstances,
       readOnly: data.elements === undefined ? undefined : true,
       problemActivities: problemActivitiesOf(data),

@@ -10,7 +10,8 @@ import { MUTATED_PACKAGES, checkStrykerConfig } from "./check-package-scripts.mj
  * c8-core under mutation testing (owner decision 2026-11-17; the files added since by the agents
  * under the owner's delegation for Camunda 8 work): its rules alone, as the reason in
  * MUTATED_PACKAGES says, a cluster's status among them since it moved there from the engine
- * module (#841, J1), and the search of the open user tasks since it came (#841, U0).
+ * module (#841, J1), each process's jobs without retries in it since they came (#841, J5), and
+ * the search of the open user tasks since it came (#841, U0).
  * check-package-scripts.test.mjs holds the map's order and the other packages' configs.
  */
 
@@ -33,7 +34,8 @@ describe("c8-core's mutation testing", () => {
         "status (src/status: its judgement, counts, incident groups cut by the surface's " +
         "cutMessage, findings, process rows, unread and the 1,000-incident scan walk, added 2026-12-06 " +
         "when the status moved there from the engine module, #841 J1, under the same " +
-        "delegation, since the server's status, verdict and cockpit count by it), the search " +
+        "delegation, since the server's status, verdict and cockpit count by it, and each " +
+        "process's jobs without retries, added 2026-12-07 with #841 J5), the search " +
         "of the open user tasks (src/reading/task-search.ts: its pages by cursor and its count, " +
         "a lower bound past the cluster's cap, added 2026-12-06 with the tasks ahead of the " +
         "contract, #841 U0, under the same delegation, since every surface's task counts will " +

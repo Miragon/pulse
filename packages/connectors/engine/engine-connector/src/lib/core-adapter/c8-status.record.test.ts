@@ -14,7 +14,8 @@
  * from the open root incidents the status counts, and from one more), and what
  * `engine_process_stats` and the web app's process screen give of pulse-order and pulse-dispatch
  * (#767 B4); then the cockpit's routes beside the model's and the web app's reads of the same
- * numbers (c8-cockpit-reads.test-support.ts), whose answers the routes' numbers tests replay; then
+ * numbers (c8-cockpit-reads.test-support.ts), each process's jobs without retries among them (#841
+ * J5), whose answers the routes' numbers tests replay; then
  * it writes the cluster's answers and what each surface gave. It fails where the recorded engine
  * could not replay an answer (recording-proxy.test-support.ts).
  */
@@ -51,8 +52,10 @@ const ABOUT =
   "asOf by the default thresholds, what the status, the verdict and the health judge critical " +
   "from the open root incidents the status counts and from one more, and the numbers (the last " +
   "14 days by day in UTC) and process screens of pulse-order and pulse-dispatch. The overview's " +
-  "processes, the cockpit's incidents, instance lists and causes have no expected form here: " +
-  "their numbers tests hold each to what the model and the web app show over the same answers."
+  "processes, the cockpit's incidents, instance lists and causes, and each process's jobs " +
+  "without retries on the overview, engine_status, the process view, the jobs view and " +
+  "engine_process_stats have no expected form here: their numbers tests hold each to what the " +
+  "model and the web app show over the same answers."
 
 /** A world diagram, read from c8-core's world/ in the repository. */
 function worldDiagram(process: string): string {

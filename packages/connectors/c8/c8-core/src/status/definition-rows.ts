@@ -1,4 +1,4 @@
-import type { DefinitionSummary } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, JobCount } from "@miragon/pulse-engine-core"
 import { TextOrder } from "./text-order.js"
 
 export interface ClusterDefinitionStatus {
@@ -8,28 +8,38 @@ export interface ClusterDefinitionStatus {
   readonly latestVersion: number
   readonly versions: null
   readonly instances: number
-  readonly failedJobs: null
+  readonly failedJobs: number | null
+  readonly failedJobsAtLeast?: true
   readonly incidents: number
   readonly incidentsAtLeast?: true
 }
 
 export class DefinitionRows {
-  static of(
+  static listed(
     inScope: readonly DefinitionSummary[],
     keys: readonly string[],
-  ): ClusterDefinitionStatus[] {
+  ): DefinitionSummary[] {
     return inScope
-      .map((process) => DefinitionRows.rowOf(process))
-      .filter((row) => keys.includes(row.key) || row.instances + row.incidents > 0)
+      .filter(
+        ({ latest, running, incidents }) =>
+          keys.includes(latest.bpmnProcessId) || running + incidents > 0,
+      )
       .sort((left, right) => DefinitionRows.compare(left, right))
   }
 
-  private static rowOf({
-    latest,
-    running,
-    incidents,
-    incidentsAtLeast,
-  }: DefinitionSummary): ClusterDefinitionStatus {
+  static of(
+    listed: readonly DefinitionSummary[],
+    failedJobs: readonly JobCount[] | null,
+  ): ClusterDefinitionStatus[] {
+    return listed.map((process, index) =>
+      DefinitionRows.rowOf(process, failedJobs === null ? null : (failedJobs[index] ?? null)),
+    )
+  }
+
+  private static rowOf(
+    { latest, running, incidents, incidentsAtLeast }: DefinitionSummary,
+    failed: JobCount | null,
+  ): ClusterDefinitionStatus {
     return {
       key: latest.bpmnProcessId,
       ...(latest.tenantId === null ? {} : { tenantId: latest.tenantId }),
@@ -37,18 +47,19 @@ export class DefinitionRows {
       latestVersion: latest.version,
       versions: null,
       instances: running,
-      failedJobs: null,
+      failedJobs: failed?.count ?? null,
+      ...(failed?.atLeast === true ? { failedJobsAtLeast: true } : {}),
       incidents,
       ...(incidentsAtLeast === true ? { incidentsAtLeast } : {}),
     }
   }
 
-  private static compare(left: ClusterDefinitionStatus, right: ClusterDefinitionStatus): number {
+  private static compare(left: DefinitionSummary, right: DefinitionSummary): number {
     return (
       right.incidents - left.incidents ||
-      right.instances - left.instances ||
-      TextOrder.compare(left.key, right.key) ||
-      TextOrder.tenants(left.tenantId, right.tenantId)
+      right.running - left.running ||
+      TextOrder.compare(left.latest.bpmnProcessId, right.latest.bpmnProcessId) ||
+      TextOrder.tenants(left.latest.tenantId ?? undefined, right.latest.tenantId ?? undefined)
     )
   }
 }

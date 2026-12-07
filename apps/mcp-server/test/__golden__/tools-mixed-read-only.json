@@ -1938,7 +1938,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (history.recorded false: no history written). On Camunda 8 null, named in unread: jobs, tasks, per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
+    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (history.recorded false: no history written). On Camunda 8 null, named in unread: tasks, per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

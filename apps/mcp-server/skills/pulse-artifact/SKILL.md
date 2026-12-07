@@ -53,9 +53,10 @@ in `VARIANT_TOOLS` (`src/page.config.ts`) first.
 ## On a Camunda 8 cluster
 
 The dashboard's tools read a Camunda 8 cluster too: `engine_process_stats` its numbers now and
-per day, with jobs without retries, open tasks, the counts and durations per end event, the median
-and P90 and the history's time to live `null` (named in `unread`) and a count `{ atLeast: n }`
-(the open incidents `incidentsAtLeast`) where the cluster stopped counting;
+per day, with open tasks, the counts and durations per end event, the median and P90 and the
+history's time to live `null` (named in `unread`) and a count `{ atLeast: n }` (the open incidents
+`incidentsAtLeast`, the jobs without retries `failedJobsAtLeast`) where the cluster stopped
+counting;
 `engine_activity_counts` every version's counts per element summed, its open tasks, jobs without
 retries and a called instance's latest incident `null`, an
 `undivided` row's split too (its incidents together, its running a lower bound). Until the

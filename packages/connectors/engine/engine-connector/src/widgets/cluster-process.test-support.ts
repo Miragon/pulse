@@ -4,9 +4,10 @@ import type { ProcessIncidentsData } from "../view-models.js"
  * The process feed of a Camunda 8 cluster (#767, slice C4), as data/contract/cluster-process.ts
  * answers it: its running instances and diagram the process screen's, its open incidents a lower
  * bound (the cluster's scan held more than its list counted), its counts per element
- * `engine_activity_counts`' with a container the cluster left undivided, and null what a cluster
- * does not hold (jobs without retries, the incidents per activity, the affected activities beside
- * an undivided container), so the views' tests render what the server sends.
+ * `engine_activity_counts`' with a container the cluster left undivided, its jobs without retries
+ * null as where their count failed, and null what a cluster does not hold (the incidents per
+ * activity, the affected activities beside an undivided container), so the views' tests render
+ * what the server sends.
  */
 export const CLUSTER_PROCESS: ProcessIncidentsData = {
   processDefinitionKey: "order",

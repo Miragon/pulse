@@ -91,6 +91,8 @@ describe("a cluster whose scan runs ahead of its list", { timeout: 15_000 }, () 
     const row = within(table)
       .getAllByRole("row")
       .find((one) => one.textContent?.includes("pulse-order"))
-    expect(row?.textContent).toMatch(/—≥\s1Has open incidents/u)
+    // Its jobs without retries read, as the scan holds an incident of it (#841 J5): never a 0
+    // unread beside an open incident.
+    expect(row?.textContent).toMatch(/1Has jobs without retries≥\s1Has open incidents/u)
   })
 })

@@ -2,7 +2,8 @@
  * `engine_status` on a Camunda 8 cluster (#767, slice B6; owner decisions Q1 and Q2): the module's
  * tool over the engine contract's runtime of a cluster (the kit's fake world, patched per case),
  * as the server registers it beside nothing else. It answers Camunda 7's keys, each from a
- * contract read, what only Camunda 7 reads `null` and named in `unread`, none outside any process;
+ * contract read (each process's jobs without retries among them, #841 J5), what only Camunda 7
+ * reads `null` and named in `unread`, none outside any process;
  * the contract's verdict over the open root incidents of the processes and the newest incidents,
  * grouped by the contract's cause; none, no total and no finding where the cluster lists no process
  * to the server; lower bounds named; and the web app's verdict feed judges alike over the same scan,
@@ -51,7 +52,6 @@ describe("engine_status on a Camunda 8 cluster", () => {
         "tasks",
         "batches",
         "definitions.versions",
-        "definitions.failedJobs",
       ],
     })
     // A group per cause, each at its process, and its finding, as Camunda 7's are worded.
@@ -68,10 +68,15 @@ describe("engine_status on a Camunda 8 cluster", () => {
       "warning INCIDENTS",
     ])
     expect(findings.map(({ message }) => message).join("\n")).toMatch(/ incident at pulse-order\//)
-    const definitions = status.definitions as { key: string; versions: null; failedJobs: null }[]
-    expect(
-      definitions.every(({ versions, failedJobs }) => versions === null && failedJobs === null),
-    ).toBe(true)
+    // Each process's jobs without retries: ORD-1002's charge and the label DSP-3001 called.
+    const definitions = status.definitions as { key: string; versions: null; failedJobs: number }[]
+    expect(definitions.map(({ key, versions, failedJobs }) => [key, versions, failedJobs])).toEqual(
+      [
+        ["pulse-order", null, 1],
+        ["pulse-label", null, 1],
+        ["pulse-dispatch", null, 0],
+      ],
+    )
     expect(status).not.toHaveProperty("truncated")
     expect(status.statusRule).toMatch(/^critical: >=50 open root incidents .*As exported/)
   })

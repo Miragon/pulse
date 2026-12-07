@@ -3,7 +3,9 @@
  * of a cap it crosses, so the golden holds that a cap path ran and says so, not only what it cost:
  * a call whose answer loses a lower bound, an undivided container or a cut keeps its counts and
  * fails here, and so does one that gains one. `capsOf` names the caps an answer shows; `CAPS`
- * holds them for every call that shows one, every other call showing none.
+ * holds them for every call that shows one, every other call showing none. payment's charges out
+ * of retries in its outage count past 10,000, so every call that counts a process's jobs without
+ * retries shows that lower bound (#841 J5).
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -54,7 +56,12 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
     "incidentCountAtLeast",
     "lastHourCount past scannedIncidentCount",
   ],
-  engine_cockpit_overview_data: ["incidentCountAtLeast", "totalIncidentsAtLeast"],
+  engine_cockpit_overview_data: [
+    "failedJobsAtLeast",
+    "incidentCountAtLeast",
+    "totalFailedJobsAtLeast",
+    "totalIncidentsAtLeast",
+  ],
   engine_get_screen: ["incidentsAtLeast"],
   "engine_get_screen:incidents": ["incidentsAtLeast"],
   "engine_get_screen:instance:run": ["cut path, incidents, waits, variables", "truncated"],
@@ -74,20 +81,30 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
     "truncated",
     "variablesCut",
   ],
-  engine_open_cockpit: ["completed24hAtLeast", "openRootIncidentsAtLeast", "started24hAtLeast"],
+  engine_open_cockpit: [
+    "completed24hAtLeast",
+    "openRootIncidentsAtLeast",
+    "started24hAtLeast",
+    "totalFailedJobsAtLeast",
+  ],
   "engine_open_cockpit:cluster-detail": ["incidentCountAtLeast"],
   "engine_open_cockpit:incidents": ["openRootIncidentsAtLeast"],
   "engine_open_cockpit:jobs": ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
-  "engine_open_cockpit:process:outage": ["rootIncidentCountAtLeast"],
+  "engine_open_cockpit:process:outage": ["failedJobsAtLeast", "rootIncidentCountAtLeast"],
   "engine_open_cockpit:process:tenant": ["rootIncidentCountAtLeast"],
-  "engine_process_incidents_data:outage": ["incidentCountAtLeast"],
+  "engine_process_incidents_data:outage": ["failedJobsAtLeast", "incidentCountAtLeast"],
   "engine_process_incidents_data:tenant": ["atLeast", "incidentCountAtLeast", "undivided"],
-  "engine_process_stats:outage": ["incidentsAtLeast"],
+  "engine_process_stats:outage": ["failedJobsAtLeast", "incidentsAtLeast"],
   "engine_process_stats:tenant": ["incidentsAtLeast"],
   engine_screen_incidents_data: ["incidentsAtLeast"],
   "engine_screen_instance_data:run": ["cut path, incidents, waits, variables", "truncated"],
   engine_screen_processes_data: ["incidentsAtLeast"],
   "engine_screen_processes_data:retired": ["incidentsAtLeast"],
-  engine_status: ["incidentsAtLeast", "rootIncidentsAtLeast", "truncated"],
-  "engine_status:keys": ["incidentsAtLeast", "rootIncidentsAtLeast", "truncated"],
+  engine_status: ["failedJobsAtLeast", "incidentsAtLeast", "rootIncidentsAtLeast", "truncated"],
+  "engine_status:keys": [
+    "failedJobsAtLeast",
+    "incidentsAtLeast",
+    "rootIncidentsAtLeast",
+    "truncated",
+  ],
 }

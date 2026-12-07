@@ -28,8 +28,8 @@ function activitiesCellOf(data: ProcessIncidentsData, t: T): KpiCell {
 }
 
 /**
- * The jobs without retries: a drill to them where counted; "—" on a Camunda 8 cluster, whose jobs
- * the engine contract does not count, and nothing to open.
+ * The jobs without retries: a drill to them in the jobs view where counted, a lower bound (`≥ n`)
+ * where a Camunda 8 cluster stopped counting; "—" where unread, and nothing to open.
  */
 function failedJobsCellOf(data: ProcessIncidentsData, t: T, go: OnNavigate): KpiCell {
   const label = t("procIncKpi.failedJobs")
@@ -40,7 +40,7 @@ function failedJobsCellOf(data: ProcessIncidentsData, t: T, go: OnNavigate): Kpi
     label,
     value: (
       <AlarmCount alarm={failedJobs > 0 && "jobsWithoutRetries"}>
-        {formatNumber(failedJobs)}
+        {formatCount(data.failedJobsAtLeast ? { atLeast: failedJobs } : failedJobs)}
       </AlarmCount>
     ),
     // The drill shows what the cell counts: this process's jobs without retries.

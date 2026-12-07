@@ -26,6 +26,9 @@ export interface CountTerm extends Readonly<Record<GlossaryLanguage, string>> {
  * counts) are a count of their own beside those in processes, never summed into them (owner
  * decision of 2026-11-26). "Incidents together" are an element's incidents its engine did not tell
  * apart from those inside it and in the instances it called (#767): one sum, never its incidents.
+ * "Jobs without retries" are an engine's open jobs whose retries ran out, each engine's own jobs
+ * (#841): each such job stopped and holds an open incident, so the count overlaps the incidents,
+ * is never summed into them and never a rate.
  */
 export const COUNT_TERMS = {
   incidents: {
@@ -61,5 +64,11 @@ export const COUNT_TERMS = {
       "an engine's open root incidents no process holds (a batch's or the history cleanup's failed job), apart from those in processes, a lower bound where the incidents read stop",
     de: "außerhalb von Prozessen",
     en: "outside any process",
+  },
+  jobsWithoutRetries: {
+    counts:
+      "an engine's open jobs whose retries ran out (Camunda 7's job executor's jobs, a Camunda 8 cluster's jobs of every kind), each holding an open incident: never summed into the incidents, never a rate, a lower bound where the cluster stopped counting",
+    de: "Jobs ohne Versuche",
+    en: "Jobs without retries",
   },
 } as const satisfies Readonly<Record<string, CountTerm>>

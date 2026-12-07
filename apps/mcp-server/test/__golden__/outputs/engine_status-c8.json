@@ -78,7 +78,8 @@
           "      \"latestVersion\": 3,",
           "      \"versions\": null,",
           "      \"instances\": 15620,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 10000,",
+          "      \"failedJobsAtLeast\": true,",
           "      \"incidents\": 10000,",
           "      \"incidentsAtLeast\": true",
           "    },",
@@ -88,7 +89,7 @@
           "      \"latestVersion\": 15,",
           "      \"versions\": null,",
           "      \"instances\": 919,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 105,",
           "      \"incidents\": 105",
           "    },",
           "    {",
@@ -97,7 +98,7 @@
           "      \"latestVersion\": 8,",
           "      \"versions\": null,",
           "      \"instances\": 666,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 76,",
           "      \"incidents\": 76",
           "    },",
           "    {",
@@ -106,7 +107,7 @@
           "      \"latestVersion\": 3,",
           "      \"versions\": null,",
           "      \"instances\": 616,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 70,",
           "      \"incidents\": 70",
           "    },",
           "    {",
@@ -115,7 +116,7 @@
           "      \"latestVersion\": 1,",
           "      \"versions\": null,",
           "      \"instances\": 400,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 44,",
           "      \"incidents\": 44",
           "    },",
           "    {",
@@ -124,7 +125,7 @@
           "      \"latestVersion\": 3,",
           "      \"versions\": null,",
           "      \"instances\": 102,",
-          "      \"failedJobs\": null,",
+          "      \"failedJobs\": 12,",
           "      \"incidents\": 12",
           "    }",
           "  ],",
@@ -290,8 +291,7 @@
           "    \"jobs\",",
           "    \"tasks\",",
           "    \"batches\",",
-          "    \"definitions.versions\",",
-          "    \"definitions.failedJobs\"",
+          "    \"definitions.versions\"",
           "  ],",
           "  \"truncated\": [",
           "    \"incidents: 1000 of at least 10307 loaded\"",
@@ -306,7 +306,8 @@
       "batches": null,
       "definitions": [
         {
-          "failedJobs": null,
+          "failedJobs": 10000,
+          "failedJobsAtLeast": true,
           "incidents": 10000,
           "incidentsAtLeast": true,
           "instances": 15620,
@@ -316,7 +317,7 @@
           "versions": null
         },
         {
-          "failedJobs": null,
+          "failedJobs": 105,
           "incidents": 105,
           "instances": 919,
           "key": "process-03",
@@ -325,7 +326,7 @@
           "versions": null
         },
         {
-          "failedJobs": null,
+          "failedJobs": 76,
           "incidents": 76,
           "instances": 666,
           "key": "process-02",
@@ -334,7 +335,7 @@
           "versions": null
         },
         {
-          "failedJobs": null,
+          "failedJobs": 70,
           "incidents": 70,
           "instances": 616,
           "key": "process-04",
@@ -343,7 +344,7 @@
           "versions": null
         },
         {
-          "failedJobs": null,
+          "failedJobs": 44,
           "incidents": 44,
           "instances": 400,
           "key": "process-01",
@@ -352,7 +353,7 @@
           "versions": null
         },
         {
-          "failedJobs": null,
+          "failedJobs": 12,
           "incidents": 12,
           "instances": 102,
           "key": "billing",
@@ -589,8 +590,7 @@
         "jobs",
         "tasks",
         "batches",
-        "definitions.versions",
-        "definitions.failedJobs"
+        "definitions.versions"
       ]
     }
   },
@@ -613,6 +613,12 @@
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]"

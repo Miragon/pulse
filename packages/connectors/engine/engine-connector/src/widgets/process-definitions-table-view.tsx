@@ -23,10 +23,10 @@ export interface ProcessDefinitionsTableRow {
   name: string | null
   version: number
   /**
-   * Its counts: failed jobs null where the engine has none to read (a Camunda 8 cluster), shown
-   * as "—"; its incidents a lower bound (`≥ n`) where the cluster stopped counting.
+   * Its counts: jobs without retries null where unread, shown as "—"; they and its incidents a
+   * lower bound (`≥ n`) where a Camunda 8 cluster stopped counting.
    */
-  counts: { instances: number; failedJobs: number | null; totalIncidents: Count }
+  counts: { instances: number; failedJobs: Count; totalIncidents: Count }
 }
 
 /** Whether a count holds any: an exact one above 0, or a lower bound above 0. */

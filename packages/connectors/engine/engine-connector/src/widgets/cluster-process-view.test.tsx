@@ -16,14 +16,16 @@ import {
 import type { ProcessIncidentsData } from "../view-models.js"
 import type * as DiagramModule from "./bpmn-diagram.js"
 import { CLUSTER_PROCESS } from "./cluster-process.test-support.js"
+import { NavProvider, type NavIntent } from "./navigation.js"
 import { triageProcessHandOff } from "./process-incidents/header.js"
 import { ProcessDefinitionView } from "./process-incidents/view.js"
 
 /**
  * The cockpit's process of a Camunda 8 cluster (#767, slice C4), from what its feed sends
  * (cluster-process.test-support.ts): its counts a lower bound where the cluster's scan held more,
- * "—" where a cluster holds none (jobs without retries, the affected activities beside an undivided
- * container), its diagram and "Running" drawn from the counts per element in its payload, never
+ * "—" where a cluster holds none (the affected activities beside an undivided container) or a
+ * count failed (jobs without retries, a lower bound where counted and a drill to the jobs view),
+ * its diagram and "Running" drawn from the counts per element in its payload, never
  * Camunda 7's feed, "Throughput" saying why it has none, and its incidents by activity saying
  * where they show, by what the flow draws; an affected activity only older versions have named
  * under its tile and handed to the chat, as on Camunda 7; a version deployed between two reads, and
@@ -51,7 +53,11 @@ afterEach(() => {
 
 function renderProcess(
   data: ProcessIncidentsData = CLUSTER_PROCESS,
-  { focus, locale = "en" }: { focus?: "incidents"; locale?: string } = {},
+  {
+    focus,
+    locale = "en",
+    go = () => {},
+  }: { focus?: "incidents"; locale?: string; go?: (intent: NavIntent) => void } = {},
 ) {
   const actions: HostAction[] = []
   render(
@@ -68,12 +74,14 @@ function renderProcess(
         locale={locale}
         onHostAction={(action) => actions.push(action)}
       >
-        <ProcessDefinitionView
-          data={data}
-          processDefinitionKey={data.processDefinitionKey}
-          engine="orders-c8"
-          focus={focus}
-        />
+        <NavProvider value={go}>
+          <ProcessDefinitionView
+            data={data}
+            processDefinitionKey={data.processDefinitionKey}
+            engine="orders-c8"
+            focus={focus}
+          />
+        </NavProvider>
       </TestViewHost>
     </LocaleProvider>,
   )
@@ -134,8 +142,20 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
     expect(tile("Open incidents")?.textContent).toContain("≥ 3")
     expect(tile("Jobs without retries")?.textContent).toContain("—")
     expect(tile("Affected activities")?.textContent).toContain("—")
-    // The jobs a cluster does not count open nothing.
+    // Jobs without retries whose count failed open nothing.
     expect(screen.queryByRole("button", { name: /Jobs without retries/ })).toBeNull()
+  })
+
+  it("counts its jobs without retries, a lower bound where the cluster stopped, and drills to them (#841 J5)", () => {
+    const go = vi.fn<(intent: NavIntent) => void>()
+    renderProcess({ ...CLUSTER_PROCESS, failedJobs: 10_000, failedJobsAtLeast: true }, { go })
+    expect(tile("Jobs without retries")?.textContent).toMatch(/≥\s10,000/u)
+    fireEvent.click(screen.getByRole("button", { name: /Jobs without retries/ }))
+    expect(go).toHaveBeenCalledWith({
+      type: "jobs",
+      processDefinitionKey: "order",
+      failedOnly: true,
+    })
   })
 
   it("draws each element's root incidents and an undivided container's together, from its payload", async () => {
@@ -271,13 +291,16 @@ describe("the cockpit's process of a Camunda 8 cluster", () => {
   })
 
   it("hands the chat its counts as read: a lower bound, read-only, the elements that hold incidents", () => {
-    const { facts } = triageProcessHandOff(CLUSTER_PROCESS, "orders-c8")
+    const counted = { ...CLUSTER_PROCESS, failedJobs: 10_000, failedJobsAtLeast: true as const }
+    const { facts } = triageProcessHandOff(counted, "orders-c8")
     expect(facts).toMatchObject({
       openRootIncidents: 3,
       openRootIncidentsAtLeast: true,
-      failedJobs: null,
+      failedJobs: 10_000,
+      failedJobsAtLeast: true,
       readOnly: true,
       problemActivities: ["Activity_Ship", "Activity_ChargePayment"],
     })
+    expect(triageProcessHandOff(CLUSTER_PROCESS, "orders-c8").facts?.failedJobs).toBeNull()
   })
 })

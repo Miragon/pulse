@@ -2,8 +2,9 @@
  * The cockpit's overview of a Camunda 8 cluster (#767, slice C2): its two feeds and
  * `engine_open_cockpit`'s overview over the engine contract's runtime of a cluster (the kit's fake
  * world, patched per case), as the server registers them beside nothing else. The processes table
- * is the engine screen's list (D2): running and open incidents per process, failed jobs and the
- * incidents by type null, a lower bound said as one. The health is the judgement `engine_status`
+ * is the engine screen's list (D2): running and open incidents per process, its jobs without
+ * retries counted per process (cluster-overview.jobs.test.ts), the incidents by type null, a lower
+ * bound said as one. The health is the judgement `engine_status`
  * answers (B6), its verdict, counts and causes from one scan; the day's starts and ends from the
  * contract's windows (B3); none (null) where the cluster lists no process to the server.
  */
@@ -44,25 +45,28 @@ afterEach(() => {
 })
 
 describe("the overview's processes on a Camunda 8 cluster", () => {
-  it("lists the engine screen's processes: running and open incidents, failed jobs and the types null", async () => {
+  it("lists the engine screen's processes: running, open incidents and jobs without retries, the types null", async () => {
     const overview = await clusterServer(() => worldRuntime()).call(ENGINE_COCKPIT_OVERVIEW_DATA)
     expect(overview.summary).toEqual({
       totalDefinitions: 3,
       totalRunningInstances: 5,
-      totalFailedJobs: null,
+      totalFailedJobs: 2,
       totalIncidents: 2,
     })
     const rows = overview.definitions as Array<Record<string, unknown>>
     expect(
-      rows.map(({ key, instances, incidentCount }) => [key, instances, incidentCount]),
+      rows.map(({ key, instances, incidentCount, failedJobs }) => [
+        key,
+        instances,
+        incidentCount,
+        failedJobs,
+      ]),
     ).toEqual([
-      ["pulse-order", 3, 1],
-      ["pulse-label", 1, 1],
-      ["pulse-dispatch", 1, 0],
+      ["pulse-order", 3, 1, 1],
+      ["pulse-label", 1, 1, 1],
+      ["pulse-dispatch", 1, 0, 0],
     ])
-    expect(
-      rows.every(({ failedJobs, incidents }) => failedJobs === null && incidents === null),
-    ).toBe(true)
+    expect(rows.every(({ incidents }) => incidents === null)).toBe(true)
     expect(overview.engineId).toBe("c8")
   })
 
@@ -116,7 +120,7 @@ describe("the overview's processes on a Camunda 8 cluster", () => {
     expect(overview.summary).toEqual({
       totalDefinitions: counted.totalDefinitions,
       totalRunningInstances: counted.runningInstances,
-      totalFailedJobs: null,
+      totalFailedJobs: 2,
       totalIncidents: counted.totalIncidents,
       totalIncidentsAtLeast: true,
     })
@@ -294,7 +298,7 @@ describe("engine_open_cockpit's overview on a Camunda 8 cluster", () => {
       status: "critical",
       openRootIncidents: 10_001,
       openRootIncidentsAtLeast: true,
-      totalFailedJobs: null,
+      totalFailedJobs: 2,
       historyRecorded: null,
     })
     expect(facts).not.toHaveProperty("started24hAtLeast")

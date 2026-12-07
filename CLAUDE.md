@@ -564,8 +564,10 @@ for every workspace package.
      records beside, its open incidents the engine screen's list's
      (`packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`); over
      its answers the cockpit's overview, incidents, instance lists and causes show the numbers the
-     model and the web app show, as its process, instance and history do over `C8_SCREEN_ENGINE`
-     (the numbers tests in `packages/connectors/engine/engine-connector/src/data/contract/`).
+     model and the web app show (a process's jobs without retries the same on the overview,
+     `engine_status`, the process view, the jobs view and `engine_process_stats`), as its process,
+     instance and history do over `C8_SCREEN_ENGINE` (the numbers tests in
+     `packages/connectors/engine/engine-connector/src/data/contract/`).
    - **Locale on the server.** Tool results for the model are English only; a verdict travels as
      data and the widget words it. The server never titles a view.
    - **What a widget tells the model** is built by `askAiPrompt`/`modelContextText`
@@ -590,7 +592,9 @@ for every workspace package.
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers
      of `engine_process_stats` and `engine_activity_counts` over the cockpit's builders) is kept
      30 s per caller and arguments (`callerCacheKey`, so a renewed token reads anew), a Camunda 8
-     cluster's screen reads, incident scan and answers of `engine_activity_counts` and
+     cluster's screen reads, incident scan, count of a process's jobs without retries (which the
+     overview, `engine_status`, the process view and `engine_process_stats` share,
+     `data/contract/job-counts.ts`) and answers of `engine_activity_counts` and
      `engine_process_stats` per engine and arguments for every caller, who all read it through the
      server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
      each answer of those counts reads anew the statistics of the versions its version list counts
@@ -600,7 +604,9 @@ for every workspace package.
      names that read's time in its bar (the older of its reads). A
      floor bounds each caller's answers apart and keeps its most recently active callers, a caller
      counted once it holds an answer (`createHeldCache`, `maxEntries` × `maxCallers` per engine), so
-     one caller never evicts another's while both are among the `maxCallers` most recently active.
+     one caller never evicts another's while both are among the `maxCallers` most recently active;
+     the count of a process's jobs without retries keeps one per process however many are in
+     trouble, an answer past its TTL dropped as it keeps another, once a TTL at most (`dropExpired`).
      The element counts read only the versions the caller's statistics read names held
      (`KeyStats.heldVersionIds`), a few asked on a cold floor each, and are kept under the read that
      chose them, so they go with it; a history read reads every version it counts. The process

@@ -45,7 +45,14 @@ interface CallerCacheOptions {
    * bound itself, so where they mix with calls that send one, an owner keeps up to twice as many.
    */
   maxCallers: number
-  /** How long an entry answers, from the start of its read; default: for good. */
+  /**
+   * How long an entry answers, from the start of its read; default: for good. Past it an entry
+   * takes no place once the cache keeps an answer: keeping one drops every caller's entries past
+   * theirs, once a TTL at most (`dropExpired`), so as it keeps an answer a cache holds none read
+   * more than about two TTLs before, bounds or none. Between its keeps only a call for an expired
+   * answer drops it, or, with `dropOnWrite`, a write: an idle cache holds its last ones until it
+   * keeps one again.
+   */
   ttlMs?: number
   /** The clock the TTL reads (tests pass their own). */
   now?: () => number
@@ -110,11 +117,13 @@ interface Kept<T> extends Entry<T> {
 /**
  * One owner's entries: the reads still out, by caller and id, and each caller's kept answers by
  * id, least recently used first, its callers least recently active first. A caller enters the
- * kept ones with its first kept answer and leaves them with its last.
+ * kept ones with its first kept answer and leaves them with its last. `sweptAt` is when the kept
+ * answers past their TTL were last dropped.
  */
 interface OwnerEntries<T> {
   readonly out: Map<string, Entry<T>>
   readonly kept: Map<string, Map<string, Kept<T>>>
+  sweptAt: number
 }
 
 /** Each cache's entries per owner, of the caches a write to the owner's engine drops. */
@@ -197,7 +206,7 @@ function joined<T>(hit: Entry<T>, release: () => void, again: () => HeldRead<T>)
 function entriesOf<T>(caches: WeakMap<object, OwnerEntries<T>>, owner: object): OwnerEntries<T> {
   const known = caches.get(owner)
   if (known) return known
-  const entries: OwnerEntries<T> = { out: new Map(), kept: new Map() }
+  const entries: OwnerEntries<T> = { out: new Map(), kept: new Map(), sweptAt: -Infinity }
   caches.set(owner, entries)
   return entries
 }
@@ -214,6 +223,31 @@ const forgetOf =
     mine.delete(id)
     if (mine.size === 0) callers.delete(caller)
   }
+
+/** How a cache tells its answers past their TTL: its TTL, its clock and whether an entry answers. */
+interface Expiry<T> {
+  readonly ttlMs: number
+  readonly now: () => number
+  readonly answers: (entry: Entry<T>) => boolean
+}
+
+/**
+ * Drops every caller's kept answers of `entries` past their TTL, and a caller left with none, once
+ * a TTL at most, as an answer is kept (nothing else calls it): an answer past its TTL never answers
+ * again, so at a keep that sweeps it gives up its place before the bound evicts a live one (an LRU
+ * bound alone would evict a live answer before it; between two sweeps it still may), and a cache
+ * without an entry bound (`maxEntries: Infinity`, a cluster's count of a process's jobs without
+ * retries) holds, as it keeps an answer, only those read in about the two TTLs before; an idle one
+ * holds its last answers until it keeps one again.
+ */
+function dropExpired<T>(entries: OwnerEntries<T>, { ttlMs, now, answers }: Expiry<T>): void {
+  if (!Number.isFinite(ttlMs) || now() - entries.sweptAt < ttlMs) return
+  entries.sweptAt = now()
+  for (const [caller, mine] of entries.kept) {
+    for (const [id, kept] of mine) if (!answers(kept)) mine.delete(id)
+    if (mine.size === 0) entries.kept.delete(caller)
+  }
+}
 
 /**
  * Keeps `kept` as `caller`'s most recently used answer of `id`, the caller as the most recently
@@ -261,6 +295,7 @@ export function createHeldCache<T>({
   const bounds = { entries: maxEntries, max: maxCallers }
   const answers = (entry: Entry<T> | undefined): entry is Entry<T> =>
     entry !== undefined && now() - entry.at < ttlMs
+  const expiry: Expiry<T> = { ttlMs, now, answers }
   // The calls that name no caller share "" already, which keeps the owner's whole bound.
   const callerOf = shared ? () => "" : callerCacheKey
   const held = (owner: object, id: string, read: () => Promise<T>): HeldRead<T> => {
@@ -289,7 +324,9 @@ export function createHeldCache<T>({
       release()
       const at = Math.min(ageFromAnswer ? now() : entry.at, readAt(value))
       const answer = { read: entry.read, at, value }
-      if (stays) keepAnswer(entries.kept, { caller, id, kept: answer }, bounds)
+      if (!stays) return
+      dropExpired(entries, expiry)
+      keepAnswer(entries.kept, { caller, id, kept: answer }, bounds)
     }, release)
     return { read: entry.read, release }
   }

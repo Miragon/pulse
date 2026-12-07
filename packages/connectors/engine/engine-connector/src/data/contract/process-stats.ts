@@ -22,8 +22,13 @@
  * - The end events directly in the latest version's process, from its diagram (the one XML
  *   cache): listed, each count `null`, since the contract counts no instance by the end event it
  *   reached.
- * - `null` for what the contract does not hold, each named in `unread`: jobs without retries, open
- *   tasks, the counts and durations per end event, the median and P90 (8.9's search sorts by no
+ * - Its jobs without retries (#841 J5): the counted versions' process in each tenant, one count of
+ *   its open jobs without retries a tenant (job-counts.ts, on its floor, as the overview and
+ *   `engine_status` count the process), 0 without a read only where neither the list's row nor
+ *   the versions its numbers come from show an instance with incident or an open incident, summed,
+ *   `failedJobsAtLeast` where the cluster stopped counting; primary, as on Camunda 7.
+ * - `null` for what the contract does not hold, each named in `unread`: open tasks, the counts and
+ *   durations per end event, the median and P90 (8.9's search sorts by no
  *   duration), the history's time to live and where it keeps from (not in `/v2`). Every count of a
  *   cluster is as its exporter wrote it and its secondary storage keeps it: what its retention
  *   removed is unknown, so a bucket older than that counts low and is not marked so.
@@ -62,10 +67,10 @@ import { readEngineProcesses } from "../screens/engine-screen-data.js"
 import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
 import { enrichment, type Missed } from "./enrichment.js"
+import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
 
 /** What a cluster's answer leaves null, each by its path. */
 const UNREAD: readonly ProcessStatsUnread[] = [
-  "now.failedJobs",
   "now.openTasks",
   "history.timeToLiveDays",
   "history.keptFrom",
@@ -162,21 +167,24 @@ function summed(counts: readonly OpenIncidents[]): OpenIncidents {
     : { incidents }
 }
 
+/** The key's rows of the engine screen's list of processes, in each tenant or in the one named. */
+function rowsOf(
+  listed: readonly DefinitionSummary[],
+  { processDefinitionKey: key, tenantId }: StatsQuery,
+): DefinitionSummary[] {
+  return listed.filter(
+    ({ latest }) =>
+      latest.bpmnProcessId === key && (tenantId === undefined || latest.tenantId === tenantId),
+  )
+}
+
 /**
  * The open root incidents of what `query` counts as the engine screen's list of processes counts
  * them (D2): the key's row in each tenant, or in the tenant named, summed. Where the list, read on
  * its floor, has no row of it yet (a process deployed since), the counted versions' counts.
  */
-function openIncidentsOf(
-  listed: readonly DefinitionSummary[],
-  { processDefinitionKey: key, tenantId }: StatsQuery,
-  summaries: readonly VersionSummary[],
-): OpenIncidents {
-  const rows = listed.filter(
-    ({ latest }) =>
-      latest.bpmnProcessId === key && (tenantId === undefined || latest.tenantId === tenantId),
-  )
-  return summed(rows.length > 0 ? rows : summaries)
+function openIncidentsOf({ listed, versions }: StatsRows): OpenIncidents {
+  return summed(listed.length > 0 ? listed : versions)
 }
 
 /** What holds now: the counted versions' running summed, the open incidents as `incidents` says. */
@@ -242,16 +250,19 @@ async function readCounts(
     readTotals(count, query.range, nowMs),
   ])
   const missed: Missed = { part: false }
-  const [xml, started, ended] = await Promise.all([
+  const rows: StatsRows = { listed: rowsOf(listed.definitions, query), versions: counted.summaries }
+  const [xml, started, ended, failedJobs] = await Promise.all([
     enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed),
     perBucket(count, query.range, totals.started, startedIn),
     perBucket(count, query.range, totals.ended, endedIn),
+    failedJobsOfVersions({ engine, runtime }, rows),
   ])
-  const incidents = openIncidentsOf(listed.definitions, query, counted.summaries)
+  const incidents = openIncidentsOf(rows)
   return {
     counted,
-    listedAt: listed.asOf.getTime(),
+    listedAt: Math.min(listed.asOf.getTime(), failedJobs.readAt ?? Infinity),
     incidents,
+    failedJobs,
     totals,
     xml,
     started,
@@ -289,7 +300,8 @@ export async function readContractProcessStats(
     },
     now: {
       ...nowOf(counted.summaries, read.incidents),
-      failedJobs: null,
+      failedJobs: read.failedJobs.count,
+      ...(read.failedJobs.atLeast === true ? { failedJobsAtLeast: true as const } : {}),
       openTasks: null,
       startedLast24h: countOf(totals.startedDay),
       endedLast24h: countOf(totals.endedDay),

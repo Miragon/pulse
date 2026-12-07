@@ -640,8 +640,9 @@ const DOCS_BUDGETS = {
   "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
-  // 670 since the count words name the incidents an engine left undivided (#767, B1).
-  "glossary.md": 670,
+  // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
+  // they name the jobs without retries (#841 J5).
+  "glossary.md": 720,
   // The MCP server's pages (docs/mcp/).
   "mcp/index.md": 250,
   "mcp/getting-started.md": 360,
@@ -655,8 +656,9 @@ const DOCS_BUDGETS = {
   "mcp/identity-providers.md": 4110,
   // The chat's use, its tools in their families (raised for a cluster's status beside Camunda 7's
   // live verdict, #767 B6, for an ended instance's view and an enum's form values, #574, and for
-  // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605).
-  "mcp/usage.md": 1760,
+  // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, and for a cluster's
+  // jobs without retries in its status, #841 J5).
+  "mcp/usage.md": 1770,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -702,17 +704,20 @@ const DOCS_BUDGETS = {
   // instance's own variables passed on, #841 M2; raised for the cockpit's view of a cluster's jobs
   // and its feed, a row of the table each, #841 J4; raised for an instance's inspection on a
   // cluster, #841 M1: its row with what it selects by, reads, caps and leaves null, and what its
-  // leg proves).
-  "mcp/camunda8.md": 2330,
+  // leg proves; raised for a cluster's jobs without retries in the overview's, the process's and
+  // engine_process_stats' rows and in its status, how many it reads and the floor every caller
+  // shares, #841 J5).
+  "mcp/camunda8.md": 2380,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
   // arguments and the floors a write drops, #767 A4, for a cluster's status and its screens kept
   // for every caller, #767 B6, for the counts per activity on Camunda 8 with a link to what
   // they leave null and their floor per engine, #767 B2, for the lists of a process across its
-  // versions in its tenant, #767 B7, and for an instance's inspection on Camunda 8 with a link to
-  // what it reads, #841 M1) and the common settings.
-  "mcp/reference.md": 1920,
+  // versions in its tenant, #767 B7, for an instance's inspection on Camunda 8 with a link to what
+  // it reads, #841 M1, and for the marks of a cluster's lower bounds in a process's numbers, #841
+  // J5) and the common settings.
+  "mcp/reference.md": 1930,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the

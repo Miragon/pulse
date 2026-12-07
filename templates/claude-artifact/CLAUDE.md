@@ -81,11 +81,11 @@ connector" below in their place.
   `format*` helpers and the charts show each as it is; never show one as 0. On a Camunda 8 cluster
   `engine_activity_counts` says `null` for open tasks, jobs without retries, a called instance's
   latest incident and the split of a row marked `undivided`, which holds its incidents together,
-  its running a lower bound, as such a badge does (below), and `engine_process_stats` for jobs
-  without retries, open tasks, the counts and durations per end event, the median and P90 and the
-  history's time to live and `keptFrom`, each named in its `unread`, its open incidents a lower
-  bound where `incidentsAtLeast` says so and a bucket `{ atLeast: n }` where the cluster stopped
-  counting. Where the process
+  its running a lower bound, as such a badge does (below), and `engine_process_stats` for open
+  tasks, the counts and durations per end event, the median and P90 and the history's time to live
+  and `keptFrom`, each named in its `unread`, its open incidents and jobs without retries a lower
+  bound where `incidentsAtLeast` and `failedJobsAtLeast` say so and a bucket `{ atLeast: n }` where
+  the cluster stopped counting. Where the process
   screen's `unread` names `statistics`, its counts per element were not read
   (`countsPerElementRead`): the diagram and the tables by element say so, never an empty table.
 - **Incidents are open root incidents.** A call activity's copy counts in the called process

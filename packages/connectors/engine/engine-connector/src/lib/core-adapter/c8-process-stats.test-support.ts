@@ -3,7 +3,7 @@
  * c8-runtime.engine.test.ts runs on its seeded world through the model tool `engine_process_stats`
  * over the last 14 days by day in UTC, which hold the seed: running and instances with an incident
  * what the web app's process screen shows of each version, summed (D2); pulse-order's one open root
- * incident (ORD-1002's charge); its four instances started and the one that ended (ORD-1003, by
+ * incident and its one job without retries (ORD-1002's charge); its four instances started and the one that ended (ORD-1003, by
  * express), in the range, in its buckets summed and in the last 24 hours, each the contract's count
  * of the key in that window; the latest diagram's end events listed; and null for what the engine
  * contract does not hold, named in `unread`. The suite reads, never writes, so the reads it compares
@@ -36,7 +36,8 @@ export async function clusterProcessNumbers(read: ClusterRead): Promise<void> {
     running: sum(({ running }) => running),
     incidents: 1,
     withIncident: sum(({ withIncident }) => withIncident),
-    failedJobs: null,
+    // ORD-1002's charge ran out of retries (#841 J5).
+    failedJobs: 1,
     openTasks: null,
     startedLast24h: 4,
     endedLast24h: 1,

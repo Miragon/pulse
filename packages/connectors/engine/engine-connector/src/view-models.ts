@@ -31,10 +31,12 @@ export interface DefinitionStat {
   latestVersion: number
   instances: number
   /**
-   * Jobs without retries over its versions; null where the engine has none to read (a Camunda 8
-   * cluster, where a job without retries raises an incident).
+   * Jobs without retries over its versions; on a Camunda 8 cluster its open jobs whose retries ran
+   * out (each holds an incident too), null where their count failed, never 0.
    */
   failedJobs: number | null
+  /** `failedJobs` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
+  failedJobsAtLeast?: true
   /**
    * Open root incidents by type: a call activity's copy of a called instance's incident counts in
    * the called process, never here. Null where the engine counts none by type (a Camunda 8
@@ -59,8 +61,13 @@ export interface CockpitDashboardData {
      */
     totalDefinitions: number | null
     totalRunningInstances: number | null
-    /** Null where the engine has no jobs without retries to read (a Camunda 8 cluster). */
+    /**
+     * Jobs without retries of every process; null where a Camunda 8 cluster lists no process to the
+     * server or a count of its processes failed.
+     */
     totalFailedJobs: number | null
+    /** `totalFailedJobs` is a lower bound, a process's count is one. Camunda 7's leaves it out. */
+    totalFailedJobsAtLeast?: true
     /**
      * Open root incidents of every process; a cluster's also those its incident scan holds of a
      * process its list lacks yet, as its health counts them (cluster-overview.ts).
@@ -721,10 +728,12 @@ export interface ProcessIncidentsData extends EngineVendorInfo {
   /** `incidentCount` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
   incidentCountAtLeast?: true
   /**
-   * Jobs with no retries left, over every version of the process; null on a Camunda 8 cluster,
-   * whose jobs the engine contract does not count.
+   * Jobs with no retries left, over every version of the process; on a Camunda 8 cluster its open
+   * jobs whose retries ran out, null where their count failed, never 0.
    */
   failedJobs: number | null
+  /** `failedJobs` is a lower bound: a Camunda 8 cluster stopped counting. Camunda 7 leaves it out. */
+  failedJobsAtLeast?: true
   /** Activities in the diagram; null when the diagram is unavailable. */
   totalActivityCount: number | null
   /**
