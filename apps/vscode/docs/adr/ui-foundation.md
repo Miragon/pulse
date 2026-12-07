@@ -1,7 +1,9 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-01 (amended and executed, D10's points 3 and 5 by Q3 of #767, owner
+- Last reviewed: 2026-12-07 (executed, D10's points 3 and 5 for a Camunda 8 cluster's jobs, #841
+  J4: the chat's jobs view and the web app's jobs page read a cluster); 2026-12-01 (amended and
+  executed, D10's points 3 and 5 by Q3 of #767, owner
   decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
   own widgets over its view models, its overview and incidents first, then its process, then an
   instance and its history, then its instance list, then a cause and a process's incidents by
@@ -591,8 +593,8 @@ point 10: the screens' JSON forms as data for any page.
      unchanged inside the frame, without their head. Once a screen replaces a section, the page
      takes every drill into it, from the embedded routes and a board's tiles too. They read a
      Camunda 8 cluster route by route, as the chat's do (point 5): the incidents page shows a
-     cluster's since 2026-12-01, so does an engine's list of running instances (#767 C3), its jobs
-     stay Camunda 7's.
+     cluster's since 2026-12-01, so does an engine's list of running instances (#767 C3), and its
+     jobs page since 2026-12-07 (#841 J4).
   4. **The chat keeps its cockpit**, in behaviour, not in every line: `engine_open_cockpit` keeps its
      input, its views and its structured content, every feed its payload, test:host its scenarios.
      The cockpit learns two things only a page uses (to leave its head to a page with chrome of its
@@ -620,8 +622,11 @@ point 10: the screens' JSON forms as data for any page.
      counts them past its scan by the contract, a cause or an activity opens it, and the process
      groups its incidents by activity from its counts per element; a cluster's incident opens at
      the instance that holds it, the incident in focus, since the incident view stays Camunda 7's,
-     also by its id alone (the chat's start of it, the web app's address of it), so only its jobs
-     stay Camunda 7's. Executed on 2026-11-21: the page's
+     also by its id alone (the chat's start of it, the web app's address of it). Executed for the
+     jobs on 2026-12-07 (#841 J4): a cluster's open jobs and those without retries, of the cluster
+     or a key, paged by cursor, each segment counted, a lower bound past its count, no write and
+     no hand-off, in the chat and on the web app's jobs page; so every route of one engine reads a
+     cluster but the incident view, which opens at its instance. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

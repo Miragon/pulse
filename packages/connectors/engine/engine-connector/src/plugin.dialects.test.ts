@@ -35,6 +35,7 @@ import {
   ENGINE_HISTORY_TIMELINE_DATA,
   ENGINE_INCIDENTS_DATA,
   ENGINE_INSTANCE_DETAIL_DATA,
+  ENGINE_JOBS_DATA,
   ENGINE_LIST_ENGINES,
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
@@ -138,7 +139,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
     // The cockpit's overview and incidents (#767 C2), its process (C4), its instance list (C3), an
-    // instance and its history (C5).
+    // instance and its history (C5), its jobs (#841 J4).
     ENGINE_COCKPIT_OVERVIEW_DATA,
     ENGINE_HEALTH_DATA,
     ENGINE_INCIDENTS_DATA,
@@ -146,6 +147,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_PROCESS_INSTANCES_DATA,
     ENGINE_INSTANCE_DETAIL_DATA,
     ENGINE_HISTORY_TIMELINE_DATA,
+    ENGINE_JOBS_DATA,
     // A cause, and the incidents of a process's activity (#767 C7).
     ENGINE_CLUSTER_DETAIL_DATA,
     ENGINE_ACTIVITY_INCIDENTS_DATA,
@@ -172,7 +174,7 @@ describe("createPlugin on an engine of another dialect", () => {
     const { recording } = await bootOverBoth()
     const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
-    expect(others).toHaveLength(47)
+    expect(others).toHaveLength(46)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
@@ -197,6 +199,7 @@ describe("createPlugin on an engine of another dialect", () => {
       ENGINE_PROCESS_INSTANCES_DATA,
       ENGINE_INSTANCE_DETAIL_DATA,
       ENGINE_HISTORY_TIMELINE_DATA,
+      ENGINE_JOBS_DATA,
       ENGINE_CLUSTER_DETAIL_DATA,
       ENGINE_ACTIVITY_INCIDENTS_DATA,
     ]) {
@@ -230,15 +233,10 @@ describe("createPlugin on an engine of another dialect", () => {
       (view) => COCKPIT_ROUTES[view].scope === "engine" && !START_DIALECTS[view].includes("c8"),
     )
 
-  it("refuses every engine view of the cockpit its mark does not serve, and opens its overview without a view", async () => {
-    const { runtime, text, recording } = await bootOverBoth(undefined, "c8")
-    expect(unservedViews()).toEqual(["jobs"])
-    for (const view of unservedViews()) {
-      expect(await text(ENGINE_OPEN_COCKPIT, { view }), view).toMatch(
-        new RegExp(`^${escape(REFUSAL)}`),
-      )
-    }
-    expect(runtime).not.toHaveBeenCalled()
+  // Since its jobs read it (#841 J4), every engine view opens it, its incident at its instance.
+  it("opens every engine view of the cockpit on it, and its overview without a view", async () => {
+    const { recording } = await bootOverBoth(undefined, "c8")
+    expect(unservedViews()).toEqual([])
     const overview = await recording.tool(ENGINE_OPEN_COCKPIT).call({})
     expect(overview.isError).not.toBe(true)
     expect(overview.structuredContent).toMatchObject({
@@ -247,19 +245,14 @@ describe("createPlugin on an engine of another dialect", () => {
     })
   })
 
-  // A page's link or the chat names it: the one state of a view that does not read it, never
-  // arguments the tool does not take; its overview, incidents and instance list read it.
-  it("named, every engine view its mark does not serve refuses it, and its overview, incidents and instances open", async () => {
-    const { runtime, text, recording } = await bootOverBoth()
-    expect(await text(ENGINE_OPEN_COCKPIT, { view: "jobs", engine: "c8" })).toMatch(
-      new RegExp(`^${escape(REFUSAL)}`),
-    )
-    expect(runtime).not.toHaveBeenCalled()
+  // A page's link or the chat names it: its overview, incidents, instance list and jobs read it.
+  it("named, its overview, incidents, instances and jobs open, and an incident at its instance", async () => {
+    const { text, recording } = await bootOverBoth()
     // An incident opens at its instance (C7): the cluster is asked for it, never refused unread.
     expect(
       await text(ENGINE_OPEN_COCKPIT, { view: "incident-detail", incidentId: "i-1", engine: "c8" }),
     ).toMatch(/^\[UNKNOWN_INCIDENT\] Incident "i-1" is not open on engine "c8"/)
-    for (const view of [undefined, "overview", "incidents", "process-instances"]) {
+    for (const view of [undefined, "overview", "incidents", "process-instances", "jobs"]) {
       const opened = await recording.tool(ENGINE_OPEN_COCKPIT).call({ view, engine: "c8" })
       expect(opened.isError, String(view)).not.toBe(true)
       expect(opened.structuredContent).toMatchObject({

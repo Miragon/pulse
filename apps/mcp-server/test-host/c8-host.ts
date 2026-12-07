@@ -113,11 +113,6 @@ export async function systemColour(locator: Locator, name: string): Promise<stri
   }, name)
 }
 
-/** The computed `color` of every element the locator matches, in document order. */
-export async function coloursOf(locator: Locator): Promise<string[]> {
-  return await locator.evaluateAll((els) => els.map((el) => getComputedStyle(el).color))
-}
-
 /** Relative luminance (0 = black, 1 = white) of an element's computed background. */
 export async function backgroundLuminance(locator: Locator): Promise<number> {
   return await locator.evaluate((el) => {

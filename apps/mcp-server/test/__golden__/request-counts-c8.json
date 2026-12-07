@@ -551,6 +551,81 @@
       },
       "total": 63
     },
+    "engine_jobs_data": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 9
+    },
+    "engine_jobs_data:failed": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 9
+    },
+    "engine_jobs_data:later": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 6,
+          "GET /v2/process-definitions/{key}/xml": 6,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3
+        }
+      },
+      "total": 16
+    },
+    "engine_jobs_data:process": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}/xml": 8,
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 17,
+          "POST /v2/jobs/search": 3,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 32
+    },
+    "engine_jobs_data:run": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 9
+    },
+    "engine_jobs_data:tenant": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 2,
+          "POST /v2/jobs/search": 3,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 11
+    },
     "engine_list_engines": {
       "requests": {},
       "total": 0
@@ -692,6 +767,18 @@
         }
       },
       "total": 44
+    },
+    "engine_open_cockpit:jobs": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/process-definitions/{key}/xml": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/jobs/search": 3,
+          "POST {token}": 1
+        }
+      },
+      "total": 9
     },
     "engine_open_cockpit:process": {
       "requests": {

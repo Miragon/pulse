@@ -61,6 +61,12 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_get_screen:process:tenant": ["undivided"],
   "engine_history_timeline_data:run": ["totalActivitiesAtLeast"],
   engine_incidents_data: ["incidentCountAtLeast", "totalCountAtLeast"],
+  // The default cluster's open jobs and those without retries pass 10,000 (payment's outage); the
+  // settlement run's cluster counts its open jobs past it, those without retries exactly.
+  engine_jobs_data: ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
+  "engine_jobs_data:failed": ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
+  "engine_jobs_data:later": ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
+  "engine_jobs_data:run": ["allCountAtLeast", "totalCountAtLeast"],
   "engine_instance_detail_data:run": [
     "incidentCountAtLeast",
     "openTaskCountAtLeast",
@@ -70,6 +76,7 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   engine_open_cockpit: ["completed24hAtLeast", "openRootIncidentsAtLeast", "started24hAtLeast"],
   "engine_open_cockpit:cluster-detail": ["incidentCountAtLeast"],
   "engine_open_cockpit:incidents": ["openRootIncidentsAtLeast"],
+  "engine_open_cockpit:jobs": ["allCountAtLeast", "failedCountAtLeast", "totalCountAtLeast"],
   "engine_open_cockpit:process:outage": ["rootIncidentCountAtLeast"],
   "engine_open_cockpit:process:tenant": ["rootIncidentCountAtLeast"],
   "engine_process_incidents_data:outage": ["incidentCountAtLeast"],

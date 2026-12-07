@@ -287,9 +287,9 @@ export function historyOf(reports: readonly Report[]): Array<Readonly<Record<str
 }
 
 /**
- * A Camunda 8 engine, whose overview, incidents, process, instance list, an instance and its history
- * the chat's cockpit reads, its other views (its jobs, causes and incident view) the one state that
- * points to its boards, as the start data and list name it.
+ * A Camunda 8 engine, whose overview, incidents, causes, process, instance list, an instance, its
+ * history and its jobs the chat's cockpit reads, its incident view the one state that points to its
+ * boards (the server opens its incident at its instance), as the start data and list name it.
  */
 export const ON_BOARDS: CockpitEngineInfo = {
   id: "orders-c8",

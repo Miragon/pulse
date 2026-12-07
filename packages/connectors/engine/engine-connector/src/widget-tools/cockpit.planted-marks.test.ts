@@ -14,10 +14,11 @@ import { cockpitOf, dataOf } from "./cockpit.test-support.js"
  * `engine_open_cockpit` on a server of Camunda 8 engines alone follows the routes' marks by data
  * alone (#767, slice C1): where the default view is, what its description says and whether it
  * takes `engine`. Today's table serves a cluster's overview and incidents (C2), a cause (C7), its
- * process (C4), its instance list (C3), an instance and its history (C5), and opens its incident at
- * its instance (C7, `START_REROUTED`); this file plants marks in `ROUTE_DIALECTS` over the table
- * before C2, whose routes of one engine served Camunda 7 alone and none was rerouted, as each slice
- * that serves a cluster's route does, the routes a test names serving Camunda 8 too.
+ * process (C4), its instance list (C3), an instance and its history (C5) and its jobs (J4 of #841),
+ * and opens its incident at its instance (C7, `START_REROUTED`); this file plants marks in
+ * `ROUTE_DIALECTS` over the table before C2, whose routes of one engine served Camunda 7 alone and
+ * none was rerouted, as each slice that serves a cluster's route does, the routes a test names
+ * serving Camunda 8 too.
  */
 
 /**
@@ -126,6 +127,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
       "process-instances",
       "instance-detail",
       "incident-detail",
+      "jobs",
       "history",
       "board",
       "landing",
@@ -179,8 +181,8 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
     })
   })
 
-  // A key names the process, its instances and its jobs on Camunda 7; a cluster's jobs stay
-  // Camunda 7's (Q8 of #767), so its description names no view the enum lacks.
+  // A key names the process, its instances and its jobs; where a route's mark leaves a cluster out,
+  // as the jobs' did before J4 of #841, its description names no view the enum lacks.
   it("an id's description names only the routes it is offered for: the process's key, not the jobs'", () => {
     plant("overview", "process-detail")
     const { input, enumOf } = cockpitOnCluster()

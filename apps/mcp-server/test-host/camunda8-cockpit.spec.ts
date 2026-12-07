@@ -4,7 +4,6 @@ import {
   asked,
   backgroundLuminance,
   BOARD_ARGS,
-  coloursOf,
   drawn,
   engineRow,
   expectAxeClean,
@@ -17,27 +16,28 @@ import {
   tile,
   trail,
 } from "./c8-host.js"
-import { C8_ENGINE, C8_OPERATE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
+import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
 
 /**
  * A Camunda 8 cluster in the chat's cockpit of the BUILT bundle (#767, slices C2 to C5 and C7),
  * over the loopback cluster of the Camunda 8 deployment (c8-engine.ts) under its two profiles
  * (camunda8.spec.ts). The landing's row of each cluster reads its overview's health, and a cluster
  * opens at its overview: its verdict as exported, its processes as the engine screen counts them,
- * failed jobs unknown, the head's Overview and Incidents; its incidents a card per process. A row
- * of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
+ * failed jobs unknown, the head's Overview, Incidents and Jobs; its incidents a card per process. A
+ * row of its processes opens its process: its counts, failed jobs unknown, its diagram's counts per
  * element, "Running" from them, "Throughput" saying why it has none, and its incidents by activity
  * grouped from its counts per element, a group's rows offering no remedy; its running instances
  * open its instance list (C3, camunda8-instances.spec.ts). A cause of its overview opens its cause
  * view (C7): its count, its incident, an explanation and never a plan, a search by ids; its row
  * opens the instance that holds the incident, on its incidents, as an incident opened by its id
- * does. No drill of its views leads into a view no route of the cockpit reads of a cluster, so its
- * jobs, which an engine switch from the stub's keeps (`UNSERVED`), are the one state there (the
- * gate), beside the head's sections, naming the sections that read it, the boards that name it and
- * its Operate, or the sections alone. A board's incident row opens the instance that holds it
- * (C5), on its incidents with that one first, with no write, and the instance's View process opens
- * its process; its history shows the newest steps of its path and pages none. None of it calls a
- * screen feed of the web app's (`engine_screen_*`). Light and dark, German, forced colours, axe.
+ * does. Its jobs (#841 J4), which an engine switch from the stub's keeps, list its open jobs, those
+ * without retries first, each segment counted, with no retry and no hand-off, a row opening its
+ * instance, and under forced colours its open tab keeps its bar and a tone's icon its text's
+ * colour; no view of the cockpit shows a cluster its one state (the gate) any more. A board's
+ * incident row opens the instance that holds it (C5), on its incidents with that one first, with no
+ * write, and the instance's View process opens its process; its history shows the newest steps of
+ * its path and pages none. None of it calls a screen feed of the web app's (`engine_screen_*`).
+ * Light and dark, German, forced colours (its jobs), axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -68,9 +68,6 @@ async function processOf(page: Page, engine: string, scenario: Scenario = {}) {
   return app
 }
 
-/** A view no route of the cockpit reads of a cluster: its jobs (Q8), which an engine switch keeps. */
-const UNSERVED = { view: "jobs" }
-
 /** A row of an incident of a cluster's cause or activity, named by its instance (#767 C7). */
 const INCIDENT_ROW = /^Incident of instance /
 
@@ -87,16 +84,18 @@ async function causeOf(page: Page, engine: string, theme?: "light" | "dark") {
   return app
 }
 
-/** The stub's jobs, then the one state of the cluster's that the engine switch keeps. */
-async function gateOf(page: Page, engine: string, locale?: string) {
+/** The stub's jobs, then the cluster's, which the engine switch keeps (#841 J4). */
+async function jobsOf(page: Page, engine: string, scenario: Scenario = {}) {
   const app = await openCockpit(page, {
-    args: { view: UNSERVED.view, engine: HEALTHY_ENGINE },
-    ...(locale === undefined ? {} : { locale }),
+    args: { view: "jobs", engine: HEALTHY_ENGINE },
+    ...scenario,
   })
   const select = app.getByRole("combobox", { name: /^(Selected engine|Gewählte Engine)$/ })
   await expect(select).toHaveValue(HEALTHY_ENGINE, { timeout: 15_000 })
   await select.selectOption(engine)
-  await expect(app.locator("[data-slot=boards-only-engine]")).toBeVisible({ timeout: 15_000 })
+  await expect(app.getByRole("heading", { level: 1, name: `${engine} · Jobs` })).toBeVisible({
+    timeout: 15_000,
+  })
   return app
 }
 
@@ -116,11 +115,11 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
   })
 
   for (const theme of ["light", "dark"] as const) {
-    test(`its overview: the verdict, the processes and the head's two sections (${theme})`, async ({
+    test(`its overview: the verdict, the processes and the head's three sections (${theme})`, async ({
       page,
     }) => {
       const app = await overviewOf(page, C8_ENGINE, theme)
-      await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents"])
+      await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents", "Jobs"])
       const row = app.getByRole("row", { name: /^Process Order fulfillment/ })
       await expect(row).toBeVisible()
       // Failed jobs unknown on a cluster: a dash, never a 0.
@@ -224,71 +223,100 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
     })
   }
 
-  test("its jobs, kept by an engine switch: the one state beside its sections, its boards and Operate", async ({
+  for (const theme of ["light", "dark"] as const) {
+    test(`its jobs, kept by an engine switch: those without retries first, each counted, no write, no hand-off (${theme})`, async ({
+      page,
+    }) => {
+      await asked(true)
+      const app = await jobsOf(page, C8_ENGINE, { theme })
+      await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents", "Jobs"])
+      const scopes = app.getByRole("radiogroup", { name: "Show jobs" })
+      await expect(scopes.getByRole("radio", { name: /^All/ })).toContainText("3")
+      await expect(scopes.getByRole("radio", { name: /^Without retries/ })).toContainText("1")
+      const rows = app.getByRole("row", { name: /^Job at Charge payment, instance / })
+      await expect(rows).toHaveCount(3)
+      // The order failed for good comes first, its error in its row.
+      await expect(rows.first()).toContainText("the card gateway is unreachable")
+      // A cluster is read-only and the model reads none of its jobs yet: no retry, no hand-off.
+      for (const name of [/^Retry job/, /^Assess/, /^More actions/]) {
+        await expect(app.getByRole("button", { name })).toHaveCount(0)
+      }
+      await expect(app.getByRole("columnheader", { name: "Actions" })).toHaveCount(0)
+      // The cluster's job search (its $exists and $neq): the floor answers the second theme's run.
+      if (theme === "light") {
+        expect(await asked()).toEqual(expect.arrayContaining(["POST /v2/jobs/search"]))
+      }
+      expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain("engine_jobs_data")
+      expect(await screenCalls(page)).toEqual([])
+      await expect(gate(app, C8_ENGINE)).toHaveCount(0)
+      if (theme === "dark") {
+        expect(
+          await backgroundLuminance(rows.first().locator("xpath=ancestor::table[1]")),
+        ).toBeLessThan(0.3)
+      }
+      await expectAxeClean(page, `jobs of ${C8_ENGINE} (${theme})`)
+    })
+  }
+
+  test("its jobs without retries: the failed order's alone, whose row opens its instance", async ({
     page,
   }) => {
-    const app = await gateOf(page, C8_ENGINE)
-    await expect(gate(app, C8_ENGINE)).toBeVisible()
-    // Inline, a section's root has no trail: the head's row holds the sections that read it.
-    await expect(trail(app)).toHaveCount(0)
-    await expect(sections(app).getByRole("button")).toHaveText(["Overview", "Incidents"])
-    await expect(
-      app.getByText(
-        "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
-      ),
-    ).toBeVisible()
-    const boards = app.getByRole("list", { name: `Boards that name ${C8_ENGINE}` })
-    await expect(boards.getByRole("button")).toHaveCount(1)
-    const operate = app.getByRole("link", { name: "Open in Operate (opens in a new tab)" })
-    await expect(operate).toHaveAttribute("href", C8_OPERATE)
-    await expectAxeClean(page, `gate of ${C8_ENGINE}`)
-    await sections(app).getByRole("button", { name: "Overview" }).click()
-    await expect(overview(app, C8_ENGINE)).toBeVisible({ timeout: 15_000 })
+    const app = await jobsOf(page, C8_ENGINE)
+    await asked(true)
+    await app
+      .getByRole("radiogroup", { name: "Show jobs" })
+      .getByRole("radio", { name: /^Without retries/ })
+      .click()
+    const rows = app.getByRole("row", { name: /^Job at Charge payment, instance / })
+    await expect(rows).toHaveCount(1, { timeout: 15_000 })
+    await expect(app.getByText("1 without retries")).toBeVisible()
+    // Its page is the cluster's search of the jobs without retries ($lte), its own floor's.
+    expect(await asked()).toEqual(expect.arrayContaining(["POST /v2/jobs/search"]))
+    await rows.first().click()
+    await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+      timeout: 15_000,
+    })
   })
 
-  test("a cluster no board names: the one state names its sections alone, no Operate", async ({
-    page,
-  }) => {
-    const app = await gateOf(page, C8_UNBOARDED_ENGINE)
-    await expect(gate(app, C8_UNBOARDED_ENGINE)).toBeVisible()
-    await expect(
-      app.getByText("This view reads Camunda 7 engines only. Open Overview or Incidents instead."),
-    ).toBeVisible()
-    await expect(app.getByRole("list", { name: /^Boards that name/ })).toHaveCount(0)
-    await expect(app.getByRole("link", { name: /Operate/ })).toHaveCount(0)
+  test("in German: the jobs' words, its segments counted", async ({ page }) => {
+    const app = await jobsOf(page, C8_ENGINE, { locale: "de-DE" })
+    const scopes = app.getByRole("radiogroup", { name: "Jobs zeigen" })
+    await expect(scopes.getByRole("radio", { name: /^Alle/ })).toContainText("3")
+    await expect(scopes.getByRole("radio", { name: /^Ohne Versuche/ })).toContainText("1")
+    await expect(app.getByText("3 gesamt")).toBeVisible()
+    await expectAxeClean(page, `jobs of ${C8_ENGINE} (de)`)
   })
 
-  test("in German: the one state's title and its words", async ({ page }) => {
-    const app = await gateOf(page, C8_ENGINE, "de-DE")
-    await expect(
-      app.getByRole("heading", { level: 1, name: `${C8_ENGINE} läuft auf Camunda 8` }),
-    ).toBeVisible()
-    await expect(
-      app.getByText(
-        "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents, oder ein Board, das sie nennt.",
-      ),
-    ).toBeVisible()
-  })
-
-  test("forced colours: the one state's board list keeps its edge, its marks their colour", async ({
+  test("forced colours: its open Jobs tab keeps its bar in Highlight, a tone's icon its text's colour", async ({
     page,
   }) => {
     await page.emulateMedia({ forcedColors: "active" })
-    const app = await gateOf(page, C8_ENGINE)
-    const boards = app.getByRole("list", { name: `Boards that name ${C8_ENGINE}` })
-    await expect(boards).toBeVisible()
-    const canvasText = await systemColour(boards, "CanvasText")
-    const edge = await boards.evaluate((el) => {
+    const app = await jobsOf(page, C8_ENGINE)
+    const jobs = sections(app).getByRole("button", { name: "Jobs" })
+    await expect(jobs).toHaveAttribute("aria-current", "page")
+    const highlight = await systemColour(jobs, "Highlight")
+    const bar = await jobs.evaluate((el) => {
       const style = getComputedStyle(el)
-      return { style: style.borderTopStyle, colour: style.borderTopColor }
+      return `${style.borderBottomStyle} ${style.borderBottomWidth} ${style.borderBottomColor}`
     })
-    expect(edge).toEqual({ style: "solid", colour: canvasText })
-    const state = app.locator("[data-slot=boards-only-engine]")
-    const buttonText = await systemColour(boards, "ButtonText")
-    const linkText = await systemColour(boards, "LinkText")
-    expect(await coloursOf(state.locator("[data-slot=empty-state] svg"))).toEqual([canvasText])
-    expect(await coloursOf(boards.locator("svg"))).toEqual([buttonText, buttonText])
-    expect(await coloursOf(state.getByRole("link").locator("svg"))).toEqual([linkText])
+    expect(bar).toBe(`solid 2px ${highlight}`)
+    // The segment without retries and the failed order's retries: each icon of its own shape.
+    const toned = app.locator(
+      ':is([data-slot="segmented-option"], [data-slot="count-figure"]) svg[class*="text-danger"]',
+    )
+    await expect(toned).toHaveCount(2)
+    const system = [
+      await systemColour(jobs, "CanvasText"),
+      await systemColour(jobs, "ButtonText"),
+      await systemColour(jobs, "HighlightText"),
+    ]
+    for (const icon of await toned.all()) {
+      const [own, text] = await icon.evaluate((el) => [
+        getComputedStyle(el).color,
+        getComputedStyle(el.parentElement!).color,
+      ])
+      expect([own === text, system.includes(own)]).toEqual([true, true])
+    }
   })
 
   for (const theme of ["light", "dark"] as const) {

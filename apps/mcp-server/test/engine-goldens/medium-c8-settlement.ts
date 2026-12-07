@@ -21,7 +21,7 @@ import type { Segment } from "./medium-segments.js"
 
 export const LINES = 12_000
 export const SETTLED = 1_500
-const FAIL_EVERY = 50
+export const FAIL_EVERY = 50
 
 /** The keys of one instance in the world's layout (medium-c8-world.ts' STRIDE). */
 const STRIDE = 16

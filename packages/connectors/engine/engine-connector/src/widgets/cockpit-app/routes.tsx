@@ -88,7 +88,8 @@ export function CockpitRoute({
  * One engine's view: self-fetching widgets scoped to `engine`, of either dialect where the route's
  * mark serves it (`ROUTE_DIALECTS`); `dialect` decides where a row of the overview, the
  * incidents, a cause or an instance opens (a view that reads the engine, else the one closest to
- * it), how the instance list searches and pages, and how an instance's history reads it.
+ * it), how the instance list searches and pages, how the jobs page and which hand-offs they offer,
+ * and how an instance's history reads it.
  */
 function EngineRoute({
   view,
@@ -180,6 +181,7 @@ function EngineRoute({
           processDefinitionKey={view.processDefinitionKey}
           onlyTenant={view.onlyTenant}
           failedOnly={view.failedOnly}
+          dialect={dialect}
         />
       )
     case "history":

@@ -3,8 +3,9 @@
  * What the hand-written texts say of the Camunda 8 scope, held to what a server of Camunda 8
  * engines alone lists (#694, F76): since the chat's cockpit shows a cluster's overview and
  * incidents (#767 C2), its process (C4), its instances (C3), an instance and its history (C5), a
- * cause and an incident at its instance (C7), a sentence may say that the rest of a cluster (its
- * jobs) stays on boards, or that the cockpit shows it no such view, by naming that rest, and never
+ * cause and an incident at its instance (C7) and its jobs (#841 J4), every view of one engine, a
+ * sentence may say that a view the cockpit does not show a cluster in stays on boards, or that the
+ * cockpit shows it no such view, only by naming that view, which no view is any longer, and never
  * says so of the whole cluster or of a view the cockpit shows it in; nor does one say the chat
  * reads a cluster on boards and as JSON without naming a view. The generated texts (the
  * module instructions' Camunda 8 line, the refusal ENGINE_DIALECT_NOT_SERVED, the boot's warning)
@@ -132,8 +133,8 @@ const shownViews = (scope) => scope.views.filter((view) => !APP_VIEWS.includes(v
  * Why a clause that says what of a Camunda 8 engine stays on boards, or what the chat's cockpit
  * does not show of it, is not borne out: it names no view of one engine while the cockpit shows a
  * cluster in some (so it says the whole engine stays there), or names one the cockpit shows a
- * cluster in. A clause that names only views the cockpit does not show a cluster in (its jobs, a
- * cause, an incident) holds, and so does any while the cockpit shows a cluster in none.
+ * cluster in. A clause that names only views the cockpit does not show a cluster in holds (none
+ * since its jobs, #841 J4), and so does any while the cockpit shows a cluster in none.
  * @param {string} clause
  * @param {Camunda8Scope} scope
  */
@@ -183,7 +184,7 @@ function noViewUnborne(clause, ui, scope) {
  * (`BOARDS_AND_JSON`) and names no view of one engine, and why the scope does not bear it out: the
  * cockpit shows a cluster in some, so the clause keeps the whole engine to boards and JSON. One that
  * names a view holds, whether it lists those the cockpit shows a cluster in beside the boards or
- * says what stays there (its jobs), and so does any while the cockpit shows a cluster in none. Such
+ * says what stays there, and so does any while the cockpit shows a cluster in none. Such
  * a clause names Camunda 8 and the chat or the cockpit itself, unless it is a view's own word.
  * @param {string} clause
  * @param {boolean} ui whether it is a view's own word

@@ -125,10 +125,10 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
 /**
  * A server of Camunda 8 engines alone, in every toolset: the boot registers only what serves a
  * configured engine's dialect (each tool's, feed's and route's mark), so the engine list, the
- * cockpit (its overview, incidents, a cause, process, instance list, an instance, its history,
- * board and landing) with the overview's and the incidents' feeds (#767 C2), the process's (C4),
- * the instance list's (C3), the instance's and its history's (C5) and the cause's and a process's
- * activity incidents (C7), the board and XML feeds, the screen feeds (an engine's processes, a
+ * cockpit (its overview, incidents, a cause, process, instance list, an instance, its history, its
+ * jobs, board and landing) with the overview's and the incidents' feeds (#767 C2), the process's
+ * (C4), the instance list's (C3), the instance's and its history's (C5), the cause's and a
+ * process's activity incidents (C7) and the jobs' (#841 J4), the board and XML feeds, the screen feeds (an engine's processes, a
  * process in one version, its instance list and its variable names, an instance, an incident's
  * text, what the search finds, an engine's open root incidents, its verdict), the screens and
  * boards as JSON for the model (#666), a version's diagram XML, the triage, a process's counts per
@@ -148,6 +148,7 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_history_timeline_data",
   "engine_incidents_data",
   "engine_instance_detail_data",
+  "engine_jobs_data",
   "engine_list_engines",
   "engine_open_cockpit",
   "engine_process_incidents_data",

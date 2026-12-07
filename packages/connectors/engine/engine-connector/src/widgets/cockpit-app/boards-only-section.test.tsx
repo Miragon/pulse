@@ -5,6 +5,7 @@ import { createTestQueryClient, type HostChrome } from "@miragon/pulse-widget-sh
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_HEALTH_DATA,
+  ENGINE_INCIDENT_DETAIL_DATA,
   ENGINE_INSTANCE_DETAIL_DATA,
   ENGINE_JOBS_DATA,
   ENGINE_PROCESS_INCIDENTS_DATA,
@@ -26,17 +27,18 @@ import {
 } from "./app.test-support.js"
 
 /**
- * The gate goes per section (#767, slices C1 to C5 and C7): a Camunda 8 cluster renders the routes
- * whose mark serves its dialect (its overview, its incidents, a cause, its process, its instance
- * list, an instance and its history) and shows the one state (`BoardsOnlyEngineGate`) on a route whose mark does not
- * (its jobs, an incident's view), the view's bar and title kept and the page's one h1. The engine
- * keeps its sections and its stack's crumbs there (C1's open point, which C2 decides): a drill from
- * its overview into its process reads the process, from there into its running instances reads
- * them (C3), and a row of them opens its instance (C5), its process the process (C4). A drill into
- * a view no route of it reads (`UNSERVED_DRILL`) shows the state under the crumbs of the way there,
- * the head's Overview and Incidents beside it, so the way back is a crumb or a tab as on every
- * route. The landing's row reads its health and opens it; the cross-engine view still leaves it
- * out, since not every route reads it (`readsWhole`: its jobs).
+ * The gate goes per section (#767, slices C1 to C5 and C7, #841 J4): a Camunda 8 cluster renders
+ * the routes whose mark serves its dialect (its overview, its incidents, a cause, its process, its
+ * instance list, an instance, its history and its jobs) and shows the one state
+ * (`BoardsOnlyEngineGate`) on a route whose mark does not (an incident's view, which a cluster
+ * opens at its instance, so only a start no server sends reaches it), the view's bar and title
+ * kept and the page's one h1. The engine keeps its sections and its stack's crumbs (C1's open
+ * point, which C2 decides): a drill from its overview into its process reads the process, from
+ * there into its running instances reads them (C3) and into its jobs without retries reads those
+ * (J4), and a row of its instances opens its instance (C5), its process the process (C4). The
+ * head's Overview, Incidents and Jobs stand beside every route, so the way back is a crumb or a tab
+ * as on every route. The landing's row reads its health and opens it; the cross-engine view still
+ * leaves it out, since not every route reads it (`readsWhole`: its incident view).
  */
 
 let queryClient = createTestQueryClient()
@@ -87,13 +89,14 @@ const LIST = {
 }
 
 /**
- * No drill of a cluster's views leads into a route that does not read it since its instance list
- * does (#767 C3): its process counts no jobs without retries, so their cell opens nothing. These
- * cases plant a process answer that counts them, as a Camunda 7 engine's does, whose cell then
- * drills into the jobs, a route no mark of a cluster serves: the drill's button and its crumb.
+ * A cluster's process counts no jobs without retries yet (J5 of #841), so their cell opens nothing.
+ * These cases plant a process answer that counts them, as a Camunda 7 engine's does, whose cell then
+ * drills into the jobs, which read a cluster since J4: the drill's button and its crumb.
  */
 const COUNTED = { ...LIST, process: { ...CLUSTER_PROCESS, failedJobs: 2 } }
-const UNSERVED_DRILL = { button: /^Jobs without retries/, crumb: "Jobs" }
+const JOBS_DRILL = { button: /^Jobs without retries/, crumb: "Jobs" }
+/** A route no mark of a cluster serves: its incident view, which it opens at its instance. */
+const UNSERVED = { section: "incident-detail", incidentId: "i-1" } as const
 const CHROME: HostChrome = { menu: <button type="button" aria-label="Menu" /> }
 
 const gate = () => document.querySelector<HTMLElement>("[data-slot='boards-only-engine']")
@@ -110,12 +113,13 @@ async function drillPastProcess() {
   const row = await screen.findByRole("row", { name: /^Process order/ })
   fireEvent.click(row)
   // Its process reads it (#767 C4): the view, never the gate.
-  fireEvent.click(await screen.findByRole("button", { name: UNSERVED_DRILL.button }))
-  await waitFor(() => expect(gate()).not.toBeNull())
+  fireEvent.click(await screen.findByRole("button", { name: JOBS_DRILL.button }))
+  // Its jobs read it (#841 J4): the view, never the gate.
+  await screen.findByRole("radiogroup", { name: "Show jobs" })
 }
 
 describe("the gate per section on a Camunda 8 cluster", () => {
-  it("renders the overview its mark serves: its reads, its title, the head's two sections", async () => {
+  it("renders the overview its mark serves: its reads, its title, the head's three sections", async () => {
     const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), LIST)
     expect(
       await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
@@ -124,7 +128,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(h1s()).toHaveLength(1)
     await waitFor(() => expect(readsOf(reads, ENGINE_COCKPIT_OVERVIEW_DATA)).not.toEqual([]))
     expect(readsOf(reads, ENGINE_HEALTH_DATA)).not.toEqual([])
-    expect(sectionWords()).toEqual(["Overview", "Incidents"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents", "Jobs"])
   })
 
   it("a drill into its process reads it, its title and crumbs kept, the gate gone", async () => {
@@ -133,7 +137,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(await screen.findByRole("heading", { level: 1, name: /Order fulfillment/ })).toBeTruthy()
     expect(gate()).toBeNull()
     expect(rowLabels()).toEqual(["All engines", "Overview", "order"])
-    expect(sectionWords()).toEqual(["Overview", "Incidents"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents", "Jobs"])
     expect(readsOf(reads, ENGINE_PROCESS_INCIDENTS_DATA)).toEqual([
       expect.objectContaining({ processDefinitionKey: "order" }),
     ])
@@ -168,7 +172,7 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     expect(await screen.findByRole("row", { name: /^Instance DSP-3001/ })).toBeTruthy()
     expect(gate()).toBeNull()
     expect(rowLabels()).toEqual(["All engines", "Overview", "order", "Instances"])
-    expect(sectionWords()).toEqual(["Overview", "Incidents"])
+    expect(sectionWords()).toEqual(["Overview", "Incidents", "Jobs"])
   })
 
   // A row of its instance list opens its instance, which reads it since C5 (#767 C3).
@@ -204,19 +208,22 @@ describe("the gate per section on a Camunda 8 cluster", () => {
     ])
   })
 
-  it("a drill on into a view it does not read keeps the stack's crumbs and the sections: the way back is a crumb", async () => {
+  it("a drill from its process into its jobs without retries reads them, its crumbs kept, the gate gone", async () => {
     const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8), COUNTED)
     await drillPastProcess()
-    expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
-    expect(rowLabels()).toEqual(["All engines", "Overview", "order", UNSERVED_DRILL.crumb])
-    expect(sectionWords()).toEqual(["Overview", "Incidents"])
+    expect(gate()).toBeNull()
+    expect(h1s()).toEqual(["orders-c8 · Jobs"])
+    expect(rowLabels()).toEqual(["All engines", "Overview", "order", JOBS_DRILL.crumb])
+    expect(sectionWords()).toEqual(["Overview", "Incidents", "Jobs"])
+    expect(readsOf(reads, ENGINE_JOBS_DATA)).toEqual([
+      expect.objectContaining({ processDefinitionKey: "order", failedOnly: true }),
+    ])
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Overview"),
     )
     expect(
       await screen.findByRole("heading", { level: 1, name: "orders-c8 · Overview" }),
     ).toBeTruthy()
-    expect(readsOf(reads, ENGINE_JOBS_DATA)).toEqual([])
   })
 
   it("inline, the drill's trail takes the head's row with its crumbs", async () => {
@@ -229,46 +236,40 @@ describe("the gate per section on a Camunda 8 cluster", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual(["All engines", "Overview", "order"])
-    expect(within(trail).getByText(UNSERVED_DRILL.crumb).getAttribute("aria-current")).toBe("page")
+    expect(within(trail).getByText(JOBS_DRILL.crumb).getAttribute("aria-current")).toBe("page")
   })
 
   it("shows the one state on a route its mark does not serve, the engine's bar kept, one h1", async () => {
-    const { reads } = renderCockpitOn(
-      queryClient,
-      boot("orders-c8", ENGINES_C8, { section: "jobs" }),
-      LIST,
-    )
+    const { reads } = renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8, UNSERVED), LIST)
     await waitFor(() => expect(gate()).not.toBeNull())
     expect(h1s()).toEqual([BOARDS_ONLY_TITLE])
     // The head keeps the engine switch and the sections that read it, none of them current.
     expect(screen.getByLabelText<HTMLSelectElement>("Selected engine").value).toBe("orders-c8")
-    expect(sectionWords()).toEqual(["Overview", "Incidents"])
-    expect(rowLabels()).toEqual(["All engines", "Jobs"])
-    expect(readsOf(reads, ENGINE_JOBS_DATA)).toEqual([])
+    expect(sectionWords()).toEqual(["Overview", "Incidents", "Jobs"])
+    expect(rowLabels()).toEqual(["All engines", "Incidents", "Incident i-1"])
+    expect(readsOf(reads, ENGINE_INCIDENT_DETAIL_DATA)).toEqual([])
   })
 
   it("on a page with chrome: the bar holds the engine's name as the h1, the state's title under it", async () => {
-    renderCockpitOn(
-      queryClient,
-      boot("orders-c8", ENGINES_C8, { section: "jobs" }),
-      LIST,
-      FULLSCREEN,
-      { startPage: "/app", chrome: CHROME },
-    )
+    renderCockpitOn(queryClient, boot("orders-c8", ENGINES_C8, UNSERVED), LIST, FULLSCREEN, {
+      startPage: "/app",
+      chrome: CHROME,
+    })
     expect(await screen.findByRole("heading", { level: 2, name: BOARDS_ONLY_TITLE })).toBeTruthy()
     expect(h1s()).toEqual(["orders-c8"])
   })
 
-  it("an engine switch keeps the section: the gate where it is not served, a tab back to one that is", async () => {
-    renderCockpitOn(queryClient, boot("prod-a", ENGINES_C8, { section: "jobs" }), LIST)
+  it("an engine switch keeps the section: the cluster's jobs read it, the gate gone", async () => {
+    const { reads } = renderCockpitOn(
+      queryClient,
+      boot("prod-a", ENGINES_C8, { section: "jobs" }),
+      LIST,
+    )
     await screen.findByRole("heading", { level: 1, name: "prod-a · Jobs" })
     selectEngine("orders-c8")
-    await waitFor(() => expect(gate()).not.toBeNull())
-    fireEvent.click(screen.getByRole("button", { name: "Incidents" }))
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "orders-c8 · Incidents" }),
-    ).toBeTruthy()
+    expect(await screen.findByRole("heading", { level: 1, name: "orders-c8 · Jobs" })).toBeTruthy()
     expect(gate()).toBeNull()
+    await waitFor(() => expect(readsOf(reads, ENGINE_JOBS_DATA)).not.toEqual([]))
   })
 
   it("its landing row reads the overview's health, and the cross-engine view leaves it out", async () => {

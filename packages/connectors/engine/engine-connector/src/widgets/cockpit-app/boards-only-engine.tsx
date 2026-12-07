@@ -18,11 +18,11 @@ interface GateProps {
 
 /**
  * A route whose mark does not read the open engine's dialect (`boardsOnly`, from `boardsOnlyAt`:
- * a Camunda 8 cluster's jobs, or its incident's view, which it opens at its instance instead) is
+ * a Camunda 8 cluster's incident view, which it opens at its instance instead) is
  * the view's ONE state there: the route
  * does not mount, since its reads would be refused. The state reads nothing either: it says
- * the view reads Camunda 7 engines only and names the head's sections that read this engine (the
- * overview and the incidents of a cluster, `served`), then the boards that show it, each a way in,
+ * the view reads Camunda 7 engines only and names the head's sections that read this engine (a
+ * cluster's overview, incidents and jobs, `served`), then the boards that show it, each a way in,
  * and leads to the engine's own web app where its profile names one. The way back is the head's
  * tabs and the stack's crumbs, which stay (`EngineBars`), so the state offers none of its own. Its
  * title is the route's heading (h1), as a route's view bar's is, or the heading under a bar that

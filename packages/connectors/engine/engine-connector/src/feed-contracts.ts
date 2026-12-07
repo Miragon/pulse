@@ -96,12 +96,22 @@ export const processInstancesFeedShape = {
 /** What the instance list's feed takes: its filters, its search and its page. */
 export type ProcessInstancesFeedArgs = z.infer<z.ZodObject<typeof processInstancesFeedShape>>
 
-export const jobsFilterShape = {
+const jobsFilterShape = {
   processDefinitionKey: z.string().optional().describe("Filter by process definition key"),
   ...listTenantShape,
   failedOnly: z.boolean().optional().describe("Show only failed jobs (no retries left)"),
 }
 export type JobsFilters = z.infer<z.ZodObject<typeof jobsFilterShape>>
+
+/**
+ * The jobs' feed: a scope's jobs (a key's in one tenant where a process opened them, every one's
+ * without retries with `failedOnly`), paged by offset on Camunda 7 and by the cursor of the page
+ * before on a Camunda 8 cluster (#841 J4).
+ */
+export const jobsFeedShape = { ...jobsFilterShape, ...pagingShape, ...afterShape }
+
+/** What the jobs' feed takes: its filters and its page. */
+export type JobsFeedArgs = z.infer<z.ZodObject<typeof jobsFeedShape>>
 
 // From the tool input schemas so the field types stay in one place.
 export const incidentsDashboardFilterShape = {

@@ -101,15 +101,15 @@ Three axes decide where code goes, and they stay apart:
   JSON, a process's counts per element and its numbers, a version's diagram XML and
   `engine_status` for the model,
   of the chat's cockpit the overview, the incidents, a cause, the process, the instance list, an
-  instance (an incident opens at it), its history, the board and the landing; the instructions,
+  instance (an incident opens at it), its history, its jobs, the board and the landing; the instructions,
   the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what a server of
   clusters alone lists, `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`,
   and `scripts/camunda8-scope.test.mjs` fails on a clause of the Markdown, the `.env.example`
   files, the docs site's config, the module's texts, widget-shell's error words or the tools/list
-  goldens that keeps Camunda 8, or the views the chat's cockpit does not show it in, to boards in a
-  phrase `scripts/camunda8-scope.mjs` lists without naming only such views (its jobs), says the
-  cockpit shows it no view, says the chat reads it on boards and as JSON without naming one, or
-  says the chat reads it as JSON where no tool does).
+  goldens that keeps Camunda 8, or a view the chat's cockpit shows it in (every one since its
+  jobs), to boards in a phrase `scripts/camunda8-scope.mjs` lists, says the cockpit shows it no
+  view, says the chat reads it on boards and as JSON without naming one, or says the chat reads it
+  as JSON where no tool does).
   `DIALECT_FAMILIES` and `ENGINE_DIALECTS` in `.dependency-cruiser.cjs` name them. A new dialect
   is a family, never an MCP server app or a module of its own.
 - **Interface** (how a person or an agent reaches an engine): an app under `apps/` with its own

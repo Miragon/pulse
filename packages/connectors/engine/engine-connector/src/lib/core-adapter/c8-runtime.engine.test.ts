@@ -20,7 +20,8 @@
  * `engine_activity_counts` do, its instance list lists it as the model's list does, and its
  * instance and history read an instance as the web app's instance screen does
  * (c8-routes.test-support.ts), and its causes as the overview does, an incident opening at its
- * instance (c8-causes.test-support.ts);
+ * instance (c8-causes.test-support.ts), and its jobs as the contract counts and lists them (#841
+ * J4, c8-jobs.test-support.ts);
  * and no tool of the Camunda 7 REST API reaches the cluster:
  * alone it registers none, beside a Camunda 7 engine the call-time net refuses it as the default,
  * with nothing sent. The job laws hold on the kit's job world, seeded after the routes
@@ -70,7 +71,6 @@ import type { ScreenFormData } from "../../data/json-forms.js"
 import {
   ENGINE_BOARD_DATA,
   ENGINE_GET_SCREEN,
-  ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
@@ -85,6 +85,7 @@ import { resolveRuntimeEngine } from "../engine/resolve-engine.js"
 import { clusterCountsPerElement, clusterReadOf } from "./c8-activity-counts.test-support.js"
 import { clusterProcessNumbers } from "./c8-process-stats.test-support.js"
 import { causesOfCluster } from "./c8-causes.test-support.js"
+import { jobsOfCluster } from "./c8-jobs.test-support.js"
 import {
   incidentsOfCluster,
   instanceOfCluster,
@@ -372,19 +373,23 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
       })
     }
 
-    test("no tool or cockpit view of the Camunda 7 REST API reaches the cluster: alone none registers, beside one the default refuses, nothing sent", async () => {
+    // The cockpit's jobs on a cluster (#841 J4), before the job world: the read world's two.
+    test("routes: the cockpit's jobs list and count the kit world's jobs as the contract does", () => {
+      const { server, harness } = prepared()
+      return jobsOfCluster(clusterReadOf(server.call, ENGINE), harness.runtime)
+    })
+
+    // Every view of the cockpit reads a cluster since #841 J4: only a tool refuses it.
+    test("no tool of the Camunda 7 REST API reaches the cluster: alone none registers, beside one the default refuses, nothing sent", async () => {
       const { server, besideCamunda7 } = prepared()
       expect(server.names()).not.toContain("engine_list_process_instances")
       expect(besideCamunda7.names()).toContain("engine_list_process_instances")
       const sent = vi.spyOn(globalThis, "fetch")
       try {
         const tool = await besideCamunda7.call("engine_list_process_instances", {})
-        const view = await besideCamunda7.call(ENGINE_OPEN_COCKPIT, { view: "jobs" })
-        for (const refusal of [tool, view]) {
-          expect(textOf(refusal)).toMatch(
-            new RegExp(`^\\[ENGINE_DIALECT_NOT_SERVED\\] Engine "${ENGINE}" is a Camunda 8 engine`),
-          )
-        }
+        expect(textOf(tool)).toMatch(
+          new RegExp(`^\\[ENGINE_DIALECT_NOT_SERVED\\] Engine "${ENGINE}" is a Camunda 8 engine`),
+        )
         expect(sent).not.toHaveBeenCalled()
       } finally {
         sent.mockRestore()

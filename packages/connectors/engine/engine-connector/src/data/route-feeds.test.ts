@@ -77,6 +77,9 @@ const CLUSTER_FEEDS: ReadonlyArray<readonly [ContractFeed, Record<string, unknow
   [instanceDetailFeed, INSTANCE],
   [historyTimelineFeed, INSTANCE],
   [clusterDetailFeed, { activityId: "Activity_ChargePayment", incidentType: "failedTask" }],
+  // Its jobs (#841 J4): every one, and a process's without retries.
+  [jobsFeed, {}],
+  [jobsFeed, { processDefinitionKey: "pulse-order", failedOnly: true }],
 ]
 
 /** Whether `feed` is the feed of a route whose mark serves a cluster. */

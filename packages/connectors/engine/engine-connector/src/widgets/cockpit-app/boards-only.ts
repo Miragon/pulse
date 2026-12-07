@@ -69,8 +69,8 @@ export function boardsOnlyAt(
  * Whether the cockpit shows `engine` without any section: its profile refused (`refused`), or no
  * head section's route serves its dialect. Such an engine's trail names it alone and its place is
  * its id. An engine some head section serves keeps its sections, crumbs and place on a route that
- * does not serve it (a Camunda 8 cluster's jobs, or its incident's view, which it opens at its
- * instance instead, #767), whose one state shows under them.
+ * does not serve it (a Camunda 8 cluster's incident view, which it opens at its instance instead,
+ * #767), whose one state shows under them.
  */
 export function withoutSections(engine: CockpitEngine | undefined, refused: boolean): boolean {
   return refused || !HEAD_SECTIONS.some((section) => routeServes(section, engine?.dialect))
@@ -78,8 +78,9 @@ export function withoutSections(engine: CockpitEngine | undefined, refused: bool
 
 /**
  * Every route serves its dialect (ROUTE_DIALECTS), so the cross-engine view reads and sums it too;
- * an engine some route does not serve (a Camunda 8 cluster, whose jobs stay Camunda 7's) it
- * leaves out.
+ * an engine some route does not serve it leaves out: a Camunda 8 cluster, whose incident view stays
+ * Camunda 7's (it opens a cluster's incident at its instance, `START_REROUTED`), as does the
+ * cross-engine view's job backlog (`engine_job_backlog_data`), the Camunda 7 job executor's.
  */
 export function readsWhole(engine: CockpitEngine): boolean {
   return (Object.keys(ROUTE_DIALECTS) as CockpitSection[]).every((section) =>

@@ -29,9 +29,22 @@ interface Job {
   activityName: string | null
   retries: number
   exceptionMessage: string | null
+  /**
+   * When the job is due; null without a due date, and on a Camunda 8 cluster, whose `deadline` is
+   * a worker's activation lease, not a due date.
+   */
   dueDate: string | null
-  suspended: boolean
-  priority: number
+  /**
+   * Whether the job is suspended; null on a Camunda 8 cluster, whose job names no suspension. A
+   * Camunda 7 engine's job always names it.
+   */
+  suspended: boolean | null
+  /**
+   * The job's priority; null on a Camunda 8 cluster, where Pulse reads none (8.9 has none). A
+   * Camunda 7 engine's job always names it.
+   */
+  priority: number | null
+  /** When the job was created; null where the engine names no time (a cluster's before 8.9). */
   createTime: string | null
 }
 
@@ -42,6 +55,17 @@ export interface JobPanelData {
   allCount: number
   /** The jobs without retries in the process scope, whichever scope is listed. */
   failedCount: number
+  /** A Camunda 8 cluster stopped counting the listed scope: `totalCount` is a lower bound. */
+  totalCountAtLeast?: true
+  /** A Camunda 8 cluster stopped counting every job: `allCount` is a lower bound. */
+  allCountAtLeast?: true
+  /** A Camunda 8 cluster stopped counting the jobs without retries: `failedCount` is a lower bound. */
+  failedCountAtLeast?: true
+  /**
+   * The cursor of the page after this one, null on the last: a Camunda 8 cluster's list pages by
+   * it (`after`). Absent on Camunda 7, which pages by offset.
+   */
+  next?: string | null
   jobs: Job[]
   /** The filters the page on screen was read with; hand-offs and model contexts state its scope. */
   filters: JobsFilters

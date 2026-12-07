@@ -2,7 +2,7 @@ import { z } from "zod"
 import {
   clusterDetailFilterShape,
   incidentsDashboardFilterShape,
-  jobsFilterShape,
+  jobsFeedShape,
   processInstancesFeedShape,
   processScopeShape,
 } from "../feed-contracts.js"
@@ -34,6 +34,7 @@ import { buildClusterHistoryData } from "./contract/cluster-history.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
 import { buildClusterInstanceData } from "./contract/cluster-instance.js"
 import { buildClusterInstancesData } from "./contract/cluster-instances.js"
+import { buildClusterJobsData } from "./contract/cluster-jobs.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import { buildClusterProcessData } from "./contract/cluster-process.js"
 import {
@@ -63,7 +64,8 @@ import { buildProcessIncidentsData } from "./process-incidents-data.js"
  * - the process (slice C4);
  * - the instance list (slice C3);
  * - an instance and its history (slice C5);
- * - a cause (slice C7).
+ * - a cause (slice C7);
+ * - the jobs (slice J4 of #841).
  *
  * A route without one refuses such an engine as the call-time net refuses it before.
  */
@@ -153,13 +155,14 @@ export const clusterDetailFeed = routeFeed({
 })
 
 /**
- * A Camunda 7 engine pages its instance list by offset: a cursor (`after`, a cluster's, which a
- * server lists only beside a cluster) is refused with words before anything is read, never ignored.
+ * A Camunda 7 engine pages its instance list and its jobs (`list`) by offset: a cursor (`after`, a
+ * cluster's, which a server lists only beside a cluster) is refused with words before anything is
+ * read, never ignored.
  */
-function refuseCursor(engineId: string, after: string | undefined) {
+function refuseCursor(engineId: string, after: string | undefined, list: string) {
   if (after === undefined) return
   throw new Error(
-    `Engine "${engineId}" pages its instance list by firstResult; after is a Camunda 8 cluster's cursor, so nothing was read.`,
+    `Engine "${engineId}" pages ${list} by firstResult; after is a Camunda 8 cluster's cursor, so nothing was read.`,
   )
 }
 
@@ -173,7 +176,7 @@ export const processInstancesFeed = routeFeed({
   // The cursor is a cluster's: a server without one offers it nowhere.
   servedParams: { after: ["c8"] },
   c7: async ({ after, ...args }, { client, engineId }) => {
-    refuseCursor(engineId, after)
+    refuseCursor(engineId, after, "its instance list")
     return buildProcessInstancesData(client, engineId, args)
   },
   contract: (args, engine) => buildClusterInstancesData(engine, args),
@@ -211,9 +214,15 @@ export const jobsFeed = routeFeed({
   name: ENGINE_JOBS_DATA,
   title: "Jobs data (internal)",
   description: "Internal JSON feed (no UI) for jobs. Prefer engine_open_cockpit.",
-  dialects: ["c7"],
-  shape: { ...jobsFilterShape, ...pagingShape },
-  c7: (args, { client, engineId }) => buildJobPanelData(client, engineId, args),
+  dialects: EVERY_DIALECT,
+  shape: jobsFeedShape,
+  // The cursor is a cluster's: a server without one offers it nowhere.
+  servedParams: { after: ["c8"] },
+  c7: async ({ after, ...args }, { client, engineId }) => {
+    refuseCursor(engineId, after, "its jobs")
+    return buildJobPanelData(client, engineId, args)
+  },
+  contract: (args, engine) => buildClusterJobsData(engine, args),
 })
 
 // The feeds below add `engineId` to their builder's result.

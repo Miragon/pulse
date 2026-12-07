@@ -5,19 +5,21 @@ import {
   SegmentedControl,
   Toolbar,
   WidgetHeader,
-  formatNumber,
+  formatCount,
   TableEmptyState,
   type SegmentedControlOption,
+  useUiMessages,
 } from "@miragon/pulse-ui"
 
-import { LIST_PAGE_SIZE, type JobPanelData, type ListTenant } from "../view-models.js"
+import { type EngineDialect, type JobPanelData, LIST_PAGE_SIZE } from "../view-models.js"
 import {
   type AskAiPrompt,
   HandOffButton,
   ListTable,
   type ListTableColumn,
   PagedRows,
-  usePagedViewData,
+  type PagedViewData,
+  usePagedListView,
   ViewDataState,
   WidgetShell,
   HostModelContext,
@@ -25,8 +27,11 @@ import {
 import { ENGINE_JOBS_DATA } from "../tool-names.js"
 import { useNav } from "./navigation.js"
 import { useEngineAction } from "./lib/engine-action.js"
-import { useHandOff, useHandOffsShown, type HandOff, type ViewContext } from "./lib/hand-off.js"
+import { atLeastShowing } from "./lib/at-least-showing.js"
+import { useHandOff, useHandOffsShown } from "./lib/hand-off.js"
+import { describeJobPanel, triageJobsHandOff } from "./job-panel/job-context.js"
 import { JobRetryError, JobRow, jobRowLabels, type RetryArgs } from "./job-panel/job-row.js"
+import { allJobs, jobsFeedArgs, type JobsRoute, jobsWithoutRetries } from "./job-panel/jobs-list.js"
 import { useT, type T } from "../messages/use-t.js"
 
 export type { JobPanelData }
@@ -37,22 +42,42 @@ const SCOPE_WITHOUT_RETRIES = "withoutRetries"
 /** The list's two scopes: every job, or the jobs without retries (the feed's `failedOnly`). */
 type JobScope = typeof SCOPE_ALL | typeof SCOPE_WITHOUT_RETRIES
 
-/** The route's scope: loadMore() pages its engine and filters, never the default engine. */
-interface JobsRoute {
-  engine: string
-  processDefinitionKey?: string
-  /** The tenant a process opened its jobs in (null: none); absent, every tenant's. */
-  onlyTenant?: ListTenant
-  failedOnly?: boolean
-}
+type Job = JobPanelData["jobs"][number]
 
-/** The scope's flag goes out only when it narrows: every job is the feed's default. */
-function jobsFeedArgs({ engine, processDefinitionKey, onlyTenant, failedOnly }: JobsRoute) {
-  const args: Record<string, unknown> = { engine }
-  if (failedOnly) args.failedOnly = true
-  if (processDefinitionKey) args.processDefinitionKey = processDefinitionKey
-  if (processDefinitionKey && onlyTenant !== undefined) args.onlyTenant = onlyTenant
-  return args
+/** A page's cursor of the page after it: a Camunda 8 cluster's; none on Camunda 7, paged by offset. */
+const nextOf = (data: JobPanelData) => data.next
+
+const itemsOf = (data: JobPanelData) => data.jobs
+
+const totalOf = (data: JobPanelData) => data.totalCount
+
+/**
+ * The jobs of the route's scope, page by page: by offset on Camunda 7, by the cursor a page names
+ * on a Camunda 8 cluster. `seed` is the handed-in page 0 of the listed scope, if any.
+ */
+function useJobsList(
+  seed: JobPanelData | null,
+  route: JobsRoute,
+): PagedViewData<Job, JobPanelData> {
+  const { engine, processDefinitionKey, onlyTenant } = route
+  return usePagedListView<Job, JobPanelData>({
+    initialData: seed,
+    // One list in either scope (the scope goes out in `args`): while the other scope's page loads,
+    // the page on screen stays with its segment, busy, instead of the loading guard.
+    key: [
+      "engine:jobs",
+      engine,
+      processDefinitionKey ?? null,
+      onlyTenant === undefined ? "*" : onlyTenant,
+    ],
+    tool: ENGINE_JOBS_DATA,
+    args: jobsFeedArgs(route),
+    ready: true,
+    selectItems: itemsOf,
+    selectTotal: totalOf,
+    selectNext: nextOf,
+    pageSize: LIST_PAGE_SIZE,
+  }).paged
 }
 
 /** A job still failing: no retries left, and no retry of it done from this view (`done`). */
@@ -61,52 +86,11 @@ const failing =
   (job: JobPanelData["jobs"][number]): boolean =>
     job.retries === 0 && !done.has(job.id)
 
-// The feed counts every job of the process scope and its jobs without retries in either listed
-// scope, so the total is stated in both, never "N jobs, all of them failed".
-function jobPanelScope(data: JobPanelData) {
-  return {
-    processDefinitionKey: data.filters.processDefinitionKey,
-    failedOnly: data.filters.failedOnly === true || undefined,
-    totalJobs: data.allCount,
-  }
-}
-
-export function describeJobPanel(
-  data: JobPanelData,
-  engineId: string | undefined,
-  loaded: number,
-): ViewContext {
-  const scope = jobPanelScope(data)
-  return {
-    summary: "The operator is viewing the job management panel.",
-    ids: { engine: engineId, processDefinitionKey: scope.processDefinitionKey },
-    facts: {
-      totalJobs: scope.totalJobs,
-      failedJobs: data.failedCount,
-      loaded,
-      failedOnly: scope.failedOnly,
-    },
-  }
-}
-
-// Which retry the toolset offers (batch, per job or none) is the module instructions' playbook.
-export function triageJobsHandOff(data: JobPanelData, engineId: string | undefined): HandOff {
-  const scope = jobPanelScope(data)
-  return {
-    intent: "askAi.jobs.triage",
-    ids: {
-      engine: engineId,
-      processDefinitionKey: scope.processDefinitionKey,
-    },
-    facts: { totalJobs: scope.totalJobs, failedJobs: data.failedCount },
-  }
-}
-
 /** The bar's count: the scope that is listed, the page on screen's, never the other one too. */
 function shownCount(t: T, data: JobPanelData): string {
   return data.filters.failedOnly === true
-    ? t("jobPanel.badgeWithoutRetries", { count: formatNumber(data.failedCount) })
-    : t("jobPanel.badgeTotal", { count: formatNumber(data.allCount) })
+    ? t("jobPanel.badgeWithoutRetries", { count: formatCount(jobsWithoutRetries(data)) })
+    : t("jobPanel.badgeTotal", { count: formatCount(allJobs(data)) })
 }
 
 /** The table's columns for the scope on screen: its order is the feed's, retries first. */
@@ -131,8 +115,9 @@ function jobColumns(t: T, withoutRetries: boolean, actions: boolean): ListTableC
  * The jobs' bar and, under it from edge to edge, their scope (the instance list's filter bar): the
  * engine in the title, the listed scope's count, the process it is scoped to, the triage hand-off
  * and when the numbers were read. Each segment counts its scope from the payload on screen,
- * whichever is checked; the count without retries alarms by its icon, never by a coloured number
- * (invariant 6). Busy while a scope's page loads.
+ * whichever is checked, a lower bound (`≥ n`) where a Camunda 8 cluster stopped counting; the count
+ * without retries alarms by its icon, never by a coloured number (invariant 6). Busy while a
+ * scope's page loads.
  */
 function JobsHeader({
   data,
@@ -156,11 +141,11 @@ function JobsHeader({
     ? (data.jobs.find((j) => j.processDefinitionName)?.processDefinitionName ?? shownKey)
     : null
   const scopes: SegmentedControlOption<JobScope>[] = [
-    { value: SCOPE_ALL, label: t("jobPanel.scopeAll"), count: data.allCount },
+    { value: SCOPE_ALL, label: t("jobPanel.scopeAll"), count: allJobs(data) },
     {
       value: SCOPE_WITHOUT_RETRIES,
       label: t("jobPanel.scopeWithoutRetries"),
-      count: data.failedCount,
+      count: jobsWithoutRetries(data),
       tone: data.failedCount > 0 ? "danger" : undefined,
     },
   ]
@@ -194,12 +179,35 @@ function JobsHeader({
   )
 }
 
+/** The footer of the list on screen: "of ≥ n" where its total is a lower bound. */
+function JobsFooter({ paged, data }: { paged: PagedViewData<unknown>; data: JobPanelData }) {
+  const t = useT()
+  const showing = useUiMessages().listFooter.showing
+  const footer =
+    data.totalCountAtLeast === true
+      ? { ...paged, footerLabels: { ...paged.footerLabels, showing: atLeastShowing(showing) } }
+      : paged
+  return (
+    <PagedListFooter
+      paged={footer}
+      noun={(total) => t("jobPanel.footerNoun", { count: total })}
+      labels={footer.footerLabels}
+    />
+  )
+}
+
+/**
+ * The jobs' route: its bar, its scope and the list. A Camunda 8 cluster's (`dialect`) pages by the
+ * cursor its page names and writes nothing, so its retry is hidden (the cluster's profile is
+ * read-only), and its hand-offs too until the model reads a cluster's jobs (#841, decision 4).
+ */
 export function JobPanelWidget({
   data: initialData = null,
+  dialect,
   ...route
-}: JobsRoute & { data?: JobPanelData | null }) {
+}: JobsRoute & { data?: JobPanelData | null; dialect?: EngineDialect | undefined }) {
   const { ask, context } = useHandOff()
-  const handOffs = useHandOffsShown()
+  const handOffs = useHandOffsShown() && dialect !== "c8"
   const go = useNav()
   const { engine, processDefinitionKey, onlyTenant } = route
   // The scope is the route's, part of the cockpit's place: a drill to the jobs without retries
@@ -216,23 +224,7 @@ export function JobPanelWidget({
     })
   // The handed-in page is its own scope's page 0: the other scope reads its own.
   const seed = (initialData?.filters.failedOnly === true) === failedOnly ? initialData : null
-  const paged = usePagedViewData<JobPanelData["jobs"][number], JobPanelData>({
-    initialData: seed,
-    // One list in either scope (the scope goes out in `args`): while the other scope's page loads,
-    // the page on screen stays with its segment, busy, instead of the loading guard.
-    key: [
-      "engine:jobs",
-      engine,
-      processDefinitionKey ?? null,
-      onlyTenant === undefined ? "*" : onlyTenant,
-    ],
-    tool: ENGINE_JOBS_DATA,
-    args: jobsFeedArgs({ engine, processDefinitionKey, onlyTenant, failedOnly }),
-    ready: true,
-    selectItems: (d) => d.jobs,
-    selectTotal: (d) => d.totalCount,
-    pageSize: LIST_PAGE_SIZE,
-  })
+  const paged = useJobsList(seed, { engine, processDefinitionKey, onlyTenant, failedOnly })
   const t = useT()
   const data = paged.firstPage
   // The marks only bridge until the refetch; fresh page-0 data wins.
@@ -324,11 +316,7 @@ export function JobPanelWidget({
               ))}
             </ListTable>
           </PagedRows>
-          <PagedListFooter
-            paged={paged}
-            noun={(total) => t("jobPanel.footerNoun", { count: total })}
-            labels={paged.footerLabels}
-          />
+          <JobsFooter paged={paged} data={data} />
         </>
       )}
     </WidgetShell>

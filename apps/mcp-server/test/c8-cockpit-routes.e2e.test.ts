@@ -18,8 +18,9 @@ import { MediumCluster } from "./engine-goldens/medium-c8-world.js"
  * lower bound said as one; an instance and its history are the model's instance screen's: its root
  * incidents, its path counted whole; a cause's count is the contract's past its scan; an incident
  * by its id opens at the instance that holds it, the incident in focus, one the cluster does not
- * hold open refused. What every other view of the cockpit does with such an engine,
- * dialect-refusal.e2e.test.ts holds.
+ * hold open refused; its jobs (#841 J4) list the open jobs, those without retries first, counted
+ * as the cluster counts them, payment's outage past 10,000, and page by cursor. That no view of
+ * the cockpit refuses such an engine, dialect-refusal.e2e.test.ts holds.
  */
 
 const ENGINE = "prod-1"
@@ -313,5 +314,35 @@ describe("the cockpit's overview, incidents, process, instances, instance, a cau
     })
     expect(refused.isError).toBe(true)
     expect(textOf(refused)).toMatch(/^\[UNKNOWN_INCIDENT\] Incident "2251799813685382" is not open/)
+  })
+
+  it("opens its jobs: those without retries first, each segment counted, a lower bound as one, by cursor", async () => {
+    type Jobs = Data & { jobs: Array<{ id: string; retries: number }>; next: string | null }
+    const opened = await call("engine_open_cockpit", { view: "jobs" })
+    const { start } = opened.structuredContent as { start: { view: Data; data: Jobs } }
+    expect(start.view).toEqual({ section: "jobs" })
+    // Payment's outage leaves more than 10,000 jobs without retries: both counts are lower bounds.
+    expect(start.data).toMatchObject({
+      totalCount: 10_000,
+      totalCountAtLeast: true,
+      allCountAtLeast: true,
+      failedCount: 10_000,
+      failedCountAtLeast: true,
+      engineId: ENGINE,
+    })
+    expect(start.data.jobs).toHaveLength(50)
+    expect(start.data.jobs.every((job) => job.retries === 0)).toBe(true)
+    expect(JSON.parse(textOf(opened))).toMatchObject({
+      view: "jobs",
+      totalCountAtLeast: true,
+      failedCountAtLeast: true,
+    })
+    const later = JSON.parse(
+      textOf(await call("engine_jobs_data", { engine: ENGINE, after: start.data.next })),
+    ) as Jobs
+    expect(later.jobs).toHaveLength(50)
+    const ids = new Set(start.data.jobs.map(({ id }) => id))
+    expect(later.jobs.some(({ id }) => ids.has(id))).toBe(false)
+    expect(sent.map(({ operation }) => operation)).toContain("POST /v2/jobs/search")
   })
 })

@@ -347,12 +347,16 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
         engine,
         ctx,
       ),
+    // A count a Camunda 8 cluster stopped at says so beside it, as the instance list's does.
     facts: (view, data) => ({
       processDefinitionKey: view.processDefinitionKey,
       failedOnly: view.failedOnly === true ? true : undefined,
       totalCount: data.totalCount,
+      ...flagFact(data.totalCountAtLeast, "totalCountAtLeast"),
       allCount: data.allCount,
+      ...flagFact(data.allCountAtLeast, "allCountAtLeast"),
       failedCount: data.failedCount,
+      ...flagFact(data.failedCountAtLeast, "failedCountAtLeast"),
     }),
   },
   history: {
