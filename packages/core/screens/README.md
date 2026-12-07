@@ -16,7 +16,8 @@ screen, a process's versions with their counts, the badges of a version's diagra
 targets and the notice that older versions still run; the instance list, a version's instances by
 scope (or the whole engine's), page by page, with the count of each scope; the incident list, an
 engine's or a version's open root incidents, page by page, beside the processes that hold them;
-and the instance screen, an instance with its root incidents, where it waits, its path, its call
+the job list, an engine's or a process's open jobs, page by page, with the count of every open job
+and of those without retries; and the instance screen, an instance with its root incidents, where it waits, its path, its call
 links, its head strip and the markers of its diagram.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
 
@@ -217,6 +218,30 @@ model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
   message, when it was raised and, where the engine names them, its retries left and its job;
 - the cursor of the next page, `null` on the last, and whether the engine listed a part of what
   matches (`part: true`, from the contract's `Page`; left out of a whole list).
+
+## The job list
+
+```ts
+import { JobList } from "@miragon/pulse-screens/builder"
+
+const list = await JobList.read("prod-a", { scope: {}, segment: "withoutRetries" }, runtime, now)
+```
+
+`JobList.read(engine, { scope, segment, after }, reads, now)` asks the clock once and reads a page
+of 50 open jobs (`searchJobs`) of the scope, after the cursor `after` where it continues a list,
+those without retries first and then by id as the contract lists them, and the counts of both
+segments of that scope on every page (`countJobs`): every open job (`all`) and those without
+retries (`withoutRetries`). The scope is the contract's `JobFilter` without `withoutRetries`: the
+whole engine (`{}`), a process with its tenant (none for every tenant), a version, an instance or
+an element. The segment decides which jobs the page lists, never what it counts, so a surface
+shows both segments' counts whichever lists. The page and both counts are the list, so a failure
+of any is the list's, as thrown. A surface that holds the reads already reads the page alone with
+`JobList.page(reads, request)` or the counts alone with `JobList.counts(reads, scope)`, and hands
+them to `JobList.of`. What a job is follows each engine (engine-core's README): Camunda 7's job
+executor's jobs, a cluster's jobs of every kind. The model holds the scope and the segment, each
+row as the contract gives it, both counts with `atLeast` where the engine stopped counting
+(`JobList.totalOf(model)` is the listed segment's), the cursor of the next page and whether the
+engine listed a part of what matches (`part`). It has no JSON form yet.
 
 ## The instance screen
 
@@ -422,11 +447,11 @@ numbers; the incident list's, which reads what a board reads, compares the recor
 
 ## Entries
 
-| Entry                            | Holds                                                                                                                                                                                                |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget` |
-| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `CallLinks`, `ScreenJson` and the types of their models and reads    |
-| `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                               |
+| Entry                            | Holds                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget`         |
+| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `JobList`, `CallLinks`, `ScreenJson` and the types of their models and reads |
+| `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                                       |
 
 ## Stability
 

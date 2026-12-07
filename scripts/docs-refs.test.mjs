@@ -698,8 +698,9 @@ const DOCS_BUDGETS = {
   // a medium cluster measured, #767, held since for the walk in key order that reads them where
   // more than 20 lie past its newest steps; raised for the job laws among the laws its leg proves
   // and the legs they passed on, Elasticsearch among them, #841 J3, and for the legs the laws of an
-  // instance's own variables passed on, #841 M2).
-  "mcp/camunda8.md": 2220,
+  // instance's own variables passed on, #841 M2; raised for the cockpit's view of a cluster's jobs
+  // and its feed, a row of the table each, #841 J4).
+  "mcp/camunda8.md": 2230,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -726,7 +727,7 @@ const DOCS_BUDGETS = {
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
   // cluster's incidents page, #767 C2, and for how the version picker takes a key, #838).
-  "web/index.md": 1400,
+  "web/index.md": 1390,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1600,
   // The CLI's pages (docs/cli/).
@@ -783,8 +784,9 @@ const DOCS_BUDGETS = {
   // instance list reads a cluster, a row says how it lists one and the bar names the tenant it
   // reads (#767, C3), 5830 since a cause does and the process groups a cluster's incidents by
   // activity (#767, C7), 5840 since a board's two incident rows that would read alike name their
-  // incident's short id (#838).
-  "vscode/parity.md": 5840,
+  // incident's short id (#838), 5850 since the chat and the web app list a cluster's jobs (#841,
+  // J4).
+  "vscode/parity.md": 5850,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

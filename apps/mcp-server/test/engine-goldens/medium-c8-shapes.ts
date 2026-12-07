@@ -29,8 +29,18 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
     "processInstanceKey, state; sort startDate ASC, elementInstanceKey ASC",
     "processInstanceKey; sort elementInstanceKey ASC",
   ],
-  // jobsOf, jobsByKey
-  "POST /v2/jobs/search": ["elementInstanceKey $in, processInstanceKey", "jobKey $in"],
+  // jobsOf, jobsByKey; jobs, the open jobs of the cluster, of a process, in a tenant, and of
+  // those without retries alone, each its page and its count
+  "POST /v2/jobs/search": [
+    "elementInstanceKey $in, processInstanceKey",
+    "jobKey $in",
+    "endTime $exists, state $neq; sort retries ASC, jobKey ASC",
+    "endTime $exists, retries $lte, state $neq; sort retries ASC, jobKey ASC",
+    "endTime $exists, processDefinitionId, state $neq; sort retries ASC, jobKey ASC",
+    "endTime $exists, processDefinitionId, retries $lte, state $neq; sort retries ASC, jobKey ASC",
+    "endTime $exists, processDefinitionId, state $neq, tenantId; sort retries ASC, jobKey ASC",
+    "endTime $exists, processDefinitionId, retries $lte, state $neq, tenantId; sort retries ASC, jobKey ASC",
+  ],
   // userTasks, messageSubscriptions, variables
   "POST /v2/user-tasks/search": ["processInstanceKey, state $in"],
   "POST /v2/message-subscriptions/search": [

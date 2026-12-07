@@ -7,7 +7,7 @@ import {
   useProcessList,
 } from "@miragon/pulse-blocks"
 import type { ProcessFilterData } from "@miragon/pulse-screens"
-import { FreshnessStamp, Icon, StatusStrip, WidgetHeader } from "@miragon/pulse-ui"
+import { FreshnessStamp, Icon, WidgetHeader } from "@miragon/pulse-ui"
 import { useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 import { Server } from "lucide-react"
 import { useT } from "../../messages/index.js"
@@ -122,21 +122,6 @@ function useVerdict(
 }
 
 /**
- * Where an engine of a dialect without the page's Jobs (Camunda 8) shows its jobs: at their
- * instances, which its processes lead to.
- */
-function JobsAtInstances() {
-  const t = useT()
-  return (
-    <StatusStrip
-      tone="info"
-      title={t("screen.engine.atInstances.title")}
-      detail={t("screen.engine.atInstances.detail")}
-    />
-  )
-}
-
-/**
  * The web app's engine screen (D10), at the engine's own address: an engine's processes, each with
  * its latest version, its running instances, its instances with incident and its open root
  * incidents over every version, from the engine screen's feed, the same numbers the editors'
@@ -155,9 +140,8 @@ function JobsAtInstances() {
  * shows no state, and with the screen's Refresh and on the reader's return), and under its bar the
  * root incidents outside any process that verdict judged, which no process row counts; it writes
  * nothing.
- * An engine whose dialect has no Jobs on the page (`atInstances`: Camunda 8) says where its jobs
- * show; a Camunda 8 cluster it cannot read as set up (below the
- * version Pulse reads, without secondary storage) says so with the fix (`ScreenState`).
+ * A Camunda 8 cluster it cannot read as set up (below the version Pulse reads, without secondary
+ * storage) says so with the fix (`ScreenState`).
  */
 export function EngineScreen({
   engine,
@@ -165,7 +149,6 @@ export function EngineScreen({
   filter,
   onFilter,
   ready = true,
-  atInstances = false,
   verdict = false,
 }: {
   engine: string
@@ -176,8 +159,6 @@ export function EngineScreen({
   onFilter: (filter: ProcessFilterData) => void
   /** Whether the screen reads: until then it names the engine in its bar and shows it loading. */
   ready?: boolean
-  /** The engine has no Jobs on the page: its jobs show at their instances. */
-  atInstances?: boolean
   /** The server decides a verdict for the engine (Camunda 7 and 8): its bar shows it. */
   verdict?: boolean
 }) {
@@ -216,7 +197,6 @@ export function EngineScreen({
             />
             <RefreshNotice error={refreshError} onRetry={refetch} engine={engine} />
             <OutsideAnyProcessNotice outside={judged.outside} />
-            {atInstances && <JobsAtInstances />}
             {data !== undefined && (
               <ListFilterBar
                 filter={filter}

@@ -14,7 +14,10 @@ import type { EngineReply } from "../test/engine-goldens/fake-c8-cluster.js"
  * cluster's, 16 to 19 digits, beyond 2^53. Each search answers by the filter fields Pulse sends
  * (process, version, lifecycle, incident, business id, active element, instance keys, variables),
  * newest first, paged by cursor; an instance, an incident or a version it does not hold is the
- * cluster's NOT_FOUND. What a board reads of it, and what the web app's screens read.
+ * cluster's NOT_FOUND. Its jobs, one at each running order's "Charge payment", answer by their
+ * instance and element or by their keys, and as the cluster's list (open, `retries $lte 0` without
+ * retries, a process), the fewest retries first, then by key. What a board reads of it, and what
+ * the web app's screens read.
  */
 
 const ORDER_DEFINITION_KEY = "2251799813685326"
@@ -218,21 +221,27 @@ export const INCIDENT = {
 }
 
 /**
- * A filter's field as a cluster takes it: a value, or `$in`, `$eq`, `$notIn`, `$like`, `$exists`
- * and the comparisons of a date.
+ * A filter's field as a cluster takes it: a value, or `$in`, `$eq`, `$neq`, `$notIn`, `$like`,
+ * `$exists` and the comparisons of a date or a number (a job's retries).
  */
 type Condition = unknown
 
 /** A text as a regular expression that matches it alone. */
 const escaped = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&")
 
-/** The comparisons of a date filter, on the ISO text (which orders as the instant does). */
-const COMPARISONS: Readonly<Record<string, (actual: string, bound: string) => boolean>> = {
+/** The comparisons of a date filter, on the ISO text (which orders as the instant does), or of a number. */
+const COMPARISONS: Readonly<
+  Record<string, (actual: string | number, bound: string | number) => boolean>
+> = {
   $gt: (actual, bound) => actual > bound,
   $gte: (actual, bound) => actual >= bound,
   $lt: (actual, bound) => actual < bound,
   $lte: (actual, bound) => actual <= bound,
 }
+
+/** A bound as the field it compares: a number to a number, else the ISO text. */
+const boundOf = (actual: string | number, bound: unknown) =>
+  typeof actual === "number" ? Number(bound) : String(bound)
 
 export interface Search {
   readonly filter?: Readonly<Record<string, Condition>>
@@ -247,6 +256,7 @@ function meets(actual: unknown, condition: Condition): boolean {
   if (!isRecord(condition)) return actual === condition
   if ("$in" in condition) return (condition.$in as unknown[]).includes(actual)
   if ("$eq" in condition) return actual === condition.$eq
+  if ("$neq" in condition) return actual !== condition.$neq
   if ("$notIn" in condition) return !(condition.$notIn as unknown[]).includes(actual)
   if ("$exists" in condition) return (actual !== null && actual !== undefined) === condition.$exists
   if ("$like" in condition) {
@@ -255,7 +265,8 @@ function meets(actual: unknown, condition: Condition): boolean {
   }
   return Object.entries(condition).every(
     ([operator, bound]) =>
-      typeof actual === "string" && COMPARISONS[operator]?.(actual, String(bound)) === true,
+      (typeof actual === "string" || typeof actual === "number") &&
+      COMPARISONS[operator]?.(actual, boundOf(actual, bound)) === true,
   )
 }
 
@@ -390,16 +401,31 @@ function jobOf(order: Order) {
     elementInstanceKey: String(BigInt(order.key) + 6n),
     retries: order.hasIncident ? 0 : 3,
     creationTime: order.startDate,
+    endTime: null,
+    hasFailedWithRetriesLeft: false,
+    errorMessage: order.hasIncident ? INCIDENT.errorMessage : null,
+    processDefinitionId: "pulse-order",
+    processDefinitionKey: ORDER_DEFINITION_KEY,
+    elementId: "Activity_ChargePayment",
+    tenantId: "<default>",
     processInstanceKey: order.key,
   }
 }
 
-/** The jobs a search names, by their instance and element or by their keys. */
+/** The jobs in the cluster's list order: the fewest retries first, then by key. */
+const FEWEST_RETRIES_FIRST = (left: ReturnType<typeof jobOf>, right: ReturnType<typeof jobOf>) =>
+  left.retries - right.retries || Number(BigInt(left.jobKey) - BigInt(right.jobKey))
+
+/** The jobs a search names, by their instance and element, by their keys, or as the list. */
 export function jobsFor(search: Search): EngineReply {
   const filter = search.filter ?? {}
-  const jobs: Array<Readonly<Record<string, unknown>>> = RUNNING.map(jobOf)
+  const jobs = RUNNING.map(jobOf).sort(FEWEST_RETRIES_FIRST)
   return pageOf(
-    jobs.filter((job) => Object.entries(filter).every(([key, value]) => meets(job[key], value))),
+    jobs.filter((job) =>
+      Object.entries(filter).every(([key, value]) =>
+        meets((job as Readonly<Record<string, unknown>>)[key], value),
+      ),
+    ),
     search,
   )
 }

@@ -15,12 +15,13 @@ export const EVERY_DIALECT: readonly EngineDialect[] = ["c7", "c8"]
  * - the process (slice C4);
  * - the instance list (slice C3);
  * - an instance and its history (slice C5);
- * - a cause (slice C7).
+ * - a cause (slice C7);
+ * - the jobs (slice J4 of #841).
  *
- * Every other route of one engine reads the Camunda 7 REST API; a board reads its engines through
- * the engine contract, the landing none. A cluster's incident opens at the instance that holds it,
- * with the incident in focus (`incidentPlaceOf` of the widgets, `START_REROUTED` for a start), so
- * its incident view stays Camunda 7's.
+ * A board reads its engines through the engine contract, the landing none. A cluster's incident
+ * opens at the instance that holds it, with the incident in focus (`incidentPlaceOf` of the
+ * widgets, `START_REROUTED` for a start), so its incident view, the one route of one engine that
+ * reads the Camunda 7 REST API alone, stays Camunda 7's.
  */
 export const ROUTE_DIALECTS: { readonly [S in CockpitSection]: readonly EngineDialect[] } = {
   overview: EVERY_DIALECT,
@@ -30,7 +31,7 @@ export const ROUTE_DIALECTS: { readonly [S in CockpitSection]: readonly EngineDi
   "process-instances": EVERY_DIALECT,
   "instance-detail": EVERY_DIALECT,
   "incident-detail": ["c7"],
-  jobs: ["c7"],
+  jobs: EVERY_DIALECT,
   history: EVERY_DIALECT,
   board: EVERY_DIALECT,
   landing: EVERY_DIALECT,

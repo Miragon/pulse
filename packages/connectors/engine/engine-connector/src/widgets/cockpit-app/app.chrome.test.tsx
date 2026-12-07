@@ -172,19 +172,30 @@ describe("the cockpit on a page with chrome of its own", RENDER, () => {
     expect(within(bar).getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
   })
 
-  it.each<[string, CockpitEngineInfo, string, Omit<EngineList, "engines">, CockpitView | null]>([
-    // A Camunda 8 cluster's jobs, which no route of it reads (#767 C2).
-    ["on a route that does not read it", ON_BOARDS, BOARDS_ONLY_TITLE, {}, { section: "jobs" }],
+  it.each<
+    [string, CockpitEngineInfo, string, Omit<EngineList, "engines">, CockpitView | null, number]
+  >([
+    // A Camunda 8 cluster's incident view, which it opens at its instance instead (#767 C7): it
+    // keeps its stack's crumbs, the incidents and the incident.
+    [
+      "on a route that does not read it",
+      ON_BOARDS,
+      BOARDS_ONLY_TITLE,
+      {},
+      { section: "incident-detail", incidentId: "i-1" },
+      1,
+    ],
     [
       "whose profile is refused",
       REFUSED,
       REFUSED_TITLE,
       { refused: [{ id: "locked", reason: REFUSED_REASON }] },
       null,
+      0,
     ],
   ])(
     "shows an engine %s as its one state under a bar of its own: its name, the menu, the Refresh",
-    async (_, engine, title, extra, view) => {
+    async (_, engine, title, extra, view, trails) => {
       const engines = [...ENGINES, engine]
       const { reads } = renderChromed(boot(engine.id, engines, view), { engines, ...extra })
       // The state's title is the heading under the bar, whose title is the page's one h1.
@@ -194,7 +205,7 @@ describe("the cockpit on a page with chrome of its own", RENDER, () => {
       expect(within(bar).getByRole("heading", { level: 1 }).textContent).toBe(engine.id)
       expect(within(bar).getAllByRole("button")[0].getAttribute("aria-label")).toBe("Menu")
       expectNoHead()
-      expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull()
+      expect(screen.queryAllByRole("navigation", { name: "Breadcrumb" })).toHaveLength(trails)
       // The head's Refresh is the bar's one action: it reads the engine list again.
       const actions = bar.querySelector<HTMLElement>("[data-slot=view-bar-actions]")!
       expect(

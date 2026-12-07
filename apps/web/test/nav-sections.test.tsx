@@ -148,16 +148,15 @@ describe("the navigation's sections per dialect", () => {
     },
   )
 
-  it("opens Camunda 7's three and Camunda 8's processes and incidents, whose jobs no route reads", () => {
+  it("opens the three of either dialect: its processes, its incidents and its jobs", () => {
     expect(sectionsOf("c7")).toEqual(["processes", "incidents", "jobs"])
-    expect(sectionsOf("c8")).toEqual(["processes", "incidents"])
+    expect(sectionsOf("c8")).toEqual(["processes", "incidents", "jobs"])
     expect(hasScreens("c7")).toBe(true)
     expect(hasScreens("c8")).toBe(true)
     // Of the cockpit's routes the page embeds, a server of Camunda 8 engines alone serves the
-    // overview and the incidents (#767 C2), not the jobs, and opens an incident by its id at its
-    // instance (C7).
-    expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview", "incidents"]))
-    expect(servedViews("c8")).not.toEqual(expect.arrayContaining(["jobs"]))
+    // overview and the incidents (#767 C2) and the jobs (#841 J4), and opens an incident by its id
+    // at its instance (C7).
+    expect(servedViews("c8")).toEqual(expect.arrayContaining(["overview", "incidents", "jobs"]))
     expect(servedViews("c8")).toEqual(expect.arrayContaining(["incident-detail"]))
     expect(incidentByIdOf("c7")).toBe(true)
     expect(incidentByIdOf("c8")).toBe(true)

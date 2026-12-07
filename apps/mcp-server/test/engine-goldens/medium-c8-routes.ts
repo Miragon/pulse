@@ -23,6 +23,7 @@ import {
   ownsIncident,
 } from "./medium-c8-world.js"
 import { type ClusterTake, ELEMENT_AT } from "./medium-c8-processes.js"
+import { jobList } from "./medium-c8-jobs.js"
 import { runElementPage, runJobs, runVariablePage } from "./medium-c8-run-reads.js"
 import { lineOf } from "./medium-c8-settlement.js"
 import { type Segment, type SortKey, within } from "./medium-segments.js"
@@ -223,13 +224,16 @@ function jobsOf(
   return run === undefined ? jobRows(cluster, instance) : runJobs(run, elements, jobKeys)
 }
 
-/** The jobs of one instance's elements, or the jobs their keys name, each instance's once. */
+/**
+ * The jobs of one instance's elements, or the jobs their keys name, each instance's once; beyond one
+ * instance, the cluster's open jobs (medium-c8-jobs.ts).
+ */
 function jobSearch(cluster: MediumCluster, search: SearchBody): EngineReply {
   const key = search.value("processInstanceKey")
   const elements = search.values("elementInstanceKey")
   const jobKeys = search.values("jobKey")
   const owners = jobKeys?.flatMap((jobKey) => [cluster.rowAt(jobKey)?.instance ?? []].flat())
-  if (key === undefined && owners === undefined) return unscoped("/v2/jobs/search")
+  if (key === undefined && owners === undefined) return jobList(cluster, search)
   const instances = owners ?? instanceAt(cluster, key ?? "")
   const once = new Map(instances.map((instance) => [cluster.keyOf(instance), instance]))
   const rows = [...once.values()]

@@ -305,15 +305,15 @@ describe("the page's address follows the cockpit (N1)", RENDER, () => {
   })
 
   it("claims nothing where the page shows no place itself: a route that does not read a cluster keeps its place", async () => {
-    // The cluster has sections (its overview and incidents): its jobs show the one state at their
-    // own address, which a reload opens again, never the engine named alone.
+    // The cluster has sections (its overview, incidents and jobs): its incident view, which the
+    // server opens at its instance, shows the one state at its own address, which a reload opens
+    // again, never the engine named alone.
     const engines = [...ENGINES, ON_BOARDS]
-    const address = fakeAddress({ args: { view: "jobs", engine: "orders-c8" } }, () => false)
+    const incident = { view: "incident-detail", engine: "orders-c8", incidentId: "i-1" }
+    const address = fakeAddress({ args: incident }, () => false)
     renderPage(boot(null, engines), { engines }, { startPage: "/app", location: address.location })
     expect(await screen.findByRole("heading", { level: 1, name: BOARDS_ONLY_TITLE })).toBeTruthy()
-    await waitFor(() =>
-      expect(address.reports[0]?.place.args).toEqual({ view: "jobs", engine: "orders-c8" }),
-    )
+    await waitFor(() => expect(address.reports[0]?.place.args).toEqual(incident))
   })
 
   it("names a Camunda 8 engine's place whole where the page shows it itself, and leaves it to the page", async () => {

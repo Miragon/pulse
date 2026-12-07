@@ -22,11 +22,11 @@ import { healthOf } from "./app.test-support.js"
 afterEach(cleanup)
 
 /**
- * A Camunda 8 cluster in the chat's cockpit (#767, slices C2 to C5 and C7): its overview, its
- * incidents, a cause, its process, its instance list, an instance and its history read it, every
- * other route of it (its jobs, an incident's view, which it opens at its instance instead) is ONE
- * state that reads nothing and says what does (the head's
- * sections that read it, the boards that name it, its web app). The start data and the engine list
+ * A Camunda 8 cluster in the chat's cockpit (#767, slices C2 to C5 and C7, #841 J4): its overview,
+ * its incidents, a cause, its process, its instance list, an instance, its history and its jobs
+ * read it, every other route of it (an incident's view, which it opens at its instance instead, so
+ * only a start no server sends reaches it here) is ONE state that reads nothing and says what does
+ * (the head's sections that read it, the boards that name it, its web app). The start data and the engine list
  * name its dialect, its web app and the boards that name it. Its landing row reads its overview's
  * health, and the cross-engine view, which reads every engine's jobs, leaves it out and names it.
  */
@@ -41,8 +41,8 @@ const ON_BOARDS: CockpitEngineInfo = {
 }
 const ON_NO_BOARD: CockpitEngineInfo = { id: "orders-c8", environment: "default", dialect: "c8" }
 
-/** The route the state shows on: the cluster's jobs, which no route of it reads. */
-const JOBS: CockpitView = { section: "jobs" }
+/** The route the state shows on: the cluster's incident view, which no route of it reads. */
+const UNREAD: CockpitView = { section: "incident-detail", incidentId: "i-1" }
 
 interface Board {
   id: string
@@ -148,7 +148,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     const { contexts, readsOf } = renderCockpit({
       engines: [C7, ON_BOARDS],
       engineId: "orders-c8",
-      view: JOBS,
+      view: UNREAD,
     })
     // The route's one heading at the top, as a route's view bar's title is.
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
@@ -156,7 +156,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     ])
     expect(
       screen.getByText(
-        "This view reads Camunda 7 engines only. Open Overview or Incidents instead, or a board that names it.",
+        "This view reads Camunda 7 engines only. Open Overview, Incidents, or Jobs instead, or a board that names it.",
       ),
     ).toBeTruthy()
     const boards = screen.getByRole("list", { name: "Boards that name orders-c8" })
@@ -171,7 +171,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     // The views that read it (its marks'), and no refusal of the JSON the chat still reads.
     await waitFor(() =>
       expect(contexts.at(-1)).toContain(
-        'cockpitViews=["overview","incidents","cluster-detail","process-detail","process-instances","instance-detail","incident-detail","history","board","landing"]',
+        'cockpitViews=["overview","incidents","cluster-detail","process-detail","process-instances","instance-detail","incident-detail","jobs","history","board","landing"]',
       ),
     )
     expect(contexts.at(-1)).toContain('dialect="c8"')
@@ -186,7 +186,7 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
   })
 
   it("leads to a board that names it", async () => {
-    renderCockpit({ engines: [C7, ON_BOARDS], engineId: "orders-c8", view: JOBS })
+    renderCockpit({ engines: [C7, ON_BOARDS], engineId: "orders-c8", view: UNREAD })
     const boards = screen.getByRole("list", { name: "Boards that name orders-c8" })
     fireEvent.click(await within(boards).findByRole("button", { name: /^Invoices\b/ }))
     expect(await screen.findByRole("heading", { level: 1, name: "Invoices" })).toBeTruthy()
@@ -196,12 +196,12 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
     const { contexts } = renderCockpit({
       engines: [C7, ON_NO_BOARD],
       engineId: "orders-c8",
-      view: JOBS,
+      view: UNREAD,
     })
     expect(gate()).toBeTruthy()
     expect(
       screen.getByText(
-        "This view reads Camunda 7 engines only. Open Overview or Incidents instead.",
+        "This view reads Camunda 7 engines only. Open Overview, Incidents, or Jobs instead.",
       ),
     ).toBeTruthy()
     expect(screen.queryByRole("list", { name: /^Boards that name/ })).toBeNull()
@@ -212,14 +212,14 @@ describe("a route that does not read a Camunda 8 cluster: its one state", () => 
   it.each([
     [
       ON_BOARDS,
-      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents, oder ein Board, das sie nennt.",
+      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht, Incidents oder Jobs, oder ein Board, das sie nennt.",
     ],
     [
       ON_NO_BOARD,
-      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht oder Incidents.",
+      "Diese Ansicht liest nur Camunda-7-Engines. Öffne stattdessen Übersicht, Incidents oder Jobs.",
     ],
   ])("speaks German on a German host: %#", (engine, description) => {
-    renderCockpit({ engines: [C7, engine], engineId: "orders-c8", view: JOBS, locale: "de" })
+    renderCockpit({ engines: [C7, engine], engineId: "orders-c8", view: UNREAD, locale: "de" })
     expect(
       screen.getByRole("heading", { level: 1, name: "orders-c8 läuft auf Camunda 8" }),
     ).toBeTruthy()
@@ -259,7 +259,7 @@ describe("a Camunda 8 cluster on the landing", () => {
     const { contexts } = renderCockpit({ engines: [C7, ON_BOARDS] })
     await waitFor(() => expect(contexts.at(-1)).toContain('camunda8Engines=["orders-c8"]'))
     expect(contexts.at(-1)).toContain(
-      'camunda8Views=["overview","incidents","cluster-detail","process-detail","process-instances","instance-detail","incident-detail","history","board","landing"]',
+      'camunda8Views=["overview","incidents","cluster-detail","process-detail","process-instances","instance-detail","incident-detail","jobs","history","board","landing"]',
     )
   })
 })

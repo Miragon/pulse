@@ -15,9 +15,9 @@ import {
  * deployment over test:host's loopback cluster (c8-engine.ts and its world, c8-world.ts): the page
  * reads a Camunda 8 engine whole, the chat its overview, incidents, a cause, process, an instance
  * and its history (camunda8-cockpit.spec.ts) and its instance list (camunda8-instances.spec.ts).
- * Its engine screen lists "Order fulfillment" with three running orders, one with an incident, and
- * says where a Camunda 8 engine's jobs show; the navigation offers its processes and its incidents
- * (#767 C2), never jobs; its incidents page is the cockpit's, a card per process, whose row opens
+ * Its engine screen lists "Order fulfillment" with three running orders, one with an incident; the
+ * navigation offers its processes, its incidents (#767 C2) and its jobs (#841 J4, their page
+ * camunda8-jobs.spec.ts); its incidents page is the cockpit's, a card per process, whose row opens
  * its cause (C7), whose row opens the instance with the incident in focus, whose card leads back to
  * the cause; an incident the page knows by its id alone leads there too, through the cockpit's
  * start of it (C7). Its process screen draws the Zeebe diagram with its counts and lists the
@@ -46,14 +46,6 @@ const here = (page: Page) => {
 const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
 
-/** The engine screen's hint where a Camunda 8 engine's incidents show: its strip's detail. */
-const hintDetail = (page: Page, title: string) =>
-  page.locator("[data-slot=status-strip]", { hasText: title }).locator("p > span").nth(1)
-
-/** Whether a strip's detail shows whole on its line, never cut with an ellipsis. */
-const showsWhole = (page: Page, title: string) =>
-  hintDetail(page, title).evaluate((detail) => detail.scrollWidth <= detail.clientWidth)
-
 /** What the cluster was asked since the last forget. */
 const asked = (forget = false) => {
   const control = process.env[C8_CONTROL_ENV]
@@ -62,7 +54,7 @@ const asked = (forget = false) => {
 }
 
 test.describe("the screens of a Camunda 8 engine", () => {
-  test("its processes and verdict, its incidents offered, where its jobs show, and the way into a process", async ({
+  test("its processes and verdict, its incidents and jobs offered, and the way into a process", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -78,22 +70,18 @@ test.describe("the screens of a Camunda 8 engine", () => {
         .getByRole("row", { name: /^Process Order fulfillment/ })
         .locator("[data-part=root-incident-count]"),
     ).toHaveText(/^1/)
-    const hint = "Jobs show at their instances"
-    await expect(page.getByText(hint)).toBeVisible()
+    // Its jobs have their page (#841 J4): no line says where they show.
+    await expect(page.getByText(/show at their instances/)).toHaveCount(0)
     // Its verdict in its bar, the server's over its open incident as exported (#767).
     await expect(page.locator("[data-part=engine-verdict]")).toHaveText("Degraded")
-    await expect(hintDetail(page, hint)).toHaveText("Open a process, then an instance.")
-    // The hint fits its one line on a laptop's width, with the navigation beside the screen.
-    await page.setViewportSize({ width: 1024, height: 768 })
-    expect(await showsWhole(page, hint)).toBe(true)
     // The profile names its Operate: the engine's own web app.
     await expect(
       page.getByRole("link", { name: "Open in Operate (opens in a new tab)" }),
     ).toHaveAttribute("href", C8_OPERATE)
-    // Its section is its processes, its incidents beside it (#767 C2); jobs read Camunda 7 alone.
+    // Its section is its processes, its incidents (#767 C2) and its jobs (#841 J4) beside it.
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
     await expect(navEntry(page, "Incidents")).toHaveCount(1)
-    await expect(navEntry(page, "Jobs")).toHaveCount(0)
+    await expect(navEntry(page, "Jobs")).toHaveCount(1)
     await expect(page.getByText("boards only")).toHaveCount(0)
     // The page's own screen, never a view of the cockpit's.
     expect(calls.filter((call) => call.name === "engine_open_cockpit")).toEqual([])
@@ -253,9 +241,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await expectNoAxeFinding(page)
   })
 
-  test("in German, at 390 px: the engine screen's words and the lower bound", async ({
-    browser,
-  }) => {
+  test("in German, at 390 px: the engine screen and the lower bound", async ({ browser }) => {
     const context = await browser.newContext({
       locale: "de-DE",
       viewport: { width: 390, height: 780 },
@@ -264,9 +250,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
       const page = await context.newPage()
       await signIn(page, `/app/engines/${C8_UNBOARDED_ENGINE}`, { deployment: "camunda8" })
       await expect(heading(page)).toHaveText(C8_UNBOARDED_ENGINE, { timeout: 15_000 })
-      const hint = "Jobs stehen bei ihren Instanzen"
-      await expect(page.getByText(hint)).toBeVisible()
-      await expect(page.getByText("Öffne einen Prozess, dann eine Instanz.")).toBeVisible()
+      await expect(page.getByRole("table", { name: "Prozesse" })).toBeVisible()
       await rendered(page)
       expect(await scrollsSideways(page)).toBe(false)
       await expectNoAxeFinding(page)
@@ -278,17 +262,12 @@ test.describe("the screens of a Camunda 8 engine", () => {
       await rendered(page)
       expect(await scrollsSideways(page)).toBe(false)
       await expectNoAxeFinding(page)
-      // On a laptop's width the German hint fits its line too.
-      await page.setViewportSize({ width: 1024, height: 768 })
-      await page.goto(new URL(`/app/engines/${C8_UNBOARDED_ENGINE}`, page.url()).toString())
-      await expect(page.getByText(hint)).toBeVisible({ timeout: 15_000 })
-      expect(await showsWhole(page, hint)).toBe(true)
     } finally {
       await context.close()
     }
   })
 
-  test("at 320 px: the engine screen with its hint and the process screen with its lower bound", async ({
+  test("at 320 px: the engine screen and the process screen with its lower bound", async ({
     browser,
   }) => {
     const context = await browser.newContext({ viewport: { width: 320, height: 640 } })
@@ -296,7 +275,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
       const page = await context.newPage()
       await signIn(page, ENGINE, { deployment: "camunda8" })
       await expect(heading(page)).toHaveText(C8_ENGINE, { timeout: 15_000 })
-      await expect(page.getByText("Jobs show at their instances")).toBeVisible()
+      await expect(page.getByRole("table", { name: "Processes" })).toBeVisible()
       await rendered(page)
       expect(await scrollsSideways(page)).toBe(false)
       await page.goto(new URL(PROCESS, page.url()).toString())

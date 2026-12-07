@@ -10,7 +10,8 @@ import { cockpitOffer, type RouteMarks } from "./cockpit-offer.js"
  * What `engine_open_cockpit` offers follows the routes' marks (#767, slice C1): the views, the
  * `engine` values, where it opens without `view` and what its description says. Today's table
  * (`ROUTE_DIALECTS`, whose overview and incidents serve Camunda 8 since C2, its process since C4,
- * an instance and its history since C5, its instance list since C3) offers what the tools/list
+ * an instance and its history since C5, its instance list since C3, its jobs since J4 of #841)
+ * offers what the tools/list
  * goldens hold on every server, a server of clusters alone opening at the overview by that mark
  * alone; a table planted over the one before C2, whose routes of one engine served Camunda 7 alone,
  * holds the rest of the derivation.
@@ -66,20 +67,10 @@ describe("cockpitOffer over today's marks", () => {
     })
   })
 
-  it("on clusters alone it offers the overview, the incidents, a cause, the process, its instance list, an instance, an incident at its instance and its history, the board and the landing, opens the overview and takes `engine`", () => {
+  // Its incident opens at its instance (C7), every other view reads it.
+  it("on clusters alone it offers every view too, opens the overview and takes `engine`", () => {
     expect(cockpitOffer(registryOf([C8]))).toEqual({
-      views: [
-        "overview",
-        "incidents",
-        "cluster-detail",
-        "process-detail",
-        "process-instances",
-        "instance-detail",
-        "incident-detail",
-        "history",
-        "board",
-        "landing",
-      ],
+      views: EVERY_VIEW,
       engines: ["c8"],
       defaultView: "overview",
       description: CLUSTER_TEXT,

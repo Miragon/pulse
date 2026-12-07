@@ -933,9 +933,15 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
         "engine": {
           "enum": [
-            "default"
+            "default",
+            "c8"
           ],
           "type": "string"
         },

@@ -111,8 +111,9 @@ page and the image holds it, `docs/web/architecture.md`.
   the web (`src/frame/nav-sections.ts`: Camunda 7's processes, the page's engine screen at the
   engine's own address where the cockpit's head had its overview, then its incidents and jobs;
   Camunda 8's processes since 2026-11-21, since the page's screens read the engine contract in
-  every dialect, and its incidents since 2026-12-01, the cockpit's incidents route reading a
-  cluster (#767 C2), its jobs the Camunda 7 REST API alone; an incident known by its id alone
+  every dialect, its incidents since 2026-12-01, the cockpit's incidents route reading a
+  cluster (#767 C2), and its jobs since 2026-12-07, the cockpit's jobs route reading a cluster
+  (#841 J4), `?failed=true` too; an incident known by its id alone
   follows `INCIDENT_BY_ID`, the dialects `engine_open_cockpit` opens the incident view on (a
   cluster's at its instance, `INCIDENT_AT_INSTANCE`, #767 C7);
   `test/nav-sections.test.tsx` holds the table to the routes `engine_open_cockpit` offers each
@@ -258,9 +259,7 @@ page and the image holds it, `docs/web/architecture.md`.
   refresh's strip alike, the server's under Details (`src/screens/cluster-problem.tsx`,
   `ScreenState`, which the process and instance screens take too, and `RefreshNotice`), and a token
   endpoint's refusal as a refused login, as Camunda 7's (the kit reads the contract's
-  `[unauthorized]`). A Camunda 8 engine's screen says under its bar, in one line a laptop's width
-  holds, that its jobs show at their instances and how to get there, since the page offers it no
-  jobs (`NAV_SECTIONS`, `test/nav-sections.test.tsx`). An instance whose engine cut one of its
+  `[unauthorized]`). An instance whose engine cut one of its
   lists (its `cut`, the strip "Some lists are cut off") counts that list's tab alone as a lower bound (`≥ n`),
   every other tab exact, as Pulse for VS Code's tabs do (`test/instance-tabs.test.tsx`).
   `src/screens/engine/engine-route.tsx` decides on the frame's one read of the engine list: the

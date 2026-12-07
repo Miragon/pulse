@@ -16,16 +16,16 @@ export type NavDialect = "c7" | "c8"
  * page shows of each dialect on the web, its own screen first, then the cockpit's routes it
  * serves. The page's screens serve every dialect (an engine's processes, a process, an instance
  * and an incident under it: the screen feeds read the engine contract), so Camunda 8 opens its
- * processes too; of the cockpit's routes the page embeds, the incidents read either dialect and
- * the jobs the Camunda 7 REST API alone (`ROUTE_DIALECTS`, #767 C2), so a Camunda 8 engine's jobs
- * show at its instances. `test/nav-sections.test.tsx` holds this table to the routes
- * `engine_open_cockpit` offers each dialect alone, to the dialects of the engine screen's feed,
- * and to the sections the cockpit's head shows an engine of each dialect, rendered, so no head
- * section a dialect serves goes missing and none it does not is offered.
+ * processes too; of the cockpit's routes the page embeds, the incidents (#767 C2) and the jobs
+ * (#841 J4, those without retries at `?failed=true` too) read either dialect (`ROUTE_DIALECTS`).
+ * `test/nav-sections.test.tsx` holds this table to the routes `engine_open_cockpit` offers each
+ * dialect alone, to the dialects of the engine screen's feed, and to the sections the cockpit's
+ * head shows an engine of each dialect, rendered, so no head section a dialect serves goes missing
+ * and none it does not is offered.
  */
 export const NAV_SECTIONS: Readonly<Record<NavDialect, readonly NavSection[]>> = {
   c7: ["processes", "incidents", "jobs"],
-  c8: ["processes", "incidents"],
+  c8: ["processes", "incidents", "jobs"],
 }
 
 /**

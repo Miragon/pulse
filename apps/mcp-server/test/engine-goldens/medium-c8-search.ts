@@ -136,6 +136,15 @@ export class SearchBody {
     }
   }
 
+  /** A field's one condition by `operator` (`$neq`, `$lte`): its operand; undefined for another. */
+  operand(name: string, operator: string): unknown {
+    this.looked.add(`filter.${name}`)
+    const condition = this.filter[name]
+    if (!isRecord(condition) || Object.keys(condition).join() !== operator) return undefined
+    this.read.add(`filter.${name}`)
+    return condition[operator]
+  }
+
   /** A field's `$exists`: whether it holds a value. */
   exists(name: string): boolean | undefined {
     this.looked.add(`filter.${name}`)

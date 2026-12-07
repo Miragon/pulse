@@ -9,6 +9,7 @@ import { type ClusterOperation, clusterAnswer, clusterOperations } from "./mediu
 import { TENANTS } from "./medium-c8-processes.js"
 import { MediumCluster, PART } from "./medium-c8-world.js"
 import { CAPS, capsOf } from "./request-counts-c8-caps.js"
+import { JOB_AFTER_FIRST, JOB_CALLS } from "./request-counts-c8-jobs.js"
 import {
   type Counted,
   countedOf,
@@ -142,6 +143,8 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
     "engine_process_instances_data",
     { processDefinitionKey: PROCESS },
   ],
+  // The cockpit's jobs after their own first page (#841 J4).
+  ...JOB_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -189,6 +192,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_history_timeline_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_incidents_data", {}],
   ["engine_instance_detail_data", { processInstanceId: INSTANCE }],
+  ...JOB_CALLS,
   ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   ["engine_list_engines", {}],
   ["engine_open_cockpit", {}],

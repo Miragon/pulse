@@ -1,9 +1,9 @@
 /**
- * What a server offers of the cockpit's ids and the instance list's feed follows the engines it
+ * What a server offers of the cockpit's ids and the feeds of its lists follows the engines it
  * serves (#767, slice C3): `engine_open_cockpit` names under each id only the served routes that
- * take it (`servedDescription`), so a server of clusters alone names no route it does not offer
- * (its jobs), and the instance list's feed lists a cluster's cursor (`after`) only where a cluster
- * is served, so the Camunda 7 surface stays as it was.
+ * take it (`servedDescription`), so a server of clusters alone names no route it does not offer,
+ * and the feeds of the instance list and the jobs (#841 J4) list a cluster's cursor (`after`) only
+ * where a cluster is served, so the Camunda 7 surface stays as it was.
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -13,7 +13,11 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { EngineEntry } from "../engine-provider.js"
 import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
 import { createPlugin } from "../plugin.js"
-import { ENGINE_OPEN_COCKPIT, ENGINE_PROCESS_INSTANCES_DATA } from "../tool-names.js"
+import {
+  ENGINE_JOBS_DATA,
+  ENGINE_OPEN_COCKPIT,
+  ENGINE_PROCESS_INSTANCES_DATA,
+} from "../tool-names.js"
 
 const C7: EngineEntry = { id: "shop", baseUrl: "http://127.0.0.1:1/engine-rest" }
 const C8: EngineEntry = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
@@ -37,16 +41,16 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
   it.each([
     ["Camunda 7 alone", [C7], "process-detail (required), process-instances, jobs."],
     ["Camunda 7 beside a cluster", [C7, C8], "process-detail (required), process-instances, jobs."],
-    ["clusters alone", [C8], "process-detail (required), process-instances."],
+    ["clusters alone", [C8], "process-detail (required), process-instances, jobs."],
   ] as const)("on %s names the served routes that take a key", (_, engines, words) => {
     const cockpit = inputsOn([...engines])(ENGINE_OPEN_COCKPIT)
     expect(cockpit.processDefinitionKey?.description).toBe(words)
   })
 
-  it("on clusters alone names no id only an unoffered route takes", () => {
+  it("on clusters alone names every id, since every route of one engine is offered", () => {
     const cockpit = inputsOn([C8])(ENGINE_OPEN_COCKPIT)
     // A cause (C7) takes its activity, its type and its message signature, an incident by its id
-    // (opened at its instance, C7) its id; only the jobs' failedOnly stays unoffered.
+    // (opened at its instance, C7) its id, the jobs (#841 J4) their failedOnly.
     expect(Object.keys(cockpit)).toEqual([
       "view",
       "processDefinitionKey",
@@ -57,6 +61,7 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
       "messageSignature",
       "processInstanceId",
       "incidentId",
+      "failedOnly",
       "board",
       "engine",
     ])
@@ -72,11 +77,13 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
     ["Camunda 7 beside a cluster", [C7, C8], true],
     ["clusters alone", [C8], true],
   ] as const)(
-    "on %s lists the cursor of the instance list's feed only beside a cluster",
+    "on %s lists the cursor of the instance list's and the jobs' feed only beside a cluster",
     (_, engines, cursor) => {
-      const feed = inputsOn([...engines])(ENGINE_PROCESS_INSTANCES_DATA)
-      expect("after" in feed).toBe(cursor)
-      expect(feed.firstResult).toBeDefined()
+      for (const name of [ENGINE_PROCESS_INSTANCES_DATA, ENGINE_JOBS_DATA]) {
+        const feed = inputsOn([...engines])(name)
+        expect("after" in feed, name).toBe(cursor)
+        expect(feed.firstResult, name).toBeDefined()
+      }
     },
   )
 })

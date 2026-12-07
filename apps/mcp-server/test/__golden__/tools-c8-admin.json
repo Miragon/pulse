@@ -541,6 +541,72 @@
       "openai/widgetAccessible": true,
       "ui": {
         "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for jobs. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "failedOnly": {
+          "description": "Show only failed jobs (no retries left)",
+          "type": "boolean"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "onlyTenant": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside processDefinitionKey: the runs in this tenant, null: in none."
+        },
+        "processDefinitionKey": {
+          "description": "Filter by process definition key",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_jobs_data",
+    "title": "Jobs data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
           "model",
           "app"
         ]
@@ -595,6 +661,10 @@
           ],
           "type": "string"
         },
+        "failedOnly": {
+          "description": "jobs: only jobs without retries.",
+          "type": "boolean"
+        },
         "focus": {
           "description": "process-detail: focus on its incidents; if none, list processes that have some.",
           "enum": [
@@ -615,7 +685,7 @@
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process-detail (required), process-instances.",
+          "description": "process-detail (required), process-instances, jobs.",
           "type": "string"
         },
         "processInstanceId": {
@@ -636,6 +706,7 @@
             "process-instances",
             "instance-detail",
             "incident-detail",
+            "jobs",
             "history",
             "board",
             "landing"

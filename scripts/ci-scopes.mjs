@@ -232,7 +232,9 @@ export const ALSO_READ_BY = [
   // instance's and its history's read of a cluster (their mappers in src/data/contract over the
   // web app's instance screen, #767 C5), a cause's and an activity's incidents (their mappers in
   // src/data/contract, the cause view's arguments and its search by ids it shares with Camunda
-  // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7),
+  // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7), the
+  // jobs' read of a cluster (their mapper in src/data/contract over the screens' job list and the
+  // process its key names, #841 J4, its check c8-jobs.test-support.ts),
   // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs

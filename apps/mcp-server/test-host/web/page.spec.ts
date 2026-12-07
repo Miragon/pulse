@@ -766,77 +766,39 @@ test.describe("the cockpit's pages on a Camunda 8 engine", () => {
     expect(new URL(page.url()).pathname).toBe(address)
   })
 
-  // A view of one engine names a Camunda 8 engine: the view does not read it, never arguments the
-  // tool does not take.
-  test("/app/engines/<a Camunda 8 engine>/jobs says the view does not read it, with the way to the start page", async ({
-    page,
-  }) => {
+  // The cockpit's jobs read a cluster since #841 J4: its jobs page is the cockpit's view of them,
+  // one view call, a reload too (camunda8-jobs.spec.ts holds what it lists).
+  test("/app/engines/<a Camunda 8 engine>/jobs opens its jobs, a reload too", async ({ page }) => {
     const calls = recordCalls(page)
-    await signIn(page, `/app/engines/${C8_ENGINE}/jobs`, { deployment: "camunda8" })
-    const alert = page.getByRole("alert")
-    const refused = "This view doesn't read this engine"
-    await expect(alert.getByRole("heading", { level: 1, name: refused })).toBeVisible({
-      timeout: 15_000,
-    })
-    await expect(
-      alert.getByText(new RegExp(`^\\[ENGINE_DIALECT_NOT_SERVED\\] Engine "${C8_ENGINE}"`)),
-    ).toBeAttached()
-    await expect(page.getByText(/Input validation error/)).toHaveCount(0)
-    await expect(alert.getByRole("button", { name: "Try again" })).toHaveCount(0)
-    expect(calls.filter((call) => call.name === "engine_open_cockpit")).toHaveLength(1)
+    const address = `/app/engines/${C8_ENGINE}/jobs`
+    await signIn(page, address, { deployment: "camunda8" })
+    const jobs = page.getByRole("region", { name: "Jobs", exact: true })
+    await expect(jobs.getByText("the card gateway is unreachable")).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${C8_ENGINE} · Jobs`)
+    await expect(page.getByRole("alert")).toHaveCount(0)
+    expect(calls.filter((call) => call.name === "engine_open_cockpit")).toEqual([
+      expect.objectContaining({ arguments: { view: "jobs", engine: C8_ENGINE } }),
+    ])
+    expect(new URL(page.url()).pathname).toBe(address)
     await expectNoAxeFinding(page)
-    await alert.getByRole("link", { name: "Go to the start page" }).click()
-    await expect(page.getByRole("heading", { level: 1, name: "All engines" })).toBeVisible({
-      timeout: 15_000,
-    })
-    expect(new URL(page.url()).pathname).toBe("/app")
+    await page.reload()
+    await expect(jobs.getByText("the card gateway is unreachable")).toBeVisible({ timeout: 15_000 })
   })
 
-  // The call-time net: a page without `engine` goes to the default, here a Camunda 8 engine,
-  // which no route of one engine serves.
-  test("/app/cockpit?view=jobs on a Camunda 8 default says the view does not read it, with the way to the start page", async ({
+  // The call-time net: a page without `engine` goes to the default, here a Camunda 8 engine, whose
+  // jobs the cockpit reads since #841 J4.
+  test("/app/cockpit?view=jobs on a Camunda 8 default opens that engine's jobs", async ({
     page,
   }) => {
     const calls = recordCalls(page)
     await signIn(page, "/app/cockpit?view=jobs", { deployment: "camunda8" })
-    const alert = page.getByRole("alert")
-    const refused = "This view doesn't read this engine"
-    await expect(alert.getByRole("heading", { level: 1, name: refused })).toBeVisible({
-      timeout: 15_000,
-    })
-    // The words lead to the state's one way out, the start page, which lists the engine.
-    await expect(
-      alert.getByText(
-        "Pulse shows its processes and instances on pages of their own. Open the engine from Pulse's start page.",
-      ),
-    ).toBeVisible()
-    await expect(
-      alert.getByText(
-        new RegExp(
-          `^\\[ENGINE_DIALECT_NOT_SERVED\\] Engine "${C8_UNBOARDED_ENGINE}" is a Camunda 8 engine`,
-        ),
-      ),
-    ).toBeAttached()
-    await expect(alert.getByRole("button", { name: "Try again" })).toHaveCount(0)
-    await expect(page.getByText(/\bchat\b/i)).toHaveCount(0)
-    await expect(page).toHaveTitle(`${refused} · Pulse`)
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      `${C8_UNBOARDED_ENGINE} · Jobs`,
+      { timeout: 15_000 },
+    )
+    await expect(page.getByRole("alert")).toHaveCount(0)
     expect(calls.filter((call) => call.name === "engine_open_cockpit")).toHaveLength(1)
     await expectNoAxeFinding(page)
-
-    await alert.getByRole("link", { name: "Go to the start page" }).click()
-    await expect(page.getByRole("heading", { level: 1, name: "All engines" })).toBeVisible({
-      timeout: 15_000,
-    })
-    expect(new URL(page.url()).pathname).toBe("/app")
-    // The start page lists the engine, which opens its processes on the page's own screen.
-    await page
-      .getByRole("table", { name: "Engines" })
-      .getByRole("row", { name: `Engine ${C8_UNBOARDED_ENGINE}` })
-      .click()
-    await expect(page.getByRole("heading", { level: 1, name: C8_UNBOARDED_ENGINE })).toBeVisible({
-      timeout: 15_000,
-    })
-    expect(new URL(page.url()).pathname).toBe(`/app/engines/${C8_UNBOARDED_ENGINE}`)
   })
 })
 

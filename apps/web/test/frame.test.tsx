@@ -209,7 +209,7 @@ describe("the page's navigation", () => {
     expect(within(navigation()).queryByRole("group", { name: "Engines" })).toBeNull()
   })
 
-  it("opens a Camunda 8 engine's processes and incidents, the cockpit's jobs Camunda 7's", async () => {
+  it("opens a Camunda 8 engine's processes, incidents and jobs, the cockpit's jobs reading it", async () => {
     await start("/app/engines/c8-dev", server(), PLACED)
     expect(current()).toEqual(["Processes"])
     expect(links()).toEqual(
@@ -217,9 +217,9 @@ describe("the page's navigation", () => {
         ["c8-dev", "/app/engines/c8-dev"],
         ["Processes", "/app/engines/c8-dev"],
         ["Incidents", "/app/engines/c8-dev/incidents"],
+        ["Jobs", "/app/engines/c8-dev/jobs"],
       ]),
     )
-    expect(within(navigation()).queryAllByRole("link", { name: /^Jobs$/ })).toEqual([])
   })
 
   it("marks an engine without sections its own page while it is open, a board while it shows", async () => {
