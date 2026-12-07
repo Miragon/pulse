@@ -202,6 +202,11 @@ export {
 // Hooks
 export { useDebouncedValue } from "./hooks/use-debounced-value.js"
 export { useResetOnChange } from "./kit/use-reset-on-change.js"
+export {
+  useSelectChoice,
+  type SelectChoice,
+  type SelectChoiceOptions,
+} from "./kit/use-select-choice.js"
 
 // Theme and fonts: the defaults are the Miragon theme (theme.css over the vendored --cd-*
 // tokens); a brand overrides the ROLE_TOKENS only.
@@ -322,6 +327,7 @@ export {
   formatRelativeTime,
   formatTime,
   formatTimestamp,
+  namesApart,
   shortId,
   truncate,
   setFormatLocale,

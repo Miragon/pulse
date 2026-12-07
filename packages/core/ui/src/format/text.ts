@@ -21,3 +21,28 @@ export function shortId(id: string): string {
   if (DIGITS.test(id)) return `…${id.slice(-ID_SHORT_LENGTH)}`
   return UUID_HEAD.test(id) ? `${id.slice(0, ID_SHORT_LENGTH)}…` : id
 }
+
+/**
+ * The names of one list's rows, told apart: where two rows would share a name, each of them takes
+ * the name `apartOf` gives it (its short id beside what it shares, `shortId`); every other row keeps
+ * the name `nameOf` gives it. A screen reader names a row, and each action at its end, by that
+ * name, so two rows of one thing (two failed jobs of one multi-instance activity in one instance)
+ * no longer read alike, while a row no other shares stays as short as it was.
+ */
+export function namesApart<Row>(
+  rows: readonly Row[],
+  nameOf: (row: Row) => string,
+  apartOf: (row: Row) => string,
+): (row: Row) => string {
+  const seen = new Set<string>()
+  const shared = new Set<string>()
+  for (const row of rows) {
+    const name = nameOf(row)
+    if (seen.has(name)) shared.add(name)
+    seen.add(name)
+  }
+  return (row) => {
+    const name = nameOf(row)
+    return shared.has(name) ? apartOf(row) : name
+  }
+}
