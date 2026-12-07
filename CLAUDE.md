@@ -740,7 +740,10 @@ for every workspace package.
   `apps/mcp-server/test/tools-list.golden.test.ts`). The ONLY update path is
   `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`; never hand-edit a
   golden. `__golden__/char-budgets.json` pins what the model reads (tools/list plus the server
-  instructions), shrink-only: more text needs a `Ratchet-Exception:` trailer.
+  instructions), shrink-only: more text needs a `Ratchet-Exception:` trailer. A change of the
+  model's tools (a consolidation, a rename) keeps the operator tasks' score: each task replays its
+  tool calls in `pnpm test` and holds its line in `apps/mcp-server/test/operator-tasks/score.json`,
+  whose expected failures only shrink (`pnpm lint:ratchets`).
 - **The kit surface is a golden** (K1 of #768): the entries of pulse-ui and widget-shell a
   customer's page builds on are listed once (`scripts/kit-surface.mjs`, which says why each entry
   is in or out), each package's `test/__golden__/kit-surface.json` holds their names with their
@@ -866,8 +869,9 @@ check in the MCP Inspector.
 
 **Ratchets only move one way** (`pnpm lint:ratchets`, its header lists them): coverage floors and
 mutation thresholds rise, the mutated surface grows, the ESLint, char and bundle budgets, knip
-ignores and inline suppressions only shrink. The one escape is a `Ratchet-Exception: <reason>`
-trailer on every commit that makes the violation; never weaken the checker instead.
+ignores, inline suppressions and the operator tasks' expected failures only shrink. The one
+escape is a `Ratchet-Exception: <reason>` trailer on every commit that makes the violation; never
+weaken the checker instead.
 The strict packages and their budgets are one table, `STRICT_PACKAGES` of `eslint.config.mjs`,
 pinned rule by rule by `scripts/eslint-budgets.test.mjs`; engine-connector, widget-shell, pulse-ui
 and the web app joined it on 2026-11-26 (#688), and every test tree outside a src holds a test

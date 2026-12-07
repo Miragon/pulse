@@ -1,0 +1,52 @@
+{
+  "$comment": "Each operator task's line: \"passes\", or the failure it ends in today (the step, a text of its message) and why. pnpm lint:ratchets lets no task leave and no expected failure join (scripts/operator-task-score.mjs); a task whose fix lands fails until its line says \"passes\".",
+  "camunda7/engine-health": "passes",
+  "camunda7/failing-since-yesterday": "passes",
+  "camunda7/order-by-business-key": "passes",
+  "camunda7/where-instances-stop": "passes",
+  "camunda7/yesterday-in-numbers": "passes",
+  "camunda7/fleet-board": "passes",
+  "camunda7/retry-a-failed-charge": "passes",
+  "camunda7/retry-all-failed-jobs": "passes",
+  "camunda7/migrate-a-version": "passes",
+  "camunda7/start-an-order": "passes",
+  "camunda7/hand-over-a-review": "passes",
+  "camunda7/resend-a-mail": "passes",
+  "camunda8/cluster-health": "passes",
+  "camunda8/outage-incidents": "passes",
+  "camunda8/where-payment-stops": "passes",
+  "camunda8/payment-in-numbers": "passes",
+  "camunda8/fleet-board": "passes",
+  "camunda8/order-by-key": "passes",
+  "camunda8/refused-incident-list": "passes",
+  "camunda8/inspect-an-order": {
+    "failsAt": 1,
+    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
+    "reason": "engine_inspect_process_instance reads no cluster yet; #841 M1 serves it"
+  },
+  "camunda8/order-variables": {
+    "failsAt": 1,
+    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
+    "reason": "engine_get_process_instance_variables reads no cluster yet; #841 M3 serves it"
+  },
+  "camunda8/incident-ticket": {
+    "failsAt": 1,
+    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
+    "reason": "engine_format_incident_issue reads no cluster yet; #841 M4 serves it"
+  },
+  "camunda8/refused-mails": {
+    "failsAt": 1,
+    "failure": "engine_get_screen takes no incidentType",
+    "reason": "the incidents screen narrows by no element or incident type yet; #841 M5 adds the filters"
+  },
+  "camunda8/jobs-without-retries": {
+    "failsAt": 1,
+    "failure": "data/screen must be equal to one of the allowed values",
+    "reason": "engine_get_screen has no jobs screen yet; #841 M6 adds it"
+  },
+  "camunda8/waiting-user-tasks": {
+    "failsAt": 1,
+    "failure": "data/screen must be equal to one of the allowed values",
+    "reason": "engine_get_screen has no tasks screen yet; #841 U6 adds it"
+  }
+}

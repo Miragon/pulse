@@ -141,6 +141,13 @@
  *                                   marks it deprecated or never held it;
  *                                   never removed. A type and a new name are
  *                                   held by the package's golden test
+ *   apps/<app>/test/operator-tasks/score.json
+ *                                   the operator tasks' score (#343, scripts/
+ *                                   operator-task-score.mjs): no task leaves
+ *                                   it, a task that passed never becomes an
+ *                                   expected failure and a new one joins
+ *                                   passing, so the expected failures only
+ *                                   shrink; never removed
  *   <pkg>/test/__golden__/bundle-budget.json
  *                                   bundle size ceilings shrink-only, never
  *                                   removed: the MCP server's widget bundle,
@@ -249,6 +256,7 @@ import { isDeepStrictEqual } from "node:util"
 import ts from "typescript"
 import { isKitSurfaceGolden, releaseTagOf, surfaceDepartures } from "./kit-surface.mjs"
 import { MUTATION_PAUSED } from "./mutation-pause.mjs"
+import { SCORE_FILE, scoreDepartures } from "./operator-task-score.mjs"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -344,6 +352,7 @@ export function ratchetKind(relPath) {
   if (relPath === TEMPLATE_PRETTIER) return "template-prettier"
   if (SHADOW_CONFIGS.some(({ pattern }) => pattern.test(relPath))) return "shadow-config"
   if (/^apps\/[^/]+\/test\/__golden__\/char-budgets\.json$/.test(relPath)) return "char-budgets"
+  if (SCORE_FILE.test(relPath)) return "operator-task-score"
   if (new RegExp(`^${PKG}/test/__golden__/bundle-budget\\.json$`).test(relPath))
     return "bundle-budget"
   // A package's, and the root's: `pnpm lint:scripts` lints the repository's scripts from the root.
@@ -2498,6 +2507,7 @@ export function checkRatchetFile(
   if (kind === "char-budgets" || kind === "bundle-budget") {
     return compareBudgets(kind, relPath, oldJson, newJson)
   }
+  if (kind === "operator-task-score") return scoreDepartures(relPath, oldJson, newJson)
   if (kind === "eslint-baseline")
     return compareEslintBaseline(relPath, oldJson, newJson, fileExists)
   if (kind === "root-scripts")

@@ -18,8 +18,9 @@ export default mergeConfig(
         // The request-count goldens' medium engine and medium cluster
         // (test/engine-goldens/medium-*.ts) are worlds for a test, which their laws in
         // medium-world.test.ts and medium-c8-world(.caps).test.ts cover whole: measured here, their
-        // branches would outweigh the app's and let a floor over them pass a loss in src/.
-        exclude: ["test/engine-goldens/medium-*.ts"],
+        // branches would outweigh the app's and let a floor over them pass a loss in src/. The
+        // operator tasks (test/operator-tasks) are test code their replay runs whole, alike.
+        exclude: ["test/engine-goldens/medium-*.ts", "test/operator-tasks/**"],
         // Ratchet: frozen under the baseline, never more than 3 points
         // (scripts/coverage-floors.mjs). Raise when you push coverage up;
         // never lower. Documented re-baseline 2026-08-13: the
