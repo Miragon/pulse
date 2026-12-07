@@ -6,6 +6,7 @@
 
 import type { Command } from "commander"
 import type { Effect } from "../../catalog/types.js"
+import type { Dialect } from "../../config/types.js"
 import { argumentSyntax } from "../../docs/options.js"
 import { type WorkflowDoc, workflowDescription } from "../../docs/workflow.js"
 import type { EnginePort } from "../../engine-port/engine-port.js"
@@ -36,7 +37,11 @@ export interface WorkflowRun {
   readonly deps: WaitDeps
 }
 
-export type WorkflowAction = (run: WorkflowRun) => Promise<void>
+/** A workflow command's action and the dialects whose engines it serves (its mark, ../dialects.ts). */
+export interface WorkflowCommand {
+  readonly action: (run: WorkflowRun) => Promise<void>
+  readonly dialects: readonly Dialect[]
+}
 
 /**
  * The `--dry-run` view (with the auth notes on stderr) or the command's view, printed; a failure
@@ -90,14 +95,14 @@ async function start(
   return { name, context, session, values, port, deps }
 }
 
-/** Registers a workflow command from its docs entry with `action`. */
+/** Registers a workflow command from its docs entry with its action and mark. */
 export function registerWorkflow(
   program: Command,
   doc: WorkflowDoc,
   context: CliContext,
-  action: WorkflowAction,
+  { action, dialects }: WorkflowCommand,
 ): Command {
-  const command = subcommand(program, doc.name)
+  const command = subcommand(program, doc.name, dialects)
     .summary(doc.summary)
     .description(workflowDescription(doc))
     .usage(

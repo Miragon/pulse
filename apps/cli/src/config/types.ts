@@ -14,6 +14,7 @@ import type {
 export {
   BASIC_AUTH_KEYS,
   BEARER_AUTH_KEYS,
+  type Dialect,
   DIALECT_AUTH_TYPES,
   FLAVORS as PROFILE_FLAVORS,
   OAUTH_AUTH_KEYS,

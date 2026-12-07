@@ -117,7 +117,7 @@ describe("root help texts", () => {
       "  0  success",
       "  1  internal error",
       "  2  usage error, invalid body (VALIDATION), READ_ONLY, CONFIRMATION_REQUIRED",
-      "  3  configuration error, or an HTTP redirect (wrong --url)",
+      "  3  configuration error, an HTTP redirect (wrong --url), DIALECT_NOT_SERVED",
       "  4  not authenticated or authorized (401, 403), LOGIN_REQUIRED, LOGIN_FAILED,",
       "     TOKEN_EXPIRED",
       "  5  not found (404)",

@@ -9,6 +9,7 @@ import type { Command } from "commander"
 import { listProfiles, showConfig } from "../../config/show.js"
 import { fileNotices } from "../../config/profile-problems.js"
 import { validateOutput } from "../../config/resolve.js"
+import type { Dialect } from "../../config/types.js"
 import { renderValue } from "../../output/render.js"
 import { compact } from "../../util.js"
 import { subcommand } from "../command.js"
@@ -104,13 +105,20 @@ async function printProfiles(command: Command, context: CliContext): Promise<voi
 /** Heading of the own options of config commands (commander's default). */
 export const OPTIONS_GROUP = "Options:"
 
+/** The dialects the commands of `pulse config` serve (their mark, ../dialects.ts). */
+export const CONFIG_DIALECTS: readonly Dialect[] = ["c7"]
+
 export function configSubcommand(
   parent: Command,
   name: string,
   description: string,
   options: string[],
 ) {
-  return addGlobalOptions(subcommand(parent, name).description(description), options, OPTIONS_GROUP)
+  return addGlobalOptions(
+    subcommand(parent, name, CONFIG_DIALECTS).description(description),
+    options,
+    OPTIONS_GROUP,
+  )
 }
 
 export function registerReadCommands(config: Command, context: CliContext): void {

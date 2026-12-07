@@ -83,6 +83,10 @@ flowchart LR
 A config file that cannot be read does not stop the selection: the CLI falls back to `camunda7`,
 and the command reports the problem when it reads its configuration.
 
+The adapter names the API dialect of its engine, and every command that runs names the dialects it
+serves. A run whose engine speaks another fails with `DIALECT_NOT_SERVED` before the command's
+action starts.
+
 ## A workflow command
 
 ```mermaid

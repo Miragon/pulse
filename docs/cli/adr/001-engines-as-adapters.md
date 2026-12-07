@@ -13,7 +13,7 @@ handled with checks of the engine name across the code base.
 **Three questions, three folders.**
 
 - `src/engine-port`: what the CLI needs from an engine. `EnginePort` (call, find, list, text,
-  preview, route) and `EngineAdapter` (name, catalog, port). Types only.
+  preview, route) and `EngineAdapter` (name, dialect, catalog, port). Types only.
 - `src/engines/<name>/adapter.ts`: who speaks to the engine. One adapter per engine.
 - `src/api/<api>`: which language. `camunda7-rest` builds the catalog and the port for every
   engine that speaks the Camunda 7 REST API.

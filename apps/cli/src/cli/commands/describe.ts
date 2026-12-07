@@ -100,7 +100,7 @@ export const describeCommand: UtilityCommand = {
   name: "describe",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "describe")
+    const command = subcommand(program, "describe", ["c7"])
       .summary("Describe a command: options, request body, responses, examples")
       .description(DESCRIPTION)
       .usage("<group> [command] [options]")

@@ -21,7 +21,7 @@ import { type ConfigFile, FLAVORS, PROFILE_KEYS } from "../../config/types.js"
 import { checkVariableNames } from "../../config/variable.js"
 import { renderValue } from "../../output/render.js"
 import { compact } from "../../util.js"
-import { subcommand } from "../command.js"
+import { commandGroup, subcommand } from "../command.js"
 import type { CliContext } from "../context.js"
 import { type DisplayFlags, displayOf } from "../display.js"
 import { addGlobalOptions } from "../globals.js"
@@ -45,6 +45,7 @@ import {
   writeTarget,
 } from "./config-project.js"
 import {
+  CONFIG_DIALECTS,
   configSubcommand,
   FILE_OPTIONS,
   OPTIONS_GROUP,
@@ -194,7 +195,7 @@ async function removeProfile(name: string, command: Command, context: CliContext
 }
 
 function registerSet(config: Command, context: CliContext): void {
-  const set = subcommand(config, "set")
+  const set = subcommand(config, "set", CONFIG_DIALECTS)
     .description(
       "Create or update a profile; only the given values change. The first profile becomes the default. --output is the output format stored in the profile; -o <format> chooses how the profile is printed. Basic auth: --auth basic --auth-user <name> --auth-password-env <VAR> keeps the password in an environment variable. OAuth: --auth oauth --oauth-issuer <url> --oauth-client-id <id>, then pulse auth login --profile <profile> in a terminal. A bearer token from elsewhere: --auth bearer --auth-token-env <VAR>. --project writes the project file of the repository instead of your config file.",
     )
@@ -265,7 +266,7 @@ export const configCommand: UtilityCommand = {
   name: "config",
   nested: true,
   register(program, context) {
-    const config = subcommand(program, "config")
+    const config = commandGroup(program, "config")
       .summary("Manage the config file and its profiles")
       .description(
         "Manage the config file and its profiles. The file is written with mode 0600; values are validated before they are stored. A repository can share profiles in a project file (.pulse.json, written with --project); your own profiles of the same name override them.",
