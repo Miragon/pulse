@@ -1,7 +1,11 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-07, last (a cluster's job-worker user tasks: `countOpenTasks` counts them
+- Last reviewed: 2026-12-07, after the job-worker user tasks (a user task wait names its task:
+  `taskId`, `createdAt` and `priority` of a `userTask` wait, optional, each dialect's where it reads
+  it, held by a read law to the task the instance's task search lists, a job-worker user task's by
+  its job's key where the search lists a part: 81 read laws); 2026-12-07,
+  last (a cluster's job-worker user tasks: `countOpenTasks` counts them
   beside its Camunda user tasks, a search that cannot list one names its pages a part, and an
   instance waits at one as at a user task; a read law holds both dialects to no part over the
   world: 80 read laws); 2026-12-07, later (the open user tasks: `searchOpenTasks` and
@@ -294,6 +298,18 @@ for any workspace, and the conformance kit does not cover them
   job type), and a C8 job-worker user task's job, of the type `io.camunda.zeebe:userTask`, is a
   `userTask` wait instead, as Camunda 7's user task is; `Incident.job?` names the unit of work
   that failed (C7 job or external task with its topic, C8 job key and type).
+- **A user task wait names its task.** A `userTask` wait names, where its engine reads them, its
+  task's id (`taskId`), creation (`createdAt`) and priority, optional fields, so no runtime breaks:
+  the C7 family's from the task rows its inspection reads (`GET /task` of the inspected tree's
+  instances), a cluster's Camunda user task's from the user task search of the instance's waits,
+  and a job-worker user task's from its job, its key and creation time and no priority, since a
+  job's priority orders the workers' activations; the task search cannot list such a task, so its
+  pages there say they hold a part. A read law,
+  `detail: a user task wait names the open task the instance's task search lists there, …`, holds
+  both dialects to the tasks `searchOpenTasks({ instanceId })` lists for each instance of the world:
+  each listed task is a wait's, by its id, element and creation, and a wait beyond them stands only
+  where the search lists a part. The world holds no job-worker user task; the C8 adapter's engine
+  suite holds the law over an instance that waits at two.
 - **Calls are resolved by the adapter.** `CalledProcess` names a call activity's
   `elementId`, the `bpmnProcessId` it calls and, as `definition`, the deployed version its
   binding starts right now (latest, a fixed version, the caller's deployment, a version
@@ -544,7 +560,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 80 read laws, 15 command laws]
+  kit[ConformanceKit: 81 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -552,7 +568,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 80 read laws and 15 command laws as executable cases, beside the tenant and job laws,
+holds 81 read laws and 15 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;

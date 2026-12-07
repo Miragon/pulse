@@ -122,7 +122,7 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 80 read laws, 15 command laws,
+- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 15 command laws,
   7 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
@@ -261,6 +261,29 @@ the version, name no element or another version, list the newest first or a page
 count past the search, call an exact count a lower bound, leave a page short of its limit, ignore
 the cursor, or name every page or a page after the first a part.
 
+A user task's wait (`WaitState` of the kind `userTask`) names its task where the engine reads it:
+its id (`taskId`, the id the task search lists; a job-worker user task's, its job's key), when it
+was created (`createdAt`) and its priority, each optional, so a runtime that names none still is
+one. Camunda 7 names them from the task rows its inspection of the instance reads (`GET /task` of
+the tree's instances: `id`, `created`, `priority`), with no request more; Camunda 8 a Camunda user
+task's from the user task search of the instance's waits (`userTaskKey`, `creationDate`, `priority`)
+and a job-worker user task's from its job: the job's key, by which Tasklist named such a task and
+which the task search cannot list (its pages a part, above), and its `creationTime` (none before
+8.9), no priority, since a job's priority on 8.10 orders the workers' activations, not the task. The
+read law `detail: a user task wait names the open task the instance's task search lists there, its
+id and creation, its priority where it names one, or a task the search cannot list where it lists a
+part` holds both dialects to it: over every instance of the world, each task
+`searchOpenTasks({ instanceId })` lists is one of its own user task waits, by its id, its element
+and its creation, a priority that wait names is its task's, and a wait beyond them stands only where
+the search lists a part, by an id the search does not list. The world holds no job-worker user task,
+so there the waits name exactly the listed tasks; the C8 adapter's engine suite holds the law over
+an instance that waits at two of them
+(`packages/connectors/c8/c8-adapter/test/support/job-worker-tasks.ts`). Its saboteurs name no task,
+no creation, a task of their own making or another instance's at its element by its id and creation,
+a creation a second late or another priority, or, beyond a search that lists a part, no task or a
+listed one; a task search that lists an ended instance's task, ignores the instance, names no
+element or lists fewer tasks without a part fails it too.
+
 An instance's own variables (`getInstanceVariables`) are those of its scope as the engine stores
 them, running or ended, each a `Variable` of the instance scope, never one local to an element; with
 a name that one alone and whole, none for a name the scope lacks, and `undefined` for an instance
@@ -367,11 +390,11 @@ never with a flag that can disagree with what the engine does:
   `io.camunda.zeebe:userTask` and which 8.10 still runs: its count holds both, its search the
   Camunda user tasks alone, so a scope that holds a job-worker task lists a part (above), and an
   instance waits at one as at a user task (`userTask`, with the assignee and due date its job's
-  headers name). Its search sorts by creation alone, so tasks created in the same instant come in
-  the cluster's order, which the laws allow. On 8.10 a client without the `READ_USER_TASK` grant
-  reads fewer tasks or none, never a refusal. A cluster counts past 10,000 tasks on Elasticsearch
-  and OpenSearch as a lower bound. The worlds hold no task outside an instance, so the laws hold on
-  both.
+  headers name, by its job's key and creation). Its search sorts by creation alone, so tasks
+  created in the same instant come in the cluster's order, which the laws allow. On 8.10 a client
+  without the `READ_USER_TASK` grant reads fewer tasks or none, never a refusal. A cluster counts
+  past 10,000 tasks on Elasticsearch and OpenSearch as a lower bound. The worlds hold no task
+  outside an instance, so the laws hold on both.
 - **A cluster lists a long value cut.** Camunda 8's secondary storage keeps a preview of any value
   past its own setting (8,191 characters by default, 4,000 on Oracle), an object's and a list's
   too, so `getInstanceVariables` lists such a variable `truncated: true` with the preview as its
@@ -524,10 +547,14 @@ open user tasks (`TaskId`, `TaskFilter`, `OpenTask`, `TaskCount`, `searchOpenTas
 an implementation outside this repository, their three read laws and the tenant law passing on the
 fake, on Operaton and CIB seven over the wires above and on a local Camunda 8 cluster, 8.9.28 and
 8.10.9, over the C8 adapter's wire (H2 without security, with Basic and with Basic and
-multi-tenancy) and the MCP server's (H2 with Basic and with Basic and multi-tenancy). Three
-answers Camunda 8 needs entered ahead before the first release (a count that may be a lower bound,
-the failure `unsupported` and the declared variable conditions) and stand by the rule since the
-read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
+multi-tenancy) and the MCP server's (H2 with Basic and with Basic and multi-tenancy); and a user
+task wait's task (`taskId`, `createdAt` and `priority` of `WaitState`) on 2026-12-07 (slice U5 of
+#841), optional fields, so no breaking change, its read law passing on the fake, on Operaton and
+CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster on H2 with Basic, 8.9.28 and
+8.10.9 over the C8 adapter's wire, there over an instance at two job-worker user tasks too, and
+8.10.9 over the MCP server's. Three answers Camunda 8 needs entered ahead before the first release
+(a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
+and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
 details name their root cause in one line and point at a line of their text" holds both to the
 bounds of its reading, and its `lineOf` keeps c7-core's (no line without a `Caused by:` line, by

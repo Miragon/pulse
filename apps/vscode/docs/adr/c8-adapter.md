@@ -247,9 +247,10 @@ adapter once per process.
     `io.camunda.zeebe:userTask` and the kind `BPMN_ELEMENT`, so a count is the search's total plus
     those jobs open in the scope (one jobs count, #841's U2), a lower bound past 10,000 where
     either stops, and a page of a scope that holds such a task is a part (`part`). An instance
-    waits at one as at a user task, its assignee and due date from its job's headers. The
-    adapter's engine suite proves on 8.9 and 8.10 that the jobs search lists the job, the user task
-    search does not, and the instance names a `userTask` wait (`world/job-worker-task.bpmn`).
+    waits at one as at a user task, its assignee and due date from its job's headers, by the job's
+    key and creation (#841's U5). The adapter's engine suite proves on 8.9 and 8.10 that the jobs
+    search lists the job, the user task search does not, and the instance names a `userTask` wait
+    by that job (`world/job-worker-task.bpmn`).
     The tenant law of the tasks reads the tenant world's claim (`world/claim.bpmn`, a Camunda user
     task), which `C8TenantSeed` starts in `pulse-north` and waits for until its task is exported.
   - An instance's own variables are the contract's `getInstanceVariables` of `C8Runtime`, admitted

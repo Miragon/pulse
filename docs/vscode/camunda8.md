@@ -78,7 +78,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 ## What is tested
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
-(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 80 read laws, its 2
+(`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 81 read laws, its 2
 job laws and with tenants its 7 tenant laws, the recorded board's and screens' numbers over the
 kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
@@ -95,7 +95,8 @@ three task laws and the tenant law of the open tasks, later that day, passed on 
 versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with tenants. The law
 of a task list without a part and the three checks of job-worker user tasks, last that day, passed
 on H2 on both versions: 104 of 104 without security, 106 of 106 with Basic and 113 of 113 with
-tenants. The last column says when CI runs a leg:
+tenants. The law of a user task wait's task, held over job-worker user tasks too, after them,
+passed on H2 with Basic on both versions: 108 of 108. The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

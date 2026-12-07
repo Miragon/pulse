@@ -798,9 +798,10 @@ const DOCS_BUDGETS = {
   // on Elasticsearch, #841 J3, for the legs that ran the laws of an instance's own variables
   // and the check of a value past a cluster's preview, #841 M2, for the legs that ran the
   // task laws and the tenant law of the open tasks, #841 U1, for the wait states' row that says a
-  // job-worker user task waits as a user task, #841 U2, and for the legs that ran the law of a task
-  // list without a part and the checks of job-worker user tasks, #841 U2).
-  "vscode/camunda8.md": 1560,
+  // job-worker user task waits as a user task, #841 U2, for the legs that ran the law of a task
+  // list without a part and the checks of job-worker user tasks, #841 U2, and for the legs that ran
+  // the law of a user task wait's task, over job-worker user tasks too, #841 U5).
+  "vscode/camunda8.md": 1590,
   // Raised for how the definition panel's version picker takes a key (#838).
   "vscode/usage.md": 730,
   "vscode/boards.md": 520,

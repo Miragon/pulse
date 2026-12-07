@@ -6,8 +6,15 @@ import { FakeQueries } from "./fake-queries.js"
 
 type UserTaskWait = Extract<WaitState, { readonly kind: "userTask" }>
 
+type NamedTaskWait = UserTaskWait & {
+  readonly taskId: TaskId
+  readonly createdAt: IsoTimestamp
+  readonly priority: number
+}
+
 const FIRST_CREATED_AT = Date.parse("2026-10-21T08:00:01Z")
 const APART_MS = 1000
+const DEFAULT_PRIORITY = 50
 
 export class FakeTasks {
   constructor(private readonly state: FakeEngineState) {}
@@ -21,20 +28,31 @@ export class FakeTasks {
       .sort((left, right) => FakeTasks.oldestFirst(left, right))
   }
 
-  private static tasksOf(instance: FakeInstance, index: number): OpenTask[] {
+  waitsOf(instance: FakeInstance): readonly WaitState[] {
+    return FakeTasks.named(instance, this.state.instances.indexOf(instance))
+  }
+
+  private static named(instance: FakeInstance, index: number): WaitState[] {
     const createdAt = IsoTimestamp(new Date(FIRST_CREATED_AT + index * APART_MS).toISOString())
-    return instance.waitStates
-      .filter((wait): wait is UserTaskWait => wait.kind === "userTask")
-      .map((wait, token) => ({
-        id: TaskId(
-          token === 0
-            ? `task-of-${instance.summary.id}`
-            : `task-of-${instance.summary.id}-${String(token)}`,
-        ),
+    let token = 0
+    return instance.waitStates.map((wait) => {
+      if (wait.kind !== "userTask") return wait
+      const id = token === 0 ? instance.summary.id : `${instance.summary.id}-${String(token)}`
+      token += 1
+      return { ...wait, taskId: TaskId(`task-of-${id}`), createdAt, priority: DEFAULT_PRIORITY }
+    })
+  }
+
+  private static tasksOf(instance: FakeInstance, index: number): OpenTask[] {
+    return FakeTasks.named(instance, index)
+      .filter((wait): wait is NamedTaskWait => wait.kind === "userTask")
+      .map((wait) => ({
+        id: wait.taskId,
         instanceId: instance.summary.id,
         definition: instance.summary.definition,
         elementId: wait.elementId,
-        createdAt,
+        createdAt: wait.createdAt,
+        priority: wait.priority,
         ...(wait.elementName === undefined ? {} : { elementName: wait.elementName }),
         ...(wait.assignee === undefined ? {} : { assignee: wait.assignee }),
         ...(wait.dueAt === undefined ? {} : { dueAt: wait.dueAt }),

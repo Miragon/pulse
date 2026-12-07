@@ -3,6 +3,7 @@ import {
   IncidentId,
   InstanceId,
   IsoTimestamp,
+  TaskId,
   type WaitState,
 } from "@miragon/pulse-engine-core"
 import { BpmnText } from "../mapping/bpmn-text.js"
@@ -13,6 +14,7 @@ import {
   type IncidentView,
   type InstanceView,
   type JobView,
+  type UserTaskView,
 } from "../rest/index.js"
 import type { Diagrams } from "./diagrams.js"
 import { WaitsByElement, type MemberWaitRows } from "./waits-by-element.js"
@@ -58,14 +60,7 @@ export class WaitStateReader {
     const base = WaitStateReader.baseOf(element, instance)
     const task = byElement.taskOf(element.key)
     if (task !== undefined) {
-      return {
-        ...base,
-        kind: "userTask",
-        ...Present.fields({
-          assignee: task.assignee,
-          dueAt: task.dueDate === undefined ? undefined : IsoTimestamp(task.dueDate),
-        }),
-      }
+      return WaitStateReader.taskWaitOf(base, task)
     }
     const job = byElement.jobOf(element.key)
     if (job !== undefined) {
@@ -103,12 +98,31 @@ export class WaitStateReader {
       : { ...base, kind }
   }
 
+  private static taskWaitOf(base: WaitBase, task: UserTaskView): WaitState {
+    return {
+      ...base,
+      kind: "userTask",
+      ...Present.fields({
+        assignee: task.assignee,
+        dueAt: WaitStateReader.timestampOf(task.dueDate),
+        taskId: task.key === undefined ? undefined : TaskId(task.key),
+        createdAt: WaitStateReader.timestampOf(task.createdAt),
+        priority: task.priority,
+      }),
+    }
+  }
+
   private static jobWaitOf(base: WaitBase, job: JobView): WaitState {
     if (JobWorkerTasks.holds(job)) {
       return {
         ...base,
         kind: "userTask",
-        ...Present.fields({ assignee: job.assignee, dueAt: JobWorkerTasks.dueAtOf(job.dueDate) }),
+        taskId: TaskId(job.key),
+        ...Present.fields({
+          assignee: job.assignee,
+          dueAt: JobWorkerTasks.dueAtOf(job.dueDate),
+          createdAt: WaitStateReader.timestampOf(job.createdAt),
+        }),
       }
     }
     return {
@@ -137,12 +151,16 @@ export class WaitStateReader {
         taskType: job.type,
         ...Present.fields({
           elementName: instance.definitionName,
-          since: job.createdAt === undefined ? undefined : IsoTimestamp(job.createdAt),
+          since: WaitStateReader.timestampOf(job.createdAt),
           incidentId: incident === undefined ? undefined : IncidentId(incident.key),
           retriesLeft: job.retries,
         }),
       },
     ]
+  }
+
+  private static timestampOf(value: string | undefined): IsoTimestamp | undefined {
+    return value === undefined ? undefined : IsoTimestamp(value)
   }
 
   private static baseOf(element: ElementInstanceView, instance: InstanceView): WaitBase {

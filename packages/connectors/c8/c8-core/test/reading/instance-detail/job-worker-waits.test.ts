@@ -32,6 +32,7 @@ describe("the wait states of an instance at a job-worker user task", () => {
         elementName: "Approve name",
         since: "2026-11-05T10:00:00.000Z",
         kind: "userTask",
+        taskId: "50",
         assignee: "demo",
         dueAt: "2030-01-31T10:00:00.000Z",
       },

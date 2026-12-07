@@ -80,6 +80,8 @@ export const CASE = {
   detailElementScope: "detail: a variable local to an element names that element as its scope",
   detailListsWhole:
     "detail: each list says on its own whether the engine cut it, never one it holds whole",
+  detailUserTaskNamesItsTask:
+    "detail: a user task wait names the open task the instance's task search lists there, its id and creation, its priority where it names one, or a task the search cannot list where it lists a part",
   incidentsRootOnly: "incidents: only root incidents are listed",
   incidentsFiltered: "incidents: filter by process and by instance",
   incidentsNameTheirVersion: "incidents: each incident names the version it was raised in",
