@@ -19,6 +19,7 @@ import {
   type SignIn,
 } from "./c8-error-goldens.js"
 import { clusterWorld, INSTANCE_KEY } from "./c8-cluster-world.js"
+import { LISTED_VARIABLES, MISSING_VARIABLES, namingVariables } from "./c8-variable-probes.js"
 import {
   acceptingOnly,
   belowTheFloor,
@@ -208,7 +209,7 @@ const SHARED: readonly PinnedCase[] = [
   {
     name: "missing-resource",
     engine: restRoot(always(missingWithTwoOrders)),
-    probes: [INSTANCE_PROBE, ...INSPECT_PROBES],
+    probes: [INSTANCE_PROBE, ...INSPECT_PROBES, ...MISSING_VARIABLES],
   },
   {
     name: "engine-text-echoes-secret-basic",
@@ -274,11 +275,13 @@ const SHARED: readonly PinnedCase[] = [
   },
   {
     name: "integer-beyond-2-53",
-    engine: restRoot(always(listingTheInstance)),
-    // Inspected by its business key, the instance and its variable keep their digits (#841 M1).
+    engine: restRoot(always(namingVariables(listingTheInstance))),
+    // Inspected by its business key, the instance and its variable keep their digits (#841 M1), as
+    // its variables do, a name it lacks refused (M3).
     probes: [
       board(undefined, DETAIL),
       inspectProbe({ businessKey: "ORD-1001", includeVariables: true }, DETAIL),
+      ...LISTED_VARIABLES,
     ],
   },
 ]

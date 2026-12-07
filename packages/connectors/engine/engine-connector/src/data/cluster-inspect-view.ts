@@ -20,7 +20,7 @@
  * - `children`: the running instances it called, by depth, process and id; none for an ended one.
  * - `variables`: its own scope's first 100 by name, each value its JSON (an integer beyond 2^53
  *   its digits) cut at 2,000 characters as every variable read; one the cluster cut off its start,
- *   `truncated`, its length unknown.
+ *   `truncated`, its length unknown, a string its own characters.
  * - `timeline`: the newest 100 steps of its path, oldest first. The instance a call activity's
  *   step called, which Camunda 7 names on that step alone, is named in `unread`: the contract's
  *   path says neither which step is a call activity nor which instance a step called.
@@ -44,9 +44,8 @@ import {
   MAX_VARIABLES,
   MAX_WAIT_STATES,
 } from "../lib/core-adapter/composites.js"
-import { parseExactJson } from "../lib/engine/exact-json.js"
 import { boundFailureText, condenseStacktrace, truncateMessage } from "../lib/mcp/failure-text.js"
-import { MAX_VARIABLE_VALUE_CHARS, truncateVariable } from "../lib/mcp/variable-truncation.js"
+import { clusterValueOf } from "./cluster-variable-value.js"
 import { STATE_WORDS } from "./contract/cluster-history.js"
 
 /** What the call asked for beside the instance. */
@@ -234,27 +233,13 @@ function childrenOf(detail: InstanceDetail) {
 }
 
 /**
- * A variable's value for the model: its JSON, cut as every variable read; one the cluster cut off
- * its start, marked, since its whole length is unknown.
+ * A variable's value for the model (`clusterValueOf`): its JSON, cut as every variable read; one
+ * the cluster cut off its start, marked, since its whole length is unknown, a string its own
+ * characters.
  */
-function valueOf({ valueJson, truncated }: Variable): unknown {
-  if (truncated) return { value: valueJson.slice(0, MAX_VARIABLE_VALUE_CHARS), truncated: true }
-  let value: unknown
-  try {
-    value = parseExactJson(valueJson)
-  } catch {
-    value = valueJson
-  }
-  if (typeof value === "string") {
-    const cut = truncateVariable({ value })
-    return cut.value === value ? value : cut
-  }
-  if (valueJson.length <= MAX_VARIABLE_VALUE_CHARS) return value
-  return {
-    value: valueJson.slice(0, MAX_VARIABLE_VALUE_CHARS),
-    truncated: true,
-    valueLength: valueJson.length,
-  }
+function valueOf(variable: Variable): unknown {
+  const read = clusterValueOf(variable)
+  return read.truncated === true ? read : read.value
 }
 
 /** The first `MAX_VARIABLES` variables of its own scope, by name. */

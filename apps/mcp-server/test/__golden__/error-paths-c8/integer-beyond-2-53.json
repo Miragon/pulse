@@ -187,6 +187,70 @@
         "POST /v2/variables/search"
       ],
       "tool": "engine_inspect_process_instance"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "processInstanceId": "9007199254740993"
+      },
+      "failure": null,
+      "matches": "getInstanceDetail 9007199254740993",
+      "result": {
+        "_meta": {
+          "mimeType": "application/json"
+        },
+        "content": [
+          {
+            "textLines": [
+              "{",
+              "  \"big\": {",
+              "    \"type\": null,",
+              "    \"value\": \"9223372036854775807\"",
+              "  }",
+              "}"
+            ],
+            "type": "text"
+          }
+        ],
+        "structuredContent": {
+          "big": {
+            "type": null,
+            "value": "9223372036854775807"
+          }
+        }
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/variables/search"
+      ],
+      "tool": "engine_get_process_instance_variables"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "processInstanceId": "9007199254740993",
+        "variableName": "orderId"
+      },
+      "failure": null,
+      "matches": "getInstanceDetail 9007199254740993",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "No variable named \"orderId\"; omit variableName to list them all."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/variables/search?truncateValues=false"
+      ],
+      "tool": "engine_get_process_instance_variables"
     }
   ],
   "profile": {

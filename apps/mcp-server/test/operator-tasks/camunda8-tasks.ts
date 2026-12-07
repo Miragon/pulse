@@ -247,13 +247,19 @@ const SLOTS = [
       expect(sent.map(({ operation }) => operation)).not.toContain("GET /v2/incidents/{key}")
     },
   }),
+  // M3 serves it: the order's own variables, no type on a cluster, each value parsed from its
+  // JSON, so the amount is the number 106, read from the instance's scope by its key.
   slot("order-variables", "M3", `Which amount does order ${ORDER} carry?`, {
     tool: "engine_get_process_instance_variables",
     args: { processInstanceId: ORDER },
-    answers: matching({
-      orderId: { value: `bk-${ORDER}`, type: null },
-      amount: { value: 106, type: null },
-    }),
+    answers: ({ json, sent }) => {
+      expect(json).toMatchObject({
+        orderId: { value: `bk-${ORDER}`, type: null },
+        amount: { value: 106, type: null },
+      })
+      const scope = sent.find(({ operation }) => operation === "POST /v2/variables/search")
+      expect(scope?.asked).toContain("filter.scopeKey")
+    },
   }),
   slot("incident-ticket", "M4", `Draft a ticket for the incident of order ${ORDER}.`, {
     tool: "engine_format_incident_issue",

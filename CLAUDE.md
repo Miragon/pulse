@@ -99,7 +99,8 @@ Three axes decide where code goes, and they stay apart:
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
   where a mark names it: the engine list, the boards, the web app's screens and verdict, their
   JSON, a process's counts per element and its numbers, a version's diagram XML,
-  `engine_status` and `engine_inspect_process_instance` for the model,
+  `engine_status`, `engine_inspect_process_instance`, `engine_get_process_instance_variables` and
+  `engine_format_incident_issue` for the model,
   of the chat's cockpit the overview, the incidents, a cause, the process, the instance list, an
   instance (an incident opens at it), its history, its jobs, the board and the landing; the instructions,
   the refusal, the boot's warning and the table of `docs/mcp/camunda8.md` name what a server of

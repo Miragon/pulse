@@ -24,7 +24,7 @@ import {
 } from "./medium-c8-world.js"
 import { type ClusterTake, ELEMENT_AT } from "./medium-c8-processes.js"
 import { jobList } from "./medium-c8-jobs.js"
-import { runElementPage, runJobs, runVariablePage } from "./medium-c8-run-reads.js"
+import { runElementPage, runJobs, runOwnVariables, runVariablePage } from "./medium-c8-run-reads.js"
 import { lineOf } from "./medium-c8-settlement.js"
 import { type Segment, type SortKey, within } from "./medium-segments.js"
 
@@ -285,6 +285,32 @@ function variableSearch(cluster: MediumCluster, search: SearchBody): EngineReply
   return listPage(search.cursor(), rows)
 }
 
+/** The search of an instance's own variables, and of one of them by its name, read whole. */
+const SCOPE_SEARCH = "/v2/variables/search"
+const NAMED_SEARCH = `${SCOPE_SEARCH}?truncateValues=false`
+
+/**
+ * The variables of one instance's own scope by its key (#841 M3), every instance's its order's, the
+ * settlement run's its own two; `named`, the one a name names, whole, which the world holds of each
+ * but the run's lines, a value it keeps as the cluster's preview alone.
+ */
+function scopeVariables(cluster: MediumCluster, search: SearchBody, named: boolean): EngineReply {
+  const scope = search.value("scopeKey")
+  const name = named ? search.value("name") : undefined
+  const path = named ? NAMED_SEARCH : SCOPE_SEARCH
+  if (scope === undefined || (named && name === undefined)) return unscoped(path)
+  const rows = instanceAt(cluster, scope)
+    .flatMap((instance) => {
+      const run = cluster.runOf(instance)
+      return run === undefined ? variableRows(cluster, instance) : runOwnVariables(run)
+    })
+    .filter((row) => name === undefined || row.name === name)
+  if (named && rows.some(({ isTruncated }) => isTruncated)) {
+    return refused(path, "The world keeps the run's lines as the cluster's preview alone.")
+  }
+  return listPage(search.cursor(), rows)
+}
+
 /** An object by its key, else the cluster's NOT_FOUND. */
 const found = (what: string, key: string, body: unknown): EngineReply =>
   body === undefined ? missing(what, key) : { body }
@@ -348,7 +374,11 @@ function routesOf(cluster: MediumCluster): Readonly<Record<string, Route>> {
     "POST /v2/jobs/search": (search) => jobSearch(cluster, search),
     "POST /v2/user-tasks/search": (search) => taskSearch(cluster, search),
     "POST /v2/message-subscriptions/search": (search) => subscriptionSearch(search),
-    "POST /v2/variables/search": (search) => variableSearch(cluster, search),
+    "POST /v2/variables/search": (search) =>
+      search.value("scopeKey") === undefined
+        ? variableSearch(cluster, search)
+        : scopeVariables(cluster, search, false),
+    [`POST ${NAMED_SEARCH}`]: (search) => scopeVariables(cluster, search, true),
   }
 }
 

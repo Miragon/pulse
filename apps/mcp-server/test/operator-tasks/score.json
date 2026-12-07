@@ -20,11 +20,7 @@
   "camunda8/order-by-key": "passes",
   "camunda8/refused-incident-list": "passes",
   "camunda8/inspect-an-order": "passes",
-  "camunda8/order-variables": {
-    "failsAt": 1,
-    "failure": "[ENGINE_DIALECT_NOT_SERVED]",
-    "reason": "engine_get_process_instance_variables reads no cluster yet; #841 M3 serves it"
-  },
+  "camunda8/order-variables": "passes",
   "camunda8/incident-ticket": "passes",
   "camunda8/refused-mails": {
     "failsAt": 1,

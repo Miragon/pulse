@@ -13,15 +13,16 @@
  * its generated id alone, so a process key there can't be told from a version's id without a
  * read, and lists nothing. An instance's id is a key on Camunda 8 too, so an id Camunda 7 gives an
  * instance (a UUID, say) is refused on a cluster before anything is read
- * (`engine_inspect_process_instance`, #841 M1); on Camunda 7 it is an engine id (`isEngineId`).
- * So is an incident's, so a Camunda 7 incident's id is refused on a cluster alike
- * (`engine_format_incident_issue`, #841 M4).
+ * (`engine_inspect_process_instance`, #841 M1, and `engine_get_process_instance_variables`, M3); on
+ * Camunda 7 it is an engine id (`isEngineId`). So is an incident's, so a Camunda 7 incident's id is
+ * refused on a cluster alike (`engine_format_incident_issue`, #841 M4): one rule, `refuseForeignId`.
  */
 
 import { isEngineId, isIncidentCursor, isOffsetCursor } from "@miragon/pulse-c7-core/runtime"
 import { Keys, PageCursors } from "@miragon/pulse-c8-core"
 import { PageCursor } from "@miragon/pulse-engine-core"
 import type { EngineDialect } from "../../view-models.js"
+import { WorkflowToolError } from "../core-adapter/workflow-errors.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
 
 /** The rules of a dialect for what a call types, and how it names a version's id. */
@@ -72,4 +73,46 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
 /** The rules of the dialect `engine` speaks. */
 export function dialectArgumentsOf(engine: RuntimeEngine): DialectArguments {
   return DIALECT_ARGUMENTS["client" in engine ? "c7" : engine.dialect]
+}
+
+/** An id a call types: its parameter, the dialect's rule for it and what a refusal says it takes. */
+interface ForeignIdRule {
+  readonly parameter: string
+  readonly holds: (dialect: DialectArguments, value: string) => boolean
+  readonly takes: (dialect: DialectArguments) => string
+}
+
+/** The rule of each id a call types, by what it names. */
+const FOREIGN_IDS = {
+  instance: {
+    parameter: "processInstanceId",
+    holds: (dialect, value) => dialect.instanceId(value),
+    takes: (dialect) => dialect.instanceIdIs,
+  },
+  incident: {
+    parameter: "incidentId",
+    holds: (dialect, value) => dialect.incidentId(value),
+    takes: (dialect) => `${dialect.incidentIdIs}, the id of an incident's row`,
+  },
+} satisfies Record<string, ForeignIdRule>
+
+/**
+ * Refuses `id` where `engine`'s dialect gives no `kind` such an id, before anything is read: the
+ * refusal says what the call takes (INVALID_SELECTION), then `more` where the call says where its
+ * ids are listed. No id, or one the dialect gives, passes.
+ */
+export function refuseForeignId(
+  engine: RuntimeEngine,
+  kind: keyof typeof FOREIGN_IDS,
+  id: string | undefined,
+  more?: string,
+): void {
+  const dialect = dialectArgumentsOf(engine)
+  const rule = FOREIGN_IDS[kind]
+  if (id === undefined || rule.holds(dialect, id)) return
+  throw new WorkflowToolError(
+    "INVALID_SELECTION",
+    `${rule.parameter} "${id}" is no ${kind} on engine "${engine.engineId}": it takes ` +
+      `${rule.takes(dialect)}.${more === undefined ? "" : ` ${more}`}`,
+  )
 }

@@ -7,11 +7,13 @@ import { worldAnswer } from "./world.js"
 
 /**
  * Output goldens (W0): what the model reads from the three engine reads the CLI has twins of
- * (`pulse status`, `pulse inspect`), byte for byte: the content text (as `textLines`) and the
- * structuredContent of each result, and the requests the engine saw. One boot of the real app
- * (`createApp`) with two engine profiles in two environments, one of them the loopback world
- * (world.ts), under a fixed clock and in UTC. The golden file sorts every object's keys, so the
- * structuredContent is pinned by its values, the content text byte for byte. Intended change:
+ * (`pulse status`, `pulse inspect`) and from an instance's variables, the Camunda 7 answer whose
+ * keys a cluster's answer keeps (#841 M3, variables-outputs-c8.golden.test.ts), byte for byte: the
+ * content text (as `textLines`) and the structuredContent of each result, and the requests the
+ * engine saw. One boot of the real app (`createApp`) with two engine profiles in two environments,
+ * one of them the loopback world (world.ts), under a fixed clock and in UTC. The golden file sorts
+ * every object's keys, so the structuredContent is pinned by its values, the content text byte for
+ * byte. Intended change:
  * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`, then commit the
  * JSON diff (refused in CI).
  */
@@ -23,6 +25,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
     "engine_inspect_process_instance",
     { processInstanceId: "pi-1", includeVariables: true, includeStacktraces: true },
   ],
+  ["engine_get_process_instance_variables", { processInstanceId: "pi-1" }],
 ]
 
 let engine: LoopbackEngine

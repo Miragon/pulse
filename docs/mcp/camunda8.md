@@ -6,10 +6,10 @@ numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in th
 app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, a
 cause, its running instances, an instance, its history and its jobs, the model reads its screens,
 boards, counts per element and a process's numbers as JSON, its diagrams' XML (a
-[Claude artifact](claude-artifacts.md) draws them), its status, where an instance waits and why and
-a ticket draft of an incident too, and every other tool and feed reads the Camunda 7 REST API. The
-web app reads a cluster whole on its screens (processes, instances, incidents) with its verdict, its
-incidents page and its jobs page.
+[Claude artifact](claude-artifacts.md) draws them), its status, where an instance waits and why,
+an instance's variables and a ticket draft of an incident too, and every other tool and feed reads
+the Camunda 7 REST API. The web app reads a cluster whole on its screens (processes, instances,
+incidents) with its verdict, its incidents page and its jobs page.
 
 ## What a server offers
 
@@ -42,6 +42,7 @@ incidents page and its jobs page.
 | `engine_activity_counts`                                                                          | Per element, a process's versions summed as the process screen draws each; tasks, jobs, a called instance's latest incident and an `undivided` row's split `null`                                                                                                                                                                                                                                                                                                                                           |
 | `engine_process_stats`                                                                            | Running and with incident as the process screen shows them, open incidents as the engine screen counts them; started and ended per day or hour, each the count of its window, an old one missing what the cluster's retention removed; jobs without retries per tenant; tasks, per end event, durations and the history's time to live `null`, in `unread`                                                                                                                                                  |
 | `engine_inspect_process_instance`                                                                 | Where an instance waits and why, by key, business key or BPMN process ID (the match no other match called: a called instance carries its caller's business ID), in Camunda 7's keys: the instance screen's waits, first 10 root incidents, running called instances, first 100 variables and newest 100 steps; the cluster's state and wait words; element types, task and job ids and a called instance's root `null` and in `unread`, which also names the instance a step called; a Camunda 7 id refused |
+| `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                            |
 | `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                     |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
@@ -155,9 +156,10 @@ The conformance kit of the engine contract proves the server's own Camunda 8 wir
 Testcontainers: its 80 read laws and 2 job laws, with multi-tenancy its 7 tenant laws, the recorded
 board's numbers over the kit's world, the web app's screen feeds, the model's instance lists,
 search, incident lists, an incident's ticket draft, counts per element, a process's numbers, an
-instance's inspection as its instance screen holds it, the cockpit's overview, incidents, process,
-instance list, an instance with its history, a cause, an incident at its instance and its jobs, and
-that no tool of the Camunda 7 REST API reaches the cluster
+instance's inspection as its instance screen holds it, its variables (a value past the cluster's
+preview whole by its name), the cockpit's overview, incidents, process, instance list, an instance
+with its history, a cause, an incident at its instance and its jobs, and that no tool of the
+Camunda 7 REST API reaches the cluster
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts`;
 `packages/connectors/engine/engine-connector/CONTRIBUTING.md` says how to run a leg). CI runs it
 since [#531](https://github.com/Miragon/pulse/issues/531): H2 with Basic for every pull request that

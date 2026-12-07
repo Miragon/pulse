@@ -41,12 +41,14 @@ export const SEARCH_SHAPES: Readonly<Record<string, readonly string[]>> = {
     "endTime $exists, processDefinitionId, state $neq, tenantId; sort retries ASC, jobKey ASC",
     "endTime $exists, processDefinitionId, retries $lte, state $neq, tenantId; sort retries ASC, jobKey ASC",
   ],
-  // userTasks, messageSubscriptions, variables
+  // userTasks, messageSubscriptions, variables; scopeVariables, an instance's own and one of them
+  // by its name, read whole (#841 M3)
   "POST /v2/user-tasks/search": ["processInstanceKey, state $in"],
   "POST /v2/message-subscriptions/search": [
     "messageSubscriptionState $in, processInstanceKey; sort messageSubscriptionKey ASC",
   ],
-  "POST /v2/variables/search": ["processInstanceKey $in"],
+  "POST /v2/variables/search": ["processInstanceKey $in", "scopeKey"],
+  "POST /v2/variables/search?truncateValues=false": ["name, scopeKey"],
 }
 
 /** The searches whose filter a call composes: no shapes, their fields and orders one by one. */

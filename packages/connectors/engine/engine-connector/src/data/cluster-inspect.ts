@@ -7,8 +7,8 @@
  *
  * - The selection is Camunda 7's (c7-core's `checkSelection`, its reasons in the tools' words,
  *   `asToolError`, a NOT_FOUND saying the cluster answers as exported): an id, which must be a
- *   cluster's key (`dialectArgumentsOf`, refused before anything is read), or a business key and
- *   a BPMN process id. Those read 11 running and 11 ended candidates, running before ended, the
+ *   cluster's key (`refuseForeignId`, refused before anything is read), or a business key
+ *   and a BPMN process id. Those read 11 running and 11 ended candidates, running before ended, the
  *   most recently started first, so one match is taken and more name the first 10, `more` past
  *   them; with `latest` it reads the 11 most recently started and takes the first candidate.
  * - A candidate is a match no other match called (`rootsOf`): a cluster hands a called instance
@@ -45,9 +45,8 @@ import {
   ambiguousSelection,
   asToolError,
   AS_EXPORTED,
-  WorkflowToolError,
 } from "../lib/core-adapter/workflow-errors.js"
-import { dialectArgumentsOf } from "../lib/engine/dialect-arguments.js"
+import { refuseForeignId } from "../lib/engine/dialect-arguments.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
@@ -194,16 +193,6 @@ async function selectedId(runtime: ProcessRuntime, selection: Selection): Promis
   return only.id
 }
 
-/** The refusal of an id the engine's dialect gives no instance, before anything is read. */
-function refusedId(engine: ResolvedContractEngine, id: string | undefined): void {
-  const dialect = dialectArgumentsOf(engine)
-  if (id === undefined || dialect.instanceId(id)) return
-  throw new WorkflowToolError(
-    "INVALID_SELECTION",
-    `processInstanceId "${id}" is no instance on engine "${engine.engineId}": it takes ${dialect.instanceIdIs}.`,
-  )
-}
-
 /** The details of the incidents shown whose rows lack them whole, by their ids. */
 async function textsOf(runtime: ProcessRuntime, detail: InstanceDetail): Promise<IncidentTexts> {
   const lacking = incidentsByTime(detail)
@@ -227,7 +216,7 @@ export async function clusterInspectForModel(engine: ResolvedContractEngine, arg
   } catch (error) {
     throw failed(error)
   }
-  refusedId(engine, selection.id)
+  refuseForeignId(engine, "instance", selection.id)
   const runtime = runtimeOf(engine)
   try {
     const id = InstanceId(selection.id ?? (await selectedId(runtime, selection)))

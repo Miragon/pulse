@@ -1,0 +1,55 @@
+{
+  "arguments": {
+    "processInstanceId": "pi-1"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"amount\": {",
+          "    \"type\": \"Integer\",",
+          "    \"value\": 250,",
+          "    \"valueInfo\": {}",
+          "  },",
+          "  \"customer\": {",
+          "    \"type\": \"String\",",
+          "    \"value\": \"ACME Corp\",",
+          "    \"valueInfo\": {}",
+          "  },",
+          "  \"express\": {",
+          "    \"type\": \"Boolean\",",
+          "    \"value\": true,",
+          "    \"valueInfo\": {}",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "amount": {
+        "type": "Integer",
+        "value": 250,
+        "valueInfo": {}
+      },
+      "customer": {
+        "type": "String",
+        "value": "ACME Corp",
+        "valueInfo": {}
+      },
+      "express": {
+        "type": "Boolean",
+        "value": true,
+        "valueInfo": {}
+      }
+    }
+  },
+  "sent": [
+    "GET /engine-rest/process-instance/pi-1/variables?deserializeValues=false"
+  ],
+  "tool": "engine_get_process_instance_variables"
+}

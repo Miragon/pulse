@@ -62,6 +62,8 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
     "totalFailedJobsAtLeast",
     "totalIncidentsAtLeast",
   ],
+  // The run's lines, a value the cluster hands out as its preview (#841 M3).
+  "engine_get_process_instance_variables:run": ["truncated"],
   engine_get_screen: ["incidentsAtLeast"],
   "engine_get_screen:incidents": ["incidentsAtLeast"],
   "engine_get_screen:instance:run": ["cut path, incidents, waits, variables", "truncated"],

@@ -222,6 +222,39 @@
       },
       "total": 3
     },
+    "engine_get_process_instance_variables": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
+    },
+    "engine_get_process_instance_variables:name": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/variables/search?truncateValues=false": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
+    },
+    "engine_get_process_instance_variables:run": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 4
+    },
     "engine_get_screen": {
       "requests": {
         "prod-1": {
@@ -594,6 +627,23 @@
         }
       },
       "total": 62
+    },
+    "engine_inspect_process_instance:variables": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-instances/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/element-instances/search": 3,
+          "POST /v2/incidents/search": 1,
+          "POST /v2/jobs/search": 2,
+          "POST /v2/message-subscriptions/search": 2,
+          "POST /v2/process-instances/search": 2,
+          "POST /v2/user-tasks/search": 2,
+          "POST /v2/variables/search": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 16
     },
     "engine_instance_detail_data": {
       "requests": {

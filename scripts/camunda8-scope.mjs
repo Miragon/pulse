@@ -210,8 +210,8 @@ function listed(words) {
 
 /**
  * The tools that read a cluster beyond the chat's cockpit: its screens and boards as JSON, its
- * diagrams' XML, its numbers, its triage, an instance's inspection (#841 M1) and an incident's
- * ticket draft (#841 M4).
+ * diagrams' XML, its numbers, its triage, an instance's inspection (#841 M1) and its variables
+ * (M3), and an incident's ticket draft (#841 M4).
  * @param {Camunda8Scope} scope the tools the model sees besides those that list and show
  */
 const jsonTools = (scope) => scope.tools.filter((tool) => !SHOWING.includes(tool))

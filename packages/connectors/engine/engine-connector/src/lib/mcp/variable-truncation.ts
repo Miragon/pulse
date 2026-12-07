@@ -61,14 +61,17 @@ export function truncatePlainVariables(
   )
 }
 
+/** The refusal of a name the variables lack, which names the call that lists them all. */
+export function unknownVariable(variableName: string): Error {
+  return new Error(`No variable named "${variableName}"; omit variableName to list them all.`)
+}
+
 /** An unknown name fails rather than returning an empty map that looks like "no such data". */
 export function variableRead<T extends { value?: unknown }>(
   variables: Record<string, T>,
   variableName?: string,
 ): Record<string, T | (T & TruncationMarker)> {
   if (variableName === undefined) return truncateVariableMap(variables)
-  if (!Object.hasOwn(variables, variableName)) {
-    throw new Error(`No variable named "${variableName}"; omit variableName to list them all.`)
-  }
+  if (!Object.hasOwn(variables, variableName)) throw unknownVariable(variableName)
   return { [variableName]: variables[variableName] }
 }

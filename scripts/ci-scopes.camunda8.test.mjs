@@ -123,6 +123,11 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/tools/process-instances.ts`,
       `${CONNECTOR}/src/lib/core-adapter/workflow-errors.ts`,
       `${CONNECTOR}/src/lib/core-adapter/c8-inspect.test-support.ts`,
+      // An instance's variables on a cluster, the value it shares with the inspection (#841 M3).
+      `${CONNECTOR}/src/data/cluster-variables.ts`,
+      `${CONNECTOR}/src/data/cluster-variable-value.ts`,
+      `${CONNECTOR}/src/lib/core-adapter/c8-variables.test-support.ts`,
+      "packages/connectors/c8/c8-core/world/waits.bpmn",
       // An incident's ticket draft on a cluster, its input and the draft it shares (#841 M4).
       `${CONNECTOR}/src/tools/incident-issue.ts`,
       `${CONNECTOR}/src/schemas/incidents.ts`,

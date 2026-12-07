@@ -3,6 +3,7 @@ import {
   ENGINE_FORMAT_INCIDENT_ISSUE,
   ENGINE_GET_BOARD,
   ENGINE_GET_PROCESS_DEFINITION_XML,
+  ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
   ENGINE_GET_SCREEN,
   ENGINE_INSPECT_PROCESS_INSTANCE,
   ENGINE_OPEN_COCKPIT,
@@ -29,6 +30,7 @@ export const CAMUNDA_8_TOOLS: readonly string[] = [
   ENGINE_ACTIVITY_COUNTS,
   ENGINE_PROCESS_STATS,
   ENGINE_INSPECT_PROCESS_INSTANCE,
+  ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
   ENGINE_FORMAT_INCIDENT_ISSUE,
 ]
 
@@ -52,9 +54,10 @@ function listed(words: readonly string[], conjunction = "and"): string {
 /**
  * The tools that read `engine` and the tool that shows it: "engine_get_screen, engine_get_board,
  * engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats,
- * engine_inspect_process_instance and engine_format_incident_issue read them, engine_open_cockpit
- * shows them (view overview, incidents, cluster-detail, process-detail, process-instances,
- * instance-detail, incident-detail, jobs, history, board or landing)".
+ * engine_inspect_process_instance, engine_get_process_instance_variables and
+ * engine_format_incident_issue read them, engine_open_cockpit shows them (view overview, incidents,
+ * cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs,
+ * history, board or landing)".
  */
 export function camunda8Reads(engine: string, pronoun: string): string {
   return (

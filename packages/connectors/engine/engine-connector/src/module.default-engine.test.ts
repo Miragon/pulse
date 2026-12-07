@@ -62,7 +62,7 @@ describe("ENGINE_DEFAULT and defaultProfile", () => {
     const said = (env: NodeJS.ProcessEnv) =>
       engineModule.bootWarnings(env).filter((warning) => warning.includes("Camunda 8"))
     const tail =
-      '"c8", a Camunda 8 engine: engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance and engine_format_incident_issue read it, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing), and every other tool called without engine goes to it and refuses with ENGINE_DIALECT_NOT_SERVED, never to another engine.'
+      '"c8", a Camunda 8 engine: engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance, engine_get_process_instance_variables and engine_format_incident_issue read it, engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing), and every other tool called without engine goes to it and refuses with ENGINE_DIALECT_NOT_SERVED, never to another engine.'
     expect(said({ ENGINES_JSON: JSON.stringify({ defaultProfile: "c8", profiles }) })).toEqual([
       `defaultProfile names ${tail}`,
     ])

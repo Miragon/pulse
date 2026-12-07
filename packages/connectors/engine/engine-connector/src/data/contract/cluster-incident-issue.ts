@@ -6,7 +6,7 @@
  * instance's key) and Operate's address where the profile names `cockpitUrl`, never a link below it
  * (the provider builds none). Every incident a cluster answers is a root incident, so it is its own
  * root cause. A Camunda 7 incident's id is refused before anything is read (the dialect's rule,
- * `dialectArgumentsOf`); a key the contract reads no open incident by is refused too, as unknown
+ * `refuseForeignId`); a key the contract reads no open incident by is refused too, as unknown
  * where the cluster gives no text for it either, else as none the cluster lists open (resolved, not
  * yet open, or of a version the cluster no longer answers: the contract does not say which), each
  * saying where the open ones are listed. A cluster keeps no stacktrace apart from the incident's
@@ -23,7 +23,7 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { webAppUrlOf } from "../../lib/engine/cockpit-url.js"
-import { dialectArgumentsOf } from "../../lib/engine/dialect-arguments.js"
+import { refuseForeignId } from "../../lib/engine/dialect-arguments.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { boundFailureText } from "../../lib/mcp/failure-text.js"
@@ -44,7 +44,7 @@ const OPEN_ONES = "engine_get_screen with screen incidents lists the open ones."
 /** A draft the call cannot have of the incident its key names. */
 class IncidentIssueRefusedError extends Error {
   constructor(
-    readonly code: "INVALID_SELECTION" | "UNKNOWN_INCIDENT" | "INCIDENT_NOT_OPEN",
+    readonly code: "UNKNOWN_INCIDENT" | "INCIDENT_NOT_OPEN",
     message: string,
   ) {
     super(message)
@@ -97,13 +97,7 @@ export async function clusterIncidentIssue(
   incidentId: string,
   repository: string | null,
 ): Promise<ClusterIncidentIssue> {
-  const dialect = dialectArgumentsOf(engine)
-  if (!dialect.incidentId(incidentId)) {
-    throw new IncidentIssueRefusedError(
-      "INVALID_SELECTION",
-      `incidentId "${incidentId}" is no incident on engine "${engine.engineId}": it takes ${dialect.incidentIdIs}, the id of an incident's row. ${OPEN_ONES}`,
-    )
-  }
+  refuseForeignId(engine, "incident", incidentId, OPEN_ONES)
   const runtime = runtimeOf(engine)
   const incident = await runtime.getIncident(IncidentId(incidentId))
   if (incident === undefined) throw await notOpen(runtime, incidentId, engine.engineId)
