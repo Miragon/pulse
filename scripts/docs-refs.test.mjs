@@ -640,8 +640,9 @@ const DOCS_BUDGETS = {
   "overview.md": 360,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
-  // 670 since the count words name the incidents an engine left undivided (#767, B1).
-  "glossary.md": 670,
+  // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
+  // they name the jobs without retries (#841 J5).
+  "glossary.md": 720,
   // The MCP server's pages (docs/mcp/).
   "mcp/index.md": 250,
   "mcp/getting-started.md": 360,
