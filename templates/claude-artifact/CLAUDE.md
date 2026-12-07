@@ -122,7 +122,8 @@ list, on every engine: `screen: "instances"` with its `scope`, one version's `pr
 `text`, an instance's id or exact business key, or `screen: "incidents"`, the newest 50 open root
 incidents of one version's `processDefinitionId` or of the whole engine, there beside the processes
 that hold them with their counts and sum (`processes`, `totals`; a page shows them, never counts
-rows), or `screen: "jobs"`, 50 open jobs of a version, a process or the whole engine, those
+rows), narrowed by `processInstanceId`, `activityId`, `incidentType`, `incidentTimestampAfter`
+and `incidentTimestampBefore` (a filtered page: both `null`), or `screen: "jobs"`, 50 open jobs of a version, a process or the whole engine, those
 without retries first (`failedOnly` lists them alone), beside the counts of both (`counts`, a
 lower bound named in `atLeast`). A row of a list by business key that another instance called says `called`, and a Camunda 7
 list whose history misses running instances names the gap (`historyGap`). A section that shows one

@@ -87,9 +87,13 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   the text as its id and up to 20 with it as their exact business key, running and ended, and where
   the engine's history misses running instances (on the floor of 30 s per caller and text);
   `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
-  does, a page of 50 of an engine's or a version's open root incidents, newest first, and on the
-  engine's first page the processes that hold them with their counts and sum (the processes on
-  the engine screen's floor, the first page on its own, both dropped by a write);
+  does, a page of 50 of an engine's or a version's open root incidents, newest first, narrowed by
+  `processInstanceId`, `activityId`, `incidentType` and a window of when they were raised
+  (`incidentTimestampAfter`, `incidentTimestampBefore`, each strictly), and on the engine's
+  unfiltered first page the processes that hold them with their counts and sum (the processes on
+  the engine screen's floor, the first page on its own, both dropped by a write), an instance's id
+  or a type its dialect cannot hold refused before any read, 8.10's type on an 8.9 cluster once its
+  version is read, before the search;
   `engine_screen_jobs_data`, which no page reads yet and the model's `engine_get_screen` does, a
   page of 50 of an engine's or a version's open jobs, or with `failedOnly` those without retries,
   those first, and on every page the count of both (its first page on a floor of its own, dropped
