@@ -528,6 +528,10 @@ export interface InstanceWait {
   retriesLeft: number | null
   /** The called instance it waits in; null where it waits in this instance. */
   calledInstanceId: string | null
+  /** A user task's task by its key (a job-worker user task's its job's); absent where unnamed. */
+  taskId?: string
+  /** A user task's priority; absent where the cluster names none (a job-worker user task). */
+  priority?: number
 }
 
 interface ActivityData {

@@ -307,7 +307,8 @@ never a 0, and a caller the surface did not read is named nowhere. The model, an
   job, not only where `text` is set); a copy Camunda 7 raises at a call activity is never a card,
   since the contract's detail holds root incidents only;
 - a row per wait state (`WaitRows`), its kind as a code and what the engine says of it (the
-  assignee, the task type, the retries left, the message, signal or element type), and where it
+  assignee and a user task's task by its id with its creation and priority, the task type, the
+  retries left, the message, signal or element type), and where it
   lies, named as the engine names it; where the engine names none, as at a multi-instance body, a
   wait of the instance itself takes its element's name from the diagram (`ElementNames` of
   `@miragon/pulse-board/builder`), a wait in a called instance stays unnamed;
@@ -388,7 +389,8 @@ tenant (B7 of #767) kept it: an instance list of a process is the whole engine's
 `process` added (`ProcessInstanceListData`, `InstanceList.readProcess`), an incident list names it
 in the same key, and a list of a version or of the whole engine keeps every key it had. The job
 list joined version 2 alike: no reader of version 2 was handed one before `engine_get_screen`'s
-kind `jobs`, and it moved no key of another form.
+kind `jobs`, and it moved no key of another form. A user task's wait naming its task (`taskId`,
+`createdAt`, `priority`, #841 U5) kept it too: keys added.
 
 ## Rules for the browser
 

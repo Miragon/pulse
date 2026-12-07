@@ -16,6 +16,7 @@ import {
   type InstanceDetail,
   InstanceId,
   IsoTimestamp,
+  TaskId,
   TenantId,
   type Variable,
   type WaitState,
@@ -81,22 +82,18 @@ describe("a cluster's instance in Camunda 7's keys", () => {
       rootId: null,
     })
     // The root of its calls the contract does not name: rootId is unread.
-    expect(view.unread).toEqual([
-      "rootId",
-      "waitingAt.activityType",
-      "waitingAt.taskId",
-      "waitingAt.jobId",
-    ])
+    expect(view.unread).toEqual(["rootId", "waitingAt.activityType", "waitingAt.jobId"])
     // An ended instance names no called instances: none run.
     expect(view).not.toHaveProperty("children")
     expect(view).not.toHaveProperty("truncated")
   })
 
-  it("maps every wait kind to Camunda 7's keys, the element's type, a task's and a job's id null", async () => {
+  it("maps every wait kind to Camunda 7's keys, a task's id its key, the element's type and a job's id null", async () => {
     const detail = await detailOf(CALLER)
     const base = { instanceId: detail.instance.id, elementId: ElementId("wait"), since: at(1) }
     const waits: WaitState[] = [
-      { ...base, kind: "userTask", assignee: "demo", dueAt: at(9) },
+      { ...base, kind: "userTask", assignee: "demo", dueAt: at(9), taskId: TaskId("77") },
+      { ...base, kind: "userTask" },
       { ...base, kind: "workerTask", taskType: "charge", retriesLeft: 2 },
       { ...base, kind: "asyncContinuation", retriesLeft: 0 },
       { ...base, kind: "timer", dueAt: at(5), attachedToElementId: ElementId("task") },
@@ -107,7 +104,8 @@ describe("a cluster's instance in Camunda 7's keys", () => {
     const view = clusterInspectView({ ...detail, waitStates: waits }, NONE)
     const own = { activityId: "wait", activityType: null, since: at(1) }
     expect(view.waitingAt).toEqual([
-      { ...own, kind: "userTask", taskId: null, assignee: "demo", due: at(9) },
+      { ...own, kind: "userTask", taskId: "77", assignee: "demo", due: at(9) },
+      { ...own, kind: "userTask", taskId: null },
       { ...own, kind: "workerTask", jobId: null, taskType: "charge", retries: 2 },
       { ...own, kind: "asyncContinuation", jobId: null, retries: 0 },
       { ...own, attachedTo: "task", kind: "timer", jobId: null, dueDate: at(5) },
@@ -117,7 +115,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
     ])
     // An instance no other called is its own root, which Camunda 7 leaves out too.
     expect(view).not.toHaveProperty("rootId")
-    expect(view.unread).toEqual(["waitingAt.activityType", "waitingAt.taskId", "waitingAt.jobId"])
+    expect(view.unread).toEqual(["waitingAt.activityType", "waitingAt.jobId"])
   })
 
   it("names the instance a wait or an incident lies in where it is one it called, and its running children", async () => {
@@ -310,7 +308,6 @@ describe("a cluster's instance in Camunda 7's keys", () => {
     expect(view.timeline?.some((step) => "calledProcessInstanceId" in step)).toBe(false)
     expect(view.unread).toEqual([
       "waitingAt.activityType",
-      "waitingAt.taskId",
       "waitingAt.jobId",
       "timeline.activityType",
       "timeline.calledProcessInstanceId",

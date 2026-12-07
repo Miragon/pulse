@@ -274,12 +274,13 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
     }
     const descendants = this.queries().descendantsOf(instanceId)
     const treeIds = new Set([instanceId, ...descendants.map((child) => child.summary.id)])
+    const tasks = new FakeTasks(this.state)
     return {
       instance: instance.summary,
       path: instance.path ?? [],
       waitStates: [instance, ...descendants]
         .filter((member) => FakeQueries.isRunning(member.summary))
-        .flatMap((member) => member.waitStates),
+        .flatMap((member) => tasks.waitsOf(member)),
       incidents: this.state.incidents
         .filter(({ incident }) => treeIds.has(incident.instanceId))
         .map(({ incident, fullDetails }) => ({ ...incident, details: fullDetails })),

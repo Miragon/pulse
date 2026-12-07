@@ -271,7 +271,8 @@ const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
  * lists' golden, never to the process screen's. A value whose answers take more than one shape
  * names each golden, and their shapes join: one version's instance list names its version, the
  * whole engine's each row's (#767); the whole engine's incident list holds the processes beside its
- * rows, one version's names its version and holds none.
+ * rows, one version's names its version and holds none; an instance screen on Camunda 7 and on a
+ * cluster, each with the keys its engine reads (#841 U5).
  */
 const KIND_GOLDENS = {
   engine_get_screen: {
@@ -286,6 +287,7 @@ const KIND_GOLDENS = {
         "engine_get_screen-jobs-process",
         "engine_get_screen-jobs-version",
       ],
+      instance: ["engine_get_screen-instance", "engine_get_screen-instance-c8"],
     },
   },
 }

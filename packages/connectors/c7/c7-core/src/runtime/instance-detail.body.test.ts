@@ -54,6 +54,7 @@ const VIEW: InspectView = {
   id: "p1",
   definition: { id: ORDER.id, key: "order", version: 1 },
   versions: new Map(),
+  tasks: new Map(),
   state: "ACTIVE",
   waitingAt: [BODY_WAIT],
   incidents: [BODY_INCIDENT],

@@ -79,7 +79,7 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
         return { ...found, items: [...found.items, task] }
       },
     }),
-    [CASE.tasksOpen, CASE.tasksCounted],
+    [CASE.tasksOpen, CASE.tasksCounted, CASE.detailUserTaskNamesItsTask],
   ],
   [
     "the task search ignores the element",
@@ -120,7 +120,7 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
   [
     "the task search ignores the instance",
     searchThrough(dropping("instanceId")),
-    [CASE.tasksOpen, CASE.tasksCounted, TENANT_CASE.tenantTasks],
+    [CASE.tasksOpen, CASE.tasksCounted, TENANT_CASE.tenantTasks, CASE.detailUserTaskNamesItsTask],
   ],
   [
     "the task search ignores the tenant",
@@ -140,7 +140,7 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
   [
     "a task names no element",
     eachTask((task) => without(task, ["elementId"])),
-    [CASE.tasksNameTheirPlace],
+    [CASE.tasksNameTheirPlace, CASE.detailUserTaskNamesItsTask],
   ],
   [
     "a task names the latest version of its process",

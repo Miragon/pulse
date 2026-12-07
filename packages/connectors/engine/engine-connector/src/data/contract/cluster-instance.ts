@@ -9,9 +9,11 @@
  *   shaped as Camunda 7's copy at the call activity, its message and element its root's
  *   (`rootCause`), so its row names and opens that called instance; their count a lower bound where
  *   the cluster cut them;
- * - the waits are where it and the instances it called wait (`waits`), its own user tasks its open
- *   tasks, which name no task id, start, priority or form (null) and complete nowhere here, their
- *   count a lower bound where the cluster cut the waits;
+ * - the waits are where it and the instances it called wait (`waits`), a user task's since its
+ *   task's creation with its task's key and priority where the cluster names them; its own user
+ *   tasks its open tasks, each by its key, its creation and its priority where the cluster names
+ *   them (a job-worker user task's key its job's, and no priority), none with a form (null), and
+ *   none completes here, their count a lower bound where the cluster cut the waits;
  * - the diagram marks where it runs (its path's active steps, a call activity whose called instance
  *   runs among them, as Camunda 7's activity instances) and where an incident lies (at the call
  *   activity the screen marks for one in a called instance); a diagram the cluster no longer
@@ -102,29 +104,35 @@ const detailOf = ({ taskType, messageName, signalName, description }: WaitRowDat
 
 /** A wait of the instance or of an instance it called, in the cockpit's words. */
 function waitOf(wait: WaitRowData): InstanceWait {
+  const { taskId, priority } = wait
   return {
     elementId: wait.elementId,
     elementName: orNull(wait.elementName),
     kind: wait.kind,
-    since: orNull(wait.since),
+    since: orNull(wait.createdAt ?? wait.since),
     dueAt: orNull(wait.dueAt),
     assignee: orNull(wait.assignee),
     detail: detailOf(wait),
     retriesLeft: orNull(wait.retriesLeft),
     calledInstanceId: orNull(wait.liesIn?.instanceId),
+    ...(taskId === undefined ? {} : { taskId }),
+    ...(priority === undefined ? {} : { priority }),
   }
 }
 
-/** A user task the instance itself waits at, as an open task: no id, start, priority or form. */
+/**
+ * A user task the instance itself waits at, as an open task: its key, its creation (else its
+ * element's start) and its priority where the cluster names them, no form.
+ */
 function taskOf(wait: WaitRowData, screen: InstanceScreenData): OpenUserTask {
   const { id, definition } = screen.instance
   return {
-    id: null,
+    id: wait.taskId ?? null,
     name: wait.elementName ?? null,
     assignee: wait.assignee ?? null,
-    created: wait.since ?? null,
+    created: wait.createdAt ?? wait.since ?? null,
     due: wait.dueAt ?? null,
-    priority: null,
+    priority: wait.priority ?? null,
     processDefinitionId: definition.id,
     processInstanceId: id,
     taskDefinitionKey: wait.elementId,

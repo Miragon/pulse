@@ -102,7 +102,7 @@ function stacktraceDetails(identifier: string) {
  * `treeVersionsOf` over its tree (the instance and the instances it called, each of the run's
  * definition of its process) and the run's definitions.
  */
-function runVersionsOf(view: Omit<InspectView, "versions">): DefinitionsByInstance {
+function runVersionsOf(view: Omit<InspectView, "versions" | "tasks">): DefinitionsByInstance {
   const definitionOf = (key: string | undefined) =>
     RUN_DEFINITIONS.find((definition) => definition.key === key)?.id ?? ""
   const tree: TreeNode[] = [
@@ -128,8 +128,12 @@ function readerOver(
   versions?: DefinitionsByInstance,
 ) {
   const port = fakePort(routes)
-  const shown = recorded(inspection) as Omit<InspectView, "versions">
-  const view: InspectView = { ...shown, versions: versions ?? runVersionsOf(shown) }
+  const shown = recorded(inspection) as Omit<InspectView, "versions" | "tasks">
+  const view: InspectView = {
+    ...shown,
+    versions: versions ?? runVersionsOf(shown),
+    tasks: new Map(),
+  }
   return { port, reader: new InstanceDetailReader(port, { inspect: () => Promise.resolve(view) }) }
 }
 

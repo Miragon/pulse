@@ -100,6 +100,8 @@ export const instanceDe: Readonly<Record<InstanceWordKey, Message>> = {
   "wait.other": "Wartet",
   "wait.assignedTo": "Zugewiesen an {assignee}",
   "wait.unassigned": "Nicht zugewiesen",
+  "wait.task": "Aufgabe {task}",
+  "wait.priority": "Priorität {priority}",
   "wait.taskType": "Aufgabentyp {taskType}",
   "wait.retriesLeft": ({ count }) =>
     `${String(count)} ${isOne(count) ? "Versuch" : "Versuche"} übrig`,

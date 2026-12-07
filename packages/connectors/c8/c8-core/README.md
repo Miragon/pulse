@@ -99,10 +99,14 @@ reads and gives one failure the same kind.
   user tasks, oldest first, the job-worker ones left out. A version or instance key that cannot
   exist finds and counts none without a request. On 8.10 a client without the `READ_USER_TASK`
   grant reads fewer tasks or none, not a refusal. The `UserTaskView` an instance's waits read
-  carries the same fields where the cluster answers them, and an instance waits at a job-worker
-  user task as at a user task (`userTask`), never as at a worker's task: its assignee and its due
-  date come from its job's headers (`io.camunda.zeebe:assignee`, `io.camunda.zeebe:dueDate`, an
-  instant as an ISO timestamp in UTC, a zone's name after it dropped, none where it is no instant).
+  carries the same fields where the cluster answers them, so a user task wait names its task's
+  key, creation and priority (`taskId`, `createdAt`, `priority`), and an instance waits at a
+  job-worker user task as at a user task (`userTask`), never as at a worker's task: its assignee
+  and its due date come from its job's headers (`io.camunda.zeebe:assignee`,
+  `io.camunda.zeebe:dueDate`, an instant as an ISO timestamp in UTC, a zone's name after it
+  dropped, none where it is no instant), its key and creation are its job's (the key Tasklist named
+  such a task by, the creation none before 8.9), and it names no priority, since a job's priority
+  on 8.10 orders the workers' activations, not the task.
 - **An instance's own variables (`getInstanceVariables`).** The contract's read, which engine-core
   admitted beside Camunda 7's answer by its rule ([#841](https://github.com/Miragon/pulse/issues/841),
   M2): `POST /variables/search` by the instance's key as the scope (`scopeKey`), so a variable

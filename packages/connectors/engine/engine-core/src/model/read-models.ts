@@ -77,7 +77,14 @@ interface WaitStateBase {
 
 export type WaitState = WaitStateBase &
   (
-    | { readonly kind: "userTask"; readonly assignee?: string; readonly dueAt?: IsoTimestamp }
+    | {
+        readonly kind: "userTask"
+        readonly assignee?: string
+        readonly dueAt?: IsoTimestamp
+        readonly taskId?: TaskId
+        readonly createdAt?: IsoTimestamp
+        readonly priority?: number
+      }
     | { readonly kind: "workerTask"; readonly taskType: string; readonly retriesLeft?: number }
     | { readonly kind: "asyncContinuation"; readonly retriesLeft?: number }
     | { readonly kind: "timer"; readonly dueAt?: IsoTimestamp }

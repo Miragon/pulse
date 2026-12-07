@@ -1,4 +1,9 @@
-import { BpmnProcessId, DefinitionId, type DefinitionRef } from "@miragon/pulse-engine-core"
+import {
+  BpmnProcessId,
+  DefinitionId,
+  type DefinitionRef,
+  IsoTimestamp,
+} from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
 import type { WaitState as InspectedWait } from "../types.js"
 import { instanceDetailOf } from "./instance-detail.js"
@@ -18,6 +23,7 @@ const VIEW: InspectView = {
   id: "p1",
   definition: { id: "order:1:d1", key: "order", version: 1, name: "Order" },
   versions: new Map(),
+  tasks: new Map(),
   state: "ACTIVE",
   waitingAt: [],
   incidents: [],
@@ -128,7 +134,7 @@ describe("instanceDetailOf: the wait states", () => {
     })
   })
 
-  it("read a user task with its assignee and due date", () => {
+  it("read a user task with its task, assignee and due date", () => {
     expect(
       waitOf({ ...base, kind: "userTask", taskId: "t1", assignee: "demo", due: T1 }),
     ).toStrictEqual({
@@ -136,11 +142,32 @@ describe("instanceDetailOf: the wait states", () => {
       kind: "userTask",
       assignee: "demo",
       dueAt: "2026-10-21T18:44:05.000Z",
+      taskId: "t1",
     })
     expect(waitOf({ ...base, kind: "userTask", taskId: "t1" })).toStrictEqual({
       ...said,
       kind: "userTask",
+      taskId: "t1",
     })
+  })
+
+  it("read a user task's creation and priority from the task rows the inspection read", () => {
+    const tasks = new Map([["t1", { createdAt: IsoTimestamp(T1), priority: 75 }]])
+    const waitingAt = [
+      { ...base, kind: "userTask", taskId: "t1" },
+      { ...base, kind: "userTask", taskId: "t2" },
+    ] as const
+
+    expect(detailOf({ waitingAt, tasks }).waitStates).toStrictEqual([
+      {
+        ...said,
+        kind: "userTask",
+        taskId: "t1",
+        createdAt: "2026-10-21T18:44:05.000Z",
+        priority: 75,
+      },
+      { ...said, kind: "userTask", taskId: "t2" },
+    ])
   })
 
   it("read an external task as a worker task with its topic and retries left", () => {

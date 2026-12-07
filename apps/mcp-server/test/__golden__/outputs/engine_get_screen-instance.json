@@ -1,0 +1,250 @@
+{
+  "arguments": {
+    "processInstanceId": "pi-03-03-000001",
+    "screen": "instance"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"instance\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"instance\": {",
+          "      \"id\": \"pi-03-03-000001\",",
+          "      \"definition\": {",
+          "        \"id\": \"process-04:3:d04v3\",",
+          "        \"bpmnProcessId\": \"process-04\",",
+          "        \"version\": 3,",
+          "        \"name\": \"Process 04\"",
+          "      },",
+          "      \"state\": \"running\",",
+          "      \"hasIncident\": false,",
+          "      \"businessKey\": \"bk-pi-03-03-000001\",",
+          "      \"startedAt\": \"2026-10-09T13:43:48.000Z\"",
+          "    },",
+          "    \"caller\": null,",
+          "    \"headline\": null,",
+          "    \"markers\": [",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"kind\": \"waiting\"",
+          "      },",
+          "      {",
+          "        \"elementId\": \"start\",",
+          "        \"kind\": \"completed\"",
+          "      }",
+          "    ],",
+          "    \"calls\": [",
+          "      {",
+          "        \"elementId\": \"callBilling\",",
+          "        \"kind\": \"definition\",",
+          "        \"definition\": {",
+          "          \"id\": \"billing:3:b3\",",
+          "          \"bpmnProcessId\": \"billing\",",
+          "          \"version\": 3,",
+          "          \"name\": \"Billing\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"incidents\": [],",
+          "    \"waits\": [",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"kind\": \"userTask\",",
+          "        \"elementName\": \"review\",",
+          "        \"since\": \"2026-10-09T13:44:18.000Z\",",
+          "        \"taskId\": \"task-pi-03-03-000001\",",
+          "        \"createdAt\": \"2026-10-09T13:44:18.000Z\",",
+          "        \"priority\": 50,",
+          "        \"liesIn\": null",
+          "      }",
+          "    ],",
+          "    \"path\": [",
+          "      {",
+          "        \"elementId\": \"start\",",
+          "        \"startedAt\": \"2026-10-09T13:43:48.000Z\",",
+          "        \"state\": \"completed\",",
+          "        \"elementName\": \"start\",",
+          "        \"endedAt\": \"2026-10-09T13:43:48.500Z\",",
+          "        \"durationMs\": 500",
+          "      },",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"startedAt\": \"2026-10-09T13:43:49.000Z\",",
+          "        \"state\": \"active\",",
+          "        \"elementName\": \"review\"",
+          "      }",
+          "    ],",
+          "    \"variables\": [",
+          "      {",
+          "        \"name\": \"amount\",",
+          "        \"valueJson\": \"101\",",
+          "        \"truncated\": false,",
+          "        \"type\": \"Integer\",",
+          "        \"kind\": \"integer\"",
+          "      },",
+          "      {",
+          "        \"name\": \"customer\",",
+          "        \"valueJson\": \"\\\"Customer 1\\\"\",",
+          "        \"truncated\": false,",
+          "        \"type\": \"String\",",
+          "        \"kind\": \"string\"",
+          "      },",
+          "      {",
+          "        \"name\": \"express\",",
+          "        \"valueJson\": \"false\",",
+          "        \"truncated\": false,",
+          "        \"type\": \"Boolean\",",
+          "        \"kind\": \"boolean\"",
+          "      },",
+          "      {",
+          "        \"name\": \"orderId\",",
+          "        \"valueJson\": \"\\\"bk-pi-03-03-000001\\\"\",",
+          "        \"truncated\": false,",
+          "        \"type\": \"String\",",
+          "        \"kind\": \"string\"",
+          "      }",
+          "    ],",
+          "    \"truncated\": false,",
+          "    \"unread\": []",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "caller": null,
+        "calls": [
+          {
+            "definition": {
+              "bpmnProcessId": "billing",
+              "id": "billing:3:b3",
+              "name": "Billing",
+              "version": 3
+            },
+            "elementId": "callBilling",
+            "kind": "definition"
+          }
+        ],
+        "engine": "prod-1",
+        "headline": null,
+        "incidents": [],
+        "instance": {
+          "businessKey": "bk-pi-03-03-000001",
+          "definition": {
+            "bpmnProcessId": "process-04",
+            "id": "process-04:3:d04v3",
+            "name": "Process 04",
+            "version": 3
+          },
+          "hasIncident": false,
+          "id": "pi-03-03-000001",
+          "startedAt": "2026-10-09T13:43:48.000Z",
+          "state": "running"
+        },
+        "markers": [
+          {
+            "elementId": "review",
+            "kind": "waiting"
+          },
+          {
+            "elementId": "start",
+            "kind": "completed"
+          }
+        ],
+        "path": [
+          {
+            "durationMs": 500,
+            "elementId": "start",
+            "elementName": "start",
+            "endedAt": "2026-10-09T13:43:48.500Z",
+            "startedAt": "2026-10-09T13:43:48.000Z",
+            "state": "completed"
+          },
+          {
+            "elementId": "review",
+            "elementName": "review",
+            "startedAt": "2026-10-09T13:43:49.000Z",
+            "state": "active"
+          }
+        ],
+        "truncated": false,
+        "unread": [],
+        "variables": [
+          {
+            "kind": "integer",
+            "name": "amount",
+            "truncated": false,
+            "type": "Integer",
+            "valueJson": "101"
+          },
+          {
+            "kind": "string",
+            "name": "customer",
+            "truncated": false,
+            "type": "String",
+            "valueJson": "\"Customer 1\""
+          },
+          {
+            "kind": "boolean",
+            "name": "express",
+            "truncated": false,
+            "type": "Boolean",
+            "valueJson": "false"
+          },
+          {
+            "kind": "string",
+            "name": "orderId",
+            "truncated": false,
+            "type": "String",
+            "valueJson": "\"bk-pi-03-03-000001\""
+          }
+        ],
+        "waits": [
+          {
+            "createdAt": "2026-10-09T13:44:18.000Z",
+            "elementId": "review",
+            "elementName": "review",
+            "kind": "userTask",
+            "liesIn": null,
+            "priority": 50,
+            "since": "2026-10-09T13:44:18.000Z",
+            "taskId": "task-pi-03-03-000001"
+          }
+        ]
+      },
+      "formatVersion": 2,
+      "screen": "instance"
+    }
+  },
+  "sent": [
+    "GET /event-subscription",
+    "GET /external-task",
+    "GET /history/process-instance/{id}",
+    "GET /incident",
+    "GET /job",
+    "GET /job",
+    "GET /job-definition",
+    "GET /process-definition",
+    "GET /process-definition",
+    "GET /process-definition/{id}/xml",
+    "GET /process-instance",
+    "GET /process-instance/{id}",
+    "GET /process-instance/{id}/activity-instances",
+    "GET /process-instance/{id}/variables",
+    "GET /task",
+    "GET /variable-instance",
+    "POST /history/activity-instance"
+  ],
+  "tool": "engine_get_screen"
+}

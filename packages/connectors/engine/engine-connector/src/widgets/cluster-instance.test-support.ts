@@ -2,8 +2,9 @@
  * A Camunda 8 cluster's instance and its history as the cockpit's view models hold them (#767,
  * slice C5), in the shape the cluster's mappers give (src/data/contract/cluster-instance.ts,
  * cluster-history.ts): DSP-3001 on the cluster `c8`, which waits at its call activity for the root
- * incident of the instance it called and at its own user task, a variable the cluster cut off, the
- * incidents and the waits cut, and its history's newest page of a path the cluster cut.
+ * incident of the instance it called and at its own user task (named by its key, its creation and
+ * its priority), a variable the cluster cut off, the incidents and the waits cut, and its
+ * history's newest page of a path the cluster cut.
  */
 
 import type { HistoryTimelineData, InstanceDetailData } from "../view-models.js"
@@ -69,12 +70,12 @@ export const CLUSTER_INSTANCE: InstanceDetailData = {
   incidentActivityIds: ["Activity_PrintShippingLabel", "Activity_Charge"],
   openTasks: [
     {
-      id: null,
+      id: "2251799813685310",
       name: "Approve dispatch",
       assignee: null,
-      created: null,
+      created: "2026-11-30T08:00:03.000Z",
       due: null,
-      priority: null,
+      priority: 50,
       processDefinitionId: "2251799813685249",
       processInstanceId: "2251799813685300",
       taskDefinitionKey: "Activity_Approve",
@@ -100,12 +101,14 @@ export const CLUSTER_INSTANCE: InstanceDetailData = {
       elementId: "Activity_Approve",
       elementName: "Approve dispatch",
       kind: "userTask",
-      since: null,
+      since: "2026-11-30T08:00:03.000Z",
       dueAt: null,
       assignee: null,
       detail: null,
       retriesLeft: null,
       calledInstanceId: null,
+      taskId: "2251799813685310",
+      priority: 50,
     },
   ],
   fetchedAt: "2026-11-30T12:00:00.000Z",

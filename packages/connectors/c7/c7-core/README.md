@@ -257,7 +257,8 @@ missing.
   of its root incidents was raised in, as the runtime lists it while that instance runs and else from
   the history, which holds no instance at history level NONE or after its cleanup; its wait states
   and root incidents at the element of the diagram, a multi-instance body's at the activity it
-  repeats; each value as `JSON.stringify` writes it, so an integer the wire kept as raw JSON keeps
+  repeats, a user task's wait named by its task's id, creation and priority from the task rows the
+  rounds read (`inspectedTasksOf`), with no request more; each value as `JSON.stringify` writes it, so an integer the wire kept as raw JSON keeps
   its digits; beyond the contract, `getInstanceDetailWithCauses` gives the same detail with each root
   incident's cause as the cockpit's cause view takes it, `causeKeyOf` over the incident as the
   engine names it, a body's by its own id), `InstanceVariableReader` (an instance's own variables,

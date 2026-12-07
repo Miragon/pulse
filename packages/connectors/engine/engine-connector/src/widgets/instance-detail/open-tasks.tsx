@@ -27,7 +27,8 @@ export function useOpenTasks(
   const visibleTasks = useMemo<OpenUserTask[]>(
     () =>
       (openTasks ?? []).filter((task) => {
-        // A task without an id (a Camunda 8 cluster's) completes nowhere here, so it stays.
+        // A task without an id, or a read-only engine's (a Camunda 8 cluster's), completes nowhere
+        // here, so it stays.
         const completion = task.id === null ? undefined : done.get(task.id)
         return completion === undefined || completion.result?.outcome === "resolved"
       }),
@@ -83,7 +84,8 @@ function OpenTaskCard({
   onCompleted: () => void
 }) {
   const t = useT()
-  // A task without an id (a Camunda 8 cluster's) completes nowhere here, so it offers no form.
+  // A task completes only where the engine takes writes (never a Camunda 8 cluster, read-only)
+  // and it has an id; else it offers no form.
   const taskId = canComplete ? task.id : null
   return (
     // An item of the open tasks: after a completion, focus goes to the next one's (`write-focus.ts`).
@@ -156,7 +158,7 @@ export function OpenTasksTab({
     <div className="flex flex-col gap-2">
       {visibleTasks.map((task, index) => (
         <OpenTaskCard
-          // A cluster's task names no id: its element and place keep it apart.
+          // A task without an id: its element and place keep it apart.
           key={task.id ?? `${task.taskDefinitionKey}:${String(index)}`}
           task={task}
           engine={engineId}

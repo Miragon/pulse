@@ -20,16 +20,19 @@ import { instanceHistoryQuery } from "../sorting.js"
 import { timelineOf } from "../timeline.js"
 import type { DefinitionView, InstanceView, TimelineEntry } from "../types.js"
 import { JsonView } from "../json-view.js"
+import { type InspectedTasks, inspectedTasksOf } from "./inspected-tasks.js"
 import { readAll } from "./read-all.js"
 import { type DefinitionsByInstance, treeVersionsOf } from "./tree-versions.js"
 
 /**
  * The instance view of `loadInstance` with the version of its definition, the version each running
- * instance of its tree runs as the runtime lists it (`versions`, by instance id) and its path.
+ * instance of its tree runs as the runtime lists it (`versions`, by instance id), the creation and
+ * priority of its tree's open user tasks (`tasks`, by task id) and its path.
  */
 export type InspectView = InstanceView & {
   readonly definition: DefinitionView & { readonly version: number }
   readonly versions: DefinitionsByInstance
+  readonly tasks: InspectedTasks
   readonly timeline: readonly TimelineEntry[]
 }
 
@@ -78,10 +81,14 @@ export class InstanceInspection implements Inspection {
 
   private async instanceView(
     id: string,
-  ): Promise<(InstanceView & Pick<InspectView, "versions">) | undefined> {
+  ): Promise<(InstanceView & Pick<InspectView, "versions" | "tasks">) | undefined> {
     try {
       const data = await loadInstanceData(this.port, id, WITHOUT_HISTORY)
-      return { ...instanceView(data), versions: treeVersionsOf(data) }
+      return {
+        ...instanceView(data),
+        versions: treeVersionsOf(data),
+        tasks: inspectedTasksOf(data.tasks),
+      }
     } catch (error: unknown) {
       if (isWorkflowError(error) && error.reason.kind === "instance-missing") {
         return undefined

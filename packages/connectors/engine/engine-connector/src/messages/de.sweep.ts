@@ -555,6 +555,8 @@ export const deSweep: MessageCatalog = {
   "instanceWaits.kind.other": "Wartet",
   "instanceWaits.assignedTo": "Zugewiesen an {assignee}",
   "instanceWaits.unassigned": "Nicht zugewiesen",
+  "instanceWaits.task": "Aufgabe {task}",
+  "instanceWaits.priority": "Priorität {priority}",
   "instanceWaits.taskType": "Aufgabentyp {taskType}",
   "instanceWaits.retriesLeft": ({ count }) =>
     `${String(count)} ${isOne(count) ? "Versuch" : "Versuche"} übrig`,

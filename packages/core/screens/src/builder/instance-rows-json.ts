@@ -18,6 +18,9 @@ import { Fields } from "./present.js"
 interface WaitFacts {
   readonly dueAt?: string
   readonly assignee?: string
+  readonly taskId?: string
+  readonly createdAt?: string
+  readonly priority?: number
   readonly taskType?: string
   readonly retriesLeft?: number
   readonly messageName?: string
@@ -61,6 +64,9 @@ export class InstanceRowsJson {
         dueAt: facts.dueAt,
         incidentId: wait.incidentId,
         assignee: facts.assignee,
+        taskId: facts.taskId,
+        createdAt: facts.createdAt,
+        priority: facts.priority,
         taskType: facts.taskType,
         retriesLeft: facts.retriesLeft,
         messageName: facts.messageName,

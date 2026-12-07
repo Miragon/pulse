@@ -1,0 +1,226 @@
+{
+  "arguments": {
+    "processInstanceId": "2252079813685264",
+    "screen": "instance"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"instance\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"instance\": {",
+          "      \"id\": \"2252079813685264\",",
+          "      \"definition\": {",
+          "        \"id\": \"2251799813689623\",",
+          "        \"bpmnProcessId\": \"process-28\",",
+          "        \"version\": 19,",
+          "        \"name\": \"Process 28\"",
+          "      },",
+          "      \"state\": \"running\",",
+          "      \"hasIncident\": false,",
+          "      \"businessKey\": \"bk-2252079813685264\",",
+          "      \"startedAt\": \"2026-10-09T13:42:20.000Z\"",
+          "    },",
+          "    \"caller\": null,",
+          "    \"headline\": null,",
+          "    \"markers\": [",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"kind\": \"waiting\"",
+          "      },",
+          "      {",
+          "        \"elementId\": \"start\",",
+          "        \"kind\": \"completed\"",
+          "      }",
+          "    ],",
+          "    \"calls\": [",
+          "      {",
+          "        \"elementId\": \"callBilling\",",
+          "        \"kind\": \"definition\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689647\",",
+          "          \"bpmnProcessId\": \"billing\",",
+          "          \"version\": 3,",
+          "          \"name\": \"Billing\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"incidents\": [],",
+          "    \"waits\": [",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"kind\": \"userTask\",",
+          "        \"elementName\": \"Review\",",
+          "        \"since\": \"2026-10-09T13:42:21.000Z\",",
+          "        \"taskId\": \"2252079813685274\",",
+          "        \"createdAt\": \"2026-10-09T13:42:50.000Z\",",
+          "        \"priority\": 50,",
+          "        \"liesIn\": null",
+          "      }",
+          "    ],",
+          "    \"path\": [",
+          "      {",
+          "        \"elementId\": \"start\",",
+          "        \"startedAt\": \"2026-10-09T13:42:20.000Z\",",
+          "        \"state\": \"completed\",",
+          "        \"elementName\": \"Received\",",
+          "        \"endedAt\": \"2026-10-09T13:42:21.000Z\",",
+          "        \"durationMs\": 1000",
+          "      },",
+          "      {",
+          "        \"elementId\": \"review\",",
+          "        \"startedAt\": \"2026-10-09T13:42:21.000Z\",",
+          "        \"state\": \"active\",",
+          "        \"elementName\": \"Review\"",
+          "      }",
+          "    ],",
+          "    \"variables\": [",
+          "      {",
+          "        \"name\": \"orderId\",",
+          "        \"valueJson\": \"\\\"bk-2252079813685264\\\"\",",
+          "        \"truncated\": false,",
+          "        \"kind\": \"string\"",
+          "      },",
+          "      {",
+          "        \"name\": \"amount\",",
+          "        \"valueJson\": \"101\",",
+          "        \"truncated\": false,",
+          "        \"kind\": \"integer\"",
+          "      },",
+          "      {",
+          "        \"name\": \"customer\",",
+          "        \"valueJson\": \"\\\"Customer 1\\\"\",",
+          "        \"truncated\": false,",
+          "        \"kind\": \"string\"",
+          "      }",
+          "    ],",
+          "    \"truncated\": false,",
+          "    \"unread\": []",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "caller": null,
+        "calls": [
+          {
+            "definition": {
+              "bpmnProcessId": "billing",
+              "id": "2251799813689647",
+              "name": "Billing",
+              "version": 3
+            },
+            "elementId": "callBilling",
+            "kind": "definition"
+          }
+        ],
+        "engine": "prod-1",
+        "headline": null,
+        "incidents": [],
+        "instance": {
+          "businessKey": "bk-2252079813685264",
+          "definition": {
+            "bpmnProcessId": "process-28",
+            "id": "2251799813689623",
+            "name": "Process 28",
+            "version": 19
+          },
+          "hasIncident": false,
+          "id": "2252079813685264",
+          "startedAt": "2026-10-09T13:42:20.000Z",
+          "state": "running"
+        },
+        "markers": [
+          {
+            "elementId": "review",
+            "kind": "waiting"
+          },
+          {
+            "elementId": "start",
+            "kind": "completed"
+          }
+        ],
+        "path": [
+          {
+            "durationMs": 1000,
+            "elementId": "start",
+            "elementName": "Received",
+            "endedAt": "2026-10-09T13:42:21.000Z",
+            "startedAt": "2026-10-09T13:42:20.000Z",
+            "state": "completed"
+          },
+          {
+            "elementId": "review",
+            "elementName": "Review",
+            "startedAt": "2026-10-09T13:42:21.000Z",
+            "state": "active"
+          }
+        ],
+        "truncated": false,
+        "unread": [],
+        "variables": [
+          {
+            "kind": "string",
+            "name": "orderId",
+            "truncated": false,
+            "valueJson": "\"bk-2252079813685264\""
+          },
+          {
+            "kind": "integer",
+            "name": "amount",
+            "truncated": false,
+            "valueJson": "101"
+          },
+          {
+            "kind": "string",
+            "name": "customer",
+            "truncated": false,
+            "valueJson": "\"Customer 1\""
+          }
+        ],
+        "waits": [
+          {
+            "createdAt": "2026-10-09T13:42:50.000Z",
+            "elementId": "review",
+            "elementName": "Review",
+            "kind": "userTask",
+            "liesIn": null,
+            "priority": 50,
+            "since": "2026-10-09T13:42:21.000Z",
+            "taskId": "2252079813685274"
+          }
+        ]
+      },
+      "formatVersion": 2,
+      "screen": "instance"
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689623/xml [Bearer c8-access-token]",
+    "GET /v2/process-instances/2252079813685264 [Bearer c8-access-token]",
+    "POST /v2/element-instances/search [Bearer c8-access-token]",
+    "POST /v2/element-instances/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/message-subscriptions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/variables/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}

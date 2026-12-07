@@ -1,4 +1,4 @@
-import { RuntimeError } from "@miragon/pulse-engine-core"
+import { IsoTimestamp, RuntimeError } from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
 import { MAX_STACKTRACE_LINES } from "../inspect.js"
 import type { OperationInput } from "../port.js"
@@ -111,6 +111,7 @@ function runningTree(): Routes {
         executionId: "e1",
         created: SINCE,
         assignee: "demo",
+        priority: 30,
       },
     ],
     getExternalTasks: () => [
@@ -188,6 +189,7 @@ describe("InstanceInspection over the instance view's rounds", () => {
       since: SINCE,
       assignee: "demo",
     })
+    expect(view.tasks).toEqual(new Map([["t1", { createdAt: IsoTimestamp(SINCE), priority: 30 }]]))
     expect(
       view.incidents.map(({ id, jobId, externalTaskId, stacktrace }) => [
         id,

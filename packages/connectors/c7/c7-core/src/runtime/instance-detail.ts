@@ -15,6 +15,7 @@ import {
   type InstanceDetail,
   InstanceId,
   type InstanceSummary,
+  TaskId,
   type WaitState,
 } from "@miragon/pulse-engine-core"
 import { elementOfActivity } from "../multi-instance-body.js"
@@ -22,6 +23,7 @@ import type { TimelineEntry, WaitState as InspectedWait } from "../types.js"
 import { compact } from "../util.js"
 import { calledInstanceOf } from "./called-instances.js"
 import { definitionRefOf } from "./definition-refs.js"
+import type { InspectedTasks } from "./inspected-tasks.js"
 import { incidentOf } from "./instance-incidents.js"
 import type { InspectView } from "./instance-inspection.js"
 import { instanceStateOf } from "./instance-states.js"
@@ -75,8 +77,15 @@ function waitBaseOf(wait: InspectedWait, inspectedInstanceId: string) {
   }
 }
 
-/** `wait` of the inspected tree as the contract's wait state; a kind it has no name for is `other`. */
-function waitStateOf(wait: InspectedWait, inspectedInstanceId: string): WaitState {
+/**
+ * `wait` of the inspected tree as the contract's wait state, a user task's named by its task with
+ * that task's creation and priority from `tasks`; a kind it has no name for is `other`.
+ */
+function waitStateOf(
+  wait: InspectedWait,
+  inspectedInstanceId: string,
+  tasks: InspectedTasks,
+): WaitState {
   const base = waitBaseOf(wait, inspectedInstanceId)
   switch (wait.kind) {
     case "userTask":
@@ -84,6 +93,8 @@ function waitStateOf(wait: InspectedWait, inspectedInstanceId: string): WaitStat
         ...base,
         kind: "userTask",
         ...compact({ assignee: wait.assignee, dueAt: optionalTimestampOf(wait.due) }),
+        taskId: TaskId(wait.taskId),
+        ...tasks.get(wait.taskId),
       }
     case "externalTask":
       return {
@@ -119,7 +130,7 @@ export function instanceDetailOf(
   definitions: DefinitionsByInstance,
   typed: readonly VariableRow[] | undefined,
 ): InstanceDetail {
-  const waitStates = view.waitingAt.map((wait) => waitStateOf(wait, view.id))
+  const waitStates = view.waitingAt.map((wait) => waitStateOf(wait, view.id, view.tasks))
   const instance = summaryOf(view)
   return {
     instance,

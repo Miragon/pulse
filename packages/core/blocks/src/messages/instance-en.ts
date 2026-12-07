@@ -89,6 +89,8 @@ export const instanceEn = {
   "wait.other": "Waiting",
   "wait.assignedTo": "Assigned to {assignee}",
   "wait.unassigned": "Unassigned",
+  "wait.task": "task {task}",
+  "wait.priority": "priority {priority}",
   "wait.taskType": "Task type {taskType}",
   "wait.retriesLeft": ({ count }) => `${String(count)} ${isOne(count) ? "retry" : "retries"} left`,
   "variables.label": "Variables",

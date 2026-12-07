@@ -2,14 +2,21 @@ import { C8Runtime, type CamundaClient, RestCamundaClient } from "@miragon/pulse
 import { C8_SCREEN_ENGINE } from "@miragon/pulse-c8-core/testing"
 import {
   BpmnProcessId,
+  BulkOperationId,
   DefinitionId,
   ElementId,
+  IncidentId,
   InstanceId,
   type TaskFilter,
   TenantId,
   type WaitState,
 } from "@miragon/pulse-engine-core"
-import { WORLD_TENANT } from "@miragon/pulse-engine-core/testing"
+import {
+  CASE,
+  ConformanceKit,
+  type SeededWorld,
+  WORLD_TENANT,
+} from "@miragon/pulse-engine-core/testing"
 import { InstanceScreen, ScreenJson } from "@miragon/pulse-screens/builder"
 import { expect, test } from "vitest"
 import { CamundaTransports } from "../../src/camunda-transports.js"
@@ -94,13 +101,66 @@ async function seed(cluster: RunningCluster): Promise<Seeded> {
   return { definitionKey, waiting, canceled }
 }
 
-const byElement = <Row extends { readonly elementId?: string }>(rows: readonly Row[]) =>
+const byElement = <Row extends { readonly elementId?: string | undefined }>(rows: readonly Row[]) =>
   rows.toSorted((left, right) => (left.elementId ?? "").localeCompare(right.elementId ?? ""))
 
 function placeOf(wait: WaitState) {
   return wait.kind === "userTask"
     ? [wait.elementId, wait.kind, wait.assignee, wait.dueAt]
     : [wait.elementId, wait.kind]
+}
+
+async function holdTaskWaitLawOverTheRefundAlone(
+  runtime: C8Runtime,
+  refund: InstanceId,
+  definitionKey: string,
+) {
+  const law = ConformanceKit.runtimeLaws().find(
+    ({ name }) => name === CASE.detailUserTaskNamesItsTask,
+  )
+  if (law === undefined) throw new Error("the kit holds no law of a user task wait's task")
+  const version = DefinitionId(definitionKey)
+  const world: SeededWorld = {
+    definitionIds: {
+      "order@1": version,
+      "order@2": version,
+      "label@1": version,
+      "dispatch@1": version,
+    },
+    instanceIds: {
+      "ORD-1001": refund,
+      "ORD-1002": refund,
+      "ORD-1003": refund,
+      "ORD-2001": refund,
+      "DSP-3001": refund,
+    },
+    unknown: {
+      definitionId: version,
+      instanceId: refund,
+      incidentId: IncidentId("0"),
+      bulkOperationId: BulkOperationId("0"),
+    },
+  }
+  await law.run({ runtime, unreachableRuntime: runtime, world })
+}
+
+async function namedTasksOf(runtime: C8Runtime, instanceId: InstanceId) {
+  const detail = await runtime.getInstanceDetail(instanceId)
+  const waits = (detail?.waitStates ?? []).flatMap((wait) =>
+    wait.kind === "userTask"
+      ? [
+          {
+            elementId: wait.elementId,
+            taskId: wait.taskId,
+            createdAt: wait.createdAt,
+            priority: wait.priority,
+          },
+        ]
+      : [],
+  )
+  const tasks = await runtime.searchOpenTasks({ instanceId }, { limit: 10 })
+  const jobs = await runtime.searchJobs({ instanceId }, { limit: 10 })
+  return { waits: byElement(waits), tasks, jobs: byElement(jobs.items) }
 }
 
 export function registerJobWorkerTasks(clusterOf: ClusterOf): void {
@@ -209,5 +269,40 @@ export function registerJobWorkerTasks(clusterOf: ClusterOf): void {
       [CHECK, "userTask", undefined, undefined],
       [RECORD, "userTask", undefined, undefined],
     ])
+  })
+
+  test("detail: a user task wait names its task, a job-worker user task's its job by key and creation, which the task search cannot list", async () => {
+    const { definitionKey, waiting } = await seeded()
+    const runtime = runtimeOf(clusterOf())
+
+    const { waits, tasks, jobs } = await namedTasksOf(runtime, waiting)
+    const listed = tasks.items.map(({ id, elementId, createdAt, priority }) => ({
+      elementId,
+      taskId: id,
+      createdAt,
+      priority,
+    }))
+    const ofJobs = jobs.map(({ id, elementId, createdAt }) => ({
+      elementId,
+      taskId: id,
+      createdAt,
+    }))
+
+    const typesOf = (rows: readonly Record<string, unknown>[]) =>
+      rows.map(({ elementId, taskId, createdAt, priority }) => [
+        elementId,
+        typeof taskId,
+        typeof createdAt,
+        typeof priority,
+      ])
+
+    expect(tasks.part).toBe(true)
+    expect(typesOf(listed)).toEqual([[CHECK, "string", "string", "number"]])
+    expect(typesOf(ofJobs)).toEqual([
+      [APPROVE, "string", "string", "undefined"],
+      [RECORD, "string", "string", "undefined"],
+    ])
+    expect(waits).toEqual(byElement([...listed, ...ofJobs]))
+    await holdTaskWaitLawOverTheRefundAlone(runtime, waiting, definitionKey)
   })
 }
