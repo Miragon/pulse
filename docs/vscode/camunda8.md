@@ -92,8 +92,10 @@ The four variable laws of 2026-12-07 and the check of long values past the clust
 on both versions, with the user task search's checks of that day: on H2 97 of 97 without security,
 99 of 99 with Basic and 105 of 105 with tenants, on Elasticsearch 97 of 97 without security. The
 three task laws and the tenant law of the open tasks, later that day, passed on H2 on both
-versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with tenants. The last
-column says when CI runs a leg:
+versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with tenants. The law
+of a task list without a part and the three checks of job-worker user tasks, last that day, passed
+on H2 on both versions: 104 of 104 without security, 106 of 106 with Basic and 113 of 113 with
+tenants. The last column says when CI runs a leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

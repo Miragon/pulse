@@ -55,6 +55,7 @@ describe("the camunda8 scope", () => {
     for (const file of [
       ...SUITES,
       `${ADAPTER}/test/support/engine-container.ts`,
+      `${ADAPTER}/test/support/job-worker-tasks.ts`,
       `${ADAPTER}/test/support/cluster-settings.json`,
       `${ADAPTER}/test/support/keycloak-realm.json`,
       `${ADAPTER}/src/wire/camunda-wire.ts`,
@@ -63,6 +64,7 @@ describe("the camunda8 scope", () => {
       "packages/connectors/c8/c8-core/src/c8-runtime.ts",
       "packages/connectors/c8/c8-core/src/testing/board-engine.json",
       "packages/connectors/c8/c8-core/world/waits.bpmn",
+      "packages/connectors/c8/c8-core/world/job-worker-task.bpmn",
       "packages/connectors/engine/engine-core/src/testing/conformance/laws/engine-laws.ts",
       "packages/core/http/src/oauth/client-credentials.ts",
       "packages/core/profile/src/index.ts",

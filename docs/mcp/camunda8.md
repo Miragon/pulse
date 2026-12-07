@@ -162,8 +162,8 @@ concerns Camunda 8, then its tenant laws with Basic, the other legs nightly. On 
 passed the 57 read laws of that day, one at a time (the time includes starting the containers); the
 twelve added since passed on H2 with Basic on both versions on 2026-12-01, the tenant laws with
 multi-tenancy too, the job laws on 2026-12-06 alike and on Elasticsearch without security, the
-variable laws and the task laws on 2026-12-07 with Basic, with tenants too, and the nightly legs run
-them from the merge on:
+variable laws and the task laws on 2026-12-07 with Basic, with tenants too, the law of a task list
+without a part later that day with Basic, and the nightly legs run them from the merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |
