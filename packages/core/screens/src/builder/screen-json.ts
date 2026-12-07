@@ -10,6 +10,7 @@ import type {
 } from "../format/instance-list-data.js"
 import type { CallLinkData, InstanceScreenData } from "../format/instance-screen-data.js"
 import type { ProcessScreenData } from "../format/process-screen-data.js"
+import type { TaskListData } from "../format/task-list-data.js"
 import type { EngineScreenModel } from "./engine-screen-model.js"
 import { FindJson } from "./find-json.js"
 import type { FindModel } from "./finder-model.js"
@@ -27,6 +28,8 @@ import type { CallLinkModel, InstanceScreenModel } from "./instance-screen-model
 import { ProcessJson } from "./process-json.js"
 import { ProcessRowJson } from "./process-row-json.js"
 import type { ProcessScreenModel } from "./process-screen-model.js"
+import { TaskListJson } from "./task-list-json.js"
+import type { TaskListModel } from "./task-list-model.js"
 
 export class ScreenJson {
   static engine(model: EngineScreenModel): EngineScreenData {
@@ -70,6 +73,10 @@ export class ScreenJson {
 
   static jobList(model: JobListModel): JobListData {
     return JobListJson.of(model)
+  }
+
+  static taskList(model: TaskListModel): TaskListData {
+    return TaskListJson.of(model)
   }
 
   static callLinks(links: readonly CallLinkModel[]): CallLinkData[] {
