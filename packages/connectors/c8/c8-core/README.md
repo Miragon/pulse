@@ -415,8 +415,8 @@ for the verdict
 the health `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`,
 for a process's numbers `packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`)
 and its Camunda 8 suite holds a live cluster to its figures. Its answers hold the reads of the
-cockpit's overview, incidents, process, instance lists and causes beside the model's and the web
-app's reads of the same numbers too, each process's counts per element with their jobs without
+cockpit's overview, incidents, process, instance lists, causes and jobs beside the model's and the
+web app's reads of the same numbers too, each process's counts per element with their jobs without
 retries and the process screen of each of its versions among them
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-cockpit-reads.test-support.ts`),
 which the routes' numbers tests hold equal over them (D2), without an expected form of their own. A

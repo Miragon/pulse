@@ -15,10 +15,11 @@
  * `engine_process_stats` and the web app's process screen give of pulse-order and pulse-dispatch
  * (#767 B4); then the cockpit's routes beside the model's and the web app's reads of the same
  * numbers (c8-cockpit-reads.test-support.ts), each process's jobs without retries among them (#841
- * J5), its counts per element with their jobs without retries (J6) and the process screen of each
- * of its versions, whose answers the routes' numbers tests replay; then
- * it writes the cluster's answers and what each surface gave. It fails where the recorded engine
- * could not replay an answer (recording-proxy.test-support.ts).
+ * J5), its counts per element with their jobs without retries (J6), the process screen of each of
+ * its versions and the jobs of the cluster and of pulse-order beside the model's job list of each
+ * (M6), whose answers the routes' numbers tests replay; then it writes the cluster's answers and
+ * what each surface gave. It fails where the recorded engine could not replay an answer
+ * (recording-proxy.test-support.ts).
  */
 
 import fs from "node:fs"
@@ -53,7 +54,8 @@ const ABOUT =
   "asOf by the default thresholds, what the status, the verdict and the health judge critical " +
   "from the open root incidents the status counts and from one more, and the numbers (the last " +
   "14 days by day in UTC) and process screens of pulse-order and pulse-dispatch. The overview's " +
-  "processes, the cockpit's incidents, instance lists and causes, each process's jobs " +
+  "processes, the cockpit's incidents, instance lists, causes and jobs beside the model's job " +
+  "lists, each process's jobs " +
   "without retries on the overview, engine_status, the process view, the jobs view and " +
   "engine_process_stats, its counts per element with their jobs without retries " +
   "(engine_activity_counts) and the process screen of each of its versions have no expected " +

@@ -8,10 +8,13 @@
  * instances at that task (`engine_board_data`, its file in ENGINE_BOARDS_DIR). Each in the JSON
  * form the editors' C7 adapter builds too: the screens without the feeds' own parts (the engine's
  * web app, the instance's causes), the board without the time it was read. The recording script
- * writes what they give into c7-core's
- * `C7_STATUS_SCREENS` (status-world.record.test.ts), the numbers test holds the feeds to it over its
- * answers (status-screens.numbers.test.ts) and the engine suite holds a world seeded on CIB seven
- * or Operaton to its figures (status-world.engine.test.ts).
+ * writes what they give into c7-core's `C7_STATUS_SCREENS` (status-world.record.test.ts), the
+ * numbers test holds the feeds to it over its answers (status-screens.numbers.test.ts) and the
+ * engine suite holds a world seeded on CIB seven or Operaton to its figures
+ * (status-world.engine.test.ts). Last it reads the cockpit's jobs view beside the model's jobs
+ * screen of the same jobs (`STATUS_JOB_LISTS`, job-lists.test-support.ts), whose answers the
+ * recording keeps without an expected form, for the job list's numbers test
+ * (data/screens/job-list-data.numbers.test.ts, #841 M6).
  */
 
 import fs from "node:fs"
@@ -28,6 +31,22 @@ import {
   ENGINE_SCREEN_PROCESS_DATA,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
+import { type JobsAsked, readEachJobList } from "./job-lists.test-support.js"
+
+/**
+ * The jobs of the status world both read: the whole engine's, which hold the batch's jobs outside
+ * any process, those without retries alone, the label's in pulse-north, whose job the chain's root
+ * incident stopped, and the approval's without retries, whose multi-instance body failed.
+ */
+export const STATUS_JOB_LISTS: readonly JobsAsked[] = [
+  {},
+  { failedOnly: true },
+  {
+    processDefinitionKey: C7_STATUS_WORLD.processes.label,
+    tenantId: C7_STATUS_WORLD.tenants.north,
+  },
+  { processDefinitionKey: C7_STATUS_WORLD.processes.approval, failedOnly: true },
+]
 
 /** The board's name: its file is `approvals.board.json`. */
 const BOARD = "approvals"
@@ -108,6 +127,11 @@ export async function readStatusScreens(
     })
     const instance = await call(ENGINE_SCREEN_INSTANCE_DATA, { engine, instance: instanceId })
     const board = await call(ENGINE_BOARD_DATA, { board: BOARD })
+    await readEachJobList(
+      async <Data>(name: string, args: Record<string, unknown>) =>
+        (await call(name, { engine, ...args })) as Data,
+      STATUS_JOB_LISTS,
+    )
     return {
       process: without(process, "webApp"),
       instances,

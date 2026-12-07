@@ -644,7 +644,11 @@ connector's `src/data/screens/status-screens.numbers.test.ts`); `src/testing/sta
 holds that each puts the body's root incident on the element it repeats, beside the items waiting
 there, and that the list and the counter at that element hold APR-139-2, whose token waits only at
 the body, beside APR-139-1 (made anew on 2026-12-06 with them, #838), and the engine suite holds a
-world seeded on CIB seven or Operaton to their figures.
+world seeded on CIB seven or Operaton to their figures. Its answers hold the reads of the
+cockpit's jobs beside the model's job list of the same jobs too (the whole engine's, which hold the
+batch's jobs outside any process, a process's in a tenant, those without retries), which the
+connector's `src/data/screens/job-list-data.numbers.test.ts` holds equal over them, without an
+expected form of their own (made anew on 2026-12-07 with them, #841 M6).
 
 Unlike the board's and the screens' recordings of the conformance world, a script records both,
 after `pnpm build`, with Docker, from the repository's root:

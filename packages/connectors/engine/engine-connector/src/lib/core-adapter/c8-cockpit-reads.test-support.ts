@@ -17,7 +17,9 @@
  * - each process's jobs without retries on the overview, `engine_status`, the process view, the
  *   jobs view and `engine_process_stats` (#841 J5), its counts per element with their jobs without
  *   retries (J6) and the process screen of each of its versions
- *   (c8-failed-jobs-reads.test-support.ts).
+ *   (c8-failed-jobs-reads.test-support.ts);
+ * - the jobs of the cluster and of pulse-order, every open job and those without retries, beside
+ *   the model's jobs screen of each (job-lists.test-support.ts, #841 M6).
  *
  * Each reads through the module's own tools and feeds as a client calls them (`ClusterRead`).
  */
@@ -57,6 +59,7 @@ import type {
 } from "../../view-models.js"
 import type { ClusterRead } from "./c8-activity-counts.test-support.js"
 import { readFailedJobs } from "./c8-failed-jobs-reads.test-support.js"
+import { CLUSTER_JOB_LISTS, readEachJobList } from "./job-lists.test-support.js"
 
 /** A process of a cluster's `engine_status`: a key in one tenant, its counts. */
 interface StatusDefinition {
@@ -223,7 +226,8 @@ export async function readCause(
 
 /**
  * Every read above, as the recording makes them: the overview, the incidents of each scope, each
- * instance list, each of the overview's causes both ways, then the jobs without retries.
+ * instance list, each of the overview's causes both ways, then the jobs without retries, then each
+ * job list.
  */
 export async function readCockpitRoutes(read: ClusterRead): Promise<void> {
   const { health } = await readOverview(read)
@@ -233,4 +237,5 @@ export async function readCockpitRoutes(read: ClusterRead): Promise<void> {
     for (const bySignature of [true, false]) await readCause(read, cause, bySignature)
   }
   await readFailedJobs(read)
+  await readEachJobList(read, CLUSTER_JOB_LISTS)
 }
