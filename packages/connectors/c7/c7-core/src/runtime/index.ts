@@ -15,7 +15,8 @@
  * finds running, a batch's statistics and history for a Stop), `JsonView`, the checked reads of an
  * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, the one
  * engine id rule (`isEngineId`) and the rules of the instance search's cursor, an offset
- * (`isOffsetCursor`), and of the incident search's (`isIncidentCursor`). An entry of its own, so a
+ * (`isOffsetCursor`), of the incident search's (`isIncidentCursor`) and of the job search's
+ * (`isJobCursor`). An entry of its own, so a
  * bundle that answers no contract (the CLI's) never carries it.
  */
 
@@ -34,6 +35,7 @@ export { C7Runtime, type C7RuntimeOptions } from "./c7-runtime.js"
 export type { ElementStatisticsWithFailedJobs } from "./element-statistics-reader.js"
 export { isEngineId } from "./engine-ids.js"
 export { isIncidentCursor } from "./incident-search.js"
+export { isJobCursor } from "./job-search.js"
 export type { IncidentWithRow, RootIncidentRow } from "./root-incidents.js"
 export type { InstanceDetailWithCauses } from "./instance-detail-reader.js"
 export {

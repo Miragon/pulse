@@ -113,6 +113,19 @@ describe("the job panel's hand-offs carry the echoed scope of its counts", () =>
     expect(context.split("\n")).toContain("On screen: totalJobs=300, failedJobs=7, loaded=50")
     expect(context).not.toMatch(/processDefinitionKey|failedOnly/)
   })
+
+  it("a cluster's triage says each count it stopped at as a lower bound, as its context does", () => {
+    const h = bindHandOff("en")
+    const data = { ...JOBS({}, 10_000), totalCountAtLeast: true, allCountAtLeast: true } as const
+    const prompt = h.ask(triageJobsHandOff(data, "orders-c8"))!
+    expect(prompt.split("\n")).toContain(
+      "On screen: totalJobs=10000, totalJobsAtLeast=true, failedJobs=7",
+    )
+    const failed = { ...data, failedCountAtLeast: true } as const
+    expect(h.ask(triageJobsHandOff(failed, "orders-c8"))!.split("\n")).toContain(
+      "On screen: totalJobs=10000, totalJobsAtLeast=true, failedJobs=7, failedJobsAtLeast=true",
+    )
+  })
 })
 
 describe("the instances list states its count as the filtered set's", () => {

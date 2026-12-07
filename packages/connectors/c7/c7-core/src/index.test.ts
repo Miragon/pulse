@@ -154,6 +154,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "findHistoricBatch",
       "isEngineId",
       "isIncidentCursor",
+      "isJobCursor",
       "isOffsetCursor",
       "readBatchStatistics",
       "readHistoricInstances",

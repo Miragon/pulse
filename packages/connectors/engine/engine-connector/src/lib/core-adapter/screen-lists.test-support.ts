@@ -12,7 +12,10 @@
  * at with the world's counts, which no other read on the list's floor answers for it; a version's
  * holds its own, and the calling version none, though on Camunda 7 its call activity holds a copy.
  * A process's lists span its versions in its tenant, the one its key names alone without a tenant
- * (#767, B7): pulse-order's instances of both versions, its one root incident.
+ * (#767, B7): pulse-order's instances of both versions, its one root incident. The job list
+ * (#841, M6) holds the world's two jobs without retries, the kit world's figures, each naming its
+ * instance, its version and its element, and every open job counts at least them; a version's and
+ * a process's hold pulse-order's one, the process in the tenant its key names (none).
  * The suites' other cases may start or end instances around a check (those that raise an incident
  * end their instances), so the whole engine's instance checks compare with reads of the same
  * moment and look for the world's instances among the rows.
@@ -26,6 +29,7 @@ import type {
   FindScreenData,
   IncidentListData,
   InstanceListData,
+  JobListData,
 } from "@miragon/pulse-screens"
 import {
   type IncidentListFiguresData,
@@ -40,6 +44,7 @@ import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
   INCIDENT_LIST_FORM,
+  JOB_LIST_FORM,
   PROCESS_INSTANCE_LIST_FORM,
 } from "../../tools/test-support/screen-forms.js"
 
@@ -238,6 +243,43 @@ const processLists: ScreenListCheck = async ({ screen, world }) => {
   ])
 }
 
+const jobs = async (screen: ScreenRead, args: Record<string, unknown>) =>
+  JOB_LIST_FORM.parse(await formOf<JobListData>(screen, "jobs", args))
+
+/** The instances and elements of a job list's rows, in its order. */
+const placesOf = ({ rows }: JobListData) => rows.map((row) => [row.instanceId, row.elementId])
+
+/**
+ * The jobs without retries: the world's two, its figures, ORD-1002's at its charge among them, and
+ * every open job counts at least them; a version's and a process's hold that one alone.
+ */
+const jobLists: ScreenListCheck = async ({ screen, world }) => {
+  const failed = await jobs(screen, { failedOnly: true })
+  const figures = ScreenFigures.jobList(failed)
+  const expected = ScreenFigures.jobList(WORLD_SCREENS.jobList)
+  expect([figures.segment, figures.rows, figures.more]).toEqual([
+    expected.segment,
+    expected.rows,
+    expected.more,
+  ])
+  expect(failed.counts.withoutRetries).toBe(2)
+  expect(failed.counts.all).toBeGreaterThanOrEqual(2)
+  const charge = [world.instanceIds["ORD-1002"], WORLD_ELEMENT.chargePayment]
+  expect(placesOf(failed)).toContainEqual(charge)
+  const version = await jobs(screen, {
+    processDefinitionId: world.definitionIds["order@1"],
+    failedOnly: true,
+  })
+  expect(version.scope).toStrictEqual({ definitionId: world.definitionIds["order@1"] })
+  expect(placesOf(version)).toEqual([charge])
+  const process = await jobs(screen, {
+    processDefinitionKey: WORLD_PROCESS.order,
+    failedOnly: true,
+  })
+  expect(process.scope).toStrictEqual({ bpmnProcessId: WORLD_PROCESS.order, tenantId: null })
+  expect(placesOf(process)).toEqual([charge])
+}
+
 export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[] = [
   [
     "screens: engine_get_screen lists a version's instances and finds one, the kit world's numbers",
@@ -262,5 +304,9 @@ export const SCREEN_LIST_CHECKS: readonly (readonly [string, ScreenListCheck])[]
   [
     "screens: engine_get_screen lists a process's instances and root incidents across its versions, in its tenant",
     processLists,
+  ],
+  [
+    "screens: engine_get_screen lists the world's jobs without retries, of the engine, a version and a process",
+    jobLists,
   ],
 ]

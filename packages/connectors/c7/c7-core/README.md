@@ -409,7 +409,9 @@ missing.
   instance search's cursor, the offset of a row, which a surface checks a cursor a caller typed by
   before it reads: the search fails any other with a `RangeError` only once it asks for its window.
   `isIncidentCursor(cursor)` is the incident search's, a row's offset with its place within the
-  incidents raised at once, which that search fails as a `RangeError` before it reads.
+  incidents raised at once, which that search fails as a `RangeError` before it reads, and
+  `isJobCursor(cursor)` the job search's without an element, a row's place in its order without
+  ties, which it fails alike.
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:
   `OFFSET_REQUIRED` refuses a time without an offset, `UTC_WITHOUT_OFFSET` reads it as UTC;
   `engineDateMillis`, `latestEngineDate`), true-only and `…Like` filters (`trueOnly`,
@@ -642,7 +644,11 @@ connector's `src/data/screens/status-screens.numbers.test.ts`); `src/testing/sta
 holds that each puts the body's root incident on the element it repeats, beside the items waiting
 there, and that the list and the counter at that element hold APR-139-2, whose token waits only at
 the body, beside APR-139-1 (made anew on 2026-12-06 with them, #838), and the engine suite holds a
-world seeded on CIB seven or Operaton to their figures.
+world seeded on CIB seven or Operaton to their figures. Its answers hold the reads of the
+cockpit's jobs beside the model's job list of the same jobs too (the whole engine's, which hold the
+batch's jobs outside any process, a process's in a tenant, those without retries), which the
+connector's `src/data/screens/job-list-data.numbers.test.ts` holds equal over them, without an
+expected form of their own (made anew on 2026-12-07 with them, #841 M6).
 
 Unlike the board's and the screens' recordings of the conformance world, a script records both,
 after `pnpm build`, with Docker, from the repository's root:

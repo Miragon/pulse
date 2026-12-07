@@ -16,8 +16,8 @@ screen, a process's versions with their counts, the badges of a version's diagra
 targets and the notice that older versions still run; the instance list, a version's instances by
 scope (or the whole engine's), page by page, with the count of each scope; the incident list, an
 engine's or a version's open root incidents, page by page, beside the processes that hold them;
-the job list, an engine's or a process's open jobs, page by page, with the count of every open job
-and of those without retries; and the instance screen, an instance with its root incidents, where it waits, its path, its call
+the job list, an engine's, a process's or a version's open jobs, page by page, with the count of
+every open job and of those without retries; and the instance screen, an instance with its root incidents, where it waits, its path, its call
 links, its head strip and the markers of its diagram.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
 
@@ -222,9 +222,10 @@ model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
 ## The job list
 
 ```ts
-import { JobList } from "@miragon/pulse-screens/builder"
+import { JobList, ScreenJson } from "@miragon/pulse-screens/builder"
 
-const list = await JobList.read("prod-a", { scope: {}, segment: "withoutRetries" }, runtime, now)
+const model = await JobList.read("prod-a", { scope: {}, segment: "withoutRetries" }, runtime, now)
+const list = ScreenJson.jobList(model)
 ```
 
 `JobList.read(engine, { scope, segment, after }, reads, now)` asks the clock once and reads a page
@@ -241,7 +242,22 @@ them to `JobList.of`. What a job is follows each engine (engine-core's README): 
 executor's jobs, a cluster's jobs of every kind. The model holds the scope and the segment, each
 row as the contract gives it, both counts with `atLeast` where the engine stopped counting
 (`JobList.totalOf(model)` is the listed segment's), the cursor of the next page and whether the
-engine listed a part of what matches (`part`). It has no JSON form yet.
+engine listed a part of what matches (`part`). Its JSON form `JobListData` (`ScreenJson.jobList`)
+holds:
+
+- the scope as the contract's filter names it (`scope`: `{}` for the whole engine, a process's
+  `bpmnProcessId` with its `tenantId`, `null` for none and left out for every tenant, a version's
+  `definitionId`, an instance's `instanceId`, an element's `elementId`) and the listed segment
+  (`segment`, `all` or `withoutRetries`). The scope's `tenantId` differs from every other
+  `tenantId` of version 2, a row's `definition` and the other lists' `process` among them, which
+  leave it out for none: a filter left without a tenant reads every tenant, so the scope names
+  none as `null`. The model's list of a process names its tenant always;
+- both segments' counts (`counts`: `all` and `withoutRetries`, and `atLeast` naming each the engine
+  stopped at), counted by the engine, never from the rows;
+- each row's id, retries left and, where the engine names them, its instance, its version, its
+  element, the message of its last failure and when it was created (a Camunda 7 job outside any
+  instance names none of its place);
+- the cursor of the next page, `null` on the last, and `part: true` where the engine listed a part.
 
 ## The instance screen
 
@@ -354,8 +370,8 @@ too, listed below it and marked.
 ## The forms' version
 
 `ScreenFormat.JSON_VERSION` (2 today) is the version of the screens' JSON forms, the engine
-screen's, the process screen's, the instance list's, the instance screen's, the search's and the
-incident list's alike.
+screen's, the process screen's, the instance list's, the instance screen's, the search's, the
+incident list's and the job list's alike.
 A surface that hands a form to a reader it does not ship with sends the version beside it, as the
 Pulse MCP server's model tool `engine_get_screen` does (`formatVersion`), so the reader refuses a
 version it does not know. A key removed or renamed, or a key or code whose meaning changes, takes
@@ -370,7 +386,9 @@ with the process screen's `undivided` badge: its `incidents` count every inciden
 and its `incidentsInCalledInstances` may be `null`. A process's lists across its versions in its
 tenant (B7 of #767) kept it: an instance list of a process is the whole engine's form with the key
 `process` added (`ProcessInstanceListData`, `InstanceList.readProcess`), an incident list names it
-in the same key, and a list of a version or of the whole engine keeps every key it had.
+in the same key, and a list of a version or of the whole engine keeps every key it had. The job
+list joined version 2 alike: no reader of version 2 was handed one before `engine_get_screen`'s
+kind `jobs`, and it moved no key of another form.
 
 ## Rules for the browser
 
@@ -421,8 +439,9 @@ activity for the incident of the instance it called, and that called instance; t
 pulse-order at its latest version (`process`) and at its version 1 (`olderVersion`), the process
 pulse-dispatch (`callingProcess`), every instance of pulse-order's version 1 (`instanceList`),
 what the finder finds by ORD-1003 (`find`) and by the id of the instance DSP-3001 called
-(`findById`), and the whole engine's open root incidents beside pulse-order and pulse-label, never
-pulse-dispatch (`incidentList`).
+(`findById`), the whole engine's open root incidents beside pulse-order and pulse-label, never
+pulse-dispatch (`incidentList`), and its jobs without retries, ORD-1002's at its charge and that of
+the instance DSP-3001 called at its label, the world's only open jobs (`jobList`).
 `ScreenFigures`
 reads a screen as its figures, without what an engine makes on its own (its name, ids, times, its
 product, its names and words): `ScreenFigures.engine(data)` each row's id, latest version and
@@ -439,11 +458,15 @@ each hit's business key, process, version, state, incident and whether it ended,
 was cut and the history's gap (`find`: ORD-1003 by its business key; `findById`: the instance
 DSP-3001 called, by its id); `ScreenFigures.incidentList(data)` the processes with their counts in
 their order, their sum, each row's process, version and element in an order of its own and whether
-more follow, without the engine's type and message. The numbers tests of every surface compare the screens a dialect's recorded answers
+more follow, without the engine's type and message; `ScreenFigures.jobList(data)` the segment,
+both counts, each row's process, version, element and retries in an order of its own and whether
+more follow, without ids, times and messages. The numbers tests of every surface compare the screens a dialect's recorded answers
 give (`C7_SCREEN_ENGINE` of `@miragon/pulse-c7-core/testing`, `C8_SCREEN_ENGINE` of
 `@miragon/pulse-c8-core/testing`) with these figures, so one rule decides what counts as the same
 numbers; the incident list's, which reads what a board reads, compares the recorded board engines'
-(`C7_BOARD_ENGINE`, `C8_BOARD_ENGINE`).
+(`C7_BOARD_ENGINE`, `C8_BOARD_ENGINE`), and the job list's, held to the cockpit's jobs, the
+recorded status answers of both (`C7_STATUS_SCREENS`, `C8_STATUS_ENGINE`), the cluster's to these
+figures too.
 
 ## Entries
 
@@ -480,10 +503,12 @@ builds the engine screen with `EngineScreen` and `ScreenJson` behind its app-onl
 `engine_screen_instances_data`, the instance screen with `InstanceScreen` behind
 `engine_screen_instance_data` and what the search finds on an engine with `Finder` behind
 `engine_screen_find_data`, which the server's web app renders with the same blocks, and an
-engine's or a version's open root incidents with `IncidentList` behind `engine_screen_incidents_data`,
-which no page of it reads yet (the engine, process and instance screens, the instance list, the
-search and the incident list reach a page outside the web app too, with their version, through the
-model tool `engine_get_screen`), naming
+engine's or a version's open root incidents with `IncidentList` behind `engine_screen_incidents_data`
+and its open jobs with `JobList` behind `engine_screen_jobs_data`, which no page of it reads yet (the
+engine, process and instance screens, the instance list, the search, the incident list and the job
+list reach a page outside the web app too, with their version, through the model tool
+`engine_get_screen`), and a Camunda 8 cluster's jobs with `JobList` in the cockpit's jobs view,
+naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).

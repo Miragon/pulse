@@ -102,11 +102,17 @@ function instanceTake(params: Params): Take {
     (elements === undefined || elements.includes(ELEMENT_OF[fact.state]))
 }
 
-/** The jobs a read takes: every instance at charge has one, failed for good or due. */
+/**
+ * The jobs a read takes: every instance at charge has one, failed for good or due, the asynchronous
+ * continuation of the charge, so a message at charge and never a timer.
+ */
 function jobTake(params: Params): Take {
-  if (params.flag("timers") || params.flag("messages")) return () => false
   const failed = params.flag("noRetriesLeft") || params.flag("withException")
   const due = params.flag("withRetriesLeft") || params.flag("executable")
+  const element = params.get("activityId")
+  const timers = params.flag("timers")
+  params.flag("messages")
+  if (timers || (element !== undefined && element !== "charge")) return () => false
   return ({ state }) => (state === "chargeFailed" && !due) || (state === "charge" && !failed)
 }
 
@@ -418,7 +424,18 @@ function workRoutes(world: MediumWorld): WorldRoute[] {
     {
       method: "GET",
       template: "/job-definition",
-      answer: (request) => json(versionsOf(world, new Params(request)).map(jobDefinitionRow)),
+      // Each version's one job definition, of its asynchronous charge: no timer start event's.
+      answer: (request) => {
+        const params = new Params(request)
+        const versions = versionsOf(world, params)
+        const type = params.get("jobType")
+        const elements = params.list("activityIdIn")
+        readsRunsOfNoTenant(params)
+        const charge =
+          (type === undefined || type === "async-continuation") &&
+          (elements === undefined || elements.includes("charge"))
+        return json(charge ? versions.map(jobDefinitionRow) : [])
+      },
     },
   ]
 }

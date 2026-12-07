@@ -362,6 +362,52 @@
       },
       "total": 2
     },
+    "engine_get_screen:jobs": {
+      "requests": {
+        "prod-1": {
+          "GET /job/count": 2,
+          "GET /process-definition": 1,
+          "POST /job": 1
+        }
+      },
+      "total": 4
+    },
+    "engine_get_screen:jobs-later": {
+      "requests": {
+        "prod-1": {
+          "GET /job/count": 2,
+          "GET /process-definition": 1,
+          "POST /job": 1
+        }
+      },
+      "total": 4
+    },
+    "engine_get_screen:jobs-process": {
+      "requests": {
+        "prod-1": {
+          "GET /job": 2,
+          "GET /job-definition": 2,
+          "GET /job/count": 2,
+          "GET /process-definition": 1,
+          "GET /process-definition/statistics": 1,
+          "GET /process-instance": 1,
+          "POST /job": 1
+        }
+      },
+      "total": 10
+    },
+    "engine_get_screen:jobs-version": {
+      "requests": {
+        "prod-1": {
+          "GET /job": 2,
+          "GET /job-definition": 2,
+          "GET /job/count": 2,
+          "GET /process-definition": 1,
+          "POST /job": 1
+        }
+      },
+      "total": 8
+    },
     "engine_get_screen:process": {
       "requests": {
         "prod-1": {
@@ -731,6 +777,16 @@
         }
       },
       "total": 5
+    },
+    "engine_screen_jobs_data": {
+      "requests": {
+        "prod-1": {
+          "GET /job/count": 2,
+          "GET /process-definition": 1,
+          "POST /job": 1
+        }
+      },
+      "total": 4
     },
     "engine_screen_process_data": {
       "requests": {

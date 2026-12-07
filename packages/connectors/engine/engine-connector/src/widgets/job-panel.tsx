@@ -28,8 +28,8 @@ import { ENGINE_JOBS_DATA } from "../tool-names.js"
 import { useNav } from "./navigation.js"
 import { useEngineAction } from "./lib/engine-action.js"
 import { atLeastShowing } from "./lib/at-least-showing.js"
-import { useHandOff, useHandOffsShown } from "./lib/hand-off.js"
-import { describeJobPanel, triageJobsHandOff } from "./job-panel/job-context.js"
+import { useHandOff } from "./lib/hand-off.js"
+import { describeJobPanel, triageJobsHandOff, useJobHandOffs } from "./job-panel/job-context.js"
 import { JobRetryError, JobRow, jobRowLabels, type RetryArgs } from "./job-panel/job-row.js"
 import { allJobs, jobsFeedArgs, type JobsRoute, jobsWithoutRetries } from "./job-panel/jobs-list.js"
 import { useT, type T } from "../messages/use-t.js"
@@ -199,7 +199,8 @@ function JobsFooter({ paged, data }: { paged: PagedViewData<unknown>; data: JobP
 /**
  * The jobs' route: its bar, its scope and the list. A Camunda 8 cluster's (`dialect`) pages by the
  * cursor its page names and writes nothing, so its retry is hidden (the cluster's profile is
- * read-only), and its hand-offs too until the model reads a cluster's jobs (#841, decision 4).
+ * read-only). Its triage hands off as Camunda 7's does, a row's hand-offs not
+ * (`useJobHandOffs`).
  */
 export function JobPanelWidget({
   data: initialData = null,
@@ -207,7 +208,7 @@ export function JobPanelWidget({
   ...route
 }: JobsRoute & { data?: JobPanelData | null; dialect?: EngineDialect | undefined }) {
   const { ask, context } = useHandOff()
-  const handOffs = useHandOffsShown() && dialect !== "c8"
+  const handOffs = useJobHandOffs(dialect)
   const go = useNav()
   const { engine, processDefinitionKey, onlyTenant } = route
   // The scope is the route's, part of the cockpit's place: a drill to the jobs without retries
@@ -255,7 +256,7 @@ export function JobPanelWidget({
   const jobs = paged.items
   // The rows on screen answer the page's scope, which may still be the other segment's.
   const listsWithoutRetries = data.filters.failedOnly === true
-  const columns = jobColumns(t, listsWithoutRetries, retry.allowed || handOffs)
+  const columns = jobColumns(t, listsWithoutRetries, retry.allowed || handOffs.rows)
   // Two jobs of one activity in one instance add their short id (#838).
   const labelOf = jobRowLabels(t, jobs)
 
@@ -269,7 +270,9 @@ export function JobPanelWidget({
           onScope={onScope}
           busy={paged.refreshing}
           triage={
-            handOffs && jobs.some(failing(retry.done)) ? ask(triageJobsHandOff(data, engine)) : null
+            handOffs.triage && jobs.some(failing(retry.done))
+              ? ask(triageJobsHandOff(data, engine))
+              : null
           }
         />
       }
@@ -301,7 +304,7 @@ export function JobPanelWidget({
                     engineId={engine}
                     showProcess={!data.filters.processDefinitionKey}
                     showRetries={!listsWithoutRetries}
-                    handOffs={handOffs}
+                    handOffs={handOffs.rows}
                     // Its instance shows the failure: the job has no view of its own.
                     onOpen={(row) =>
                       go({ type: "instance-detail", processInstanceId: row.processInstanceId })

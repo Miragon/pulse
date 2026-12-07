@@ -33,7 +33,8 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * view (C7): its count, its incident, an explanation and never a plan, a search by ids; its row
  * opens the instance that holds the incident, on its incidents, as an incident opened by its id
  * does. Its jobs (#841 J4), which an engine switch from the stub's keeps, list its open jobs, those
- * without retries first, each segment counted, with no retry and no hand-off, a row opening its
+ * without retries first, each segment counted, with no retry and no row's hand-off, the triage's
+ * hand-off beside them since the model lists a cluster's jobs (#841 M6), a row opening its
  * instance, and under forced colours its open tab keeps its bar and a tone's icon its text's
  * colour, and its process's jobs without retries open there, those of the failed order alone; no
  * view of the cockpit shows a cluster its one state (the gate) any more. A board's
@@ -231,7 +232,7 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
   }
 
   for (const theme of ["light", "dark"] as const) {
-    test(`its jobs, kept by an engine switch: those without retries first, each counted, no write, no hand-off (${theme})`, async ({
+    test(`its jobs, kept by an engine switch: those without retries first, each counted, no write, the triage alone (${theme})`, async ({
       page,
     }) => {
       await asked(true)
@@ -244,10 +245,12 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       await expect(rows).toHaveCount(3)
       // The order failed for good comes first, its error in its row.
       await expect(rows.first()).toContainText("the card gateway is unreachable")
-      // A cluster is read-only and the model reads none of its jobs yet: no retry, no hand-off.
-      for (const name of [/^Retry job/, /^Assess/, /^More actions/]) {
+      // A cluster is read-only: no retry. The model lists its jobs (#841 M6), so the triage hands
+      // off, while a row's hand-offs stay Camunda 7's (useJobHandOffs).
+      for (const name of [/^Retry job/, /^More actions/]) {
         await expect(app.getByRole("button", { name })).toHaveCount(0)
       }
+      await expect(app.getByRole("button", { name: /^Assess/ })).toHaveCount(1)
       await expect(app.getByRole("columnheader", { name: "Actions" })).toHaveCount(0)
       // The cluster's job search (its $exists and $neq): the floor answers the second theme's run.
       if (theme === "light") {

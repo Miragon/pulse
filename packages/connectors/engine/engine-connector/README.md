@@ -89,7 +89,15 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
   does, a page of 50 of an engine's or a version's open root incidents, newest first, and on the
   engine's first page the processes that hold them with their counts and sum (the processes on
-  the engine screen's floor, the first page on its own, both dropped by a write). Beside them,
+  the engine screen's floor, the first page on its own, both dropped by a write);
+  `engine_screen_jobs_data`, which no page reads yet and the model's `engine_get_screen` does, a
+  page of 50 of an engine's or a version's open jobs, or with `failedOnly` those without retries,
+  those first, and on every page the count of both (its first page on a floor of its own, dropped
+  by a write), a version's id or cursor its dialect cannot hold refused before any read; the
+  model's list takes a process in its tenant too, and only its jobs in instances, its count on
+  Camunda 7 a lower bound past 5,000 message jobs, where the cockpit's jobs view of a key alone
+  spans its every tenant and on Camunda 7 holds its jobs outside any instance (a timer start
+  event's, a signal start event's asynchronous one) and counts exactly. Beside them,
   `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
   incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on

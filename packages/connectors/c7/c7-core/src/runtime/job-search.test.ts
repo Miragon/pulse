@@ -16,7 +16,7 @@ import {
   walkJobs,
 } from "../testing/job-search.test-support.js"
 import { DefinitionReader } from "./definition-reader.js"
-import { JobSearch } from "./job-search.js"
+import { isJobCursor, JobSearch } from "./job-search.js"
 
 const CHARGE = "Activity_Charge"
 
@@ -75,6 +75,23 @@ describe("JobSearch.search, the order and its pages", () => {
     ).rejects.toThrow(RangeError)
     expect(port.calls).toEqual([])
   })
+
+  it.each(["0", "2", "1755"])("holds %j, a cursor it hands out, with isJobCursor", (cursor) => {
+    expect(isJobCursor(cursor)).toBe(true)
+  })
+
+  it.each(["", "x", "-1", "2,-", "50:abc", "9007199254740993"])(
+    "refuses %j with isJobCursor, which the search fails before it reads",
+    async (cursor) => {
+      const port = jobPort(jobs)
+
+      expect(isJobCursor(cursor)).toBe(false)
+      await expect(
+        jobSearchOver(port).search({}, { limit: 2, after: PageCursor(cursor) }),
+      ).rejects.toThrow(RangeError)
+      expect(port.calls).toEqual([])
+    },
+  )
 })
 
 describe("JobSearch, the filter", () => {

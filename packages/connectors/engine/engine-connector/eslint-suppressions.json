@@ -203,9 +203,6 @@
     }
   },
   "src/widgets/job-panel.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }

@@ -1,7 +1,7 @@
 /**
  * The JSON forms of version 2 as strict schemas: the engine, process and instance screens, the
- * instance lists (a version's, the whole engine's, a process's), what the search finds and the
- * incident list, of @miragon/pulse-screens
+ * instance lists (a version's, the whole engine's, a process's), what the search finds, the
+ * incident list and the job list, of @miragon/pulse-screens
  * (`ScreenFormat.JSON_VERSION`; a built board's is board-form.ts), every key each form names and
  * nothing else. Each schema's output
  * is held to the form's type by the compiler, and the forms of the conformance kit's fixed world and
@@ -19,6 +19,7 @@ import type {
   IncidentListData,
   InstanceListData,
   InstanceScreenData,
+  JobListData,
   ProcessInstanceListData,
   ProcessScreenData,
 } from "@miragon/pulse-screens"
@@ -349,6 +350,43 @@ export const INCIDENT_LIST_FORM: z.ZodType<IncidentListData> = z.strictObject({
       createdAt: z.iso.datetime({ offset: true }),
       retriesLeft: count.optional(),
       job: incidentJob.optional(),
+    }),
+  ),
+  next: id.nullable(),
+  part: z.literal(true).optional(),
+})
+
+// The job list: the whole engine's, a version's or a process's in its tenant (`scope`, the
+// contract's filter), the listed segment and both counts on every page, each row naming what its
+// engine names of its place (a Camunda 7 job outside any instance names none).
+
+const jobSegment = z.enum(["all", "withoutRetries"])
+
+export const JOB_LIST_FORM: z.ZodType<JobListData> = z.strictObject({
+  engine: id,
+  asOf: z.iso.datetime({ offset: true }),
+  scope: z.strictObject({
+    bpmnProcessId: id.optional(),
+    tenantId: id.nullable().optional(),
+    definitionId: id.optional(),
+    instanceId: id.optional(),
+    elementId: id.optional(),
+  }),
+  segment: jobSegment,
+  counts: z.strictObject({
+    all: count,
+    withoutRetries: count,
+    atLeast: z.array(jobSegment).min(1).optional(),
+  }),
+  rows: z.array(
+    z.strictObject({
+      id,
+      instanceId: id.optional(),
+      definition: definitionRef.optional(),
+      elementId: id.optional(),
+      retriesLeft: count,
+      message: text.optional(),
+      createdAt: z.iso.datetime({ offset: true }).optional(),
     }),
   ),
   next: id.nullable(),

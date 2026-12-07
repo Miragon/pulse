@@ -2,7 +2,15 @@ import { z } from "zod"
 import { BOARD_ID } from "../board-files.js"
 
 /** The screens of the web app whose JSON form `engine_get_screen` returns. */
-const SCREEN_KINDS = ["engine", "process", "instance", "instances", "find", "incidents"] as const
+const SCREEN_KINDS = [
+  "engine",
+  "process",
+  "instance",
+  "instances",
+  "find",
+  "incidents",
+  "jobs",
+] as const
 
 export type ScreenKind = (typeof SCREEN_KINDS)[number]
 
@@ -25,7 +33,9 @@ export const findText = z.string().trim().min(1).max(256)
  * tenant as the process screen takes them (#767 B7; the whole engine without either), with the
  * instance list feed's scope, element, business key and cursor in the model's names; a search by
  * its text, as the search's feed takes it; an incident list by the version's id or by a process
- * alike (the whole engine without either) and its cursor, as the incident list's feed takes them.
+ * alike (the whole engine without either) and its cursor, as the incident list's feed takes them;
+ * a job list alike, every open job or those without retries alone (`failedOnly`, the name the
+ * cockpit's jobs view takes it by).
  * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
  * flat shape.
  */
@@ -35,8 +45,8 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("process (required), instances, incidents."),
-  tenantId: z.string().min(1).optional().describe("process, instances, incidents."),
+    .describe("process (required), instances, incidents, jobs."),
+  tenantId: z.string().min(1).optional().describe("process, instances, incidents, jobs."),
   version: z
     .number()
     .int()
@@ -49,7 +59,7 @@ export const getScreenInput = z.object({
     .min(1)
     .optional()
     .describe(
-      "instances, incidents: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
+      "instances, incidents, jobs: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
         "never the BPMN process id); the whole engine without it or a key.",
     ),
   scope: z
@@ -58,11 +68,12 @@ export const getScreenInput = z.object({
     .describe("instances (required); withIncident: running with an open incident."),
   activityId: z.string().min(1).optional().describe("instances: active at this element."),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
+  failedOnly: z.boolean().optional().describe("jobs: only jobs without retries."),
   after: z
     .string()
     .min(1)
     .optional()
-    .describe("instances, incidents: the next of the page before."),
+    .describe("instances, incidents, jobs: the next of the page before."),
   text: findText.optional().describe("find (required): an instance's id or exact business key."),
 })
 
