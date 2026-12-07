@@ -76,10 +76,10 @@ reads and gives one failure the same kind.
   10,000 (`atLeast`), the rows the search leaves out among it. A version or instance key that cannot
   exist finds and counts none without a request. Unlike a count of instances or incidents, a count
   of jobs is not shared within a call.
-- **A cluster's open user tasks, ahead of the contract (`searchOpenTasks`, `countOpenTasks`).** Two
-  members of `C8Runtime` beyond `ProcessRuntime`, until engine-core admits them beside Camunda 7's
-  answer (U1 of [#841](https://github.com/Miragon/pulse/issues/841)), list and count the open
-  Camunda user tasks through `POST /user-tasks/search` by a `TaskFilter`: a process by its BPMN
+- **A cluster's open user tasks (`searchOpenTasks`, `countOpenTasks`).** The contract's open
+  tasks, which engine-core admitted beside Camunda 7's answer by its rule
+  ([#841](https://github.com/Miragon/pulse/issues/841), U1), list and count the open Camunda user
+  tasks through `POST /user-tasks/search` by the contract's `TaskFilter`: a process by its BPMN
   process id with its tenant (`null` the cluster's `<default>`), a version, an instance and an
   element, each by the field 8.9 matches exactly, one shape on 8.9 and 8.10. A task is open in the
   six states an instance's waits ask for (`CREATING`, `CREATED`, `ASSIGNING`, `UPDATING`,
@@ -259,9 +259,9 @@ reads and gives one failure the same kind.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
   `src/reading/instance-filters.ts`, `src/reading/version-floor.ts` and `src/c8-failures.ts` against
   the package's own tests; owner decision 2026-11-17): how the cluster's answers map onto the
-  contract's read models (the incident filters, the open jobs' filter and a job row among them) and
-  onto the open user tasks ahead of it (a task's filter and row, and the task search's pages and
-  count in `src/reading/task-search.ts`), the contract's instance filters as the cluster's, the
+  contract's read models (the incident filters, the open jobs' filter and a job row among them, a
+  task's filter and row, and the task search's pages and count in `src/reading/task-search.ts`),
+  the contract's instance filters as the cluster's, the
   version floor and the kind of every failure, which the C8 adapter and the MCP server both run, so
   a surviving mutant is a wrong answer on every surface. `src/status` joined them with a cluster's
   status (#841, J1), whose judgement the server's status, verdict and cockpit count by. The REST
@@ -314,7 +314,10 @@ client, to it and to `<default>` (`PUT /tenants/{tenant}/users/{username}` or
 version of a tenant marked by its alias, waits until the secondary storage shows each version by
 its key, and answers the keys by alias; where the plan names instances
 (`WORLD_TENANT_INSTANCES`), it starts each in its version's tenant, fails each one's job and waits
-until the secondary storage shows each open incident, answering the instances' keys too. The C8
+until the secondary storage shows each open incident, and where it names instances that wait at a
+user task (`WORLD_TENANT_WAITING`), it starts each after them and waits until the secondary storage
+shows each and its open task (searched by its key alone, the exact match 8.9 takes), answering the
+instances' keys too. The C8
 adapter's suite and the MCP server's Camunda 8 wire run both on their legs with tenants
 (`PULSE_C8_TENANCY=multi`), the tenant world after every other check, and this package's test
 holds them to a fake port (`test/testing/seed-tenants.test.ts`).

@@ -363,9 +363,9 @@ missing.
   request and those in an instance counted, a lower bound past 5,000 (`atLeast`): the engine
   counts a signal start event's job in its process and version, and no narrower count finds it.
   So a process's count leaves out a failed timer start event's job, which the definition
-  statistics' `failedJobs` count. Beyond the contract, `searchOpenTasks(filter, page)` and
-  `countOpenTasks(filter)` (`TaskReader`; the entry's types `TaskFilter`, `OpenTask`, `TaskCount`)
-  read the open user tasks, active and suspended: `POST /task` sorted by creation and then by id, so
+  statistics' `failedJobs` count. `searchOpenTasks(filter, page)` and `countOpenTasks(filter)`
+  (`TaskReader`) answer the contract's open user tasks (`TaskFilter`, `OpenTask` with its `TaskId`,
+  `TaskCount`), active and suspended: `POST /task` sorted by creation and then by id, so
   tasks created in the same millisecond keep one order and pages go by offset, and
   `GET /task/count`. A task names its element by its definition key (`taskDefinitionKey`), and the
   task's name as the element's; a process, a version, an instance, an element and a tenant
@@ -515,7 +515,10 @@ composite and the runtime's readers send: a port that maps operations one by one
 equal to them in a test.
 
 `seedC7TenantWorld` deploys the kit's tenant world (`WORLD_TENANT_DEPLOYMENTS`, each deployment
-with its `tenant-id`) and `removeC7Deployments` deletes deployments again with what runs on them;
+with its `tenant-id`), starts the instances its plan names to fail (`WORLD_TENANT_INSTANCES`),
+waiting until each holds its root incident, and then those that wait at a user task
+(`WORLD_TENANT_WAITING`), each holding its open task once its start answered, and
+`removeC7Deployments` deletes deployments again with what runs on them;
 the C7 adapter's suite seeds it into an engine of its own, the engine connector's beside its world
 for one case and removes it. `seedC7World` and `seedC7CommandWorld` seed the conformance world of
 `@miragon/pulse-engine-core/testing` into a Camunda 7 engine of the family over its REST API: they

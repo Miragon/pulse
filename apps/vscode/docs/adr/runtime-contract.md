@@ -1,11 +1,15 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-07 (an instance's own variables: `getInstanceVariables` stands in
-  `ProcessRuntime`, the variables of an instance's scope, running or ended, one of them whole by its
-  name, a cluster's long value listed as its cut preview, held by four read laws on both dialects:
-  76 read laws); 2026-12-06 (the jobs: `searchJobs` and `countJobs` stand in `ProcessRuntime`, an
-  engine's open jobs by process, version, tenant, instance and element, those without retries
+- Last reviewed: 2026-12-07, later (the open user tasks: `searchOpenTasks` and `countOpenTasks`
+  stand in `ProcessRuntime`, an engine's user tasks not yet ended by process, version, tenant,
+  instance and element, oldest first, held by three read laws on both dialects and a tenant law over
+  the tenant world's claim, a process of its own in `pulse-north` whose instance waits at its user
+  task: 79 read laws, 7 tenant laws); 2026-12-07 (an instance's own variables:
+  `getInstanceVariables` stands in `ProcessRuntime`, the variables of an instance's scope, running
+  or ended, one of them whole by its name, a cluster's long value listed as its cut preview, held
+  by four read laws on both dialects: 76 read laws); 2026-12-06 (the jobs: `searchJobs` and
+  `countJobs` stand in `ProcessRuntime`, an engine's open jobs by process, version, tenant, instance and element, those without retries
   apart, held by three read laws, a tenant law and two job laws over a job world of their own on
   both dialects: 72 read laws, 6 tenant laws, 2 job laws); 2026-12-01, last (the open incidents by
   element and type, their count and one by
@@ -91,6 +95,8 @@ engine question:
 | `getIncidentDetails`         | The complete stack trace or error message of one incident                                                                            |
 | `searchJobs`                 | Open jobs by process, version, tenant, instance, element, or those without retries alone; fewest retries first, then by id; paged    |
 | `countJobs`                  | How many jobs the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                     |
+| `searchOpenTasks`            | Open user tasks by process, version, tenant, instance, element; oldest first; paged                                                  |
+| `countOpenTasks`             | How many open user tasks the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting          |
 | `getBulkOperation`           | State and item counts of one bulk operation; `undefined` when the engine does not know it (any more)                                 |
 | `getBulkFailures`            | At most 100 reasons why items of a bulk operation failed, each naming its instance when the engine can; `[]` when none failed        |
 | `proposeMigration?`          | The engine's mapping of elements between two versions (`MigrationPlan`); absent, with `checkMigration?`, where an engine cannot plan |
@@ -387,6 +393,22 @@ for any workspace, and the conformance kit does not cover them
   ran out) hold `withoutRetries` in each scope and engine-wide, search and count, and that ended
   jobs are listed and counted nowhere. A harness seeds the job world after the read laws and, on the
   C7 family, before the command world, whose retries and bulk operations make jobs of their own.
+- **Open user tasks.** `searchOpenTasks` lists an engine's user tasks that have not ended
+  (`OpenTask`: its `TaskId`, its creation, its instance, version and element where the engine names
+  them, the element's name as the task carries it, its assignee, due and follow-up dates and
+  priority) and `countOpenTasks` counts them, both by a `TaskFilter` of process with tenant,
+  version, instance and element, as the jobs' filter narrows, oldest first. The C7 family reads its
+  task query (`POST /task` sorted by creation and then by id, active and suspended tasks alike) and
+  `GET /task/count`, an element alone by a walk of its tasks, a lower bound past 5,000; an
+  engine-wide read also holds the tasks outside any process instance (a standalone or a case task),
+  which name none. A cluster searches its Camunda user tasks in the six states of a task not yet
+  ended, sorted by creation alone, so tasks of one instant come in its order, and counts by the
+  search's total, a lower bound past 10,000. Three read laws hold both dialects to it over the
+  world, whose open tasks are ORD-1001's and ORD-2001's at the review: the scopes, the place each
+  names (that of the instance's user task wait) and a count equal to a walk of the search, oldest
+  first. A tenant law holds the tenant over the tenant world's claim, `pulse-claim` in `pulse-north`,
+  whose one instance waits at its user task; the read laws run before the C7 family's command
+  world, which puts more tokens at the review.
 - **An instance's own variables.** `getInstanceVariables` reads the variables of an instance's
   own scope, never one local to an element, running or ended: the C7 family's runtime map of the
   process scope beside the runtime's instance while it runs (the map answers any execution's id,
@@ -489,6 +511,11 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
   the exporter clears the element of a job it writes failed in the batch that created it, so such a
   job names none and an element's search and count miss it, a lower bound its caller marks; the
   seeds of the read and job worlds fail a job only once its created row shows its element.
+- **Camunda user tasks alone.** `searchOpenTasks` and `countOpenTasks` read
+  `POST /user-tasks/search` in the six open states an instance's waits ask for; the search lists no
+  job-worker user task, which runs as a job, and on 8.10 a client without the `READ_USER_TASK`
+  grant reads fewer tasks or none, never a refusal. A count past 10,000 on Elasticsearch is a lower
+  bound.
 - **A long value listed cut.** The secondary storage keeps a preview of any value past its own
   setting (8,191 characters by default, 4,000 on Oracle), an object's too, so
   `getInstanceVariables` lists such a variable `truncated` with the preview as its value and reads
@@ -507,7 +534,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 76 read laws, 15 command laws]
+  kit[ConformanceKit: 79 read laws, 15 command laws]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -515,7 +542,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 76 read laws and 15 command laws as executable cases, beside the tenant and job laws,
+holds 79 read laws and 15 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
@@ -665,7 +692,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 197 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 216 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

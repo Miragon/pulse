@@ -771,9 +771,10 @@ const DOCS_BUDGETS = {
   // row, which names the incidents an engine left undivided, #767 B1, for the legs that ran
   // the tenant laws added with the tenant in the filters, #767 B7, for the legs that ran the
   // checks of a cluster's jobs search, #841 J2, for the legs that ran the job laws, on H2 and
-  // on Elasticsearch, #841 J3, and for the legs that ran the laws of an instance's own variables
-  // and the check of a value past a cluster's preview, #841 M2).
-  "vscode/camunda8.md": 1460,
+  // on Elasticsearch, #841 J3, for the legs that ran the laws of an instance's own variables
+  // and the check of a value past a cluster's preview, #841 M2, and for the legs that ran the
+  // task laws and the tenant law of the open tasks, #841 U1).
+  "vscode/camunda8.md": 1500,
   // Raised for how the definition panel's version picker takes a key (#838).
   "vscode/usage.md": 730,
   "vscode/boards.md": 520,
