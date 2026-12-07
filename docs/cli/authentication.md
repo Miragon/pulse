@@ -178,3 +178,11 @@ session or token marks a secret header, masked unless `--show-secrets`.
 export PULSE_CLI_HEADERS='X-API-Key: k-7f3a...'
 pulse config set prod --url https://camunda.example.com/engine-rest --header 'X-Tenant-Id: acme'
 ```
+
+## Camunda 8
+
+A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth and a bearer token, from
+`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say).
+The CLI has no OAuth login and no client credentials grant there: `--auth oauth` on a cluster is a
+configuration error, and so is a `camunda8` profile with client credentials, which Pulse's other
+clients take, when a command uses it.

@@ -19,6 +19,7 @@ import { refusalOf } from "./profile-file.js"
 import { defaultFileOf, defaultProfileError, refusedProfileError } from "./profile-problems.js"
 import { redactUrl } from "./redact.js"
 import { resolveHeaders } from "./headers.js"
+import { defaultUrlOf, refuseEngineOn, storedDialect } from "./surface.js"
 import { urlWithoutProfile, withoutProfile } from "./no-profile.js"
 import { type Env, nonEmpty, pick } from "./pick.js"
 import { originOf } from "./login-key.js"
@@ -150,6 +151,7 @@ export function selectProfile(
       project: projectOf(file, selected.name)?.path,
       configFile: file.configFile,
       defaultOf: selected.origin === "default" ? defaultFileOf(file) : undefined,
+      dialect: storedDialect(storedProfile(file, selected.name)),
     }
     throw refusedProfileError(selected.name, problems, where)
   }
@@ -229,16 +231,13 @@ export function validateEngine(engine: string): string {
   return trimmed
 }
 
-function isFlavor(value: unknown): value is Flavor {
-  return FLAVORS.some((flavor) => flavor === value)
-}
-
 export function validateFlavor(flavor: string): Flavor {
   const trimmed = flavor.trim()
-  if (!isFlavor(trimmed)) {
+  const known = FLAVORS.find((candidate) => candidate === trimmed)
+  if (known === undefined) {
     throw configError(`Unknown flavor "${trimmed}"`, `Use one of: ${FLAVORS.join(", ")}`)
   }
-  return trimmed
+  return known
 }
 
 /** The flavor of flag, environment or profile with its source; `camunda7` by default. */
@@ -326,13 +325,14 @@ export function resolveConfig(
       engine: engine.value === undefined ? undefined : validateEngine(engine.value),
       output: output.value === undefined ? undefined : validateOutput(output.value),
     }),
-    url: validateUrl(url.value ?? DEFAULT_URL),
+    url: validateUrl(url.value ?? defaultUrlOf(flavor.value)),
     flavor: flavor.value,
     timeoutMs: timeout.value === undefined ? DEFAULT_TIMEOUT_MS : parseTimeout(timeout.value),
     headers: headers.value,
     readOnly: readOnly.value ?? false,
   }
-  const auth = resolveAuth(flags, env, selected, options.authCommand)
+  const auth = resolveAuth(flags, env, selected, { ...options, flavor: flavor.value })
+  refuseEngineOn(flavor.value, values.engine, engine.source)
   const conflict = authorizationConflict(
     auth.auth,
     headers.authorization,

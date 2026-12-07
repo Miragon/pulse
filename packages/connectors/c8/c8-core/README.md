@@ -3,14 +3,15 @@
 The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (8.9 and newer,
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
 models of `@miragon/pulse-engine-core`, the engine contract every dialect implements. It reads and
-never writes. Two surfaces run it, each over its own wire on `@miragon/pulse-http` and in its own
-words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`) and the MCP
+never writes. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
 model's tools, and for the judgement of a cluster's status:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
-published. Below 1.0, pin the exact version and update all `@miragon/pulse-*` packages
-together.
+published, and the Pulse CLI, which bundles it for `pulse ping` on a cluster
+([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
+version and update all `@miragon/pulse-*` packages together.
 
 Thomas Heinrichs wrote these readers, the REST client and its query rules, the runtime and the
 translation of its failures for Pulse for VS Code in
@@ -133,7 +134,9 @@ reads and gives one failure the same kind.
   `@miragon/pulse-http`, copies those fields and words its own failures; this package imports no
   transport. The C8 adapter's wire is `CamundaHttp` over its `CamundaWire`; the server's is
   `createC8Connection` of the engine module (`src/lib/engine/c8-connection.ts`), its words
-  `src/lib/engine/c8-errors.ts`. `CurrentCall` is how a surface names the call under way (an
+  `src/lib/engine/c8-errors.ts`; the CLI's is `clusterTransport` over its own client
+  (`apps/cli/src/api/camunda8-rest/transport.ts`), its words
+  `apps/cli/src/api/camunda8-rest/failures.ts`. `CurrentCall` is how a surface names the call under way (an
   object per call, none outside any): the server's is widget-shell's `currentMcpCall`.
 - **The REST client (`src/rest`).** `RestCamundaClient` has one method per call of `/v2` the reads
   need, and `CamundaViews` checks each field of an answer, so an answer of another shape fails as

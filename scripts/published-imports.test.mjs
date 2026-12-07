@@ -50,6 +50,8 @@ const BUNDLED_APPS = {
     budget: "apps/cli/test/__golden__/bundle-budget.json",
     bundles: [
       "@miragon/pulse-c7-core",
+      "@miragon/pulse-c8-core",
+      "@miragon/pulse-engine-core",
       "@miragon/pulse-http",
       "@miragon/pulse-migration-plan",
       "@miragon/pulse-profile",

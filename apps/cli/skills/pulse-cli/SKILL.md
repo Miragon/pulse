@@ -41,7 +41,8 @@ pulse ping --profile prod
 ```
 
 - `pulse ping` prints `{url, engine, reachable, version, engines, latencyMs, auth}` (`user`
-  too).
+  too); on a Camunda 8 cluster (`--flavor camunda8`, a REST root ending in `/v2`)
+  `{url, reachable, version, latencyMs, auth}`.
 - Precedence for every setting: flag > environment variable > profile > default.
   A URL (`--url`, `PULSE_CLI_URL`) without `--profile` selects no profile: nothing of one applies.
   Beside `--profile`, a `--url` of another origin fails for a profile of yours that holds headers
@@ -144,7 +145,8 @@ Read `hint` first: it names the fix (`pulse describe ...`, `--yes`, `--no-valida
 accepted date forms, ...); for unknown names it starts with "Did you mean ...?". Redirects are never
 followed: a 3xx answer is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). A command
 on an engine of an API it does not run on is `DIALECT_NOT_SERVED` (exit 3), and nothing was sent:
-choose another profile. Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a
+choose another profile. On a Camunda 8 cluster only `ping`, `commands`, `describe`, `guide`,
+`help` and `config` run. Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a
 task that is already claimed: read `engineMessage` and fix the cause instead of retrying. On exit 4:
 `pulse guide auth`.
 

@@ -1,0 +1,25 @@
+{
+  "case": "version-below-the-floor",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 3,
+      "sent": [
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"CONFIG\",\"exitCode\":3,\"message\":\"Pulse reads Camunda 8.9 or newer. This cluster runs 8.8.12.\",\"hint\":\"pulse reads Camunda 8.9 and newer: point the URL (--url, PULSE_CLI_URL or the profile url) at such a cluster.\"}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

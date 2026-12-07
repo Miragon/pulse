@@ -107,7 +107,7 @@ describe("resolveAuth type inference with bearer tokens", () => {
         {},
         { PULSE_CLI_TOKEN: "tok" },
         profile({ type: "basic", username: "u", passwordEnv: "UNSET_PASSWORD" }),
-        true,
+        { authCommand: true },
       ),
     )
     expect(status.details.hint).toContain(
@@ -135,7 +135,9 @@ describe("resolveAuth type inference with bearer tokens", () => {
     }
     // auth commands have no --auth option: the hint names the variable
     const auth = failure(() =>
-      resolveAuth({ authToken: "t" }, {}, profile({ type: "oauth", clientId: "c" }), true),
+      resolveAuth({ authToken: "t" }, {}, profile({ type: "oauth", clientId: "c" }), {
+        authCommand: true,
+      }),
     )
     expect(auth.details.hint).toBe(
       "Drop --auth-token-stdin, or select bearer auth with PULSE_CLI_AUTH=bearer.",

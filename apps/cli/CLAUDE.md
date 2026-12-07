@@ -8,7 +8,8 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
 ## What the CLI is
 
 - One command per REST operation of a Camunda 7 engine (Operaton, CIB seven, Camunda 7), plus
-  the workflow commands (inspect, wait, advance, retry, deploy, status, plan-migration). The
+  the workflow commands (inspect, wait, advance, retry, deploy, status, plan-migration), and
+  `pulse ping` on a Camunda 8 cluster (flavor `camunda8`, read without a catalog). The
   commands are data: one generated catalog, `apps/cli/src/generated/catalog.json`, serves every
   engine (what it is made of and what reads it: the development guide's
   [Catalog generation](../../docs/cli/development.md#catalog-generation)).
@@ -20,10 +21,10 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
   dialect family c7), the profile format, `@miragon/pulse-profile` (`packages/core/profile`), the
   transport, `@miragon/pulse-http` (`packages/core/http`), and the migration plan format,
   `@miragon/pulse-migration-plan` (`packages/core/migration-plan`, private, the file
-  `pulse plan-migration` writes), are devDependencies that tsdown
-  bundles, with the root-cause rule c7-core takes from the engine family's core
-  (`@miragon/pulse-engine-core`, c7-core's one dependency); everything else that ships is the code
-  in `apps/cli/src/`. The built bundle imports only
+  `pulse plan-migration` writes), the Camunda 8 family's core, `@miragon/pulse-c8-core`
+  (`packages/connectors/c8/c8-core`), and the engine family's core, `@miragon/pulse-engine-core`
+  (the contract c8-core answers in and c7-core's one dependency), are devDependencies that tsdown
+  bundles; everything else that ships is the code in `apps/cli/src/`. The built bundle imports only
   commander and Node built-ins (`scripts/published-imports.test.mjs` reads `apps/cli/dist`), and
   stays within its shrink-only ceiling (`apps/cli/test/__golden__/bundle-budget.json`, the root's
   Contracts). The npm bundle leaves out every
@@ -70,10 +71,18 @@ command's token (`commandTokens`), both by the shared policy `EXPIRY`; whether a
 bearer JWT has expired and whether a refresh token can renew it are the package's rules too
 (`isExpired`, `canRefresh`), the CLI's own only the 30 s of clock skew before `TOKEN_EXPIRED`
 (`apps/cli/src/auth/jwt.ts`). The CLI keeps the token cache files (their format unchanged) and
-their lock, the loopback login and every message. The CLI reaches the engine through c7-core, a
-job's root cause included (`causeOf`, over engine-core's `RootCauses`); when it may import the
-engine family's core, `@miragon/pulse-engine-core`, itself is the root `CLAUDE.md`'s rule ("Where
-code goes", held by `engine-core-consumers`).
+their lock, the loopback login and every message. The CLI reaches an engine of the Camunda 7 REST
+API through c7-core, a job's root cause included (`causeOf`, over engine-core's `RootCauses`), and
+a cluster through c8-core's `C8Runtime`, in its c8 layers alone, which import c8-core and
+engine-core by their main entries (`cli-c8-cores-only-in-c8-layers`,
+`cli-c8-cores-by-their-main-entries`, `engine-core-consumers`):
+`apps/cli/src/api/camunda8-rest` is c8-core's transport port over `createClient` and `send` (every
+request a read, JSON read losslessly, an RFC 9457 problem's title and detail copied for c8-core),
+`apps/cli/src/engines/camunda8/adapter.ts` builds the runtime, and the commands reach it through
+`ClusterPort` (`apps/cli/src/engine-port/cluster-port.ts`). c8-core decides the kind of a failure;
+the CLI keeps the code its wire gave it and makes c8-core's own cases CONFIG
+(`apps/cli/src/api/camunda8-rest/failures.ts`). What the CLI serves of each dialect's profile is
+`apps/cli/src/config/surface.ts`, as the MCP server's `surfaceOf`.
 
 ## Budgets
 
@@ -177,7 +186,8 @@ upload glob, each link with a planted break.
 - `apps/cli/src/http/transport-cases.test.ts` runs every case of the transport's
   `TRANSPORT_CASES` the CLI can express through its wiring (the variables, the provider, the
   client, the generated command) against the package's loopback engine, and names the cases it
-  leaves out and why.
+  leaves out and why; `apps/cli/src/api/camunda8-rest/transport-cases.test.ts` runs the reads among
+  them through a cluster's transport.
 - The engine suites (`test:engines`), the coverage floors and the mutation testing of what the CLI
   bundles: the development guide's [Quality gates](../../docs/cli/development.md#quality-gates).
 

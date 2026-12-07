@@ -1,0 +1,41 @@
+{
+  "case": "path-value-dot",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "process-instance",
+        "get",
+        "."
+      ],
+      "exitCode": 3,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"DIALECT_NOT_SERVED\",\"exitCode\":3,\"message\":\"pulse process-instance get runs on engines of the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), and the engine of this run speaks Camunda 8's Orchestration Cluster REST API: nothing was sent.\",\"hint\":\"Choose a profile of an engine it runs on with --profile or PULSE_CLI_PROFILE, or give that engine's --url and --flavor.\"}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "process-instance",
+        "get",
+        ".."
+      ],
+      "exitCode": 3,
+      "sent": [],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"DIALECT_NOT_SERVED\",\"exitCode\":3,\"message\":\"pulse process-instance get runs on engines of the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), and the engine of this run speaks Camunda 8's Orchestration Cluster REST API: nothing was sent.\",\"hint\":\"Choose a profile of an engine it runs on with --profile or PULSE_CLI_PROFILE, or give that engine's --url and --flavor.\"}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

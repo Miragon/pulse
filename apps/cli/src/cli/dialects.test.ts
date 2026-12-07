@@ -1,27 +1,42 @@
 /**
  * Every command that runs names the API dialects it serves (its mark), and one rule refuses a run
  * whose engine speaks another: DIALECT_NOT_SERVED (exit 3) before the action, so nothing reads
- * stdin, opens a session, writes a file or sends a request. Every adapter speaks Camunda 7's REST
- * API and every mark names it alone, so the rule is proven over a planted Camunda 8 adapter.
+ * stdin, opens a session, writes a file or sends a request. A Camunda 8 cluster (the camunda8
+ * adapter) runs `ping` and the commands that read no engine (`commands`, `describe`, `guide`,
+ * `config`); every other command refuses it.
  */
 
 import type { Command } from "commander"
 import { describe, expect, it } from "vitest"
+import { asksCluster, fakeCluster } from "../../test/support/fake-cluster.js"
 import { fakeServer, json } from "../../test/support/fake-fetch.js"
-import { CONFIG_PATH, fakeRuntime, type FakeRuntime } from "../../test/support/fake-runtime.js"
+import { fakeRuntime, type FakeRuntime } from "../../test/support/fake-runtime.js"
 import { operationsInGroup } from "../catalog/catalog.js"
 import type { EngineAdapter } from "../engine-port/engine-adapter.js"
 import { camunda7 } from "../engines/camunda7/adapter.js"
+import { camunda8 } from "../engines/camunda8/adapter.js"
 import { normalizeArgv } from "./argv.js"
 import { subcommand } from "./command.js"
 import type { CliContext, CliState } from "./context.js"
-import { dialectsOf } from "./dialects.js"
+import { dialectsOf, servedBy } from "./dialects.js"
 import { reportError } from "./errors.js"
 import { registerOperation } from "./operation.js"
 import { createProgram, hasSubcommands } from "./program.js"
 
-/** An adapter that speaks Camunda 8's API: none of pulse does, so the test plants one. */
-const PLANTED_C8: EngineAdapter = { ...camunda7, dialect: "c8" }
+/** The commands that serve a cluster too: ping, and those that read no engine. */
+const BOTH = [
+  "pulse commands",
+  "pulse config delete",
+  "pulse config list",
+  "pulse config path",
+  "pulse config set",
+  "pulse config show",
+  "pulse config unset",
+  "pulse config use",
+  "pulse describe",
+  "pulse guide",
+  "pulse ping",
+]
 
 function contextOf(runtime: FakeRuntime, engine: EngineAdapter, state: CliState = {}): CliContext {
   return { runtime, engine, catalog: engine.catalog, state }
@@ -69,9 +84,11 @@ describe("the marks", () => {
     expect(unmarked(planted)).toEqual(["pulse raw"])
   })
 
-  it("name Camunda 7's REST API alone on every command, which every adapter speaks", () => {
+  it("name Camunda 7's REST API on every command, and Camunda 8's on ping and those that read none", () => {
     const marks = new Set(running.map(([, command]) => JSON.stringify(dialectsOf(command))))
-    expect([...marks]).toEqual(['["c7"]'])
+    expect([...marks].sort()).toEqual(['["c7","c8"]', '["c7"]'])
+    const both = running.filter(([, command]) => dialectsOf(command)?.includes("c8") === true)
+    expect(both.map(([line]) => line).sort()).toEqual(BOTH)
   })
 
   it("leave the groups without one: a group runs no action", () => {
@@ -88,7 +105,11 @@ async function runOn(engine: EngineAdapter, argv: readonly string[], stdin?: str
   const server = fakeServer()
     .on("GET", "/version", json({ version: "7.24.0" }))
     .on("GET", "/engine", json([{ name: "default" }]))
-  const fake = fakeRuntime({ fetch: server.fetch, ...(stdin === undefined ? {} : { stdin }) })
+  const cluster = fakeCluster()
+  const fetch: typeof globalThis.fetch = (input, init) =>
+    asksCluster(input) ? cluster.fetch(input, init) : server.fetch(input, init)
+  const env = engine.dialect === "c8" ? { PULSE_CLI_FLAVOR: "camunda8" } : {}
+  const fake = fakeRuntime({ fetch, env, ...(stdin === undefined ? {} : { stdin }) })
   let stdinReads = 0
   const runtime: FakeRuntime = {
     ...fake,
@@ -108,7 +129,8 @@ async function runOn(engine: EngineAdapter, argv: readonly string[], stdin?: str
   }
   const stdout = runtime.stdout.text()
   const stderr = runtime.stderr.text()
-  return { code, stdout, stderr, requests: server.requests.length, stdinReads, runtime }
+  const requests = server.requests.length + cluster.requests.length
+  return { code, stdout, stderr, requests, stdinReads, runtime }
 }
 
 function errorOf(stderr: string): Record<string, unknown> {
@@ -123,42 +145,44 @@ const HINT =
 
 describe("a command on an engine of a dialect it does not serve", () => {
   it.each([
-    [["ping"], "pulse ping"],
     [["process-instance", "list"], "pulse process-instance list"],
     [["api", "GET", "/version"], "pulse api"],
     [["status"], "pulse status"],
     [["inspect", "abc"], "pulse inspect"],
-    [["config", "show"], "pulse config show"],
     [["auth", "status"], "pulse auth status"],
-    [["commands"], "pulse commands"],
-    [["describe", "process-instance", "list"], "pulse describe"],
-    [["guide"], "pulse guide"],
-  ])("refuses %j with DIALECT_NOT_SERVED, exit 3, sending nothing", async (argv, line) => {
-    const result = await runOn(PLANTED_C8, argv)
-    expect(result).toMatchObject({ code: 3, stdout: "", requests: 0 })
-    expect(errorOf(result.stderr)).toEqual({
-      code: "DIALECT_NOT_SERVED",
-      exitCode: 3,
-      message: `${line} runs on engines of ${C7_API}, and the engine of this run speaks ${C8_API}: nothing was sent.`,
-      hint: HINT,
-    })
-  })
+    [["auth", "logout"], "pulse auth logout"],
+    [["auth", "login"], "pulse auth login"],
+  ])(
+    "refuses %j on a cluster with DIALECT_NOT_SERVED, exit 3, sending nothing",
+    async (argv, line) => {
+      const result = await runOn(camunda8, argv)
+      expect(result).toMatchObject({ code: 3, stdout: "", requests: 0 })
+      expect(errorOf(result.stderr)).toEqual({
+        code: "DIALECT_NOT_SERVED",
+        exitCode: 3,
+        message: `${line} runs on engines of ${C7_API}, and the engine of this run speaks ${C8_API}: nothing was sent.`,
+        hint: HINT,
+      })
+    },
+  )
 
   it.each([
-    [["ping", "--auth-password-stdin", "--auth-user", "demo"]],
+    [["process-instance", "list", "--auth-password-stdin", "--auth-user", "demo"]],
     [["auth", "status", "--auth-token-stdin"]],
     [["process-definition", "start", "invoice", "--body", "-"]],
   ])("refuses %j before reading stdin", async (argv) => {
-    const result = await runOn(PLANTED_C8, argv, '{"secret":"pa55"}\n')
+    const result = await runOn(camunda8, argv, '{"secret":"pa55"}\n')
     expect(result).toMatchObject({ code: 3, requests: 0, stdinReads: 0 })
     expect(errorOf(result.stderr)).toMatchObject({ code: "DIALECT_NOT_SERVED" })
   })
 
-  it("refuses config set before it writes the config file", async () => {
-    const argv = ["config", "set", "local", "--url", "http://localhost:8080/engine-rest"]
-    const result = await runOn(PLANTED_C8, argv)
-    expect(result.code).toBe(3)
-    expect(result.runtime.files.has(CONFIG_PATH)).toBe(false)
+  it("refuses plan-migration before it writes the plan file", async () => {
+    const argv = ["plan-migration", "invoice", "1", "2", "--plan-file", "plan.migration.json"]
+    const result = await runOn(camunda8, argv)
+    expect(result).toMatchObject({ code: 3, requests: 0 })
+    expect(
+      [...result.runtime.files.keys()].some((path) => path.endsWith("plan.migration.json")),
+    ).toBe(false)
   })
 
   it("still prints help, which runs no command", async () => {
@@ -166,7 +190,7 @@ describe("a command on an engine of a dialect it does not serve", () => {
       ["ping", "--help"],
       ["help", "ping"],
     ]) {
-      const result = await runOn(PLANTED_C8, argv)
+      const result = await runOn(camunda8, argv)
       expect(result).toMatchObject({ code: 0, requests: 0 })
       expect(result.stdout).toContain("Usage: pulse ping")
     }
@@ -175,6 +199,27 @@ describe("a command on an engine of a dialect it does not serve", () => {
   it("leaves a command on an engine of its dialect to run", async () => {
     const result = await runOn(camunda7, ["ping", "-o", "json"])
     expect(result).toMatchObject({ code: 0, requests: 2 })
+  })
+
+  it.each([
+    [["ping"]],
+    [["config", "show"]],
+    [["commands"]],
+    [["describe", "inspect"]],
+    [["guide"]],
+  ])("runs %j on a cluster", async (argv) => {
+    const result = await runOn(camunda8, [...argv, "-o", "json"])
+    expect(result.code, result.stderr).toBe(0)
+  })
+})
+
+describe("the adapter of a command that serves one dialect", () => {
+  it("is the run's, of that dialect, and an engine of another one a bug of pulse", () => {
+    expect(servedBy(camunda7, "c7")).toBe(camunda7)
+    expect(servedBy(camunda8, "c8")).toBe(camunda8)
+    expect(() => servedBy(camunda8, "c7")).toThrow(
+      "An engine of Camunda 8's Orchestration Cluster REST API reached a command of the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent.",
+    )
   })
 })
 

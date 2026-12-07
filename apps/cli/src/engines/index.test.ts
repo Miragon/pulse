@@ -5,7 +5,7 @@ import { ENGINES } from "./index.js"
 
 describe("ENGINES", () => {
   it("has one adapter per engine, named like its key", () => {
-    expect(Object.keys(ENGINES)).toEqual(["operaton", "cibseven", "camunda7"])
+    expect(Object.keys(ENGINES)).toEqual(["operaton", "cibseven", "camunda7", "camunda8"])
     for (const [name, adapter] of Object.entries(ENGINES)) expect(adapter.name).toBe(name)
   })
 

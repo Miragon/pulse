@@ -16,6 +16,7 @@ import { configError } from "./config-error.js"
 import { hasAuthorization } from "./headers.js"
 import { hasOAuthKeys } from "./oauth.js"
 import { changedOAuthKeys, hasOAuthOptions, type OAuthChanges } from "./oauth-edit.js"
+import { SERVED_AUTH_TYPES } from "./surface.js"
 import {
   type AuthType,
   BASIC_AUTH_KEYS,
@@ -126,16 +127,17 @@ function outsideDialect(profile: Profile | undefined): FlavorAuth | undefined {
 /**
  * Refuses an edit that gives a profile an auth type the API of its flavor does not take (an OAuth
  * login on camunda8, client credentials on a Camunda 7 flavor), which every Pulse client would
- * refuse. A profile the file already holds that way stays editable, so an edit can repair it.
+ * refuse. A profile the file already holds that way stays editable, so an edit can repair it. The
+ * hint names the types `--auth` gives a profile of the flavor, which the CLI signs in with.
  */
 export function checkDialect(before: Profile | undefined, after: Profile, name: string): void {
   const outside = outsideDialect(after)
   if (outside === undefined || outsideDialect(before) !== undefined) return
   const { flavor, type } = outside
-  const taken = DIALECT_AUTH_TYPES[PROFILE_FLAVORS[flavor]]
+  const served = SERVED_AUTH_TYPES[PROFILE_FLAVORS[flavor]]
   throw configError(
     `Profile "${name}" would sign in with ${type}, which its flavor ${flavor} does not take`,
-    `Flavor ${flavor} takes the auth types ${taken.join(", ")}: choose one of them with --auth, or remove all auth settings with \`pulse config unset ${name} auth\` first.`,
+    `On flavor ${flavor} pulse signs in with ${served.join(", ")}: choose one of them with --auth, or remove all auth settings with \`pulse config unset ${name} auth\` first.`,
   )
 }
 

@@ -1,7 +1,8 @@
 # Engines
 
-The CLI works with Operaton, CIB seven and Camunda 7. All three speak the Camunda 7 REST API. Each
-has its own adapter in the CLI, so a difference of one engine stays in one place.
+The CLI works with Operaton, CIB seven and Camunda 7, which speak the Camunda 7 REST API, and
+reaches a [Camunda 8](#camunda-8) cluster with `pulse ping`. Each has its own adapter in the CLI,
+so a difference of one engine stays in one place.
 
 ## Compatibility
 
@@ -10,6 +11,7 @@ has its own adapter in the CLI, so a difference of one engine stays in one place
 | Operaton  | `operaton` | `operaton/operaton:2.1.5`                              |
 | CIB seven | `cibseven` | `cibseven/cibseven:run-3.0.0`                          |
 | Camunda 7 | `camunda7` | 7.24.0 until its image left Docker Hub (November 2026) |
+| Camunda 8 | `camunda8` | answers of 8.9.28 on loopback, no cluster in CI        |
 
 CIB seven 3.0 serves only its web app under `/webapp` (2.2 also served the classic one under
 `/camunda/app`): a profile's `cockpitUrl` for a 3.0 engine names `http://<host>/webapp/`. An
@@ -17,16 +19,28 @@ incident of a JavaScript script reads `Error: …` where 2.2 wrote `PolyglotExce
 `pulse status` group or an alert on that text changes with the update.
 
 Commands for features an engine does not offer fail with the engine's error. Property names that
-differ between the engines are both accepted (`operatonFormRef`, `camundaFormRef`). Camunda 8 is
-not supported: it has a different API (see the [decision](adr/002-camunda-8-is-a-separate-api.md)).
-A file may still hold a `camunda8` profile for another Pulse client: the CLI refuses only that
-profile when you use it, and `pulse config` changes none of its client credentials and gives no
-profile an auth type its flavor does not take.
+differ between the engines are both accepted (`operatonFormRef`, `camundaFormRef`).
+
+## Camunda 8
+
+A cluster from 8.9 on speaks the Orchestration Cluster REST API, which the CLI reads without a
+catalog of its own (the [decision](adr/002-camunda-8-is-a-separate-api.md)). `pulse ping` reads
+its topology and prints its version; `commands`, `describe`, `guide` and `config` run too, and
+every other command fails with `DIALECT_NOT_SERVED` before it sends anything.
+
+```sh
+pulse config set cluster --url http://localhost:8080/v2 --flavor camunda8
+pulse ping --profile cluster
+```
+
+The URL is the REST root, `http://localhost:8080/v2` by default. A cluster names no process
+engine, so an `engine` other than `default` is an error there. It signs in with none, Basic auth
+or a bearer token, never with client credentials ([Authentication](authentication.md#camunda-8)).
 
 ## Choosing the engine
 
 Set `flavor` in a profile, `PULSE_CLI_FLAVOR` or `--flavor`. Without it the CLI uses
-`camunda7`, which works for all three engines today.
+`camunda7`, which works for all three engines of the Camunda 7 REST API.
 
 ```sh
 pulse config set local --url http://localhost:8080/engine-rest --flavor operaton

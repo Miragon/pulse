@@ -50,13 +50,13 @@ describe("selectEngine", () => {
 
 describe("run with an unknown flavor", () => {
   it("fails with the list of known engines", async () => {
-    const result = await execute(run, ["ping", "--flavor", "camunda8"], fakeRuntime())
+    const result = await execute(run, ["ping", "--flavor", "zeebe"], fakeRuntime())
     expect(result.code).toBe(3)
     expect(JSON.parse(result.stderr)).toMatchObject({
       error: {
         code: "CONFIG",
-        message: 'Unknown flavor "camunda8"',
-        hint: "Use one of: operaton, cibseven, camunda7",
+        message: 'Unknown flavor "zeebe"',
+        hint: "Use one of: operaton, cibseven, camunda7, camunda8",
       },
     })
   })

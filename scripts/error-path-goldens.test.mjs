@@ -7,22 +7,22 @@ import { REPO_ROOT } from "./source-scan.mjs"
 
 /**
  * The error-path goldens (T0) of the interfaces name the same cases in the same order: the MCP
- * server's (of a Camunda 7 engine and of a Camunda 8 cluster), the CLI's and the two adapters' of
- * the editor hosts. The three surfaces that speak the Camunda 7 REST API make each case with the
- * same engine answers, and the MCP server's and the CLI's output goldens (W0) read the same
- * engine; the C8 adapter and the MCP server's Camunda 8 goldens make the cases with the answers
- * of a Camunda 8 cluster and pin the cases of Camunda 8 alone in a second table of their READMEs.
- * Apps share no code, so each surface keeps its own copy of the case list and its answers
- * (error-cases.ts, the server's error-cases-c8.ts), its test and its fixtures; each surface's own
- * test holds its README tables to its lists and its golden files, and this guard holds the five
- * first tables and the five case lists to one another, the two second tables and the two lists of
- * the cases of Camunda 8 alone, the three C7 case files, the two C8 case files, the two world
- * copies of the Camunda 7 engine and the two of the Camunda 8 cluster (the C8 adapter's and the MCP
- * server's) to one another below their headers, and the failure of each Camunda 8 case: every probe
- * of the server's Camunda 8 goldens that names the adapter's call it matches fails as that call
- * fails in the adapter's golden of the same case. Each shared case is a conformance case of the
- * transport too (@miragon/pulse-http/testing, TRANSPORT_CASES), under the same name, which every
- * wiring of the transport runs.
+ * server's and the CLI's (each of a Camunda 7 engine and of a Camunda 8 cluster) and the two
+ * adapters' of the editor hosts. The three surfaces that speak the Camunda 7 REST API make each
+ * case with the same engine answers, and the MCP server's and the CLI's output goldens (W0) read
+ * the same engine; the C8 adapter and the Camunda 8 goldens of the MCP server and of the CLI make
+ * the cases with the answers of a Camunda 8 cluster and pin the cases of Camunda 8 alone in a
+ * second table of their READMEs. Apps share no code, so each surface keeps its own copy of the
+ * case list and its answers (error-cases.ts, error-cases-c8.ts), its test and its fixtures; each
+ * surface's own test holds its README tables to its lists and its golden files, and this guard
+ * holds the six first tables and the six case lists to one another, the three second tables and
+ * the three lists of the cases of Camunda 8 alone, the three C7 case files, the three C8 case
+ * files, the two world copies of the Camunda 7 engine and the three of the Camunda 8 cluster (the
+ * C8 adapter's, the MCP server's and the CLI's) to one another below their headers, and the failure
+ * of each Camunda 8 case: every probe of the server's Camunda 8 goldens that names the adapter's
+ * call it matches fails as that call fails in the adapter's golden of the same case. Each shared
+ * case is a conformance case of the transport too (@miragon/pulse-http/testing, TRANSPORT_CASES),
+ * under the same name, which every wiring of the transport runs.
  */
 
 /** The error-path golden directories, each with its README. */
@@ -32,12 +32,17 @@ const GOLDEN_DIRS = [
   "packages/connectors/c7/c7-adapter/test/__golden__/error-paths",
   "packages/connectors/c8/c8-adapter/test/__golden__/error-paths",
   "apps/mcp-server/test/__golden__/error-paths-c8",
+  "apps/cli/test/__golden__/error-paths-c8",
 ]
 
-/** The Camunda 8 goldens of the C8 adapter and of the MCP server: the second tables, the failures. */
+/**
+ * The Camunda 8 goldens of the C8 adapter, the MCP server and the CLI: the second tables; the
+ * failures of the server's held to the adapter's.
+ */
 const C8_GOLDEN_DIRS = {
   adapter: "packages/connectors/c8/c8-adapter/test/__golden__/error-paths",
   server: "apps/mcp-server/test/__golden__/error-paths-c8",
+  cli: "apps/cli/test/__golden__/error-paths-c8",
 }
 
 /** The case files of the surfaces that speak the Camunda 7 REST API: the same answers. */
@@ -51,6 +56,7 @@ const CASE_FILES = [
 const C8_CASE_FILES = [
   "packages/connectors/c8/c8-adapter/test/goldens/error-cases.ts",
   "apps/mcp-server/test/engine-goldens/error-cases-c8.ts",
+  "apps/cli/test/support/error-cases-c8.ts",
 ]
 
 /** The files of the transport's conformance cases, one per group. */
@@ -63,10 +69,11 @@ const WORLDS = [
   "apps/cli/test/support/golden-world.ts",
 ]
 
-/** The Camunda 8 cluster the C8 adapter's goldens read, and the MCP server's copy of it. */
+/** The Camunda 8 cluster the C8 adapter's goldens read, and the copies of the MCP server and the CLI. */
 const C8_WORLDS = [
   "packages/connectors/c8/c8-adapter/test/goldens/cluster-world.ts",
   "apps/mcp-server/test/engine-goldens/c8-cluster-world.ts",
+  "apps/cli/test/support/c8-cluster-world.ts",
 ]
 
 /** The names of a transport case file: each case's `name: "…",` line. */
@@ -212,10 +219,18 @@ describe("the error-path cases", () => {
     }
   })
 
-  it("of Camunda 8 alone are the same list and second table on both Camunda 8 surfaces", () => {
-    const [adapter, server] = C8_CASE_FILES.map((rel) => listedCases(read(rel), "CAMUNDA_8_CASES"))
+  it("of Camunda 8 alone are the same list and second table on every Camunda 8 surface", () => {
+    const [adapter, ...copies] = C8_CASE_FILES.map((rel) =>
+      listedCases(read(rel), "CAMUNDA_8_CASES"),
+    )
     assert.ok(adapter.length >= 7, `${C8_CASE_FILES[0]} lists only ${adapter.length} cases`)
-    assert.deepEqual(server, adapter, `${C8_CASE_FILES[1]} differs from ${C8_CASE_FILES[0]}`)
+    copies.forEach((copy, index) => {
+      assert.deepEqual(
+        copy,
+        adapter,
+        `${C8_CASE_FILES[index + 1]} differs from ${C8_CASE_FILES[0]}`,
+      )
+    })
     for (const dir of Object.values(C8_GOLDEN_DIRS)) {
       assert.deepEqual(caseNames(read(`${dir}/README.md`), 1), adapter, `${dir}'s second table`)
     }
@@ -246,20 +261,28 @@ describe("the shared files", () => {
     assert.equal(cli, mcp, `${WORLDS[1]} drifted from ${WORLDS[0]}: change both together`)
   })
 
-  it("are the same Camunda 8 cluster for the C8 adapter and the MCP server", () => {
-    const [adapter, mcp] = C8_WORLDS.map((rel) => sharedBody(read(rel)))
+  it("are the same Camunda 8 cluster for the C8 adapter, the MCP server and the CLI", () => {
+    const [adapter, ...copies] = C8_WORLDS.map((rel) => sharedBody(read(rel)))
     assert.ok(adapter.includes('"/v2/topology"'), "the scanner reads no world")
-    assert.equal(mcp, adapter, `${C8_WORLDS[1]} drifted from ${C8_WORLDS[0]}: change both together`)
+    copies.forEach((copy, index) => {
+      assert.equal(
+        copy,
+        adapter,
+        `${C8_WORLDS[index + 1]} drifted from ${C8_WORLDS[0]}: change all`,
+      )
+    })
   })
 
-  it("make each Camunda 8 case with the same lists and answers on both Camunda 8 surfaces", () => {
-    const [adapter, mcp] = C8_CASE_FILES.map((rel) => sharedBody(read(rel)))
+  it("make each Camunda 8 case with the same lists and answers on every Camunda 8 surface", () => {
+    const [adapter, ...copies] = C8_CASE_FILES.map((rel) => sharedBody(read(rel)))
     assert.ok(adapter.includes("export const CAMUNDA_8_CASES"), "the scanner reads no cases")
-    assert.equal(
-      mcp,
-      adapter,
-      `${C8_CASE_FILES[1]} drifted from ${C8_CASE_FILES[0]}: change both together`,
-    )
+    copies.forEach((copy, index) => {
+      assert.equal(
+        copy,
+        adapter,
+        `${C8_CASE_FILES[index + 1]} drifted from ${C8_CASE_FILES[0]}: change all three`,
+      )
+    })
   })
 })
 

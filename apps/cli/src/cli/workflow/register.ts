@@ -18,6 +18,7 @@ import type { WorkflowResult } from "../../workflow/types.js"
 import type { WaitDeps } from "../../workflow/wait.js"
 import { subcommand } from "../command.js"
 import type { CliContext } from "../context.js"
+import { servedBy } from "../dialects.js"
 import { addGlobalOptions, readGlobals } from "../globals.js"
 import { examplesText } from "../help.js"
 import { addOperationOptions, commandValues, type RegisteredOption } from "../options.js"
@@ -78,7 +79,8 @@ async function start(
   const values = commandValues(command, registered)
   const session = await openSession(context, readGlobals(command))
   const { runtime } = context
-  const port = context.engine.port(targetOf(session), clientOf(session, runtime))
+  const engine = servedBy(context.engine, "c7")
+  const port = engine.port(targetOf(session), clientOf(session, runtime))
   const deps: WaitDeps = {
     port,
     now: () => runtime.now(),

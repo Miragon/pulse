@@ -15,23 +15,23 @@ list with meanings and variables: `pulse ping --help`.
 
 ## Environment variables
 
-| Variable                  | Meaning                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `PULSE_CLI_URL`           | REST API root; without `--profile` it selects [no profile](#profiles)                      |
-| `PULSE_CLI_ENGINE`        | Named process engine                                                                       |
-| `PULSE_CLI_FLAVOR`        | Engine product: `operaton`, `cibseven` or `camunda7` (default), see [Engines](#engines)    |
-| `PULSE_CLI_PROFILE`       | Profile to use instead of the default profile; a URL without `--profile` leaves it out     |
-| `PULSE_CLI_CONFIG`        | Config file location; the file must exist, and no project file is used                     |
-| `PULSE_CLI_OUTPUT`        | `json` or `table`                                                                          |
-| `PULSE_CLI_TIMEOUT`       | Request timeout in milliseconds                                                            |
-| `PULSE_CLI_AUTH`          | Authentication type: `none`, `basic`, `oauth` or `bearer`                                  |
-| `PULSE_CLI_USERNAME`      | Username for Basic auth                                                                    |
-| `PULSE_CLI_PASSWORD`      | Password for Basic auth                                                                    |
-| `PULSE_CLI_TOKEN`         | Bearer token obtained elsewhere, see [Bearer tokens](authentication.md#bearer-tokens)      |
-| `PULSE_CLI_TOKEN_COMMAND` | Command that prints a bearer token, see [Token commands](authentication.md#token-commands) |
-| `PULSE_CLI_OAUTH_*`       | OAuth settings, see [OAuth](authentication.md#oauth)                                       |
-| `PULSE_CLI_HEADERS`       | Extra headers `Name: value`, one per line, e.g. an API key                                 |
-| `PULSE_CLI_READ_ONLY`     | `1`/`true`/`yes`/`on` or `0`/`false`/`no`/`off`; anything else is an error                 |
+| Variable                  | Meaning                                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PULSE_CLI_URL`           | REST API root; without `--profile` it selects [no profile](#profiles)                               |
+| `PULSE_CLI_ENGINE`        | Named process engine                                                                                |
+| `PULSE_CLI_FLAVOR`        | Engine product: `operaton`, `cibseven`, `camunda7` (default) or `camunda8`, see [Engines](#engines) |
+| `PULSE_CLI_PROFILE`       | Profile to use instead of the default profile; a URL without `--profile` leaves it out              |
+| `PULSE_CLI_CONFIG`        | Config file location; the file must exist, and no project file is used                              |
+| `PULSE_CLI_OUTPUT`        | `json` or `table`                                                                                   |
+| `PULSE_CLI_TIMEOUT`       | Request timeout in milliseconds                                                                     |
+| `PULSE_CLI_AUTH`          | Authentication type: `none`, `basic`, `oauth` or `bearer`                                           |
+| `PULSE_CLI_USERNAME`      | Username for Basic auth                                                                             |
+| `PULSE_CLI_PASSWORD`      | Password for Basic auth                                                                             |
+| `PULSE_CLI_TOKEN`         | Bearer token obtained elsewhere, see [Bearer tokens](authentication.md#bearer-tokens)               |
+| `PULSE_CLI_TOKEN_COMMAND` | Command that prints a bearer token, see [Token commands](authentication.md#token-commands)          |
+| `PULSE_CLI_OAUTH_*`       | OAuth settings, see [OAuth](authentication.md#oauth)                                                |
+| `PULSE_CLI_HEADERS`       | Extra headers `Name: value`, one per line, e.g. an API key                                          |
+| `PULSE_CLI_READ_ONLY`     | `1`/`true`/`yes`/`on` or `0`/`false`/`no`/`off`; anything else is an error                          |
 
 ## Config file
 
@@ -81,10 +81,13 @@ The CLI validates every value and writes the file with mode `0600`; you can also
 
 ## Engines
 
-`flavor` says which product runs behind the URL: `operaton`, `cibseven` or `camunda7`. It
-selects the engine adapter and with it the commands, help and `describe`. Without it the CLI uses
-`camunda7`, which works for all three today. `engine` is the name of a process engine
-(`/engine/{name}`). An unknown flavor is an error that lists the known ones.
+`flavor` says which product runs behind the URL: `operaton`, `cibseven`, `camunda7` or
+`camunda8`, a [Camunda 8 cluster](engines.md#camunda-8). It selects the engine adapter and with it
+the commands, help and `describe`. Without it the CLI uses `camunda7`, which works for the three
+engines of the Camunda 7 REST API. Without a URL it reaches `http://localhost:8080/engine-rest`, a
+cluster `http://localhost:8080/v2`. `engine` is the name of a process engine (`/engine/{name}`),
+which a cluster lacks: any but `default` is an error there. An unknown flavor is an error that
+lists the known ones.
 
 ```sh
 pulse config set local --url http://localhost:8080/engine-rest --flavor operaton

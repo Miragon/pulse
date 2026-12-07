@@ -1,0 +1,45 @@
+{
+  "case": "unauthorized-none",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 4,
+      "sent": [
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"HTTP 401 Unauthorized: An Authentication object was not found in the SecurityContext\",\"status\":401,\"engineMessage\":\"An Authentication object was not found in the SecurityContext\",\"hint\":\"The cluster requires authentication and pulse sent no credentials. Sign in with Basic auth (--auth basic --auth-user <name> with the password piped into --auth-password-stdin, or PULSE_CLI_USERNAME and PULSE_CLI_PASSWORD) or with a token of the cluster's identity provider (--auth bearer with PULSE_CLI_TOKEN, PULSE_CLI_TOKEN_COMMAND or --auth-token-stdin).\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    },
+    {
+      "argv": [
+        "ping",
+        "-o",
+        "table"
+      ],
+      "exitCode": 4,
+      "sent": [
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        "Error: HTTP 401 Unauthorized: An Authentication object was not found in the SecurityContext",
+        "  Request: GET http://127.0.0.1:<port>/v2/topology",
+        "  Hint: The cluster requires authentication and pulse sent no credentials. Sign in with Basic auth (--auth basic --auth-user <name> with the password piped into --auth-password-stdin, or PULSE_CLI_USERNAME and PULSE_CLI_PASSWORD) or with a token of the cluster's identity provider (--auth bearer with PULSE_CLI_TOKEN, PULSE_CLI_TOKEN_COMMAND or --auth-token-stdin).",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

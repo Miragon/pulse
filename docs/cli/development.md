@@ -75,9 +75,9 @@ src/bin/        entry point and the Node runtime (I/O, timers, loopback server, 
 src/cli/        commander wiring and the utility commands; the only layer that imports commander
 src/operation/  input building, variables, dates, guards, request building, execution, pagination
 src/workflow/   the workflow commands on @miragon/pulse-c7-core and the plan file format @miragon/pulse-migration-plan (bundled): its text, waiting (pure)
-src/engine-port/ what the CLI needs from an engine: EnginePort and EngineAdapter (types only)
-src/engines/    one adapter per engine (operaton, cibseven, camunda7) and the list of them (pure)
-src/api/        one folder per engine API; camunda7-rest builds catalog and port for the adapters (pure)
+src/engine-port/ what the CLI needs from an engine: EnginePort, ClusterPort and EngineAdapter (types only)
+src/engines/    one adapter per engine (operaton, cibseven, camunda7, camunda8) and the list of them (pure)
+src/api/        one folder per engine API; camunda7-rest builds catalog and port, camunda8-rest c8-core's transport port (pure)
 src/docs/       commands, describe, examples, workflow docs and the agent guide (pure)
 src/catalog/    catalog access, schema helpers, body validation (pure)
 src/config/     config resolution and profile editing (pure), file store, project files, read with @miragon/pulse-profile (bundled)
@@ -95,7 +95,9 @@ The overview with diagrams is in [Architecture](architecture.md), the decisions 
 imports commander, the pure layers import no Node built-in (WebCrypto and the timers are
 globals), `workflow` knows engines only through `src/engine-port`, only they,
 `src/operation/{dates,variables}.ts` and `src/http/errors.ts` import c7-core, only
-`src/{http,auth,operation}` the transport, only `src/config` the profile format, only
+`src/api/camunda8-rest` and `src/engines/camunda8` c8-core and engine-core (by their main entries),
+only `src/{http,auth,operation}` and `src/api/camunda8-rest` the transport, only `src/config` the
+profile format, only
 `src/workflow` the plan file format, only the adapters `src/api`, only `auth login` reaches the
 interactive login (so no other command can wait for a person), and only `src/catalog/catalog.ts`
 and the adapters read the catalog.

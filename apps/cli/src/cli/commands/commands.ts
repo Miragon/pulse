@@ -109,7 +109,7 @@ export const commandsCommand: UtilityCommand = {
   name: "commands",
   nested: false,
   register(program, context) {
-    const command = subcommand(program, "commands", ["c7"])
+    const command = subcommand(program, "commands", ["c7", "c8"])
       .summary("List the API groups and their commands; search all commands")
       .description(DESCRIPTION)
       .usage("[group] [options]")

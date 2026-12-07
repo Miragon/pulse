@@ -10,15 +10,17 @@ import extractDepcruiseOptions from "dependency-cruiser/config-utl/extract-depcr
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config"
 import { CONNECTOR_ROLES } from "./check-package-naming.mjs"
 import { APP_TEST_LEAVES, APP_TEST_SUITES } from "./dependency-cruiser-app-tests.mjs"
+import { CLI_C8_ENTRIES, CLI_C8_LAYERS, CLI_C8_SUITES } from "./dependency-cruiser-cli-c8.mjs"
 
 /**
  * Self-test of the dependency rules in .dependency-cruiser.cjs (a gate that has never been
  * red is decoration). It builds a pnpm-shaped fixture workspace under os.tmpdir() that holds
  * the apps and packages the rules are about, cruises it ONCE with the REAL
  * config over the paths of the pinned `pnpm lint:architecture`, `lint:architecture:cli` and
- * `lint:architecture:app-tests` commands (the last one's suite in dependency-cruiser-app-tests.mjs),
- * and asserts the EXACT set of rules each planted import trips. Exact, so an edge that only
- * no-cross-package-deep-imports catches never passes as "some violation".
+ * `lint:architecture:app-tests` commands (the last one's suite in dependency-cruiser-app-tests.mjs,
+ * the CLI's c8 layers' in dependency-cruiser-cli-c8.mjs), and asserts the EXACT set of rules each
+ * planted import trips. Exact, so an edge that only no-cross-package-deep-imports catches never
+ * passes as "some violation".
  *
  * Every import is planted in all the shapes the header of .dependency-cruiser.cjs names:
  * a relative escape, a declared dependency resolved through the importer's own
@@ -451,8 +453,15 @@ const SUITES = [
         "../../../../packages/connectors/c7/c7-core/src/target.ts",
         [HEADLESS, DEEP],
       ],
-      // It names the one core the CLI bundles: another family's core stays a violation.
+      // It names the cores the CLI bundles: another family's core stays a violation, and so do a
+      // look-alike of the c8 family's core and a relative escape into its tree.
       [`${CLI}/src/workflow/other-core.ts`, BILLING_CORE_NAME, [HEADLESS]],
+      [`${CLI}/src/api/camunda8-rest/x.ts`, `${C8_CORE}x`, [HEADLESS]],
+      [
+        `${CLI}/src/api/camunda8-rest/escape-core.ts`,
+        "../../../../../packages/connectors/c8/c8-core/src/target.ts",
+        [HEADLESS, DEEP],
+      ],
       // The profile format is bundled too (CLI_BUNDLES): its name is exempt, anchored, and its
       // tree is not (profile-consumers decides where in the CLI it is read).
       [`${CLI}/src/config/profile-x.ts`, "@miragon/pulse-profilex", [HEADLESS]],
@@ -1355,6 +1364,9 @@ const SUITES = [
       [`${CLI}/src/workflow/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${CLI}/src/config/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${CLI}/src/httpx/client.ts`, HTTP_NAME, [HTTP_USERS]],
+      // Of the CLI's APIs only the cluster's, c8-core's transport port over the CLI's wire.
+      [`${CLI}/src/api/camunda7-rest/http.ts`, HTTP_NAME, [HTTP_USERS]],
+      [`${CLI}/src/api/camunda8-restx/http.ts`, HTTP_NAME, [HTTP_USERS]],
       // The editor hosts and the runtime view send nothing: the family adapters do.
       [`${EXT}/src/host/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${ORCA}/src/worker/http.ts`, HTTP_NAME, [HTTP_USERS]],
@@ -1374,6 +1386,7 @@ const SUITES = [
       [`${CLI}/src/http/transport.ts`, HTTP_NAME, []],
       [`${CLI}/src/auth/http.ts`, HTTP_NAME, []],
       [`${CLI}/src/operation/http.ts`, HTTP_NAME, []],
+      [`${CLI}/src/api/camunda8-rest/transport.ts`, HTTP_NAME, []],
       [`${C7_ADAPTER}/src/http.ts`, HTTP_NAME, []],
       [`${BILLING_ADAPTER}/src/http.ts`, `${HTTP_NAME}/oauth`, []],
       [`${ENGINE_CONNECTOR}/src/lib/engine/http.ts`, HTTP_NAME, []],
@@ -1490,14 +1503,18 @@ const SUITES = [
         [ENGINE_CORE_USERS, DEEP],
       ],
       [BILLING_CONNECTOR_SRC, ENGINE_CORE_NAME, [OWN_FAMILY, ENGINE_CORE_USERS]],
-      // The CLI gets it inlined through c7-core and never imports it, until it serves a second
-      // dialect.
-      [`${CLI}/src/workflow/contract.ts`, ENGINE_CORE_NAME, [HEADLESS, ENGINE_CORE_USERS]],
+      // The CLI serves a second dialect: its c8 layers read a cluster through the contract, and
+      // no other layer of it, a look-alike of those folders included (the layer rule holds the
+      // CLI to them and to the main entry); its test support reaches no kit.
+      [`${CLI}/src/api/camunda8-rest/failures.ts`, ENGINE_CORE_NAME, []],
+      [`${CLI}/src/engines/camunda8/adapter.ts`, ENGINE_CORE_NAME, [], "type"],
+      [`${CLI}/src/workflow/contract.ts`, ENGINE_CORE_NAME, [CLI_C8_LAYERS, ENGINE_CORE_USERS]],
       [
-        `${CLI}/test/support/contract.ts`,
-        `${ENGINE_CORE_NAME}/testing`,
-        [HEADLESS, ENGINE_CORE_USERS],
+        `${CLI}/src/engines/camunda8x/contract.ts`,
+        ENGINE_CORE_NAME,
+        [CLI_C8_LAYERS, ENGINE_CORE_USERS],
       ],
+      [`${CLI}/test/support/contract.ts`, `${ENGINE_CORE_NAME}/testing`, [ENGINE_CORE_USERS]],
       [
         `${CLI}/src/workflow/escape-engine-core.ts`,
         "../../../../packages/connectors/engine/engine-core/src/target.ts",
@@ -1506,7 +1523,7 @@ const SUITES = [
       // A package's ./testing entry ships on npm: no test file, so the rule holds it too.
       [`${ENGINE_CONNECTOR}/src/testing/contract.ts`, ENGINE_CORE_NAME, [ENGINE_CORE_USERS]],
       [`${SHELL}/src/testing/contract.ts`, ENGINE_CORE_NAME, [CORE, ENGINE_CORE_USERS]],
-      [`${CLI}/src/testing/contract.ts`, ENGINE_CORE_NAME, [HEADLESS, ENGINE_CORE_USERS]],
+      [`${CLI}/src/testing/contract.ts`, ENGINE_CORE_NAME, [CLI_C8_LAYERS, ENGINE_CORE_USERS]],
       // The runtime view: the layers that speak the contract, never its webview, which renders
       // protocol view models, nor a folder beside the layers.
       [`${RUNTIME_VIEW}/src/webview/contract.ts`, ENGINE_CORE_NAME, [ENGINE_CORE_USERS]],
@@ -1814,10 +1831,11 @@ const SUITES = [
       // reaches no ./testing entry.
       [`${C7_ADAPTER}/src/testing.ts`, `${C7_CORE}/testing`, [NO_TESTING]],
       [`${C7_ADAPTER}/src/escape-core.ts`, "../../c7-core/src/target.ts", [ADAPTER_FAMILY, DEEP]],
-      // c8-core: no app imports it, the editor hosts reach it through the C8 adapter, the engine
-      // module in its src/lib/engine alone (the C8_LAYER suite).
+      // c8-core: of the apps the CLI alone bundles it (in its c8 layers, the CLI_C8_LAYERS
+      // suite), the editor hosts reach it through the C8 adapter, the engine module in its
+      // src/lib/engine alone (the C8_LAYER suite).
       [SERVER_SRC, C8_CORE, [CORE_USERS]],
-      [`${CLI}/src/workflow/c8.ts`, C8_CORE, [HEADLESS]],
+      [`${CLI}/src/workflow/c8.ts`, C8_CORE, [CLI_C8_LAYERS]],
       [`${EXT}/src/host/c8.ts`, C8_CORE, [HOSTS]],
       [`${ENGINE_CONNECTOR}/src/data/c8.ts`, C8_CORE, [C8_LAYER]],
       [`${C8_ADAPTER}/src/escape-core.ts`, "../../c8-core/src/target.ts", [ADAPTER_FAMILY, DEEP]],
@@ -2087,8 +2105,11 @@ const SUITES = [
       // Another family's core is cli-is-headless's alone.
       [`${CLI}/src/cli/other-core.ts`, BILLING_CORE_NAME, [HEADLESS]],
       [`${CLI}/src/f.test.ts`, C7_CORE, []],
+      // c7-core in a c8 layer: this rule's, as in any layer it does not name.
+      [`${CLI}/src/api/camunda8-rest/c7.ts`, C7_CORE, [CLI_CORE_LAYERS]],
     ],
   },
+  ...CLI_C8_SUITES,
   {
     rule: CLI_RUNTIME,
     title: "the CLI never imports c7-core's ./runtime entry, which only a family's adapter runs",
@@ -3825,6 +3846,17 @@ describe("a failing cruise says the fix", () => {
       assert.ok(forbidden.some((rule) => rule.name === "not-in-allowed" && rule.comment?.trim()))
     })
   }
+
+  // err-long prints the comment of the first rule of a name for every rule of it: a rule of the
+  // CLI's cores with a name of its own says what it allows, never another layer's rule.
+  it("prints each rule of the CLI's cores with its own comment", async () => {
+    const report = (await format(output, { outputType: "err-long" })).output.replace(/\s+/g, " ")
+    for (const name of [CLI_CORE_LAYERS, CLI_C8_LAYERS, CLI_C8_ENTRIES]) {
+      const rules = config.forbidden.filter((rule) => rule.name === name)
+      assert.equal(rules.length, 1, `${String(rules.length)} rules share the name ${name}`)
+      assert.ok(report.includes(rules[0].comment.replace(/\s+/g, " ")), `no comment of ${name}`)
+    }
+  })
 
   it("the err-long reporter prints it under a planted violation, and fails the run", async () => {
     const { output: report, exitCode } = await format(output, { outputType: "err-long" })

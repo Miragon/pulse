@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect } from "vitest"
-import { ERROR_PATH_CASES, type ErrorPathCase } from "./error-cases.js"
+import { ERROR_PATH_CASES } from "./error-cases.js"
 
 export const GOLDEN_DIR = join(import.meta.dirname, "..", "__golden__")
 
@@ -61,16 +61,21 @@ export function assertGolden(dir: string, name: string, actual: unknown, root = 
 export const linesOf = (text: string): string[] => text.split("\n")
 
 /**
- * The README of `dir` names every case once, in order (`| \`case\` | status |`); a pinned case
+ * The README of `dir` names every case of `cases` once, in order (`| \`case\` | status |`, the
+ * shared cases by default, the Camunda 8 goldens' in a second table behind them); a pinned case
  * has its golden and nothing else does.
  */
-export function expectReadmeMatches(dir: string, pinned: readonly ErrorPathCase[]): void {
+export function expectReadmeMatches(
+  dir: string,
+  pinned: readonly string[],
+  cases: readonly string[] = ERROR_PATH_CASES,
+): void {
   const text = readFileSync(join(GOLDEN_DIR, dir, "README.md"), "utf8")
   const rows = [...text.matchAll(/^\| `([a-z0-9-]+)` \| ([a-z ]+?) \|/gm)].map((match) => ({
     name: match[1] ?? "",
     status: match[2] ?? "",
   }))
-  expect(rows.map((row) => row.name)).toEqual([...ERROR_PATH_CASES])
+  expect(rows.map((row) => row.name)).toEqual([...cases])
   const claimed = rows.filter((row) => row.status === "pinned").map((row) => row.name)
   expect(claimed.sort()).toEqual([...pinned].sort())
   const files = readdirSync(join(GOLDEN_DIR, dir))

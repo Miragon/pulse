@@ -3,9 +3,10 @@
  * user's config file (`parseConfigFile`, policy env-or-literal) and as a project file
  * (`parseProjectFile`, policy none). The CLI fails the file exactly when the format gives no
  * profiles, refuses each profile the format refuses with the format's problems (and a usable one
- * only for what it cannot serve: a Camunda 8 profile, the editors' client credentials, the MCP
- * server's passthrough), fails a command that uses a refused profile with the format's sentence,
- * and resolves every other profile, its credentials completed from the environment.
+ * only for what it cannot serve of its dialect: the client credentials of a cluster, the MCP
+ * server's passthrough, a cluster's process engine), fails a command that uses a refused profile
+ * with the format's sentence, and resolves every other profile, a Camunda 8 cluster's among them,
+ * its credentials completed from the environment.
  */
 
 import { describeProblem, PROFILE_NAME } from "@miragon/pulse-profile"
@@ -62,14 +63,27 @@ function refusedLabels(file: ConfigFile) {
   })
 }
 
-/** What the CLI refuses of a profile the format takes: another dialect, an auth type it lacks. */
+/** The auth types the CLI signs in to a cluster with: no OAuth login, no client credentials. */
+const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer"]
+
+/**
+ * What the CLI refuses of a profile the format takes, whose dialect it speaks whatever its flavor
+ * (FLAVORS holds them all): an auth type it lacks on that dialect, a process engine of a cluster.
+ */
 function cliRefusals(profile: Profile | undefined): string[] {
-  const flavors: readonly unknown[] = FLAVORS
-  const types: readonly unknown[] = AUTH_TYPES
+  const flavor = profile?.flavor ?? "camunda7"
+  expect(FLAVORS).toContain(flavor)
+  const types: readonly unknown[] = flavor === "camunda8" ? CLUSTER_AUTH_TYPES : AUTH_TYPES
   return [
-    ...(flavors.includes(profile?.flavor ?? "camunda7") ? [] : ["dialect-not-served flavor"]),
     ...(types.includes(profile?.auth?.type ?? "none") ? [] : ["auth-type-not-served auth.type"]),
+    ...engineRefusals(flavor, profile?.engine),
   ]
+}
+
+/** A cluster names no process engine but `default`. */
+function engineRefusals(flavor: string, engine: string | undefined): string[] {
+  const named = engine !== undefined && engine !== "default"
+  return flavor === "camunda8" && named ? ["process-engine-not-served engine"] : []
 }
 
 /** What the fixture's outcome refuses, plus what the CLI refuses of a usable profile. */

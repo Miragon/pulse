@@ -41,6 +41,20 @@ function commandLine(command: Command): string {
 }
 
 /**
+ * The adapter of a run as the one of `dialect`, for a command whose mark names that dialect alone:
+ * the program refused any other engine before the action, so one that arrives is a bug of pulse.
+ */
+export function servedBy<D extends Dialect>(
+  engine: EngineAdapter,
+  dialect: D,
+): Extract<EngineAdapter, { readonly dialect: D }> {
+  if (engine.dialect === dialect) return engine as Extract<EngineAdapter, { readonly dialect: D }>
+  throw new Error(
+    `An engine of ${DIALECT_APIS[engine.dialect]} reached a command of ${DIALECT_APIS[dialect]}, so nothing was sent.`,
+  )
+}
+
+/**
  * Refuses to run `command` when the engine of the run speaks a dialect its mark does not name
  * (DIALECT_NOT_SERVED, exit 3). A command without a mark is a bug of pulse and runs on no engine
  * (an INTERNAL error with its hint).

@@ -1,0 +1,26 @@
+{
+  "case": "deadline-exceeded",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_TIMEOUT": "300",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 8,
+      "sent": [
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"TIMEOUT\",\"exitCode\":8,\"message\":\"Request timed out after 300 ms\",\"hint\":\"Increase the timeout with --timeout <ms> or PULSE_CLI_TIMEOUT, or check the engine load.\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

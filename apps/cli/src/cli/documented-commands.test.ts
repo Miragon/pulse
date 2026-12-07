@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest"
 import { DOC_PAGES } from "../../test/support/doc-pages.js"
+import { asksCluster, fakeCluster } from "../../test/support/fake-cluster.js"
 import {
   CONFIG_PATH,
   execute,
@@ -108,16 +109,18 @@ const REPOSITORY = "/home/tester/repo"
 
 /**
  * A runtime with the scripted fake engine of the workflow commands (lenient: every other request
- * gets `{}`, paged ones `[]`), whose job executor runs while the CLI sleeps, and the referenced
- * files, in a repository whose token commands print a token.
+ * gets `{}`, paged ones `[]`), whose job executor runs while the CLI sleeps, a Camunda 8 cluster
+ * below `/v2` for the cluster's examples (the goldens' cluster world), and the referenced files, in
+ * a repository whose token commands print a token.
  */
 function documentedRuntime(
   words: readonly string[],
   files: Readonly<Record<string, string>> = {},
 ): FakeRuntime {
   const engine = new WorkflowEngine("approve", true)
+  const cluster = fakeCluster()
   return fakeRuntime({
-    fetch: engine.fetch,
+    fetch: (input, init) => (asksCluster(input) ? cluster : engine).fetch(input, init),
     onSleep: () => {
       engine.tick()
     },

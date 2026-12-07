@@ -1,0 +1,28 @@
+{
+  "case": "unauthorized-basic",
+  "config": {
+    "PULSE_CLI_AUTH": "basic",
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_PASSWORD": "demo-secret",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2",
+    "PULSE_CLI_USERNAME": "demo"
+  },
+  "probes": [
+    {
+      "argv": [
+        "ping"
+      ],
+      "exitCode": 4,
+      "sent": [
+        "GET /v2/topology [Basic ZGVtbzpkZW1vLXNlY3JldA==]"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"UNAUTHORIZED\",\"exitCode\":4,\"message\":\"HTTP 401 Unauthorized: Unauthorized\",\"status\":401,\"engineMessage\":\"Unauthorized\",\"hint\":\"The cluster rejected the credentials of user demo (source: env). Check the username and the password; `pulse config show` shows where each comes from.\",\"request\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
+    }
+  ]
+}

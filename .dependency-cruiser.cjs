@@ -207,22 +207,39 @@ const DIALECT_FAMILIES = ["c7", "c8"]
 const DIALECT_CORE_TREE = `^packages/connectors/(?:${DIALECT_FAMILIES.join("|")})/[^/]+-core/`
 
 /**
- * The interface apps (or the part of an app) that bundle a family core (tsdown or esbuild inlines
- * it), each with the one core it bundles. The keys are, with the family's own connector (for a
- * dialect's core the engine module) and adapter, the only importers of a family core
+ * The engine family's core (packages/connectors/engine/engine-core, npm
+ * `@miragon/pulse-engine-core`): the contract every dialect implements, the ports, read models,
+ * queries and failure kinds a process engine answers in, whatever its dialect, the rules every
+ * dialect shares (RootCauses), and in ./testing the conformance kit and the fake (owner
+ * decisions 2026-11-08 and 2026-11-09: the engine family is the neutral layer, c7 and c8 the
+ * dialect families below it). A family core, so family-core-is-a-leaf holds it as it holds
+ * every core; engine-core-consumers holds who imports it.
+ */
+const ENGINE_CORE = {
+  name: "@miragon/pulse-engine-core",
+  tree: "packages/connectors/engine/engine-core",
+}
+
+/** The c7 family's core (packages/connectors/c7/c7-core, npm `@miragon/pulse-c7-core`). */
+const C7_CORE = { name: "@miragon/pulse-c7-core", tree: "packages/connectors/c7/c7-core" }
+
+/**
+ * The interface apps (or the part of an app) that bundle family cores (tsdown or esbuild inlines
+ * them), each with the list of cores it bundles. The keys are, with the family's own connector
+ * (for a dialect's core the engine module) and adapter, the only importers of a family core
  * (family-core-consumers; engine-core-consumers narrows who imports engine-core). This config
- * reads the name and tree of the CLI's entry only: the CLI's rules below hold the core it
- * bundles as part of the CLI, which gets engine-core only inlined through c7-core and never
- * imports it (cli-is-headless). The editor hosts are no bundler of a family core: they import
- * engine-core's main entry for the contract's ids and read models (engine-core-consumers,
- * editor-hosts-reach-dialects-through-adapters; their closed worlds hold them to that entry) and
- * reach a dialect's core (c7-core) only through the family adapter their composition root wires.
+ * reads the names and trees of the CLI's entry only, whose rules below hold the cores it bundles
+ * as part of the CLI: c7-core for the engines of the Camunda 7 REST API
+ * (cli-family-core-only-in-named-layers), and c8-core and engine-core's main entry, which a
+ * cluster's reads speak, in its c8 layers alone (cli-c8-cores-only-in-c8-layers,
+ * cli-c8-cores-by-their-main-entries, engine-core-consumers). The editor hosts are no bundler of
+ * a family core: they import engine-core's main entry for the contract's ids and read models
+ * (engine-core-consumers, editor-hosts-reach-dialects-through-adapters; their closed worlds hold
+ * them to that entry) and reach a dialect's core (c7-core) only through the family adapter their
+ * composition root wires.
  */
 const CORE_BUNDLES = {
-  "^apps/cli/": {
-    name: "@miragon/pulse-c7-core",
-    tree: "packages/connectors/c7/c7-core",
-  },
+  "^apps/cli/": [C7_CORE, C8_CORE, ENGINE_CORE],
 }
 
 /**
@@ -237,14 +254,23 @@ const EDITOR_HOSTS = ["^apps/vscode/", "^apps/orca/"]
 const EDITOR_HOST_SOURCES = EDITOR_HOSTS.map((host) => `${host}src/`)
 
 const CORE_BUNDLERS = Object.keys(CORE_BUNDLES)
-const CLI_CORE = escapeRegExp(CORE_BUNDLES["^apps/cli/"].name)
+const CLI_C7_CORE = escapeRegExp(C7_CORE.name)
+
+/**
+ * The CLI's c8 layers: its API of Camunda 8's Orchestration Cluster REST API (the transport port
+ * over its own wire, the words of a failure) and the cluster's adapter, which builds C8Runtime.
+ * The only shipped importers in the CLI of c8-core and engine-core, by their main entries.
+ */
+const CLI_C8_LAYERS = "^apps/cli/src/(?:api/camunda8-rest|engines/camunda8)/"
+/** c8-core and engine-core, by their names, as the CLI's c8 layers import them. */
+const CLI_C8_CORES = [C8_CORE.name, ENGINE_CORE.name].map(escapeRegExp).join("|")
 
 /**
  * c7-core's ./runtime entry as its tree (src/runtime/): the reads of the engine contract and what
  * they build on, which a family's adapter runs and the CLI never carries
  * (cli-without-the-c7-runtime).
  */
-const C7_RUNTIME_TREE = `^${escapeRegExp(CORE_BUNDLES["^apps/cli/"].tree)}/src/runtime/`
+const C7_RUNTIME_TREE = `^${escapeRegExp(C7_CORE.tree)}/src/runtime/`
 
 /**
  * The profile format (packages/core/profile, npm `@miragon/pulse-profile`): the one parser of the
@@ -466,7 +492,8 @@ const HTTP_LOOPBACK = `^${escapeRegExp(HTTP.tree)}/src/testing/loopback/`
 
 /**
  * Where a surface sends its engine requests or signs a person in, the only shipped importers of
- * HTTP: the CLI's http, auth and operation layers, the family adapters of the runtime view that
+ * HTTP: the CLI's http, auth and operation layers and its API of a cluster (src/api/camunda8-rest,
+ * c8-core's transport port over the CLI's wire), the family adapters of the runtime view that
  * Pulse for VS Code and Pulse for Orca bundle (packages/connectors/<family>/<family>-adapter/src;
  * its closed world narrows the edge: the C7 adapter's to its wire, src/engine-rest/http, and the
  * transport's main entry), a connector's src/lib/engine, where it builds each engine's transport
@@ -483,7 +510,7 @@ const SHELL_OAUTH = [
   "^packages/core/widget-shell/src/oauth-discovery[.]ts$",
 ]
 const HTTP_USERS = [
-  "^apps/cli/src/(?:http|auth|operation)/",
+  "^apps/cli/src/(?:http|auth|operation|api/camunda8-rest)/",
   "^packages/connectors/[^/]+/[^/]+-adapter/src/",
   "^packages/connectors/[^/]+/[^/]+-connector/src/lib/engine/",
   ...SHELL_OAUTH,
@@ -530,30 +557,16 @@ const MIGRATION_PLAN_READERS = [
 
 /**
  * The workspace packages the CLI may bundle (tsdown inlines what it imports, so the published CLI
- * depends on none of them): its family core, CORE_BUNDLES' entry for apps/cli, the profile
+ * depends on none of them): its family cores, CORE_BUNDLES' entry for apps/cli, the profile
  * format, which its config layer reads the profiles with, the transport, which its http,
- * auth and operation layers send the engine requests with, and the migration plan format, which
- * its workflow commands write a plan file with. The
+ * auth, operation and c8 layers send the engine requests with, and the migration plan format,
+ * which its workflow commands write a plan file with. The
  * only workspace packages cli-is-headless lets the CLI import; cli-no-circular and
  * cli-not-to-test hold their trees as part of the CLI.
  */
-const CLI_BUNDLES = [CORE_BUNDLES["^apps/cli/"], PROFILE, HTTP, MIGRATION_PLAN]
+const CLI_BUNDLES = [...CORE_BUNDLES["^apps/cli/"], PROFILE, HTTP, MIGRATION_PLAN]
 const CLI_BUNDLE_NAMES = CLI_BUNDLES.map(({ name }) => escapeRegExp(name)).join("|")
 const CLI_BUNDLE_TREES = CLI_BUNDLES.map(({ tree }) => escapeRegExp(tree)).join("|")
-
-/**
- * The engine family's core (packages/connectors/engine/engine-core, npm
- * `@miragon/pulse-engine-core`): the contract every dialect implements, the ports, read models,
- * queries and failure kinds a process engine answers in, whatever its dialect, the rules every
- * dialect shares (RootCauses), and in ./testing the conformance kit and the fake (owner
- * decisions 2026-11-08 and 2026-11-09: the engine family is the neutral layer, c7 and c8 the
- * dialect families below it). A family core, so family-core-is-a-leaf holds it as it holds
- * every core; engine-core-consumers holds who imports it.
- */
-const ENGINE_CORE = {
-  name: "@miragon/pulse-engine-core",
-  tree: "packages/connectors/engine/engine-core",
-}
 
 /**
  * Where a dialect is implemented, shipped importers of ENGINE_CORE: the src of a dialect's core
@@ -1228,7 +1241,8 @@ module.exports = {
       comment:
         "The CLI (apps/cli) is a terminal interface, not an MCP host: it imports no workspace " +
         "package except the ones CLI_BUNDLES names, which tsdown inlines (" +
-        "@miragon/pulse-c7-core, the Camunda 7 REST family's core, " +
+        "@miragon/pulse-c7-core, the Camunda 7 REST family's core, @miragon/pulse-c8-core, " +
+        "the Camunda 8 family's core, @miragon/pulse-engine-core, the engine contract, " +
         "@miragon/pulse-profile, the profile format, @miragon/pulse-http, the transport, and " +
         "@miragon/pulse-migration-plan, the migration plan format), " +
         "and nothing of the MCP/UI/server " +
@@ -1653,7 +1667,8 @@ module.exports = {
       comment:
         "The transport (@miragon/pulse-http) may be imported only where a surface sends its " +
         "engine requests or signs a person in (HTTP_USERS): the CLI's http, auth and operation " +
-        "layers (apps/cli/src/http, src/auth, src/operation), the src of a family's adapter of " +
+        "layers (apps/cli/src/http, src/auth, src/operation) and its API of a cluster " +
+        "(src/api/camunda8-rest), the src of a family's adapter of " +
         "the runtime view (packages/connectors/<family>/<family>-adapter, which the editor hosts " +
         "bundle), a connector's src/lib/engine, where it builds " +
         "each engine's transport behind resolveEngine/withEngine, and in widget-shell src/web, " +
@@ -1729,8 +1744,10 @@ module.exports = {
         "scripts, which seed the stack they start by hand with the kit's world " +
         "(ENGINE_CORE_TOOLING). Not another family's core (a family core of another " +
         "source than a dialect included), not the rest of the engine connector (its view models, " +
-        "widgets, src/lib/shared, tools and widget tools: they read what src/data builds), not " +
-        "the CLI until it serves a second dialect (owner decision 2026-11-09: it reaches the " +
+        "widgets, src/lib/shared, tools and widget tools: they read what src/data builds), in " +
+        "the CLI only its c8 layers (CLI_C8_LAYERS: src/api/camunda8-rest and " +
+        "src/engines/camunda8, which read a cluster through c8-core; held to the main entry by " +
+        "cli-c8-cores-by-their-main-entries; its engines of the Camunda 7 REST API reach the " +
         "contract's rules through c7-core's causeOf), not the MCP server app and no other " +
         "package. A relative escape into packages/connectors/engine/engine-core is a violation " +
         "too.",
@@ -1739,6 +1756,7 @@ module.exports = {
           ...ENGINE_CORE_IMPLEMENTERS,
           ...ENGINE_CORE_READERS,
           ...ENGINE_CONNECTOR_CONTRACT_READERS,
+          CLI_C8_LAYERS,
           `^${escapeRegExp(ENGINE_CORE.tree)}/(?:src|test)/`,
           "[.]test[.]tsx?$",
           ...TEST_SUPPORT,
@@ -1878,7 +1896,8 @@ module.exports = {
         "A family core is imported by its own family's connector (connectors-own-their-family) " +
         "and adapter (adapters-own-their-family), a dialect's core also by the engine module " +
         "(engine-connector-spans-the-dialects), and by the interface apps that bundle it " +
-        "(CORE_BUNDLERS: the CLI bundles c7-core), by no other app: the MCP server composes " +
+        "(CORE_BUNDLERS: the CLI bundles c7-core, c8-core and engine-core), by no other app: " +
+        "the MCP server composes " +
         "connectors, not their domain. The editor hosts " +
         "answer to editor-hosts-reach-dialects-through-adapters. The other " +
         "packages answer to their own rules: packages/core to core-is-foundation, a client to " +
@@ -1947,9 +1966,11 @@ module.exports = {
         "(apps/cli/src/engine-port), the two operation modules that apply the core's engine " +
         "REST rules to option values (operation/dates.ts: the date reading, operation/variables.ts: " +
         "the auto typing) and the mapping of HTTP errors (http/errors.ts: the wrong-root rule " +
-        "isUnknownEndpoint, so the CLI keeps no copy of it) import the family core it bundles " +
-        "(CLI_CORE); the command layer reaches it through the workflow modules, tests may import " +
-        "it anywhere. Any other core is cli-is-headless's.",
+        "isUnknownEndpoint, so the CLI keeps no copy of it) import the Camunda 7 family's core " +
+        "(CLI_C7_CORE); the command layer reaches it through the workflow modules, tests may " +
+        "import it anywhere. The Camunda 8 family's core and the engine contract are " +
+        "cli-c8-cores-only-in-c8-layers, a core CLI_BUNDLES does not name is " +
+        "cli-is-headless's.",
       from: {
         path: "^apps/cli/",
         pathNot: [
@@ -1959,7 +1980,31 @@ module.exports = {
           ...CLI_TEST_CODE,
         ],
       },
-      to: { path: npm(CLI_CORE) },
+      to: { path: npm(CLI_C7_CORE) },
+    },
+    {
+      name: "cli-c8-cores-only-in-c8-layers",
+      severity: "error",
+      comment:
+        "In the CLI only its c8 layers (CLI_C8_LAYERS: the API of Camunda 8's Orchestration " +
+        "Cluster REST API, apps/cli/src/api/camunda8-rest, and the cluster's adapter, " +
+        "apps/cli/src/engines/camunda8) import the Camunda 8 family's core " +
+        "(@miragon/pulse-c8-core) and the engine contract (@miragon/pulse-engine-core): the " +
+        "commands reach a cluster through the cluster's port (apps/cli/src/engine-port), whose " +
+        "failures arrive as the CLI's errors. Tests may import them anywhere.",
+      from: { path: "^apps/cli/", pathNot: [CLI_C8_LAYERS, ...CLI_TEST_CODE] },
+      to: { path: npm(CLI_C8_CORES) },
+    },
+    {
+      name: "cli-c8-cores-by-their-main-entries",
+      severity: "error",
+      comment:
+        "The CLI's c8 layers import @miragon/pulse-c8-core and @miragon/pulse-engine-core by " +
+        "their main entries alone: C8Runtime, C8Failures and the transport port, RuntimeError " +
+        "and the failure kinds. Never ./testing (the recorded engines and the conformance kit " +
+        "ship for tests; shipped-code-not-to-testing holds it too), never a file of a build.",
+      from: { path: CLI_C8_LAYERS, pathNot: CLI_TEST_CODE },
+      to: { path: npm(CLI_C8_CORES), pathNot: [...C8_CORE_ENTRY, ...ENGINE_CORE_ENTRY] },
     },
     {
       name: "cli-without-the-c7-runtime",
@@ -1972,7 +2017,7 @@ module.exports = {
         "dist for nothing. The workflow commands read through the main entry's composites " +
         "(inspectInstance, readStatus) over the CLI's own engine port.",
       from: { path: "^apps/cli/" },
-      to: { path: [...npm(`${CLI_CORE}/(?:runtime|dist/runtime)`), C7_RUNTIME_TREE] },
+      to: { path: [...npm(`${CLI_C7_CORE}/(?:runtime|dist/runtime)`), C7_RUNTIME_TREE] },
     },
     {
       name: "shipped-code-not-to-testing",
@@ -2020,8 +2065,9 @@ module.exports = {
       name: "cli-no-circular",
       severity: "error",
       comment:
-        "The CLI (apps/cli) and the packages CLI_BUNDLES names (c7-core, the profile " +
-        "format, the transport, the migration plan format) have no import cycle at all, type-only " +
+        "The CLI (apps/cli) and the packages CLI_BUNDLES names (c7-core, c8-core, engine-core, " +
+        "the profile format, the transport, the migration plan format) have no import cycle at " +
+        "all, type-only " +
         "cycles included (stricter than " +
         "no-circular above). Extract the shared part into its own module.",
       from: { path: `^(?:apps/cli|${CLI_BUNDLE_TREES})/` },
@@ -2041,8 +2087,9 @@ module.exports = {
       name: "cli-not-to-test",
       severity: "error",
       comment:
-        "Nothing in the CLI or in the packages CLI_BUNDLES names (c7-core, the profile " +
-        "format, the transport, the migration plan format) imports a test file (*.test.ts) of its " +
+        "Nothing in the CLI or in the packages CLI_BUNDLES names (c7-core, c8-core, engine-core, " +
+        "the profile format, the transport, the migration plan format) imports a test file " +
+        "(*.test.ts) of its " +
         "own tree. Shared test helpers live in " +
         "apps/cli/test/support/ and in a bundled package's src/testing/.",
       from: { path: `^(apps/cli|${CLI_BUNDLE_TREES})/` },

@@ -3,43 +3,43 @@
 ## Context
 
 Users ask whether the CLI works with Camunda 8. Camunda 8 is not a fork of Camunda 7: it has its
-own REST API (the Orchestration Cluster API), other resources (process instances by key, jobs
-without external tasks, no history endpoints in the same form) and other authentication. The catalog
-of the CLI is generated from the Camunda 7 REST API spec, and the workflow commands use its
-operations by id.
+own REST API (the Orchestration Cluster API, `/v2`), other resources (process instances by key,
+jobs without external tasks, searches with cursors) and other authentication. The catalog of the
+CLI is generated from the Camunda 7 REST API spec, and the workflow commands use its operations by
+id. Pulse's other clients already read a cluster through `@miragon/pulse-c8-core`, the Camunda 8
+family's core, over a transport port each one brings.
 
 ## Decision
 
-**Camunda 8 would be a new API, not a fourth engine.** It would get its own folder
-`src/api/camunda8-rest` with its own spec, catalog and port, and an adapter `src/engines/camunda8`
-on top of it. It would not be an extra patch of the Camunda 7 spec.
+**Camunda 8 is a second dialect, not a fourth engine of the Camunda 7 REST API.** Its flavor
+`camunda8` selects the adapter `src/engines/camunda8`, which builds c8-core's `C8Runtime` over
+`src/api/camunda8-rest`: c8-core's transport port on the CLI's own client, so auth, `-H`,
+`--timeout`, `--verbose` and masking apply as on Camunda 7. Every request reads.
 
-**The port grows only when a second API exists.** Today `EnginePort` calls catalog operations by
-their Camunda 7 operation id. A second API would need ports that describe tasks of the workflow
-commands (find an instance, list its incidents) instead. They are written when the second API is,
-not before.
+**No generated `/v2` catalog.** The CLI reads a cluster through c8-core's reads, never a command
+per operation: writes are out, and the spec is under the Camunda License 1.0 while the CLI is MIT.
 
-**Until then the CLI does not support Camunda 8.** The docs say so ([Engines](../engines.md)).
+**The adapter names its dialect, every command the dialects it serves.** On a cluster `ping` runs,
+and so do the commands that read no engine; every other command fails with `DIALECT_NOT_SERVED`
+before it sends. The commands reach a cluster through `ClusterPort` (`src/engine-port`), whose
+failures arrive as the CLI's errors: c8-core decides the kind, the CLI keeps its wire's code, and
+c8-core's own cases (a cluster below 8.9, an answer of another shape) are `CONFIG`.
 
-**A profile file may name it.** The profile format (`@miragon/pulse-profile`) knows the flavor
-`camunda8` and its auth type `clientCredentials`, so a file the CLI reads may hold such a profile.
-The file still loads, and the CLI refuses only that profile, by name, when a command uses it.
-`--flavor camunda8` and `PULSE_CLI_FLAVOR=camunda8` stay unknown: the CLI's flavors are the engines
-it serves. `pulse config` changes no single setting of client credentials, since it knows none of
-their rules (`pulse config unset <profile> auth` removes the whole object), and gives no profile an
-auth type its flavor does not take, such as an OAuth login on `camunda8`.
+**The profile goes per dialect.** A `camunda8` profile takes none, Basic auth and a bearer token,
+names no process engine, and its URL defaults to `http://localhost:8080/v2`. `pulse config`
+changes no single setting of client credentials and gives no profile an auth type its flavor does
+not take.
 
 ## Consequences
 
-- The Camunda 7 engines are not slowed down by abstractions for an API that is not there.
-- Adding Camunda 8 is a larger step: a spec, a generator run, an adapter and new ports for the
-  workflow commands.
-- The folder layout and the dependency rules already have room for it: `api/<a>` may not import
-  `api/<b>`, so the two APIs stay apart.
+- c8-core and engine-core's main entry are bundled, imported only in the two c8 layers
+  (`.dependency-cruiser.cjs`); the bundle still imports only commander and Node built-ins.
+- A new read of a cluster is a member of `ClusterPort` and a call of c8-core, never a catalog
+  operation.
 
 ## Rejected alternatives
 
 - **Camunda 8 as patches on the Camunda 7 spec.** The differences are not renamed fields but
   another resource model. The patches would replace most of the spec.
-- **A generic engine port now.** Every operation of the workflow commands would need a neutral
-  name and shape, designed without a second API to test it against.
+- **A generated `/v2` catalog.** It would bring writes and the spec's licence into an MIT package,
+  and a cluster's numbers would not be the ones Pulse's other clients show.
