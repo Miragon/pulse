@@ -1,7 +1,9 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-08 (decided, not yet executed, D10's point 11 with the amendments of D2
+- Last reviewed: 2026-12-08, later (D10's point 11: a tenant law holds two incidents of one
+  failure to one cause on both dialects, #671 S1); 2026-12-08 (decided, not yet executed,
+  D10's point 11 with the amendments of D2
   and of D10's points 1, 2, 3, 4 and 6 for it, #671, on the inbox the owner decided on
   2026-11-21: the web app's incident screen groups each engine's newest open root incidents by
   process and cause, on Camunda 7 and Camunda 8 alike, a named exception to "never a capped page
@@ -755,9 +757,10 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
         message signature and the cause key in engine-core, is executed, by the admission rule
         and not as an exception: engine-core admitted them on 2026-11-30 (#774, owner decision Q1
         of #767), and c7-core's `messageSignature` and `causeKeyOf` delegate to them, their
-        output unchanged. No law holds two incidents of one failure to one cause yet, since the
-        conformance world fails one instance per failure (engine-core's README); one comes with
-        the screen's first steps.
+        output unchanged. A tenant law of engine-core's kit holds two incidents of one failure
+        to one cause on both dialects (2026-12-08): the tenant world's three failing labels share
+        one key at their element, apart from a failure at another element, and group by process
+        and tenant as one and two (engine-core's README).
       - Counts across engines are sums, never rates, exact only where every part is, as
         `FleetSums` sums the start page's. An engine it could not read adds no count and says why
         in its place, never 0; a Camunda 7 engine's incidents outside any process show as its

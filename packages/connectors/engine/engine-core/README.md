@@ -67,7 +67,8 @@ laws read the tenant world beside the read world: the world's keys deployed in t
 (`WORLD_TENANT_DEPLOYMENTS`) beside a process of its own in `pulse-north`, `pulse-claim`, whose
 one user task checks a claim (`WORLD_TENANT_CLAIM`), a label failing on each of their label
 versions (`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`,
-each with its open incident) and a claim waiting at its check (`WORLD_TENANT_WAITING`), which your
+each with its open incident, all three failed at the label's task with one text) and a claim
+waiting at its check (`WORLD_TENANT_WAITING`), which your
 harness seeds after the read laws ran or into an engine of its own, since the read laws that read
 every incident, job without retries or open task of the engine and the read world's other readers
 (a recorded board, the screens) count them. The job laws read the job
@@ -75,7 +76,7 @@ world beside the read world: one version of `pulse-invoice` whose one task runs 
 (`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
 left, a completed job, and a job run out of retries whose instance was canceled then, which your
 harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
-writes fail and retry jobs of their own. The kit proves itself: 216 saboteurs, each the fake with
+writes fail and retry jobs of their own. The kit proves itself: 229 saboteurs, each the fake with
 one flaw, fail exactly their laws (the package's `test/`).
 
 ## What it provides
@@ -123,7 +124,7 @@ one flaw, fail exactly their laws (the package's `test/`).
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
 - **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 15 command laws,
-  7 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
+  8 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
   `WORLD_JOB_INSTANCES`) and
@@ -571,9 +572,17 @@ incidents, which every harness fails the same way, to one and the same type, so 
 carries a value that differs from incident to incident, such as its id or key, fails it. They
 passed on the fake, on Operaton and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9
 on H2) over the wires above. No law holds the word a dialect names the type by or that the message
-reaches the cause: each dialect's own tests pin both. The world holds one instance per failure,
-so no law holds two incidents of one failure to one cause: each harness fails the world with a
-text of its own, and the mask's grouping is held by the package's tests and its mutation testing.
+reaches the cause: each dialect's own tests pin both. The read world holds one instance per
+failure, so a `tenants:` law holds two incidents of one failure to one cause over the tenant world
+(2026-12-08, S1 of #671): its three labels, on three versions in two tenants, which every harness
+fails at the label's task with one text of its own, share one cause at that element, apart from
+the read world's failure at the charge, and group by process and tenant as one in `pulse-north` and
+two in `pulse-south`. A message that carries a value of its instance the signature keeps fails it,
+and so does a cause key without its element where the charge fails with the label's text, as on
+the fake and on Camunda 8. It passed on the fake, on Operaton and CIB seven over the C7 adapter's
+wire and the MCP server's, and on a local Camunda 8 cluster (8.10.9 on H2 with Basic and
+multi-tenancy) over the C8 adapter's and the MCP server's wires. What the mask hides (ids, quoted
+values, numbers) is held by the package's tests and its mutation testing.
 
 It is imported where a dialect is implemented (the `src` of a dialect's core, its main entry alone
 and never from the core's `./testing`: c7-core applies `RootCauses`, `IncidentCauses` and
