@@ -41,7 +41,7 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `apps/web/`: the web app (`@miragon/pulse-web`, private), the server's views as pages under
   `/app`
 - `apps/cli/`: the CLI (npm `@miragon/pulse-cli`), every engine REST operation as a command plus
-  the workflow commands, and `pulse ping` on a Camunda 8 cluster
+  the workflow commands, and `pulse ping` and `pulse status` on a Camunda 8 cluster
 - `apps/vscode/`, `apps/orca/`: Pulse for VS Code (`pulse-cockpit`, a .vsix) and Pulse for Orca
   (`@miragon/pulse-orca`), the editor hosts of the runtime view
 - `packages/connectors/engine/engine-connector/`: the engine module, the one MCP module of every
@@ -132,8 +132,8 @@ a port, read model or rule enters it when two dialects answer it with the same m
 the conformance laws on both (what stands there ahead of that, the table of its README lists,
 `scripts/engine-core-admission.test.mjs`); ports only the editor hosts need (`EngineAdapter`, the
 engine's web UI, the local model) stay in the runtime view's `src/ports`. The CLI serves a second
-dialect (a cluster's `pulse ping`, #841 L2) and imports engine-core and c8-core by their main
-entries in its c8 layers alone (`cli-c8-cores-only-in-c8-layers`,
+dialect (a cluster's `pulse ping`, #841 L2, and `pulse status`, L4) and imports engine-core and
+c8-core by their main entries in its c8 layers alone (`cli-c8-cores-only-in-c8-layers`,
 `cli-c8-cores-by-their-main-entries`).
 
 ### What the surfaces share
@@ -556,11 +556,14 @@ for every workspace package.
      `packages/connectors/engine/engine-connector/src/data/health-data.numbers.test.ts` and its
      siblings), held to each other by
      `packages/connectors/c7/c7-core/src/testing/status-engine.test.ts`; a cluster's is
-     `C8_STATUS_ENGINE`, which `record:c8-status` of the engine module records and
-     `engine_status`, the verdict feed and the chat overview's health build exactly
-     (`packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
+     `C8_STATUS_ENGINE`, which `pnpm record:c8-status` records (the engine module's half, then the
+     CLI's) and `pulse status`, `engine_status`, the verdict feed and the chat overview's health
+     build exactly (`apps/cli/src/cli/status-world-c8.numbers.test.ts`,
+     `packages/connectors/engine/engine-connector/src/tools/engine-status-c8.numbers.test.ts`,
      `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`
      and `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`),
+     `pulse status` and `engine_status` held to each other by
+     `packages/connectors/c8/c8-core/test/testing/status-engine.test.ts`,
      and `engine_process_stats` too, its running and with incident those of the process screen it
      records beside, its open incidents the engine screen's list's, its open user tasks its
      elements' on `engine_activity_counts` summed, which `engine_status` sums over its processes

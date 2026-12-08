@@ -5,6 +5,7 @@
  */
 
 import type { EnginePort, PlannedRequest } from "../engine-port/engine-port.js"
+import type { RequestPreview } from "../operation/result.js"
 import { curlCommand, maskHeaders, maskUrl } from "../output/secrets.js"
 import { compact } from "../util.js"
 
@@ -28,25 +29,44 @@ export interface DryRunOutput {
   readonly notes: readonly string[]
 }
 
-export async function dryRunOutput(
-  result: { readonly plan?: unknown; readonly requests: readonly PlannedRequest[] },
-  port: EnginePort,
+/** A request's preview with the auth it would send, a write's summary and the provider's note. */
+export interface Previewed {
+  readonly summary?: string
+  readonly request: RequestPreview
+  readonly note?: string
+}
+
+/** The `--dry-run` view of `previews` (secrets masked unless `showSecrets`) and their notes. */
+export function previewOutput(
+  previews: readonly Previewed[],
   showSecrets: boolean,
-): Promise<DryRunOutput> {
-  const previews = await Promise.all(
-    result.requests.map(async (planned) => ({ planned, ...(await port.preview(planned)) })),
-  )
-  const requests = previews.map(({ planned, request: preview }) => {
+  plan?: unknown,
+): DryRunOutput {
+  const requests = previews.map(({ summary, request: preview }) => {
     const masked = {
       method: preview.method,
       url: maskUrl(preview.url, showSecrets),
       headers: maskHeaders(preview.headers, showSecrets),
       ...compact({ body: preview.body }),
     }
-    return { ...compact({ summary: planned.summary }), ...masked, curl: curlCommand(masked) }
+    return { ...compact({ summary }), ...masked, curl: curlCommand(masked) }
   })
   const notes = new Set(previews.flatMap(({ note }) => (note === undefined ? [] : [note])))
-  return { view: { ...compact({ plan: result.plan }), requests }, notes: [...notes] }
+  return { view: { ...compact({ plan }), requests }, notes: [...notes] }
+}
+
+export async function dryRunOutput(
+  result: { readonly plan?: unknown; readonly requests: readonly PlannedRequest[] },
+  port: EnginePort,
+  showSecrets: boolean,
+): Promise<DryRunOutput> {
+  const previews = await Promise.all(
+    result.requests.map(async (planned) => ({
+      ...compact({ summary: planned.summary }),
+      ...(await port.preview(planned)),
+    })),
+  )
+  return previewOutput(previews, showSecrets, result.plan)
 }
 
 /**

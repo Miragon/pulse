@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "status",
+    "--flavor",
+    "camunda8",
+    "--process-definition-key",
+    "pulse-order,pulse-nowhere",
+    "--fail-on",
+    "warning"
+  ],
+  "exitCode": 9,
+  "sent": [
+    "GET /v2/process-definitions/2251799813685324",
+    "GET /v2/topology",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-dispatch\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-label\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-nowhere\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":100}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-order\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-order\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":100}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-nowhere\",\"type\":\"io.camunda.zeebe:userTask\",\"kind\":\"BPMN_ELEMENT\"},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-order\",\"tenantId\":\"<default>\",\"retries\":{\"$lte\":0}},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-order\",\"type\":\"io.camunda.zeebe:userTask\",\"kind\":\"BPMN_ELEMENT\"},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/process-definitions/search {\"filter\":{\"isLatestVersion\":true},\"page\":{\"limit\":500}}",
+    "POST /v2/process-definitions/statistics/process-instances {\"page\":{\"from\":0,\"limit\":500}}",
+    "POST /v2/user-tasks/search {\"filter\":{\"processDefinitionId\":\"pulse-nowhere\",\"state\":{\"$in\":[\"CREATING\",\"CREATED\",\"ASSIGNING\",\"UPDATING\",\"COMPLETING\",\"CANCELING\"]}},\"sort\":[{\"field\":\"creationDate\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/user-tasks/search {\"filter\":{\"processDefinitionId\":\"pulse-order\",\"state\":{\"$in\":[\"CREATING\",\"CREATED\",\"ASSIGNING\",\"UPDATING\",\"COMPLETING\",\"CANCELING\"]}},\"sort\":[{\"field\":\"creationDate\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}"
+  ],
+  "stderrLines": [
+    "{\"error\":{\"code\":\"CHECK_FAILED\",\"exitCode\":9,\"message\":\"Engine status is warning (2 findings)\",\"hint\":\"The findings say what is wrong.\",\"data\":{\"status\":\"warning\",\"findings\":[{\"severity\":\"warning\",\"code\":\"INCIDENTS\",\"message\":\"1 JOB_NO_RETRIES incident at pulse-order/Activity_ChargePayment: ConnectException: the card gateway is unreachable\"},{\"severity\":\"warning\",\"code\":\"UNKNOWN_KEY\",\"message\":\"process definition key pulse-nowhere is not deployed\"}]}}}",
+    ""
+  ],
+  "stdoutLines": [
+    "{\"engine\":{\"url\":\"http://127.0.0.1:<port>/v2\",\"version\":\"8.10.9\",\"latencyMs\":0},\"status\":\"warning\",\"findings\":[{\"severity\":\"warning\",\"code\":\"INCIDENTS\",\"message\":\"1 JOB_NO_RETRIES incident at pulse-order/Activity_ChargePayment: ConnectException: the card gateway is unreachable\"},{\"severity\":\"warning\",\"code\":\"UNKNOWN_KEY\",\"message\":\"process definition key pulse-nowhere is not deployed\"}],\"definitions\":[{\"key\":\"pulse-order\",\"name\":\"Order fulfillment\",\"latestVersion\":2,\"versions\":null,\"instances\":3,\"failedJobs\":1,\"incidents\":1}],\"incidents\":[{\"processDefinitionKey\":\"pulse-order\",\"activityId\":\"Activity_ChargePayment\",\"type\":\"JOB_NO_RETRIES\",\"message\":\"java.lang.IllegalStateException: the worker failed\\n\\tat io.miragon.shop.Worker.handle(Worker.java:42)\\nCaused by: java.net.ConnectException: the card gateway is unreachable\\n\\tat io.miragon.shop.Gateway.connect(Gateway.java:7)\",\"count\":1,\"firstAt\":\"2026-12-07T22:56:01.895Z\",\"lastAt\":\"2026-12-07T22:56:01.895Z\",\"processInstanceIds\":[\"2251799813685338\"],\"rootCause\":\"ConnectException: the card gateway is unreachable\"}],\"rootIncidentsTotal\":1,\"incidentsTotal\":null,\"propagated\":null,\"externalTasks\":null,\"jobs\":null,\"tasks\":{\"open\":2},\"batches\":null,\"unread\":[\"incidentsTotal\",\"propagated\",\"externalTasks\",\"jobs\",\"batches\",\"definitions.versions\"]}",
+    ""
+  ]
+}

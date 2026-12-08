@@ -101,6 +101,14 @@ describe("the findings of a cluster's status", () => {
     ])
   })
 
+  test("name a group's message read flat where it has no root cause", () => {
+    const [finding] = findingsOf({}, { groups: [group(1, { message: "\n  Card\tdeclined  " })] })
+
+    expect(finding?.message).toBe(
+      "1 JOB_NO_RETRIES incident at pulse-order/chargePayment: Card declined",
+    )
+  })
+
   test("call a named key the cluster lists no process of not deployed", () => {
     expect(findingsOf({}, { unknownKeys: ["pulse-nowhere"] })).toEqual([
       {

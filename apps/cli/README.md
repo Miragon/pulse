@@ -113,7 +113,7 @@ Code, the plugin makes Claude use the CLI whenever a task touches an engine:
 
 ## Good to know
 
-- Works with Operaton, CIB seven and Camunda 7; on a Camunda 8 cluster `pulse ping` checks the connection, and every other command refuses it: [Engines](https://miragon.github.io/pulse/cli/engines) names the tested versions.
+- Works with Operaton, CIB seven and Camunda 7; on a Camunda 8 cluster `pulse ping` checks the connection and `pulse status` triages it, and every other command refuses it: [Engines](https://miragon.github.io/pulse/cli/engines) names the tested versions.
 - Logins per profile: Basic auth, OAuth and bearer tokens.
 - Pulse also answers in your AI chat and in VS Code: [Pulse](https://github.com/Miragon/pulse#readme).
 

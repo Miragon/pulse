@@ -1,6 +1,6 @@
 import { Verdicts, type VerdictThresholds } from "@miragon/pulse-engine-core"
 import type { ClusterIncidentCounts } from "./incident-counts.js"
-import type { ClusterIncidentGroup } from "./incident-groups.js"
+import { type ClusterIncidentGroup, IncidentGroups } from "./incident-groups.js"
 import { TextOrder } from "./text-order.js"
 
 export interface ClusterFinding {
@@ -55,7 +55,7 @@ export class StatusFindings {
     return {
       severity: "warning",
       code: "INCIDENTS",
-      message: `${count} at ${StatusFindings.where(group)}: ${group.rootCause ?? group.message}`,
+      message: `${count} at ${StatusFindings.where(group)}: ${IncidentGroups.causeOf(group)}`,
     }
   }
 

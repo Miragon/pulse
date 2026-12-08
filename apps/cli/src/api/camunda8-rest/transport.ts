@@ -90,9 +90,16 @@ async function jsonOf(request: HttpRequest, client: Client): Promise<unknown> {
   }
 }
 
-/** The transport of the cluster at `target` over `client`: reads only. */
-export function clusterTransport(target: Target, client: Client): ClusterTransport {
-  const request = (method: "GET" | "POST", path: string, accept = JSON_TYPE): HttpRequest => ({
+/**
+ * The read of `path` at the cluster `target`, as the transport sends it: a search with its body.
+ */
+export function clusterRequest(
+  target: Target,
+  method: "GET" | "POST",
+  path: string,
+  { accept = JSON_TYPE, body }: { readonly accept?: string; readonly body?: unknown } = {},
+): HttpRequest {
+  const request: HttpRequest = {
     method,
     url: joinUrl(target.baseUrl, path),
     intent: "read",
@@ -100,12 +107,20 @@ export function clusterTransport(target: Target, client: Client): ClusterTranspo
       { Accept: accept, ...(method === "POST" ? { "Content-Type": JSON_TYPE } : {}) },
       target.headers,
     ),
-  })
+  }
+  return body === undefined ? request : { ...request, body: JSON.stringify(body) }
+}
+
+/** The transport of the cluster at `target` over `client`: reads only. */
+export function clusterTransport(target: Target, client: Client): ClusterTransport {
   return {
-    request: (method, path) => request(method, path),
-    get: (path) => jsonOf(request("GET", path), client),
-    post: (path, body) => jsonOf({ ...request("POST", path), body: JSON.stringify(body) }, client),
-    text: async (path) => decodeText(await answered(request("GET", path, XML_TYPES), client)),
+    request: (method, path) => clusterRequest(target, method, path),
+    get: (path) => jsonOf(clusterRequest(target, "GET", path), client),
+    post: (path, body) => jsonOf(clusterRequest(target, "POST", path, { body }), client),
+    text: async (path) =>
+      decodeText(
+        await answered(clusterRequest(target, "GET", path, { accept: XML_TYPES }), client),
+      ),
     failure: failureOf,
   }
 }

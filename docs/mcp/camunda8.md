@@ -86,7 +86,9 @@ the cluster or one a named key, kept alike, of the tasks it lists: without `READ
 its Camunda user tasks, while `engine_process_stats` says `null` for a process that runs one. The
 job executor's backlog (`jobs`), external tasks and batches stay `null`, named in `unread`; no
 incident lies outside a process (`outsideAnyProcess` 0). The model's task list counts job-worker
-user tasks it cannot list, so there each page says its rows may miss some (`part`).
+user tasks it cannot list, so there each page says its rows may miss some (`part`). The CLI's
+[`pulse status`](../cli/workflow-commands.md) gives the same status by the same rules and the
+default thresholds.
 
 ## A profile
 

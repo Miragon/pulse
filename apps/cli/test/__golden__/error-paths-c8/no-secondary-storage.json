@@ -20,6 +20,25 @@
         "{\"url\":\"http://127.0.0.1:<port>/v2\",\"reachable\":true,\"version\":\"8.9.28\",\"latencyMs\":0,\"auth\":\"none\"}",
         ""
       ]
+    },
+    {
+      "argv": [
+        "status"
+      ],
+      "exitCode": 3,
+      "sent": [
+        "GET /v2/topology",
+        "POST /v2/incidents/search",
+        "POST /v2/process-definitions/search",
+        "POST /v2/process-definitions/statistics/process-instances"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"CONFIG\",\"exitCode\":3,\"message\":\"This cluster runs without secondary storage, so Pulse has nothing to read.\",\"status\":403,\"engineMessage\":\"This endpoint requires a secondary storage, but none is set. Secondary storage can be configured using the 'camunda.data.secondary-storage.type' property.\",\"hint\":\"Pulse reads the cluster's search API, which needs secondary storage such as Elasticsearch, OpenSearch or a relational database.\",\"request\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-definitions/search\"}}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
     }
   ]
 }

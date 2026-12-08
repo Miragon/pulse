@@ -1,0 +1,54 @@
+{
+  "argv": [
+    "status",
+    "--flavor",
+    "camunda8",
+    "-o",
+    "table"
+  ],
+  "exitCode": 0,
+  "sent": [
+    "GET /v2/process-definitions/2251799813685322",
+    "GET /v2/process-definitions/2251799813685324",
+    "GET /v2/topology",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-dispatch\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-label\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"processDefinitionId\":\"pulse-order\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/incidents/search {\"filter\":{\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":100}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-dispatch\",\"tenantId\":\"<default>\",\"retries\":{\"$lte\":0}},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-label\",\"tenantId\":\"<default>\",\"retries\":{\"$lte\":0}},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"processDefinitionId\":\"pulse-order\",\"tenantId\":\"<default>\",\"retries\":{\"$lte\":0}},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/jobs/search {\"filter\":{\"endTime\":{\"$exists\":false},\"state\":{\"$neq\":\"ERROR_THROWN\"},\"type\":\"io.camunda.zeebe:userTask\",\"kind\":\"BPMN_ELEMENT\"},\"sort\":[{\"field\":\"retries\",\"order\":\"ASC\"},{\"field\":\"jobKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}",
+    "POST /v2/process-definitions/search {\"filter\":{\"isLatestVersion\":true},\"page\":{\"limit\":500}}",
+    "POST /v2/process-definitions/statistics/process-instances {\"page\":{\"from\":0,\"limit\":500}}",
+    "POST /v2/user-tasks/search {\"filter\":{\"state\":{\"$in\":[\"CREATING\",\"CREATED\",\"ASSIGNING\",\"UPDATING\",\"COMPLETING\",\"CANCELING\"]}},\"sort\":[{\"field\":\"creationDate\",\"order\":\"ASC\"}],\"page\":{\"limit\":0}}"
+  ],
+  "stderrLines": [
+    ""
+  ],
+  "stdoutLines": [
+    "Engine  http://127.0.0.1:<port>/v2 (version 8.10.9, 0ms)",
+    "Status  warning",
+    "Read    as exported: a new incident may show on a later run only",
+    "",
+    "Findings:",
+    "  warning  1 JOB_NO_RETRIES incident at pulse-label/Activity_RenderLabel: ConnectException: the card gateway is unreachable",
+    "  warning  1 JOB_NO_RETRIES incident at pulse-order/Activity_ChargePayment: ConnectException: the card gateway is unreachable",
+    "",
+    "Definitions:",
+    "KEY             LATEST  INSTANCES  INCIDENTS  FAILED JOBS",
+    "pulse-order     2       3          1          1",
+    "pulse-label     1       1          1          1",
+    "pulse-dispatch  1       1          0          0",
+    "",
+    "Incidents:",
+    "COUNT  KEY          ACTIVITY                TYPE            LAST                      ROOT CAUSE",
+    "1      pulse-label  Activity_RenderLabel    JOB_NO_RETRIES  2026-12-07T22:56:01.997Z  ConnectException: the card gatewa…",
+    "1      pulse-order  Activity_ChargePayment  JOB_NO_RETRIES  2026-12-07T22:56:01.895Z  ConnectException: the card gatewa…",
+    "",
+    "Tasks      2 open",
+    "Incidents  2 root",
+    "Unread     incidentsTotal, propagated, externalTasks, jobs, batches, definitions.versions",
+    ""
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "case": "missing-resource",
+  "config": {
+    "PULSE_CLI_FLAVOR": "camunda8",
+    "PULSE_CLI_URL": "http://127.0.0.1:<port>/v2"
+  },
+  "probes": [
+    {
+      "argv": [
+        "status"
+      ],
+      "exitCode": 0,
+      "sent": [
+        "GET /v2/process-definitions/9007199254741009",
+        "GET /v2/topology",
+        "POST /v2/incidents/search",
+        "POST /v2/incidents/search",
+        "POST /v2/jobs/search",
+        "POST /v2/jobs/search",
+        "POST /v2/process-definitions/search",
+        "POST /v2/process-definitions/statistics/process-instances",
+        "POST /v2/user-tasks/search"
+      ],
+      "stderrLines": [
+        ""
+      ],
+      "stdoutLines": [
+        "{\"engine\":{\"url\":\"http://127.0.0.1:<port>/v2\",\"version\":\"8.9.28\",\"latencyMs\":0},\"status\":\"warning\",\"findings\":[],\"definitions\":[{\"key\":\"pulse-order\",\"name\":\"Order fulfillment\",\"latestVersion\":2,\"versions\":null,\"instances\":1,\"failedJobs\":0,\"incidents\":1}],\"incidents\":[],\"rootIncidentsTotal\":1,\"outsideAnyProcess\":{\"count\":0,\"atLeast\":false},\"incidentsTotal\":null,\"propagated\":null,\"externalTasks\":null,\"jobs\":null,\"tasks\":{\"open\":0},\"batches\":null,\"unread\":[\"incidentsTotal\",\"propagated\",\"externalTasks\",\"jobs\",\"batches\",\"definitions.versions\"]}",
+        ""
+      ]
+    }
+  ]
+}

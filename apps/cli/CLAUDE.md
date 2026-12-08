@@ -9,9 +9,9 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
 
 - One command per REST operation of a Camunda 7 engine (Operaton, CIB seven, Camunda 7), plus
   the workflow commands (inspect, wait, advance, retry, deploy, status, plan-migration), and
-  `pulse ping` on a Camunda 8 cluster (flavor `camunda8`, read without a catalog). The
-  commands are data: one generated catalog, `apps/cli/src/generated/catalog.json`, serves every
-  engine (what it is made of and what reads it: the development guide's
+  `pulse ping` and `pulse status` on a Camunda 8 cluster (flavor `camunda8`, read without a
+  catalog). The commands are data: one generated catalog, `apps/cli/src/generated/catalog.json`,
+  serves every engine (what it is made of and what reads it: the development guide's
   [Catalog generation](../../docs/cli/development.md#catalog-generation)).
 - AI first: it never asks a question, previews every write (`--dry-run`), needs `--yes` to
   delete, has a read-only mode, and writes its answers as JSON and its errors as one JSON line on
@@ -81,11 +81,15 @@ engine-core by their main entries (`cli-c8-cores-only-in-c8-layers`,
 `cli-c8-cores-by-their-main-entries`, `engine-core-consumers`):
 `apps/cli/src/api/camunda8-rest` is c8-core's transport port over `createClient` and `send` (every
 request a read, JSON read losslessly, an RFC 9457 problem's title and detail copied for c8-core),
-`apps/cli/src/engines/camunda8/adapter.ts` builds the runtime, and the commands reach it through
-`ClusterPort` (`apps/cli/src/engine-port/cluster-port.ts`). c8-core decides the kind of a failure;
-the CLI keeps the code its wire gave it and makes c8-core's own cases CONFIG
-(`apps/cli/src/api/camunda8-rest/failures.ts`). What the CLI serves of each dialect's profile is
-`apps/cli/src/config/surface.ts`, as the MCP server's `surfaceOf`.
+`apps/cli/src/engines/camunda8/adapter.ts` builds the runtime, one call of c8-core for the run, and
+the commands reach it through `ClusterPort` (`apps/cli/src/engine-port/cluster-port.ts`). A
+cluster's `pulse status` is c8-core's `ClusterStatus`, the builder the MCP server's `engine_status`
+applies, over the runtime's own reads (`StatusReads`, no floor), and its `--dry-run` runs it over a
+transport that sends nothing (`apps/cli/src/api/camunda8-rest/planned.ts`); a workflow command that
+serves a cluster brings its action there (`onCluster`, `apps/cli/src/cli/workflow/cluster-run.ts`).
+c8-core decides the kind of a failure; the CLI keeps the code its wire gave it and makes c8-core's
+own cases CONFIG (`apps/cli/src/api/camunda8-rest/failures.ts`). What the CLI serves of each
+dialect's profile is `apps/cli/src/config/surface.ts`, as the MCP server's `surfaceOf`.
 
 ## Budgets
 

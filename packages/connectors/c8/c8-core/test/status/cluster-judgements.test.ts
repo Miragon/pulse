@@ -1,7 +1,15 @@
 import type { DefinitionSummary, Incident } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import { ClusterJudgements } from "../../src/status/cluster-judgements.js"
-import { incident, OPTIONS, processOf, THRESHOLDS } from "../support/status-rows.js"
+import {
+  incident,
+  OPTIONS,
+  processOf,
+  SPACED_MESSAGES,
+  serverCut,
+  THRESHOLDS,
+  wholeMessage,
+} from "../support/status-rows.js"
 
 const WORLD = [
   processOf("pulse-order", { running: 3, incidents: 1 }),
@@ -135,6 +143,23 @@ describe("the judgement of a cluster", () => {
       ...Array.from({ length: 4 }, () => "warning INCIDENTS"),
     ])
     expect(judgement.status).toBe("critical")
+  })
+})
+
+describe("a cluster's judgement on surfaces that cut a message apart", () => {
+  test("finds and groups alike where each message is kept whole and where it is cut", () => {
+    const scanned = SPACED_MESSAGES.map((message, n) =>
+      incident(n + 1, { elementId: `task${n}`, message }),
+    )
+    const input = { definitions: WORLD, keys: [], incidents: scanned, thresholds: THRESHOLDS }
+    const whole = ClusterJudgements.judge(input, { ...OPTIONS, cutMessage: wholeMessage })
+    const cut = ClusterJudgements.judge(input, { ...OPTIONS, cutMessage: serverCut })
+    const withoutMessage = (group: object) =>
+      Object.fromEntries(Object.entries(group).filter(([key]) => key !== "message"))
+
+    expect(whole.groups).toHaveLength(SPACED_MESSAGES.length)
+    expect(whole.findings).toEqual(cut.findings)
+    expect(whole.groups.map(withoutMessage)).toEqual(cut.groups.map(withoutMessage))
   })
 })
 

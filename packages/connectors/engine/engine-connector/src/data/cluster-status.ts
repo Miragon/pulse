@@ -1,13 +1,13 @@
 /**
  * `engine_status` on a Camunda 8 cluster (owner decisions Q1 and Q2 of #767, slice B6): the keys of
  * Camunda 7's status (`engineStatusForModel`, c7-core's `StatusData`), so the model reads one key
- * set on either dialect while c7-core and the CLI stay as they are. c8-core builds it
- * (`ClusterStatus`, #841 J1, through `readClusterStatus`), so the server and later the CLI write a
- * cluster's status once: what the cluster says it is, timed; the one judgement the verdict feed
- * answers too; the processes with instances or incidents, the named ones whatever they hold; the
- * incident groups by process and cause; the findings in c7-core's words; `null` for what only
- * Camunda 7 reads, each named in `unread`; and the scan's cut in `truncated`. The server hands it
- * its reads and keeps what is its own:
+ * set on either dialect while c7-core and the CLI's Camunda 7 status stay as they are. c8-core
+ * builds it (`ClusterStatus`, #841 J1, through `readClusterStatus`), so the server and the CLI's
+ * `pulse status` (#841 L4) write a cluster's status once: what the cluster says it is, timed; the
+ * one judgement the verdict feed answers too; the processes with instances or incidents, the named
+ * ones whatever they hold; the incident groups by process and cause; the findings in c7-core's
+ * words; `null` for what only Camunda 7 reads, each named in `unread`; and the scan's cut in
+ * `truncated`. The server hands it its reads and keeps what is its own:
  *
  * - its floors: the list of processes is the engine screen's (`readEngineProcesses`), the newest
  *   incidents the scan the web app's verdict shares (`scanClusterIncidents`), of the whole cluster

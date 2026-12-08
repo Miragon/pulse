@@ -4,7 +4,7 @@ Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9
 Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and where an
 instance waits, with badges on the diagram. They never write; a cluster below 8.9 shows a problem
 naming its version. The MCP server reads one [in the chat and in its web app](../mcp/camunda8.md);
-the CLI refuses a `camunda8` profile ([Configuration](./configuration.md#engines)).
+the CLI pings one and reads its status ([in the terminal](../cli/engines.md#camunda-8)).
 
 ## A profile
 

@@ -19,6 +19,14 @@ type Members = [Incident, ...Incident[]]
 export class IncidentGroups {
   static readonly LISTED_INSTANCES = 3
 
+  static flat(message: string): string {
+    return message.replace(/\s+/g, " ").trim()
+  }
+
+  static causeOf(group: ClusterIncidentGroup): string {
+    return group.rootCause ?? IncidentGroups.flat(group.message)
+  }
+
   static of(
     incidents: readonly Incident[],
     cutMessage: (message: string) => string,
@@ -69,7 +77,9 @@ export class IncidentGroups {
       firstAt: members.reduce((_, member) => member).createdAt,
       lastAt: newest.createdAt,
       processInstanceIds: instances.slice(0, IncidentGroups.LISTED_INSTANCES),
-      ...(rootCause === undefined || rootCause === message ? {} : { rootCause }),
+      ...(rootCause === undefined || rootCause === IncidentGroups.flat(message)
+        ? {}
+        : { rootCause }),
     }
   }
 
