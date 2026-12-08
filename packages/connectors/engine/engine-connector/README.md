@@ -107,8 +107,23 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   oldest first, and on every page their count (its first page on a floor of its own, dropped by a
   write), a version's or an instance's id or a cursor its dialect cannot hold refused before any
   read; the model's list takes a process in its tenant too, and a cluster's pages say they hold a
-  part where the scope holds a job-worker user task, which its task search cannot list. Beside
-  them,
+  part where the scope holds a job-worker user task, which its task search cannot list;
+  `engine_screen_causes_data`, which no page reads yet and the model's `engine_get_screen` does, an
+  engine's open root incidents by process and cause, grouped from its newest (2,000 in pages of 500
+  on Camunda 7, 1,000 in pages of 100 on a cluster, c8-core's walk on either), a lower bound where
+  that read stopped, under the engine screen's processes, narrowed by a process in its tenant, an
+  element (a Camunda 7 multi-instance body's id read as its element), a type, a time they were
+  raised before and a message's signature, and where an element, a type and a signature name a
+  cause its incidents 50 a page with its count at its element and type (the walk's where it read
+  them all, else the engine's, `null` where that failed); the answer is built per call over floors
+  dropped by a write: Camunda 7's walk 30 s per caller and filter, 2 a caller and 16 callers an
+  engine, each incident kept with its message cut at 300 and its root cause line, a later page
+  from it only where it holds that page whole, a cluster's scan per filter for every caller, the
+  whole cluster's, a process's and a cause's the very scans the verdict, the status and the
+  cockpit's cause read, an incident of a version the cluster no longer answers among them; a
+  Camunda 7 answer that names no process and no element says it does not read the incidents
+  outside any process, and a cluster that lists no process and holds none says its incidents are
+  unknown, never 0 (`unread`). Beside them,
   `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
   incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on

@@ -14,6 +14,7 @@ import {
 import {
   CauseList,
   ScreenJson,
+  type CauseIncident,
   type CauseListFacts,
   type CauseListReads,
   type CauseListRequest,
@@ -42,7 +43,7 @@ export interface SummaryShape {
 
 export interface CauseWorld {
   readonly definitions?: readonly DefinitionSummary[]
-  readonly items?: readonly Incident[]
+  readonly items?: readonly CauseIncident[]
   readonly truncated?: boolean
   readonly count?: IncidentCount | Error
 }
@@ -106,7 +107,7 @@ export class Causes {
     }
   }
 
-  static scan(items: readonly Incident[], truncated = false): IncidentScan {
+  static scan(items: readonly CauseIncident[], truncated = false): IncidentScan {
     return { items, truncated }
   }
 

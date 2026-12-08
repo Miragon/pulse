@@ -79,9 +79,12 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   root incidents, narrowed by `processInstanceId`, `activityId`, `incidentType`,
   `incidentTimestampAfter` and `incidentTimestampBefore` as `engine_list_incidents` takes them,
   the processes' counts on the whole engine's unfiltered first page alone; `jobs`, open jobs
-  (`failedOnly`: those without retries) with both counts; and `tasks`, open user tasks, the oldest
+  (`failedOnly`: those without retries) with both counts; `tasks`, open user tasks, the oldest
   first, with their count, `activityId` and `processInstanceId` (`part`: the rows may miss some),
-  each with a version or a process as `instances` takes them and `after`) and
+  each with a version or a process as `instances` takes them and `after`; and `causes`, open root
+  incidents by process and cause from the newest 2,000 (a cluster's 1,000), lower bounds past
+  them, by `processDefinitionKey`, `tenantId`, `activityId`, `incidentType`,
+  `incidentTimestampBefore` and `messageSignature`, a cause's incidents by `after`) and
   `engine_get_board` return a web app screen's or a board's JSON form, `{ formatVersion, data }`,
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
   builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes,

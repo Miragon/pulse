@@ -24,6 +24,7 @@ import {
   ENGINE_SCREEN_INCIDENTS_DATA,
   ENGINE_SCREEN_JOBS_DATA,
   ENGINE_SCREEN_TASKS_DATA,
+  ENGINE_SCREEN_CAUSES_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
   ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_STATUS,
@@ -52,6 +53,18 @@ describe("the runtime a Camunda 8 cluster's routes and feeds read through", () =
       { screen: "jobs", processDefinitionKey: ORDER, failedOnly: true },
     ],
     ["the task list feed", ENGINE_SCREEN_TASKS_DATA, {}],
+    ["the cause list feed", ENGINE_SCREEN_CAUSES_DATA, {}],
+    [
+      "the model's cause of a key",
+      ENGINE_GET_SCREEN,
+      {
+        screen: "causes",
+        processDefinitionKey: ORDER,
+        activityId: "Activity_ChargePayment",
+        incidentType: "JOB_NO_RETRIES",
+        messageSignature: "cannot resolve identifier",
+      },
+    ],
     [
       "the model's task list of a key",
       ENGINE_GET_SCREEN,

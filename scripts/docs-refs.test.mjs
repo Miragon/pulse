@@ -732,8 +732,10 @@ const DOCS_BUDGETS = {
   // raised for a cluster's profile, read-only unless it says false, and a server without OAuth,
   // which keeps every cluster read-only, #842 S1; raised for a status's incident of a version gone
   // under its process and its processes past 10,000, a lower bound, a named one's alone,
-  // decisions 25 and 26 of #841).
-  "mcp/camunda8.md": 2990,
+  // decisions 25 and 26 of #841; raised for the model's cause list, #671 S5: the row of its feed,
+  // what it counts of a version gone and of a cluster that lists no process, and the cause list
+  // among the model's reads).
+  "mcp/camunda8.md": 3040,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -746,9 +748,10 @@ const DOCS_BUDGETS = {
   // for an instance's variables on Camunda 8, an ended one's too, #841 M3, for the job list's
   // kind, its arguments and the jobs a write drops from the floor, #841 M6, for the incident
   // list's filters in engine_list_incidents' names and the processes' counts a filtered page
-  // leaves out, #841 M5, and for the task list's kind, its arguments, its part and the tasks a
-  // write drops, #841 U6, and for a cluster's readOnly default, #842 S1) and the common settings.
-  "mcp/reference.md": 2030,
+  // leaves out, #841 M5, for the task list's kind, its arguments, its part and the tasks a write
+  // drops, #841 U6, for a cluster's readOnly default, #842 S1, and for the cause list's kind, its
+  // depth, its lower bounds and its arguments, #671 S5) and the common settings.
+  "mcp/reference.md": 2060,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -759,8 +762,9 @@ const DOCS_BUDGETS = {
   // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
   // takes the process screen until their cost is measured (#767 B4), for its pointer to the UI
   // kit's pages (#768), for the recorder's sign-in by a bearer token or a header, against a
-  // test engine (#768, slice 7), for the jobs a page lists on every engine (#841 M6), and for the
-  // open user tasks it lists there too (#841 U6).
+  // test engine (#768, slice 7), for the jobs a page lists on every engine (#841 M6), for the
+  // open user tasks it lists there too (#841 U6), and for its open incidents by process and cause
+  // (#671 S5), within the room the budget left.
   "mcp/claude-artifacts.md": 710,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen

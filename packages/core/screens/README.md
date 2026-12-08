@@ -241,7 +241,10 @@ the engine's processes with their counts (`listDefinitions`), its newest open ro
 filter finds, newest first, up to `limit` (`newestIncidents(filter, limit)`, which answers the
 incidents read and whether the read stopped, `truncated`: a surface walks the contract's
 `searchIncidents` to the depth it sets) and, where the filter names a whole cause, the count at its
-element and type (`countIncidents`). The filter (`CauseFilter`) takes the contract's
+element and type (`countIncidents`). An incident read whose version the engine no longer answers
+(a Camunda 8 cluster's of a deleted version, owner decision 25 of #841) has no version number
+(`CauseIncident`) and counts, groups and lists as any other. The filter (`CauseFilter`) takes the
+contract's
 `bpmnProcessId`, `tenantId` (`null` for none, left out for every tenant), `elementId`, `type` and
 `before` (its `createdBefore`), which the read is asked (`CauseList.scanFilter(request)`), and a
 message's `signature` (engine-core's `IncidentCauses.signature`) and a `search`, by which no engine
@@ -276,7 +279,8 @@ says where it stopped:
   make a merged cause's count a lower bound where one engine's search hid that cause.
 
 Where the filter names element, type and signature, the list holds that cause's incidents too
-(`cause`), newest first and by id at one instant, 50 a page, with the cursor of the next page: the
+(`cause`), newest first and by id at one instant, 50 a page (`CauseList.PAGE_SIZE`), with the
+cursor of the next page: the
 last row where more follow, else, where the read stopped, the instant of its oldest incident, else
 none. A read that stopped may hold a part of its oldest instant's incidents, and an engine orders
 the incidents of one instant its own way (a cluster's keys by number, Camunda 7's ids by code
@@ -289,7 +293,9 @@ surface that holds the reads already (its floors) hands them to `CauseList.of`, 
 `CauseList.later`, and asks `CauseList.countsAtElement(request)` whether it counts. A surface names
 what its engine holds beyond the contract's reach in `unread` (`outsideAnyProcess`, a Camunda 7
 engine's failed jobs outside any instance, which the contract passes over), never summed into a
-process. The JSON form `CauseListData` (`ScreenJson.causeList`) holds:
+process; a cluster that lists no process to the reader and whose read holds no incident, whose
+counts are unknown, it names `noProcessListed`, and the list then holds no processes, groups,
+types, totals or cause. The JSON form `CauseListData` (`ScreenJson.causeList`) holds:
 
 - the filter as asked, and the read: its limit, how many incidents it holds, whether it was complete
   and, where it stopped, the `before` that reads the older ones (`olderBefore`: a millisecond past
@@ -299,10 +305,12 @@ process. The JSON form `CauseListData` (`ScreenJson.causeList`) holds:
   its last hour, the causes left out and, where the engine lists it, its name, running instances
   and instances with incident; their sum (`totals`);
 - the groups in their order, each with its element, type, signature and key, its count, its last
-  hour and its newest incident's ids, version and time, the message of that one cut at 300
+  hour and its newest incident's ids, version (left out where the engine no longer answers it) and
+  time, the message of that one cut at 300
   characters and its root cause where engine-core's `RootCauses` names one other than the message;
 - every type read (`types`), the cause's count at its element (`atElement`, `null` where it failed),
-  rows as the incident list's and cursor, and `unread`; a later page's processes, groups, types and
+  rows as the incident list's (a version the engine no longer answers left out) and cursor, and
+  `unread`; a later page's processes, groups, types and
   totals are `null`.
 
 ## The job list
@@ -529,8 +537,9 @@ The main entry holds what a surface does with a screen's JSON form without readi
   summed across them measures their mix. An engine whose read failed is not among the screens it
   sums, and the surface says so in its place.
 - `CauseLists.merged(lists, unread)` merges the cause lists of several engines, each its first page:
-  each engine it read with its read, and each engine named in `unread` as an entry of its own with
-  no read and no count, never 0; the processes joined by key and tenant and the causes by process,
+  each engine it read with its read, and each engine named in `unread`, or whose list names
+  `noProcessListed`, as an entry of its own with no read and no count, never 0; the processes
+  joined by key and tenant and the causes by process,
   tenant and key, each count a sum, never a rate, exact only where every engine's share is: a lower
   bound where one part is, and where an engine's share is unknown. An engine that heads the process
   but lists no such cause hides it where its read stopped or its causes listed hold fewer
@@ -650,17 +659,18 @@ builds the engine screen with `EngineScreen` and `ScreenJson` behind its app-onl
 `engine_screen_instance_data` and what the search finds on an engine with `Finder` behind
 `engine_screen_find_data`, which the server's web app renders with the same blocks, and an
 engine's or a version's open root incidents with `IncidentList` behind `engine_screen_incidents_data`
-its open jobs with `JobList` behind `engine_screen_jobs_data` and its open user tasks with
-`TaskList` behind `engine_screen_tasks_data`, which no page of it reads yet (the engine, process and
-instance screens, the instance list, the search, the incident, job and task lists reach a page
-outside the web app too, with their version, through the model tool
+its open jobs with `JobList` behind `engine_screen_jobs_data`, its open user tasks with
+`TaskList` behind `engine_screen_tasks_data` and its open root incidents by process and cause with
+`CauseList` behind `engine_screen_causes_data`, which no page of it reads yet (the engine, process
+and instance screens, the instance list, the search, the incident, job, task and cause lists reach
+a page outside the web app too, with their version, through the model tool
 `engine_get_screen`), and a Camunda 8 cluster's jobs with `JobList` in the cockpit's jobs view,
 naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).
 
-No surface reads the cause list or `CauseLists` yet.
+No page reads the cause list or `CauseLists` yet.
 
 ## Help and feedback
 

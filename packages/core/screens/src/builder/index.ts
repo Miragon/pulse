@@ -5,6 +5,7 @@ export type {
   CauseGroupModel,
   CauseGroupsModel,
   CauseHeadModel,
+  CauseIncident,
   CauseListFacts,
   CauseListModel,
   CauseListReads,

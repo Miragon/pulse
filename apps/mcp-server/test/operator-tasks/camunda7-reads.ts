@@ -1,6 +1,7 @@
 import { expect } from "vitest"
 import { instanceIdOf, MediumWorld } from "../engine-goldens/medium-world.js"
 import { type Data, type Form, type List, saying, sentOnce } from "./facts.js"
+import { LARGEST_CAUSE_C7 } from "./largest-cause.js"
 import type { OperatorTask } from "./replay.js"
 
 /**
@@ -244,4 +245,5 @@ export const CAMUNDA_7_READS = [
   whereInstancesStop,
   yesterdayInNumbers,
   fleetBoard,
+  LARGEST_CAUSE_C7,
 ]

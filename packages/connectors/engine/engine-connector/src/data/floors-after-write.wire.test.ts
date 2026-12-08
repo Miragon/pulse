@@ -2,12 +2,13 @@
  * A write and the floors it changes, on the wire through the module (F123, F29): after a write
  * tool answered on an engine, the statistics floor, the health floor, the process numbers' floor
  * and the model's incident list's floors (its first page, the engine screen's processes) of that
- * engine go for every caller, so the views a widget's write invalidates (`WRITE_POLICY`),
- * `engine_process_stats` and `engine_get_screen`'s incidents count its effect at their next read
- * within the 30 s, never the read before it. A read and a write that failed keep them.
+ * engine go for every caller, and so does the cause list's walk (#671 S5), so the views a widget's
+ * write invalidates (`WRITE_POLICY`), `engine_process_stats` and `engine_get_screen`'s incidents
+ * and causes count its effect at their next read within the 30 s, never the read before it. A read
+ * and a write that failed keep them.
  */
 
-import type { IncidentListData } from "@miragon/pulse-screens"
+import type { CauseListData, IncidentListData } from "@miragon/pulse-screens"
 
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
@@ -98,8 +99,14 @@ async function boot(options = { failing: false }) {
     })
     return { rows: form.data.rows.map(({ id }) => id), totals: form.data.totals }
   }
+  /** The model's cause list as `user` reads it: its causes' places and counts, and the sum. */
+  const causeList = async (user: string) => {
+    const form = await read<{ data: CauseListData }>(user, ENGINE_GET_SCREEN, { screen: "causes" })
+    const groups = (form.data.groups ?? []).map(({ elementId, count }) => [elementId, count])
+    return { groups, incidents: form.data.totals?.incidents }
+  }
   const reads = (path: string) => engine.requests.filter((r) => r.path === path).length
-  return { call, health, counts, incidentList, reads }
+  return { call, health, counts, incidentList, causeList, reads }
 }
 
 const resolve = { incidentId: WORLD.incidentId }
@@ -140,6 +147,20 @@ describe("a write drops its engine's statistics, health, process numbers and inc
 
     const after = { rows: [], totals: { processes: 0, incidents: 0 } }
     for (const user of ["ada", "bob"]) expect(await incidentList(user), user).toEqual(after)
+    expect(reads("/incident")).toBe(4)
+  })
+
+  it("groups a resolved incident no more at the model's next cause list within 30 s, the writer's and another caller's", async () => {
+    const { call, causeList, reads } = await boot()
+    const before = { groups: [[WORLD.activityId, 1]], incidents: 1 }
+    for (const user of ["ada", "bob"]) expect(await causeList(user), user).toEqual(before)
+    expect(await causeList("ada")).toEqual(before)
+    expect(reads("/incident")).toBe(2)
+
+    await call("ada", "engine_resolve_incident", resolve)
+
+    const after = { groups: [], incidents: 0 }
+    for (const user of ["ada", "bob"]) expect(await causeList(user), user).toEqual(after)
     expect(reads("/incident")).toBe(4)
   })
 
