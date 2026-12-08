@@ -650,7 +650,8 @@ const DOCS_BUDGETS = {
   "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
   "mcp/developer.md": 800,
-  "mcp/operations.md": 3200,
+  // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1).
+  "mcp/operations.md": 3220,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
@@ -727,8 +728,10 @@ const DOCS_BUDGETS = {
   // Camunda user task runs and the cluster lists none, the cluster's in its status, counting only
   // the tasks it lists without null, and what its leg proves, #841 U4; raised for the CLI's
   // pulse status, which gives a cluster's status by the same rules, #841 L4; raised for the CLI's
-  // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5).
-  "mcp/camunda8.md": 2910,
+  // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5;
+  // raised for a cluster's profile, read-only unless it says false, and a server without OAuth,
+  // which keeps every cluster read-only, #842 S1).
+  "mcp/camunda8.md": 2950,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -742,8 +745,8 @@ const DOCS_BUDGETS = {
   // kind, its arguments and the jobs a write drops from the floor, #841 M6, for the incident
   // list's filters in engine_list_incidents' names and the processes' counts a filtered page
   // leaves out, #841 M5, and for the task list's kind, its arguments, its part and the tasks a
-  // write drops, #841 U6) and the common settings.
-  "mcp/reference.md": 2020,
+  // write drops, #841 U6, and for a cluster's readOnly default, #842 S1) and the common settings.
+  "mcp/reference.md": 2030,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the

@@ -125,6 +125,10 @@ plain `http` beyond this machine (`localhost`, `127.0.0.1` and `[::1]` may take 
 the token endpoint, refuse the profile on its own: the server warns at startup, and
 `engine_list_engines` lists it under `refused`. A Camunda 7 profile keeps its rules.
 
+A cluster's profile is read-only unless it says `"readOnly": false`, and a server without
+OAuth keeps every cluster read-only whatever its profile says, which the startup warning names.
+No tool writes to a cluster, so `false` changes no tool, feed or view.
+
 ## One client per server
 
 The server signs in to a cluster as itself, with one token source per engine, built at startup.
