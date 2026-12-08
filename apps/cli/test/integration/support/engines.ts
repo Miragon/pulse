@@ -5,6 +5,7 @@
 
 import { GenericContainer, type StartedNetwork, Wait } from "testcontainers"
 import type { Flavor } from "../../../src/config/types.js"
+import { isSelected } from "./selection.js"
 
 export const ENGINE_NAMES = ["operaton", "cibseven"] as const
 export type EngineName = (typeof ENGINE_NAMES)[number]
@@ -40,9 +41,6 @@ export interface RunningEngine {
   readonly url: string
   stop(): Promise<void>
 }
-
-/** Selects the engines to test; comma separated subset of {@link ENGINE_NAMES}. */
-const ENGINES_ENV = "PULSE_CLI_IT_ENGINES"
 
 const STARTUP_TIMEOUT_MS = 180_000
 /** Timeout of a `beforeAll` that starts an engine: the startup plus pulling the image. */
@@ -81,30 +79,9 @@ export const ENGINES: Readonly<Record<EngineName, EngineDefinition>> = {
 /** The process the Run distributions' example application deploys. */
 const EXAMPLE_PROCESS_KEY = "invoice"
 
-function isEngineName(value: string): value is EngineName {
-  return ENGINE_NAMES.some((name) => name === value)
-}
-
-/** Engines selected by `PULSE_CLI_IT_ENGINES` (all when unset or empty). Unknown names fail loudly. */
-function enabledEngines(env: NodeJS.ProcessEnv = process.env): EngineName[] {
-  const raw = env[ENGINES_ENV]?.trim() ?? ""
-  if (raw === "") return [...ENGINE_NAMES]
-  const names = raw
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter((entry) => entry !== "")
-  const unknown = names.filter((entry) => !isEngineName(entry))
-  if (unknown.length > 0) {
-    throw new Error(
-      `${ENGINES_ENV} contains unknown engine(s) ${unknown.join(", ")}; ` +
-        `expected a comma separated subset of ${ENGINE_NAMES.join(", ")}`,
-    )
-  }
-  return names.filter(isEngineName)
-}
-
+/** Whether `PULSE_CLI_IT_ENGINES` selects the engine (support/selection.ts). */
 export function isEngineEnabled(name: EngineName, env: NodeJS.ProcessEnv = process.env): boolean {
-  return enabledEngines(env).includes(name)
+  return isSelected(name, env)
 }
 
 export interface StartOptions {

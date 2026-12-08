@@ -270,8 +270,8 @@ describe("scopesFor: a package's code reaches its dependents", () => {
     assert.deepEqual(scopes("apps/mcp-server/src/app.ts"), ["mcp", "typescript"])
   })
 
-  it("runs only the CLI's checks for the CLI", () => {
-    assert.deepEqual(scopes("apps/cli/src/workflow/deploy.ts"), ["cli", "typescript"])
+  it("runs the CLI's checks for the CLI, and the Camunda 8 legs, which run its bundle", () => {
+    assert.deepEqual(scopes("apps/cli/src/workflow/deploy.ts"), ["camunda8", "cli", "typescript"])
   })
 
   it("runs the extension's checks for the extension", () => {

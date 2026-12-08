@@ -442,7 +442,10 @@ for the verdict
 `packages/connectors/engine/engine-connector/src/data/screens/verdict-data-c8.numbers.test.ts`, for
 the health `packages/connectors/engine/engine-connector/src/data/contract/cluster-overview.numbers.test.ts`,
 for a process's numbers `packages/connectors/engine/engine-connector/src/tools/process-stats.numbers.test.ts`)
-and its Camunda 8 suite holds a live cluster to its figures. Its answers hold the reads of the
+and its Camunda 8 suite holds a live cluster to its figures, as the CLI's cluster suite holds
+`pulse status` of one to `cliStatus` and `cliStatusByKey`, but for what a run gives anew (its
+url, version and latency, each group's times and keys;
+`apps/cli/test/integration/camunda8.it.test.ts`). Its answers hold the reads of the
 cockpit's overview, incidents, process, instance lists, causes and jobs beside the model's and the
 web app's reads of the same numbers too, each process's counts per element with their jobs without
 retries and open user tasks, the instance screen of each instance it runs and the process screen

@@ -726,8 +726,9 @@ const DOCS_BUDGETS = {
   // raised for a process's open user tasks per tenant in engine_process_stats' row, null where a
   // Camunda user task runs and the cluster lists none, the cluster's in its status, counting only
   // the tasks it lists without null, and what its leg proves, #841 U4; raised for the CLI's
-  // pulse status, which gives a cluster's status by the same rules, #841 L4).
-  "mcp/camunda8.md": 2850,
+  // pulse status, which gives a cluster's status by the same rules, #841 L4; raised for the CLI's
+  // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5).
+  "mcp/camunda8.md": 2910,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -796,8 +797,9 @@ const DOCS_BUDGETS = {
   // whose API dialect it does not serve (raised for that rule, #841 L1, and for the cluster's
   // adapter, API and core, #841 L2).
   "cli/architecture.md": 540,
-  // Raised for the layers of a Camunda 8 cluster and who imports c8-core (#841 L2).
-  "cli/development.md": 1090,
+  // Raised for the layers of a Camunda 8 cluster and who imports c8-core (#841 L2), and for the
+  // suite on a cluster, the variables that pick it and its legs (#841 L5).
+  "cli/development.md": 1160,
   "cli/releasing.md": 690,
   "cli/adr/index.md": 130,
   // Raised for the port of a cluster beside the engine port (#841 L2).
