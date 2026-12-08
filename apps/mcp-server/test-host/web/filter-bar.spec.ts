@@ -3,14 +3,17 @@ import { CHAIN_ENGINE } from "../engines.js"
 import { expectNoAxeFinding, originOf, rendered, signIn } from "./web-sim.js"
 
 /**
- * The filter bar of the process screen's instance list (#696 F8, F9) on `chain`: at 320 px, in
- * German and dark, Tab walks its controls in the order they show (the scopes, the element's chip,
- * the search, the variable filter, the legend), never back up a line; at 900 px, where the bar
- * takes its one-row layout but a filter with every part does not fit it, what does not fit moves
- * to a further row, so no control covers another and Tab still walks them as they show; a filter
- * whose read fails
- * keeps the bar and the focus in the field the reader typed in, its counts unknown, and says the
- * failure in the list's place with Try again, which reads it again. Axe finds nothing on either.
+ * The filter bar of the process screen's instance list (#696 F8, F9, #838) on `chain`. At 320 px,
+ * in German, light and dark, Tab walks its controls in the order they show (the scopes, the
+ * element's chip, the search, the variable filter, the legend at the end of the last row), never
+ * back up a line, and nothing scrolls sideways; at 428 px, with only a scope, mouse and touch, the
+ * scopes keep one line. At 900 px and at 1400 px (the list 1126 px wide beside the navigation), a
+ * wide bar, the legend stands at the end of the first row, level with the scopes and against the
+ * gutter, and the filters wrap before it: what does not fit moves to a further row that holds
+ * filters only, so no control covers another and Tab walks them as they show, the legend last. A
+ * filter whose read fails keeps the bar and the focus in the field the reader typed in, its counts
+ * unknown, and says the failure in the list's place with Try again, which reads it again. Axe finds
+ * nothing on either.
  */
 
 const ORDER = `/app/engines/${CHAIN_ENGINE}/processes/pulse-order`
@@ -56,45 +59,111 @@ function overlapping(stops: Awaited<ReturnType<typeof tabStops>>): string[] {
   )
 }
 
-/** The stops that show before the one Tab reached before them: above its line, or left of it. */
+/**
+ * The stops that show before the one Tab reached before them: above its line, or left of it. The
+ * last stop may stand above it when it lies right of every earlier stop: the legend's column at
+ * the end of a wide bar's first row, read after the filters that wrap before it.
+ */
 function outOfReadingOrder(stops: Awaited<ReturnType<typeof tabStops>>): string[] {
   return stops.slice(1).flatMap(({ name, box }, at) => {
     const before = stops[at].box
-    const above = box.y + box.height <= before.y
+    const endColumn =
+      at === stops.length - 2 &&
+      stops.slice(0, at + 1).every(({ box: earlier }) => box.x >= earlier.x + earlier.width)
+    const above = box.y + box.height <= before.y && !endColumn
     const sameLine = box.y < before.y + before.height && box.y + box.height > before.y
     return above || (sameLine && box.x < before.x) ? [name] : []
   })
 }
 
-test.describe("the instance list's filter bar at 320 px, in German and dark", () => {
-  test.use({ locale: "de-DE", colorScheme: "dark", viewport: { width: 320, height: 800 } })
+/**
+ * Where the legend stands: its top against the first segment's (`level`) and its right edge in
+ * from the gutter, where the bar's last control ends (`inset`).
+ */
+async function legendPlace(page: Page, legend: string) {
+  const segment = await bar(page).getByRole("radio").first().boundingBox()
+  const button = await bar(page).getByRole("button", { name: legend }).boundingBox()
+  const end = await bar(page)
+    .locator("[data-slot=toolbar] > div")
+    .evaluate(
+      (inset) =>
+        inset.getBoundingClientRect().right -
+        Number.parseFloat(getComputedStyle(inset).paddingRight),
+    )
+  return { level: button!.y - segment!.y, inset: end - button!.x - button!.width, button: button! }
+}
 
-  test("Tab walks its controls in the order they show, and axe finds nothing", async ({ page }) => {
-    await signIn(page, `${ORDER}?version=1&scope=all&element=Activity_ChargePayment`, {
-      deployment: "chain",
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`the instance list's filter bar at 320 px, in German and ${colorScheme}`, () => {
+    test.use({ locale: "de-DE", colorScheme, viewport: { width: 320, height: 800 } })
+
+    test("Tab walks its controls in the order they show, and axe finds nothing", async ({
+      page,
+    }) => {
+      await signIn(page, `${ORDER}?version=1&scope=all&element=Activity_ChargePayment`, {
+        deployment: "chain",
+      })
+      const scopes = bar(page).getByRole("radiogroup", { name: "Instanzen zeigen" })
+      await expect(scopes).toBeVisible({ timeout: 15_000 })
+      await rendered(page)
+      if (SHOTS !== undefined)
+        await bar(page)
+          .locator("[data-slot=toolbar]")
+          .screenshot({ path: `${SHOTS}/filter-bar-de-320-${colorScheme}.png` })
+
+      const stops = await tabStops(page, scopes.getByRole("radio", { checked: true }))
+
+      expect(stops.map(({ name }) => name).slice(1)).toEqual([
+        "Elementfilter entfernen",
+        "Nach Geschäftsschlüssel suchen",
+        "Nach Variablen filtern",
+        "Legende",
+      ])
+      const scopesBox = await scopes.boundingBox()
+      const { button, inset } = await legendPlace(page, "Legende")
+
+      expect(outOfReadingOrder(stops)).toEqual([])
+      expect(overlapping(stops)).toEqual([])
+      expect(button.y).toBeGreaterThanOrEqual(scopesBox!.y + scopesBox!.height)
+      expect(inset).toBe(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      )
+      await expectNoAxeFinding(page)
     })
-    const scopes = bar(page).getByRole("radiogroup", { name: "Instanzen zeigen" })
-    await expect(scopes).toBeVisible({ timeout: 15_000 })
-    await rendered(page)
-    if (SHOTS !== undefined)
-      await bar(page)
-        .locator("[data-slot=toolbar]")
-        .screenshot({ path: `${SHOTS}/filter-bar-de-320.png` })
-
-    const stops = await tabStops(page, scopes.getByRole("radio", { checked: true }))
-
-    expect(stops.map(({ name }) => name).slice(1)).toEqual([
-      "Elementfilter entfernen",
-      "Nach Geschäftsschlüssel suchen",
-      "Nach Variablen filtern",
-      "Legende",
-    ])
-    expect(outOfReadingOrder(stops)).toEqual([])
-    expect(overlapping(stops)).toEqual([])
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-    await expectNoAxeFinding(page)
   })
-})
+}
+
+for (const hasTouch of [false, true]) {
+  test.describe(`the instance list's filter bar at 428 px with only a scope, in German${hasTouch ? " on touch" : ""}`, () => {
+    test.use({ locale: "de-DE", hasTouch, viewport: { width: 428, height: 800 } })
+
+    test("keeps the scopes on one line, the legend at the end of the row under them", async ({
+      page,
+    }) => {
+      await signIn(page, `${ORDER}?version=1&scope=all`, { deployment: "chain" })
+      const scopes = bar(page).getByRole("radiogroup", { name: "Instanzen zeigen" })
+      await expect(scopes).toBeVisible({ timeout: 15_000 })
+      await rendered(page)
+
+      // The segments' widths are Geist's: a fallback font would set the line elsewhere.
+      const tops = await scopes.getByRole("radio").evaluateAll(async (radios) => {
+        await document.fonts.ready
+        return radios.map((radio) => radio.getBoundingClientRect().top)
+      })
+      const scopesBox = await scopes.boundingBox()
+      const { button, inset } = await legendPlace(page, "Legende")
+
+      expect(tops).toHaveLength(4)
+      expect(new Set(tops).size).toBe(1)
+      expect(button.y).toBeGreaterThanOrEqual(scopesBox!.y + scopesBox!.height)
+      expect(inset).toBe(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        428,
+      )
+    })
+  })
+}
 
 /** A filter with every part the bar shows: the element, a business key, two variable conditions. */
 const CROWDED = `${ORDER}?version=1&scope=all&element=Activity_ChargePayment&key=ORD-1002&var=amount~greaterThan~100&var=region~equals~north`
@@ -131,10 +200,66 @@ test.describe("the instance list's filter bar at 900 px with every part of a fil
     ])
     expect(overlapping(stops)).toEqual([])
     expect(outOfReadingOrder(stops)).toEqual([])
+    const { level, inset } = await legendPlace(page, "Legend")
+    expect([level, inset]).toEqual([0, 0])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900)
     await expectNoAxeFinding(page)
   })
 })
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`the instance list's filter bar at 1400 px with every part of a filter set, in German and ${colorScheme}`, () => {
+    test.use({ locale: "de-DE", colorScheme, viewport: { width: 1400, height: 800 } })
+
+    test("keeps the legend at the end of the first row, a further row holding filters only", async ({
+      page,
+    }) => {
+      await signIn(page, `${ORDER}?version=1`, { deployment: "chain" })
+      await page.goto(`${originOf("chain")}${CROWDED}`)
+      const scopes = bar(page).getByRole("radiogroup", { name: "Instanzen zeigen" })
+      await expect(scopes).toBeVisible({ timeout: 15_000 })
+      await expect(
+        bar(page).getByRole("button", { name: /^Bedingung region .* bearbeiten$/ }),
+      ).toBeVisible()
+      await rendered(page)
+      if (SHOTS !== undefined)
+        await bar(page)
+          .locator("[data-slot=toolbar]")
+          .screenshot({ path: `${SHOTS}/filter-bar-de-1400-${colorScheme}.png` })
+
+      const list = await bar(page).locator("[data-slot=toolbar]").boundingBox()
+      const segments = await scopes.boundingBox()
+      const stops = await tabStops(page, scopes.getByRole("radio", { checked: true }))
+      const { level, inset, button } = await legendPlace(page, "Legende")
+      const further = stops.filter(({ box }) => box.y >= segments!.y + segments!.height)
+
+      expect(list!.width).toBe(1126)
+      expect([level, inset]).toEqual([0, 0])
+      expect(stops.map(({ name }) => name).slice(1)).toEqual([
+        "Elementfilter entfernen",
+        "Nach Geschäftsschlüssel suchen",
+        "Suche leeren",
+        "Nach Variablen filtern, 2 Bedingungen",
+        "Bedingung amount > 100 bearbeiten",
+        "Bedingung amount > 100 entfernen",
+        'Bedingung region = "north" bearbeiten',
+        'Bedingung region = "north" entfernen',
+        "Legende",
+      ])
+      expect(further.map(({ name }) => name)).toEqual([
+        'Bedingung region = "north" bearbeiten',
+        'Bedingung region = "north" entfernen',
+      ])
+      expect(stops.slice(0, -1).filter(({ box }) => box.x + box.width > button.x)).toEqual([])
+      expect(overlapping(stops)).toEqual([])
+      expect(outOfReadingOrder(stops)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        1400,
+      )
+      await expectNoAxeFinding(page)
+    })
+  })
+}
 
 test.describe("the instance list where the read of a filter fails", () => {
   test("keeps the bar and the focus in the search, the failure in the list's place with Try again", async ({

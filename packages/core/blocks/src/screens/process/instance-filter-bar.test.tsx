@@ -189,6 +189,49 @@ describe("the filter bar of a process's instance list", () => {
     ])
   })
 
+  it("stands the legend in a column at the end of a wide bar's first row, a narrow bar folding it into the filters' row", () => {
+    const { container } = barOf({
+      filter: {
+        scope: "running",
+        elementId: "Activity_ReviewOrder",
+        businessKey: "ORD-1",
+        variables: [
+          { name: "amount", operator: "greaterThan", value: "100" },
+          { name: "region", operator: "equals", value: "north" },
+        ],
+      },
+    })
+    const bar = container.querySelector<HTMLElement>("[data-slot=toolbar]")!
+    const legend = within(bar).getByRole("button", { name: "Legend" })
+    const filters = [
+      ...within(bar).getAllByRole("radio"),
+      within(bar).getByRole("searchbox"),
+      ...within(bar)
+        .getAllByRole("button")
+        .filter((button) => button !== legend),
+    ]
+    const parts = [...bar.querySelectorAll<HTMLElement>("div")].findLast((part) =>
+      [legend, ...filters].every((each) => part.contains(each)),
+    )!
+    const [row, column] = [parts.firstElementChild!, parts.lastElementChild!]
+    // Below the bar's 47.5rem both give up their box: their parts wrap in the toolbar's one row.
+    const folds = (part: Element) => part.classList.contains("@max-[47.5rem]/bar:contents")
+    const tabStops = [...bar.querySelectorAll<HTMLElement>("button, input")].filter(
+      (part) => part.tabIndex >= 0,
+    )
+
+    expect(parts.children.length).toBe(2)
+    expect(filters.filter((part) => !row.contains(part))).toEqual([])
+    expect([row.contains(legend), column.contains(legend)]).toEqual([false, true])
+    expect([folds(row), folds(column)]).toEqual([true, true])
+    expect(
+      filters.filter(
+        (part) => !(part.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+    ).toEqual([])
+    expect(tabStops.at(-1)).toBe(legend)
+  })
+
   it("speaks German under a German locale", () => {
     const { container } = barOf({
       filter: { scope: "running", elementId: "Activity_X" },

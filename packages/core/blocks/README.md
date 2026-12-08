@@ -318,7 +318,9 @@ read as 0.
   dialog that adds or edits one; `variables` brings a surface's own words for each, the
   engine's variable names and the kinds it refuses; a chip without the surface's words is worded
   as the editors' core words it, `amount > 100`, `route = "review"`, _matches_ in the reader's
-  language) and the surface's `legend`. The dialog offers
+  language) and the surface's `legend`, which Tab reaches last: on a wide bar at the end of its
+  first row, the filters wrapping before it, on a narrow one at the end of its last row. The
+  dialog offers
   every way of comparing and every operator, those an engine refuses (Camunda 8: a date, greater
   or less than) disabled with their reason, and says inline what is wrong instead of applying.
   `InstanceFilters` composes the filters it asks for, `VariableDraft` holds its rules without

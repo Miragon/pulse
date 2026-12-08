@@ -26,17 +26,22 @@ const SCOPES = [
 /**
  * The bar's parts in their one order at every width, so the tab order is the order they show in
  * (WCAG 2.4.3, no CSS `order`): the scopes, the element's chip, the search, the variable
- * conditions, the legend at the end. They share one row that wraps at every width, so a part that
- * does not fit moves to a further row instead of covering another (2.4.11), the search never
- * narrower than its field's narrowest: a wide bar keeps them on one row while they fit, a narrow one
- * gives the scopes a row of their own and the search the room the others leave on its row.
+ * conditions, the legend last. They wrap, so a part that does not fit moves to a further row
+ * instead of covering another (2.4.11), the search never narrower than its field's narrowest. A
+ * wide bar keeps the legend at the end of its first row (the owner's decision of 2026-12-08 on
+ * #838): the filters wrap in a row of their own before it, a further row holds filters only, and
+ * the legend stands in a column as wide as its button, against the bar's end and 5 px down, level
+ * with the segments (the row's 2 px and the scopes' padding and border, in either density). A
+ * narrow bar folds both into the toolbar's row, which wraps: the scopes on a row of their own, the
+ * search with the room the others leave on its row, the legend at the end of the last row.
  */
 const PARTS = {
-  row: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @min-[47.5rem]/bar:py-0.5",
+  row: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @min-[47.5rem]/bar:py-0.5 @max-[47.5rem]/bar:contents",
   scope: "flex min-w-0 items-center",
   wrap: "hidden h-0 basis-full @max-[47.5rem]/bar:block",
   chip: "@max-[47.5rem]/bar:max-w-1/2",
   search: "flex min-w-30 @max-[47.5rem]/bar:flex-1 @max-[47.5rem]/bar:[&>*]:flex-1",
+  end: "self-start pt-[5px] @max-[47.5rem]/bar:contents",
   legend: "ml-auto flex items-center",
 } as const
 
@@ -112,6 +117,8 @@ export function InstanceFilterBar(props: InstanceFilterBarProps) {
             />
           </div>
           <VariableChips {...props.variables} filter={filter} onFilter={onFilter} />
+        </div>
+        <div className={PARTS.end}>
           <div className={PARTS.legend}>{props.legend}</div>
         </div>
       </Toolbar>
