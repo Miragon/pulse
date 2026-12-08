@@ -30,7 +30,8 @@ export class WireFailures {
 
   private static unsent(cause: unknown): CamundaFailure {
     if (cause instanceof HttpFailure) {
-      return { kind: "transport", reason: cause.reason, code: cause.code }
+      const { reason, code, mayHaveApplied } = cause
+      return { kind: "transport", reason, code, mayHaveApplied }
     }
     if (cause instanceof CredentialError) {
       return { kind: "transport", reason: "credential", code: cause.problem }
