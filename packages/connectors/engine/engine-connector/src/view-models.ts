@@ -197,9 +197,9 @@ export type CockpitView =
   | {
       section: "overview"
       /**
-       * The processes with incident in focus, which only a board's drill onto a Camunda 8 engine
-       * opens, at a place the web app's engine screen claims (`?scope=incident`): the cockpit's own
-       * overview shows every process.
+       * The processes with incident in focus, a place the web app's engine screen claims
+       * (`?scope=incident`), which a board's drill opens only onto an engine the cockpit's incidents
+       * do not read (`engineTargetOf`): the cockpit's own overview shows every process.
        */
       focus?: "incidents"
     }

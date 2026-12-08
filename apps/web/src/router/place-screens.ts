@@ -39,7 +39,7 @@ export function instanceScreenOf(engine: string, place: Place): PageScreen | und
 
 /**
  * The engine screen at an engine's overview on `engine`: every process, or those with incident
- * where a board's drill onto a Camunda 8 engine's count with incident puts them in focus.
+ * where the place puts them in focus (its address's `?scope=incident`).
  */
 export function engineScreenOf(engine: string, place: Place): PageScreen | undefined {
   const { view, focus } = place

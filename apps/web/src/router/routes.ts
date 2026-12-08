@@ -190,10 +190,10 @@ const FOCUSED = { ...INSTANCE, incident: "incidentId" } as const
  * Every view's address, as the plan's address scheme names it: the query carries the view's state
  * alone, its defaults left out. An incident lies under the instance that raised it; the cockpit's
  * place of an incident names the incident alone, so it keeps the cockpit's query until the page
- * finds the instance (`urlOf`), and its address opens the incident by its id. A board's drill
- * onto a Camunda 8 engine writes the processes with incident in focus to the engine's own address
- * with its list's scope, and an incident in focus beside its instance to the incident's address
- * under it, each read back as the place of the address before it (`readAddress` takes the first).
+ * finds the instance (`urlOf`), and its address opens the incident by its id. The processes with
+ * incident in focus go to the engine's own address with its list's scope, and a board's drill onto
+ * a Camunda 8 engine's incident, in focus beside its instance, to the incident's address under it,
+ * each read back as the place of the address before it (`readAddress` takes the first).
  */
 const ADDRESSES: readonly Address[] = [
   { page: PAGES.app, view: "landing", params: {}, query: [] },

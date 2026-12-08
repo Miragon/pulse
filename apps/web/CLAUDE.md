@@ -325,12 +325,11 @@ page and the image holds it, `docs/web/architecture.md`.
   them shows the screen. A board's drill onto a Camunda 8 engine, whose incidents the cockpit's
   incident view does not read, names the instance and the incident it holds (the engine module's
   `engineTargetOf`, an instance view with `incidentId`), which the page claims and writes to that
-  incident's address under its instance, the incident in focus; its count with incident names the
-  engine's overview with the incidents in focus (`focus`), written to the engine's own address at
-  `?scope=incident`; both read back as the places those addresses always named
-  (`test/board-drills.test.ts`). A chat opens both in the cockpit's own instance view, which reads
-  a cluster (#767 C5), the incident in focus; the count opens the cluster's overview there (#767
-  C2).
+  incident's address under its instance, the incident in focus, read back as the place that
+  address always named (`test/board-drills.test.ts`); a chat opens it in the cockpit's own instance
+  view, which reads a cluster (#767 C5). A board's count with incident opens its engine's incidents
+  in the cockpit, in a chat and on the page, a cluster's too since #671 S9 (the cockpit's incidents
+  read a cluster since #767 C2).
 - The process screen (`src/screens/process`), at a process's own address: the process in one version
   (the address's `version`, else the latest) from the process screen's feed
   (`engine_screen_process_data`, an app-only read of the engine contract in every dialect, the
