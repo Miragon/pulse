@@ -53,6 +53,11 @@ login), `clientCredentials` (the client's own token from `tokenEndpoint`, which 
 (`DIALECT_AUTH_TYPES`): client credentials only on `camunda8`, an OAuth login and `passthrough`
 only on the Camunda 7 flavors. A reader still decides which dialects it serves (`refusalsOn`).
 
+`"readOnly": true` refuses every write through a profile, and `false` allows them. Left out, the
+dialect decides (`DIALECT_READ_ONLY`): a Camunda 7 profile writes, and a `camunda8` profile reads
+only until it says `"readOnly": false`, so a new release never turns a cluster writable. The MCP
+server and the editors decide by `isReadOnly(profile)`, never by `readOnly === true`.
+
 Where a file comes from decides what it may hold of credentials, the `credentials` policy you
 parse it under:
 
@@ -98,7 +103,8 @@ for (const verdict of file.profiles) {
 - **Readers:** `Surface` states what a reader serves; `refusalsOn(profile, surface)` lists what it
   cannot (a dialect, an auth type, a missing `url`, a named process engine, a key such as
   `headers`), so a key is applied or refuses the profile, never ignored. `dialectOf` and
-  `authTypeOf` give what a profile uses, `flavorsOf` the flavors of a dialect.
+  `authTypeOf` give what a profile uses, `flavorsOf` the flavors of a dialect, `isReadOnly`
+  whether it refuses every write.
 - **Rules a reader applies elsewhere too:** `urlProblem`, `normalizeUrl` and
   `normalizeCockpitUrl` for a URL from a flag or a variable, `tokenEndpointUrlProblem` for the
   token endpoint of the client credentials grant (a query, but no credentials and no fragment),
@@ -129,8 +135,9 @@ that names no profile) only the parser refuses.
 ## Testing helpers
 
 `@miragon/pulse-profile/testing` exports `PROFILE_FIXTURES`, one fixture per accepted and refused
-case with its verdict under every policy and whether the schema takes it, and `outcomeOf`, the
-form a reader's test compares a `ProfileFile` in. A reader runs the fixtures through its own path
+case with its verdict under every policy, whether the schema takes it and, where a case pins it,
+whether each profile reads only (`readOnly`), and `outcomeOf`, the form a reader's test compares a
+`ProfileFile` in. A reader runs the fixtures through its own path
 and keeps what it makes of each verdict next to its tests.
 
 `CLI_CONFIG_LOCATIONS` holds where the CLI's user config lives: per case the environment

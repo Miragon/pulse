@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs"
-import { authTypeOf, dialectOf, parseProfileFile, type Profile } from "@miragon/pulse-profile"
+import {
+  authTypeOf,
+  dialectOf,
+  isReadOnly,
+  parseProfileFile,
+  type Profile,
+} from "@miragon/pulse-profile"
 import { PROFILE_FIXTURES, type ProfileFixture } from "@miragon/pulse-profile/testing"
 import { describe, expect, test } from "vitest"
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
@@ -35,7 +41,7 @@ function usableProfiles(fixture: ProfileFixture): [string, Profile][] {
 
 function expectLikeTheFormat(target: EngineTarget, profile: Profile): void {
   expect(target.endpoint).toBe(profile.url)
-  expect(target.readOnly ?? false).toBe(profile.readOnly ?? false)
+  expect(target.readOnly ?? false).toBe(isReadOnly(profile))
   expect(target.webUiUrl).toBe(profile.cockpitUrl)
   expect(target.environment).toBe(profile.environment)
   expect(target.auth.kind).toBe(AUTH_KINDS[authTypeOf(profile)])
@@ -74,6 +80,15 @@ describe("the shared profile fixtures of @miragon/pulse-profile", () => {
       expect(targets.map((target) => target.name)).toEqual(wanted?.targets)
       expect(problems.map((problem) => problem.message)).toEqual(wanted?.problems)
       expect(problems.every((problem) => problem.path === FILE)).toBe(true)
+    },
+  )
+
+  test.each(PROFILE_FIXTURES.filter((fixture) => Object.keys(fixture.readOnly).length > 0))(
+    "$name: makes a target read-only as the fixture says, a cluster unless it says false",
+    (fixture) => {
+      const targets = parsed(fixture).targets
+      const readOnly = targets.map((target) => [target.name, target.readOnly ?? false])
+      expect(Object.fromEntries(readOnly)).toEqual(fixture.readOnly)
     },
   )
 

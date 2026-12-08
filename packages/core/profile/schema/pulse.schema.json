@@ -93,13 +93,13 @@
           }
         },
         "readOnly": {
-          "description": "true refuses every write through this profile.",
+          "description": "true refuses every write through this profile, false allows them. Left out, a camunda8 profile refuses every write and the other flavors allow them.",
           "type": "boolean"
         }
       },
       "allOf": [
         {
-          "description": "The auth types a flavor's API takes: client credentials only on camunda8, an OAuth login and passthrough only on the others.",
+          "description": "The auth types a flavor's API takes, client credentials only on camunda8, an OAuth login and passthrough only on the others, and what readOnly means when left out: a camunda8 profile reads only.",
           "if": {
             "type": "object",
             "properties": {
@@ -119,6 +119,9 @@
                     "enum": ["none", "basic", "bearer", "clientCredentials"]
                   }
                 }
+              },
+              "readOnly": {
+                "default": true
               }
             }
           },
@@ -132,6 +135,9 @@
                     "enum": ["none", "basic", "bearer", "oauth", "passthrough"]
                   }
                 }
+              },
+              "readOnly": {
+                "default": false
               }
             }
           }

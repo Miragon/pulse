@@ -7,8 +7,9 @@
 
 import { describe, expect, it } from "vitest"
 import { parseProfileFile } from "./parse.js"
+import { isReadOnly } from "./surface.js"
 import { CLI_CONFIG_LOCATIONS, outcomeOf, PROFILE_FIXTURES, problemLabel } from "./testing/index.js"
-import { CREDENTIAL_POLICIES, PROBLEM_CODES } from "./types.js"
+import { CREDENTIAL_POLICIES, FLAVORS, PROBLEM_CODES } from "./types.js"
 
 const CASES = PROFILE_FIXTURES.flatMap((fixture) =>
   CREDENTIAL_POLICIES.map((policy) => [fixture.name, policy, fixture] as const),
@@ -74,6 +75,32 @@ describe("the shared profile fixtures", () => {
       }
     },
   )
+
+  const pinned = PROFILE_FIXTURES.filter((fixture) => Object.keys(fixture.readOnly).length > 0)
+
+  it("pin readOnly on both dialects, set true, set false and left out", () => {
+    const profiles = pinned.flatMap((fixture) =>
+      parseProfileFile(fixture.text, { credentials: "none" }).profiles.flatMap(
+        ({ name, profile }) =>
+          name !== undefined && profile !== undefined && Object.hasOwn(fixture.readOnly, name)
+            ? [`${FLAVORS[profile.flavor ?? "camunda7"]} ${String(profile.readOnly)}`]
+            : [],
+      ),
+    )
+    expect(new Set(profiles)).toEqual(
+      new Set(["c7 undefined", "c7 true", "c7 false", "c8 undefined", "c8 true", "c8 false"]),
+    )
+  })
+
+  it.each(pinned)("$name: each pinned profile refuses every write as it states", (fixture) => {
+    for (const policy of CREDENTIAL_POLICIES) {
+      const file = parseProfileFile(fixture.text, { credentials: policy })
+      for (const [name, readOnly] of Object.entries(fixture.readOnly)) {
+        const profile = file.profiles.find((candidate) => candidate.name === name)?.profile
+        expect(profile && isReadOnly(profile), `${name} under ${policy}`).toBe(readOnly)
+      }
+    }
+  })
 })
 
 describe("problemLabel", () => {

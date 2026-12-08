@@ -44,6 +44,16 @@ export const DIALECT_AUTH_TYPES = {
   c8: ["none", "basic", "bearer", "clientCredentials"],
 } as const satisfies Readonly<Record<Dialect, readonly AuthType[]>>
 
+/**
+ * Whether a profile of each dialect refuses every write when it does not set `readOnly`: a
+ * Camunda 7 profile writes unless it says `true`, a `camunda8` profile reads only unless it says
+ * `false`, so no reader turns a cluster writable on upgrade (`isReadOnly`).
+ */
+export const DIALECT_READ_ONLY = {
+  c7: false,
+  c8: true,
+} as const satisfies Readonly<Record<Dialect, boolean>>
+
 export const OUTPUT_FORMATS = ["json", "table"] as const
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number]
 
@@ -161,6 +171,7 @@ export interface Profile {
   readonly output?: OutputFormat
   readonly timeout?: number
   readonly headers?: Readonly<Record<string, string>>
+  /** As written: `isReadOnly` applies the dialect's default where it is absent. */
   readonly readOnly?: boolean
 }
 

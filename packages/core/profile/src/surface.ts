@@ -8,6 +8,7 @@ import {
   type AuthType,
   DEFAULT_FLAVOR,
   type Dialect,
+  DIALECT_READ_ONLY,
   type Flavor,
   FLAVORS,
   type Problem,
@@ -36,8 +37,17 @@ export function flavorsOf(dialect: Dialect): readonly Flavor[] {
 }
 
 /** The dialect a profile speaks: its flavor's, DEFAULT_FLAVOR's without one. */
-export function dialectOf(profile: Profile): Dialect {
+export function dialectOf(profile: Pick<Profile, "flavor">): Dialect {
   return FLAVORS[profile.flavor ?? DEFAULT_FLAVOR]
+}
+
+/**
+ * Whether a profile refuses every write: its `readOnly` where it sets one, else its dialect's
+ * default (`DIALECT_READ_ONLY`): a Camunda 7 profile writes, a `camunda8` profile reads only.
+ * The MCP server and the editors' host kit decide by this rule, never by `readOnly === true`.
+ */
+export function isReadOnly(profile: Pick<Profile, "flavor" | "readOnly">): boolean {
+  return profile.readOnly ?? DIALECT_READ_ONLY[dialectOf(profile)]
 }
 
 /** The auth type a profile uses: its own, else Basic auth with a username, else none. */

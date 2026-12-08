@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { parseProfileFile } from "./parse.js"
-import { authTypeOf, dialectOf, flavorsOf, refusalsOn, type Surface } from "./surface.js"
+import {
+  authTypeOf,
+  dialectOf,
+  flavorsOf,
+  isReadOnly,
+  refusalsOn,
+  type Surface,
+} from "./surface.js"
 import { PROFILE_FIXTURES, problemLabel } from "./testing/index.js"
 import type { CredentialPolicy, Profile } from "./types.js"
 
@@ -105,6 +112,18 @@ describe("what a profile uses", () => {
     expect(dialectOf({})).toBe("c7")
     expect(dialectOf({ flavor: "cibseven" })).toBe("c7")
     expect(dialectOf({ flavor: "camunda8" })).toBe("c8")
+  })
+
+  it("refuses every write as its readOnly says, else as its dialect does: a cluster reads only", () => {
+    expect([{}, { flavor: "operaton" as const }, { readOnly: false }].map(isReadOnly)).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(isReadOnly({ readOnly: true })).toBe(true)
+    expect(isReadOnly({ flavor: "camunda8" })).toBe(true)
+    expect(isReadOnly({ flavor: "camunda8", readOnly: true })).toBe(true)
+    expect(isReadOnly({ flavor: "camunda8", readOnly: false })).toBe(false)
   })
 
   it("names the flavors of each dialect in the order of FLAVORS", () => {
