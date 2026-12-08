@@ -105,11 +105,7 @@ export class CamundaSearch {
     }
   }
 
-  private async rowsFrom<Item>(
-    path: string,
-    query: SearchFilter,
-    parse: Parse<Item>,
-  ): Promise<Rows<Item>> {
+  async rowsFrom<Item>(path: string, query: SearchFilter, parse: Parse<Item>): Promise<Rows<Item>> {
     const items: Item[] = []
     for (;;) {
       const answer = await this.http.post(path, {

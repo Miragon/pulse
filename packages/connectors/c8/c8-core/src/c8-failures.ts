@@ -9,6 +9,7 @@ import type {
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import { BelowTheFloorError } from "./reading/below-the-floor-error.js"
 import { MissingResources } from "./rest/missing-resources.js"
+import { PastTheCapError } from "./rest/past-the-cap-error.js"
 
 export interface C8Words {
   readonly message: string
@@ -78,6 +79,10 @@ export class C8Failures {
       case "token":
         return C8Failures.tokenKind(failure)
     }
+  }
+
+  static pastTheCap(error: unknown): boolean {
+    return RuntimeError.is(error) && error.cause instanceof PastTheCapError
   }
 
   errorOf(error: unknown): RuntimeError {

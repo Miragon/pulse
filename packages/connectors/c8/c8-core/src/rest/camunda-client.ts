@@ -23,6 +23,8 @@ import type {
 export interface CamundaClient {
   topology(): Promise<TopologyView>
   latestDefinitions(): Promise<readonly DefinitionView[]>
+  latestDefinitionRows(): Promise<Rows<DefinitionView>>
+  definitions(enough: Enough<DefinitionView>): Promise<Rows<DefinitionView>>
   latestOf(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]>
   versionsOf(bpmnProcessId: string): Promise<readonly DefinitionView[]>
   versionsOfEach(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]>
@@ -33,6 +35,7 @@ export interface CamundaClient {
   versionsTagged(bpmnProcessId: string, versionTag: string): Promise<readonly DefinitionView[]>
   definition(key: string): Promise<DefinitionView | undefined>
   processStatistics(): Promise<readonly ProcessStatisticsView[]>
+  processStatisticsRows(): Promise<Rows<ProcessStatisticsView>>
   versionStatistics(bpmnProcessId: string): Promise<readonly VersionStatisticsView[]>
   elementStatistics(definitionKey: string): Promise<readonly ElementStatisticsView[]>
   diagramXml(definitionKey: string): Promise<string | undefined>

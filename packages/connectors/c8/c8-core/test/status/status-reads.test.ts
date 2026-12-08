@@ -1,8 +1,13 @@
 import { BpmnProcessId, TenantId } from "@miragon/pulse-engine-core"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { C8Runtime } from "../../src/c8-runtime.js"
 import { ClusterStatus } from "../../src/status/cluster-status.js"
 import { StatusReads } from "../../src/status/status-reads.js"
+import { FakeCamundaRest } from "../support/fake-transport.js"
 import { incident, OPTIONS, THRESHOLDS, worldRuntime } from "../support/status-rows.js"
+
+const ASKED = { keys: [], thresholds: THRESHOLDS }
+const PROCESSES = { definitions: [], cut: true, listed: true }
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T12:00:00Z") })
@@ -10,6 +15,32 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe("a cluster's status read over c8-core's runtime", () => {
+  test("reads the processes it names alone, else the whole cluster's past the cap, and keeps the contract's list", async () => {
+    const runtime = C8Runtime.over(new FakeCamundaRest([]), {
+      wordsOf: () => ({ message: "failed" }),
+    })
+    const listDefinitions = vi.spyOn(runtime, "listDefinitions").mockResolvedValue([])
+    vi.spyOn(runtime, "describeEngine").mockResolvedValue({
+      product: "Camunda 8",
+      version: "8.10.8",
+    })
+    vi.spyOn(runtime, "scanIncidents").mockResolvedValue({ items: [], gone: [] })
+    vi.spyOn(runtime, "countOpenTasks").mockResolvedValue({ count: 0 })
+    const read = vi.spyOn(runtime, "readProcesses").mockResolvedValue(PROCESSES)
+    const reads = StatusReads.over(runtime)
+
+    await expect(ClusterStatus.read(reads, ASKED, OPTIONS)).resolves.toMatchObject({
+      definitionsAtLeast: true,
+    })
+    await ClusterStatus.read(reads, { ...ASKED, keys: ["pulse-order"] }, OPTIONS)
+    expect(read.mock.calls).toEqual([[[]], [["pulse-order"]]])
+    expect(listDefinitions).not.toHaveBeenCalled()
+    await expect(reads.definitions()).resolves.toEqual([])
+    expect(listDefinitions).toHaveBeenCalledOnce()
+  })
 })
 
 describe("a cluster's status read over one runtime, without floors", () => {
@@ -24,6 +55,7 @@ describe("a cluster's status read over one runtime, without floors", () => {
     const status = await ClusterStatus.read(reads, { keys: [], thresholds: THRESHOLDS }, OPTIONS)
 
     expect(reads.runtime).toBe(runtime)
+    expect(reads).not.toHaveProperty("processes")
     expect(status.rootIncidentsTotal).toBe(2)
     expect(listDefinitions).toHaveBeenCalledOnce()
     expect(searchIncidents.mock.calls).toEqual([[{}, { limit: 100 }]])

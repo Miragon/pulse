@@ -37,11 +37,7 @@ export class RefilledPages {
     }
   }
 
-  private static afterOf<View>(
-    answer: SearchPage<View>,
-    window: Window,
-    seen: number,
-  ): string | undefined {
+  static afterOf<View>(answer: SearchPage<View>, window: Window, seen: number): string | undefined {
     const more = answer.items.length === window.limit && (answer.capped || seen < answer.total)
     return more ? answer.endCursor : undefined
   }

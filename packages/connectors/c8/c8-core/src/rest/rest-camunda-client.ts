@@ -54,6 +54,12 @@ const FEWEST_RETRIES_FIRST = [
   { field: "jobKey", order: "ASC" },
 ]
 const OLDEST_TASKS_FIRST = [{ field: "creationDate", order: "ASC" }]
+const DEFINITIONS = "/process-definitions/search"
+const LATEST = { filter: { isLatestVersion: true } }
+const PROCESS_STATISTICS = {
+  path: "/process-definitions/statistics/process-instances",
+  what: "processes with running instances",
+}
 
 export class RestCamundaClient implements CamundaClient {
   private readonly search: CamundaSearch
@@ -66,13 +72,18 @@ export class RestCamundaClient implements CamundaClient {
     return CamundaViews.topology(JsonObject.of(await this.http.get("/topology"), "topology"))
   }
 
-  latestDefinitions(): Promise<readonly DefinitionView[]> {
-    return this.search.allAfter(
-      "/process-definitions/search",
-      { filter: { isLatestVersion: true } },
-      (json) => CamundaViews.definition(json),
-      "processes",
-    )
+  async latestDefinitions(): Promise<readonly DefinitionView[]> {
+    return PastTheCapError.whole(await this.latestDefinitionRows(), "processes")
+  }
+
+  latestDefinitionRows(): Promise<Rows<DefinitionView>> {
+    return this.search.rowsAfter(DEFINITIONS, LATEST, (json) => CamundaViews.definition(json))
+  }
+
+  definitions(enough: Enough<DefinitionView>): Promise<Rows<DefinitionView>> {
+    return this.search.rowsAfter(DEFINITIONS, {}, (json) => CamundaViews.definition(json), {
+      enough,
+    })
   }
 
   async latestOf(bpmnProcessIds: readonly string[]): Promise<readonly DefinitionView[]> {
@@ -128,22 +139,18 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   definition(key: string): Promise<DefinitionView | undefined> {
-    return this.search.unlessMissing(async () =>
-      CamundaViews.definition(
-        JsonObject.of(
-          await this.http.get(RestCamundaClient.at("/process-definitions", key)),
-          "process definition",
-        ),
-      ),
+    return this.byKey("/process-definitions", key, "process definition", (json) =>
+      CamundaViews.definition(json),
     )
   }
 
-  processStatistics(): Promise<readonly ProcessStatisticsView[]> {
-    return this.search.allFrom(
-      "/process-definitions/statistics/process-instances",
-      {},
-      (json) => CamundaViews.processStatistics(json),
-      "processes with running instances",
+  async processStatistics(): Promise<readonly ProcessStatisticsView[]> {
+    return PastTheCapError.whole(await this.processStatisticsRows(), PROCESS_STATISTICS.what)
+  }
+
+  processStatisticsRows(): Promise<Rows<ProcessStatisticsView>> {
+    return this.search.rowsFrom(PROCESS_STATISTICS.path, {}, (json) =>
+      CamundaViews.processStatistics(json),
     )
   }
 
@@ -180,13 +187,8 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   instance(key: string): Promise<InstanceView | undefined> {
-    return this.search.unlessMissing(async () =>
-      CamundaViews.instance(
-        JsonObject.of(
-          await this.http.get(RestCamundaClient.at("/process-instances", key)),
-          "process instance",
-        ),
-      ),
+    return this.byKey("/process-instances", key, "process instance", (json) =>
+      CamundaViews.instance(json),
     )
   }
 
@@ -216,13 +218,8 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   elementInstance(key: string): Promise<ElementInstanceView | undefined> {
-    return this.search.unlessMissing(async () =>
-      CamundaViews.elementInstance(
-        JsonObject.of(
-          await this.http.get(RestCamundaClient.at("/element-instances", key)),
-          "element instance",
-        ),
-      ),
+    return this.byKey("/element-instances", key, "element instance", (json) =>
+      CamundaViews.elementInstance(json),
     )
   }
 
@@ -298,11 +295,7 @@ export class RestCamundaClient implements CamundaClient {
   }
 
   incident(key: string): Promise<IncidentView | undefined> {
-    return this.search.unlessMissing(async () =>
-      CamundaViews.incident(
-        JsonObject.of(await this.http.get(RestCamundaClient.at("/incidents", key)), "incident"),
-      ),
-    )
+    return this.byKey("/incidents", key, "incident", (json) => CamundaViews.incident(json))
   }
 
   async variables(
@@ -324,6 +317,17 @@ export class RestCamundaClient implements CamundaClient {
       { filter: { scopeKey, ...Present.fields({ name }) } },
       (json) => CamundaViews.variable(json),
       `variables of the scope ${scopeKey}`,
+    )
+  }
+
+  private byKey<View>(
+    collection: string,
+    key: string,
+    what: string,
+    parse: (json: JsonObject) => View,
+  ): Promise<View | undefined> {
+    return this.search.unlessMissing(async () =>
+      parse(JsonObject.of(await this.http.get(RestCamundaClient.at(collection, key)), what)),
     )
   }
 

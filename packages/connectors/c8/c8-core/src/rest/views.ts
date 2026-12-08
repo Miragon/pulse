@@ -23,11 +23,13 @@ export type ProcessStatisticsView = {
   readonly tenantId: string | undefined
 }>
 
-export interface VersionStatisticsView {
+export type VersionStatisticsView = {
   readonly key: string
   readonly withoutIncident: number
   readonly withIncident: number
-}
+} & PresentFields<{
+  readonly tenantId: string | undefined
+}>
 
 export interface ElementStatisticsView {
   readonly elementId: string
@@ -139,6 +141,7 @@ export type IncidentView = {
 } & PresentFields<{
   readonly elementInstanceKey: string | undefined
   readonly jobKey: string | undefined
+  readonly tenantId: string | undefined
 }>
 
 export interface VariableView {

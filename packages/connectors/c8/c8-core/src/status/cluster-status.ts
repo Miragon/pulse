@@ -5,6 +5,8 @@ import type {
   ProcessRuntime,
   VerdictThresholds,
 } from "@miragon/pulse-engine-core"
+import type { ClusterProcesses } from "../model/cluster-processes.js"
+import { MOST_ROWS } from "../rest/index.js"
 import {
   type ClusterJudgement,
   type ClusterJudgementOptions,
@@ -20,6 +22,7 @@ import { type ClusterTasks, type CountTasks, StatusTasks } from "./status-tasks.
 export interface ClusterStatusReads {
   readonly runtime: ProcessRuntime
   readonly definitions: () => Promise<readonly DefinitionSummary[]>
+  readonly processes?: (keys: readonly string[]) => Promise<ClusterProcesses>
   readonly scan: (bpmnProcessId?: string) => Promise<ClusterIncidentScan>
   readonly countJobs: CountJobs
   readonly countTasks: CountTasks
@@ -41,6 +44,7 @@ export interface ClusterStatusView {
   readonly status: EngineVerdict | null
   readonly findings: readonly ClusterFinding[]
   readonly definitions: readonly ClusterDefinitionStatus[]
+  readonly definitionsAtLeast?: true
   readonly incidents: readonly ClusterIncidentGroup[]
   readonly rootIncidentsTotal: number | null
   readonly rootIncidentsAtLeast?: true
@@ -58,6 +62,7 @@ export interface ClusterStatusView {
 interface StatusAnswers {
   readonly engine: TimedVersion
   readonly keys: readonly string[]
+  readonly cut: boolean
   readonly scan: ClusterIncidentScan
   readonly judged: ClusterJudgement
   readonly listed: readonly DefinitionSummary[]
@@ -76,6 +81,8 @@ const UNREAD = [
 
 const OUTSIDE_ANY_PROCESS = { count: 0, atLeast: false } as const
 
+const CUT_NOTE = `definitions: those of the first ${MOST_ROWS.toLocaleString("en-US")} processes, more not read`
+
 export class ClusterStatus {
   static async read(
     reads: ClusterStatusReads,
@@ -83,13 +90,20 @@ export class ClusterStatus {
     options: ClusterJudgementOptions,
   ): Promise<ClusterStatusView> {
     const keys = ClusterStatus.keysOf(asked.keys)
-    const [engine, definitions, scan] = await Promise.all([
+    const [engine, processes, scan] = await Promise.all([
       ClusterStatus.timedVersion(reads.runtime),
-      reads.definitions(),
+      ClusterStatus.processesOf(reads, keys),
       ClusterStatus.scanned(reads, keys),
     ])
     const judged = ClusterJudgements.judge(
-      { definitions, keys, incidents: scan.items, thresholds: asked.thresholds },
+      {
+        definitions: processes.definitions,
+        keys,
+        incidents: IncidentScans.incidentsOf(scan),
+        thresholds: asked.thresholds,
+        listed: processes.listed,
+        openIncidents: processes.openIncidents,
+      },
       options,
     )
     const listed = DefinitionRows.listed(judged.inScope, keys)
@@ -97,7 +111,20 @@ export class ClusterStatus {
       FailedJobs.of(listed.slice(0, asked.shownRows), reads.countJobs).catch(() => null),
       ClusterStatus.tasksOf(reads, keys, judged),
     ])
-    return ClusterStatus.viewOf({ engine, keys, scan, judged, listed, failedJobs, tasks })
+    const { cut } = processes
+    return ClusterStatus.viewOf({ engine, keys, cut, scan, judged, listed, failedJobs, tasks })
+  }
+
+  private static processesOf(
+    reads: ClusterStatusReads,
+    keys: readonly string[],
+  ): Promise<ClusterProcesses> {
+    if (reads.processes !== undefined) {
+      return reads.processes(keys)
+    }
+    return reads
+      .definitions()
+      .then((definitions) => ({ definitions, cut: false, listed: definitions.length > 0 }))
   }
 
   private static tasksOf(
@@ -132,13 +159,14 @@ export class ClusterStatus {
   }
 
   private static viewOf(answers: StatusAnswers): ClusterStatusView {
-    const { engine, keys, scan, judged } = answers
-    const notes = ClusterStatus.scanNotes(scan, judged)
+    const { engine, keys, cut, scan, judged } = answers
+    const notes = [...(cut ? [CUT_NOTE] : []), ...ClusterStatus.scanNotes(scan, judged)]
     return {
       engine,
       status: judged.status,
       findings: judged.findings,
       definitions: DefinitionRows.of(answers.listed, answers.failedJobs),
+      ...(cut ? { definitionsAtLeast: true } : {}),
       incidents: judged.groups,
       ...ClusterStatus.rootIncidentsOf(judged),
       ...(keys.length > 0 ? {} : { outsideAnyProcess: OUTSIDE_ANY_PROCESS }),
@@ -171,6 +199,7 @@ export class ClusterStatus {
       return []
     }
     const total = `${counts.atLeast ? "at least " : ""}${counts.openRootIncidents}`
-    return [`incidents: ${scan.items.length} of ${total} loaded`]
+    const loaded = scan.items.length + (scan.gone?.length ?? 0)
+    return [`incidents: ${loaded} of ${total} loaded`]
   }
 }
