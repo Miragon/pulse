@@ -21,9 +21,11 @@ pnpm --fail-if-no-match --filter @miragon/pulse-cli test:engines
 ```
 
 `test:engines` runs the Testcontainers suites against the built CLI (Docker or Podman, `build`
-first). `PULSE_CLI_IT_ENGINES=operaton` picks engines (`operaton`, `cibseven`; both when unset),
-`PULSE_CLI_IT_SKIP_PACK=1` skips the tarball test, `PULSE_CLI_IT_BINARY=<absolute path>` tests a
-standalone executable and `PULSE_CLI_IT_CLI=<script>` another entry script.
+first). `PULSE_CLI_IT_ENGINES=operaton` picks engines (`operaton`, `cibseven` and `camunda8`, a
+Camunda 8 cluster on H2 whose image `PULSE_ENGINE_IMAGE` and security `PULSE_C8_SECURITY` name;
+all when unset), `PULSE_CLI_IT_SKIP_PACK=1` skips the tarball test,
+`PULSE_CLI_IT_BINARY=<absolute path>` tests a standalone executable and
+`PULSE_CLI_IT_CLI=<script>` another entry script.
 
 ## Standalone executable and container image
 
@@ -123,8 +125,12 @@ and the adapters read the catalog.
 - **Testcontainers** suites against CIB seven and Operaton, with and without Basic auth, behind
   Keycloak and an Envoy JWT gateway for OAuth, through the workflow commands, plus a test of the
   packed tarball. CI runs them, the packaging smoke tests and `claude plugin validate --strict` on
-  a push to `main` and a pull request in the `cli` CI scope. The plugin evals call the model on
-  your account, so they run locally: `claude plugin eval apps/cli/skills/pulse-cli --no-publish`.
+  a push to `main` and a pull request in the `cli` CI scope. On a cluster of the kit's world, on
+  8.9 and 8.10, `apps/cli/test/integration/camunda8.it.test.ts` runs `pulse ping`, `pulse status`
+  held to c8-core's recording and a refused command; `Engines (Camunda 8)` runs it without a
+  sign-in and with Basic for a pull request in its `camunda8` scope, with client credentials and a
+  bearer token nightly. The plugin evals call the model on your account, so they run locally:
+  `claude plugin eval apps/cli/skills/pulse-cli --no-publish`.
 
 ## Ground rules
 

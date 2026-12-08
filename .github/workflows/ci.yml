@@ -289,10 +289,10 @@ jobs:
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
 
   # Camunda 8, the pull request legs of engines-camunda8.yml: in Testcontainers in the camunda8
-  # scope (H2 on 8.9 and 8.10: the adapter without security, the MCP server's wire and the tenant
-  # laws with Basic), and Pulse for VS Code's e2e in the vscode-camunda8 scope (H2 with OIDC on
-  # 8.10), never for a pull request from a fork; the nightly run holds the rest (pinned by
-  # scripts/check-github-config.mjs).
+  # scope (H2 on 8.9 and 8.10: the adapter and the CLI without security, then the MCP server's wire,
+  # the tenant laws and the CLI with Basic), and Pulse for VS Code's e2e in the vscode-camunda8 scope
+  # (H2 with OIDC on 8.10), never for a pull request from a fork; the nightly run holds the rest
+  # (pinned by scripts/check-github-config.mjs).
   engines-camunda8:
     name: Engines (Camunda 8)
     needs: changes

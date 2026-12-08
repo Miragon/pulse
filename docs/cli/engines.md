@@ -6,12 +6,12 @@ adapter in the CLI, so a difference of one engine stays in one place.
 
 ## Compatibility
 
-| Engine    | `flavor`   | Tested in CI with                                          |
-| --------- | ---------- | ---------------------------------------------------------- |
-| Operaton  | `operaton` | `operaton/operaton:2.1.5`                                  |
-| CIB seven | `cibseven` | `cibseven/cibseven:run-3.0.0`                              |
-| Camunda 7 | `camunda7` | 7.24.0 until its image left Docker Hub (November 2026)     |
-| Camunda 8 | `camunda8` | answers of 8.9.28 and 8.10.9 on loopback, no cluster in CI |
+| Engine    | `flavor`   | Tested in CI with                                      |
+| --------- | ---------- | ------------------------------------------------------ |
+| Operaton  | `operaton` | `operaton/operaton:2.1.5`                              |
+| CIB seven | `cibseven` | `cibseven/cibseven:run-3.0.0`                          |
+| Camunda 7 | `camunda7` | 7.24.0 until its image left Docker Hub (November 2026) |
+| Camunda 8 | `camunda8` | `camunda/camunda:8.9.28` and `8.10.9` on H2            |
 
 CIB seven 3.0 serves only its web app under `/webapp` (2.2 also served the classic one under
 `/camunda/app`): a profile's `cockpitUrl` for a 3.0 engine names `http://<host>/webapp/`. An

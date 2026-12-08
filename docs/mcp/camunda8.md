@@ -188,8 +188,12 @@ too, and the nightly legs run them from the merge on:
 | H2                | OIDC     | nightly       | 44 s   | 63 s   |
 
 The editors' C8 adapter passed all twelve legs on 2026-11-29
-([What is tested](../vscode/camunda8.md#what-is-tested)). A SaaS cluster takes the same profile with
-its API client's token endpoint and audience; no test has run on one. Beside the legs CI holds the
+([What is tested](../vscode/camunda8.md#what-is-tested)). The CLI's suite reads a cluster of the
+kit's world with `pulse ping` and `pulse status`, held to the recording, and refuses a command of
+the Camunda 7 REST API before it sends (`apps/cli/test/integration/camunda8.it.test.ts`): without
+security and with Basic for a pull request, with client credentials and a bearer token nightly;
+each passed on both versions on 2026-12-08. A SaaS cluster takes the same profile with its API
+client's token endpoint and audience; no test has run on one. Beside the legs CI holds the
 server to a recorded board and recorded screens, a loopback cluster in `test:host` and `test:web`
 (the board and the screens, a count at its lower bound), the error-path goldens of
 `apps/mcp-server/test/__golden__/error-paths-c8` and a medium cluster's request counts

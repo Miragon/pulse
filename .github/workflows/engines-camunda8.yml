@@ -2,29 +2,32 @@ name: Engines (Camunda 8)
 
 # Camunda 8 in Testcontainers: the C8 adapter's conformance (packages/connectors/c8/c8-adapter,
 # test:engines) and the MCP server's Camunda 8 wire (packages/connectors/engine/engine-connector,
-# test:engines, whose Camunda 7 suites skip on a camunda/camunda image), on the stack of
-# packages/connectors/c8/c8-adapter/test/support/cluster-settings.json, and Pulse for VS Code's e2e
-# (apps/vscode, test:e2e:c8) on that stack as the C8 adapter's c8.mjs starts and seeds it.
-# Conformance runs of the camunda/camunda images in this repository's CI are fine (owner decision
-# 2026-11-28, #531).
+# test:engines, whose Camunda 7 suites skip on a camunda/camunda image) and the built CLI's ping,
+# status and refusal on a cluster (apps/cli, test:engines with PULSE_CLI_IT_ENGINES=camunda8), on
+# the stack of packages/connectors/c8/c8-adapter/test/support/cluster-settings.json, and Pulse for
+# VS Code's e2e (apps/vscode, test:e2e:c8) on that stack as the C8 adapter's c8.mjs starts and seeds
+# it. Conformance runs of the camunda/camunda images in this repository's CI are fine (owner
+# decision 2026-11-28, #531).
 #
-# ci.yml calls the pull request legs (H2: the adapter without security, then the MCP server's wire
-# and the tenant laws over both wires with Basic; the e2e with OIDC on 8.10) as its job
-# engines-camunda8, for a pull request whose files concern Camunda 8 (the conformance legs in the
-# camunda8 scope of scripts/ci-scopes.mjs, the e2e in its vscode-camunda8 scope), never for one
-# from a fork, and on every push to main; its "Engines" check reads their result. The nightly run and a dispatch run
-# the rest: Elasticsearch 9.5.5 without security and OIDC on Keycloak 26.8.2 on both versions, the
-# tenant laws with OIDC too, the e2e without security and with Basic on 8.10 and with OIDC on 8.9;
-# no check requires them. A SaaS cluster has no leg. A workflow of its own, as mutation-nightly.yml
-# is: a schedule in ci.yml would run every scope of every job (scripts/ci-scopes.mjs fails closed).
-# The triggers, the fork guard, the scopes, the images and the e2e's legs are pinned by
-# scripts/check-github-config.mjs (pnpm lint:github); which variable each conformance step sets
-# from which field of its leg, by the config tests of the C8 adapter and engine-connector.
+# ci.yml calls the pull request legs (H2: the adapter and the CLI without security, then the MCP
+# server's wire, the tenant laws over both wires and the CLI with Basic; the e2e with OIDC on 8.10)
+# as its job engines-camunda8, for a pull request whose files concern Camunda 8 (the conformance
+# legs in the camunda8 scope of scripts/ci-scopes.mjs, the e2e in its vscode-camunda8 scope), never
+# for one from a fork, and on every push to main; its "Engines" check reads their result. The
+# nightly run and a dispatch run the rest: Elasticsearch 9.5.5 without security and OIDC on
+# Keycloak 26.8.2 on both versions, the tenant laws and the CLI with OIDC too, the e2e without
+# security and with Basic on 8.10 and with OIDC on 8.9; no check requires them. A SaaS cluster has
+# no leg. A workflow of its own, as mutation-nightly.yml is: a schedule in ci.yml would run every
+# scope of every job (scripts/ci-scopes.mjs fails closed). The triggers, the fork guard, the
+# scopes, the images and the e2e's legs are pinned by scripts/check-github-config.mjs (pnpm
+# lint:github); which variable each conformance step sets from which field of its leg, by the
+# config tests of the C8 adapter and engine-connector and the CLI's
+# apps/cli/test/integration/camunda8/legs.it.test.ts.
 on:
   workflow_call:
     inputs:
       legs:
-        description: pull-request (H2, Basic for the wire and the tenant laws; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
+        description: pull-request (H2, Basic for the wire and the tenant laws, the CLI without security and with Basic; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
         type: string
         default: nightly
       # ci.yml passes each suite its scope; anything but false runs it, so a schedule runs both.
@@ -41,7 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       legs:
-        description: pull-request (H2, Basic for the wire and the tenant laws; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
+        description: pull-request (H2, Basic for the wire and the tenant laws, the CLI without security and with Basic; the VS Code e2e with OIDC on 8.10) or nightly (Elasticsearch, OIDC; the e2e with none and Basic on 8.10, OIDC on 8.9)
         type: choice
         options: [nightly, pull-request]
         default: nightly
@@ -57,20 +60,25 @@ jobs:
     # Locally on 2026-11-29 a pull request leg took 2.7 to 3.1 min from a clean build (the build
     # 36 to 67 s, its three suites about 2 min) and a nightly leg 1.8 to 3.4 min of suites, the
     # images pulled before; a hosted runner pulls them first. The fourth suite, the tenant laws over
-    # the server's wire, took 68 to 74 s more on 2026-12-01 (H2 with Basic on 8.9 and 8.10).
+    # the server's wire, took 68 to 74 s more on 2026-12-01 (H2 with Basic on 8.9 and 8.10). The
+    # CLI's runs, each on a cluster of its own, took 18 to 20 s each without security and with Basic
+    # on 2026-12-08, with OIDC 43 s, the CLI built before.
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         image: [camunda/camunda:8.9.28, camunda/camunda:8.10.9]
         # security: the adapter's conformance; wire: the MCP server's Camunda 8 wire; tenants: the
-        # adapter's run with multi-tenancy (the tenant laws), none if empty.
+        # adapter's run with multi-tenancy (the tenant laws), none if empty; cli and cliLogin: the
+        # CLI's runs on H2 without and with a sign-in, none if empty.
         leg: >-
           ${{ fromJSON(inputs.legs == 'pull-request'
-          && '[{"name":"H2","storage":"h2","security":"none","wire":"basic","tenants":"basic"}]'
+          && '[{"name":"H2","storage":"h2","security":"none","wire":"basic","tenants":"basic",
+          "cli":"none","cliLogin":"basic"}]'
           || '[{"name":"Elasticsearch","storage":"elasticsearch","security":"none","wire":"none",
-          "tenants":""},
-          {"name":"OIDC","storage":"h2","security":"oidc","wire":"oidc","tenants":"oidc"}]') }}
+          "tenants":"","cli":"","cliLogin":""},
+          {"name":"OIDC","storage":"h2","security":"oidc","wire":"oidc","tenants":"oidc","cli":"",
+          "cliLogin":"oidc"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,7 +105,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - id: build
-        run: pnpm turbo build --filter=@miragon/pulse-c8-adapter^... --filter=@miragon/pulse-engine-connector^...
+        run: pnpm turbo build --filter=@miragon/pulse-c8-adapter^... --filter=@miragon/pulse-engine-connector^... --filter=@miragon/pulse-cli...
 
       # Every suite runs even after a failure, each on a cluster of its own.
       - name: Adapter conformance (packages/connectors/c8/c8-adapter)
@@ -136,6 +144,26 @@ jobs:
           PULSE_C8_SECURITY: ${{ matrix.leg.tenants }}
           PULSE_C8_TENANCY: multi
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
+
+      # The built CLI on a cluster of its own, on H2 (#841, L5): ping, status held to c8-core's
+      # recording and a refused command of the Camunda 7 REST API, the cluster suite alone.
+      - name: CLI on a cluster (apps/cli)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.leg.cli != '' }}
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+          PULSE_C8_SECURITY: ${{ matrix.leg.cli }}
+          PULSE_CLI_IT_ENGINES: camunda8
+          PULSE_CLI_IT_SKIP_PACK: "1"
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-cli run test:engines
+
+      - name: CLI on a cluster, signed in (apps/cli)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.leg.cliLogin != '' }}
+        env:
+          PULSE_ENGINE_IMAGE: ${{ matrix.image }}
+          PULSE_C8_SECURITY: ${{ matrix.leg.cliLogin }}
+          PULSE_CLI_IT_ENGINES: camunda8
+          PULSE_CLI_IT_SKIP_PACK: "1"
+        run: pnpm --fail-if-no-match --filter @miragon/pulse-cli run test:engines
 
   # Pulse for VS Code on a cluster the C8 adapter's c8.mjs starts and seeds (c8:up, as on a
   # desktop), driven by apps/vscode/scripts/e2e-c8.mjs under Xvfb, VS Code downloaded and cached as

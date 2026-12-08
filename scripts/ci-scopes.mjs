@@ -284,6 +284,31 @@ export const ALSO_READ_BY = [
     ),
     scopes: ["camunda8"],
   },
+  // The CLI on a cluster in the same legs (apps/cli/test/integration/camunda8.it.test.ts, #841
+  // L5) with what it imports or reads (its support, its manifest and engine config; c8-core,
+  // engine-core, the transport and the profile format are the rule's above). It runs the CLI's
+  // bundle, and a cluster's run passes the code each command shares (the entry and the refusal's
+  // hook, the session and its sign-ins, the transport, the output), so every source tsdown builds
+  // the bundle from is in: src but its tests and snapshots, and tsdown.config.ts, as Pulse for VS
+  // Code's e2e on a cluster takes its extension whole. Of the packages the bundle imports, c7-core
+  // (but what the rule above names of it) and the migration plan stay out, as the Camunda 7 family
+  // stays out of that e2e (scripts/ci-scopes.camunda8.test.mjs walks the bundle from its entry);
+  // of them a cluster's run uses only c7-core's verdict thresholds and their sentence, which the
+  // CLI's recorded numbers test holds (status-world-c8.numbers.test.ts, cli). The CLI's unit tests
+  // and its Camunda 7 suites run the Engines legs (cli).
+  {
+    pattern: new RegExp(
+      "^apps/cli/(?:" +
+        [
+          "test/integration/camunda8(?:\\.it\\.test\\.ts$|/)",
+          "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace)\\.ts$",
+          "(?:package\\.json|tsdown\\.config\\.ts|vitest\\.integration\\.config\\.ts)$",
+          "src/(?![\\w./-]*\\.test\\.ts(?:\\.snap)?$)",
+        ].join("|") +
+        ")",
+    ),
+    scopes: ["camunda8"],
+  },
 ]
 
 export function packageScopes(dir) {

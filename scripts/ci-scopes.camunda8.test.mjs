@@ -9,10 +9,11 @@ import { SCOPES, scopesFor } from "./ci-scopes.mjs"
 
 /**
  * The camunda8 scope of scripts/ci-scopes.mjs starts the Camunda 8 legs (engines-camunda8.yml) for
- * what the two Camunda 8 suites read: the C8 adapter's conformance suite and the MCP server's
- * Camunda 8 suite. The plants hold a Camunda 8 file in and a file outside it out; the import walk
- * reads the suites' imports and the files they read, so a suite that comes to import a file
- * outside the scope fails here until the scope names it.
+ * what the three Camunda 8 suites read: the C8 adapter's conformance suite, the MCP server's
+ * Camunda 8 suite and the CLI's cluster suite, which runs the CLI's bundle. The plants hold a
+ * Camunda 8 file in and a file outside it out; the import walk reads the suites' imports and the
+ * files they read, the bundle as the sources it is built from, so a suite that comes to import a
+ * file outside the scope fails here until the scope names it.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -31,9 +32,11 @@ const inScope = (file) => scopesFor([file], packages).has("camunda8")
 
 const ADAPTER = "packages/connectors/c8/c8-adapter"
 const CONNECTOR = "packages/connectors/engine/engine-connector"
+const CLI = "apps/cli"
 const SUITES = [
   `${ADAPTER}/test/c8-conformance.engine.test.ts`,
   `${CONNECTOR}/src/lib/core-adapter/c8-runtime.engine.test.ts`,
+  `${CLI}/test/integration/camunda8.it.test.ts`,
 ]
 
 describe("the camunda8 scope", () => {
@@ -149,6 +152,23 @@ describe("the camunda8 scope", () => {
       // The model's incident list narrowed by its filters, its check (#841 M5).
       `${CONNECTOR}/src/lib/core-adapter/incident-filters.test-support.ts`,
       `${CONNECTOR}/vitest.engines.config.ts`,
+      // The CLI on a cluster, its support and its engine config, and the sources of the bundle it
+      // runs (#841 L5): the cluster's code, and what each command shares, the refusal's hook, the
+      // flavor's adapter, the session, a sign-in without auth and the transport among them.
+      `${CLI}/test/integration/camunda8/legs.it.test.ts`,
+      `${CLI}/test/integration/support/selection.ts`,
+      `${CLI}/vitest.integration.config.ts`,
+      `${CLI}/package.json`,
+      `${CLI}/tsdown.config.ts`,
+      `${CLI}/src/api/camunda8-rest/transport.ts`,
+      `${CLI}/src/workflow/cluster-status.ts`,
+      `${CLI}/src/cli/program.ts`,
+      `${CLI}/src/cli/operation.ts`,
+      `${CLI}/src/engines/index.ts`,
+      `${CLI}/src/cli/session.ts`,
+      `${CLI}/src/config/resolve-none.ts`,
+      `${CLI}/src/http/client.ts`,
+      `${CLI}/src/generated/catalog.json`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(inScope(file), file)
@@ -178,6 +198,17 @@ describe("the camunda8 scope", () => {
       "apps/mcp-server/src/app.ts",
       "apps/vscode/src/host/extension.ts",
       "docs/vscode/camunda8.md",
+      // The CLI's Camunda 7 suites, its unit tests, a snapshot, the standalone bundle's config and
+      // what its bundle imports for Camunda 7 alone.
+      `${CLI}/test/integration/cibseven.it.test.ts`,
+      `${CLI}/test/integration/support/engines.ts`,
+      `${CLI}/src/api/camunda8-rest/transport.test.ts`,
+      `${CLI}/src/workflow/cluster-status.test.ts`,
+      `${CLI}/src/cli/workflow/__snapshots__/help.test.ts.snap`,
+      `${CLI}/tsdown.standalone.config.ts`,
+      `${CLI}/README.md`,
+      "packages/connectors/c7/c7-core/src/index.ts",
+      "packages/core/migration-plan/src/index.ts",
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(!inScope(file), file)
@@ -217,13 +248,22 @@ function valueImports(source) {
   return specifiers
 }
 
-const URL_READ = /new URL\(\s*["`]([^"`]+)["`],\s*import\.meta\.url\)/g
+const URL_READ = /new URL\(\s*["`]([^"`]+)["`],\s*import\.meta\.url,?\s*\)/g
 const PLACEHOLDER = /\$\{[^}]+\}/
+/**
+ * The builds a suite runs, each by the entry tsdown bundles it from (its tsdown.config.ts): the
+ * walk reads a build as the sources it is built from. A build it cannot follow stays a read, which
+ * fails the scope.
+ */
+const BUNDLES = new Map([[`${CLI}/dist/pulse-cli.js`, `${CLI}/src/bin/pulse-cli.ts`]])
+/** What a bundle imports for Camunda 7 alone, out of the scope as the Camunda 7 family is. */
+const CAMUNDA7_ALONE = /^packages\/(?:connectors\/c7\/|core\/migration-plan\/)/
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
- * The files a file reads beside its imports (`new URL("…", import.meta.url)`): a name as written,
- * a name with a `${…}` in it as every file of its folder it can name.
+ * The files a file reads beside its imports (`new URL("…", import.meta.url)`, also with a trailing
+ * comma): a name as written, a build as its entry, a name with a `${…}` in it as every file of its
+ * folder it can name.
  */
 function readFiles(file, source) {
   const reads = []
@@ -231,7 +271,7 @@ function readFiles(file, source) {
     if (quoted.endsWith("/")) continue
     const target = path.join(path.dirname(file), quoted)
     if (!PLACEHOLDER.test(quoted)) {
-      reads.push(target)
+      reads.push(BUNDLES.get(target) ?? target)
       continue
     }
     const parts = path.basename(target).split(PLACEHOLDER).map(escapeRegExp)
@@ -253,7 +293,33 @@ function workspaceSource(specifier) {
   return path.join(owner.dir, target.replace(/^\.\/dist\//, "./src/").replace(/\.js$/, ".ts"))
 }
 
-/** Every repository file the suites import or read: test files whole, the rest by their entry. */
+/**
+ * Every source a bundle is built from: its package's files whole from the entry, another package by
+ * its entry. The pages `pulse guide` prints, text the bundle holds (tsdown's .md loader), are no code.
+ */
+function bundleSources(entry) {
+  const own = `${entry.slice(0, entry.indexOf("/src/"))}/`
+  const seen = new Set()
+  const queue = [entry]
+  while (queue.length > 0) {
+    const file = /** @type {string} */ (queue.pop())
+    if (seen.has(file) || file.endsWith(".md")) continue
+    seen.add(file)
+    if (!file.startsWith(own) || !file.endsWith(".ts")) continue
+    for (const specifier of valueImports(readFileSync(path.join(repoRoot, file), "utf8"))) {
+      const target = specifier.startsWith(".")
+        ? path.join(path.dirname(file), specifier).replace(/\.js$/, ".ts")
+        : workspaceSource(specifier)
+      if (target !== undefined) queue.push(target)
+    }
+  }
+  return [...seen]
+}
+
+/**
+ * Every repository file the suites import or read: test files whole, a build as its sources but
+ * what it imports for Camunda 7 alone, the rest by their entry.
+ */
 function suiteReads() {
   const seen = new Set()
   const queue = [...SUITES]
@@ -261,6 +327,9 @@ function suiteReads() {
     const file = /** @type {string} */ (queue.pop())
     if (seen.has(file)) continue
     seen.add(file)
+    if ([...BUNDLES.values()].includes(file)) {
+      queue.push(...bundleSources(file).filter((source) => !CAMUNDA7_ALONE.test(source)))
+    }
     const walked = /\/test\/|\.test-support\.ts$|\.engine\.test\.ts$/.test(file)
     if (!walked || !file.endsWith(".ts")) continue
     const source = readFileSync(path.join(repoRoot, file), "utf8")
@@ -293,9 +362,31 @@ describe("the camunda8 scope, read from the suites' imports", () => {
       `${CONNECTOR}/src/plugin.ts`,
       "packages/connectors/c8/c8-core/world/order.bpmn",
       "packages/core/widget-shell/src/testing/index.ts",
+      `${CLI}/test/integration/camunda8/cluster.ts`,
+      `${ADAPTER}/test/support/keycloak-realm.json`,
+      `${CLI}/test/integration/support/process.ts`,
+      `${CLI}/src/config/types.ts`,
+      // The CLI's bundle as its sources, from its entry.
+      `${CLI}/src/bin/pulse-cli.ts`,
+      `${CLI}/src/cli/program.ts`,
+      `${CLI}/src/engines/index.ts`,
+      `${CLI}/src/config/resolve-none.ts`,
+      `${CLI}/src/generated/catalog.json`,
     ]) {
       assert.ok(reads.includes(file), file)
     }
+    assert.ok(!reads.includes(`${CLI}/dist/pulse-cli.js`))
+  })
+
+  it("reads the CLI's bundle from tsdown's entry, but what it imports for Camunda 7 alone", () => {
+    const tsdown = readFileSync(path.join(repoRoot, CLI, "tsdown.config.ts"), "utf8")
+    assert.ok(tsdown.includes(`entry: { "pulse-cli": "src/bin/pulse-cli.ts" }`))
+    assert.deepEqual(
+      bundleSources(`${CLI}/src/bin/pulse-cli.ts`)
+        .filter((file) => CAMUNDA7_ALONE.test(file))
+        .sort(),
+      ["packages/connectors/c7/c7-core/src/index.ts", "packages/core/migration-plan/src/index.ts"],
+    )
   })
 
   it("holds every file a suite imports or reads, each existing, to the scope", () => {
