@@ -2,11 +2,11 @@ import type {
   DefinitionRef,
   InstanceDetail,
   InstanceSummary,
-  ProcessCommands,
   ProcessRuntime,
   WaitState,
 } from "@miragon/pulse-engine-core"
 import type { BpmnDialect } from "./bpmn-dialect.js"
+import type { EngineCommands } from "./engine-commands.js"
 
 export type EngineCredentials =
   | { readonly kind: "none" }
@@ -45,7 +45,7 @@ export interface EngineAdapter {
   readonly bpmn: BpmnDialect
   readonly localEndpoint?: string
   runtime(connection: EngineConnection): ProcessRuntime
-  commands(connection: EngineConnection): ProcessCommands | undefined
+  commands(connection: EngineConnection): EngineCommands | undefined
   webUi(webUiUrl: string): EngineWebUi | undefined
   cli(target: CliTarget): EngineCli | undefined
 }

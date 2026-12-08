@@ -14,7 +14,7 @@ dev host and tests against a fake engine, and a new engine changes nothing here.
 ```mermaid
 flowchart LR
   webview[Webview] -- "1: intent" --> session[Panel session]
-  session -- "6: write" --> commands{{"Write port: ProcessCommands"}}
+  session -- "6: write" --> commands{{"Write ports an engine answers: EngineCommands"}}
   session -- "5: host action" --> host[VS Code extension]
   session <-- "2: ask" --> runtime{{"Read port: ProcessRuntime"}}
   session -- "3: read models" --> builder[View builder]
@@ -26,7 +26,7 @@ flowchart LR
 3. A view builder turns the read models into one view model.
 4. The webview gets the complete state with a revision number and drops older revisions.
 5. Opening a panel, a quick pick or a write confirmation goes to the extension (`PanelEffects`).
-6. A retry or variable change goes through `ProcessCommands`; without it the view is read-only.
+6. A write goes through the port of its meaning (`IncidentRetries`, `VariableChanges`, `TokenMoves`, `BulkCancellations`, `InstanceMigrations`); the view hides the actions of a port the engine does not answer, all of them where it answers none.
 
 Answers can arrive out of order. Only the newest load may publish (`ViewSession`):
 

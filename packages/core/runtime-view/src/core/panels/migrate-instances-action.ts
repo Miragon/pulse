@@ -1,15 +1,14 @@
 import type {
-  BulkOperationId,
   InstanceCount,
   InstanceFilter,
-  InstanceId,
   InstanceSummary,
   MigrationPlan,
-  ProcessCommands,
 } from "@miragon/pulse-engine-core"
+import type { EngineCommands } from "../../ports/index.js"
 import type { BulkKind, ScopeCounts } from "../protocol/index.js"
 import { MigrationFacts } from "../views/migration-facts.js"
-import type { BulkAction, BulkWording } from "./bulk-action.js"
+import type { BulkAction, BulkSubmit, BulkWording } from "./bulk-action.js"
+import { WritePorts } from "./write-ports.js"
 import { ScopeCount } from "./scope-count.js"
 
 export interface MigrationVersions {
@@ -60,7 +59,10 @@ export class MigrateInstancesAction implements BulkAction {
     return ScopeCount.of(counts, "running")
   }
 
-  submit(commands: ProcessCommands, instanceIds: readonly InstanceId[]): Promise<BulkOperationId> {
-    return commands.migrateInstances(this.plan, instanceIds)
+  submitter(commands: EngineCommands | undefined): BulkSubmit | undefined {
+    if (commands?.migrateInstances === undefined || !WritePorts.migrates(commands)) {
+      return undefined
+    }
+    return (instanceIds) => commands.migrateInstances(this.plan, instanceIds)
   }
 }

@@ -1,15 +1,21 @@
-import type { ProcessCommands } from "@miragon/pulse-engine-core"
-import { DiagramCache, LiveSwitch, SharedDefinitions, type EngineLane } from "../../core/index.js"
+import {
+  DiagramCache,
+  LiveSwitch,
+  SharedDefinitions,
+  WritePorts,
+  type EngineLane,
+} from "../../core/index.js"
 import type { EngineAccess, Environment } from "../../core/protocol/index.js"
-import type { CliTarget } from "../../ports/index.js"
+import type { CliTarget, EngineCommands } from "../../ports/index.js"
 import { LivePolicy } from "./live-policy.js"
+import { AnsweredCommands } from "./answered-commands.js"
 import { AuditedCommands } from "./audited-commands.js"
 import type { Connection, Credentials, EngineFactories } from "./connection.js"
 import { EngineBadges } from "./engine-badges.js"
 import type { EngineTarget } from "./engine-target.js"
 import { TargetPolicy } from "./target-policy.js"
 import type { WriteAudit } from "./write-audit.js"
-import { WritePolicy, type WritesSetting } from "./write-policy.js"
+import { READS_ONLY, WritePolicy, type WritesSetting } from "./write-policy.js"
 import type { WritesWording } from "./writes-wording.js"
 
 export interface ConnectionSettings {
@@ -20,10 +26,8 @@ export interface ConnectionSettings {
 
 interface Writes {
   readonly access: EngineAccess
-  readonly commands?: ProcessCommands
+  readonly commands?: EngineCommands
 }
-
-const READS_ONLY = "Pulse reads this engine and changes no data on it."
 
 export class ConnectionBuilder {
   constructor(
@@ -71,17 +75,25 @@ export class ConnectionBuilder {
     if (!this.engines.canWrite(target)) {
       return { access: ConnectionBuilder.withoutCommands(target, credentials) }
     }
-    const access = WritePolicy.access(target, writes, credentials, this.wording)
-    const commands = access.writable ? this.engines.commands(target, credentials) : undefined
+    const policy = WritePolicy.access(target, writes, credentials, this.wording)
+    const commands = policy.writable
+      ? WritePorts.offered(this.engines.commands(target, credentials))
+      : undefined
     if (commands === undefined) {
       return {
-        access: access.writable ? ConnectionBuilder.withoutCommands(target, credentials) : access,
+        access: policy.writable ? ConnectionBuilder.withoutCommands(target, credentials) : policy,
       }
     }
     const signedIn = ConnectionBuilder.identityOf(target, credentials) !== undefined
+    const audited = new AuditedCommands(
+      new AnsweredCommands(commands),
+      { target, environment },
+      this.audit,
+      signedIn,
+    )
     return {
-      access,
-      commands: new AuditedCommands(commands, { target, environment }, this.audit, signedIn),
+      access: WritePolicy.offering(target, this.wording, WritePorts.offersOf(commands)),
+      commands: AnsweredCommands.alike(commands, audited),
     }
   }
 

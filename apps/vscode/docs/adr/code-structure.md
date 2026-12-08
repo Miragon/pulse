@@ -22,12 +22,12 @@ visible responsibility per file.
 
 | Where                                              | What                                                                                                                                                     |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/connectors/engine/engine-core/src/ports` | `ProcessRuntime` (read), `ProcessCommands` (write): the engine contract, which the runtime view and the adapters import                                  |
+| `packages/connectors/engine/engine-core/src/ports` | `ProcessRuntime` (read), a port per write, `ProcessCommands` (their intersection): the contract the runtime view and adapters import                     |
 | `packages/connectors/engine/engine-core/src/model` | what the ports exchange: ids, read models, queries, `RuntimeError`, value kinds                                                                          |
-| `packages/core/runtime-view/src/ports`             | `EngineAdapter` (one per dialect family: turns a connection into a runtime and, if it can, commands; brings its `BpmnDialect`) and the local ports       |
+| `packages/core/runtime-view/src/ports`             | `EngineAdapter` (one per dialect family: a connection's runtime and, if it can, the write ports it answers; its `BpmnDialect`) and the local ports       |
 | `packages/connectors/<family>/<family>-adapter`    | `class <Engine>Adapter implements EngineAdapter`, `class <Engine>ProcessRuntime implements ProcessRuntime`, `class <Engine>ProcessCommands implements …` |
 | `apps/vscode/src/host`                             | the composition root hands the host kit's `EngineRoot` one `EngineAdapter` per dialect, which hands the core what the target's adapter returns           |
-| `packages/core/runtime-view/src/core`              | sees only `ProcessRuntime` and `ProcessCommands`, never an adapter                                                                                       |
+| `packages/core/runtime-view/src/core`              | sees only `ProcessRuntime` and the write ports an engine answers, never an adapter                                                                       |
 
 ### Classes own behaviour
 

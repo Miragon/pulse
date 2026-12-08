@@ -69,7 +69,7 @@ async function selectRunning(opened: Opened): Promise<void> {
 }
 
 async function endBehindThePanel(opened: Opened, ids: readonly InstanceId[]): Promise<void> {
-  const operationId = await opened.fixture.context.commands!.cancelInstances(ids)
+  const operationId = await opened.fixture.context.commands!.cancelInstances!(ids)
   await opened.fixture.context.runtime.getBulkOperation(operationId)
 }
 

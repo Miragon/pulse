@@ -52,7 +52,6 @@ function viewOf(
   modelLinks?: ElementLinks,
 ) {
   return new InstanceViewBuilder({
-    writable: false,
     engine: { name: "local", environment: "local", host: "localhost" },
     asOf: new Date(SINCE),
     detail,

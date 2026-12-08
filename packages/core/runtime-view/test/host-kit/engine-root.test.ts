@@ -28,13 +28,22 @@ const CLUSTER: EngineTarget = {
   endpoint: "http://localhost:8088/v2",
 }
 
+const UNCALLED = (): Promise<never> => Promise.reject(new Error("no write in this test"))
+
 class RecordingAdapter implements EngineAdapter {
   readonly connections: EngineConnection[] = []
   readonly webUiUrls: string[] = []
   readonly cliTargets: CliTarget[] = []
   readonly cliOfIt: EngineCli = { triggerCommand: () => undefined }
   readonly runtimeOfIt = {} as ProcessRuntime
-  readonly commandsOfIt = {} as ProcessCommands
+  readonly commandsOfIt: ProcessCommands = {
+    retryIncident: UNCALLED,
+    setVariable: UNCALLED,
+    moveToken: UNCALLED,
+    cancelInstances: UNCALLED,
+    migrateInstances: UNCALLED,
+    stopBulkOperation: UNCALLED,
+  }
   readonly bpmn: BpmnDialect
 
   constructor(

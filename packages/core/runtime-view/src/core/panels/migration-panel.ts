@@ -21,6 +21,7 @@ import type { MigrationTarget, PanelContext } from "./panel-context.js"
 import { ShellIntents } from "./shell-intents.js"
 import type { PanelEnd } from "./write-guard.js"
 import { type Unavailable, ViewSession } from "./view-session.js"
+import { WritePorts } from "./write-ports.js"
 
 export class MigrationPanel implements BoundPanel {
   private request: MigrationRequest
@@ -277,7 +278,7 @@ export class MigrationPanel implements BoundPanel {
     return new MigrationViewBuilder(state, {
       engine: this.context.engine,
       now: this.context.now().getTime(),
-      canWrite: this.context.commands !== undefined,
+      canWrite: WritePorts.migrates(this.context.commands),
       run: this.control.run(),
     }).build()
   }

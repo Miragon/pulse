@@ -69,7 +69,9 @@ export class IncidentRows {
   }: IncidentCardData): Pick<IncidentRow, "retryable" | "model"> {
     const modelLink = this.snapshot.modelLinks?.get(IncidentId(rootIncident.id))
     return {
-      ...(this.snapshot.writable && job !== undefined ? { retryable: true as const } : {}),
+      ...(this.snapshot.writes?.retries === true && job !== undefined
+        ? { retryable: true as const }
+        : {}),
       ...(modelLink === undefined ? {} : { model: ModelFactsView.of(modelLink, job?.type) }),
     }
   }

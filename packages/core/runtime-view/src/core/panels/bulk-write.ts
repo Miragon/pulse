@@ -2,13 +2,12 @@ import {
   RuntimeError,
   type BpmnProcessId,
   type InstanceId,
-  type ProcessCommands,
   type RuntimeFailure,
 } from "@miragon/pulse-engine-core"
 import type { Problem } from "../protocol/index.js"
 import type { BulkPreview } from "../views/bulk-requests.js"
 import { Labels } from "../views/labels.js"
-import type { BulkAction } from "./bulk-action.js"
+import type { BulkAction, BulkSubmit } from "./bulk-action.js"
 import { BulkRun } from "./bulk-run.js"
 import type { BulkRuns } from "./bulk-runs.js"
 import type { BulkRequest, PanelContext } from "./panel-context.js"
@@ -51,9 +50,9 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
   }
 
   async start(action: Action, ids: readonly InstanceId[]): Promise<BulkRun | undefined> {
-    const commands = this.context.commands
+    const submit = action.submitter(this.context.commands)
     const current = this.runs.of(this.subject.bpmnProcessId)
-    if (this.busy || current?.isActive() === true || commands === undefined || ids.length === 0) {
+    if (this.busy || current?.isActive() === true || submit === undefined || ids.length === 0) {
       return undefined
     }
     if (current?.lingers === true) {
@@ -62,7 +61,7 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
     }
     this.busy = true
     try {
-      return await this.confirmed(action, ids, commands)
+      return await this.confirmed(action, ids, submit)
     } catch (error) {
       this.context.effects.reportProblem(Problems.of(error, this.context.engine))
       return undefined
@@ -74,7 +73,7 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
   private async confirmed(
     action: Action,
     ids: readonly InstanceId[],
-    commands: ProcessCommands,
+    submit: BulkSubmit,
   ): Promise<BulkRun | undefined> {
     const prepared = await this.subject.prepare(action, ids)
     if (prepared === undefined) {
@@ -97,18 +96,18 @@ export class BulkWrite<Action extends BulkAction = BulkAction> {
       return undefined
     }
     this.subject.registered(run)
-    await this.submit(run, commands, answer.reason)
+    await this.submitted(run, submit, answer.reason)
     return run
   }
 
-  private async submit(
+  private async submitted(
     run: BulkRun,
-    commands: ProcessCommands,
+    submit: BulkSubmit,
     reason: string | undefined,
   ): Promise<void> {
     const { action, ids } = run.plan
     try {
-      run.submitted(await action.submit(commands, ids, reason), this.context.now())
+      run.submitted(await submit(ids, reason), this.context.now())
       this.context.effects.reportWritten(
         `Started to ${action.wording.verb} ${Labels.plural(ids.length, "instance")} on ${this.context.engine.name} (${this.context.engine.host}).`,
       )

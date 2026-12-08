@@ -1,3 +1,4 @@
+import type { WriteOffers } from "../../core/index.js"
 import type { EngineAccess } from "../../core/protocol/index.js"
 import type { Credentials } from "./connection.js"
 import type { EngineTarget } from "./engine-target.js"
@@ -8,6 +9,16 @@ import type { WritesWording } from "./writes-wording.js"
 export type WritesSetting = "localOnly" | "enabled" | "disabled"
 
 const SETTINGS: ReadonlySet<unknown> = new Set<WritesSetting>(["localOnly", "enabled", "disabled"])
+
+export const READS_ONLY = "Pulse reads this engine and changes no data on it."
+
+const EVERY_WRITE: WriteOffers = {
+  retries: true,
+  variables: true,
+  moves: true,
+  cancels: true,
+  migrates: true,
+}
 
 export class WritePolicy {
   static settingOf(userValue: unknown): WritesSetting {
@@ -39,10 +50,38 @@ export class WritePolicy {
         `${target.name} needs a login before Pulse writes, so that the engine records who changed what.`,
       )
     }
-    return {
-      writable: true,
-      note: `Pulse may retry incidents, change variables, move tokens, cancel and migrate instances on ${target.name}. Turn this off with ${wording.setting}.`,
+    return WritePolicy.offering(target, wording, EVERY_WRITE)
+  }
+
+  static offering(target: EngineTarget, wording: WritesWording, offers: WriteOffers): EngineAccess {
+    const writes = WritePolicy.writesOf(offers)
+    return writes.length === 0
+      ? WritePolicy.denied(READS_ONLY)
+      : {
+          writable: true,
+          note: `Pulse may ${WritePolicy.listed(writes)} on ${target.name}. Turn this off with ${wording.setting}.`,
+        }
+  }
+
+  private static writesOf(offers: WriteOffers): string[] {
+    const onInstances = [offers.cancels ? "cancel" : "", offers.migrates ? "migrate" : ""]
+      .filter(Boolean)
+      .join(" and ")
+    return [
+      offers.retries ? "retry incidents" : "",
+      offers.variables ? "change variables" : "",
+      offers.moves ? "move tokens" : "",
+      onInstances === "" ? "" : `${onInstances} instances`,
+    ].filter(Boolean)
+  }
+
+  private static listed(writes: readonly string[]): string {
+    const last = writes.slice(-1).join("")
+    const before = writes.slice(0, -1).join(", ")
+    if (before === "") {
+      return last
     }
+    return `${before}${last.includes(" and ") ? ", " : " and "}${last}`
   }
 
   private static denied(note: string): EngineAccess {

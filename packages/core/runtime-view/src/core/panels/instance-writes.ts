@@ -7,8 +7,8 @@ import {
   type IncidentDetails,
   type InstanceDetail,
   type InstanceId,
-  type ProcessCommands,
   type TokenMove,
+  type TokenMoves,
   type VariableChange,
 } from "@miragon/pulse-engine-core"
 import type { ModelFile } from "../../ports/index.js"
@@ -91,7 +91,7 @@ export class InstanceWrites {
     const row = loaded?.view.incidents.find(
       (candidate) => candidate.id === incidentId && candidate.retryable === true,
     )
-    if (commands === undefined || loaded === undefined || row === undefined) {
+    if (commands?.retryIncident === undefined || loaded === undefined || row === undefined) {
       return
     }
     const target: WriteTarget = { kind: "incident", incidentId }
@@ -123,7 +123,7 @@ export class InstanceWrites {
     const row = loaded?.view.variables.find(
       (candidate) => candidate.name === name && candidate.scopeElementId === undefined,
     )
-    if (commands === undefined || loaded === undefined || row?.editor === undefined) {
+    if (commands?.setVariable === undefined || loaded === undefined || row?.editor === undefined) {
       return
     }
     const target: WriteTarget = { kind: "variable", name }
@@ -155,7 +155,7 @@ export class InstanceWrites {
     const option = loaded?.view.moves?.find((move) => move.fromElementId === intent.fromElementId)
     const target = option?.targets.find((move) => move.elementId === intent.toElementId)
     if (
-      commands === undefined ||
+      commands?.moveToken === undefined ||
       loaded === undefined ||
       option === undefined ||
       target === undefined
@@ -173,7 +173,7 @@ export class InstanceWrites {
     await this.run(writeTarget, request, () => this.moved(commands, chosen))
   }
 
-  private async moved(commands: ProcessCommands, chosen: ChosenMove): Promise<void> {
+  private async moved(commands: TokenMoves, chosen: ChosenMove): Promise<void> {
     const { option, target } = chosen
     const move: TokenMove = {
       fromElementId: ElementId(option.fromElementId),
