@@ -852,11 +852,12 @@ missing value ([user-interface.md](user-interface.md)).
 - D10 and the amendments of 2026-11-19 change the texts that say what the code does with the steps
   that change the code, not with this record: the root `CLAUDE.md` (the surfaces, the package
   table, invariants 1, 3, 5, 6 and 7, the count words, the BPMN paper of the embedded widgets, the
-  releases and mutation sections), `apps/web/CLAUDE.md`, `docs/web` and `docs/mcp`.
+  releases and mutation sections), the web app's record `apps/web/docs/screens.md` (its agent file
+  until 2026-12-08), `docs/web` and `docs/mcp`.
   `docs/vscode/parity.md` marks each row this record decided with the step that lands it. The
   amendments of 2026-12-08 change their texts the same way, with the steps that build the screen:
   the root `CLAUDE.md`'s invariant 7 (the read of D10's point 11 as a second named exception
-  beside `ElementStatisticsReader`), `apps/web/CLAUDE.md`, `docs/web`, `docs/mcp`,
+  beside `ElementStatisticsReader`), `apps/web/docs/screens.md`, `docs/web`, `docs/mcp`,
   `docs/vscode/parity.md` and the READMEs of the packages those steps touch.
 - Closed on 2026-12-08: whether an inbox of root incidents across engines replaces the embedded
   incidents and cause views, listed as open after 2026-11-21, though the owner decided it that day
