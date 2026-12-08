@@ -116,8 +116,10 @@ The contract, field by field (see `notesModule`):
   modules of this server share, built by `sharedResources` in
   `server/src/setup.ts`, which hands nothing through today: a field you add
   to `SharedResources` there, your module types structurally on its side and
-  tolerates its absence.
-- Optional `bootWarnings(env)`: return actionable hints for misconfigured
+  tolerates its absence. A third argument, `boot`, says what only the boot
+  knows: `boot.authenticated`, whether the server installed OAuth. Read it there,
+  never from `MCP_OAUTH_*`, where a write should reach only callers who sign in.
+- Optional `bootWarnings(env, boot)`: return actionable hints for misconfigured
   deployments (see the engine module's warning when no engine is configured).
 - Optional `instructions(config)`: a short snippet the
   server appends to its MCP `instructions` (the rules that hold for EVERY tool

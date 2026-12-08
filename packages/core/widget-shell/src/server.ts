@@ -6,7 +6,7 @@
 
 // The module port: what a module hands the boot, and the server its plugin registers on (the
 // official SDK's `registerTool`/`registerPrompt`/`registerResource`), the app the boot serves.
-export type { ComposableModule, ModuleEntry, ModulePlugin } from "./composition.js"
+export type { ComposableModule, ModuleBoot, ModuleEntry, ModulePlugin } from "./composition.js"
 export type { ModuleServer } from "./module-server.js"
 export type { McpHttpApp, ToolAnnotations } from "./mcp-server.js"
 export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
