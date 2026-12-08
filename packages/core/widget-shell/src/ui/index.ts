@@ -15,6 +15,11 @@ export {
 // page without a start page; Pulse's own, which lead to its start page, stay inside.
 export { NEUTRAL_PAGE_HINTS, type PageHints } from "./page-hints.js"
 export { ListTable, type ListTableColumn, type ListTableGroup } from "./list-table.js"
+export {
+  GroupedListTable,
+  type GroupedListTableColumn,
+  type GroupedListTableProps,
+} from "./grouped-list-table.js"
 export { ListRow } from "./list-row.js"
 export { IdText, IdCell } from "./id-text.js"
 export { TextBlock, type TextBlockProps } from "./text-block.js"
