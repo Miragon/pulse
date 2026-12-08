@@ -100,9 +100,10 @@ type Opens = (engine: string, view: CockpitView) => boolean
 /**
  * A drill opens a view of the cockpit only where its route serves the engine's dialect
  * (`ROUTE_DIALECTS`), or where the page shows its place itself (`ViewLocation.claims`): in a chat a
- * Camunda 8 engine's chip opens its overview (#767 C2), its counts and diagram of a process that
- * process (C4) and an instance's or incident's row that instance (C5); on the web app's page they
- * open its screens (an engine's processes, a process, an instance).
+ * Camunda 8 engine's chip opens its overview and its count with incident its incidents (#767 C2),
+ * its counts and diagram of a process that process (C4) and an instance's or incident's row that
+ * instance (C5); on the web app's page the page's screens show what it claims (an engine's
+ * processes, a process, an instance).
  */
 function useOpens(dialectOf: DialectOf): Opens {
   const claims = useHostLocation()?.claims
@@ -115,8 +116,9 @@ function useOpens(dialectOf: DialectOf): Opens {
 
 /**
  * The cockpit's slots for the tiles: its table, its id, its diagram, a target onto its routes,
- * offered where it opens (`useOpens`). Where the cockpit's incident view does not read the engine
- * (Camunda 8), an incident opens the instance that holds it.
+ * offered where it opens (`useOpens`), each keyed on the mark of the route it opens: where the
+ * cockpit's incident view does not read the engine (Camunda 8), an incident opens the instance that
+ * holds it, while an engine's count with incident opens its incidents on either dialect.
  */
 function useBoardSlots(
   data: BoardStartData | null,
@@ -126,7 +128,7 @@ function useBoardSlots(
   const go = useNav()
   return useMemo(() => {
     const targetOf = (target: BoardTarget, board: BoardStartData) =>
-      engineTargetOf(target, board, routeServes("incident-detail", dialectOf(target.engine)))
+      engineTargetOf(target, board, (section) => routeServes(section, dialectOf(target.engine)))
     return {
       Table: BoardTable,
       Id: BoardId,
