@@ -101,7 +101,7 @@ export class CauseListJson {
         incidentId: newest.id,
         instanceId: newest.instanceId,
         definitionId: newest.definition.id,
-        version: newest.definition.version,
+        ...Fields.present({ version: newest.definition.version }),
         createdAt: newest.createdAt,
       },
     }

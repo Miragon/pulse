@@ -1,9 +1,4 @@
-import {
-  IncidentCauses,
-  type Incident,
-  type IncidentCount,
-  type IncidentFilter,
-} from "@miragon/pulse-engine-core"
+import { IncidentCauses, type IncidentCount, type IncidentFilter } from "@miragon/pulse-engine-core"
 import { CauseOrder } from "../format/cause-order.js"
 import { CauseScope } from "../format/cause-scope.js"
 import { CauseCursor, type CausePlace } from "./cause-cursor.js"
@@ -13,6 +8,7 @@ import { CauseHeads } from "./cause-heads.js"
 import type {
   CauseFilter,
   CauseHeadModel,
+  CauseIncident,
   CauseListFacts,
   CauseListModel,
   CauseListReads,
@@ -25,6 +21,8 @@ import { CauseRows } from "./cause-rows.js"
 import { CauseScans, type ScannedIncidents } from "./cause-scans.js"
 
 export class CauseList {
+  static readonly PAGE_SIZE = CauseRows.PAGE_SIZE
+
   static async read(
     engine: string,
     request: CauseListRequest,
@@ -60,6 +58,9 @@ export class CauseList {
   static of(facts: CauseListFacts): CauseListModel {
     const filter = facts.request.filter ?? {}
     const scanned = CauseScans.of(facts.scan, facts.asOf, facts.request.limit)
+    if (facts.request.unread?.includes("noProcessListed") === true) {
+      return { ...CauseList.base(facts, scanned), list: undefined }
+    }
     const { read, hourAgo, items } = scanned
     const held = CauseList.held(items, filter)
     const heads = CauseHeads.of({ definitions: facts.definitions, held, filter, read, hourAgo })
@@ -121,7 +122,10 @@ export class CauseList {
     return CauseRows.of({ held: CauseList.held(items, filter), items, read, filter, place })
   }
 
-  private static held(items: readonly Incident[], { signature }: CauseFilter): readonly Incident[] {
+  private static held(
+    items: readonly CauseIncident[],
+    { signature }: CauseFilter,
+  ): readonly CauseIncident[] {
     return signature === undefined
       ? items
       : items.filter((incident) => IncidentCauses.signature(incident.message) === signature)

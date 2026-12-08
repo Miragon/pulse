@@ -1,10 +1,9 @@
-import type { Incident } from "@miragon/pulse-engine-core"
 import { CauseOrder } from "../format/cause-order.js"
 import { CauseCursor } from "./cause-cursor.js"
-import type { CauseReadModel, IncidentScan } from "./cause-list-model.js"
+import type { CauseIncident, CauseReadModel, IncidentScan } from "./cause-list-model.js"
 
 export interface ScannedIncidents {
-  readonly items: readonly Incident[]
+  readonly items: readonly CauseIncident[]
   readonly read: CauseReadModel
   readonly hourAgo: number
 }
@@ -33,13 +32,13 @@ export class CauseScans {
     }
   }
 
-  static newer(left: Incident, right: Incident): number {
+  static newer(left: CauseIncident, right: CauseIncident): number {
     return (
       Date.parse(right.createdAt) - Date.parse(left.createdAt) || CauseOrder.text(left.id, right.id)
     )
   }
 
-  static within(incident: Incident, hourAgo: number): boolean {
+  static within(incident: CauseIncident, hourAgo: number): boolean {
     return Date.parse(incident.createdAt) >= hourAgo
   }
 }

@@ -1,7 +1,9 @@
 export type {
   CauseCountData,
+  CauseDefinitionData,
   CauseFilterData,
   CauseGroupData,
+  CauseIncidentData,
   CauseListData,
   CauseNewestData,
   CauseProcessData,

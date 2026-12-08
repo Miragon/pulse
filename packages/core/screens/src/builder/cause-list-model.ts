@@ -1,5 +1,6 @@
 import type {
   BpmnProcessId,
+  DefinitionRef,
   DefinitionSummary,
   ElementId,
   Incident,
@@ -11,8 +12,12 @@ import type {
 } from "@miragon/pulse-engine-core"
 import type { CauseUnreadCode } from "../format/cause-list-data.js"
 
+export interface CauseIncident extends Omit<Incident, "definition"> {
+  readonly definition: Omit<DefinitionRef, "version"> & { readonly version?: number }
+}
+
 export interface IncidentScan {
-  readonly items: readonly Incident[]
+  readonly items: readonly CauseIncident[]
   readonly truncated: boolean
 }
 
@@ -75,7 +80,7 @@ export interface CauseHeadModel {
 
 export interface CauseGroupModel {
   readonly cause: IncidentCause
-  readonly newest: Incident
+  readonly newest: CauseIncident
   readonly count: number
   readonly lastHour: number
 }
@@ -96,7 +101,7 @@ export interface CauseGroupsModel {
 
 export interface CauseRowsModel {
   readonly atElement?: IncidentCount | null | undefined
-  readonly rows: readonly Incident[]
+  readonly rows: readonly CauseIncident[]
   readonly next: string | undefined
 }
 

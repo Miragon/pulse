@@ -1,9 +1,11 @@
 import type { Incident } from "@miragon/pulse-engine-core"
+import type { CauseIncidentData } from "../format/cause-list-data.js"
 import type {
   IncidentListData,
   IncidentRowData,
   IncidentTotalsData,
 } from "../format/incident-list-data.js"
+import type { CauseIncident } from "./cause-list-model.js"
 import { DefinitionJson } from "./definition-json.js"
 import type { IncidentListModel, IncidentTotalsModel } from "./incident-list-model.js"
 import { Fields } from "./present.js"
@@ -29,7 +31,9 @@ export class IncidentListJson {
     }
   }
 
-  static row(incident: Incident): IncidentRowData {
+  static row(incident: Incident): IncidentRowData
+  static row(incident: CauseIncident): CauseIncidentData
+  static row(incident: CauseIncident): CauseIncidentData {
     const { id, instanceId, definition, elementId, type, message, createdAt, retriesLeft, job } =
       incident
     return {

@@ -66,7 +66,10 @@ interface Placed {
 
 export class CauseLists {
   static merged(lists: readonly CauseListData[], unread: readonly string[] = []): CauseListsData {
-    const pages = lists.map((list) => CauseLists.firstPage(list))
+    const unknown = lists.filter((list) => CauseLists.listsNoProcess(list))
+    const pages = lists
+      .filter((list) => !CauseLists.listsNoProcess(list))
+      .map((list) => CauseLists.firstPage(list))
     const shares = pages.map((page) => CauseShares.of(page))
     const anyProcess = shares.map((share) => share.ofAnyProcess())
     const joined = CauseLists.joined(
@@ -85,6 +88,12 @@ export class CauseLists {
       asOf: CauseLists.earliest(pages.map((page) => page.asOf)),
       engines: [
         ...pages.map((page) => CauseLists.engineOf(page)),
+        ...unknown.map(({ engine, unread: codes }) => ({
+          engine,
+          asOf: null,
+          read: null,
+          unread: codes,
+        })),
         ...unread.map((engine) => ({ engine, asOf: null, read: null })),
       ],
       complete: pages.every((page) => page.read.complete),
@@ -103,6 +112,10 @@ export class CauseLists {
       throw new RangeError(`The causes of ${list.engine} are a later page, not a list to merge.`)
     }
     return list
+  }
+
+  private static listsNoProcess({ unread }: CauseListData): boolean {
+    return unread?.includes("noProcessListed") === true
   }
 
   private static isFirst(list: CauseListData): list is CauseListPage {

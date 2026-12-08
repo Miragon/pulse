@@ -1,6 +1,7 @@
 import type { IncidentRowData } from "./incident-list-data.js"
+import type { DefinitionRefData } from "./instance-screen-data.js"
 
-export type CauseUnreadCode = "outsideAnyProcess"
+export type CauseUnreadCode = "outsideAnyProcess" | "noProcessListed"
 
 export interface CauseFilterData {
   readonly bpmnProcessId?: string
@@ -46,7 +47,7 @@ export interface CauseNewestData {
   readonly incidentId: string
   readonly instanceId: string
   readonly definitionId: string
-  readonly version: number
+  readonly version?: number
   readonly createdAt: string
 }
 
@@ -66,6 +67,14 @@ export interface CauseGroupData {
   readonly newest: CauseNewestData
 }
 
+export interface CauseDefinitionData extends Omit<DefinitionRefData, "version"> {
+  readonly version?: number
+}
+
+export interface CauseIncidentData extends Omit<IncidentRowData, "definition"> {
+  readonly definition: CauseDefinitionData
+}
+
 export interface CauseCountData {
   readonly count: number
   readonly atLeast?: true
@@ -73,7 +82,7 @@ export interface CauseCountData {
 
 export interface CauseRowsData {
   readonly atElement?: CauseCountData | null
-  readonly rows: readonly IncidentRowData[]
+  readonly rows: readonly CauseIncidentData[]
   readonly next: string | null
 }
 

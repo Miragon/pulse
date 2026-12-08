@@ -1,5 +1,6 @@
-import { IsoTimestamp, type Incident } from "@miragon/pulse-engine-core"
+import { IsoTimestamp } from "@miragon/pulse-engine-core"
 import { CauseOrder } from "../format/cause-order.js"
+import type { CauseIncident } from "./cause-list-model.js"
 
 export interface CausePlace {
   readonly createdAt: IsoTimestamp
@@ -9,7 +10,7 @@ export interface CausePlace {
 const SEPARATOR = "|"
 
 export class CauseCursor {
-  static last(incidents: readonly Incident[]): string | undefined {
+  static last(incidents: readonly CauseIncident[]): string | undefined {
     const last = incidents.at(-1)
     return last === undefined ? undefined : `${last.createdAt}${SEPARATOR}${last.id}`
   }
@@ -36,13 +37,16 @@ export class CauseCursor {
     return IsoTimestamp(new Date(before).toISOString())
   }
 
-  static follows(incident: Incident, place: CausePlace): boolean {
+  static follows(incident: CauseIncident, place: CausePlace): boolean {
     const raised = Date.parse(incident.createdAt)
     const placed = Date.parse(place.createdAt)
     return raised < placed || (raised === placed && CauseOrder.text(incident.id, place.id) > 0)
   }
 
-  static beyond(incidents: readonly Incident[], place: CausePlace | undefined): Incident[] {
+  static beyond(
+    incidents: readonly CauseIncident[],
+    place: CausePlace | undefined,
+  ): CauseIncident[] {
     return incidents.filter(
       (incident) => place === undefined || CauseCursor.follows(incident, place),
     )

@@ -1,20 +1,25 @@
-import type { DefinitionRef, DefinitionSummary, Incident } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary } from "@miragon/pulse-engine-core"
 import { CauseScope } from "../format/cause-scope.js"
 import { CauseFilters } from "./cause-filters.js"
-import type { CauseFilter, CauseHeadModel, CauseReadModel } from "./cause-list-model.js"
+import type {
+  CauseFilter,
+  CauseHeadModel,
+  CauseIncident,
+  CauseReadModel,
+} from "./cause-list-model.js"
 import { CauseScans } from "./cause-scans.js"
 
 export type CauseHeadCounts = Omit<CauseHeadModel, "moreCauses">
 
 export interface CauseHeadInput {
   readonly definitions: readonly DefinitionSummary[]
-  readonly held: readonly Incident[]
+  readonly held: readonly CauseIncident[]
   readonly filter: CauseFilter
   readonly read: CauseReadModel
   readonly hourAgo: number
 }
 
-type Held = [Incident, ...Incident[]]
+type Held = [CauseIncident, ...CauseIncident[]]
 
 interface Counted {
   readonly incidents: number
@@ -22,9 +27,9 @@ interface Counted {
 }
 
 interface HeadPlace {
-  readonly process: DefinitionRef
+  readonly process: CauseIncident["definition"]
   readonly summary: DefinitionSummary | undefined
-  readonly own: readonly Incident[]
+  readonly own: readonly CauseIncident[]
 }
 
 export class CauseHeads {
@@ -47,7 +52,7 @@ export class CauseHeads {
     return [...counted, ...unlisted]
   }
 
-  private static byProcess(incidents: readonly Incident[]): Map<string, Held> {
+  private static byProcess(incidents: readonly CauseIncident[]): Map<string, Held> {
     const held = new Map<string, Held>()
     for (const incident of incidents) {
       const id = CauseFilters.processId(incident.definition)
@@ -64,7 +69,7 @@ export class CauseHeads {
   private static counted(
     input: CauseHeadInput,
     summary: DefinitionSummary,
-    own: readonly Incident[] = [],
+    own: readonly CauseIncident[] = [],
   ): CauseHeadCounts {
     const raised = own.length > summary.incidents
     return CauseHeads.head(

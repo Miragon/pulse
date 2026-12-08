@@ -1,12 +1,17 @@
-import { IncidentCauses, type Incident } from "@miragon/pulse-engine-core"
+import { IncidentCauses } from "@miragon/pulse-engine-core"
 import { CauseOrder, type CauseRank } from "../format/cause-order.js"
 import { CauseScope } from "../format/cause-scope.js"
 import { CauseFilters } from "./cause-filters.js"
 import type { CauseHeadCounts } from "./cause-heads.js"
-import type { CauseFilter, CauseGroupModel, CauseHeadModel } from "./cause-list-model.js"
+import type {
+  CauseFilter,
+  CauseGroupModel,
+  CauseHeadModel,
+  CauseIncident,
+} from "./cause-list-model.js"
 import { CauseScans } from "./cause-scans.js"
 
-type Members = [Incident, ...Incident[]]
+type Members = [CauseIncident, ...CauseIncident[]]
 
 export interface PlacedCauses {
   readonly heads: readonly CauseHeadModel[]
@@ -14,7 +19,7 @@ export interface PlacedCauses {
 }
 
 export class CauseGroups {
-  static of(held: readonly Incident[], hourAgo: number): CauseGroupModel[] {
+  static of(held: readonly CauseIncident[], hourAgo: number): CauseGroupModel[] {
     const groups = new Map<string, Members>()
     for (const incident of held) {
       const id = CauseGroups.idOf(incident)
@@ -74,7 +79,7 @@ export class CauseGroups {
     return { lastHour, count, newestAt: newest.createdAt, key: cause.key }
   }
 
-  private static idOf(incident: Incident): string {
+  private static idOf(incident: CauseIncident): string {
     const { bpmnProcessId, tenantId } = incident.definition
     return JSON.stringify([bpmnProcessId, tenantId, IncidentCauses.of(incident).key])
   }

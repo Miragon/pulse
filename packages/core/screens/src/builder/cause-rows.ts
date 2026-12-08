@@ -1,20 +1,25 @@
-import type { Incident, IsoTimestamp } from "@miragon/pulse-engine-core"
+import type { IsoTimestamp } from "@miragon/pulse-engine-core"
 import { CauseCursor, type CausePlace } from "./cause-cursor.js"
 import { CauseFilters } from "./cause-filters.js"
-import type { CauseFilter, CauseReadModel, CauseRowsModel } from "./cause-list-model.js"
+import type {
+  CauseFilter,
+  CauseIncident,
+  CauseReadModel,
+  CauseRowsModel,
+} from "./cause-list-model.js"
 
 export interface CauseRowsInput {
-  readonly held: readonly Incident[]
-  readonly items: readonly Incident[]
+  readonly held: readonly CauseIncident[]
+  readonly items: readonly CauseIncident[]
   readonly read: CauseReadModel
   readonly filter: CauseFilter
   readonly place: CausePlace | undefined
 }
 
 interface CausePage {
-  readonly rows: readonly Incident[]
+  readonly rows: readonly CauseIncident[]
   readonly more: boolean
-  readonly beyond: readonly Incident[]
+  readonly beyond: readonly CauseIncident[]
   readonly edge: IsoTimestamp | undefined
 }
 
@@ -37,7 +42,7 @@ export class CauseRows {
 
   private static edgeOf(
     read: CauseReadModel,
-    beyond: readonly Incident[],
+    beyond: readonly CauseIncident[],
   ): IsoTimestamp | undefined {
     const oldest = beyond.at(-1)
     if (read.complete || oldest === undefined) {
@@ -49,7 +54,7 @@ export class CauseRows {
       : undefined
   }
 
-  private static raisedAfter(incident: Incident, edge: IsoTimestamp | undefined): boolean {
+  private static raisedAfter(incident: CauseIncident, edge: IsoTimestamp | undefined): boolean {
     return edge === undefined || Date.parse(incident.createdAt) > Date.parse(edge)
   }
 
