@@ -37,7 +37,7 @@ import type {
   ResolvedEngine,
   RuntimeEngine,
 } from "../../lib/engine/resolve-engine.js"
-import { judgeCluster } from "../../lib/engine/cluster-judgement.js"
+import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { scanOpenIncidents } from "../cluster-scan.js"
 import { type ScanVerdict, scanVerdict } from "../scan-verdict.js"
@@ -77,7 +77,8 @@ async function clusterVerdictOf(
     readEngineProcesses(engine, { runtime }),
     scanClusterIncidents(engine, { runtime }),
   ])
-  const { status } = judgeCluster({ definitions, keys: [], incidents: scan.items, thresholds })
+  const incidents = scannedIncidents(scan)
+  const { status } = judgeCluster({ definitions, keys: [], incidents, thresholds })
   return { status }
 }
 

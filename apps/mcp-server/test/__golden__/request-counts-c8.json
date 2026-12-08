@@ -1566,17 +1566,16 @@
     "engine_status:keys": {
       "requests": {
         "prod-1": {
-          "GET /v2/process-definitions/{key}": 2,
           "GET /v2/topology": 1,
-          "POST /v2/incidents/search": 44,
+          "POST /v2/incidents/search": 14,
           "POST /v2/jobs/search": 4,
           "POST /v2/process-definitions/search": 2,
-          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST /v2/process-definitions/statistics/process-instances-by-version": 2,
           "POST /v2/user-tasks/search": 2,
           "POST {token}": 1
         }
       },
-      "total": 57
+      "total": 26
     }
   }
 }

@@ -621,7 +621,11 @@ export interface IncidentsDashboardProcess {
   /** Its tenant, where it has one: the process is the key in it. */
   tenantId?: string
   processDefinitionName: string | null
-  latestVersion: number
+  /**
+   * Null where the list of processes lacks it and the incident scan holds only incidents of
+   * versions the engine no longer answers of it (a Camunda 8 cluster's): no version of it is known.
+   */
+  latestVersion: number | null
   /**
    * Null where the list of processes lacks it while the incident scan holds its incidents (a
    * Camunda 8 cluster's, its list lagging behind the scan). Camunda 7's always counts.
