@@ -1,6 +1,6 @@
 import { BpmnProcessId, IncidentCauses } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
-import type { CauseListData } from "../../src/index.js"
+import { CauseLists, CauseScope, type CauseListData } from "../../src/index.js"
 import { Causes } from "./support/causes.js"
 
 const causesOf = (data: CauseListData) =>
@@ -71,7 +71,7 @@ describe("a cause list's grouping", () => {
     expect(data.groups).toHaveLength(2)
   })
 
-  test("keeps the newest message to 300 characters and its root cause where it differs", () => {
+  test("keeps the newest message to 300 characters, which a surface reads as maybe cut, and its root cause where it differs", () => {
     const long = `x`.repeat(310)
     const data = Causes.data({
       definitions: [Causes.summary("order", 3)],
@@ -94,6 +94,13 @@ describe("a cause list's grouping", () => {
     ])
     expect(data.groups?.[2]).not.toHaveProperty("rootCause")
     expect(data.groups?.[3]).not.toHaveProperty("rootCause")
+    expect(data.groups?.map((group) => CauseLists.mayBeCut(group))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ])
+    expect(CauseLists.mayBeCut({ message: "x".repeat(299) })).toBe(false)
   })
 })
 
@@ -218,6 +225,15 @@ describe("a cause list's search", () => {
       }),
     ],
   }
+  const head = (bpmnProcessId: string, name: string, incidents: number) => ({
+    bpmnProcessId,
+    name,
+    running: incidents + 10,
+    withIncident: incidents,
+    incidents,
+    lastHourAtLeast: true,
+    moreCauses: 0,
+  })
   const found = (search: string) => {
     const data = Causes.data(world, Causes.request({ filter: { search } }))
     return { causes: data.groups?.map(({ elementId }) => elementId), totals: data.totals }
@@ -231,6 +247,35 @@ describe("a cause list's search", () => {
     expect(found("north").causes).toEqual(["print"])
     expect(found("nowhere").causes).toEqual([])
     expect(found("here").causes).toEqual([])
+  })
+
+  test("keeps the head of a process it names whose incidents a stopped read did not reach, with no group", () => {
+    const data = Causes.data(
+      {
+        definitions: [
+          Causes.summary("order", 5, { name: "Order" }),
+          Causes.summary("audit", 3, { name: "Audit" }),
+        ],
+        items: Causes.many(1, 5, { minutesAgo: 10 }),
+        truncated: true,
+      },
+      Causes.request({ filter: { search: " AUDIT " }, limit: 5 }),
+    )
+
+    expect(data).toStrictEqual({
+      engine: "prod-a",
+      asOf: "2026-12-08T10:00:00.000Z",
+      filter: { search: " AUDIT " },
+      read: { limit: 5, incidents: 5, complete: false, olderBefore: "2026-12-08T09:50:00.001Z" },
+      totals: { processes: 2, incidents: 8, lastHour: 5, lastHourAtLeast: true },
+      processes: [
+        { ...head("order", "Order", 5), read: 5, lastHour: 5 },
+        { ...head("audit", "Audit", 3), read: 0, lastHour: 0 },
+      ],
+      groups: [],
+      types: ["failedJob"],
+    })
+    expect(data.processes?.filter((one) => CauseScope.findsProcess("audit", one))).toHaveLength(1)
   })
 
   test("never narrows the heads or a count", () => {

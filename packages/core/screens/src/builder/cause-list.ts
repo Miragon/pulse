@@ -52,7 +52,7 @@ export class CauseList {
   }
 
   static countsAtElement({ filter = {}, after }: CauseListRequest): boolean {
-    return after === undefined && CauseFilters.namesCause(filter)
+    return after === undefined && CauseScope.namesCause(filter)
   }
 
   static of(facts: CauseListFacts): CauseListModel {
@@ -75,7 +75,7 @@ export class CauseList {
         ),
         totals: CauseList.totalsOf(placed.heads, filter, read),
       },
-      ...(CauseFilters.namesCause(filter)
+      ...(CauseScope.namesCause(filter)
         ? { cause: { atElement: facts.atElement, ...CauseList.rows(scanned, filter, undefined) } }
         : {}),
     }
@@ -103,7 +103,7 @@ export class CauseList {
     if (after === undefined) {
       return undefined
     }
-    if (!CauseFilters.namesCause(filter)) {
+    if (!CauseScope.namesCause(filter)) {
       throw new RangeError("A cursor of a cause's incidents needs its element, type and signature.")
     }
     return CauseCursor.read(after)

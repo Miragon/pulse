@@ -13,10 +13,6 @@ export class CauseFilters {
     return Fields.present({ bpmnProcessId, tenantId, elementId, type, createdBefore: before })
   }
 
-  static namesCause({ elementId, type, signature }: CauseFilter): boolean {
-    return [elementId, type, signature].every((field) => field !== undefined)
-  }
-
   static holds({ bpmnProcessId, tenantId }: CauseFilter, process: CauseProcess): boolean {
     return (
       (bpmnProcessId === undefined || process.bpmnProcessId === bpmnProcessId) &&
@@ -26,13 +22,5 @@ export class CauseFilters {
 
   static processId({ bpmnProcessId, tenantId }: CauseProcess): string {
     return JSON.stringify([bpmnProcessId, tenantId])
-  }
-
-  static searched({ search }: CauseFilter): string {
-    return search?.trim().toLowerCase() ?? ""
-  }
-
-  static finds(text: string, fields: readonly (string | null | undefined)[]): boolean {
-    return fields.some((field) => (field ?? "").toLowerCase().includes(text))
   }
 }
