@@ -7,7 +7,8 @@
  * engine), fails a command that uses a refused profile with the format's sentence, and resolves
  * every other profile, a Camunda 8 cluster's among them, its credentials completed from the
  * environment, but one whose token endpoint it would not send a client secret to (no https URL
- * beyond loopback, credentials or a fragment in it), which the format leaves to the reader.
+ * beyond loopback, credentials or a fragment in it), which the format leaves to the reader. Where
+ * a fixture pins whether a profile reads only, the run and `config list` read it so.
  */
 
 import { describeProblem, PROFILE_NAME } from "@miragon/pulse-profile"
@@ -22,6 +23,7 @@ import { PulseCliError } from "../errors.js"
 import { parseConfigFile } from "./file.js"
 import { mergeProject, parseProjectFile } from "./project.js"
 import { resolveConfig, selectProfile } from "./resolve.js"
+import { listProfiles } from "./show.js"
 import {
   type ConfigFile,
   ENV,
@@ -29,6 +31,7 @@ import {
   type LoadedConfig,
   type Profile,
   type ProfileAuth,
+  type ResolvedConfig,
 } from "./types.js"
 
 const PATH = "/repo/.pulse.json"
@@ -160,7 +163,8 @@ function checkUse(fixture: ProfileFixture, kind: string, file: ConfigFile) {
   for (const name of Object.keys(file.profiles).filter((key) => PROFILE_NAME.test(key))) {
     const problems = file.refused?.[name]
     const env = environmentOf(file.profiles[name])
-    const error = failure(() => resolveConfig({ profile: name }, env, config))
+    let resolved: ResolvedConfig | undefined
+    const error = failure(() => (resolved = resolveConfig({ profile: name }, env, config)))
     if (problems !== undefined) {
       expect(error?.message, `${fixture.name}: ${name}`).toContain(
         `cannot be used: ${describeProblem(problems[0]!)}`,
@@ -173,7 +177,24 @@ function checkUse(fixture: ProfileFixture, kind: string, file: ConfigFile) {
     }
     expect(error?.message, `${fixture.name}: ${name}`).toBeUndefined()
     expect(selectProfile({ profile: name }, env, config).name).toBe(name)
+    checkReadOnly(fixture, name, resolved, config)
   }
+}
+
+/** Whether the run and `config list` read `name` as a profile that reads only, as `fixture` pins. */
+function checkReadOnly(
+  fixture: ProfileFixture,
+  name: string,
+  resolved: ResolvedConfig | undefined,
+  config: LoadedConfig | undefined,
+) {
+  const pinned = fixture.readOnly[name]
+  if (pinned === undefined) return
+  const listed = listProfiles(config).find((summary) => summary.name === name)
+  expect([resolved?.readOnly, listed?.readOnly], `${fixture.name}: ${name}`).toEqual([
+    pinned,
+    pinned,
+  ])
 }
 
 describe("the shared profile fixtures through the CLI", () => {

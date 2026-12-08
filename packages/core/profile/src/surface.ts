@@ -44,7 +44,8 @@ export function dialectOf(profile: Pick<Profile, "flavor">): Dialect {
 /**
  * Whether a profile refuses every write: its `readOnly` where it sets one, else its dialect's
  * default (`DIALECT_READ_ONLY`): a Camunda 7 profile writes, a `camunda8` profile reads only.
- * The MCP server and the editors' host kit decide by this rule, never by `readOnly === true`.
+ * The MCP server, the CLI and the editors' host kit decide by this rule, never by
+ * `readOnly === true`.
  */
 export function isReadOnly(profile: Pick<Profile, "flavor" | "readOnly">): boolean {
   return profile.readOnly ?? DIALECT_READ_ONLY[dialectOf(profile)]
