@@ -1,12 +1,15 @@
 /**
  * `pulse status` on a Camunda 8 cluster through `run()`, on the in-process cluster (the cluster
  * world of the error-path goldens, which lists no process): the status of no process with its
- * reads, `--fail-on` failing closed there (exit 9 after the view), the options a cluster cannot
- * take refused before anything is sent, `--dry-run` with the token request of client credentials
- * and the reads that follow, a read-only profile, and the BPMN process ids it names.
+ * reads, `--fail-on` failing closed there (exit 9 after the view), as where every version the
+ * cluster holds is deleted, named or not, the options a cluster cannot take refused before
+ * anything is sent, `--dry-run` with the token request of client credentials and the reads that
+ * follow, a read-only profile, and the BPMN process ids it names.
  */
 
 import { describe, expect, it } from "vitest"
+import { clusterWorld } from "../../../test/support/c8-cluster-world.js"
+import type { EngineAnswer } from "../../../test/support/c8-loopback.js"
 import { CLIENT_ENV, clientCluster, tokenReply } from "../../../test/support/client-credentials.js"
 import { CLUSTER_URL, fakeCluster } from "../../../test/support/fake-cluster.js"
 import { execute, fakeRuntime } from "../../../test/support/fake-runtime.js"
@@ -15,8 +18,34 @@ import { run } from "../run.js"
 
 const C8 = ["--flavor", "camunda8"]
 
-async function status(args: readonly string[], env: Record<string, string> = {}) {
-  const cluster = fakeCluster()
+/** The cluster world, which answers the statistics of a process by version with none. */
+const byVersion: EngineAnswer = (request) =>
+  request.target === "/v2/process-definitions/statistics/process-instances-by-version"
+    ? { body: { items: [], page: { totalItems: 0, hasMoreTotalItems: false } } }
+    : clusterWorld(request)
+
+const DELETED_ORDER = {
+  processDefinitionKey: "2251799813685326",
+  processDefinitionId: "pulse-order",
+  version: 1,
+  state: "DELETED",
+}
+
+/** The cluster world whose one version, pulse-order's, is deleted and still marked its latest. */
+const deletedOnly: EngineAnswer = (request) => {
+  if (request.target !== "/v2/process-definitions/search") return byVersion(request)
+  const search = JSON.parse(request.body ?? "{}") as { filter?: { processDefinitionId?: unknown } }
+  const named = search.filter?.processDefinitionId
+  const items = typeof named === "string" && named !== "pulse-order" ? [] : [DELETED_ORDER]
+  return { body: { items, page: { totalItems: items.length, hasMoreTotalItems: false } } }
+}
+
+async function status(
+  args: readonly string[],
+  env: Record<string, string> = {},
+  answer: EngineAnswer = byVersion,
+) {
+  const cluster = fakeCluster(answer)
   const runtime = fakeRuntime({ fetch: cluster.fetch, env })
   const outcome = await execute(run, ["status", ...C8, ...args], runtime)
   const targets = cluster.requests.map(({ method, target }) => `${method} ${target}`)
@@ -61,15 +90,36 @@ describe("pulse status on a cluster", () => {
     })
   })
 
-  it("names BPMN process ids with --process-definition-key, each scanned alone", async () => {
+  it.each([[[]], [["--process-definition-key", "pulse-order,pulse-label"]]])(
+    "fails closed with --fail-on where every version the cluster holds is deleted, %j",
+    async (keys) => {
+      const result = await status([...keys, "--fail-on", "critical"], {}, deletedOnly)
+
+      expect(result.code).toBe(9)
+      expect(JSON.parse(result.stdout)).toMatchObject({ status: null, findings: [] })
+      expect(errorOf(result.stderr)).toMatchObject({ code: "CHECK_FAILED", exitCode: 9 })
+    },
+  )
+
+  it("names BPMN process ids with --process-definition-key, each scanned and read alone", async () => {
     const result = await status(["--process-definition-key", "pulse-order,pulse-label"])
 
     expect(result.code).toBe(0)
-    const scans = result.requests.filter(({ target }) => target === "/v2/incidents/search")
-    expect(scans.map(({ body }) => JSON.parse(body ?? "{}") as unknown)).toMatchObject([
+    const bodiesOf = (target: string) =>
+      result.requests
+        .filter((request) => request.target === target)
+        .map(({ body }) => JSON.parse(body ?? "{}") as unknown)
+    expect(bodiesOf("/v2/incidents/search")).toMatchObject([
       { filter: { processDefinitionId: "pulse-order" } },
       { filter: { processDefinitionId: "pulse-label" } },
     ])
+    expect(bodiesOf("/v2/process-definitions/statistics/process-instances-by-version")).toEqual([
+      { filter: { processDefinitionId: "pulse-order" }, page: { from: 0, limit: 500 } },
+      { filter: { processDefinitionId: "pulse-label" }, page: { from: 0, limit: 500 } },
+    ])
+    expect(result.targets).not.toContain(
+      "POST /v2/process-definitions/statistics/process-instances",
+    )
   })
 
   it.each([

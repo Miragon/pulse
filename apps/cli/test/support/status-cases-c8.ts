@@ -7,7 +7,9 @@
  * 2^53 like the incident's and the incident's version's, which the cluster answers by its key
  * (`incidentWorld`) or with its 404 `NOT_FOUND` (`incidentOfAVersionGone`). The loopback engine
  * records no body, so a search is answered by its path: the order's incident counts once in each
- * incident search, and no job or user task is open.
+ * incident search, and no job or user task is open. Beside them, a cluster past 10,000 processes
+ * with running instances as a status reads it (`pastTheCapForStatus`), for the shared case whose
+ * answers stop the processes' statistics there.
  */
 
 import { clusterWorld, INSTANCE_KEY, problemOf } from "./c8-cluster-world.js"
@@ -88,3 +90,65 @@ export const incidentOfAVersionGone: EngineAnswer = (request) =>
         request.target,
       )
     : incidentWorld(request)
+
+const STATISTICS_PATH = "/v2/process-definitions/statistics/process-instances"
+const BY_VERSION = "/v2/process-definitions/statistics/process-instances-by-version"
+const DEFINITIONS = "/v2/process-definitions/search"
+
+/** The process a status of the case names, one of those the statistics count first. */
+const NAMED = {
+  name: "Process 7",
+  resourceName: "process-7.bpmn",
+  version: 1,
+  versionTag: null,
+  processDefinitionId: "pulse-process-7",
+  tenantId: "<default>",
+  processDefinitionKey: "2251799813685330",
+  hasStartForm: false,
+}
+
+const NAMED_BY_VERSION = {
+  processDefinitionId: NAMED.processDefinitionId,
+  processDefinitionKey: NAMED.processDefinitionKey,
+  processDefinitionName: NAMED.name,
+  tenantId: "<default>",
+  processDefinitionVersion: 1,
+  activeInstancesWithIncidentCount: 0,
+  activeInstancesWithoutIncidentCount: 1,
+}
+
+/** The `index`th page of 500 of statistics past 10,000 processes, each with one instance. */
+function statisticsPage(index: number): EngineReply {
+  const items = Array.from({ length: 500 }, (_, row) => ({
+    processDefinitionId: `pulse-process-${String(index * 500 + row)}`,
+    tenantId: "<default>",
+    latestProcessDefinitionName: null,
+    hasMultipleVersions: false,
+    activeInstancesWithoutIncidentCount: 1,
+    activeInstancesWithIncidentCount: 0,
+  }))
+  const page = { totalItems: 10_001, hasMoreTotalItems: false, startCursor: null, endCursor: null }
+  return { body: { items, page } }
+}
+
+const PROCESS_SEARCHES: Readonly<Partial<Record<string, EngineReply>>> = {
+  [DEFINITIONS]: pageOf([NAMED]),
+  [BY_VERSION]: pageOf([NAMED_BY_VERSION]),
+}
+
+/**
+ * A cluster past 10,000 processes with running instances as a status reads it: the processes'
+ * statistics page after page, each the next 500 processes, past 10,000 (the case
+ * statistics-past-10000-rows), and every process search answered with pulse-process-7, the
+ * eighth they count, whose statistics it answers by version too.
+ */
+export function pastTheCapForStatus(): EngineAnswer {
+  let pages = 0
+  return (request) => {
+    if (request.target === STATISTICS_PATH) {
+      pages += 1
+      return statisticsPage(pages - 1)
+    }
+    return PROCESS_SEARCHES[request.target] ?? clusterWorld(request)
+  }
+}
