@@ -56,6 +56,8 @@ const WRITE: C8Write = {
 const GRANT =
   "This change needs the permission UPDATE_PROCESS_INSTANCE on the cluster: grant it to the user or client Pulse signs in with."
 const ROOT_HINT = "The profile's url must be the REST root of the cluster and end in /v2."
+const MAY_HAVE_APPLIED =
+  "The cluster may have applied the change, so check its state before you try again."
 
 function answered(status: number, title?: string): FailedRequest {
   return new FailedRequest({ kind: "answered", status, title, detail: undefined, redirect: false })
@@ -235,5 +237,52 @@ describe("a write that fails", () => {
     const error = await refusal(writesOver(transport).writes.send(WRITE))
     expect([error.failure, error.mayHaveApplied]).toEqual(["unreachable", true])
     expect(transport.sent).toHaveLength(1)
+  })
+})
+
+describe("a write that may have applied", () => {
+  test.each<[string, Error, string, string]>([
+    [
+      "a 504",
+      answered(504, "DEADLINE_EXCEEDED"),
+      "HTTP 504: the gateway of 8.10.9 gave up",
+      "HTTP 504: the gateway of 8.10.9 gave up.",
+    ],
+    ["a 500", answered(500), "HTTP 500: the cluster failed.", "HTTP 500: the cluster failed."],
+    ["a 502", answered(502), "HTTP 502: is the gateway up?", "HTTP 502: is the gateway up?"],
+    [
+      "an error the wire copies no fields of",
+      new TypeError("socket hang up"),
+      "the socket hung up!",
+      "the socket hung up!",
+    ],
+    [
+      "a lost connection on a wire that says nothing of it",
+      new FailedRequest({ kind: "transport", reason: "connection", code: "ECONNRESET" }),
+      "the connection failed…",
+      "the connection failed…",
+    ],
+  ])("says so after the surface's words, with %s", async (_about, thrown, words, sentence) => {
+    const transport = new WritingTransport(undefined)
+    transport.write = () => Promise.reject(thrown)
+    const error = await refusal(writesOver(transport, { message: words }).writes.send(WRITE))
+    expect([error.mayHaveApplied, error.message]).toEqual([true, `${sentence} ${MAY_HAVE_APPLIED}`])
+  })
+
+  test.each<[string, FailedRequest]>([
+    [
+      "a deadline the wire says may have applied, which its own words say",
+      new FailedRequest({
+        kind: "transport",
+        reason: "deadline",
+        code: undefined,
+        mayHaveApplied: true,
+      }),
+    ],
+    ["a 503, which applied nothing", answered(503)],
+    ["a 409, which applied nothing", answered(409, "INVALID_STATE")],
+  ])("keeps the surface's words alone, with %s", async (_about, answer) => {
+    const { writes } = writesOver(new WritingTransport(answer), { message: "the surface's words" })
+    expect((await refusal(writes.send(WRITE))).message).toBe("the surface's words")
   })
 })

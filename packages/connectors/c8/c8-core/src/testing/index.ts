@@ -16,6 +16,8 @@ export type {
   C8TenantMember,
   C8TenantWorldPlan,
 } from "./seed-tenants.js"
+export { C8RetrySeed } from "./seed-retries.js"
+export type { C8RetryWorldPlan, C8SeededRetryWorld } from "./seed-retries.js"
 export { C8WorldSeed } from "./seed-world.js"
 export type {
   C8SeedAnswer,
