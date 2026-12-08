@@ -48,15 +48,10 @@ export const WORLD_DEPLOYMENTS: readonly WorldDeployment[] = [
 
 export type InstanceAlias = "ORD-1001" | "ORD-1002" | "ORD-1003" | "ORD-2001" | "DSP-3001"
 
+export type IncidentRetryAlias = "CMD-RETRY" | "CMD-TWICE" | "CMD-KEEP"
+
 export type CommandInstanceAlias =
-  | "CMD-RETRY"
-  | "CMD-TWICE"
-  | "CMD-KEEP"
-  | "CMD-EDIT"
-  | "CMD-ENDED"
-  | "CMD-SKIP"
-  | "CMD-RERUN"
-  | "CMD-TWIN"
+  IncidentRetryAlias | "CMD-EDIT" | "CMD-ENDED" | "CMD-SKIP" | "CMD-RERUN" | "CMD-TWIN"
 
 export type BulkInstanceAlias = `CMD-BULK-${number}` | `CMD-STOP-${number}`
 
@@ -99,10 +94,14 @@ export const WORLD_LOCAL_VARIABLE = {
 
 const FAILING_ORDER = { route: "charge", amount: 42 } as const
 
-export const WORLD_COMMAND_INSTANCES: readonly WorldInstance<CommandInstanceAlias>[] = [
+export const WORLD_RETRY_INSTANCES: readonly WorldInstance<IncidentRetryAlias>[] = [
   { businessKey: "CMD-RETRY", deployment: "order@2", variables: FAILING_ORDER },
   { businessKey: "CMD-TWICE", deployment: "order@2", variables: FAILING_ORDER },
   { businessKey: "CMD-KEEP", deployment: "order@2", variables: FAILING_ORDER },
+]
+
+export const WORLD_COMMAND_INSTANCES: readonly WorldInstance<CommandInstanceAlias>[] = [
+  ...WORLD_RETRY_INSTANCES,
   {
     businessKey: "CMD-EDIT",
     deployment: "order@2",

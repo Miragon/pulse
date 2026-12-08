@@ -81,7 +81,10 @@ port; an implementation that answers some ports registers each port's laws alone
 of that port (`registerIncidentRetryLaws`, `registerVariableChangeLaws`, `registerTokenMoveLaws`,
 `registerBulkCancellationLaws`, `registerInstanceMigrationLaws`), sharing one prepared harness if
 it likes, and where it answers the migration and the bulk port both, the law they hold together,
-that the bulk Stop halts a migration operation (`registerMigrationStopLaws`). The kit proves itself:
+that the bulk Stop halts a migration operation (`registerMigrationStopLaws`). The retry laws read
+the command world's retry part alone (`IncidentRetryWorld`: `CMD-RETRY`, `CMD-TWICE` and `CMD-KEEP`
+of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), so a harness
+that answers only that port seeds only that part, after the read laws ran. The kit proves itself:
 237 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
 its port's and those it holds with another port (the package's `test/`).
 
@@ -534,7 +537,8 @@ W8 (a)): a dialect that answers one write could prove nothing. Each write is now
 admitted alone once both dialects run its laws, and `ProcessCommands` stays their intersection for
 the runtime view, whose adapters say which ports they answer. The split breaks no implementation
 outside this repository: `ProcessCommands` has its six members, `CommandHarness` its shape (the
-type of its commands a parameter, `ProcessCommands` by default) and `registerCommandLaws` registers
+type of its commands a parameter, `ProcessCommands` by default, and the type of its world a
+second, `CommandWorld` by default, #842 S4) and `registerCommandLaws` registers
 every port's laws as before, while the laws took their port's topic (`incident retries:` for
 `commands:`, `bulk cancellations:` for `bulk:`, `instance migrations:` for the migration laws).
 The Stop that ended a migration law, which held the bulk Stop to a migration operation in passing,

@@ -1,4 +1,4 @@
-import type { IncidentId } from "../../../model/ids.js"
+import type { IncidentId, InstanceId } from "../../../model/ids.js"
 import type { Variable } from "../../../model/read-models.js"
 import type { IncidentRetries, VariableChanges } from "../../../ports/process-commands.js"
 import { Ensure } from "../ensure.js"
@@ -7,17 +7,21 @@ import {
   VARIABLE_CHANGE_CASE,
   type CommandConformanceCase,
   type CommandHarness,
+  type IncidentRetryWorld,
 } from "../command-harness.js"
-import type { CommandInstanceAlias } from "../world/world.js"
+
+interface Instances<Alias extends string> {
+  readonly instanceIds: Readonly<Record<Alias, InstanceId>>
+}
 
 const PAGE = { limit: 50 } as const
 const BEYOND_DOUBLE_PRECISION = "9007199254740993"
 const ADDRESS = '{"city":"Munich","zip":"80331"}'
 
 class CommandSteps {
-  static async openIncidents(
-    harness: CommandHarness<unknown>,
-    alias: CommandInstanceAlias,
+  static async openIncidents<Alias extends string>(
+    harness: CommandHarness<unknown, Instances<Alias>>,
+    alias: Alias,
   ): Promise<IncidentId[]> {
     const page = await harness.runtime.searchIncidents(
       { instanceId: harness.world.instanceIds[alias] },
@@ -26,9 +30,9 @@ class CommandSteps {
     return page.items.map((incident) => incident.id)
   }
 
-  static async onlyIncidentOf(
-    harness: CommandHarness<unknown>,
-    alias: CommandInstanceAlias,
+  static async onlyIncidentOf<Alias extends string>(
+    harness: CommandHarness<unknown, Instances<Alias>>,
+    alias: Alias,
     law: string,
   ): Promise<IncidentId> {
     const [first, ...more] = await CommandSteps.openIncidents(harness, alias)
@@ -66,7 +70,7 @@ class CommandSteps {
   }
 }
 
-const retryClosesIncident: CommandConformanceCase<IncidentRetries> = {
+const retryClosesIncident: CommandConformanceCase<IncidentRetries, IncidentRetryWorld> = {
   name: INCIDENT_RETRY_CASE.retryClosesIncident,
   async run(harness) {
     const retried = await CommandSteps.onlyIncidentOf(harness, "CMD-RETRY", this.name)
@@ -85,7 +89,7 @@ const retryClosesIncident: CommandConformanceCase<IncidentRetries> = {
   },
 }
 
-const retryRejected: CommandConformanceCase<IncidentRetries> = {
+const retryRejected: CommandConformanceCase<IncidentRetries, IncidentRetryWorld> = {
   name: INCIDENT_RETRY_CASE.retryRejected,
   async run(harness) {
     await Ensure.rejected(
@@ -165,10 +169,10 @@ const variableRejected: CommandConformanceCase<VariableChanges> = {
   },
 }
 
-export const INCIDENT_RETRY_LAWS: readonly CommandConformanceCase<IncidentRetries>[] = [
-  retryClosesIncident,
-  retryRejected,
-]
+export const INCIDENT_RETRY_LAWS: readonly CommandConformanceCase<
+  IncidentRetries,
+  IncidentRetryWorld
+>[] = [retryClosesIncident, retryRejected]
 
 export const VARIABLE_CHANGE_LAWS: readonly CommandConformanceCase<VariableChanges>[] = [
   variableReadsBack,

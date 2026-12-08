@@ -55,6 +55,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_LOCAL_VARIABLE",
       "WORLD_MIGRATION_INSTANCES",
       "WORLD_PROCESS",
+      "WORLD_RETRY_INSTANCES",
       "WORLD_SECOND_TOKEN",
       "WORLD_TENANT",
       "WORLD_TENANT_CLAIM",

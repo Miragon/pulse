@@ -5,7 +5,11 @@ import type {
   TokenMoves,
   VariableChanges,
 } from "../../ports/process-commands.js"
-import type { CommandConformanceCase, PrepareCommandHarness } from "./command-harness.js"
+import type {
+  CommandConformanceCase,
+  IncidentRetryWorld,
+  PrepareCommandHarness,
+} from "./command-harness.js"
 import type { ConformanceCase } from "./conformance-case.js"
 import type { PrepareHarness } from "./harness.js"
 import type { JobConformanceCase, PrepareJobHarness } from "./job-harness.js"
@@ -85,7 +89,10 @@ export class ConformanceKit {
     ]
   }
 
-  static incidentRetryLaws(): readonly CommandConformanceCase<IncidentRetries>[] {
+  static incidentRetryLaws(): readonly CommandConformanceCase<
+    IncidentRetries,
+    IncidentRetryWorld
+  >[] {
     return INCIDENT_RETRY_LAWS
   }
 
@@ -130,7 +137,9 @@ export class ConformanceKit {
     this.register(ConformanceKit.commandLaws(), prepare)
   }
 
-  registerIncidentRetryLaws(prepare: PrepareCommandHarness<IncidentRetries>): void {
+  registerIncidentRetryLaws(
+    prepare: PrepareCommandHarness<IncidentRetries, IncidentRetryWorld>,
+  ): void {
     this.register(ConformanceKit.incidentRetryLaws(), prepare)
   }
 
