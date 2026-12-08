@@ -18,8 +18,9 @@ and their text, its tables of waits, path and variables, the menu of the instanc
 activity called and the legend of its diagram's markers, and a process's version picker, the
 notice that older versions still run, the filter bar of its instance list with the variable
 condition dialog, the instance table and its next page, the counts and call buttons on its
-diagram and their legend, and the engines side by side (a row per engine, what runs where) over
-several engine screens summed.
+diagram and their legend, the engines side by side (a row per engine, what runs where) over
+several engine screens summed, and the open root incidents of the engines in view by process and
+cause with a cause's incidents, over their cause lists merged.
 Below 1.0: pin the exact version and update all `@miragon/pulse-*` packages together.
 
 ## What it is not
@@ -410,6 +411,118 @@ The web app's start page renders both with its tables and id, its engine screen 
 editors show no engines side by side and no verdict, so their bundles leave the blocks and their
 words out.
 
+## The open incidents by process and cause
+
+```tsx
+import { CauseIncidents, IncidentsByCause, type InboxSlots } from "@miragon/pulse-blocks"
+import {
+  CauseLists,
+  CauseScope,
+  type CauseFilterData,
+  type CauseListData,
+} from "@miragon/pulse-screens"
+
+export function Incidents({
+  lists,
+  failed,
+  filter,
+  onOlder,
+  slots,
+}: {
+  /** Each engine's first page of `engine_screen_causes_data` that answered. */
+  lists: readonly CauseListData[]
+  /** The engines that failed or were refused, which the page says apart. */
+  failed: readonly string[]
+  filter: CauseFilterData
+  onOlder: (before: string) => void
+  slots: InboxSlots
+}) {
+  const causes = CauseLists.merged(lists, failed)
+  if (CauseScope.namesCause(filter)) {
+    const rows = lists
+      .flatMap((list) =>
+        (list.cause?.rows ?? []).map((incident) => ({ engine: list.engine, incident })),
+      )
+      .sort(
+        (left, right) => Date.parse(right.incident.createdAt) - Date.parse(left.incident.createdAt),
+      )
+    return (
+      <CauseIncidents
+        causes={causes}
+        atElement={new Map(lists.map((list) => [list.engine, list.cause?.atElement ?? null]))}
+        rows={rows}
+        slots={slots}
+      />
+    )
+  }
+  return <IncidentsByCause causes={causes} filter={filter} onOlder={onOlder} slots={slots} />
+}
+```
+
+Over the screens' cause lists of the engines in view, each its first page merged by
+`CauseLists.merged` of `@miragon/pulse-screens` (one engine's too), the incident screen of D10's
+point 11 in `apps/vscode/docs/adr/ui-foundation.md`:
+
+- `IncidentsByCause`: the list. One table over the surface's grouped table, a head per process
+  that opens nothing (its name and BPMN process ID, its tenant where it has one, its open root
+  incidents with the kit's alarm icon and words, `≥ n` where the engine stopped counting or its
+  list lags behind the read, and its incidents in the last hour where there are), under it a row
+  per cause in the screen's order (what fails now first, `CauseOrder` of the screens): its element
+  (its name where the surface read it, `elementName`, else its id), its type in words, its newest
+  message on one line, the engines that hold it (across engines alone: the first and how many
+  more), its last hour, when its newest was raised and its incidents, plain figures (every row is
+  an open incident, so only the heads carry the alarm icon), each `≥ n` where the read stopped. A
+  process's foot says how many more causes it holds than it shows and, where an engine's read
+  stopped and its head may count more than the read held (more, or a lower bound raised to the
+  read), that only its newest are grouped (or that its incidents are older than those read), both
+  in one foot, with one way on: the process alone
+  (`InboxSlots.onProcess`), or in a view of one process the incidents raised before the oldest
+  read (`onOlder`). A view narrowed past process and tenant (`CauseScope.narrowsPastProcess`)
+  counts its heads from the read and offers the same way to older incidents above the table, with
+  no sentence of how many it grouped. A search (`q`) never changes a count: a process shows where
+  the search finds one of its causes or names the process itself (its key, name or tenant, the
+  builder's rule `CauseScope.findsProcess`), even where the read held none of its incidents, and a
+  search that finds neither in any process shows the empty state. Above the table the summary: the
+  heads' sum in processes, on how many of the engines in view it counted (an engine that failed adds
+  no row and no count), every version, the last hour, and where a read stopped that the causes are
+  grouped from the newest incidents; the engines still reading (`reading`); and each cluster that
+  lists no process to Pulse, whose incidents are unknown, never 0. An engine's incidents outside any
+  process are never summed into its processes: the surface shows `OutsideAnyProcessNotice` apart.
+  Without a cause the table says on how many engines it found none, or that nothing matches the
+  filters with the way out (`onClear`); where no engine was read it shows no table at all. A row
+  opens its cause (`InboxSlots.onCause`) and copies its newest message as the list holds it, its
+  first 300 characters (`CauseLists.MESSAGE_LENGTH`), which its hint names; a message the list may
+  have cut (`CauseLists.mayBeCut`) ends in `…` in its cell, its title and its row's name, and its
+  copy is named the start of the message.
+- `CauseIncidents`: a cause. Its head (its type in words at its element, in the processes it lies
+  in, its newest message, whole where `rows` hold its incident, and its root cause where
+  engine-core's `RootCauses` names one the message does not start with; its incidents at the
+  element of its type over every version, `atElement` by engine summed over the engines read, `≥ n`
+  where one stopped counting and the kit's dash where one read could not count, never 0; with its
+  message among the incidents read and in the last hour; on how many engines it counted where one
+  in view was not read; each cluster that lists no process to Pulse), then its incidents newest
+  first over the surface's table: their engine (across engines), process (where it lies in
+  several), instance, version (unknown where the engine no longer holds it, never a number), when
+  each was raised and its message, how many show of the cause's incidents read and Load more while
+  a page follows (`more`, `InstanceTable`'s). A row opens its instance with the incident in focus
+  (a `ScreenTarget` `instance` with its `incidentId`) and copies the incident's id. Where no
+  engine was read it shows no head and no table, only each cluster that lists no process; the
+  surface says each failure apart.
+
+`InboxSlots`, apart from `ScreenSlots` so a surface without an incident screen (the editors)
+implements nothing:
+
+- `GroupedTable`: a table whose rows stand in groups (`InboxGroupedTableProps`: its name, a label,
+  the columns, the groups each with its head, rows and foot, the row convention's `onOpen`,
+  `linkOf`, `rowLabel`, `copyOf`, `copyHint` for a copy that is no id, and the empty state):
+  pulse-ui's `GroupedDataTable` with a `DataTableRow` per row, or a page's `GroupedListTable` of
+  widget-shell with a `ListRow` per row.
+- `Table` and `Id`: `ScreenSlots`' table and id, for a cause's incidents.
+- `onCause`, `onProcess`: the surface narrows its own screen to a cause or to a process alone;
+  neither is a `ScreenTarget`. `onOpen`: an incident's instance.
+- `causeLinkOf`, `processLinkOf` and `linkOf`, optional: their addresses on a surface that has
+  them, so a row and a foot's way on are links a new tab opens.
+
 ## Outside any process
 
 `OutsideAnyProcessNotice` is the line of an engine's open root incidents outside any process (a
@@ -459,7 +572,7 @@ with `setFormatLocale`, states through pulse-ui's `StateLabel`. The English word
 equal `BoardProblems.describe` of the board package; the English words of the screens' blocks are
 those of the engine tab, the instance view and the definition view of Pulse for VS Code and Pulse
 for Orca, letter for letter (but for two words of the definition view: the notice of older
-versions counts those with incident, and the variable filter counts its conditions). The tiles, an engine's process list, an instance's and a process's blocks, the history notice, the search and the engines side by side keep a catalog each, so a
+versions counts those with incident, and the variable filter counts its conditions). The tiles, an engine's process list, an instance's and a process's blocks, the history notice, the search, the engines side by side and the open incidents by cause keep a catalog each, so a
 surface bundles only the words of the blocks it renders. `useProblemWords()` words a problem of the
 file for a surface's own strips, `useNoteLines()` a board's note in one line (a note of the file
 after its JSON path, the builder's note on a diagram too long to roll up after the tile's title and
@@ -475,15 +588,21 @@ with incident and its open root incidents, `data-tone`: danger above 0), `counts
 `variable-name`, `incident-text-region`, `incident-text`, `root-cause-line`,
 `called-instance-menu`, `filter-chip` (`data-kind`: element), `incident-flag`, `badge-count`
 (`data-scope`: the scope it filters to; its cluster `data-badge-for` the element),
-`call-button` (`data-call-for` the element, `data-state`: missing), and of the engines side by
+`call-button` (`data-call-for` the element, `data-state`: missing), of the engines side by
 side `engine` (`data-state`: read, loading, failed, refused), `processes-by-engine`, `counts-note`
-and `unread`.
+and `unread`, and of the open incidents by cause `incidents-by-cause`, `causes-summary`,
+`causes-older`, `causes-reading`, `causes-unknown`, `cause-process`, `cause-process-incidents`,
+`cause-foot`, `show-process`, `show-older`, `cause-message`, `cause-engines`, `cause-newest`,
+`cause-last-hour` and `cause-count` (`data-at-least` on a lower bound), and of a cause
+`cause-incidents`, `cause-head`, `cause-newest-message`, `cause-root-cause`, `cause-counts`,
+`cause-at-element` (`data-state`: unknown), `cause-matches`, `cause-engines-read`, `version` and
+`cause-more`; `cause-message` takes `data-state` cut where the list may have cut it.
 
 ## Entries
 
-| Entry                   | Holds                                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@miragon/pulse-blocks` | `BoardGrid`, `BoardTile`, `ProblemList`, `useProblemWords`, `useNoteLines`, `ListFilterBar`, `ProcessTable`, `useProcessList`, `ScopeSegments`, an instance's and a process's blocks, `FindResults`, `FindHistoryNotice`, `EngineTable`, `EngineVerdictBadge`, `OutsideAnyProcessNotice`, `ProcessesByEngine`, `useFleetSums`, `JsonText` and the slots' types |
+| Entry                   | Holds                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@miragon/pulse-blocks` | `BoardGrid`, `BoardTile`, `ProblemList`, `useProblemWords`, `useNoteLines`, `ListFilterBar`, `ProcessTable`, `useProcessList`, `ScopeSegments`, an instance's and a process's blocks, `FindResults`, `FindHistoryNotice`, `EngineTable`, `EngineVerdictBadge`, `OutsideAnyProcessNotice`, `ProcessesByEngine`, `useFleetSums`, `IncidentsByCause`, `CauseIncidents`, `JsonText` and the slots' types |
 
 ## Stability
 
@@ -506,6 +625,9 @@ release.
   its rows links to the process they open (`linkOf`), and its named id, its instance screen's
   blocks with its plain table, links and copy, and its process screen's blocks with that table,
   its badge on its BPMN canvas and Load more under its rows, every write slot empty.
+
+No surface renders the open incidents by cause and a cause's incidents yet, so no bundle holds
+them or their words.
 
 ## Help and feedback
 
