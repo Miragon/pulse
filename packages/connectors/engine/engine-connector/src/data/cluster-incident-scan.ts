@@ -8,7 +8,8 @@
  * rows name holds across the pages, and stands on the screens' floor of 30 s, per engine and
  * process, which every caller shares (owner decision Q9: every caller reads a cluster through the
  * server's one client), as the one floored scan of Camunda 7's verdict feed does per caller
- * (screens/verdict-data.ts). A cause's scan (`scanClusterCause`) walks the same way over the
+ * (screens/verdict-data.ts), until a write tool answered on the cluster (`dropOnWrite`), as
+ * Camunda 7's health goes. A cause's scan (`scanClusterCause`) walks the same way over the
  * incidents of one element and type, the cockpit's cause view's (#767, slice C7).
  */
 
@@ -21,7 +22,8 @@ import { screenFloor } from "./screens/screen-floor.js"
 
 export type { ClusterIncidentScan }
 
-const scanFloor = screenFloor<ClusterIncidentScan>()
+/** Its scans, which a write tool's answer on the cluster drops for every caller (S1 of #842). */
+const scanFloor = screenFloor<ClusterIncidentScan>({ dropOnWrite: true })
 
 /** What a scan reads: one process's versions, else the whole cluster, and the call's runtime. */
 interface ScanRead {

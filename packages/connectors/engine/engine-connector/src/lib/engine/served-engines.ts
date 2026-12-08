@@ -89,7 +89,10 @@ export function engineServing(
   if (!mark.dialects.includes(backend.dialect)) {
     throw new EngineDialectNotServedError(engineId, backend, mark.dialects)
   }
-  if (mark.write === true && backend.readOnly) throw new EngineReadOnlyError(engineId)
+  if (mark.write === true && backend.readOnly) {
+    const reason = backend.dialect === "c7" ? undefined : backend.readOnlyReason
+    throw new EngineReadOnlyError(engineId, reason)
+  }
   return engineId
 }
 
@@ -143,12 +146,15 @@ function engineArg(args: unknown): string | undefined {
 /**
  * After a write that answered, on the engine it went to: the floors a write changes
  * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
- * incident list's first page among them) drop that engine's entries for every caller, so the views
- * the write invalidates count anew (`dropAfterWrite`).
+ * incident list's first page among them; on a cluster its incident scan, its health, its jobs,
+ * causes and counts too) drop that engine's entries for every caller, so the views the write
+ * invalidates count anew (`dropAfterWrite`): a Camunda 7 engine's by its client, a cluster's, which
+ * every caller shares, by its backend (`runtimeEngineKey`).
  */
 function afterWrite(registry: EngineRegistry, engineId: string): void {
   const backend = registry.backends.get(engineId)
-  if (backend?.dialect === "c7") dropAfterWrite(engineClientKey(backend.client))
+  if (backend === undefined) return
+  dropAfterWrite(backend.dialect === "c7" ? engineClientKey(backend.client) : backend)
 }
 
 /**
