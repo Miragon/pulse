@@ -730,8 +730,10 @@ const DOCS_BUDGETS = {
   // pulse status, which gives a cluster's status by the same rules, #841 L4; raised for the CLI's
   // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5;
   // raised for a cluster's profile, read-only unless it says false, and a server without OAuth,
-  // which keeps every cluster read-only, #842 S1).
-  "mcp/camunda8.md": 2950,
+  // which keeps every cluster read-only, #842 S1; raised for a status's incident of a version gone
+  // under its process and its processes past 10,000, a lower bound, a named one's alone,
+  // decisions 25 and 26 of #841).
+  "mcp/camunda8.md": 2990,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -774,16 +776,18 @@ const DOCS_BUDGETS = {
   "cli/getting-started.md": 660,
   "cli/installation.md": 760,
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
-  // bounds and nulls, --fail-on without a status, and its options there (#841 L4).
-  "cli/workflow-commands.md": 640,
+  // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
+  // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841).
+  "cli/workflow-commands.md": 650,
   "cli/commands.md": 700,
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
   // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;
   // and for how a failed read of a Camunda 8 cluster exits, #841 L2, and a refused token request of
   // its client credentials, #841 L3; and for pulse status on a cluster, whose --fail-on fails where
-  // the cluster lists no process, #841 L4).
-  "cli/output-and-errors.md": 740,
+  // the cluster lists no process, #841 L4, and which lists the processes it read past 10,000 rows
+  // instead of failing, decision 26 of #841).
+  "cli/output-and-errors.md": 750,
   "cli/safety.md": 350,
   // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), and
   // for the client credentials pulse config stores (#841 L3).
