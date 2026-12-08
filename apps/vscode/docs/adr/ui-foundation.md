@@ -1,7 +1,13 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-07 (executed, D10's points 3 and 5 for a Camunda 8 cluster's jobs, #841
+- Last reviewed: 2026-12-08 (decided, not yet executed, D10's point 11 with the amendments of D2
+  and of D10's points 1, 2, 3, 4 and 6 for it, #671, on the inbox the owner decided on
+  2026-11-21: the web app's incident screen groups each engine's newest open root incidents by
+  process and cause, on Camunda 7 and Camunda 8 alike, a named exception to "never a capped page
+  or scan", and replaces the page's embedded incidents and cause, while the chat keeps its own;
+  the issue's second exception, the incident cause in engine-core, stands executed since
+  2026-11-30); 2026-12-07 (executed, D10's points 3 and 5 for a Camunda 8 cluster's jobs, #841
   J4: the chat's jobs view and the web app's jobs page read a cluster); 2026-12-01 (amended and
   executed, D10's points 3 and 5 by Q3 of #767, owner
   decision of 2026-11-30: the chat's cockpit reads a Camunda 8 cluster route by route through its
@@ -165,7 +171,8 @@ The product owner decided on 2026-11-12. D1 replaces E1, D2 amends E2, D3 keeps 
 day the owner decided D9, which replaces D4 and turns D7 into the switch's preconditions. On
 2026-11-19 the owner decided D10 and amended D2 (and with it E2's words), D8 and D9; D1 stays, so
 each surface keeps its screens and the web app's are its own. On 2026-11-24 the owner added D10's
-point 10: the screens' JSON forms as data for any page.
+point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner added D10's point
+11, the incident screen, and amended D2 and D10's points 1, 2, 3, 4 and 6 for it (#671).
 
 - **D1, one core up to building blocks.** The surfaces (this extension and Pulse for Orca, which
   show one webview; the MCP server's widgets; the web app of #573) share a core up to building
@@ -274,6 +281,28 @@ point 10: the screens' JSON forms as data for any page.
      in its own step (point 2); a test holds the cockpit's counts to the shared screens'
      over c7-core's recorded screen engine
      (`packages/connectors/engine/engine-connector/src/data/root-incidents.numbers.test.ts`).
+
+  Amended on 2026-12-08 for a cause (#671, the owner's answer I1). The web app's incident screen
+  (D10's point 11) and the chat's cause views each count a cause from a read of their own, so
+  they can differ where a read stops:
+  - With a message signature past its read, the chat's cause view shows no count, on either
+    dialect, since no engine counts by Pulse's mask of a message; the page shows `≥ n`, n the
+    incidents with that message among those it read, a bound its read vouches for.
+  - At an element and a type without a message, past its read, the chat's cause view counts
+    them and their last hour: on Camunda 7 by `/incident/count` where no copy can lie, with no
+    count where one can; on a Camunda 8 cluster by the contract's count, a lower bound where the
+    cluster stopped counting or, for the whole cause, where its count lags behind the read. The
+    page groups those incidents by their message from its read, each group and its process `≥ n`
+    where the read stopped, their last hour where it stopped within the hour.
+  - A Camunda 7 multi-instance body's incidents join their element's cause on the page, where
+    the contract puts them, while the chat's causes and `engine_status` keep the body's own id.
+
+  The reason: the page reads at least as deep as the chat on both dialects, 2,000 open root
+  incidents on Camunda 7, where the chat reads 2,000 open incidents with their copies, and 1,000
+  on a cluster, the scan its chat and its verdict share. So wherever the chat counts a cause from
+  its read, the page's cause, read anew within its element and type, counts it exactly too, a
+  multi-instance body aside. One read for every surface would break `engine_status`,
+  `pulse status` and the chat (D10's point 4) for a gain only the page needs.
 
 - **D3, the foundation stays pulse-ui's (keeps E4).** Two framework-free subpaths,
   `@miragon/pulse-ui/tones` (the tone vocabulary, `SITUATION_TONES`, `countTone`, `severityTone`)
@@ -532,7 +561,10 @@ point 10: the screens' JSON forms as data for any page.
      open with the sections its dialect has in the web app, the boards, a search, who is signed in
      and the sign-out; a drawer under 64rem), a router of its own and one address per view. Each
      view has one bar, its `ViewBar`, and no app bar sits above it. The navigation carries no
-     counts, so every number has one place and a page costs no read per engine.
+     counts, so every number has one place and a page costs no read per engine. Amended on
+     2026-12-08 (#671, I4): one entry spans the engines, Incidents under Start, with no count,
+     which opens the incident screen of point 11 over every engine; each engine keeps its section
+     Incidents, which opens that screen narrowed to it, and each entry is current at its own scope.
   2. **Screens of its own, in the editors' style:** an engine, a process in one version, an instance
      with the focus on one of its incidents, a search across engines and a start page over all
      engines. The web app composes each from the building blocks of D8 (D1's grain: tables, cards,
@@ -589,18 +621,25 @@ point 10: the screens' JSON forms as data for any page.
      why, a refused profile in the server's words; a server of one engine and no board shows that
      engine there. The cockpit's words only the web app's landing and cross-engine view used for a
      Camunda 8 engine went, so the chat's bundle shrank; the extension bundles neither block.
+     Amended on 2026-12-08 (#671): the open root incidents across engines by process and cause,
+     the incident screen of point 11, join the page's screens.
   3. **The operations views stay the cockpit's.** Its incidents, a cause, its jobs and the boards run
      unchanged inside the frame, without their head. Once a screen replaces a section, the page
      takes every drill into it, from the embedded routes and a board's tiles too. They read a
      Camunda 8 cluster route by route, as the chat's do (point 5): the incidents page shows a
      cluster's since 2026-12-01, so does an engine's list of running instances (#767 C3), and its
-     jobs page since 2026-12-07 (#841 J4).
+     jobs page since 2026-12-07 (#841 J4). Amended on 2026-12-08 (#671): of these, the incidents
+     and a cause leave the embedded cockpit for the incident screen of point 11, so from the step
+     that replaces them every drill into them, from the embedded routes and a board's tiles, opens
+     that screen. The jobs and the boards stay the cockpit's.
   4. **The chat keeps its cockpit**, in behaviour, not in every line: `engine_open_cockpit` keeps its
      input, its views and its structured content, every feed its payload, test:host its scenarios.
      The cockpit learns two things only a page uses (to leave its head to a page with chrome of its
      own, and to leave a place the page shows itself), and each pull request that touches it names
      its delta of `mcp-app.js`. The chat changes only where the owner decided it: root incidents
-     (D2) and the diagram's theme (point 7).
+     (D2), the diagram's theme (point 7) and, decided on 2026-12-08 (#671, I6), a board's count
+     with incident opening a Camunda 8 cluster's incidents, as it opens a Camunda 7 engine's, in
+     the chat and on the page alike.
   5. **Camunda 8.** The screens serve every dialect: the web app shows a Camunda 8 engine whole once
      its screens open to Camunda 8. Amended by the owner's decision of 2026-11-30 (Q3 of #767): the
      cockpit's own widgets read a cluster route by route over its view models, each route's one
@@ -653,7 +692,11 @@ point 10: the screens' JSON forms as data for any page.
      that holds it. The split's share and the column widths stay in the browser, and no single key
      is a shortcut (WCAG 2.1.4). Today's addresses (`/app/cockpit?view=…`, `/app/fleet`) stay
      readable one minor version beyond the step that makes the start page replace the landing and
-     the fleet.
+     the fleet. Amended on 2026-12-08 (#671): a cause joins the subjects, so opening one adds an
+     entry and Back returns to the incidents it was opened from; its element, incident type and
+     message signature are then the cause's address, not filters. Today's address of a cause
+     (`/app/engines/<engine>/incidents/cause?…`) gives way to the incident screen's by the same
+     rule, readable one minor version beyond the step that replaces it.
   7. **The diagram follows the theme**, in the web app and in the chat's widgets, as the webview's
      canvas does in the editors (dark, high contrast), instead of light paper in every theme. The
      labels stay bpmn-js's Arial (D9's point 6), and the badges and markers keep their contrast on
@@ -687,6 +730,43 @@ point 10: the screens' JSON forms as data for any page.
       on the floors of the feeds the web app reads, in every dialect as they are. The screens as UI
       stay as above: the web app's pages read the app-only feeds, and new engine UI of the chat is
       a cockpit route.
+  11. **The incident screen** (added 2026-12-08, #671, on the inbox the owner decided on
+      2026-11-21). The web app gets a screen of its own for the open root incidents of every
+      engine, Camunda 7 and Camunda 8 alike, by process and cause (an element, an incident type
+      and a message signature), one screen for every scope: across engines at `/app/incidents`,
+      one engine at today's `/app/engines/<engine>/incidents`, one process, one cause. It replaces
+      the page's embedded incidents and cause (point 3); the chat keeps its own (point 4). Each
+      process heads its causes (I2), and what fails now comes first: processes and causes by their
+      incidents in the last hour, then by their count (I3). Its JSON form reaches the model and a
+      page outside the web app as point 10 says.
+
+      The screen groups each engine's newest open root incidents (the newest its filter finds,
+      2,000 on Camunda 7 and 1,000 on a cluster, I1), an exception to "never a capped page or
+      scan" recorded here. A group's count is exact where its engine's read ended before the cap,
+      else a lower bound shown as `≥ n`. The process heads stay the statistics' counts the engine
+      screen shows, exact but where a cluster stopped counting; where a cluster's list lags behind
+      its read, a head shows at least the read, as a lower bound. In a view narrowed by an element,
+      a type, a message or a time, a head counts the read, as its groups do. A cause counts its
+      element and type by the contract. Narrowing reads anew within the narrower set, and "Show
+      older" reads the incidents raised before the oldest one read. Totals elsewhere stay exact.
+      With it, the point records:
+      - Groups key on engine-core's `IncidentCauses`, whose key carries the engine's own word for
+        the type, so no group spans two dialects. The second exception the issue asked for, the
+        message signature and the cause key in engine-core, is executed, by the admission rule
+        and not as an exception: engine-core admitted them on 2026-11-30 (#774, owner decision Q1
+        of #767), and c7-core's `messageSignature` and `causeKeyOf` delegate to them, their
+        output unchanged. No law holds two incidents of one failure to one cause yet, since the
+        conformance world fails one instance per failure (engine-core's README); one comes with
+        the screen's first steps.
+      - Counts across engines are sums, never rates, exact only where every part is, as
+        `FleetSums` sums the start page's. An engine it could not read adds no count and says why
+        in its place, never 0; a Camunda 7 engine's incidents outside any process show as its
+        notice, never in a process.
+      - The page writes nothing (point 9).
+      - Its numbers of a cause differ from the chat's where a read stops, as D2 says.
+      - Pulse for VS Code and Pulse for Orca keep their screens (D1, I5): the screen is the web
+        app's alone first, its blocks take props and callbacks only, so a pair later takes a
+        decision, not a rewrite.
 
 The small form questions settled on 2026-11-08 stay for both tools: no green "healthy" (running
 info, suspended and ended neutral, an engine whose verdict is ok too), 12 px icons beside dense
@@ -770,10 +850,15 @@ missing value ([user-interface.md](user-interface.md)).
   that change the code, not with this record: the root `CLAUDE.md` (the surfaces, the package
   table, invariants 1, 3, 5, 6 and 7, the count words, the BPMN paper of the embedded widgets, the
   releases and mutation sections), `apps/web/CLAUDE.md`, `docs/web` and `docs/mcp`.
-  `docs/vscode/parity.md` marks each row this record decided with the step that lands it.
-- Open after 2026-11-21: whether an inbox of root incidents across engines replaces the embedded
-  incidents and cause views, now that the numbers agree (the owner decides it after the chat's
-  step). "New in 24 h" was decided on 2026-11-20: it went with the chat's step.
+  `docs/vscode/parity.md` marks each row this record decided with the step that lands it. The
+  amendments of 2026-12-08 change their texts the same way, with the steps that build the screen:
+  the root `CLAUDE.md`'s invariant 7 (the read of D10's point 11 as a second named exception
+  beside `ElementStatisticsReader`), `apps/web/CLAUDE.md`, `docs/web`, `docs/mcp`,
+  `docs/vscode/parity.md` and the READMEs of the packages those steps touch.
+- Closed on 2026-12-08: whether an inbox of root incidents across engines replaces the embedded
+  incidents and cause views, listed as open after 2026-11-21, though the owner decided it that day
+  (#671, the plan's question 6); D10's point 11 holds it. "New in 24 h" was decided on 2026-11-20:
+  it went with the chat's step.
 
 ## Decision log
 
@@ -820,9 +905,24 @@ web app embeds count open root incidents (D2's point 4), "new in 24 h" gone. Lat
 measurement on the playground, c7-core's element statistics read the incidents of a version's call
 activities alone (D2's point 1), with the same counts. Later that day the web app read a Camunda 8
 engine whole (D10's point 5), and then it searched for an instance across engines (D10's point 2).
-Last that day the contract counted the open root incidents of a process and a version (D2's point
-1), which the engine screen and the engine tab show as their column Incidents, and the web app's
-start page replaced the cockpit's landing and its cross-engine overview there (D10's point 2).
+The owner then decided an inbox of open root incidents across engines (#671, the plan's
+question 6) as the web app's round 10, after round 8 (#647) and round 9 (#670): on the page it
+replaces the embedded incidents and cause views, the chat keeps them, and this record holds its
+two exceptions before the build, a capped read and the message signature in engine-core. Last
+that day the contract counted the open root incidents of a process and a version (D2's point 1),
+which the engine screen and the engine tab show as their column Incidents, and the web app's start
+page replaced the cockpit's landing and its cross-engine overview there (D10's point 2).
 2026-11-22: the verdict counts open root incidents with the same thresholds (D2's point 2, the
 owner's answer of 2026-11-20), a breaking change of `engine_status`, `pulse status` and the chat's
 health; the web app shows a Camunda 7 engine's verdict on its engine screen and start page.
+2026-12-08: a design of the incident screen (#671), read against the main branch after the first
+and the second Camunda 8 wave (#767, #841), found its second exception executed since 2026-11-30
+(#774) and a cluster's incidents and causes shown in the chat and on the page already. The owner
+approved it with the answers it recommended: each engine's newest open root incidents, 2,000 on
+Camunda 7 and 1,000 on a cluster, the depth the chat and the verdict read (I1); each process
+heading its causes (I2); what fails now first, by the last hour, then by the count (I3); one
+entry Incidents under Start without a count, each engine keeping its own (I4); the web app alone
+first, its blocks ready for the editors (I5); a board's count with incident opening a cluster's
+incidents, in the chat and on the page (I6). With it the owner approved D10's point 11 and the
+amendments of D2 and of D10's points 1, 2, 3, 4 and 6; the build follows one step per pull
+request.
