@@ -28,6 +28,7 @@ import {
   type ClusterStatusView,
   type CountedProcess,
   FailedJobs,
+  type IncidentScanOptions,
   IncidentScans,
   type ProcessRef,
 } from "@miragon/pulse-c8-core"
@@ -78,12 +79,18 @@ export function unlistedIncidents(
   return ClusterJudgements.unlistedIncidents(definitions, incidents)
 }
 
-/** The newest open incidents `runtime` lists by `filter`, 1,000 at most, the cut named. */
+/**
+ * The newest open incidents `runtime` lists by `filter`, newest first: 1,000 at most in pages of
+ * 100, or to the `limit` and in the `page` size `options` names, the cut named (`truncated`). A
+ * cluster keeps pages of 100, the page c8-core's skip cap is sized to; the walk takes any runtime
+ * of the contract.
+ */
 export function walkClusterIncidents(
   runtime: ProcessRuntime,
   filter: IncidentFilter,
+  options?: IncidentScanOptions,
 ): Promise<ClusterIncidentScan> {
-  return IncidentScans.walk(runtime, filter)
+  return IncidentScans.walk(runtime, filter, options)
 }
 
 /** The status of a cluster over `reads`, its lists whole, for the processes `asked` names. */
