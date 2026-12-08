@@ -93,6 +93,7 @@ export function registerDeploymentTools(
       "deployed models execute with the engine's privileges. Available only in the admin toolset with ENGINE_ALLOW_DEPLOYMENTS=true.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: [] },
     inputSchema: { ...createDeploymentInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       createDeployment({ client, body: deploymentForm(args) }),

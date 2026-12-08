@@ -12,6 +12,7 @@ import {
 } from "./resolve-engine.js"
 import { dropAfterWrite, engineClientKey } from "./per-engine.js"
 import { engineParamShape, engineParamShapeFor } from "./with-engine.js"
+import { auditedEngineId, maskRequestCredential, refusedBeforeSending } from "./write-audit.js"
 
 /**
  * What a tool, a feed or a cockpit route serves, its mark: the dialects whose engines it reads,
@@ -162,7 +163,9 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * only where one is writable), the `engine` placeholder's enum the engines it offers, and the
  * call-time net (`engineServing`) before the handler of every tool that goes to an engine, by an
  * `engine` field of any shape or as a write, so the net never hangs on the placeholder; after a
- * write that answered, its engine's floors that a write changes go (`afterWrite`). A read without
+ * write that answered, its engine's floors that a write changes go (`afterWrite`), and its audit
+ * line names the engine the call goes to, calls the net's refusals refused and masks the request's
+ * credential where it is one. A read without
  * an `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its
  * own `engine` field keeps that field.
  */
@@ -187,6 +190,13 @@ export function withServedEngines(
     register({
       ...config,
       ...offered,
+      audit: {
+        ...config.audit,
+        engine: (args) => auditedEngineId(engineArg(args), registry),
+        refused: refusedBeforeSending,
+        mask: (text, args) =>
+          maskRequestCredential(text, auditedEngineId(engineArg(args), registry), registry),
+      },
       handler: async (reg, args, ctx) => {
         const engineId = engineServing(engineArg(args), reg, mark)
         const result = await handler(reg, args, ctx)

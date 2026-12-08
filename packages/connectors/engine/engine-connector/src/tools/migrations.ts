@@ -58,6 +58,9 @@ export function registerMigrationTools(register: EngineToolRegistrar) {
       "follow it with engine_get_batch.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: {
+      targets: ["sourceProcessDefinitionId", "targetProcessDefinitionId", "processInstanceIds"],
+    },
     inputSchema: { ...migrateProcessInstancesAsyncInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       const batch = await executeMigrationPlanAsync({

@@ -75,6 +75,7 @@ export function registerTaskTools(register: EngineToolRegistrar) {
     description: "Claim a user task for a specific user.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["taskId"] },
     inputSchema: { ...claimTaskInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await claim({
@@ -92,6 +93,7 @@ export function registerTaskTools(register: EngineToolRegistrar) {
     description: "Unclaim (release) a user task, removing the current assignee.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["taskId"] },
     inputSchema: { ...unclaimTaskInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await unclaim({ client, path: { id: args.taskId } })
@@ -109,6 +111,7 @@ export function registerTaskTools(register: EngineToolRegistrar) {
       CUT_VALUE_WRITE_RULE,
     annotations: { destructiveHint: false, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["taskId"] },
     inputSchema: { ...completeTaskInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       completeUserTask(client, args.taskId, args.variables),
@@ -121,6 +124,7 @@ export function registerTaskTools(register: EngineToolRegistrar) {
     description: "Set the assignee of a user task.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["taskId"] },
     inputSchema: { ...setTaskAssigneeInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setAssignee({
