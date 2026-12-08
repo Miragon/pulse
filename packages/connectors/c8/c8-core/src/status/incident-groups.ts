@@ -1,4 +1,5 @@
-import { type Incident, IncidentCauses, RootCauses } from "@miragon/pulse-engine-core"
+import { IncidentCauses, RootCauses } from "@miragon/pulse-engine-core"
+import type { ScannedIncident } from "../model/scanned-incidents.js"
 import { TextOrder } from "./text-order.js"
 
 export interface ClusterIncidentGroup {
@@ -14,7 +15,7 @@ export interface ClusterIncidentGroup {
   readonly rootCause?: string
 }
 
-type Members = [Incident, ...Incident[]]
+type Members = [ScannedIncident, ...ScannedIncident[]]
 
 export class IncidentGroups {
   static readonly LISTED_INSTANCES = 3
@@ -28,7 +29,7 @@ export class IncidentGroups {
   }
 
   static of(
-    incidents: readonly Incident[],
+    incidents: readonly ScannedIncident[],
     cutMessage: (message: string) => string,
   ): ClusterIncidentGroup[] {
     const groups = new Map<string, Members>()
@@ -47,12 +48,12 @@ export class IncidentGroups {
       .sort((left, right) => IncidentGroups.compare(left, right))
   }
 
-  private static idOf(incident: Incident): string {
+  private static idOf(incident: ScannedIncident): string {
     const { bpmnProcessId, tenantId } = incident.definition
     return JSON.stringify([bpmnProcessId, tenantId, IncidentCauses.of(incident).key])
   }
 
-  private static newer(left: Incident, right: Incident): number {
+  private static newer(left: ScannedIncident, right: ScannedIncident): number {
     return (
       TextOrder.compare(right.createdAt, left.createdAt) || TextOrder.compare(left.id, right.id)
     )

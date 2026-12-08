@@ -15,6 +15,7 @@ import {
 } from "@miragon/pulse-engine-core"
 import { FakeEngine, FakeWorld, PatchedRuntime } from "@miragon/pulse-engine-core/testing"
 import { vi } from "vitest"
+import type { GoneVersionIncident } from "../../src/model/scanned-incidents.js"
 import type { ClusterJudgementOptions } from "../../src/status/cluster-judgements.js"
 
 export const THRESHOLDS: VerdictThresholds = { criticalIncidents: 50, criticalClusterSize: 25 }
@@ -72,6 +73,18 @@ export function incident(n: number, shape: IncidentShape = {}): Incident {
     type: shape.type ?? "JOB_NO_RETRIES",
     message: shape.message ?? `Card declined for order ${n}`,
     createdAt: at(shape.secondsAgo ?? n),
+  }
+}
+
+export function goneIncident(n: number, shape: IncidentShape = {}): GoneVersionIncident {
+  const { definition, ...rest } = incident(n, shape)
+  return {
+    ...rest,
+    definition: {
+      id: definition.id,
+      bpmnProcessId: definition.bpmnProcessId,
+      tenantId: definition.tenantId,
+    },
   }
 }
 

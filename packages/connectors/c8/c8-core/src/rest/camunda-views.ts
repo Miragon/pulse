@@ -53,6 +53,7 @@ export class CamundaViews {
       key: json.requiredString("processDefinitionKey"),
       withoutIncident: json.requiredNumber("activeInstancesWithoutIncidentCount"),
       withIncident: json.requiredNumber("activeInstancesWithIncidentCount"),
+      ...Present.fields({ tenantId: json.optionalString("tenantId") }),
     }
   }
 
@@ -189,6 +190,7 @@ export class CamundaViews {
       ...Present.fields({
         elementInstanceKey: json.optionalString("elementInstanceKey"),
         jobKey: json.optionalString("jobKey"),
+        tenantId: json.optionalString("tenantId"),
       }),
     }
   }

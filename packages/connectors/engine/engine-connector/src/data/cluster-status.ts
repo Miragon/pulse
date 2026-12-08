@@ -9,11 +9,15 @@
  * words; `null` for what only Camunda 7 reads, each named in `unread`; and the scan's cut in
  * `truncated`. The server hands it its reads and keeps what is its own:
  *
- * - its floors: the list of processes is the engine screen's (`readEngineProcesses`), the newest
- *   incidents the scan the web app's verdict shares (`scanClusterIncidents`), of the whole cluster
- *   or, with `processDefinitionKeyIn` (BPMN process ids on a cluster), of each named process, each
- *   on its floor of 30 s, so a process counts at least the incidents scanned of it whichever read
- *   is the newer;
+ * - its floors: the processes of the whole cluster are the engine screen's list
+ *   (`readEngineProcesses`), those read past the cluster's cap of 10,000 rows a lower bound where
+ *   that list stops at it, with the cluster's own count of its open incidents, which the total and
+ *   the verdict then take, and with `processDefinitionKeyIn` (BPMN process ids on a cluster) the
+ *   named processes' alone (cluster-status-processes.ts, owner decision 26 of #841); the newest
+ *   incidents are the scan the web app's verdict shares (`scanClusterIncidents`), of the whole
+ *   cluster or of each named process, those of a version the cluster no longer answers grouped
+ *   under their process (decision 25); each on its floor of 30 s, so a process counts at least
+ *   the incidents scanned of it whichever read is the newer;
  * - the count of each process's jobs without retries (#841 J5), which c8-core asks for each row
  *   with an instance with incident or an open incident, on its floor of 30 s per engine and process
  *   for every caller (data/contract/job-counts.ts), so where a row and the overview's row of the
@@ -38,6 +42,7 @@ import { readClusterStatus } from "../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { scanClusterIncidents } from "./cluster-incident-scan.js"
+import { statusProcessesOf } from "./cluster-status-processes.js"
 import { countFailedJobs } from "./contract/job-counts.js"
 import { countOpenTasks } from "./contract/task-counts.js"
 import { readEngineProcesses } from "./screens/engine-screen-data.js"
@@ -56,11 +61,13 @@ export async function clusterStatusForModel(
   thresholds: VerdictThresholds,
 ) {
   const runtime = runtimeOf(engine)
+  const processes = statusProcessesOf(engine, runtime)
   const status = await readClusterStatus(
     {
       runtime,
       definitions: () =>
         readEngineProcesses(engine, { runtime }).then(({ definitions }) => definitions),
+      ...(processes === undefined ? {} : { processes }),
       scan: (bpmnProcessId) =>
         scanClusterIncidents(
           engine,

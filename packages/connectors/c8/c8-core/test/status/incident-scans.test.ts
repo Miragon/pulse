@@ -1,5 +1,5 @@
-import { BpmnProcessId } from "@miragon/pulse-engine-core"
-import { describe, expect, test } from "vitest"
+import { BpmnProcessId, PageCursor } from "@miragon/pulse-engine-core"
+import { describe, expect, test, vi } from "vitest"
 import { C8Runtime } from "../../src/c8-runtime.js"
 import { type IncidentScanOptions, IncidentScans } from "../../src/status/incident-scans.js"
 import {
@@ -10,7 +10,7 @@ import {
   TOPOLOGY,
 } from "../support/fake-transport.js"
 import { definition, incident as incidentRow } from "../support/rows.js"
-import { incident, searchOf, worldRuntime } from "../support/status-rows.js"
+import { goneIncident, incident, searchOf, worldRuntime } from "../support/status-rows.js"
 
 function scanOver(search: ReturnType<typeof searchOf>) {
   return IncidentScans.walk(worldRuntime({ searchIncidents: (_, page) => search(page) }), {})
@@ -98,7 +98,7 @@ describe("the scan of a cluster's newest open incidents", () => {
     expect(filters).toEqual([filter, filter])
   })
 
-  test("reads past the versions a cluster no longer answers, a page no larger than the runtime skips for", async () => {
+  test("keeps the incidents of versions a cluster no longer answers apart, of the newest 1,000, a page of 100", async () => {
     const rows = Array.from({ length: 1800 }, (_, n) =>
       incidentRow(String(10_000 + n), { processDefinitionKey: n % 3 === 2 ? "404" : "100" }),
     )
@@ -112,9 +112,23 @@ describe("the scan of a cluster's newest open incidents", () => {
 
     const scan = await IncidentScans.walk(runtime, {})
 
-    expect(scan.items).toHaveLength(IncidentScans.LIMIT)
+    expect(scan.items).toHaveLength(667)
+    expect(scan.gone).toHaveLength(333)
     expect(scan.truncated).toBe(true)
     expect(scan.items.every(({ definition: version }) => version.id === "100")).toBe(true)
+    expect(scan.gone?.[0]).toEqual({
+      id: "10002",
+      instanceId: "200",
+      definition: { id: "404", bpmnProcessId: "order", tenantId: null },
+      elementId: "Charge",
+      type: "JOB_NO_RETRIES",
+      message: "Card expired",
+      createdAt: "2026-11-05T10:00:00.000Z",
+    })
+    expect(IncidentScans.incidentsOf(scan).map(({ id }) => id)).toEqual([
+      ...scan.items.map(({ id }) => id),
+      ...(scan.gone ?? []).map(({ id }) => id),
+    ])
     const limits = camunda
       .bodiesOf("POST /incidents/search")
       .map((body) => bodyOf(JSON.stringify(body)).page.limit)
@@ -216,6 +230,45 @@ describe("a scan to the limit and the page size its caller names", () => {
       new RangeError("A scan's page is a safe whole number of at least 1, not 9007199254740992."),
     )
     expect(search).not.toHaveBeenCalled()
+  })
+})
+
+describe("the scan of c8-core's runtime", () => {
+  test("hands its incidents newest first, those of versions gone among them", () => {
+    const scan = {
+      items: [incident(1), incident(4), incident(5)],
+      gone: [goneIncident(2), goneIncident(3), goneIncident(6)],
+      truncated: false,
+    }
+
+    expect(IncidentScans.incidentsOf(scan).map(({ id }) => id)).toEqual(idsOf(6, 1))
+    expect(
+      IncidentScans.incidentsOf({ items: [incident(2), incident(1)], truncated: false }),
+    ).toEqual([incident(2), incident(1)])
+  })
+
+  test("counts the incidents of versions gone toward its 1,000, so its last page asks for the rest", async () => {
+    const runtime = C8Runtime.over(new FakeCamundaRest([]), {
+      wordsOf: () => ({ message: "failed" }),
+    })
+    const pages = vi.spyOn(runtime, "scanIncidents").mockImplementation((_, page) => {
+      const from = page.after === undefined ? 0 : Number(page.after)
+      const rows = Math.min(page.limit, 60)
+      return Promise.resolve({
+        items: Array.from({ length: rows / 2 }, (__, n) => incident(from + n)),
+        gone: Array.from({ length: rows / 2 }, (__, n) => goneIncident(from + rows / 2 + n)),
+        next: PageCursor(String(from + rows)),
+      })
+    })
+
+    const scan = await IncidentScans.walk(runtime, {})
+
+    expect(scan.items.length + (scan.gone?.length ?? 0)).toBe(IncidentScans.LIMIT)
+    expect(scan.truncated).toBe(true)
+    expect(pages.mock.calls.map(([, page]) => page.limit)).toEqual([
+      ...Array.from({ length: 16 }, () => 100),
+      40,
+    ])
   })
 })
 

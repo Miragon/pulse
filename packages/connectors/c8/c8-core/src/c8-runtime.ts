@@ -34,7 +34,9 @@ import type {
 import { C8Failures, type C8WordsOf } from "./c8-failures.js"
 import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
+import type { ClusterProcesses } from "./model/cluster-processes.js"
 import type { JobFilter } from "./model/jobs.js"
+import type { ScannedPage } from "./model/scanned-incidents.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
 import { CalledProcessReader } from "./reading/called-process-reader.js"
@@ -132,6 +134,14 @@ export class C8Runtime implements ProcessRuntime {
     return this.read(() => this.readers.definitions.list())
   }
 
+  readProcesses(bpmnProcessIds: readonly string[]): Promise<ClusterProcesses> {
+    return this.read(() =>
+      bpmnProcessIds.length === 0
+        ? this.readers.definitions.read()
+        : this.readers.definitions.readNamed(bpmnProcessIds),
+    )
+  }
+
   listVersions(
     bpmnProcessId: BpmnProcessId,
     tenantId: TenantId | null,
@@ -176,6 +186,10 @@ export class C8Runtime implements ProcessRuntime {
 
   searchIncidents(filter: IncidentFilter, page: PageRequest): Promise<Page<Incident>> {
     return this.read(() => this.readers.incidents.search(filter, page))
+  }
+
+  scanIncidents(filter: IncidentFilter, page: PageRequest): Promise<ScannedPage> {
+    return this.read(() => this.readers.incidents.scan(filter, page))
   }
 
   countIncidents(filter: IncidentFilter): Promise<IncidentCount> {

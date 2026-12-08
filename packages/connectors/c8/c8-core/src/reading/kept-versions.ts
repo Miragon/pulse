@@ -14,6 +14,13 @@ export class KeptVersions {
     return definition.state !== DELETED
   }
 
+  static newestKept(versions: readonly DefinitionView[]): DefinitionView[] {
+    return [...KeptVersions.byProcess(versions).values()].flatMap((rows) => {
+      const newest = KeptVersions.newest(rows)
+      return newest === undefined ? [] : [newest]
+    })
+  }
+
   async newestOf(latest: readonly DefinitionView[]): Promise<DefinitionView[]> {
     const processes = KeptVersions.byProcess(latest)
     const retired = [...processes.values()].filter(

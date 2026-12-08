@@ -22,7 +22,7 @@
  */
 
 import type { DefinitionSummary, JobCount, VerdictThresholds } from "@miragon/pulse-engine-core"
-import { judgeCluster } from "../../lib/engine/cluster-judgement.js"
+import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
@@ -93,7 +93,7 @@ export async function buildClusterOverviewData(
   const { inScope, counts } = judgeCluster({
     definitions,
     keys: [],
-    incidents: scan.items,
+    incidents: scannedIncidents(scan),
     thresholds,
   })
   const ofKey = new Map<string, number>()

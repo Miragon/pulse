@@ -261,7 +261,14 @@ reads and gives one failure the same kind.
   ([#841](https://github.com/Miragon/pulse/issues/841), slices J1 and L4). A surface hands it its
   reads (`ClusterStatusReads`: the runtime, through which it times what the cluster says it is, the
   list of processes, and a scan of the newest open incidents of the whole cluster or of one named
-  process) and keeps its floors. From the named keys, without blanks and each once, it judges
+  process) and keeps its floors. A surface may hand it a status's processes apart (`processes`,
+  owner decision 26 of #841), which it then reads instead of the list: the named ones alone, each
+  one's versions and its statistics by version, whether the cluster lists any process asked only
+  where none of them is deployed (a version not deleted, read up to the first, as the list counts
+  one); else the whole cluster's, and past its cap of 10,000 rows those
+  read (`C8Runtime.readProcesses`), marked `definitionsAtLeast` and named in `truncated`, beside the
+  cluster's own count of its open incidents (one search of no row), which the total and the verdict
+  then take. From the named keys, without blanks and each once, it judges
   once (`ClusterJudgements.judge`, which the server's verdict feed and cockpit count by too):
   a process counts at least the incidents scanned of it, and a process the list lacks yet adds
   its scanned incidents, each a lower bound then; the contract's verdict (engine-core's
@@ -296,8 +303,13 @@ reads and gives one failure the same kind.
   what it counts then a lower bound. Its options (`IncidentScanOptions`) set another `limit` and
   `page` size, each a safe whole number of at least 1 (else a `RangeError` before any read), for a
   surface that walks deeper or over a runtime of larger pages (Camunda 7's are 500); a cluster
-  keeps pages of 100. A surface that keeps no floor reads through `StatusReads.over(runtime)`: the
-  runtime's processes, that walk of the whole cluster or of a named process in every tenant, and
+  keeps pages of 100. On c8-core's runtime it reads the cluster's pages itself
+  (`C8Runtime.scanIncidents`), so an open incident of a version the cluster answers with its 404
+  stays in the scan apart (`gone`), under its own process id and tenant with its version unknown;
+  `IncidentScans.incidentsOf` hands both newest first, and the status groups and counts them alike
+  (owner decision 25 of #841): the groups sum to the total again. A surface that keeps no floor
+  reads through `StatusReads.over(runtime)`: the runtime's processes (on c8-core's runtime also
+  apart, `processes`), that walk of the whole cluster or of a named process in every tenant, and
   its counts as they are filtered (the CLI, on one runtime whose reads share one call for its run,
   slice L4).
 

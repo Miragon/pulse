@@ -76,8 +76,11 @@ list, a board's tiles its screens.
 
 `engine_status` and the web app's verdict feed judge a cluster by the rule and thresholds of
 Camunda 7 (`ENGINE_HEALTH_*`): its processes' open incidents, a cluster copying none, and the newest
-1,000 of them grouped by cause, a process counting at least those. It is the state as exported,
-since a cluster's searches lag behind it; a count past 10,000 is a lower bound (`atLeast`). Where
+1,000 of them grouped by cause, a process counting at least those, one of a version the cluster no
+longer answers under its process, in the cockpit too. It is the state as exported, since a
+cluster's searches lag behind it; a count past 10,000 is a lower bound (`atLeast`). Past 10,000
+processes the status lists those it read (`definitionsAtLeast`, named in `truncated`), its total
+and verdict the cluster's count of open incidents; named processes it reads alone. Where
 the cluster lists no process to the server, there is no verdict and no total (`null`): it may hold
 none, or the client may not read them. A process counts its jobs without retries, one count a
 process with an instance with incident or an open incident (eight at once, kept 30 s for every

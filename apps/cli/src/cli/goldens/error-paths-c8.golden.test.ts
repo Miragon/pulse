@@ -28,7 +28,6 @@ import {
   redirectToLogin,
   refusingEveryToken,
   refusingTheClient,
-  statisticsPastTheCap,
   TOKEN_PATH,
   unauthorizedBasic,
   unauthorizedWithoutLogin,
@@ -46,7 +45,11 @@ import {
   UNRESOLVABLE_ORIGIN,
   withoutPorts,
 } from "../../../test/support/loopback-engine.js"
-import { incidentOfAVersionGone, incidentWorld } from "../../../test/support/status-cases-c8.js"
+import {
+  incidentOfAVersionGone,
+  incidentWorld,
+  pastTheCapForStatus,
+} from "../../../test/support/status-cases-c8.js"
 import { run } from "../run.js"
 
 type Cluster = Omit<LoopbackEngine, "origin"> & {
@@ -228,8 +231,8 @@ const PINNED: readonly PinnedCase[] = [
   },
   {
     name: "statistics-past-10000-rows",
-    cluster: restRoot(statisticsPastTheCap),
-    // Named or not, a status lists every process of the cluster.
+    cluster: () => restRoot(pastTheCapForStatus())(),
+    // The processes the whole cluster's status read past the cap, a lower bound; a named one's alone.
     probes: [
       STATUS,
       { ...STATUS, argv: ["status", "--process-definition-key", "pulse-process-7"] },

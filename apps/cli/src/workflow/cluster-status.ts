@@ -26,7 +26,7 @@ const MAX_GROUPS = 10
 
 /** What a `--dry-run` cannot show: the reads whose requests follow from the answers. */
 export const FOLLOWING_READS =
-  "The other reads of the status follow from the answers: the further pages of the newest open incidents, the versions they name, each process's jobs without retries and the open user tasks."
+  "The other reads of the status follow from the answers: the further pages of the newest open incidents, the versions they name, each process's jobs without retries, the open user tasks and, past 10,000 processes, the count of the open incidents."
 
 export interface ClusterStatusOptions {
   /** BPMN process ids to look at; empty for the whole cluster. */
