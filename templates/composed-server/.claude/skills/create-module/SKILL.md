@@ -143,6 +143,9 @@ step with your tools.
 `createToolRegistrar(server, store)` (from
 `@miragon/pulse-widget-shell/server`). The second argument is threaded into
 every handler as its first parameter; the registrar refuses unknown keys.
+Each call of a write (a tool without `readOnlyHint`) leaves one audit line in
+the server log; `audit: { targets: ["noteId"] }` names the arguments whose ids
+it records, never another argument's value.
 A raw `server.registerTool()` is reserved for the widget path (`widget-tools.ts`).
 
 Tool conventions (they carry the contract, so they are not cosmetic):

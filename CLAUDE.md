@@ -741,7 +741,11 @@ for every workspace package.
      name only its own tools (`scripts/tool-name-refs.test.mjs`).
    - **Writes.** A write registers only through the registrar, whose toolset filter decides it
      (`withToolsetFilter`), never an ad-hoc `toolset === …` compare; a profile's `readOnly` holds
-     there too, and its transport refuses a write. In a widget every write runs through ONE
+     there too, and its transport refuses a write. Each call of a write leaves the registrar's one
+     audit line, its caller, engine, target ids (`audit.targets`) and outcome, never a value
+     (`packages/core/widget-shell/src/write-audit.ts`; every engine write's in
+     `packages/connectors/engine/engine-connector/src/tools/write-audit.wire.test.ts`). In a
+     widget every write runs through ONE
      primitive, `useEngineAction`
      (`packages/connectors/engine/engine-connector/src/widgets/lib/engine-action.ts`): it checks
      the host's `writes`, `engine_widget_actions_data` and the target's state, confirms naming its
