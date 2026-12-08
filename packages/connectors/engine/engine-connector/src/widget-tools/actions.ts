@@ -18,16 +18,16 @@ const WIDGET_ACTIONS_MARK = { dialects: ["c7"] } as const
 /**
  * `allowedActions` names the writes the toolset holds and the registrar registered (an engine it
  * serves is writable), so no button resolves to an unknown tool; `readOnlyEngines` names the
- * engines whose profile is read-only, where no write runs.
+ * engines none of those writes serves, where no write runs: a read-only profile, and every
+ * cluster, writable or not, since the writes it names are Camunda 7's.
  */
 export function registerWidgetActionsFeed(ctx: WidgetToolsContext) {
   if (servedEngineIds(ctx.registry, WIDGET_ACTIONS_MARK).length === 0) return
   const allowedActions = allowedWidgetActions(ctx.toolset).filter((name) =>
     ctx.registered.has(name),
   )
-  const readOnlyEngines = [...ctx.registry.backends]
-    .filter(([, backend]) => backend.readOnly)
-    .map(([engineId]) => engineId)
+  const writable = new Set(servedEngineIds(ctx.registry, { ...WIDGET_ACTIONS_MARK, write: true }))
+  const readOnlyEngines = [...ctx.registry.backends.keys()].filter((id) => !writable.has(id))
 
   ctx.server.registerTool(
     ENGINE_WIDGET_ACTIONS_DATA,

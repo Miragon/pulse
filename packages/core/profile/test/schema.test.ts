@@ -24,6 +24,7 @@ import {
   BEARER_AUTH_KEYS,
   CREDENTIAL_POLICIES,
   DIALECT_AUTH_TYPES,
+  DIALECT_READ_ONLY,
   FLAVORS,
   OUTPUT_FORMATS,
   PROFILE_KEYS,
@@ -35,6 +36,7 @@ interface SchemaNode {
   readonly properties?: Readonly<Record<string, SchemaNode>>
   readonly definitions?: Readonly<Record<string, SchemaNode>>
   readonly enum?: readonly unknown[]
+  readonly default?: unknown
   readonly allOf?: readonly SchemaNode[]
   readonly if?: SchemaNode
   readonly then?: SchemaNode
@@ -131,6 +133,12 @@ describe("the JSON Schema", () => {
     expect(flavorsOf("c7")).toEqual(
       Object.keys(FLAVORS).filter((flavor) => !flavorsOf("c8").some((c8) => c8 === flavor)),
     )
+  })
+
+  it("states each dialect's readOnly where a profile leaves it out, as DIALECT_READ_ONLY does", () => {
+    const [rule] = node(["profile"]).allOf ?? []
+    expect(rule?.then?.properties?.readOnly?.default).toBe(DIALECT_READ_ONLY.c8)
+    expect(rule?.else?.properties?.readOnly?.default).toBe(DIALECT_READ_ONLY.c7)
   })
 
   it("is published where its $id points: one export, listed literally, and in the files", () => {

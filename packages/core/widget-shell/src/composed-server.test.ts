@@ -1,6 +1,6 @@
 import http from "node:http"
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
-import type { ComposableModule, ModuleEntry } from "./composition.js"
+import type { ComposableModule, ModuleBoot, ModuleEntry } from "./composition.js"
 import {
   composedEnvVars,
   createComposedServer,
@@ -56,8 +56,9 @@ function options(overrides: Partial<ComposedServerOptions> = {}): ComposedServer
 
 /** `alpha` with a `createPlugin` spy, to see whether (and with what) the boot built its plugin. */
 function spiedAlpha() {
-  const createPlugin = vi.fn((config: Record<string, unknown>, shared: object) =>
-    alpha.createPlugin(config, shared),
+  const createPlugin = vi.fn(
+    (config: Record<string, unknown>, shared: object, moduleBoot: ModuleBoot) =>
+      alpha.createPlugin(config, shared, moduleBoot),
   )
   return { module: { ...alpha, createPlugin }, createPlugin }
 }
@@ -163,6 +164,7 @@ describe("createComposedServer: boot", () => {
     expect(createPlugin).toHaveBeenCalledWith(
       { url: "default", toolset: "read-only" },
       { names: ["alpha"] },
+      { authenticated: false },
     )
   })
 

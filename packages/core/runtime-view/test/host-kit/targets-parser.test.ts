@@ -188,7 +188,7 @@ describe("a project file the extension reads", () => {
     expect(parsed.targets[2]).not.toHaveProperty("timeoutMs")
   })
 
-  test("reads a Camunda 8 profile as a target of its dialect, with its client credentials", () => {
+  test("reads a Camunda 8 profile as a read-only target of its dialect, with its client credentials", () => {
     const parsed = new TargetsParser(FILE).parse(
       JSON.stringify({
         profiles: {
@@ -214,6 +214,7 @@ describe("a project file the extension reads", () => {
         endpoint: "http://localhost:8088/v2",
         auth: { kind: "none" },
         source: { kind: "file", path: FILE },
+        readOnly: true,
       },
       {
         name: "cluster",
@@ -228,6 +229,7 @@ describe("a project file the extension reads", () => {
         },
         source: { kind: "file", path: FILE },
         webUiUrl: "https://c8.example.com/operate",
+        readOnly: true,
       },
       {
         name: "padded",
@@ -235,6 +237,7 @@ describe("a project file the extension reads", () => {
         endpoint: "https://c8.example.com/v2",
         auth: { kind: "clientCredentials", tokenEndpoint: "https://login.example.com/t?p=1" },
         source: { kind: "file", path: FILE },
+        readOnly: true,
       },
     ])
   })

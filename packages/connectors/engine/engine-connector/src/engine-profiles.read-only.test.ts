@@ -1,0 +1,103 @@
+/**
+ * A profile's `readOnly` on the server (S1 of #842, owner decisions W3 and W5): the mapping keeps
+ * it as written, `false` included, and every engine is read-only as the profile format's
+ * `isReadOnly` says (the shared fixture read-only-by-dialect: a Camunda 7 profile writes unless it
+ * says true, a cluster reads only unless it says false), a cluster that says false only on a server
+ * with OAuth, which the boot hands the module; without one the boot warns why. No cluster write
+ * tool exists yet, so a writable cluster changes no tool the server lists and no widget's write.
+ */
+
+import { describe, expect, it, vi } from "vitest"
+import { PROFILE_FIXTURES } from "@miragon/pulse-profile/testing"
+import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
+import { z } from "zod"
+import { loadEngineProfiles } from "./engine-profiles.js"
+import { engineModule } from "./module.js"
+import { createConfiguredEngineRegistry } from "./plugin.js"
+import { ENGINE_WIDGET_ACTIONS_DATA } from "./tool-names.js"
+import { feedPayload } from "./tools/test-support/feed-payload.js"
+
+const FIXTURE = PROFILE_FIXTURES.find(({ name }) => name === "read-only-by-dialect")
+const ENV = { ENGINES_JSON: FIXTURE?.text ?? "" }
+
+/** Each engine's backend `readOnly`, by its id, as the server builds them. */
+function readOnlyOf(authenticated: boolean): Record<string, boolean> {
+  const { engines } = loadEngineProfiles(ENV)
+  const registry = createConfiguredEngineRegistry({ engines, authenticated })
+  return Object.fromEntries([...registry.backends].map(([id, { readOnly }]) => [id, readOnly]))
+}
+
+/** The engine module booted on `env`, with or without OAuth. */
+function booted(authenticated: boolean, env: NodeJS.ProcessEnv = ENV) {
+  const recording = recordingModuleServer()
+  const config = { ...engineModule.configFromEnv(env), toolset: "admin" }
+  engineModule.createPlugin(config, {}, { authenticated }).register(recording.server)
+  return recording
+}
+
+describe("a profile's readOnly on the server", () => {
+  it("is kept as written, false included", () => {
+    const { engines } = loadEngineProfiles(ENV)
+    expect(Object.fromEntries(engines.map(({ id, readOnly }) => [id, readOnly]))).toEqual({
+      c7: undefined,
+      "c7-read-only": true,
+      "c7-writable": false,
+      c8: undefined,
+      "c8-read-only": true,
+      "c8-writable": false,
+    })
+  })
+
+  it("makes each engine read-only as the shared fixture says, on a server with OAuth", () => {
+    expect(FIXTURE?.readOnly).toBeDefined()
+    expect(readOnlyOf(true)).toEqual(FIXTURE?.readOnly)
+  })
+
+  it("keeps every cluster read-only on a server without OAuth, Camunda 7 as its profile says", () => {
+    expect(readOnlyOf(false)).toEqual({ ...FIXTURE?.readOnly, "c8-writable": true })
+  })
+})
+
+describe("a cluster whose profile says false", () => {
+  it("is named at boot on a server without OAuth, why it stays read-only", () => {
+    const warned = (authenticated: boolean) =>
+      engineModule
+        .bootWarnings(ENV, { authenticated })
+        .filter((warning) => warning.includes('"readOnly": false'))
+    expect(warned(false)).toEqual([
+      '"c8-writable" says "readOnly": false, but this server has no OAuth, so it stays read-only: a Camunda 8 profile\'s "readOnly": false counts only on a server whose callers sign in.',
+    ])
+    expect(warned(true)).toEqual([])
+    expect(engineModule.bootWarnings(ENV)).toEqual(
+      engineModule.bootWarnings(ENV, { authenticated: false }),
+    )
+  })
+
+  it("names every such cluster at once", () => {
+    const profiles = {
+      a: { url: "https://a.example/v2", flavor: "camunda8", readOnly: false },
+      b: { url: "https://b.example/v2", flavor: "camunda8", readOnly: false },
+    }
+    const env = { ENGINES_JSON: JSON.stringify({ profiles }) }
+    expect(engineModule.bootWarnings(env).filter((w) => w.includes("no OAuth"))).toEqual([
+      '"a", "b" say "readOnly": false, but this server has no OAuth, so they stay read-only: a Camunda 8 profile\'s "readOnly": false counts only on a server whose callers sign in.',
+    ])
+  })
+
+  it("changes no tool the server lists and keeps the widgets' writes off it, with OAuth or without", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const listed = (authenticated: boolean) =>
+      [...booted(authenticated).tools].map(([name, { config }]) => {
+        const input = config.inputSchema
+        const schema = input instanceof z.ZodType ? input : z.object(input as z.ZodRawShape)
+        return [name, config.annotations, z.toJSONSchema(schema)]
+      })
+    expect(listed(true).length).toBeGreaterThan(40)
+    expect(listed(true)).toEqual(listed(false))
+    for (const authenticated of [true, false]) {
+      const feed = booted(authenticated).tool(ENGINE_WIDGET_ACTIONS_DATA)
+      const { readOnlyEngines } = feedPayload<{ readOnlyEngines: string[] }>(await feed.call({}))
+      expect(readOnlyEngines).toEqual(["c7-read-only", "c8", "c8-read-only", "c8-writable"])
+    }
+  })
+})

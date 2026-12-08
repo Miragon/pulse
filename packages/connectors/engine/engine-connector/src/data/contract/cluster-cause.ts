@@ -59,7 +59,10 @@ import { pastRows } from "./cluster-activities.js"
 import { processOfVersion } from "./cluster-causes.js"
 import { enrichment, type Missed } from "./enrichment.js"
 
-/** What the view reads of a cause, kept 30 s per engine: its scan and the counts past it. */
+/**
+ * What the view reads of a cause, kept 30 s per engine until a write tool answered on the cluster
+ * (`dropOnWrite`): its scan and the counts past it.
+ */
 interface CauseRead {
   readonly scan: ClusterIncidentScan
   /** The element's incidents of the type, counted where the scan does not hold them all. */
@@ -70,7 +73,7 @@ interface CauseRead {
   readonly readAt: string
 }
 
-const causeFloor = screenFloor<CauseRead>()
+const causeFloor = screenFloor<CauseRead>({ dropOnWrite: true })
 
 /** Whether `scan` holds every incident raised since `sinceMs`: whole, or its oldest older. */
 function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {

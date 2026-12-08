@@ -46,6 +46,11 @@ export interface ProfileFixture {
   readonly outcomes: Readonly<Record<CredentialPolicy, FixtureOutcome>>
   /** The profile a reader gets, for the named usable profiles whose normalization a case pins. */
   readonly usable: Readonly<Record<string, Profile>>
+  /**
+   * Whether each named usable profile refuses every write (`isReadOnly`), for the profiles whose
+   * `readOnly` a case pins: every reader holds its own write gate to it.
+   */
+  readonly readOnly: Readonly<Record<string, boolean>>
 }
 
 /** `code`, `code key`, or for invalid JSON `not-json (line L, column C)`. */
@@ -77,10 +82,16 @@ const FIXTURE_KEYS: ReadonlySet<string> = new Set([
   "outcome",
   "outcomes",
   "usable",
+  "readOnly",
 ])
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/** `value` when it is an object, else an empty one: a fixture's optional map. */
+function mapOf<T>(value: unknown): Readonly<Record<string, T>> {
+  return (isRecord(value) ? value : {}) as Readonly<Record<string, T>>
 }
 
 function outcomesOf(raw: Readonly<Record<string, unknown>>): ProfileFixture["outcomes"] {
@@ -99,7 +110,8 @@ function outcomesOf(raw: Readonly<Record<string, unknown>>): ProfileFixture["out
 
 /**
  * A fixture of the file, checked so that a renamed field fails by name: `name`, `about`, `file`
- * or `text`, `schema`, `outcome` (every policy) or `outcomes` (one per policy), maybe `usable`.
+ * or `text`, `schema`, `outcome` (every policy) or `outcomes` (one per policy), maybe `usable`
+ * and `readOnly`.
  */
 function fixtureOf(raw: unknown): ProfileFixture {
   const fits =
@@ -117,7 +129,8 @@ function fixtureOf(raw: unknown): ProfileFixture {
     text: typeof raw.text === "string" ? raw.text : `${JSON.stringify(raw.file, null, 2)}\n`,
     schema: raw.schema as boolean,
     outcomes: outcomesOf(raw),
-    usable: (isRecord(raw.usable) ? raw.usable : {}) as ProfileFixture["usable"],
+    usable: mapOf<Profile>(raw.usable),
+    readOnly: mapOf<boolean>(raw.readOnly),
   }
 }
 

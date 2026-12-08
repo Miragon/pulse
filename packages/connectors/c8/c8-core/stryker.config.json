@@ -13,6 +13,7 @@
     "src/reading/task-search.ts",
     "src/reading/version-floor.ts",
     "src/status/**/*.ts",
+    "src/writing/**/*.ts",
     "src/c8-failures.ts"
   ],
   "inPlace": true,

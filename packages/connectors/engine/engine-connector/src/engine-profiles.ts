@@ -147,7 +147,7 @@ function entryOf(
     ...(environment === undefined ? {} : { environment }),
     ...(flavor === undefined ? {} : { flavor }),
     ...(auth.type === "none" ? {} : { auth }),
-    ...(readOnly === true ? { readOnly } : {}),
+    ...(readOnly === undefined ? {} : { readOnly }),
     ...(timeout === undefined ? {} : { timeoutMs: timeout }),
   }
 }

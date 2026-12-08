@@ -163,7 +163,8 @@ A profile's name is its engine id: the per-call `engine` selector, an enum of th
 serves, and the name the cockpit shows. `url` is the REST root; `flavor` (`cibseven` | `operaton` |
 `camunda7`, default `camunda7`) selects the cockpit-link routes and display name, and `camunda8`
 names a read-only cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
-`ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine) are optional. Each
+`ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine; a cluster's profile
+is read-only unless it says `false`) are optional. Each
 profile signs in on its own (`none`, `basic`, `bearer`, `passthrough`; a cluster `none`, `basic` or
 `clientCredentials`), and a secret never sits in the file: `auth.passwordEnv`, `tokenEnv` or
 `clientSecretEnv` names the variable that holds it, and the server reads only names that start with

@@ -21,7 +21,8 @@
  *   `historyRecorded` null, since no cluster is asked.
  *
  * It stands on a floor of 30 s for every caller (owner decision Q9, `screenFloor`), unless a part
- * is missing (a failed count or name), and is as old as its list of processes.
+ * is missing (a failed count or name), until a write tool answered on the cluster (`dropOnWrite`,
+ * as Camunda 7's health), and is as old as its list of processes.
  */
 
 import {
@@ -60,7 +61,7 @@ interface Built {
   readonly complete: boolean
 }
 
-const healthFloor = screenFloor<Built>({ keep: ({ complete }) => complete })
+const healthFloor = screenFloor<Built>({ keep: ({ complete }) => complete, dropOnWrite: true })
 
 /** The instant of an incident. */
 const at = (incident: Incident) => Date.parse(incident.createdAt)

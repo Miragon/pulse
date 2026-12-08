@@ -93,9 +93,10 @@ import { failedJobsOfProcess } from "./job-counts.js"
 /**
  * An undivided container's own open incidents (`raisedCount`, a search and where it has more a
  * count), by its process, tenant and element: kept 30 s per engine for every caller (owner
- * decision Q9 of #767), so an open or a Refresh of the process within it reads none again.
+ * decision Q9 of #767), so an open or a Refresh of the process within it reads none again, until a
+ * write tool answered on the cluster (`dropOnWrite`).
  */
-const containerFloor = screenFloor<IncidentCount>()
+const containerFloor = screenFloor<IncidentCount>({ dropOnWrite: true })
 
 /**
  * The engine of a call and its one runtime, which each part of the view reads through where its

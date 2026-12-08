@@ -262,7 +262,7 @@ function resolveSelection<TShared extends object>(
       : undefined
   // The same test `createServer` installs OAuth on: a boot is authenticated only with the bearer gate.
   const boot = composition.resolveBoot(env, { authenticated: Boolean(oauth) })
-  composition.emitBootWarnings(env)
+  composition.emitBootWarnings(env, { authenticated: boot.authenticated })
   const logLevel = requestLogLevelWarning(env)
   if (logLevel) console.warn(`[${label}] ${logLevel}`)
   composition.logEffectiveToolsets(boot)
@@ -294,7 +294,9 @@ async function buildServer<TShared extends object>(
   const unguarded = unguardedModules(boot)
   for (const entry of boot.entries) {
     const unguardedModule = unguarded.has(entry.app) ? entry.app : undefined
-    for (const plugin of composition.pluginsFor([entry], shared)) {
+    for (const plugin of composition.pluginsFor([entry], shared, {
+      authenticated: boot.authenticated,
+    })) {
       registry.register(plugin, { unguardedModule })
     }
   }

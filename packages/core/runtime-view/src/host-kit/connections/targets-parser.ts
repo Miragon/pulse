@@ -1,6 +1,7 @@
 import {
   describeProblem,
   dialectOf,
+  isReadOnly,
   parseProfileFile,
   type Problem,
   type Profile,
@@ -88,7 +89,7 @@ export class TargetsParser {
   ): Pick<EngineTarget, "webUiUrl" | "readOnly" | "timeoutMs" | "environment"> {
     return {
       ...(profile.cockpitUrl === undefined ? {} : { webUiUrl: profile.cockpitUrl }),
-      ...(profile.readOnly === true ? { readOnly: true } : {}),
+      ...(isReadOnly(profile) ? { readOnly: true } : {}),
       ...(profile.timeout === undefined ? {} : { timeoutMs: profile.timeout }),
       ...(profile.environment === undefined ? {} : { environment: profile.environment }),
     }

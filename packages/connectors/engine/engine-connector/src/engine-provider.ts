@@ -1,5 +1,5 @@
 import type { Client } from "@miragon/pulse-c7-client"
-import type { Dialect, Flavor, FLAVORS } from "@miragon/pulse-profile"
+import { type Dialect, type Flavor, type FLAVORS, isReadOnly } from "@miragon/pulse-profile"
 
 /** One per vendor: ONLY the real differences, never a mirror of the SDK. */
 
@@ -61,10 +61,23 @@ export interface EngineEntry {
   flavor?: EngineFlavor
   /** Absent: no credentials. */
   auth?: EngineAuth
-  /** The profile's `readOnly`: no tool writes to this engine (ENGINE_READ_ONLY). */
+  /**
+   * The profile's `readOnly` as written, `false` kept: whether no tool writes to this engine
+   * (ENGINE_READ_ONLY) is the profile format's `isReadOnly`, by which a cluster reads only unless
+   * it says `false`.
+   */
   readOnly?: boolean
   /** The profile's `timeout` in ms; it beats `ENGINE_REQUEST_TIMEOUT_MS`. */
   timeoutMs?: number
+}
+
+/**
+ * Whether `engine`'s profile refuses every write: the profile format's `isReadOnly`, by which a
+ * Camunda 7 engine writes unless its profile says `true` and a cluster reads only unless it says
+ * `false`. The server's configuration applies it; the rest of the module reads this.
+ */
+export function readOnlyByProfile(engine: Pick<EngineEntry, "flavor" | "readOnly">): boolean {
+  return isReadOnly(engine)
 }
 
 /** An engine of the Camunda 7 REST dialect: its flavor one of that dialect's, or none. */

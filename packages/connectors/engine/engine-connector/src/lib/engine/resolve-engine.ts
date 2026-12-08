@@ -1,11 +1,12 @@
 import { withCallerSignal, type Client } from "@miragon/pulse-c7-client"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
-import type {
-  C7EngineEntry,
-  C7EngineProvider,
-  ContractDialect,
-  ContractEngineProvider,
-  EngineEntry,
+import {
+  type C7EngineEntry,
+  type C7EngineProvider,
+  type ContractDialect,
+  type ContractEngineProvider,
+  type EngineEntry,
+  readOnlyByProfile,
 } from "../../engine-provider.js"
 import { camunda8Reads } from "../shared/camunda8-scope.js"
 import { providerForEntry } from "../../providers/index.js"
@@ -27,6 +28,13 @@ interface C7Backend extends EngineLink {
 export type ContractRuntime = (signal?: AbortSignal) => ProcessRuntime
 
 /**
+ * Why no tool writes to an engine: its profile sets `readOnly`, a cluster's profile leaves it out
+ * (the profile format reads a `camunda8` profile as read-only unless it says `false`), or the
+ * server installed no OAuth, without which a cluster takes no write whatever its profile says.
+ */
+export type ReadOnlyReason = "profile" | "clusterDefault" | "noOAuth"
+
+/**
  * A configured engine of another dialect: the server reads it through the engine contract alone
  * (`resolveRuntimeEngine`: boards and diagrams), and every Camunda 7 path refuses it
  * (`resolveEngine`, ENGINE_DIALECT_NOT_SERVED).
@@ -36,8 +44,13 @@ interface ContractBackend {
   provider: ContractEngineProvider
   /** The profile's `cockpitUrl` as written. */
   cockpitUrl?: string
-  /** No tool writes to it: the server only reads another dialect. */
-  readOnly: true
+  /**
+   * No tool writes to it, and its connection refuses a write: true unless its profile says
+   * `"readOnly": false` on a server with OAuth.
+   */
+  readOnly: boolean
+  /** Why it is read-only, where it is: what ENGINE_READ_ONLY tells a write to it. */
+  readOnlyReason?: ReadOnlyReason
   /** The ids of the configured boards that name it, in the order of the board files. */
   boards: readonly string[]
   runtime: ContractRuntime
@@ -100,10 +113,27 @@ export interface EngineRegistryOptions {
   engineIds?: readonly string[]
   /** Default: the engines and the refused profiles. */
   profileCount?: number
-  /** The runtime of each engine of another dialect; without it, such an engine fails the boot. */
-  contractRuntime?: (engine: EngineEntry) => ContractRuntime
+  /**
+   * The runtime of each engine of another dialect, its connection read-only as the engine is;
+   * without it, such an engine fails the boot.
+   */
+  contractRuntime?: (engine: EngineEntry, settings: { readOnly: boolean }) => ContractRuntime
   /** The ids of the configured boards that name an engine; default: none. */
   boardsNaming?: (engineId: string) => readonly string[]
+  /**
+   * Whether the boot installed OAuth: only then does a cluster whose profile says
+   * `"readOnly": false` take writes (owner decision W5 of #842). Default: no.
+   */
+  authenticated?: boolean
+}
+
+/** Why no tool writes to the cluster `engine`, or undefined where its writes are allowed. */
+function clusterReadOnlyReason(
+  engine: EngineEntry,
+  authenticated: boolean,
+): ReadOnlyReason | undefined {
+  if (readOnlyByProfile(engine)) return engine.readOnly === true ? "profile" : "clusterDefault"
+  return authenticated ? undefined : "noOAuth"
 }
 
 /** The backend of `engine`: a client for Camunda 7, the contract's runtime for another dialect. */
@@ -115,12 +145,21 @@ function backendOf(
   // Throws on an unknown flavor: fail the boot rather than emit wrong cockpit links.
   const provider = providerForEntry(engine)
   if (provider.dialect === "c7") {
-    const { baseUrl, cockpitUrl, readOnly } = engine
+    const { baseUrl, cockpitUrl } = engine
     // Its provider speaks Camunda 7, so its flavor is one of that dialect's (or none).
     const client = clientFor(engine as C7EngineEntry)
-    return { dialect: "c7", provider, client, baseUrl, cockpitUrl, readOnly: readOnly === true }
+    return {
+      dialect: "c7",
+      provider,
+      client,
+      baseUrl,
+      cockpitUrl,
+      readOnly: readOnlyByProfile(engine),
+    }
   }
-  const runtime = opts.contractRuntime?.(engine)
+  const readOnlyReason = clusterReadOnlyReason(engine, opts.authenticated === true)
+  const readOnly = readOnlyReason !== undefined
+  const runtime = opts.contractRuntime?.(engine, { readOnly })
   if (runtime === undefined) {
     throw new Error(
       `createEngineRegistry: engine "${engine.id}" speaks ${provider.dialect}, and no runtime for it was handed in`,
@@ -130,7 +169,8 @@ function backendOf(
     dialect: provider.dialect,
     provider,
     ...(engine.cockpitUrl === undefined ? {} : { cockpitUrl: engine.cockpitUrl }),
-    readOnly: true,
+    readOnly,
+    ...(readOnlyReason === undefined ? {} : { readOnlyReason }),
     boards: opts.boardsNaming?.(engine.id) ?? [],
     runtime,
   }
@@ -239,13 +279,21 @@ export class EngineDialectNotServedError extends Error {
   }
 }
 
-/** A write to an engine whose profile sets `readOnly`: refused before anything is sent. */
+/** Why an engine is read-only, as ENGINE_READ_ONLY says it. */
+const READ_ONLY_BECAUSE: Readonly<Record<ReadOnlyReason, string>> = {
+  profile: "its profile sets readOnly",
+  clusterDefault: 'its profile is a Camunda 8 one, read-only unless it says "readOnly": false',
+  noOAuth:
+    "this server has no OAuth, and a Camunda 8 cluster takes writes only from callers who sign in",
+}
+
+/** A write to an engine no tool writes to (`ReadOnlyReason`): refused before anything is sent. */
 export class EngineReadOnlyError extends Error {
   readonly code = "ENGINE_READ_ONLY" as const
   readonly engineId: string
-  constructor(engineId: string) {
+  constructor(engineId: string, reason: ReadOnlyReason = "profile") {
     super(
-      `Engine "${engineId}" is read-only on this server: its profile sets readOnly, so no tool writes to it. Nothing was sent.`,
+      `Engine "${engineId}" is read-only on this server: ${READ_ONLY_BECAUSE[reason]}, so no tool writes to it. Nothing was sent.`,
     )
     this.name = "EngineReadOnlyError"
     this.engineId = engineId

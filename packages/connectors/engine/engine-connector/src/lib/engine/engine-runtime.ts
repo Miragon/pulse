@@ -90,14 +90,14 @@ function c8AuthOf(engineId: string, auth: EngineAuth = { type: "none" }): C8Auth
 /**
  * The runtime of a configured engine of another dialect than the Camunda 7 REST API's, built once
  * at boot (`createEngineRegistry`'s `contractRuntime`): today Camunda 8's, over a connection of
- * its own with the profile's sign-in and deadline, else `settings`'.
+ * its own with the profile's sign-in and deadline, else `settings`', which refuses every write
+ * unless `settings` says `readOnly: false`.
  */
 export function contractRuntimeOf(
   entry: EngineEntry,
-  settings: Pick<EngineClientSettings, "timeoutMs"> = {},
+  settings: Pick<EngineClientSettings, "timeoutMs" | "readOnly"> = {},
 ): ContractRuntime {
   const auth = c8AuthOf(entry.id, entry.auth)
-  return c8RuntimeOf(
-    createC8Connection(entry, auth, { timeoutMs: entry.timeoutMs ?? settings.timeoutMs }),
-  )
+  const timeoutMs = entry.timeoutMs ?? settings.timeoutMs
+  return c8RuntimeOf(createC8Connection(entry, auth, { timeoutMs, readOnly: settings.readOnly }))
 }
