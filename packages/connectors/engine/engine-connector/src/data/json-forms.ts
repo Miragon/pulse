@@ -17,11 +17,14 @@
  * cockpit) stays out, so `data` is the form and nothing else.
  *
  * The incident list's filters (#841 M5) are its feed's arguments too, so a filtered first page
- * stands on the same floor for the model and a page.
+ * stands on the same floor for the model and a page. So are the cause list's (#671 S5), whose
+ * answer is built per call over the floors of its reads (the engine screen's processes, the walk of
+ * the newest incidents, the count at a cause's element), which the model and a page share.
  */
 
 import { type BoardData, BoardVocabulary } from "@miragon/pulse-board"
 import {
+  type CauseListData,
   type EngineScreenData,
   type FindScreenData,
   type IncidentListData,
@@ -34,6 +37,7 @@ import {
 import type { BoardFiles } from "../board-files.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { type BoardEngineResolver, boardOf, cachedBoardData } from "./board-data.js"
+import { buildCauseListData, type CauseListRequestData } from "./screens/cause-list-data.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
 import { buildFindData } from "./screens/find-data.js"
 import {
@@ -72,6 +76,7 @@ export type ScreenFormData =
     }
   | { readonly screen: "jobs"; readonly formatVersion: number; readonly data: JobListData }
   | { readonly screen: "tasks"; readonly formatVersion: number; readonly data: TaskListData }
+  | { readonly screen: "causes"; readonly formatVersion: number; readonly data: CauseListData }
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -96,6 +101,7 @@ export type ScreenFormTarget =
   | { readonly screen: "incidents"; readonly list: IncidentListRequestData }
   | { readonly screen: "jobs"; readonly list: JobListRequestData }
   | { readonly screen: "tasks"; readonly list: TaskListRequestData }
+  | { readonly screen: "causes"; readonly causes: CauseListRequestData }
 
 /** A feed's payload without what only the web app reads beside the form: the form alone. */
 function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
@@ -103,6 +109,43 @@ function formOf<T extends object, K extends keyof T>(payload: T, extras: readonl
     ([key]) => !(extras as readonly PropertyKey[]).includes(key),
   )
   return Object.fromEntries(kept) as Omit<T, K>
+}
+
+/** The screens whose form is their feed's whole payload: the lists and the search. */
+type ListTarget = Exclude<ScreenFormTarget, { readonly screen: "engine" | "process" | "instance" }>
+
+/** The JSON form of the list or search `target` on `engine`, its feed's payload as it is. */
+async function readListForm(
+  engine: RuntimeEngine,
+  target: ListTarget,
+  formatVersion: number,
+): Promise<ScreenFormData> {
+  switch (target.screen) {
+    case "instances":
+      return {
+        screen: "instances",
+        formatVersion,
+        data: await buildInstanceListForm(engine, target.list),
+      }
+    case "find":
+      return { screen: "find", formatVersion, data: await buildFindData(engine, target.text) }
+    case "incidents":
+      return {
+        screen: "incidents",
+        formatVersion,
+        data: await buildIncidentListData(engine, target.list),
+      }
+    case "jobs":
+      return { screen: "jobs", formatVersion, data: await buildJobListData(engine, target.list) }
+    case "tasks":
+      return { screen: "tasks", formatVersion, data: await buildTaskListData(engine, target.list) }
+    case "causes":
+      return {
+        screen: "causes",
+        formatVersion,
+        data: await buildCauseListData(engine, target.causes),
+      }
+  }
 }
 
 /** The JSON form of `target` on `engine`, read as its feed reads it, without the feed's extras. */
@@ -126,26 +169,8 @@ export async function readScreenForm(
       const screen = await buildInstanceScreenData(engine, target.instanceId)
       return { screen: "instance", formatVersion, data: formOf(screen, ["webApp", "causes"]) }
     }
-    case "instances": {
-      const data = await buildInstanceListForm(engine, target.list)
-      return { screen: "instances", formatVersion, data }
-    }
-    case "find": {
-      const data = await buildFindData(engine, target.text)
-      return { screen: "find", formatVersion, data }
-    }
-    case "incidents": {
-      const data = await buildIncidentListData(engine, target.list)
-      return { screen: "incidents", formatVersion, data }
-    }
-    case "jobs": {
-      const data = await buildJobListData(engine, target.list)
-      return { screen: "jobs", formatVersion, data }
-    }
-    case "tasks": {
-      const data = await buildTaskListData(engine, target.list)
-      return { screen: "tasks", formatVersion, data }
-    }
+    default:
+      return readListForm(engine, target, formatVersion)
   }
 }
 

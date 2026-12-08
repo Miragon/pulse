@@ -11,6 +11,7 @@ import { MediumCluster, PART } from "./medium-c8-world.js"
 import { CAPS, capsOf } from "./request-counts-c8-caps.js"
 import { JOB_AFTER_FIRST, JOB_CALLS } from "./request-counts-c8-jobs.js"
 import { TASK_AFTER_FIRST, taskCalls } from "./request-counts-c8-tasks.js"
+import { C8_CAUSE_AFTER_FIRST, C8_CAUSE_CALLS } from "./request-counts-causes.js"
 import {
   C8_INCIDENT_FILTER_AFTER_FIRST,
   C8_INCIDENT_FILTER_CALLS,
@@ -158,6 +159,7 @@ const AFTER_FIRST: Readonly<Record<string, FirstPage>> = {
   // The incident list's failed charges narrowed by their filters, after its first page (#841 M5).
   ...C8_INCIDENT_FILTER_AFTER_FIRST,
   ...TASK_AFTER_FIRST,
+  ...C8_CAUSE_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -220,6 +222,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   // The incident list narrowed by its filters, and its feed alike (#841 M5).
   ...C8_INCIDENT_FILTER_CALLS,
   ...taskCalls(cluster),
+  // Open root incidents by process and cause (#671 S5), a cause's, its later page and the feed.
+  ...C8_CAUSE_CALLS,
   ["engine_instance_detail_data:run", { ...ON_CAPPED, processInstanceId: RUN }],
   // An instance's inspection (#841 M1): by its key, its business key, a process's latest, the run.
   ["engine_inspect_process_instance", { processInstanceId: INSTANCE }],
@@ -395,9 +399,9 @@ async function nextOf(server: BootedServer, [tool, args]: FirstPage): Promise<st
   const result = await server.client.callTool({ name: tool, arguments: args })
   const answer = JSON.parse(textOf(result)) as {
     next?: string | null
-    data?: { next: string | null }
+    data?: { next?: string | null; cause?: { next: string | null } }
   }
-  const next = answer.data?.next ?? answer.next ?? null
+  const next = answer.data?.cause?.next ?? answer.data?.next ?? answer.next ?? null
   if (next === null)
     throw new Error(`The first page of ${tool} ${JSON.stringify(args)} is its last.`)
   return next

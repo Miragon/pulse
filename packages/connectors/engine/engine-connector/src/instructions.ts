@@ -184,11 +184,15 @@ const CAMUNDA_8_SERVER_RULE =
   `- Its engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
   `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0. ${UNDIVIDED_RULE}`
 
+/** Where a server of Camunda 8 engines alone finds its incidents by cause (#671). */
+const INCIDENTS_BY_CAUSE_RULE = "- Incidents by cause: engine_get_screen causes."
+
 /** The rules of a server without a Camunda 7 engine: only what its tools and feeds do. */
 function camunda8Instructions(input: EngineInstructionsInput): string {
   return [
     "engine (Camunda 8, read-only):",
     CAMUNDA_8_SERVER_RULE,
+    INCIDENTS_BY_CAUSE_RULE,
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     HAND_OFF_RULE,
   ].join("\n")
@@ -216,8 +220,10 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     "- The facts engine_open_cockpit returns as JSON: null is unknown, never 0; incidentCount " +
       "null beside scannedIncidentCount N means at least N; a process's counts span every deployed " +
       "version, diagramVersion names only the drawn diagram.",
-    // Which tool answers "how is the engine": the triage for the model, the cockpit for the user.
-    "- Engine state: engine_status triages, engine_open_cockpit shows the user.",
+    // Which tool answers "how is the engine": the triage for the model, its incidents by cause
+    // (#671), the cockpit for the user.
+    "- Engine state: engine_status triages, engine_get_screen causes groups incidents by cause, " +
+      "engine_open_cockpit shows the user.",
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     ...(dialects.includes("c8") ? [CAMUNDA_8_RULE] : []),
     HAND_OFF_RULE,

@@ -9,8 +9,13 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
+import { BpmnProcessId, ElementId, IsoTimestamp, TenantId } from "@miragon/pulse-engine-core"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
-import { scanClusterIncidents } from "./cluster-incident-scan.js"
+import {
+  scanClusterCause,
+  scanClusterFiltered,
+  scanClusterIncidents,
+} from "./cluster-incident-scan.js"
 import {
   clusterIncident,
   clusterOf,
@@ -63,5 +68,56 @@ describe("scanClusterIncidents", () => {
     vi.setSystemTime(new Date("2026-11-30T12:00:30Z"))
     await as("ada", () => scanClusterIncidents(engine))
     expect(search).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe("scanClusterFiltered", () => {
+  it("is the very scan of the whole cluster, a process and a cause, kept under their keys", async () => {
+    const search = searchOf(3)
+    const { engine } = clusterSearching(search)
+
+    const whole = await scanClusterIncidents(engine)
+    const ofProcess = await scanClusterIncidents(engine, { bpmnProcessId: "pulse-order" })
+    const cause = { elementId: "chargePayment", type: "JOB_NO_RETRIES" }
+    const ofCause = await scanClusterCause(engine, cause)
+    expect(search).toHaveBeenCalledTimes(3)
+
+    const process = { bpmnProcessId: BpmnProcessId("pulse-order") }
+    const element = { elementId: ElementId(cause.elementId), type: cause.type }
+    expect((await scanClusterFiltered(engine, {})).scan).toBe(whole)
+    expect((await scanClusterFiltered(engine, process)).scan).toBe(ofProcess)
+    expect((await scanClusterFiltered(engine, element)).scan).toBe(ofCause)
+    expect(search).toHaveBeenCalledTimes(3)
+  })
+
+  it("scans a tenant, a process with a cause and a time raised before under keys of their own", async () => {
+    const base = new FakeEngine(FakeWorld.seed().state)
+    const search = vi.spyOn(base, "searchIncidents")
+    const { engine } = clusterOf(() => base)
+    const order = BpmnProcessId("pulse-order")
+    const filters = [
+      { bpmnProcessId: order, tenantId: TenantId("north") },
+      { bpmnProcessId: order, elementId: ElementId("charge"), type: "JOB_NO_RETRIES" },
+      { createdBefore: IsoTimestamp("2026-11-30T12:00:00Z") },
+    ]
+
+    for (const filter of filters) await scanClusterFiltered(engine, filter)
+    for (const filter of filters) await scanClusterFiltered(engine, filter)
+
+    expect(search.mock.calls.map(([filter]) => filter)).toStrictEqual(filters)
+  })
+
+  it("names when its scan began, and checks before it walks on a miss alone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T12:00:00Z") })
+    const { engine } = clusterSearching(searchOf(3))
+    const before = vi.fn(() => Promise.resolve())
+
+    const first = await scanClusterFiltered(engine, { type: "JOB_NO_RETRIES" }, { before })
+    vi.setSystemTime(new Date("2026-11-30T12:00:20Z"))
+    const again = await scanClusterFiltered(engine, { type: "JOB_NO_RETRIES" }, { before })
+
+    expect(before).toHaveBeenCalledTimes(1)
+    expect(again).toBe(first)
+    expect(first.asOf).toEqual(new Date("2026-11-30T12:00:00Z"))
   })
 })

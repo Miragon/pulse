@@ -291,6 +291,78 @@
       },
       "total": 36
     },
+    "engine_get_screen:causes": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 42,
+          "POST /v2/process-definitions/search": 4,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 49
+    },
+    "engine_get_screen:causes-cause": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 43,
+          "POST /v2/process-definitions/search": 4,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 50
+    },
+    "engine_get_screen:causes-cause-later": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 10,
+          "POST /v2/process-definitions/search": 2
+        }
+      },
+      "total": 13
+    },
+    "engine_get_screen:causes-older": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 42,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 47
+    },
+    "engine_get_screen:causes-process": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/process-definitions/{key}": 2,
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 42,
+          "POST /v2/process-definitions/search": 1,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 48
+    },
+    "engine_get_screen:causes-tenant": {
+      "requests": {
+        "prod-3": {
+          "GET /v2/process-definitions/{key}": 1,
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 44,
+          "POST /v2/process-definitions/search": 2,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 50
+    },
     "engine_get_screen:find": {
       "requests": {
         "prod-1": {
@@ -1309,6 +1381,18 @@
         }
       },
       "total": 99
+    },
+    "engine_screen_causes_data": {
+      "requests": {
+        "prod-1": {
+          "GET /v2/topology": 1,
+          "POST /v2/incidents/search": 42,
+          "POST /v2/process-definitions/search": 4,
+          "POST /v2/process-definitions/statistics/process-instances": 1,
+          "POST {token}": 1
+        }
+      },
+      "total": 49
     },
     "engine_screen_find_data": {
       "requests": {

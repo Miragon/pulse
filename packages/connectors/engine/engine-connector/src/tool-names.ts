@@ -27,7 +27,8 @@ export const ENGINE_BOARD_DATA = "engine_board_data"
 // what the search finds on one engine, in the JSON form of @miragon/pulse-screens, which the page renders with the blocks,
 // and an engine's live verdict, a cluster's too (#767), which its bar and the start page show;
 // beside them an engine's open root incidents (#767), its open jobs and its open user tasks
-// (#841), which `engine_get_screen` reads and no page yet. No view of the cockpit reads them.
+// (#841) and its open root incidents by process and cause (#671), which `engine_get_screen` reads
+// and no page yet. No view of the cockpit reads them.
 export const ENGINE_SCREEN_PROCESSES_DATA = "engine_screen_processes_data"
 export const ENGINE_SCREEN_PROCESS_DATA = "engine_screen_process_data"
 export const ENGINE_SCREEN_INSTANCES_DATA = "engine_screen_instances_data"
@@ -38,6 +39,7 @@ export const ENGINE_SCREEN_FIND_DATA = "engine_screen_find_data"
 export const ENGINE_SCREEN_INCIDENTS_DATA = "engine_screen_incidents_data"
 export const ENGINE_SCREEN_JOBS_DATA = "engine_screen_jobs_data"
 export const ENGINE_SCREEN_TASKS_DATA = "engine_screen_tasks_data"
+export const ENGINE_SCREEN_CAUSES_DATA = "engine_screen_causes_data"
 export const ENGINE_SCREEN_VERDICT_DATA = "engine_screen_verdict_data"
 export const ENGINE_LIST_ENGINES = "engine_list_engines"
 // The screens and boards as JSON for the model (#666), a version's diagram, the triage, a

@@ -24,6 +24,14 @@
  * counts on the whole engine's unfiltered first page alone; a filter the engine's dialect cannot
  * hold (a Camunda 7 instance's id on a cluster, a type no cluster names) its builder refuses before
  * anything is read, for the tool and the feed alike.
+ *
+ * The cause list (#671, slice S5) groups an engine's open root incidents by process and cause from
+ * its newest, narrowed as the incident list is by a process in its tenant, an element, a type and a
+ * time they were raised before, and by a message's signature, which no engine filters by; where an
+ * element, a type and a signature name one cause, that cause's incidents 50 a page by its own
+ * cursor. Its builder refuses a type the dialect cannot hold and a cursor that is none of a
+ * cause's, for the tool and the feed; a tenant without a process this tool refuses, as it does for
+ * the lists.
  */
 
 import type { BoardFiles } from "../board-files.js"
@@ -63,6 +71,7 @@ interface ScreenArgs {
   readonly incidentTimestampAfter?: string | undefined
   readonly incidentTimestampBefore?: string | undefined
   readonly failedOnly?: boolean | undefined
+  readonly messageSignature?: string | undefined
   readonly after?: string | undefined
   readonly text?: string | undefined
 }
@@ -104,10 +113,22 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
     "activityId",
     "after",
   ],
+  causes: [
+    "processDefinitionKey",
+    "tenantId",
+    "activityId",
+    "incidentType",
+    "incidentTimestampBefore",
+    "messageSignature",
+    "after",
+  ],
 }
 
 /** The screens that list a version or a process across its versions, never both. */
 const LISTS: readonly ScreenKind[] = ["instances", "incidents", "jobs", "tasks"]
+
+/** The screens that take a tenant with a process's key alone. */
+const TENANTED: readonly ScreenKind[] = [...LISTS, "causes"]
 
 /** Every id and filter of the tool's input, each once, in the order a refusal names them. */
 const SCREEN_PARAMS: readonly ScreenParam[] = [...new Set(Object.values(TAKES).flat())]
@@ -192,17 +213,31 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       tenantId: args.tenantId,
     },
   }),
+  // The cause list feed's request, in its order, so the model and a page share its reads' floors.
+  causes: (args) => ({
+    screen: "causes",
+    causes: {
+      process: args.processDefinitionKey,
+      tenantId: args.tenantId,
+      activityId: args.activityId,
+      incidentType: args.incidentType,
+      messageSignature: args.messageSignature,
+      incidentTimestampBefore: args.incidentTimestampBefore,
+      after: args.after,
+    },
+  }),
 }
 
 /** The refusal of a list's arguments that name a version and a process, or a tenant of no process. */
 function listedOnce(args: ScreenArgs): void {
-  if (!LISTS.includes(args.screen)) return
-  if (args.processDefinitionId !== undefined && args.processDefinitionKey !== undefined) {
+  const { processDefinitionId, processDefinitionKey } = args
+  if (processDefinitionId !== undefined && processDefinitionKey !== undefined) {
     throw new ScreenSelectionError(
       `Screen ${args.screen} takes processDefinitionId or processDefinitionKey, not both.`,
     )
   }
-  if (args.tenantId !== undefined && args.processDefinitionKey === undefined) {
+  if (!TENANTED.includes(args.screen)) return
+  if (args.tenantId !== undefined && processDefinitionKey === undefined) {
     throw new ScreenSelectionError(
       `Screen ${args.screen} takes tenantId with processDefinitionKey alone.`,
     )
@@ -267,8 +302,10 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
       "each scope's count on the first), find (the instance with an id, 20 with a business " +
       "key), incidents (open root incidents, 50 a page, their processes' counts on the whole " +
       "engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, " +
-      "both counts on every page) or tasks (open user tasks, oldest first, 50 a page, their " +
-      "count on every page; part: the rows may miss some). Check formatVersion.",
+      "both counts on every page), tasks (open user tasks, oldest first, 50 a page, their " +
+      "count on every page; part: the rows may miss some) or causes (open root incidents by " +
+      "process and cause from the newest, lower bounds where read.complete is false; a cause " +
+      "named: its incidents, 50 a page). Check formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the screen feeds: through the engine contract, an engine of every dialect.
     dialects: EVERY_DIALECT,

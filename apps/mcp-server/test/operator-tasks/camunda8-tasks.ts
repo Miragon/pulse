@@ -1,6 +1,7 @@
 import { expect } from "vitest"
 import { MediumCluster, PART } from "../engine-goldens/medium-c8-world.js"
 import { type Data, type Form, matching, saying } from "./facts.js"
+import { LARGEST_CAUSE_C8 } from "./largest-cause.js"
 import type { Answer, OperatorTask, Step } from "./replay.js"
 
 /**
@@ -345,4 +346,5 @@ export const CAMUNDA_8_TASKS: readonly OperatorTask[] = [
   orderByKey,
   refusedList,
   ...SLOTS,
+  LARGEST_CAUSE_C8,
 ]

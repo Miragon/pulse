@@ -659,17 +659,18 @@ builds the engine screen with `EngineScreen` and `ScreenJson` behind its app-onl
 `engine_screen_instance_data` and what the search finds on an engine with `Finder` behind
 `engine_screen_find_data`, which the server's web app renders with the same blocks, and an
 engine's or a version's open root incidents with `IncidentList` behind `engine_screen_incidents_data`
-its open jobs with `JobList` behind `engine_screen_jobs_data` and its open user tasks with
-`TaskList` behind `engine_screen_tasks_data`, which no page of it reads yet (the engine, process and
-instance screens, the instance list, the search, the incident, job and task lists reach a page
-outside the web app too, with their version, through the model tool
+its open jobs with `JobList` behind `engine_screen_jobs_data`, its open user tasks with
+`TaskList` behind `engine_screen_tasks_data` and its open root incidents by process and cause with
+`CauseList` behind `engine_screen_causes_data`, which no page of it reads yet (the engine, process
+and instance screens, the instance list, the search, the incident, job, task and cause lists reach
+a page outside the web app too, with their version, through the model tool
 `engine_get_screen`), and a Camunda 8 cluster's jobs with `JobList` in the cockpit's jobs view,
 naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).
 
-No surface reads the cause list or `CauseLists` yet.
+No page reads the cause list or `CauseLists` yet.
 
 ## Help and feedback
 

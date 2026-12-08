@@ -88,6 +88,9 @@ export function unlistedIncidents<Scanned extends ScannedIncident>(
   return ClusterJudgements.unlistedIncidents(definitions, incidents)
 }
 
+/** How many incidents a cluster's scan reads at most (`walkClusterIncidents` without options). */
+export const CLUSTER_SCAN_LIMIT: number = IncidentScans.LIMIT
+
 /**
  * The newest open incidents `runtime` lists by `filter`, newest first: 1,000 at most in pages of
  * 100, or to the `limit` and in the `page` size `options` names, the cut named (`truncated`). A
