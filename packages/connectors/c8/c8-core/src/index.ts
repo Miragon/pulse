@@ -13,7 +13,7 @@ export type {
   CamundaTransportFailure,
   CamundaTransportReason,
 } from "./port/camunda-failure.js"
-export type { CamundaTransport } from "./port/camunda-transport.js"
+export type { CamundaTransport, CamundaWriteMethod } from "./port/camunda-transport.js"
 export type { CurrentCall } from "./port/current-call.js"
 export { type CamundaClient, RestCamundaClient, UnexpectedAnswerError } from "./rest/index.js"
 export {
@@ -45,3 +45,6 @@ export {
 export type { ClusterFinding } from "./status/status-findings.js"
 export { StatusReads } from "./status/status-reads.js"
 export type { ClusterTasks, CountTasks } from "./status/status-tasks.js"
+export { C8WriteError, type C8WriteErrorOptions } from "./writing/c8-write-error.js"
+export { C8WriteFailures, type C8WriteVerdict } from "./writing/c8-write-failures.js"
+export { type C8Write, C8Writes } from "./writing/c8-writes.js"

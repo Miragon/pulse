@@ -2,8 +2,8 @@
 
 The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (8.9 and newer,
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
-models of `@miragon/pulse-engine-core`, the engine contract every dialect implements. It reads and
-never writes. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, and the wire
+rule of a write (`C8Writes`), which no surface sends through it today. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
@@ -129,6 +129,22 @@ reads and gives one failure the same kind.
   followed by the `tail` of the surface's words where it gives one (the server's `(engine c8)`),
   and a 404 that names no missing resource gets the hint that the profile's url must be the
   cluster's REST root and end in `/v2`.
+- **A write (`C8Writes`, `C8WriteFailures`).** `new C8Writes(transport, wordsOf).send(write)`
+  sends one write through the transport's `write`: its method, path and body as text (so a number
+  past 2^53 keeps its digits) and the permission it needs. c8-core retries nothing, a 503
+  included; only the transport sends a write once more, after a 401 when its credential renewed,
+  which applied nothing. A transport without `write` (a wire that only reads) fails before anything
+  leaves, as a connection that only reads does (the transport's `refused-write`), both
+  `unsupported`. `C8WriteFailures.of` is the one rule of a write's failure, total like
+  `C8Failures.kindOf`, and says whether the write may have applied: 400, 409 and a 404 that names
+  the missing resource `rejected`, nothing applied; the cluster's 403 `forbidden`, its hint naming
+  the permission the write needs (a token endpoint's 403 keeps the surface's hint); 503 (the
+  cluster's backpressure) not applied; any other status from 500 on (a 504 when listeners outrun
+  the request's time), a connection lost or a deadline after sending, and an error the wire copies
+  no fields of may have applied, as does a failure that can come after sending (a deadline, a lost
+  connection, an answer past the cap or of no JSON) on a wire that leaves `mayHaveApplied` out. The
+  failure is a `C8WriteError`, a `RuntimeError` with `mayHaveApplied`, worded by the surface as a
+  read's failure is.
 - **What a caller names (`Keys`, `PageCursors`, `IncidentTypes`).** A surface checks what a caller
   typed by the rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a
   Java long, so a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN
@@ -143,11 +159,14 @@ reads and gives one failure the same kind.
   reads as that version answers it.
 - **The transport port (`src/port`).** `CamundaTransport` is what a surface hands the REST client:
   `get` and `post` resolve the JSON of an answer (read losslessly), `text` the text of one (a
-  diagram's XML), and every request is a read. `failure(error)` reads a rejection of the transport
+  diagram's XML), each a read; `write`, which a wire that only reads leaves out, sends its body as
+  text with the intent `write`. `failure(error)` reads a rejection of the transport
   as a `CamundaFailure`, fields only and no words: an error answer or a redirect
   (`answered`: its status, the problem's title and what it states, as the surface masked them),
   a request that got no answer or was never sent (`transport`: the reason and code of the
-  transport's failure, a structural copy of `@miragon/pulse-http`'s `FailureReason`), or no token
+  transport's failure, a structural copy of `@miragon/pulse-http`'s `FailureReason`, and its
+  `mayHaveApplied`, which a wire that writes copies: true only for a write that may have left),
+  or no token
   (`token`: the trouble, a structural copy of the OAuth client's `TokenFailureKind`, its status,
   code, problem, hold and cap; the token endpoint stays out). Each surface brings its own wire on
   `@miragon/pulse-http`, copies those fields and words its own failures; this package imports no

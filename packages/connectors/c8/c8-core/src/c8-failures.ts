@@ -84,13 +84,16 @@ export class C8Failures {
     if (RuntimeError.is(error)) {
       return error
     }
-    const failure = this.transport.failure(error)
-    const kind = C8Failures.kindOfError(error, failure)
-    const { message, hint } = C8Failures.stated(failure, this.wordsOf(error, kind))
+    const kind = C8Failures.kindOfError(error, this.transport.failure(error))
+    const { message, hint } = this.wordsFor(error, kind)
     return new RuntimeError(kind, message, {
       cause: error,
       ...(hint === undefined ? {} : { hint }),
     })
+  }
+
+  wordsFor(error: unknown, kind: RuntimeFailure): C8Words {
+    return C8Failures.stated(this.transport.failure(error), this.wordsOf(error, kind))
   }
 
   private static kindOfError(error: unknown, failure: CamundaFailure | undefined): RuntimeFailure {
