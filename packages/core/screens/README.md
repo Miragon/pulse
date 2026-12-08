@@ -16,7 +16,9 @@ screen, a process's versions with their counts, the badges of a version's diagra
 targets and the notice that older versions still run; the instance list, a version's instances by
 scope (or the whole engine's), page by page, with the count of each scope; the incident list, an
 engine's or a version's open root incidents, page by page, by instance, element, type and time,
-beside the processes that hold them; the job list, an engine's, a process's or a version's open
+beside the processes that hold them; the cause list, an engine's open root incidents by process and
+cause, grouped from its newest open root incidents, with the sums across engines; the job list, an
+engine's, a process's or a version's open
 jobs, page by page, with the count of every open job and of those without retries; the task list,
 an engine's, a process's, a version's, an element's or an instance's open user tasks, page by page,
 with their count; and the instance
@@ -224,6 +226,85 @@ model, and its JSON form `IncidentListData` (`ScreenJson.incidentList`), hold:
 - the cursor of the next page, `null` on the last, and whether the engine listed a part of what
   matches (`part: true`, from the contract's `Page`; left out of a whole list).
 
+## The cause list
+
+```ts
+import { CauseList, ScreenJson } from "@miragon/pulse-screens/builder"
+
+const causes = ScreenJson.causeList(await CauseList.read("prod-a", { limit: 2_000 }, reads, now))
+```
+
+`CauseList.read(engine, { limit, filter, after, unread }, reads, now)` asks the clock once and groups
+an engine's open root incidents by process and cause, the incident screen of D10's point 11 in
+`apps/vscode/docs/adr/ui-foundation.md`. It reads through a port of its own (`CauseListReads`):
+the engine's processes with their counts (`listDefinitions`), its newest open root incidents the
+filter finds, newest first, up to `limit` (`newestIncidents(filter, limit)`, which answers the
+incidents read and whether the read stopped, `truncated`: a surface walks the contract's
+`searchIncidents` to the depth it sets) and, where the filter names a whole cause, the count at its
+element and type (`countIncidents`). The filter (`CauseFilter`) takes the contract's
+`bpmnProcessId`, `tenantId` (`null` for none, left out for every tenant), `elementId`, `type` and
+`before` (its `createdBefore`), which the read is asked (`CauseList.scanFilter(request)`), and a
+message's `signature` (engine-core's `IncidentCauses.signature`) and a `search`, by which no engine
+filters, so the builder keeps them from the incidents read. Honest numbers: the processes and the
+incidents read are the list, so a failure of either is the list's, as thrown; the count at the
+element only adds to a cause, so its failure is `null`, never 0. The incidents read are a capped
+read, the second exception root `CLAUDE.md` names to "never a capped page or scan", so the list
+says where it stopped:
+
+- a group is a process (a key in one tenant) and a cause, engine-core's `IncidentCauses` key of its
+  element, the engine's own word for its type and its message's signature, so no group spans two
+  dialects; an incident read twice (by its id) counts once;
+- a group's count is exact where the read was complete (ended before its limit, no page a part),
+  else a lower bound (`countAtLeast`);
+- a process heads its causes. Unnarrowed or narrowed by process and tenant, its count is the
+  statistics' (`incidents`, as the engine screen shows it, a lower bound where the engine stopped
+  counting), at least the incidents read of it, marked a lower bound where the read holds more, and
+  a process the list lacks is a head of its own, at least its incidents read (`unlisted`), as a
+  Camunda 8 cluster's status counts them. Narrowed by element, type, message or time, a head counts
+  the read, as its groups do, and the totals are a lower bound wherever that read stopped, even one
+  that held none;
+- the last hour counts the incidents raised at most an hour before the clock, exact where the read
+  was complete or reaches past the hour, else a lower bound (`lastHourAtLeast`);
+- what fails now comes first: processes by their incidents in the last hour, then by their count,
+  then in the engine screen's order; causes by their last hour, then by their count, then by their
+  newest, then by their key, a lower bound by its number;
+- a process shows 10 causes, and counts the rest (`moreCauses`); where the filter names a process,
+  the answer shows 500 causes, its heads' in their order, so a key in several tenants shares them;
+- the search narrows the causes by element, newest message, process key, name or tenant, and a
+  cause's incidents by a part of their instance's or their own id; it never changes a head's or a
+  total's incident count, narrows `moreCauses` to the causes that match, and across engines may
+  make a merged cause's count a lower bound where one engine's search hid that cause.
+
+Where the filter names element, type and signature, the list holds that cause's incidents too
+(`cause`), newest first and by id at one instant, 50 a page, with the cursor of the next page: the
+last row where more follow, else, where the read stopped, the instant of its oldest incident, else
+none. A read that stopped may hold a part of its oldest instant's incidents, and an engine orders
+the incidents of one instant its own way (a cluster's keys by number, Camunda 7's ids by code
+unit), so the rows hold that instant back and the cursor names it whole, with no id; only a read
+whose incidents all share one instant shows them, a run longer than the read. A later page
+(`after`) reads the incidents alone, raised before the cursor's instant and a millisecond, or before
+the filter's own `before` where that is earlier, never the processes or the count, and holds the
+rows strictly after the cursor. A
+surface that holds the reads already (its floors) hands them to `CauseList.of`, a later page's to
+`CauseList.later`, and asks `CauseList.countsAtElement(request)` whether it counts. A surface names
+what its engine holds beyond the contract's reach in `unread` (`outsideAnyProcess`, a Camunda 7
+engine's failed jobs outside any instance, which the contract passes over), never summed into a
+process. The JSON form `CauseListData` (`ScreenJson.causeList`) holds:
+
+- the filter as asked, and the read: its limit, how many incidents it holds, whether it was complete
+  and, where it stopped, the `before` that reads the older ones (`olderBefore`: a millisecond past
+  its oldest incident, since a window's before bound is exclusive, so an incident raised at that
+  instant comes again rather than never; `null` where the read was complete or held none);
+- the processes in their order, each with its count, how many of the incidents read are its own,
+  its last hour, the causes left out and, where the engine lists it, its name, running instances
+  and instances with incident; their sum (`totals`);
+- the groups in their order, each with its element, type, signature and key, its count, its last
+  hour and its newest incident's ids, version and time, the message of that one cut at 300
+  characters and its root cause where engine-core's `RootCauses` names one other than the message;
+- every type read (`types`), the cause's count at its element (`atElement`, `null` where it failed),
+  rows as the incident list's and cursor, and `unread`; a later page's processes, groups, types and
+  totals are `null`.
+
 ## The job list
 
 ```ts
@@ -430,7 +511,8 @@ in the same key, and a list of a version or of the whole engine keeps every key 
 list joined version 2 alike: no reader of version 2 was handed one before `engine_get_screen`'s
 kind `jobs`, and it moved no key of another form. A user task's wait naming its task (`taskId`,
 `createdAt`, `priority`, #841 U5) kept it too: keys added. So did the task list (#841 U6), which no
-reader of version 2 was handed before `engine_get_screen`'s kind `tasks`.
+reader of version 2 was handed before `engine_get_screen`'s kind `tasks`, and the cause list
+(#671), a form of its own added to version 2 that moved no key of another form.
 
 ## Rules for the browser
 
@@ -446,6 +528,23 @@ The main entry holds what a surface does with a screen's JSON form without readi
   totals over all of them. Counts only, never a rate: engines run different processes, so a rate
   summed across them measures their mix. An engine whose read failed is not among the screens it
   sums, and the surface says so in its place.
+- `CauseLists.merged(lists, unread)` merges the cause lists of several engines, each its first page:
+  each engine it read with its read, and each engine named in `unread` as an entry of its own with
+  no read and no count, never 0; the processes joined by key and tenant and the causes by process,
+  tenant and key, each count a sum, never a rate, exact only where every engine's share is: a lower
+  bound where one part is, and where an engine's share is unknown. An engine that heads the process
+  but lists no such cause hides it where its read stopped or its causes listed hold fewer
+  incidents than its head read (its 10 causes, a search), and its last hour where its own is a
+  lower bound or more than its listed causes'. In a view narrowed past process and tenant, an
+  engine whose read stopped may hold any process it heads none of, so every head and cause is a
+  lower bound, its last hour too where that engine's is. Running instances and instances with
+  incident are summed only where every engine that heads the process lists it, else left out. The
+  order and the causes shown as one list's, the rest counted exactly where one engine holds the
+  process or none hides a cause, else as a lower bound (`moreCausesAtLeast`); the time of its
+  earliest answer, whether every read was complete and where reading older incidents starts
+  (`olderBefore`, the latest of the reads that stopped, so no engine skips one, though one may
+  read again what it held); the totals over the heads, which equal `FleetSums`' open root incidents
+  over the same reads wherever no list lags behind its read.
 - `DiagramDecorations.of(screen)` gives each element of a process screen's diagram what a surface
   draws there: its counts above 0 in the order root incidents, incidents in called instances,
   running, each with the scope of the instance list it filters to, whether its outline marks a
@@ -517,11 +616,11 @@ the process screen's running tokens at the task.
 
 ## Entries
 
-| Entry                            | Holds                                                                                                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget`                     |
-| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `JobList`, `TaskList`, `CallLinks`, `ScreenJson` and the types of their models and reads |
-| `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                                                   |
+| Entry                            | Holds                                                                                                                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `CauseLists`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget`                    |
+| `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `CauseList`, `JobList`, `TaskList`, `CallLinks`, `ScreenJson` and the types of their models and reads |
+| `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                                                                |
 
 ## Stability
 
@@ -560,6 +659,8 @@ naming
 the screen's JSON form by type alone and applying its rules through the blocks
 (`useDiagramDecorations`, `useInstanceRows`, `MissingHistoryNotice` over `HistoryGaps`,
 `FindResults` and `FindHistoryNotice` over the find screen).
+
+No surface reads the cause list or `CauseLists` yet.
 
 ## Help and feedback
 

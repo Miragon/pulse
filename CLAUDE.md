@@ -599,12 +599,18 @@ for every workspace package.
      builder in `src/data/` behind its feed and `engine_open_cockpit`'s start.
    - **Honest numbers** (`data/engine-reads.ts`): **primary rows and counts propagate errors;
      enrichment degrades to `null` (rendered "—"), never 0**; totals come from `/count` or
-     statistics, never a capped page or scan. The named exception is c7-core's
+     statistics, never a capped page or scan. The named exceptions are c7-core's
      `ElementStatisticsReader`, which reads the incidents at a version's call activities whole to
      tell root incidents from copies
-     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`). A
-     board's numbers degrade per engine and tile instead of failing the call
-     (`data/honest-numbers.degrade.test.ts`).
+     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), and the
+     screens' cause list (`CauseList`, D10's point 11 of `apps/vscode/docs/adr/ui-foundation.md`),
+     which groups each engine's newest open root incidents by process and cause, a group `≥ n`
+     where the read stopped; its process heads are the statistics' counts, raised to the read
+     where the list lags, and the read's own (`≥ n` where it stopped) in a view narrowed past
+     process and tenant, and a sum across engines is exact only where every engine's share is
+     (`packages/core/screens/test/builder/cause-bounds.test.ts`,
+     `packages/core/screens/test/format/cause-lists-bounds.test.ts`). A board's numbers degrade
+     per engine and tile instead of failing the call (`data/honest-numbers.degrade.test.ts`).
    - **Expensive reads have floors.** What loads the engine's database (the screen feeds, a
      board's build, the cockpit's element counts, the engine-wide definition statistics each view
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers

@@ -29,15 +29,7 @@ export class IncidentListJson {
     }
   }
 
-  private static totals({
-    processes,
-    incidents,
-    incidentsAtLeast,
-  }: IncidentTotalsModel): IncidentTotalsData {
-    return { processes, incidents, ...(incidentsAtLeast ? { incidentsAtLeast } : {}) }
-  }
-
-  private static row(incident: Incident): IncidentRowData {
+  static row(incident: Incident): IncidentRowData {
     const { id, instanceId, definition, elementId, type, message, createdAt, retriesLeft, job } =
       incident
     return {
@@ -51,5 +43,13 @@ export class IncidentListJson {
       ...Fields.present({ retriesLeft }),
       ...(job === undefined ? {} : { job: { id: job.id, ...Fields.present({ type: job.type }) } }),
     }
+  }
+
+  private static totals({
+    processes,
+    incidents,
+    incidentsAtLeast,
+  }: IncidentTotalsModel): IncidentTotalsData {
+    return { processes, incidents, ...(incidentsAtLeast ? { incidentsAtLeast } : {}) }
   }
 }
