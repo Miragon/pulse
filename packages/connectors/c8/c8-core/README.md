@@ -273,10 +273,14 @@ reads and gives one failure the same kind.
   `READ_USER_TASK` grant counts none of its Camunda user tasks, which decision 13 of #841 says as
   `null` only at an element and a process, whose running versions the status does not read. The
   scan is `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the
-  largest page the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`.
-  A surface that keeps no floor reads through `StatusReads.over(runtime)`: the runtime's processes,
-  that walk of the whole cluster or of a named process in every tenant, and its counts as they are
-  filtered (the CLI, on one runtime whose reads share one call for its run, slice L4).
+  largest page the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`,
+  what it counts then a lower bound. Its options (`IncidentScanOptions`) set another `limit` and
+  `page` size, each a safe whole number of at least 1 (else a `RangeError` before any read), for a
+  surface that walks deeper or over a runtime of larger pages (Camunda 7's are 500); a cluster
+  keeps pages of 100. A surface that keeps no floor reads through `StatusReads.over(runtime)`: the
+  runtime's processes, that walk of the whole cluster or of a named process in every tenant, and
+  its counts as they are filtered (the CLI, on one runtime whose reads share one call for its run,
+  slice L4).
 
 ## Rules
 
