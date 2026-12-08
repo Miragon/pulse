@@ -79,7 +79,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 81 read laws, its 2
-job laws and with tenants its 7 tenant laws, the recorded board's and screens' numbers over the
+job laws and with tenants its 8 tenant laws, the recorded board's and screens' numbers over the
 kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
 since passed on 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and

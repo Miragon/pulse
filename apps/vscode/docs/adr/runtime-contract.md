@@ -1,7 +1,11 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-07, after the job-worker user tasks (a user task wait names its task:
+- Last reviewed: 2026-12-08 (two incidents of one failure share one cause: a tenant law holds the
+  tenant world's three failing labels, across tenants and versions, to one `IncidentCauses` key at
+  their element, apart from a failure at another element, grouped by process and tenant as one and
+  two, on both dialects, #671 S1: 8 tenant laws);
+  2026-12-07, after the job-worker user tasks (a user task wait names its task:
   `taskId`, `createdAt` and `priority` of a `userTask` wait, optional, each dialect's where it reads
   it, held by a read law to the task the instance's task search lists, a job-worker user task's by
   its job's key where the search lists a part: 81 read laws); 2026-12-07,
@@ -718,7 +722,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 216 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 229 saboteurs). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

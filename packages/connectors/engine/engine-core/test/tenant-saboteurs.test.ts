@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest"
 import {
+  ElementId,
   FailingRuntime,
   type DefinitionSummary,
+  type Incident,
   type ProcessRuntime,
   type VersionSummary,
 } from "../src/index.js"
@@ -60,6 +62,15 @@ function foldedTenants(summaries: readonly DefinitionSummary[]): DefinitionSumma
   return [...byKey.values()]
 }
 
+function eachIncident(edit: (incident: Incident) => Incident): Sabotage {
+  return (runtime) => ({
+    searchIncidents: async (filter, page) => {
+      const found = await runtime.searchIncidents(filter, page)
+      return { ...found, items: found.items.map(edit) }
+    },
+  })
+}
+
 const SABOTAGES: readonly (readonly [string, Sabotage, readonly TenantCaseName[]])[] = [
   [
     "a key's processes in its tenants are one, by the newest version of any of them",
@@ -108,6 +119,19 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly TenantCaseName[]
         runtime.getCalledProcesses({ id: definition.id, tenantId: null }),
     }),
     [TENANT_CASE.tenantCalls],
+  ],
+  [
+    "an incident's message names its instance, whose id the signature keeps",
+    eachIncident((incident) => ({
+      ...incident,
+      message: `${incident.message} in ${incident.instanceId}`,
+    })),
+    [TENANT_CASE.tenantCauses],
+  ],
+  [
+    "an incident names no element, so the key of its cause leaves the element out",
+    eachIncident((incident) => ({ ...incident, elementId: ElementId("") })),
+    [TENANT_CASE.tenantCauses],
   ],
 ]
 
