@@ -1,5 +1,18 @@
-export { COMMAND_CASE } from "./command-harness.js"
-export type { CommandCaseName, CommandHarness, CommandWorld } from "./command-harness.js"
+export {
+  BULK_CANCELLATION_CASE,
+  COMMAND_CASE,
+  INCIDENT_RETRY_CASE,
+  INSTANCE_MIGRATION_CASE,
+  MIGRATION_STOP_CASE,
+  TOKEN_MOVE_CASE,
+  VARIABLE_CHANGE_CASE,
+} from "./command-harness.js"
+export type {
+  CommandCaseName,
+  CommandConformanceCase,
+  CommandHarness,
+  CommandWorld,
+} from "./command-harness.js"
 export { CASE } from "./conformance-case.js"
 export type { CaseName } from "./conformance-case.js"
 export { ConformanceKit } from "./conformance-kit.js"

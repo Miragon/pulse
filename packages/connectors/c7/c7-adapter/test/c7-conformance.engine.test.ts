@@ -13,6 +13,7 @@ import {
   ConformanceKit,
   FakeEngine,
   FakeWorld,
+  type CommandHarness,
   type ConformanceHarness,
 } from "@miragon/pulse-engine-core/testing"
 import type { BoardData } from "@miragon/pulse-board"
@@ -369,15 +370,25 @@ describe.skipIf(!RUNS_ON_CAMUNDA_7)(`the C7 adapter against ${ENGINE_IMAGE}`, ()
     return { runtime, world, jobWorld: await seedJobWorld(engine.url) }
   })
 
-  kit.registerCommandLaws(async () => {
-    if (engine === undefined || harness === undefined) {
-      throw new Error("the engine did not start")
-    }
-    return {
-      runtime: harness.runtime,
-      commands: adapter.commands(connectionTo(engine.url)),
-      world: await seedCommandWorld(engine.url, harness.world),
-      asyncWork: BATCHES_RUN_WITHIN,
-    }
-  })
+  let commandHarness: Promise<CommandHarness> | undefined
+  const commandWorld = (): Promise<CommandHarness> => {
+    commandHarness ??= (async () => {
+      if (engine === undefined || harness === undefined) {
+        throw new Error("the engine did not start")
+      }
+      return {
+        runtime: harness.runtime,
+        commands: adapter.commands(connectionTo(engine.url)),
+        world: await seedCommandWorld(engine.url, harness.world),
+        asyncWork: BATCHES_RUN_WITHIN,
+      }
+    })()
+    return commandHarness
+  }
+  kit.registerIncidentRetryLaws(commandWorld)
+  kit.registerVariableChangeLaws(commandWorld)
+  kit.registerTokenMoveLaws(commandWorld)
+  kit.registerBulkCancellationLaws(commandWorld)
+  kit.registerInstanceMigrationLaws(commandWorld)
+  kit.registerMigrationStopLaws(commandWorld)
 })

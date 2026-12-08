@@ -1,8 +1,10 @@
 import type { IncidentId } from "../../../model/ids.js"
 import type { Variable } from "../../../model/read-models.js"
+import type { IncidentRetries, VariableChanges } from "../../../ports/process-commands.js"
 import { Ensure } from "../ensure.js"
 import {
-  COMMAND_CASE,
+  INCIDENT_RETRY_CASE,
+  VARIABLE_CHANGE_CASE,
   type CommandConformanceCase,
   type CommandHarness,
 } from "../command-harness.js"
@@ -14,7 +16,7 @@ const ADDRESS = '{"city":"Munich","zip":"80331"}'
 
 class CommandSteps {
   static async openIncidents(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     alias: CommandInstanceAlias,
   ): Promise<IncidentId[]> {
     const page = await harness.runtime.searchIncidents(
@@ -25,7 +27,7 @@ class CommandSteps {
   }
 
   static async onlyIncidentOf(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     alias: CommandInstanceAlias,
     law: string,
   ): Promise<IncidentId> {
@@ -34,7 +36,11 @@ class CommandSteps {
     return Ensure.defined(first, law, `${alias} has no open incident`)
   }
 
-  static async variableOf(harness: CommandHarness, name: string, law: string): Promise<Variable> {
+  static async variableOf(
+    harness: CommandHarness<unknown>,
+    name: string,
+    law: string,
+  ): Promise<Variable> {
     const detail = await harness.runtime.getInstanceDetail(harness.world.instanceIds["CMD-EDIT"])
     const variable = Ensure.defined(detail, law, "no detail for CMD-EDIT").variables.find(
       (candidate) => candidate.name === name && candidate.scope.kind === "instance",
@@ -42,7 +48,11 @@ class CommandSteps {
     return Ensure.defined(variable, law, `CMD-EDIT has no variable ${name}`)
   }
 
-  static async change(harness: CommandHarness, name: string, valueJson: string): Promise<void> {
+  static async change(
+    harness: CommandHarness<VariableChanges>,
+    name: string,
+    valueJson: string,
+  ): Promise<void> {
     const before = await CommandSteps.variableOf(harness, name, "change").catch(() => undefined)
     await harness.commands.setVariable(harness.world.instanceIds["CMD-EDIT"], {
       name,
@@ -56,8 +66,8 @@ class CommandSteps {
   }
 }
 
-const retryClosesIncident: CommandConformanceCase = {
-  name: COMMAND_CASE.retryClosesIncident,
+const retryClosesIncident: CommandConformanceCase<IncidentRetries> = {
+  name: INCIDENT_RETRY_CASE.retryClosesIncident,
   async run(harness) {
     const retried = await CommandSteps.onlyIncidentOf(harness, "CMD-RETRY", this.name)
     const kept = await CommandSteps.onlyIncidentOf(harness, "CMD-KEEP", this.name)
@@ -75,8 +85,8 @@ const retryClosesIncident: CommandConformanceCase = {
   },
 }
 
-const retryRejected: CommandConformanceCase = {
-  name: COMMAND_CASE.retryRejected,
+const retryRejected: CommandConformanceCase<IncidentRetries> = {
+  name: INCIDENT_RETRY_CASE.retryRejected,
   async run(harness) {
     await Ensure.rejected(
       harness.commands.retryIncident(harness.world.unknown.incidentId),
@@ -93,8 +103,8 @@ const retryRejected: CommandConformanceCase = {
   },
 }
 
-const variableReadsBack: CommandConformanceCase = {
-  name: COMMAND_CASE.variableReadsBack,
+const variableReadsBack: CommandConformanceCase<VariableChanges> = {
+  name: VARIABLE_CHANGE_CASE.variableReadsBack,
   async run(harness) {
     const amountBefore = await CommandSteps.variableOf(harness, "amount", this.name)
     await CommandSteps.change(harness, "note", '"second"')
@@ -116,8 +126,8 @@ const variableReadsBack: CommandConformanceCase = {
   },
 }
 
-const variableLossless: CommandConformanceCase = {
-  name: COMMAND_CASE.variableLossless,
+const variableLossless: CommandConformanceCase<VariableChanges> = {
+  name: VARIABLE_CHANGE_CASE.variableLossless,
   async run(harness) {
     await CommandSteps.change(harness, "ledger", BEYOND_DOUBLE_PRECISION)
     await CommandSteps.change(harness, "address", ADDRESS)
@@ -138,8 +148,8 @@ const variableLossless: CommandConformanceCase = {
   },
 }
 
-const variableRejected: CommandConformanceCase = {
-  name: COMMAND_CASE.variableRejected,
+const variableRejected: CommandConformanceCase<VariableChanges> = {
+  name: VARIABLE_CHANGE_CASE.variableRejected,
   async run(harness) {
     const change = { name: "note", valueJson: '"late"' }
     await Ensure.rejected(
@@ -155,9 +165,12 @@ const variableRejected: CommandConformanceCase = {
   },
 }
 
-export const COMMAND_LAWS: readonly CommandConformanceCase[] = [
+export const INCIDENT_RETRY_LAWS: readonly CommandConformanceCase<IncidentRetries>[] = [
   retryClosesIncident,
   retryRejected,
+]
+
+export const VARIABLE_CHANGE_LAWS: readonly CommandConformanceCase<VariableChanges>[] = [
   variableReadsBack,
   variableLossless,
   variableRejected,

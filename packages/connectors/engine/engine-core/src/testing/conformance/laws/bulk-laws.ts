@@ -1,9 +1,10 @@
 import type { BulkOperation } from "../../../model/bulk-operations.js"
 import type { BulkOperationId, InstanceId } from "../../../model/ids.js"
 import type { InstanceState } from "../../../model/read-models.js"
+import type { BulkCancellations } from "../../../ports/process-commands.js"
 import { Ensure } from "../ensure.js"
 import {
-  COMMAND_CASE,
+  BULK_CANCELLATION_CASE,
   type CommandConformanceCase,
   type CommandHarness,
 } from "../command-harness.js"
@@ -13,7 +14,7 @@ const SETTLE_MS = 2_000
 
 class BulkSteps {
   static async operation(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     id: BulkOperationId,
     law: string,
   ): Promise<BulkOperation> {
@@ -31,7 +32,11 @@ class BulkSteps {
     return operation
   }
 
-  static async ended(harness: CommandHarness, id: BulkOperationId, law: string): Promise<void> {
+  static async ended(
+    harness: CommandHarness<unknown>,
+    id: BulkOperationId,
+    law: string,
+  ): Promise<void> {
     await Ensure.eventually(async () => {
       const operation = await BulkSteps.operation(harness, id, law)
       Ensure.that(operation.state === "ended", law, `the operation is still ${operation.state}`)
@@ -39,7 +44,7 @@ class BulkSteps {
   }
 
   static async states(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     ids: readonly InstanceId[],
   ): Promise<ReadonlyMap<InstanceId, InstanceState>> {
     const page = await harness.runtime.searchInstances({ instanceIds: ids }, PAGE)
@@ -47,7 +52,7 @@ class BulkSteps {
   }
 
   static async terminated(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     ids: readonly InstanceId[],
   ): Promise<InstanceId[]> {
     const states = await BulkSteps.states(harness, ids)
@@ -55,15 +60,15 @@ class BulkSteps {
   }
 
   static async stateOf(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     id: InstanceId,
   ): Promise<InstanceState | undefined> {
     return (await harness.runtime.getInstanceDetail(id))?.instance.state
   }
 }
 
-const bulkCancelEndsExactly: CommandConformanceCase = {
-  name: COMMAND_CASE.bulkCancelEndsExactly,
+const bulkCancelEndsExactly: CommandConformanceCase<BulkCancellations> = {
+  name: BULK_CANCELLATION_CASE.bulkCancelEndsExactly,
   async run(harness) {
     const ids = harness.world.bulkInstanceIds.cancel
     const id = await harness.commands.cancelInstances(ids, { reason: "conformance" })
@@ -83,8 +88,8 @@ const bulkCancelEndsExactly: CommandConformanceCase = {
   },
 }
 
-const bulkSkipsEnded: CommandConformanceCase = {
-  name: COMMAND_CASE.bulkSkipsEnded,
+const bulkSkipsEnded: CommandConformanceCase<BulkCancellations> = {
+  name: BULK_CANCELLATION_CASE.bulkSkipsEnded,
   async run(harness) {
     const ended = harness.world.instanceIds["CMD-ENDED"]
     const id = await harness.commands.cancelInstances([ended, harness.world.unknown.instanceId])
@@ -96,8 +101,8 @@ const bulkSkipsEnded: CommandConformanceCase = {
   },
 }
 
-const bulkStopHalts: CommandConformanceCase = {
-  name: COMMAND_CASE.bulkStopHalts,
+const bulkStopHalts: CommandConformanceCase<BulkCancellations> = {
+  name: BULK_CANCELLATION_CASE.bulkStopHalts,
   async run(harness) {
     const ids = harness.world.bulkInstanceIds.stop
     const id = await harness.commands.cancelInstances(ids)
@@ -126,8 +131,8 @@ const bulkStopHalts: CommandConformanceCase = {
   },
 }
 
-const bulkUnknown: CommandConformanceCase = {
-  name: COMMAND_CASE.bulkUnknown,
+const bulkUnknown: CommandConformanceCase<BulkCancellations> = {
+  name: BULK_CANCELLATION_CASE.bulkUnknown,
   async run(harness) {
     const unknown = harness.world.unknown.bulkOperationId
     const operation = await harness.runtime.getBulkOperation(unknown)
@@ -140,7 +145,7 @@ const bulkUnknown: CommandConformanceCase = {
   },
 }
 
-export const BULK_LAWS: readonly CommandConformanceCase[] = [
+export const BULK_CANCELLATION_LAWS: readonly CommandConformanceCase<BulkCancellations>[] = [
   bulkCancelEndsExactly,
   bulkSkipsEnded,
   bulkStopHalts,

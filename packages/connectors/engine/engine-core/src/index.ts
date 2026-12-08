@@ -68,9 +68,14 @@ export { ValueKinds } from "./model/value-kinds.js"
 export { Verdicts } from "./model/verdicts.js"
 export type { EngineVerdict, VerdictInput, VerdictThresholds } from "./model/verdicts.js"
 export type {
+  BulkCancellations,
   CancelOptions,
+  IncidentRetries,
+  InstanceMigrations,
   ProcessCommands,
   TokenMove,
+  TokenMoves,
   VariableChange,
+  VariableChanges,
 } from "./ports/process-commands.js"
 export type { CallingVersion, ProcessRuntime } from "./ports/process-runtime.js"
