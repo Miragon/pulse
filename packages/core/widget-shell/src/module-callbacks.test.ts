@@ -1,5 +1,6 @@
 import { ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server"
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
+import { failureText } from "./log-text.js"
 import { guardedCallback, holdsArray } from "./module-callbacks.js"
 
 const SUBJECT = 'Resource "Board" of "acme"'
@@ -45,7 +46,8 @@ describe("guardedCallback", () => {
     expect((error as Error).message).toBe("read failed")
     expect(error).not.toHaveProperty("code")
     expect(error).not.toHaveProperty("data")
-    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed:`, failure)
+    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed: ${failureText(failure)}`)
+    expect(String(failed.mock.calls[0][0])).toContain("password: 'hunter2'")
   })
 
   // Each of these leaves the request unanswered behind the SDK: `error.code` throws on the first
@@ -60,7 +62,7 @@ describe("guardedCallback", () => {
     const error = await thrownBy(() => rejecting(thrown as Error))
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toBe(`${SUBJECT} failed.`)
-    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed:`, thrown)
+    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed: ${failureText(thrown)}`)
   })
 
   it("leaves a module's deliberate protocol answer as it is, out of the log's errors", async () => {

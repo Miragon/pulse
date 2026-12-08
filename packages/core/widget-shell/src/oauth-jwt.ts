@@ -20,6 +20,7 @@ import {
   type JWTVerifyOptions,
   type ProtectedHeaderParameters,
 } from "jose"
+import { sanitize } from "./log-text.js"
 import {
   audienceRefusal,
   callerClaimOf,
@@ -422,15 +423,21 @@ function tokenSummary(token: string): string {
   }
 }
 
+/**
+ * A line of `MCP_OAUTH_DEBUG`. The token is any client's, verified or not, so its claims, and the
+ * header names a library's message repeats (`crit`), are the caller's text: one line, cleaned.
+ */
+const debugLine = (text: string) => console.error(`[oauth-debug] ${sanitize(text)}`)
+
 /** `MCP_OAUTH_DEBUG`: why a token was refused, never the token. */
 function logRefusal(token: string, error: unknown): void {
   const name = error instanceof Error ? error.constructor.name : typeof error
   const message = error instanceof Error ? error.message : String(error)
-  console.error(`[oauth-debug] JWT verify failed: ${name}: ${message}`)
+  debugLine(`JWT verify failed: ${name}: ${message}`)
   if (error instanceof errors.JWTClaimValidationFailed) {
-    console.error(`[oauth-debug] claim=${error.claim} reason=${error.reason}`)
+    debugLine(`claim=${error.claim} reason=${error.reason}`)
   }
-  console.error(`[oauth-debug] token=${tokenSummary(token)}`)
+  debugLine(`token=${tokenSummary(token)}`)
 }
 
 export function createJwtVerifier(options: JwtVerifierOptions): OAuthTokenVerifier {

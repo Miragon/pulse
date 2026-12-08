@@ -12,6 +12,7 @@ import {
   type ReadResourceCallback,
   type ReadResourceTemplateCallback,
 } from "@modelcontextprotocol/server"
+import { failureText } from "./log-text.js"
 import { guardedCallback, holdsArray } from "./module-callbacks.js"
 import { VIEW_RESOURCE_URI_PREFIX } from "./widget-tool-bindings.js"
 
@@ -142,8 +143,7 @@ function guardedList(subject: string, list: ListResourcesCallback): ListResource
       return { ...listed, resources }
     } catch (thrown) {
       console.error(
-        `${subject}: resources/list goes without its entries, its list callback failed:`,
-        thrown,
+        `${subject}: resources/list goes without its entries, its list callback failed: ${failureText(thrown)}`,
       )
       return { resources: [] }
     } finally {
