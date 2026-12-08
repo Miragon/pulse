@@ -77,6 +77,7 @@ export function registerJobTools(register: EngineToolRegistrar) {
       "Set the number of retries for a failed job. Setting retries > 0 will re-execute the job.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["jobId"] },
     inputSchema: { ...setJobRetriesInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setJobRetries({
@@ -96,6 +97,7 @@ export function registerJobTools(register: EngineToolRegistrar) {
       "follow it with engine_get_batch.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["jobIds"] },
     inputSchema: { ...setJobRetriesBatchInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       const batch = await setJobRetriesAsyncOperation({

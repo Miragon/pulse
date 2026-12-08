@@ -3,6 +3,7 @@ import type { z } from "zod"
 import type { ModuleServer } from "./module-server.js"
 import { withToolErrors } from "./tool-errors.js"
 import { forViews, strictToolInput } from "./widget-tool-bindings.js"
+import { type WriteAudit, withWriteAudit } from "./write-audit.js"
 
 type ZodRawShape = Record<string, z.ZodType>
 
@@ -30,6 +31,12 @@ export interface ToolConfig<TClient, TShape extends ZodRawShape = ZodRawShape> {
    * info (`callerCacheKey`), never from `ctx`.
    */
   handler: (client: TClient, args: ToolArgs<TShape>, ctx?: ServerContext) => Promise<unknown>
+  /**
+   * What a write's audit line names (write-audit.ts): the arguments that hold its target ids and
+   * its reason, the engine it goes to, which failures refused it and what its texts mask. Every
+   * write logs its line, with or without this; a read logs none.
+   */
+  audit?: WriteAudit<ToolArgs<TShape>>
 }
 
 /** What `createToolRegistrar` returns: a module's tool files take it as `register`. */
@@ -68,14 +75,15 @@ function toResult(result: unknown, config: { name: string; outputSchema?: unknow
 /**
  * Every operations tool registers here (CLAUDE.md invariant 1), through the SDK's `registerTool`:
  * strict input (an unknown key is a tool error naming the valid keys), a throw as
- * `[code] message`, the result mirrored into `structuredContent`. The handler gets
- * `(client, args, ctx)`.
+ * `[code] message`, the result mirrored into `structuredContent`, and one audit line per call of
+ * a write (write-audit.ts). The handler gets `(client, args, ctx)`.
  */
 export function createToolRegistrar<TClient>(
   server: ModuleServer,
   client: TClient,
 ): ToolRegistrar<TClient> {
   return <TShape extends ZodRawShape>(config: ToolConfig<TClient, TShape>) => {
+    const handler = withWriteAudit(config, config.handler)
     server.registerTool(
       config.name,
       {
@@ -88,7 +96,7 @@ export function createToolRegistrar<TClient>(
       // The SDK validates the args against the schema above before the callback runs; the
       // callback sees the erased `ToolArgs`, the handler its own shape.
       withToolErrors(async (args: ToolArgs, ctx: ServerContext) =>
-        toResult(await config.handler(client, args as ToolArgs<TShape>, ctx), config),
+        toResult(await handler(client, args as ToolArgs<TShape>, ctx), config),
       ),
     )
   }

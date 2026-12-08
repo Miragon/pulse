@@ -52,6 +52,7 @@ export function registerIncidentTools(register: EngineToolRegistrar) {
       "engine_set_job_retries / engine_set_external_task_retries on the incident's configuration id.",
     annotations: { destructiveHint: false, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["incidentId"] },
     inputSchema: { ...resolveIncidentInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await resolveIncident({ client, path: { id: args.incidentId } })

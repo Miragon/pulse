@@ -54,6 +54,7 @@ function registerStartProcessInstance(register: EngineToolRegistrar) {
       "Start a new process instance by process definition key. Optionally set a business key and initial variables.",
     annotations: { destructiveHint: false, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processDefinitionKey"] },
     inputSchema: { ...startProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       startProcessInstanceByKey({
@@ -148,6 +149,7 @@ function registerDeleteProcessInstance(register: EngineToolRegistrar) {
       "started (unless skipSubprocesses) and cancels the calling activity if it was itself called.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...deleteProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await deleteProcessInstance({
@@ -172,6 +174,7 @@ function registerModifyProcessInstance(register: EngineToolRegistrar) {
       "Modify a running process instance by moving tokens. Supports cancel, startBeforeActivity, startAfterActivity, and startTransition instructions.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...modifyProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await modifyProcessInstance({
@@ -224,6 +227,7 @@ function registerSetProcessInstanceVariable(register: EngineToolRegistrar) {
     description: `Set a single variable on a process instance; pass back the valueInfo read. ${CUT_VALUE_WRITE_RULE}`,
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...setProcessInstanceVariableInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setProcessInstanceVariable({
@@ -252,6 +256,7 @@ function registerSetProcessInstanceSuspension(register: EngineToolRegistrar) {
       "Set the suspension state of a process instance. suspended=true suspends it (jobs, timers, and message correlations are frozen); suspended=false activates (unsuspends) it again.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...setProcessInstanceSuspensionInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await updateSuspensionStateById({

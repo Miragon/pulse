@@ -650,8 +650,9 @@ const DOCS_BUDGETS = {
   "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
   "mcp/developer.md": 800,
-  // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1).
-  "mcp/operations.md": 3220,
+  // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
+  // and for the write audit line: what it holds and what it never holds (#842 S3).
+  "mcp/operations.md": 3370,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).

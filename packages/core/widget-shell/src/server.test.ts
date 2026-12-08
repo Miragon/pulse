@@ -24,6 +24,7 @@ describe("the /server entry", () => {
       "createToolsetVocabulary",
       "createTranslator",
       "currentMcpCall",
+      "currentOperationReference",
       "decodeToolResult",
       "fontAssetsCsp",
       "forViews",

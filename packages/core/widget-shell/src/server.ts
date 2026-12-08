@@ -11,10 +11,12 @@ export type { ModuleServer } from "./module-server.js"
 export type { McpHttpApp, ToolAnnotations } from "./mcp-server.js"
 export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
 
-// Tool authoring: the registrar, the view and feed bindings and results, the server i18n, the
-// BPMN-name readers, the per-caller request info and the tool call under way.
+// Tool authoring: the registrar and its write audit, the view and feed bindings and results, the
+// server i18n, the BPMN-name readers, the per-caller request info, the tool call under way and the
+// reference of a write under way.
 export { withToolErrors } from "./tool-errors.js"
 export { createToolRegistrar, type ToolConfig, type ToolRegistrar } from "./tool-registrar.js"
+export type { WriteAudit } from "./write-audit.js"
 export {
   appOnly,
   forViews,
@@ -47,6 +49,7 @@ export {
 export {
   callerCacheKey,
   currentMcpCall,
+  currentOperationReference,
   getMcpRequestInfo,
   runWithMcpRequestInfo,
   type McpRequestInfo,

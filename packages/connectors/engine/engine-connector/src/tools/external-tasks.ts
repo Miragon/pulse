@@ -66,6 +66,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "Never locks, completes or fails the task itself.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["externalTaskId"] },
     inputSchema: { ...setExternalTaskRetriesInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setExternalTaskResourceRetries({
@@ -88,6 +89,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "there is no unlock. To inspect external tasks without locking them, use engine_list_external_tasks.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: [] },
     inputSchema: { ...fetchAndLockInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       fetchAndLock({
@@ -109,6 +111,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "worker, optionally setting variables. The process continues as if the worker had done the work.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["externalTaskId"] },
     inputSchema: { ...completeExternalTaskInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await completeExternalTaskResource({
@@ -131,6 +134,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "message, the REQUIRED remaining retries and the retry timeout; retries = 0 raises an incident at once.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["externalTaskId"] },
     inputSchema: { ...handleExternalTaskFailureInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await handleFailure({

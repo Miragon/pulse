@@ -7,6 +7,7 @@
  * whatever its callback does into a result.
  */
 import { isInputRequiredResult, ProtocolError } from "@modelcontextprotocol/server"
+import { failureText } from "./log-text.js"
 
 /** Why a callback's result cannot go out, as the end of a sentence about it; else `undefined`. */
 type ResultCheck = (result: unknown) => string | undefined
@@ -15,10 +16,12 @@ type ResultCheck = (result: unknown) => string | undefined
  * A `ProtocolError` is a module's deliberate answer (a resource not found, say): its code and data
  * are what the client acts on. Anything else is a failure: its stack goes to the log, its message to
  * the client as a tool's does, and whatever else it carries (a `data` with a password, say) nowhere.
+ * Its message can hold what the client sent (a resource's URI, a prompt's argument) or an engine
+ * answered: the log writes it by `failureText`, so none of it starts a line.
  */
 function answerable(subject: string, thrown: unknown): Error {
   if (thrown instanceof ProtocolError) return thrown
-  console.error(`${subject} failed:`, thrown)
+  console.error(`${subject} failed: ${failureText(thrown)}`)
   const message = thrown instanceof Error ? thrown.message : ""
   return new Error(message || `${subject} failed.`)
 }
