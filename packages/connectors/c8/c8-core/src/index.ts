@@ -37,7 +37,11 @@ export {
 } from "./status/failed-jobs.js"
 export type { ClusterIncidentCounts } from "./status/incident-counts.js"
 export type { ClusterIncidentGroup } from "./status/incident-groups.js"
-export { type ClusterIncidentScan, IncidentScans } from "./status/incident-scans.js"
+export {
+  type ClusterIncidentScan,
+  type IncidentScanOptions,
+  IncidentScans,
+} from "./status/incident-scans.js"
 export type { ClusterFinding } from "./status/status-findings.js"
 export { StatusReads } from "./status/status-reads.js"
 export type { ClusterTasks, CountTasks } from "./status/status-tasks.js"
