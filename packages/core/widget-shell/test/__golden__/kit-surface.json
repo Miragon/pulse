@@ -95,6 +95,15 @@
       "FollowUp": {
         "declared": "type FollowUp = \"chat\" | \"copy\" | \"none\""
       },
+      "GroupedListTable": {
+        "declared": "function GroupedListTable(__0: GroupedListTableProps): import(\"react\").JSX.Element"
+      },
+      "GroupedListTableColumn": {
+        "declared": "interface GroupedListTableColumn { label?: ReactNode; align?: \"left\" | \"right\"; plain?: boolean; className?: string; hideBelow?: \"lg\" | \"md\" | \"sm\"; sort?: ColumnSort; fit?: boolean; }"
+      },
+      "GroupedListTableProps": {
+        "declared": "interface GroupedListTableProps { columns: ReadonlyArray<GroupedListTableColumn>; groups: ReadonlyArray<DataTableGroup>; ariaLabel: string; empty?: ReactNode; wrapHeads?: boolean; copyHint?: string; className?: string; fill?: boolean; }"
+      },
       "LackingPath": {
         "declared": "interface LackingPath { readonly tool: string; readonly path: string; readonly connector?: string; }"
       },

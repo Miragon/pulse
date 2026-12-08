@@ -14,6 +14,7 @@ describe("the /widgets entry", () => {
       "AskAiButton",
       "ConfirmDialog",
       "FIT_CONTINUES_ROW",
+      "GroupedListTable",
       "HAND_OFF_ACTIONS",
       "HandOffButton",
       "HostModelContext",

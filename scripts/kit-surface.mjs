@@ -22,8 +22,10 @@ export const EVERY_NAME = "every name"
  * its gate and the words of its failures, the recordings it replays and records, the query client
  * a page's test hands to its mount (`MountAppOptions.client`), the hints of a page outside Pulse,
  * what a view of a customer's own server mounts and reads with (`mountView`, `useViewData`,
- * `ViewDataState`; docs/kit/views.md, slice 18 of #768), and every name of the entry their types
- * name (the golden test fails on one the list misses).
+ * `ViewDataState`; docs/kit/views.md, slice 18 of #768), a page's table of rows in groups with
+ * the columns a narrow region drops (`GroupedListTable`, slice S3 of #671: it serves a page's
+ * screen, not a chat's card, which keeps `ListTable` with its inline fit and paging), and every
+ * name of the entry their types name (the golden test fails on one the list misses).
  */
 const PAGE_HALF = [
   "AnswerPath",
@@ -35,6 +37,9 @@ const PAGE_HALF = [
   "describePageFailure",
   "DescribePageFailureOptions",
   "FollowUp",
+  "GroupedListTable",
+  "GroupedListTableColumn",
+  "GroupedListTableProps",
   "LackingPath",
   "ListedSchema",
   "ListedTool",

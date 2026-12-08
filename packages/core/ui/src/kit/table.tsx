@@ -88,7 +88,8 @@ export function Th({
  * reaches into the padding (`IdText`'s copy button) adds nothing either. A wrapped cell keeps the
  * padding.
  */
-const TD_PADDING_Y = "py-[min(var(--cell-py),calc((var(--row-h)_-_var(--control-h-xs)_-_1px)/2))]"
+export const TD_PADDING_Y =
+  "py-[min(var(--cell-py),calc((var(--row-h)_-_var(--control-h-xs)_-_1px)/2))]"
 
 /**
  * A body cell: the row height as a minimum (so text at 200 % still wraps into a taller row), the

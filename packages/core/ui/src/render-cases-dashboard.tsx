@@ -1,11 +1,14 @@
 import {
+  DataTableRow,
   describePageError,
+  GroupedDataTable,
   Panel,
   PanelGrid,
   SectionState,
   SectionStateGroup,
   Skeleton,
   TableEmptyState,
+  Td,
   useUiMessages,
   type PageErrorCode,
 } from "./index.js"
@@ -15,10 +18,10 @@ import type { RenderCase } from "./render-cases-primitives.js"
 /**
  * SSR render cases for the dashboard blocks (Miragon/pulse#664), aggregated by `render-cases.tsx`:
  * a section's read in each of its states (loading, a failure, nothing found, data, a refresh that
- * failed over data), the panels of a page and a page's own alarm (`render-cases-alarm.tsx`), so
- * the render half of the i18n guard sees every word they bring. `FreshnessStamp` has no case
- * here: its title is a formatted instant, the formatters' words, which `FreshnessStamp.test.tsx`
- * holds in both languages.
+ * failed over data), the panels of a page, its table of rows in groups and a page's own alarm
+ * (`render-cases-alarm.tsx`), so the render half of the i18n guard sees every word they bring.
+ * `FreshnessStamp` has no case here: its title is a formatted instant, the formatters' words,
+ * which `FreshnessStamp.test.tsx` holds in both languages.
  */
 
 const noop = (): void => {}
@@ -142,6 +145,31 @@ export const DASHBOARD_RENDER_CASES: RenderCase[] = [
           <p>The process</p>
         </Panel>
       </PanelGrid>
+    ),
+  },
+  {
+    name: "GroupedDataTable",
+    marker: "RC:GroupedDataTable",
+    render: () => (
+      <GroupedDataTable
+        label="RC:GroupedDataTable"
+        columns={[
+          { key: "element", label: "Element" },
+          { key: "count", label: "Incidents" },
+        ]}
+        groups={[
+          {
+            key: "order",
+            head: "Order fulfillment",
+            rows: (
+              <DataTableRow label="Order fulfillment: Charge card" onActivate={noop} onCopy={noop}>
+                <Td>Charge card</Td>
+                <Td>3</Td>
+              </DataTableRow>
+            ),
+          },
+        ]}
+      />
     ),
   },
   ...ALARM_RENDER_CASES,
