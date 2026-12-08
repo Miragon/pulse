@@ -437,7 +437,7 @@ for every workspace package.
      next to the control it marks `aria-invalid` (`Field`), never clamps it silently.
    - **The view runtime is widget-shell's.** In a chat its host adapter (`ExtAppsViewHost`) is the
      ONE place that speaks to the host; a page mounts through `mountApp`, `PageView` and
-     `mountPage` over `BrowserViewHost` (the web app, `apps/web/CLAUDE.md`), a Claude artifact
+     `mountPage` over `BrowserViewHost` (the web app, `apps/web/docs/screens.md`), a Claude artifact
      through `mountClaudeArtifact`, all of which tree-shake out of the MCP bundle. Both mount the same host-agnostic contexts, as `TestViewHost` does in
      tests. Widgets reach the host only through `useViewHost`/`HostModelContext` and the query
      hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`) and never import
