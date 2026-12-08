@@ -14,6 +14,7 @@ import type { PanelContext } from "./panel-context.js"
 import type { PanelEnd } from "./write-guard.js"
 import { Problems } from "./problems.js"
 import { SelectionPreview } from "./selection-preview.js"
+import { WritePorts } from "./write-ports.js"
 
 type BulkIntent = Extract<
   WebviewIntent,
@@ -175,7 +176,7 @@ export class BulkIntents {
       scene: {
         now: this.context.now().getTime(),
         environment: this.context.engine.environment,
-        canWrite: this.context.commands !== undefined,
+        canWrite: WritePorts.cancels(this.context.commands),
       },
     })
   }
@@ -189,7 +190,7 @@ export class BulkIntents {
     const loaded = this.host.current()
     if (
       loaded === undefined ||
-      !BulkDecoration.selects(loaded, this.context.commands !== undefined)
+      !BulkDecoration.selects(loaded, WritePorts.cancels(this.context.commands))
     ) {
       return
     }
@@ -258,9 +259,10 @@ export class BulkIntents {
   }
 
   private migrates(loaded: DefinitionLoaded): boolean {
-    const canWrite = this.context.commands !== undefined
+    const { commands } = this.context
     return (
-      BulkDecoration.selects(loaded.view, canWrite) &&
+      BulkDecoration.selects(loaded.view, WritePorts.cancels(commands)) &&
+      WritePorts.migrates(commands) &&
       loaded.versions.length > 1 &&
       this.context.runtime.proposeMigration !== undefined
     )

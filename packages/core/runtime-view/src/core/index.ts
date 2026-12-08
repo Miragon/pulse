@@ -29,6 +29,8 @@ export type {
   WriteRequest,
 } from "./panels/panel-context.js"
 export { Problems } from "./panels/problems.js"
+export { WritePorts } from "./panels/write-ports.js"
+export type { WriteOffers } from "./panels/write-ports.js"
 export { Labels } from "./views/labels.js"
 export { EngineLane } from "./refresh/engine-lane.js"
 export { DefinitionsLoop } from "./refresh/definitions-loop.js"

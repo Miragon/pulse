@@ -60,7 +60,7 @@ next engine plugs in: one more adapter package and one entry in the composition 
 | 1   | VS Code ⇄ extension             | engines and processes in the trees, commands, the status bar, the `.bpmn` file in the editor                              | VS Code API (`TreeDataProvider`, commands)                                                                                                                                                |
 | 2   | webview ⇄ extension             | intents out (`ready`, `filterInstances`, `openCall`, `retryIncident`, …); the complete panel state with a revision back   | `postMessage`, JSON, checked by `MessageGuards`; the webview drops stale revisions                                                                                                        |
 | 3   | extension ⇄ core                | the intent for a panel session; host actions back: open a panel, pick an instance, confirm a write, copy, open the web UI | method calls: `Panel.handle`, `PanelEffects`                                                                                                                                              |
-| 4   | core → adapter                  | engine questions and writes; read models back, or a `RuntimeError`                                                        | the ports `ProcessRuntime` and `ProcessCommands`, async                                                                                                                                   |
+| 4   | core → adapter                  | engine questions and writes; read models back, or a `RuntimeError`                                                        | the port `ProcessRuntime` and the write ports the engine answers (`EngineCommands`), async                                                                                                |
 | 5   | extension → adapter             | a configured target becomes a runtime, commands (wrapped in the audit) and web UI links                                   | `EngineAdapter`, only in `composition-root.ts`                                                                                                                                            |
 | 6   | c7-adapter → C7 family          | definitions, instances, incidents, variables; retries and variable changes                                                | HTTP(S) REST `/engine-rest` through `@miragon/pulse-http` over VS Code's `fetch`, basic auth; no redirects, the profile's `timeout` (else 60 s), 64 MiB                                   |
 | 6   | c8-adapter → Camunda 8          | definitions, instances, incidents, variables, wait states; no writes                                                      | HTTP(S) REST `/v2` through `@miragon/pulse-http`, read-only, basic auth or client credentials (`/oauth`); no redirects, the profile's `timeout` (else 60 s; a token at most 30 s), 64 MiB |
@@ -93,7 +93,7 @@ flowchart LR
     subgraph ports [ports: engine-core and the runtime view's ports]
       adapterPort{{EngineAdapter: connect}}
       runtime{{ProcessRuntime: read}}
-      commands{{ProcessCommands: write}}
+      commands{{write ports: EngineCommands}}
     end
   end
   subgraph driven [Driven side: classes that implement the ports]
@@ -125,7 +125,8 @@ flowchart LR
   (`packages/connectors/engine/engine-core/src/model`). The runtime view
   (`packages/core/runtime-view`) imports them directly; its `src/ports` holds `EngineAdapter` and
   the local ports. No engine word appears in them.
-- **Adapters:** a class per role (`C7ProcessCommands implements ProcessCommands`, …; the C7
+- **Adapters:** a class per role (`C7ProcessCommands implements ProcessCommands`, every write
+  port, …; the C7
   adapter's runtime is c7-core's `C7Runtime implements ProcessRuntime`, the C8 adapter's c8-core's
   `C8Runtime`), and each
   brings the BPMN vocabulary of its vendor (`BpmnDialect`) for the local model reader. The host
@@ -213,7 +214,7 @@ flowchart LR
 
 | Question                             | Answer                                                                                                                                                                                                                 |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the C7 adapter cover all three? | Yes: all 81 read laws, 8 tenant laws, 2 job laws and 15 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                 |
+| Does the C7 adapter cover all three? | Yes: all 81 read laws, 8 tenant laws, 2 job laws and 16 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                 |
 | Do we need an adapter per fork?      | No, only per API family                                                                                                                                                                                                |
 | What does a new dialect family need? | A package `packages/connectors/<family>/<family>-adapter` with an `EngineAdapter` and its `BpmnDialect`, its conformance test, one entry in each composition root                                                      |
 | Where does Camunda 8 stand?          | In the C8 adapter, read-only, from 8.9 on; the 51 read laws of 2026-11-17 pass on a local cluster (8.9 and 8.10, H2 and Elasticsearch, none, Basic and OIDC), all 55 on 8.10 with H2 and none; CI runs them since #531 |
@@ -249,7 +250,7 @@ sequenceDiagram
   participant view as Webview
   participant panel as core: InstancePanel
   participant host as extension: write policy, dialog, audit
-  participant commands as ProcessCommands
+  participant commands as IncidentRetries
 
   user->>view: Retry
   view->>panel: intent retryIncident(incidentId)
@@ -271,7 +272,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 15 command laws]
+  kit[ConformanceKit: 81 read laws, 16 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> c8[C8Adapter on Camunda 8.9 and 8.10 in containers]

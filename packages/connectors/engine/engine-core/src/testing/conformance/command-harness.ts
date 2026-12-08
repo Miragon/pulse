@@ -17,44 +17,75 @@ export interface WriteVisibility {
   wait(ms: number): Promise<void>
 }
 
-export interface CommandHarness {
+export interface CommandHarness<Commands = ProcessCommands> {
   readonly runtime: ProcessRuntime
-  readonly commands: ProcessCommands
+  readonly commands: Commands
   readonly world: CommandWorld
   readonly writeVisibility?: WriteVisibility
   readonly asyncWork?: WriteVisibility
 }
 
-export type PrepareCommandHarness = () => Promise<CommandHarness>
+export type PrepareCommandHarness<Commands = ProcessCommands> = () => Promise<
+  CommandHarness<Commands>
+>
 
-export interface CommandConformanceCase {
+export interface CommandConformanceCase<Commands = ProcessCommands> {
   readonly name: string
-  run(harness: CommandHarness): Promise<void>
+  run(harness: CommandHarness<Commands>): Promise<void>
 }
 
-export const COMMAND_CASE = {
-  retryClosesIncident: "commands: retrying an incident closes exactly that incident",
-  retryRejected: "commands: retrying an unknown or already closed incident is rejected",
-  variableReadsBack: "commands: a changed variable reads back with its new value and kind",
-  variableLossless: "commands: large integers and JSON structures survive a change",
-  variableRejected: "commands: changing a variable of an unknown or ended instance is rejected",
+export const INCIDENT_RETRY_CASE = {
+  retryClosesIncident: "incident retries: retrying an incident closes exactly that incident",
+  retryRejected: "incident retries: retrying an unknown or already closed incident is rejected",
+} as const
+
+export const VARIABLE_CHANGE_CASE = {
+  variableReadsBack: "variable changes: a changed variable reads back with its new value and kind",
+  variableLossless: "variable changes: large integers and JSON structures survive a change",
+  variableRejected:
+    "variable changes: changing a variable of an unknown or ended instance is rejected",
+} as const
+
+export const TOKEN_MOVE_CASE = {
   moveSkips:
-    "commands: a moved token waits at its target, its source and its incident are gone and the instance runs on",
+    "token moves: a moved token waits at its target, its source and its incident are gone and the instance runs on",
   moveReruns:
-    "commands: a token moved onto its own element runs that element again instead of the old run",
+    "token moves: a token moved onto its own element runs that element again instead of the old run",
   moveRejected:
-    "commands: a move in an unknown or ended instance, without a reason, from an element without a token or with several tokens is rejected and changes nothing",
+    "token moves: a move in an unknown or ended instance, without a reason, from an element without a token or with several tokens is rejected and changes nothing",
+} as const
+
+export const BULK_CANCELLATION_CASE = {
   bulkCancelEndsExactly:
-    "bulk: cancelling instances ends exactly those instances and the operation reports its progress",
-  bulkSkipsEnded: "bulk: instances that already ended are left alone and not counted as failed",
-  bulkStopHalts: "bulk: a stopped operation stops running and soon cancels nothing more",
-  bulkUnknown: "bulk: an unknown operation is undefined and stopping it is rejected",
+    "bulk cancellations: cancelling instances ends exactly those instances and the operation reports its progress",
+  bulkSkipsEnded:
+    "bulk cancellations: instances that already ended are left alone and not counted as failed",
+  bulkStopHalts:
+    "bulk cancellations: a stopped operation stops running and soon cancels nothing more",
+  bulkUnknown: "bulk cancellations: an unknown operation is undefined and stopping it is rejected",
+} as const
+
+export const INSTANCE_MIGRATION_CASE = {
   migrationMovesExactly:
-    "migration: migrating instances with the proposal moves exactly those to the target, at the same elements, incidents included",
+    "instance migrations: migrating instances with the proposal moves exactly those to the target, at the same elements, incidents included",
   migrationReportsFailures:
-    "migration: instances at an element without a mapping stay on the source and the operation names why",
+    "instance migrations: instances at an element without a mapping stay on the source and the operation names why",
   migrationSkipsEnded:
-    "migration: instances that already ended are left alone and not counted as failed, and nothing left is rejected",
+    "instance migrations: instances that already ended are left alone and not counted as failed, and nothing left is rejected",
+} as const
+
+export const MIGRATION_STOP_CASE = {
+  migrationStopHalts:
+    "migration stops: the bulk Stop halts a migration operation, which stays known and runs no more",
+} as const
+
+export const COMMAND_CASE = {
+  ...INCIDENT_RETRY_CASE,
+  ...VARIABLE_CHANGE_CASE,
+  ...TOKEN_MOVE_CASE,
+  ...BULK_CANCELLATION_CASE,
+  ...INSTANCE_MIGRATION_CASE,
+  ...MIGRATION_STOP_CASE,
 } as const
 
 export type CommandCaseName = (typeof COMMAND_CASE)[keyof typeof COMMAND_CASE]

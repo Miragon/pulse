@@ -76,15 +76,24 @@ world beside the read world: one version of `pulse-invoice` whose one task runs 
 (`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
 left, a completed job, and a job run out of retries whose instance was canceled then, which your
 harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
-writes fail and retry jobs of their own. The kit proves itself: 229 saboteurs, each the fake with
-one flaw, fail exactly their laws (the package's `test/`).
+writes fail and retry jobs of their own. `registerCommandLaws` registers the laws of every write
+port; an implementation that answers some ports registers each port's laws alone, over the commands
+of that port (`registerIncidentRetryLaws`, `registerVariableChangeLaws`, `registerTokenMoveLaws`,
+`registerBulkCancellationLaws`, `registerInstanceMigrationLaws`), sharing one prepared harness if
+it likes, and where it answers the migration and the bulk port both, the law they hold together,
+that the bulk Stop halts a migration operation (`registerMigrationStopLaws`). The kit proves itself:
+237 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
+its port's and those it holds with another port (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
-  three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
-  token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
-  admission rule's table lists); the branded ids
+- **`.`:** the read port `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
+  three of them optional); a write port per meaning, each admitted by laws of its own (#842 S2):
+  `IncidentRetries` (retry an incident), `VariableChanges` (set a variable), `TokenMoves` (move a
+  token), `BulkCancellations` (cancel instances in bulk, stop a bulk operation) and
+  `InstanceMigrations` (migrate instances in bulk), Camunda 7's alone, as the admission rule's
+  table lists; and `ProcessCommands`, their intersection, the six writes of an engine that answers
+  every port; the branded ids
   (`InstanceId("…")`, `DefinitionId`, `BpmnProcessId`, `TenantId`, `ElementId` and more); the
   read models, every one that names a version or a process key with its tenant (`tenantId`, null
   for none, never `""` or a default id: a process is a key in one tenant, owner decision of
@@ -123,7 +132,9 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 15 command laws,
+- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 16 command laws, a
+  set per write port, 2 incident retry, 3 variable change, 3 token move, 4 bulk cancellation and 3
+  instance migration laws, and 1 migration stop law the migration and the bulk port hold together,
   8 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
@@ -415,8 +426,10 @@ never with a flag that can disagree with what the engine does:
   every other condition answers correctly.
 - **Migration planning is optional, as a pair.** An engine without `proposeMigration?` and
   `checkMigration?` plans no migration, and a surface offers none; an engine with one of them
-  only fails the plan laws. An engine that migrates (`ProcessCommands.migrateInstances`) plans
-  too: the migration command laws take their plan from `proposeMigration` and fail without it.
+  only fails the plan laws. An engine that migrates (`InstanceMigrations`) plans too: the
+  instance migration laws take their plan from `proposeMigration` and fail without it. They stop
+  no operation; the migration stop law (`migration stops:`) holds the Stop of `BulkCancellations`
+  to a migration operation, since the editors stop a migration's run through it.
 - **An instance's lists each say whether they were cut.** `InstanceDetail.truncated` holds a flag
   per list (`path`, `incidents`, `waitStates`, `variables`), set where the engine stopped reading
   that list: Camunda 7 cuts the tree of called instances at depth 10 or 100 instances (its wait
@@ -493,7 +506,7 @@ Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wir
 Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
 over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; the
-command laws run on Camunda 7 alone. What
+laws of the write ports, each port's a set of its own, run on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -505,11 +518,27 @@ the kit names its laws by (`definitions:`, `incidents:` …), or by the prefix a
 share where others share their topic (`variables: an instance's own`): a proof by laws one dialect
 runs alone fails, and so does a row whose laws both run.
 
-| Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `ProcessCommands`, `VariableChange`, `TokenMove`, `CancelOptions`, `MoveReasons`                                                            | Camunda 7; Camunda 8 is read-only in Pulse               | The writes of Pulse for VS Code and Pulse for Orca: their runtime view writes through one port for every dialect, and `MoveReasons` is its rule of a token move's reason                               | `commands:`                                       |
-| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                              | `bulk:`                                           |
-| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out        | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break | `migration:`, on a runtime that declares the pair |
+| Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `IncidentRetries`                                                                                                                           | Camunda 7; no Camunda 8 adapter answers it               | The retry of Pulse for VS Code and Pulse for Orca, whose runtime view writes through a port of each meaning for every dialect                                                                          | `incident retries:`                                                                                                         |
+| `VariableChanges`, `VariableChange`                                                                                                         | Camunda 7; no Camunda 8 adapter answers it               | The variable change of the editors; a cluster's values are untyped JSON                                                                                                                                | `variable changes:`                                                                                                         |
+| `TokenMoves`, `TokenMove`, `MoveReasons`                                                                                                    | Camunda 7; no Camunda 8 adapter answers it               | The token move of the editors, `MoveReasons` its rule of a move's reason; a cluster's modification takes no reason                                                                                     | `token moves:`                                                                                                              |
+| `BulkCancellations`, `CancelOptions`                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The bulk cancel of the editors and its Stop; a cluster's batch cancels its active root instances alone                                                                                                 | `bulk cancellations:`                                                                                                       |
+| `InstanceMigrations`                                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The migration of the editors, offered beside `BulkCancellations` alone, whose Stop ends its run (`migration stops:`, the row below); a cluster proposes no plan                                        | `instance migrations:`                                                                                                      |
+| `ProcessCommands`                                                                                                                           | Camunda 7; no Camunda 8 adapter answers it               | The intersection of the five write ports, which an implementation that answers each of them implements, and the Stop of a migration the editors need of two of them                                    | `incident retries:`, `variable changes:`, `token moves:`, `bulk cancellations:`, `instance migrations:`, `migration stops:` |
+| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                              | `bulk cancellations:`                                                                                                       |
+| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out        | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break | `migration:`, on a runtime that declares the pair                                                                           |
+
+The writes stood in one row, `ProcessCommands`, until 2026-12-08 (S2 of #842, the owner's answer
+W8 (a)): a dialect that answers one write could prove nothing. Each write is now a port of its own,
+admitted alone once both dialects run its laws, and `ProcessCommands` stays their intersection for
+the runtime view, whose adapters say which ports they answer. The split breaks no implementation
+outside this repository: `ProcessCommands` has its six members, `CommandHarness` its shape (the
+type of its commands a parameter, `ProcessCommands` by default) and `registerCommandLaws` registers
+every port's laws as before, while the laws took their port's topic (`incident retries:` for
+`commands:`, `bulk cancellations:` for `bulk:`, `instance migrations:` for the migration laws).
+The Stop that ended a migration law, which held the bulk Stop to a migration operation in passing,
+is a law of its own, `migration stops:`, which `registerCommandLaws` registers too.
 
 Entered by the rule: the open root incidents of a process and a version (`incidents`) on
 2026-11-21, their laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8

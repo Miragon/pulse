@@ -8,6 +8,12 @@ import type { EngineCli } from "../../ports/index.js"
 import type { ElementLinks } from "../panels/model-links.js"
 import type { EngineBadge } from "../protocol/index.js"
 
+export interface InstanceWrites {
+  readonly retries: boolean
+  readonly variables: boolean
+  readonly moves: boolean
+}
+
 export interface InstanceSnapshot {
   readonly engine: EngineBadge
   readonly asOf: Date
@@ -15,7 +21,7 @@ export interface InstanceSnapshot {
   readonly diagramXml: string
   readonly calledProcesses: readonly CalledProcess[]
   readonly fullDetails: ReadonlyMap<IncidentId, IncidentDetails>
-  readonly writable: boolean
+  readonly writes?: InstanceWrites
   readonly modelLinks?: ElementLinks
   readonly cli?: EngineCli
 }

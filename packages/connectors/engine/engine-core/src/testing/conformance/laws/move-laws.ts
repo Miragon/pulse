@@ -1,9 +1,9 @@
 import { ElementId } from "../../../model/ids.js"
 import type { InstanceDetail, WaitState } from "../../../model/read-models.js"
-import type { TokenMove } from "../../../ports/process-commands.js"
+import type { TokenMove, TokenMoves } from "../../../ports/process-commands.js"
 import { Ensure } from "../ensure.js"
 import {
-  COMMAND_CASE,
+  TOKEN_MOVE_CASE,
   type CommandConformanceCase,
   type CommandHarness,
 } from "../command-harness.js"
@@ -15,7 +15,7 @@ const CHARGE_PAYMENT = ElementId(WORLD_ELEMENT.chargePayment)
 
 class MoveSteps {
   static async detailOf(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     alias: CommandInstanceAlias,
     law: string,
   ): Promise<InstanceDetail> {
@@ -34,7 +34,7 @@ class MoveSteps {
   }
 
   static async waitsExactly(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     alias: CommandInstanceAlias,
     expected: readonly string[],
     law: string,
@@ -46,8 +46,8 @@ class MoveSteps {
   }
 }
 
-const moveSkips: CommandConformanceCase = {
-  name: COMMAND_CASE.moveSkips,
+const moveSkips: CommandConformanceCase<TokenMoves> = {
+  name: TOKEN_MOVE_CASE.moveSkips,
   async run(harness) {
     await MoveSteps.waitsExactly(harness, "CMD-SKIP", [CHARGE_PAYMENT], this.name)
     await harness.commands.moveToken(
@@ -62,8 +62,8 @@ const moveSkips: CommandConformanceCase = {
   },
 }
 
-const moveReruns: CommandConformanceCase = {
-  name: COMMAND_CASE.moveReruns,
+const moveReruns: CommandConformanceCase<TokenMoves> = {
+  name: TOKEN_MOVE_CASE.moveReruns,
   async run(harness) {
     await MoveSteps.waitsExactly(harness, "CMD-RERUN", [REVIEW_ORDER], this.name)
     await harness.commands.moveToken(
@@ -84,8 +84,8 @@ const moveReruns: CommandConformanceCase = {
   },
 }
 
-const moveRejected: CommandConformanceCase = {
-  name: COMMAND_CASE.moveRejected,
+const moveRejected: CommandConformanceCase<TokenMoves> = {
+  name: TOKEN_MOVE_CASE.moveRejected,
   async run(harness) {
     const twin = harness.world.instanceIds[WORLD_SECOND_TOKEN.instance]
     const twinTokens = [REVIEW_ORDER, REVIEW_ORDER]
@@ -109,4 +109,8 @@ const moveRejected: CommandConformanceCase = {
   },
 }
 
-export const MOVE_LAWS: readonly CommandConformanceCase[] = [moveSkips, moveReruns, moveRejected]
+export const TOKEN_MOVE_LAWS: readonly CommandConformanceCase<TokenMoves>[] = [
+  moveSkips,
+  moveReruns,
+  moveRejected,
+]

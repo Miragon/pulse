@@ -5,11 +5,16 @@ import type {
   IncidentDetails,
   InstanceId,
   InstanceSummary,
-  ProcessCommands,
   ProcessRuntime,
   TenantId,
 } from "@miragon/pulse-engine-core"
-import type { CodeLocator, EngineCli, ModelSource, SourceLocation } from "../../ports/index.js"
+import type {
+  CodeLocator,
+  EngineCli,
+  EngineCommands,
+  ModelSource,
+  SourceLocation,
+} from "../../ports/index.js"
 import type { BulkKind, EngineBadge, Environment, PanelState, Problem } from "../protocol/index.js"
 import type { DiagramCache } from "../diagrams/diagram-cache.js"
 import type { LiveContext } from "../refresh/live-context.js"
@@ -119,7 +124,7 @@ export interface PanelContext {
   readonly publish: (state: PanelState) => void
   readonly now: () => Date
   readonly wait: (milliseconds: number) => Promise<void>
-  readonly commands?: ProcessCommands
+  readonly commands?: EngineCommands
   readonly cli?: EngineCli
   readonly sources?: LocalSources
   readonly live?: LiveContext

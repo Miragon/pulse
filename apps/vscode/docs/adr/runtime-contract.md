@@ -1,7 +1,13 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-08 (two incidents of one failure share one cause: a tenant law holds the
+- Last reviewed: 2026-12-08 (each write a port of its own: `ProcessCommands` split into
+  `IncidentRetries`, `VariableChanges`, `TokenMoves`, `BulkCancellations` and
+  `InstanceMigrations`, their intersection kept, each port's laws a set registered on its own, and
+  `EngineAdapter.commands` says by its methods which ports a dialect answers, and the Stop of a
+  migration operation a law the migration and the bulk port hold together, #842 S2: 16 command
+  laws);
+  2026-12-08 (two incidents of one failure share one cause: a tenant law holds the
   tenant world's three failing labels, across tenants and versions, to one `IncidentCauses` key at
   their element, apart from a failure at another element, grouped by process and tenant as one and
   two, on both dialects, #671 S1: 8 tenant laws);
@@ -120,8 +126,13 @@ ended has no end. An engine may record an element only once it really starts (C7
 async element when its job runs), so the core counts the elements an instance waits at as
 reached when it marks the flows taken.
 
-`ProcessCommands` (`ports/process-commands.ts`) holds the writes, separate so that a
-connection without write access simply has none ([writes.md](writes.md)):
+The writes stand apart from the reads, so that a connection without write access simply has
+none ([writes.md](writes.md)), and each write meaning is a port of its own
+(`ports/process-commands.ts`): `IncidentRetries` (`retryIncident`), `VariableChanges`
+(`setVariable`), `TokenMoves` (`moveToken`), `BulkCancellations` (`cancelInstances`,
+`stopBulkOperation`) and `InstanceMigrations` (`migrateInstances`). engine-core admits each alone
+once both dialects run its laws; `ProcessCommands` is their intersection, what an engine that
+answers every port implements:
 
 | Method              | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,7 +147,9 @@ connection without write access simply has none ([writes.md](writes.md)):
 in engine-core: connections, credentials and web UI links are the editor hosts' business) is the
 plug every dialect family provides:
 given an `EngineConnection` (endpoint, credentials and the profile's `timeout`, where it names one) it returns a `ProcessRuntime` and,
-when the family can write, `ProcessCommands`. `webUi(webUiUrl)` takes the configured URL
+when the family can write, the commands of the ports it answers (`EngineCommands`: each port
+whole or not at all, so the methods it has say which ports; the C7 adapter answers all five, the
+C8 adapter none). The panels hide the actions of a port the engine does not answer. `webUi(webUiUrl)` takes the configured URL
 of the engine's web UI and, when it fits the family's web UI, returns an `EngineWebUi`:
 its `name` ("Cockpit", "Operate") and the routes into it: `overviewUrl()` (its start page,
 for the engine overview), `instanceUrl(InstanceSummary)` and
@@ -564,7 +577,7 @@ contract read-only, through the Orchestration Cluster REST API from 8.9 on:
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 15 command laws]
+  kit[ConformanceKit: 81 read laws, 16 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -572,10 +585,13 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 81 read laws and 15 command laws as executable cases, beside the tenant and job laws,
+holds 81 read laws and 16 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
-bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
+(every write port's laws, or one port's alone through `.registerIncidentRetryLaws(prepare)` to
+`.registerInstanceMigrationLaws(prepare)`, and the Stop of a migration operation, which the
+migration and the bulk port hold together, through `.registerMigrationStopLaws(prepare)`, all of
+which the C7 adapter's engine suite calls over one prepared harness) bind them to any `(name, fn)` runner and throw a `ConformanceViolation` when a law fails;
 `registerRuntimeLaws(prepare, ConformanceKit.instanceLaws())` binds the instance, page and
 variable laws alone, which the C7 adapter's engine suite runs once more with two instance ids per
 request to the history, so its chunked reads meet them. Command laws run on
@@ -623,7 +639,10 @@ Review order leaves the two instances there on v1, moves the one at Charge payme
 names non-empty reasons, only for submitted instances; ended and unknown ids are left
 alone and not counted as failed, and a submit of only those is rejected. They take their plan
 from `proposeMigration`, so an engine that migrates without planning fails all three, each under
-its own name. The fake closes the element runs of every instance it cancels and keeps a migration with failed items
+its own name, and stop no operation. The migration stop law, which the migration and the bulk
+port hold together, migrates the instance `CMD-MIG-31` without the mapping of Review order, so it
+stays on v1 and the operation keeps a failure, then stops the operation with
+`stopBulkOperation`, after which it still reads and no longer reads `running`. The fake closes the element runs of every instance it cancels and keeps a migration with failed items
 running, as C7 does. The kit owns a canonical world
 (an order process in two versions, a dispatch process calling a label process, five
 instances with a user-task wait, a failed task, a completed instance and an incident
@@ -685,7 +704,9 @@ failure, stopping an unknown operation silently, background work without a decla
 sends the query, ended instances counted as failed, a migration that drops the incident
 of the instances it moves, a migration that reads as a
 cancellation, a failed migration without reasons, a failure that names an instance that
-was not submitted, a check that finds nothing, a problem without its mapping, a proposal
+was not submitted; for a migration's Stop: a Stop that refuses a migration operation, one
+acknowledged but ignored for it, a stopped migration operation that is forgotten; a check that
+finds nothing, a problem without its mapping, a proposal
 of user tasks only, an element filter that misses tokens before an asynchronous task)
 each fails exactly its cases. The counts that ignore the element and the
 business key fail the ids law and the exact business key's too, as does a search that ignores the
@@ -722,7 +743,8 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 229 saboteurs). Below 1.0
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 237 saboteurs, a write
+  port's failing its port's laws alone and those it holds with another port). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope
   counts queried in parallel with the page; instance ≤ 2 plus lazy details; both + 1

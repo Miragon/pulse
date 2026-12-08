@@ -130,9 +130,13 @@ describe("the command kit", () => {
     ).toEqual(Object.values(COMMAND_CASE).sort())
   })
 
-  test.each(SABOTAGES)("catches commands where %s", async (_flaw, sabotage, expected) => {
-    expect(await CommandHarnesses.failingCases(sabotaged(sabotage))).toEqual([...expected].sort())
-  })
+  test.each(SABOTAGES)(
+    "catches commands where %s, failing the laws of its port alone",
+    async (_flaw, sabotage, expected) => {
+      expect(CommandHarnesses.onePort(expected)).toBe(true)
+      expect(await CommandHarnesses.failingCases(sabotaged(sabotage))).toEqual([...expected].sort())
+    },
+  )
 })
 
 const STALE_READS_AFTER_A_WRITE = 3

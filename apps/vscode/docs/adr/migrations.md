@@ -1,7 +1,9 @@
 # Migrating instances to another version
 
 - Status: accepted
-- Last reviewed: 2026-11-24
+- Last reviewed: 2026-12-08 (each write a port of its own, #842 S2: `migrateInstances` is
+  `InstanceMigrations`, and a migration is offered only beside `BulkCancellations`, whose Stop
+  ends its run, as the migration stop law holds); 2026-11-24
 
 ## Context
 
@@ -26,7 +28,7 @@ sequenceDiagram
   participant definition as Definition panel
   participant tab as Migration tab (core MigrationPanel)
   participant host as extension: bulk dialog, audit
-  participant engine as ProcessRuntime and ProcessCommands
+  participant engine as ProcessRuntime, InstanceMigrations and BulkCancellations
 
   user->>definition: tick rows, Migrate to version…
   definition->>tab: openMigration (core-owned ids, source version)
@@ -131,15 +133,18 @@ false`). The table is the primary editor: one native select per source element
 
 ### Contract
 
-Three reads and one write, no new port (all three groups): writes already flow through
-`ProcessCommands`, the write policy and `AuditedCommands`, and progress already is a read.
+Three reads and one write: the write is the port `InstanceMigrations`, which flows through
+the write policy and `AuditedCommands` like every write port, and progress already is a read. The
+panel offers a migration only where the engine answers `BulkCancellations` too, since a run's
+Stop is its `stopBulkOperation`, which the migration stop law (`migration stops:`) holds to a
+migration operation.
 
-| Method                              | Port              | Effect                                                                                                                                     |
-| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `proposeMigration?(source, target)` | `ProcessRuntime`  | the engine's mapping between two versions as `MigrationPlan { sourceDefinitionId, targetDefinitionId, mappings: ElementMapping[] }`        |
-| `checkMigration?(plan)`             | `ProcessRuntime`  | `MigrationCheck { problems: { mapping?, message }[] }`; it knows nothing about tokens                                                      |
-| `getBulkFailures(id)`               | `ProcessRuntime`  | at most 100 `BulkFailure { instanceId?, reason }` of a bulk operation; `instanceId` is optional because an engine may name it only in text |
-| `migrateInstances(plan, ids)`       | `ProcessCommands` | one asynchronous bulk operation of kind `migrateInstances`; ended and unknown ids are skipped; nothing left is `rejected`                  |
+| Method                              | Port                 | Effect                                                                                                                                     |
+| ----------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `proposeMigration?(source, target)` | `ProcessRuntime`     | the engine's mapping between two versions as `MigrationPlan { sourceDefinitionId, targetDefinitionId, mappings: ElementMapping[] }`        |
+| `checkMigration?(plan)`             | `ProcessRuntime`     | `MigrationCheck { problems: { mapping?, message }[] }`; it knows nothing about tokens                                                      |
+| `getBulkFailures(id)`               | `ProcessRuntime`     | at most 100 `BulkFailure { instanceId?, reason }` of a bulk operation; `instanceId` is optional because an engine may name it only in text |
+| `migrateInstances(plan, ids)`       | `InstanceMigrations` | one asynchronous bulk operation of kind `migrateInstances`; ended and unknown ids are skipped; nothing left is `rejected`                  |
 
 The two planning reads are optional, as a pair: an engine that cannot plan has neither and
 gets no migration. The laws are in [runtime-contract.md](runtime-contract.md). A plan file is

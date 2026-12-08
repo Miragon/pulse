@@ -869,7 +869,7 @@ describe("findings of the review", () => {
 
     await opened.panel.handle({ type: "startMigration" })
     await opened.fixture.context.runtime.getBulkOperation(
-      await opened.fixture.context.commands!.cancelInstances([charge]),
+      await opened.fixture.context.commands!.cancelInstances!([charge]),
     )
     await workOff(opened)
 
