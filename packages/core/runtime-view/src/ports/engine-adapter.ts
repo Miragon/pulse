@@ -24,6 +24,7 @@ export interface EngineConnection {
   readonly endpoint: string
   readonly credentials: EngineCredentials
   readonly timeoutMs?: number
+  readonly readOnly?: boolean
 }
 
 export interface EngineWebUi {
