@@ -55,8 +55,8 @@ business key.
 ## Writes
 
 Retry incidents, change variables and move tokens: on local engines by default, elsewhere only when
-`pulse.writes` allows it ([Configuration](./configuration.md#settings)), and never on a
-[Camunda 8](./camunda8.md) cluster, which Pulse only reads. Every write asks first, names its exact
+`pulse.writes` allows it ([Configuration](./configuration.md#settings)); a
+[Camunda 8](./camunda8.md) cluster takes the retry alone. Every write asks first, names its exact
 target, leaves an audit line in the output channel "Pulse" and is dropped with its input box if its
 panel closes or changes engine while it asks. A changed variable keeps its type. One that holds null
 is written as what you pick under _Write as_ (text, whole number, number, true or false, JSON). The

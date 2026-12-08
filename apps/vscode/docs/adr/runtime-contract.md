@@ -146,10 +146,11 @@ answers every port implements:
 `EngineAdapter` (`packages/core/runtime-view/src/ports/engine-adapter.ts`, in the runtime view, not
 in engine-core: connections, credentials and web UI links are the editor hosts' business) is the
 plug every dialect family provides:
-given an `EngineConnection` (endpoint, credentials and the profile's `timeout`, where it names one) it returns a `ProcessRuntime` and,
+given an `EngineConnection` (endpoint, credentials, the profile's `timeout`, where it names one, and
+whether the profile is read-only) it returns a `ProcessRuntime` and,
 when the family can write, the commands of the ports it answers (`EngineCommands`: each port
 whole or not at all, so the methods it has say which ports; the C7 adapter answers all five, the
-C8 adapter none). The panels hide the actions of a port the engine does not answer. `webUi(webUiUrl)` takes the configured URL
+C8 adapter the retry where the connection says the profile writes, #842 S4). The panels hide the actions of a port the engine does not answer. `webUi(webUiUrl)` takes the configured URL
 of the engine's web UI and, when it fits the family's web UI, returns an `EngineWebUi`:
 its `name` ("Cockpit", "Operate") and the routes into it: `overviewUrl()` (its start page,
 for the engine overview), `instanceUrl(InstanceSummary)` and
@@ -521,10 +522,11 @@ for any workspace, and the conformance kit does not cover them
 ### What a Camunda 8 cluster answers
 
 The C8 adapter (`packages/connectors/c8/c8-adapter`, [c8-adapter.md](c8-adapter.md)) answers the
-contract read-only, through the Orchestration Cluster REST API from 8.9 on:
+contract's reads, through the Orchestration Cluster REST API from 8.9 on, and one write port:
 
-- **No writes.** `commands` and `cli` answer `undefined`, so the runtime view offers no write and
-  no `pulse` command for a Camunda 8 engine.
+- **The retry alone.** `commands` answers `IncidentRetries` where the connection says the profile
+  writes (`readOnly: false`) and nothing elsewhere, so the runtime view offers no other write on a
+  Camunda 8 engine; `cli` answers `undefined`, no `pulse` command.
 - **No migration planning.** `proposeMigration?` and `checkMigration?` are absent, as a pair; no
   bulk operation starts, so `getBulkOperation` answers `undefined` and `getBulkFailures` `[]`.
 - **Refused conditions.** `refusedVariableConditions?()` names `ordering` and `date`: the cluster

@@ -49,14 +49,15 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `packages/connectors/engine/engine-core/`: `@miragon/pulse-engine-core`, the contract of the
   dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`,
   the incident cause and the live verdict's incident half),
-  whose reads and tenants both answer while the writes, bulk operations and migration plans
-  (Camunda 7's alone) stand ahead of its admission rule (its README's table), and its conformance
-  kit (`/testing`)
+  whose reads, tenants and incident retry both answer while the other writes, bulk operations and
+  migration plans (Camunda 7's alone) stand ahead of its admission rule (its README's table), and
+  its conformance kit (`/testing`)
 - `packages/connectors/c7/`: the Camunda 7 REST family: `c7-client` (the generated SDK), `c7-core`
   (the pure rules, the one spec and its routes, the contract's reads in `./runtime`) and the
   editor hosts' private `c7-adapter`
 - `packages/connectors/c8/`: the Camunda 8 family: `c8-core` (`C8Runtime`, `C8Failures` over a
-  transport port) and the editor hosts' private, read-only `c8-adapter`
+  transport port, `C8Commands` with the retry of an incident) and the editor hosts' private
+  `c8-adapter`, which retries an incident where a profile writes and reads the rest
 - `packages/core/ui/`: `@miragon/pulse-ui`, the design kit and theme (`theme.css`), the BPMN
   diagram for any page (`/bpmn`, bpmn-js its optional peer), framework-free `/format` and
   `/tones`, the brand gates in `/testing`, and its browser bundle for a page without a build
@@ -96,9 +97,10 @@ Three axes decide where code goes, and they stay apart:
   `EngineProvider` (invariant 8), never a package or an app.
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
-  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
-  where a mark names it: the engine list, the boards, the web app's screens and verdict, their
-  JSON, a process's counts per element and its numbers, a version's diagram XML,
+  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the editors'
+  retry of an incident where a profile writes; the server offers it where a mark names it: the
+  engine list, the boards, the web app's screens and verdict, their JSON, a process's counts per
+  element and its numbers, a version's diagram XML,
   `engine_status`, `engine_inspect_process_instance`, `engine_get_process_instance_variables` and
   `engine_format_incident_issue` for the model,
   of the chat's cockpit the overview, the incidents, a cause, the process, the instance list, an

@@ -3,7 +3,8 @@
 The webshop of the [shop sandbox](../sandbox/README.md) as a Camunda 8 project, for trying Pulse
 on Camunda 8 by hand. It has the same three processes as Camunda 8 models with job workers, two
 real clusters with seeded runtime data and a production profile that can't be reached. Optional
-live traffic keeps the data moving. Pulse only reads Camunda 8, so this charter has no writes.
+live traffic keeps the data moving. Its profiles leave every cluster read-only, the default, so this
+charter has no writes.
 
 ## Start
 

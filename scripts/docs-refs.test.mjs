@@ -637,8 +637,8 @@ const DOCS_BUDGETS = {
   // The index on GitHub: a row per client, and the UI kit's (#768).
   "README.md": 160,
   // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2; its status
-  // there, #841 L4, fits the budget).
-  "overview.md": 360,
+  // there, #841 L4, fits the budget; 370 since the editors retry a cluster's incident, #842 S4).
+  "overview.md": 370,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
@@ -836,14 +836,19 @@ const DOCS_BUDGETS = {
   // task laws and the tenant law of the open tasks, #841 U1, for the wait states' row that says a
   // job-worker user task waits as a user task, #841 U2, for the legs that ran the law of a task
   // list without a part and the checks of job-worker user tasks, #841 U2, and for the legs that ran
-  // the law of a user task wait's task, over job-worker user tasks too, #841 U5).
-  "vscode/camunda8.md": 1590,
+  // the law of a user task wait's task, over job-worker user tasks too, #841 U5, and for the retry of
+  // an incident on a cluster whose profile writes: the grant it needs, what it sends and refuses, a
+  // retried incident that reads open until the export catches up, what the problem says of a
+  // resolution past the export or a write that may have applied, and the legs that ran its laws,
+  // #842 S4).
+  "vscode/camunda8.md": 1820,
   // Raised for how the definition panel's version picker takes a key (#838).
-  "vscode/usage.md": 730,
+  "vscode/usage.md": 720,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
   "vscode/migration-plans.md": 720,
-  "vscode/architecture.md": 530,
+  // Raised for the C8 adapter's retry of an incident where a profile writes (#842 S4).
+  "vscode/architecture.md": 540,
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
@@ -860,8 +865,9 @@ const DOCS_BUDGETS = {
   // J4), 5870 since a cluster's job-worker user task waits as a user task on every surface (#841,
   // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6),
   // 5930 since the web app's instance names a user task's key, creation and priority on both
-  // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5).
-  "vscode/parity.md": 5930,
+  // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5), 5960
+  // since the extension retries a cluster's incident where its profile writes (#842, S4).
+  "vscode/parity.md": 5960,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

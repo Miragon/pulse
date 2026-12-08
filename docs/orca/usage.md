@@ -39,7 +39,7 @@ A migration plan file (`.migration.json`) opens as text: its preview is Pulse fo
 
 Retrying incidents, changing variables, moving tokens, cancelling and migrating instances follow
 the rules of Pulse for VS Code ([Configuration](./configuration.md)); a Camunda 8 cluster takes
-none of them, since Pulse only reads it ([Camunda 8](../vscode/camunda8.md)). When a write needs your
+the retry alone ([Camunda 8](../vscode/camunda8.md)). When a write needs your
 confirmation, it waits in the Pulse panel, with the engine, the instances and what changes, and
 the status bar says so. Only the panel can confirm it, never a tab; an unanswered confirmation
 lapses after ten minutes, and one whose tab closes or changes engine leaves the panel at once. Every
