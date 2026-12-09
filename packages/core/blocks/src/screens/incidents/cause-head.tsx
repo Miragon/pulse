@@ -9,7 +9,7 @@ import {
 import { formatCount } from "@miragon/pulse-ui"
 import { useCausesWords, type CausesWords } from "../../messages/causes-words.js"
 import { IncidentCount } from "../incident-count.js"
-import { Figure, knownText, Uncounted, UnknownEngines } from "./cause-figures.js"
+import { Figure, knownText, StillReading, Uncounted, UnknownEngines } from "./cause-figures.js"
 import type { CauseIncidentRow } from "./inbox-slots.js"
 
 /**
@@ -65,33 +65,42 @@ function saysMore(rootCause: string, message: string): boolean {
   return !message.replace(/\s+/g, " ").trim().startsWith(rootCause.replace(/…$/, ""))
 }
 
+/** Every engine in view: those the list holds, read or not, and those still reading. */
+const inViewOf = (causes: CauseListsData, reading: readonly string[]): number =>
+  new Set([...causes.engines.map(({ engine }) => engine), ...reading]).size
+
 /**
  * The counts of a cause: at its element of its type over every version (the alarm icon and words
  * above 0, `≥ n` where an engine stopped counting, the kit's dash where one could not), with its
  * message among the incidents read (`≥ n` where a read stopped) and in the last hour; then, where
- * an engine in view was not read, on how many engines they were counted.
+ * an engine in view was not read or is still reading, on how many engines they were counted, and
+ * the engines still reading in a quiet line.
  */
 function CauseCounts({
   causes,
   atElement,
+  reading,
   t,
 }: {
   readonly causes: CauseListsData
   readonly atElement: CauseCountData | null
+  readonly reading: readonly string[]
   readonly t: CausesWords
 }) {
-  const { totals, engines } = causes
+  const { totals } = causes
+  const engines = inViewOf(causes, reading)
   return (
     <>
       <Counts causes={causes} atElement={atElement} t={t} />
-      {totals.engines < engines.length && (
+      {totals.engines < engines && (
         <p data-part="cause-engines-read">
           {t("incidents.onEngines", {
             read: formatCount(totals.engines),
-            engines: formatCount(engines.length),
+            engines: formatCount(engines),
           })}
         </p>
       )}
+      <StillReading reading={reading} t={t} />
     </>
   )
 }
@@ -152,15 +161,19 @@ export interface CauseHeadProps {
   readonly rows: readonly CauseIncidentRow[]
   /** The element's name where the surface read it; without one its id shows. */
   readonly elementName?: string | undefined
+  /** The engines whose answer is still out: in view, but counted on none yet. */
+  readonly reading?: readonly string[] | undefined
 }
 
 /**
  * A cause's head: its type in words at its element, in the processes it lies in, its newest
  * message (whole where the rows hold its incident, else as the list holds it, `…` where it may be
  * cut) and the line its root cause stands on where engine-core's `RootCauses` names one the
- * message does not start with, then its counts, and each cluster that lists no process to Pulse.
+ * message does not start with, then its counts (on how many engines, where one in view was not
+ * read or is still reading), the engines still reading, and each cluster that lists no process to
+ * Pulse.
  */
-export function CauseHead({ causes, atElement, rows, elementName }: CauseHeadProps) {
+export function CauseHead({ causes, atElement, rows, elementName, reading = [] }: CauseHeadProps) {
   const t = useCausesWords()
   const newest = newestOf(causes.groups)
   return (
@@ -174,7 +187,7 @@ export function CauseHead({ causes, atElement, rows, elementName }: CauseHeadPro
           t={t}
         />
       )}
-      <CauseCounts causes={causes} atElement={atElement} t={t} />
+      <CauseCounts causes={causes} atElement={atElement} reading={reading} t={t} />
       <UnknownEngines causes={causes} t={t} />
     </div>
   )

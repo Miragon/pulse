@@ -90,3 +90,21 @@ export function UnknownEngines({
       </p>
     ))
 }
+
+/**
+ * The engines whose answer is still out, in a quiet line: their rows and counts join when it
+ * comes; nothing while none is out.
+ */
+export function StillReading({
+  reading,
+  t,
+}: {
+  readonly reading: readonly string[]
+  readonly t: CausesWords
+}) {
+  return reading.length === 0 ? null : (
+    <p className="text-muted-foreground" data-part="causes-reading">
+      {t("list.reading", { engines: reading.join(", ") })}
+    </p>
+  )
+}

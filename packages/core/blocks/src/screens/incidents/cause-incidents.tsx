@@ -5,7 +5,7 @@ import { InstanceTime } from "../instance/instance-time.js"
 import type { InstanceMoreSlot } from "../process/instance-table.js"
 import { LoadMore, useFocusAfterMore } from "../process/load-more.js"
 import type { ScreenTableColumn } from "../slots.js"
-import { countText, Message, UnknownEngines } from "./cause-figures.js"
+import { countText, Message, StillReading, UnknownEngines } from "./cause-figures.js"
 import { CauseHead, summedAtElement } from "./cause-head.js"
 import type { CauseIncidentRow, InboxSlots } from "./inbox-slots.js"
 
@@ -25,6 +25,11 @@ export interface CauseIncidentsProps {
   readonly atElement: ReadonlyMap<string, CauseCountData | null>
   /** The cause's incidents read so far, newest first across the engines, each with its engine. */
   readonly rows: readonly CauseIncidentRow[]
+  /**
+   * The engines whose answer is still out: named in a quiet line and counted among the engines in
+   * view, so the head says on how many engines it counted until they answer; their rows join then.
+   */
+  readonly reading?: readonly string[] | undefined
   /** The element's name where the surface read it; without one its id shows. */
   readonly elementName?: string | undefined
   /** The next page while one follows: Load more under the rows, what the surface says beside it. */
@@ -167,11 +172,13 @@ const targetOf = ({ engine, incident }: CauseIncidentRow): ScreenTarget => ({
  * surface's table, their engine (across engines), process (where it lies in several), instance,
  * version (said unknown where the engine no longer holds it), when each was raised and its message.
  * A row opens its instance with the incident in focus and copies the incident's id; under the rows
- * how many of the cause's incidents read show, and Load more while a page follows. Where no engine
- * was read it shows no head and no table, only each cluster that lists no process to Pulse.
+ * how many of the cause's incidents read show, and Load more while a page follows. An engine still
+ * reading is named in a quiet line and counted among the engines in view, never as 0. Where no
+ * engine was read it shows no head and no table, only each cluster that lists no process to Pulse
+ * and the engines still reading.
  */
 export function CauseIncidents(props: CauseIncidentsProps) {
-  const { causes, rows, more, slots } = props
+  const { causes, rows, more, slots, reading = [] } = props
   const t = useCausesWords()
   const across = causes.engines.length > 1
   const { Table, linkOf } = slots
@@ -179,6 +186,7 @@ export function CauseIncidents(props: CauseIncidentsProps) {
     return (
       <div className="text-muted-foreground flex flex-col gap-1" data-part="cause-incidents">
         <UnknownEngines causes={causes} t={t} />
+        <StillReading reading={reading} t={t} />
       </div>
     )
   }
@@ -189,6 +197,7 @@ export function CauseIncidents(props: CauseIncidentsProps) {
         atElement={summedAtElement(causes.engines, props.atElement)}
         rows={rows}
         elementName={props.elementName}
+        reading={reading}
       />
       <Table<CauseIncidentRow>
         name="cause-incidents"

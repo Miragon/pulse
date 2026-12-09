@@ -56,7 +56,11 @@ const newestRow = (engine: string, message: string): CauseIncidentRow => {
 function shown(
   causes: ReturnType<typeof merged>,
   counts: Readonly<Record<string, CauseCountData | null>>,
-  { rows = [], locale = "en" }: { rows?: readonly CauseIncidentRow[]; locale?: string } = {},
+  {
+    rows = [],
+    locale = "en",
+    reading,
+  }: { rows?: readonly CauseIncidentRow[]; locale?: string; reading?: readonly string[] } = {},
 ) {
   return render(
     <LocaleProvider locale={locale}>
@@ -64,6 +68,7 @@ function shown(
         causes={causes}
         atElement={atElementOf(counts)}
         rows={rows}
+        reading={reading}
         slots={inboxSlots().slots}
       />
     </LocaleProvider>,
@@ -115,6 +120,23 @@ describe("CauseIncidents: the engines its counts stand on", () => {
     expect(part(container, "causes-unknown")).toEqual([
       "Pulse sees no process on c8-dark, so the engine's incidents are unknown.",
     ])
+  })
+
+  it("names an engine still reading and counts it among the engines in view, never as complete", () => {
+    const container = shown(
+      merged([atCharge("prod-1")]),
+      { "prod-1": { count: 2431 } },
+      {
+        reading: ["prod-2"],
+      },
+    )
+
+    expect(part(container, "cause-engines-read")).toEqual(["Counted on 1 of 2 engines."])
+    expect(part(container, "causes-reading")).toEqual(["Still reading prod-2."])
+    cleanup()
+    const none = shown(merged([], ["prod-1"]), {}, { reading: ["prod-2"] })
+    expect(part(none, "causes-reading")).toEqual(["Still reading prod-2."])
+    expect(none.querySelector("table")).toBeNull()
   })
 
   it("says on how many engines it counted in German", () => {

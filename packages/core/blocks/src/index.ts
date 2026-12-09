@@ -169,6 +169,7 @@ export type {
 // that only a surface with an incident screen fills (the web app's; the editors fill none). Last in
 // the entry, so a bundle that renders none of them keeps its other blocks in their order.
 export { CauseIncidents, type CauseIncidentsProps } from "./screens/incidents/cause-incidents.js"
+export { namesCause, useCauseLists, useIncidentTypeWords } from "./screens/incidents/cause-lists.js"
 export {
   IncidentsByCause,
   type IncidentsByCauseProps,
