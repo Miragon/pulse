@@ -4,6 +4,7 @@ import { expectAxeClean, hostLog, openCockpit } from "./c8-host.js"
 import {
   C8_ENGINE,
   C8_WRITABLE_ENGINE,
+  C8_WRITES_ADMIN_HOST_ENV,
   C8_WRITES_CONTROL_ENV,
   C8_WRITES_HOST_ENV,
 } from "./engines.js"
@@ -22,6 +23,12 @@ import {
  * `engine_change_variable`: the cluster takes the variable in the instance's own scope with every
  * digit of a number past 2^53, and the row keeps the saved value while the cluster still reads
  * the old one. The read-only profile offers no edit.
+ *
+ * Its cancel (#842 S8), on the same cluster's deployment under `engine:admin`, asks first with a
+ * reason, then sends `engine_cancel_process_instance`'s plan and the call with its token: the
+ * cluster reads the instance, then takes its cancellation with a reference, and the bar keeps the
+ * cancelled state while the cluster still reads the instance running. Under `operations` and on the
+ * read-only profile no Cancel shows.
  */
 
 test.describe.configure({ mode: "default" })
@@ -40,7 +47,7 @@ const BEYOND_2_53 = "9007199254740993"
 const asked = () => c8Requests(envOf(C8_WRITES_CONTROL_ENV))
 
 /** The cockpit on the writable cluster's instance with the incident, in a host that writes. */
-async function writableInstance(page: Page): Promise<FrameLocator> {
+async function writableInstance(page: Page, host = C8_WRITES_HOST_ENV): Promise<FrameLocator> {
   const query = new URLSearchParams({
     tool: "engine_open_cockpit",
     args: JSON.stringify({ ...INSTANCE_ARGS, engine: C8_WRITABLE_ENGINE }),
@@ -51,7 +58,7 @@ async function writableInstance(page: Page): Promise<FrameLocator> {
     width: "960",
     maxHeight: "2000",
   })
-  await page.goto(`${envOf(C8_WRITES_HOST_ENV)}/?${query.toString()}`)
+  await page.goto(`${envOf(host)}/?${query.toString()}`)
   return page.frameLocator("#app")
 }
 
@@ -124,6 +131,7 @@ test.describe("the retry of a cluster's incident in the chat's cockpit", () => {
     await app.getByRole("tab", { name: /^Variables/ }).click()
     await expect(app.getByRole("row", { name: /^amount / })).toBeVisible()
     await expect(app.getByRole("button", { name: /^Edit / })).toHaveCount(0)
+    await expect(app.getByRole("button", { name: "Cancel instance" })).toHaveCount(0)
     expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain(
       "engine_widget_actions_data",
     )
@@ -177,5 +185,61 @@ test.describe("a variable's edit of a cluster's instance in the chat's cockpit",
     // The cluster still reads 1250 after the write: the row keeps the saved value.
     await expect(row).toContainText(BEYOND_2_53)
     await expect(app.locator(":focus")).toHaveCount(1)
+  })
+})
+
+test.describe("the cancel of a cluster's instance in the chat's cockpit", () => {
+  const CANCELLATION = `POST /v2/process-instances/${FAILED_ORDER_KEY}/cancellation`
+  const REASON = "The order was withdrawn."
+
+  test("asks first with a reason, then sends the plan's call and the one with its token, and the cluster takes the cancel", async ({
+    page,
+  }) => {
+    const app = await writableInstance(page, C8_WRITES_ADMIN_HOST_ENV)
+    const heading = app.getByRole("heading", { level: 1, name: /ORD-7001/ })
+    await expect(heading).toBeVisible({ timeout: 15_000 })
+    await app.getByRole("button", { name: "Cancel instance" }).click()
+    const dialog = app.getByRole("alertdialog")
+    await expect(dialog.getByText("Cancel this process instance?")).toBeVisible()
+    for (const line of ["Business keyORD-7001", "Enginec8-writable"]) {
+      await expect(dialog).toContainText(line)
+    }
+    await dialog.getByRole("textbox", { name: "Reason" }).fill(REASON)
+    await expectAxeClean(page, `the cancel's confirmation on ${C8_WRITABLE_ENGINE}`)
+    const calls = async () =>
+      (await hostLog(page)).toolCalls.filter(
+        ({ name }) => name === "engine_cancel_process_instance",
+      )
+    expect(await calls()).toEqual([])
+    await dialog.getByRole("button", { name: "Cancel instance" }).click()
+
+    await expect(app.locator('[data-slot="toast-viewport"]')).toContainText(
+      "Instance ORD-7001 cancelled. The cluster's lists show it a few seconds later.",
+    )
+    await expect(dialog).toHaveCount(0)
+    const args = { processInstanceId: FAILED_ORDER_KEY, engine: C8_WRITABLE_ENGINE, reason: REASON }
+    expect((await calls()).map(({ arguments: sent }) => sent)).toEqual([
+      args,
+      { ...args, planToken: expect.stringMatching(/^v1\./) as unknown },
+    ])
+    const sent = await asked()
+    const cancelled = sent.filter((line) => line.startsWith(CANCELLATION))
+    expect(cancelled).toHaveLength(1)
+    expect(cancelled[0]).toMatch(/ \{"operationReference":[1-9]\d*\}$/)
+    // The instance is read first: the cluster takes no cancel of an instance it does not hold.
+    const before = sent.slice(0, sent.indexOf(cancelled[0] ?? ""))
+    expect(before).toContain(`GET /v2/process-instances/${FAILED_ORDER_KEY}`)
+    await expect(app.locator(":focus")).toHaveCount(1)
+    // The cluster still reads it running: the bar keeps the cancelled state, and no second Cancel.
+    await expect(heading).toBeVisible()
+    await expect(app.getByText("Cancelled", { exact: true })).toBeVisible()
+    await expect(app.getByRole("button", { name: "Cancel instance" })).toHaveCount(0)
+  })
+
+  test("offers no cancel under the operations toolset, where the retry runs", async ({ page }) => {
+    const app = await writableInstance(page)
+    const row = await incidentRow(app)
+    await expect(row.getByRole("button", { name: /^Retry \(/ })).toBeVisible()
+    await expect(app.getByRole("button", { name: "Cancel instance" })).toHaveCount(0)
   })
 })

@@ -71,6 +71,7 @@ export type {
   BulkCancellations,
   CancelOptions,
   IncidentRetries,
+  InstanceCancellations,
   InstanceMigrations,
   ProcessCommands,
   TokenMove,

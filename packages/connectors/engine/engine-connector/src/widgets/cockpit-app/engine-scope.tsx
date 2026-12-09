@@ -10,7 +10,7 @@ import type { CockpitAppData, CockpitView, EngineDialect } from "../../view-mode
 import { groupEnginesByEnvironment } from "../../lib/shared/environments.js"
 import { NavProvider } from "../navigation.js"
 import { viewKey } from "../nav-core.js"
-import { useRetryRuns } from "../lib/engine-action.js"
+import { useClusterCancelRuns, useRetryRuns } from "../lib/engine-action.js"
 import { useHandOff, type ViewContext } from "../lib/hand-off.js"
 import { boardsOnlyEngineContext, cockpitContext, refusedEngineContext } from "./model-context.js"
 import { startSeed } from "./cockpit-state.js"
@@ -31,14 +31,14 @@ import type { Cockpit } from "./use-cockpit.js"
  * its dialect, or the view on screen, of a cluster as read-only or as one that takes the retry.
  */
 function engineContextOf(
-  engine: { id: string; dialect?: EngineDialect | undefined; writable: boolean },
+  engine: { id: string; dialect?: EngineDialect | undefined; writable: boolean; cancels: boolean },
   current: CockpitView,
   refused: boolean,
   boardsOnly: BoardsOnlyEngine | null,
 ): ViewContext {
   if (refused) return refusedEngineContext(engine.id)
   if (boardsOnly) return boardsOnlyEngineContext(engine.id, boardsOnly)
-  return cockpitContext(engine.id, current, engine.dialect, engine.writable)
+  return cockpitContext(engine.id, current, engine.dialect, engine)
 }
 
 interface EngineScopeProps {
@@ -111,6 +111,7 @@ export function EngineScope(props: EngineScopeProps) {
   // The gate goes per section: the route renders where its mark serves the engine's dialect.
   const boardsOnly = boardsOnlyAt(engine, current.section)
   const writable = useRetryRuns(engineId, engine?.dialect)
+  const cancels = useClusterCancelRuns(engineId, engine?.dialect)
   return (
     <CockpitRefreshProvider>
       {/* Flush: each route is a view of its own, its bar from edge to edge, its content in
@@ -136,7 +137,7 @@ export function EngineScope(props: EngineScopeProps) {
         <HostModelContext
           content={context(
             engineContextOf(
-              { id: engineId, dialect: engine?.dialect, writable },
+              { id: engineId, dialect: engine?.dialect, writable, cancels },
               current,
               refusal !== null,
               boardsOnly,

@@ -177,8 +177,13 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   (`src/lib/core-adapter/variable-change.ts`, on Camunda 7 in the type the variable has, by
   c7-core's `variableChangeBody`), and so does the cockpit's _Edit_ of an instance's own variable,
   which asks first and holds the saved value while the cluster's lists lag
-  (`src/widgets/cluster-variables.ts`), and no other tool, feed or cockpit view offers
-  it: each names the dialects
+  (`src/widgets/cluster-variables.ts`), under admin `engine_cancel_process_instance` cancels a root
+  instance there, its plan first, the reason in the audit line, a called instance refused naming
+  its root (`src/lib/core-adapter/instance-cancel.ts`, on Camunda 7 by c7-core's `callingRoot` and
+  the delete `engine_delete_process_instance` sends), and so does the cockpit's _Cancel instance_,
+  which asks for the reason and holds the cancelled state while the cluster's read lags
+  (`src/widgets/instance-detail/use-instance-cancel.ts`), and no other tool, feed or cockpit view
+  offers it: each names the dialects
   it serves, registers only where a configured engine serves it and refuses another engine, a
   default without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A
   server of Camunda 8 engines alone lists exactly those: the engine list, the cockpit (its

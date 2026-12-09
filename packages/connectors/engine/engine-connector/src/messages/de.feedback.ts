@@ -14,6 +14,8 @@ export const deFeedback: MessageCatalog = {
   "feedback.incidentResolveFailed":
     "Incident in Instanz {instance} konnte nicht als gelöst markiert werden",
   "feedback.instanceCancelled": "Instanz {instance} abgebrochen",
+  "feedback.clusterInstanceCancelled":
+    "Instanz {instance} abgebrochen. Die Listen des Clusters zeigen das ein paar Sekunden später.",
   "feedback.instanceCancelFailed": "Instanz {instance} konnte nicht abgebrochen werden",
   "feedback.instanceSuspended": "Instanz {instance} ausgesetzt",
   "feedback.instanceSuspendFailed": "Instanz {instance} konnte nicht ausgesetzt werden",

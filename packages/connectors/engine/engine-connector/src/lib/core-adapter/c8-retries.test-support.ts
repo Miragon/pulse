@@ -3,34 +3,40 @@
  * tools (retry-tool.test-support.ts), `engine_retry_incident` (#842 S5) and
  * `engine_change_variable` (#842 S9), on a server with OAuth, over a profile that says
  * `"readOnly": false` and signs in as the cluster's writer (`UPDATE_PROCESS_INSTANCE` beside the
- * reads, as the C8 adapter's suite grants it). The worlds are the kit's retry and variable parts,
- * which c8-core seeds after every other check (`C8RetrySeed`, `C8VariableSeed`), read by the read
+ * reads, as the C8 adapter's suite grants it, and `CANCEL_PROCESS_INSTANCE` for
+ * `engine_cancel_process_instance`, #842 S8). The worlds are the kit's retry and variable parts and
+ * its cancel world, which c8-core seeds after every other check (`C8RetrySeed`, `C8VariableSeed`,
+ * `C8CancelSeed`), read by the read
  * laws' runtime once the cluster exported the change (`writeVisibility`). A login that only reads
  * is refused the retry.
  */
 import { expect } from "vitest"
-import { C8RetrySeed, C8VariableSeed } from "@miragon/pulse-c8-core/testing"
+import { C8CancelSeed, C8RetrySeed, C8VariableSeed } from "@miragon/pulse-c8-core/testing"
 import {
   InstanceId,
   type IncidentRetries,
+  type InstanceCancellations,
   type ProcessRuntime,
   type VariableChanges,
 } from "@miragon/pulse-engine-core"
 import {
   type CommandHarness,
   type IncidentRetryWorld,
+  type InstanceCancelWorld,
   type SeededWorld,
   type VariableChangeWorld,
+  WORLD_CANCEL_INSTANCES,
   WORLD_RETRY_INSTANCES,
   WORLD_VARIABLE_INSTANCES,
 } from "@miragon/pulse-engine-core/testing"
 import { engineModule } from "../../module.js"
 import { type RunningC8Cluster, seedEngineOf } from "./c8-cluster.test-support.js"
 import { profileOf } from "./c8-profiles.test-support.js"
-import { toolRetries, toolVariableChanges } from "./retry-tool.test-support.js"
+import { toolCancels, toolRetries, toolVariableChanges } from "./retry-tool.test-support.js"
 
 export type RetryHarness = CommandHarness<IncidentRetries, IncidentRetryWorld>
 export type VariableHarness = CommandHarness<VariableChanges, VariableChangeWorld>
+export type CancelHarness = CommandHarness<InstanceCancellations, InstanceCancelWorld>
 
 const EXPORTED_WITHIN_MS = 60_000
 const WRITE_VISIBILITY = {
@@ -98,6 +104,34 @@ export async function variableHarnessOf(
         "CMD-ENDED": InstanceId(seeded.instanceIds["CMD-ENDED"]),
       },
       unknown: { instanceId: world.unknown.instanceId },
+    },
+    writeVisibility: WRITE_VISIBILITY,
+  }
+}
+
+/** The cancel world on `cluster`, seeded after every other check, cancelled through the tool. */
+export async function cancelHarnessOf(
+  cluster: RunningC8Cluster,
+  engine: string,
+  { runtime, world }: { readonly runtime: ProcessRuntime; readonly world: SeededWorld },
+): Promise<CancelHarness> {
+  const { definitionIds, unknown } = world
+  const seeded = await C8CancelSeed.seed(seedEngineOf(cluster.url, cluster.seed), {
+    definitionIds,
+    instances: WORLD_CANCEL_INSTANCES,
+  })
+  const id = (alias: keyof typeof seeded.instanceIds) => InstanceId(seeded.instanceIds[alias])
+  return {
+    runtime,
+    commands: toolCancels(writingConfig(cluster, engine), engine, true),
+    world: {
+      instanceIds: {
+        "CMD-CANCEL": id("CMD-CANCEL"),
+        "CMD-CALLER": id("CMD-CALLER"),
+        "CMD-DONE": id("CMD-DONE"),
+        "CMD-CHAIN": id("CMD-CHAIN"),
+      },
+      unknown: { instanceId: unknown.instanceId },
     },
     writeVisibility: WRITE_VISIBILITY,
   }

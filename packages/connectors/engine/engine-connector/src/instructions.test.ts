@@ -158,7 +158,14 @@ describe("engineModule.instructions", () => {
       "- Retry an incident (engine_retry_incident) only after an idempotency check (could " +
         "re-running the activity cause a second real-world side effect? if unsure, do not).",
     )
-    expect(rules([TWO[0], c8], "admin")).toContain(`board or landing); ${write}; on them`)
+    // Under admin the cancel of a root instance too (#842 S8), which plans first, as the rules say.
+    const admin =
+      "engine_retry_incident retries an incident, engine_change_variable sets a variable and " +
+      "engine_cancel_process_instance cancels a root instance of those whose profile says readOnly false"
+    expect(rules([TWO[0], c8], "admin")).toContain(`board or landing); ${admin}; on them`)
+    expect(rules([c8], "admin")).toContain(`board or landing); ${admin}; on them`)
+    expect(rules([c8], "admin")).toContain("\n- Plans: a write that takes planToken sends nothing")
+    expect(alone.join("\n")).not.toContain("planToken")
     for (const unwritten of [
       rules([c8], "read-only"),
       rules([c8], "operations", false),
@@ -171,8 +178,8 @@ describe("engineModule.instructions", () => {
     const kept = rules([TWO[0], { ...c8, readOnly: true }], "admin")
     expect(kept).not.toContain(write)
     expect(kept).toContain(
-      "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED, engine_retry_incident and " +
-        "engine_change_variable a read-only one: ENGINE_READ_ONLY.",
+      "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED, engine_retry_incident, " +
+        "engine_change_variable and engine_cancel_process_instance a read-only one: ENGINE_READ_ONLY.",
     )
     expect(rules([c8], "admin", false).split("\n")[0]).toBe("engine (Camunda 8, read-only):")
   })

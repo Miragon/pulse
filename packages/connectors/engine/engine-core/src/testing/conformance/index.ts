@@ -2,6 +2,7 @@ export {
   BULK_CANCELLATION_CASE,
   COMMAND_CASE,
   INCIDENT_RETRY_CASE,
+  INSTANCE_CANCELLATION_CASE,
   INSTANCE_MIGRATION_CASE,
   MIGRATION_STOP_CASE,
   TOKEN_MOVE_CASE,
@@ -13,6 +14,7 @@ export type {
   CommandHarness,
   CommandWorld,
   IncidentRetryWorld,
+  InstanceCancelWorld,
   VariableChangeWorld,
 } from "./command-harness.js"
 export { CASE } from "./conformance-case.js"
@@ -50,6 +52,7 @@ export type {
 export {
   NEUTRAL_DIAGRAMS,
   WORLD_BULK_INSTANCES,
+  WORLD_CANCEL_INSTANCES,
   WORLD_DEPLOYMENTS,
   WORLD_ELEMENT,
   WORLD_COMMAND_INSTANCES,
@@ -66,6 +69,7 @@ export type {
   DeploymentAlias,
   IncidentRetryAlias,
   InstanceAlias,
+  InstanceCancelAlias,
   MigrationSet,
   VariableChangeAlias,
   WorldDeployment,

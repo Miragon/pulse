@@ -42,6 +42,24 @@ export class FakeTransitions {
     }
   }
 
+  cancelledOne(instanceId: InstanceId, reason: string): FakeEngineState {
+    const target = this.state.instances.find((instance) => instance.summary.id === instanceId)
+    if (target === undefined || !FakeQueries.isRunning(target.summary)) {
+      throw new RuntimeError("rejected", `Instance ${instanceId} is not running.`)
+    }
+    if (reason.trim() === "") {
+      throw new RuntimeError("rejected", `A cancel of instance ${instanceId} needs a reason.`)
+    }
+    const root = this.rootOf(target)
+    if (root !== target) {
+      throw new RuntimeError(
+        "rejected",
+        `Instance ${instanceId} was called by another; cancel its root instance ${root.summary.id}.`,
+      )
+    }
+    return this.cancelled([instanceId])
+  }
+
   cancelled(instanceIds: readonly InstanceId[]): FakeEngineState {
     const queries = new FakeQueries(this.state)
     const tree = new Set(
@@ -86,6 +104,12 @@ export class FakeTransitions {
             ),
           }),
     }
+  }
+
+  private rootOf(instance: FakeInstance): FakeInstance {
+    const parentId = instance.summary.parentInstanceId
+    const parent = this.state.instances.find(({ summary }) => summary.id === parentId)
+    return parent === undefined ? instance : this.rootOf(parent)
   }
 
   private hasIncidentInTree(instance: FakeInstance): boolean {

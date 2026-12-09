@@ -1,5 +1,5 @@
 import type { EngineDialect, InstanceDetailData } from "../../view-models.js"
-import { useRetryRuns } from "../lib/engine-action.js"
+import { useClusterCancelRuns, useRetryRuns } from "../lib/engine-action.js"
 import { useHandOff, type ViewContext } from "../lib/hand-off.js"
 import { HostModelContext } from "@miragon/pulse-widget-shell/widgets"
 
@@ -11,6 +11,8 @@ const CLUSTER_READ_ONLY =
   "The operator is viewing one process instance on a Camunda 8 cluster, which Pulse reads and never changes."
 const CLUSTER_RETRIES =
   "The operator is viewing one process instance on a Camunda 8 cluster, where Pulse retries an incident of a job without retries or sets an instance's own variable, and changes nothing else."
+const CLUSTER_CANCELS =
+  "The operator is viewing one process instance on a Camunda 8 cluster, where Pulse retries an incident of a job without retries, sets an instance's own variable or cancels a root instance, and changes nothing else."
 
 /**
  * The instance the operator is looking at; its writes only as far as the deployment has them. On
@@ -32,14 +34,16 @@ function describeInstance({
   state: InstanceState
   openIncidentCount: number
   callerInstanceId: string | null
-  cluster: { dialect: EngineDialect; atLeast: boolean; writable: boolean } | null
+  cluster: { dialect: EngineDialect; atLeast: boolean; writable: boolean; cancels: boolean } | null
 }): ViewContext {
   return {
     summary:
       cluster === null
         ? "The operator is viewing one process instance."
         : cluster.writable
-          ? CLUSTER_RETRIES
+          ? cluster.cancels
+            ? CLUSTER_CANCELS
+            : CLUSTER_RETRIES
           : CLUSTER_READ_ONLY,
     ids: {
       engine: engineId,
@@ -100,7 +104,8 @@ export function InstanceModelContext({
           ? "suspended"
           : "running"
   const writable = useRetryRuns(engineId, dialect)
-  const cluster = dialect === "c8" ? { dialect, atLeast, writable } : null
+  const cancels = useClusterCancelRuns(engineId, dialect)
+  const cluster = dialect === "c8" ? { dialect, atLeast, writable, cancels } : null
   return (
     <HostModelContext
       content={context(

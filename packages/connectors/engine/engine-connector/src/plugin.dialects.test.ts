@@ -186,6 +186,7 @@ describe("createPlugin on an engine of another dialect", () => {
       variableName: "amount",
       valueJson: "43",
     },
+    engine_cancel_process_instance: { processInstanceId: "2251799813685250", reason: "Withdrawn." },
   }
   const READ_ONLY = '[ENGINE_READ_ONLY] Engine "c8" is read-only on this server'
   const unserved = (name: string) => !SERVING.includes(name) && !Object.hasOwn(WRITING, name)

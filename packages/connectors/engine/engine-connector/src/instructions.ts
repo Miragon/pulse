@@ -145,8 +145,9 @@ function remediationRule(toolset: EngineToolset): string {
 
 /**
  * The two steps of a destructive or bulk write (W7 (c) of #842), said once for every tool that
- * takes `planToken` (widget-shell's write-plan.ts); only the admin toolset registers one today, all
- * of them Camunda 7's.
+ * takes `planToken` (widget-shell's write-plan.ts); only the admin toolset registers one today,
+ * the contract's cancel of either dialect among them (#842 S8), which a writable cluster's server
+ * says too.
  */
 const PLAN_RULE =
   "- Plans: a write that takes planToken sends nothing without it and answers its plan and a " +
@@ -196,9 +197,9 @@ const UNDIVIDED_RULE =
  * What reads a Camunda 8 engine by the marks (`camunda8Reads`), and where one takes writes what
  * writes it (`camunda8Writes`, #842 S5), which a server offers nowhere else.
  */
-function camunda8Scope(writes: boolean | undefined): string {
+function camunda8Scope(writes: boolean | undefined, toolset: string): string {
   const reads = camunda8Reads("them", "them")
-  return writes === true ? `${reads}; ${camunda8Writes("those")}` : reads
+  return writes === true ? `${reads}; ${camunda8Writes("those", toolset)}` : reads
 }
 
 /**
@@ -210,13 +211,13 @@ function camunda8Scope(writes: boolean | undefined): string {
  * serves the dialect (#842 S5).
  */
 const camunda8Rule = ({ clusterWrites, toolset }: EngineInstructionsInput) =>
-  `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Scope(clusterWrites)}; ` +
+  `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Scope(clusterWrites, toolset)}; ` +
   `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED` +
-  `${toolset === "read-only" ? "" : `, ${camunda8WriteRefusal()}`}. ${UNDIVIDED_RULE}`
+  `${toolset === "read-only" ? "" : `, ${camunda8WriteRefusal(toolset)}`}. ${UNDIVIDED_RULE}`
 
 /** A server of Camunda 8 engines alone: the tools it registers read them, and write where named. */
-const camunda8ServerRule = (writes: boolean | undefined) =>
-  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Scope(writes)}; ` +
+const camunda8ServerRule = (writes: boolean | undefined, toolset: string) =>
+  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Scope(writes, toolset)}; ` +
   `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0. ${UNDIVIDED_RULE}`
 
 /** Where a server of Camunda 8 engines alone finds its incidents by cause (#671). */
@@ -232,9 +233,10 @@ const CLUSTER_RETRY_RULE = `- Retry an incident (engine_retry_incident) only aft
 function camunda8Instructions(input: EngineInstructionsInput): string {
   return [
     input.clusterWrites === true ? "engine (Camunda 8):" : "engine (Camunda 8, read-only):",
-    camunda8ServerRule(input.clusterWrites),
+    camunda8ServerRule(input.clusterWrites, input.toolset),
     INCIDENTS_BY_CAUSE_RULE,
     ...(input.clusterWrites === true ? [CLUSTER_RETRY_RULE] : []),
+    ...(input.clusterWrites === true && input.toolset === "admin" ? [PLAN_RULE] : []),
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     HAND_OFF_RULE,
   ].join("\n")

@@ -108,6 +108,21 @@ describe("strict tool inputs on the wire (full surface)", () => {
     expect(offenders).toEqual([])
   })
 
+  // The cancel's reason is required (W11 (a) of #842): its input refuses a blank one, so the call
+  // answers no plan, and nobody confirms a call its handler would refuse.
+  it("refuses a blank reason for the cancel by its input, before any plan", async () => {
+    for (const reason of ["", "   "]) {
+      const result = await server.client.callTool({
+        name: "engine_cancel_process_instance",
+        arguments: { processInstanceId: "pi-1", reason },
+      })
+      expect(result.isError).toBe(true)
+      expect(errorText(result)).toContain("reason")
+      expect(errorText(result)).not.toContain("planToken")
+      expect(result.structuredContent).toBeUndefined()
+    }
+  })
+
   it("every tool refuses an unknown key with a tool error naming the valid keys", async () => {
     const failures: string[] = []
     for (const tool of tools) {

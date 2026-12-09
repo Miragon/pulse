@@ -7,6 +7,7 @@ import type {
   CommandInstanceAlias,
   DeploymentAlias,
   IncidentRetryAlias,
+  InstanceCancelAlias,
   MigrationSet,
   VariableChangeAlias,
 } from "./world/world.js"
@@ -26,6 +27,11 @@ export interface IncidentRetryWorld {
 
 export interface VariableChangeWorld {
   readonly instanceIds: Readonly<Record<VariableChangeAlias, InstanceId>>
+  readonly unknown: Pick<UnknownIds, "instanceId">
+}
+
+export interface InstanceCancelWorld {
+  readonly instanceIds: Readonly<Record<InstanceCancelAlias, InstanceId>>
   readonly unknown: Pick<UnknownIds, "instanceId">
 }
 
@@ -61,6 +67,17 @@ export const VARIABLE_CHANGE_CASE = {
   variableLossless: "variable changes: large integers and JSON structures survive a change",
   variableRejected:
     "variable changes: changing a variable of an unknown or ended instance is rejected",
+} as const
+
+export const INSTANCE_CANCELLATION_CASE = {
+  cancelEnds:
+    "instance cancellations: a cancelled instance ends as terminated, its open incidents close and another instance runs on",
+  cancelEndsCalled:
+    "instance cancellations: a cancelled root ends with the instances it called, which read terminated too",
+  cancelRefusesCalled:
+    "instance cancellations: cancelling a called instance is rejected, names its root instance and changes nothing",
+  cancelRejected:
+    "instance cancellations: cancelling an unknown or ended instance, or without a reason, is rejected and changes nothing",
 } as const
 
 export const TOKEN_MOVE_CASE = {

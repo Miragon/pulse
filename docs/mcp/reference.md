@@ -41,6 +41,9 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 - **The contract's variable change:** `change_variable` (every dialect) sets one variable in a
   running instance's own scope, its value JSON text with every digit: Camunda 7 keeps the type the
   variable has, a cluster whose profile takes writes keeps none
+- **The contract's cancel:** `cancel_process_instance` (every dialect, admin, plans first) cancels a
+  running root instance with the instances it called and takes a reason for the audit line; a
+  called instance is refused, naming its root, where `delete` cascades on Camunda 7
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's

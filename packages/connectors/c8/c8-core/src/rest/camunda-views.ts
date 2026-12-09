@@ -80,6 +80,7 @@ export class CamundaViews {
         endedAt: json.optionalString("endDate"),
         parentKey: json.optionalString("parentProcessInstanceKey"),
         parentElementKey: json.optionalString("parentElementInstanceKey"),
+        rootKey: json.optionalString("rootProcessInstanceKey"),
         businessId: json.optionalString("businessId"),
       }),
     }

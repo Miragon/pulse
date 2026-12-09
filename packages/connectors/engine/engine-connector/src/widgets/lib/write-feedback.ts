@@ -41,6 +41,11 @@ export const writeFeedback = {
     success: t("feedback.instanceCancelled", { instance }),
     failure: t("feedback.instanceCancelFailed", { instance }),
   }),
+  /** A cluster's cancel (#842 S8): its lists show it once the cluster has exported it. */
+  clusterCancel: (t: T, instance: string): WriteFeedback<unknown> => ({
+    success: t("feedback.clusterInstanceCancelled", { instance }),
+    failure: t("feedback.instanceCancelFailed", { instance }),
+  }),
   suspension: (t: T, instance: string, suspend: boolean): WriteFeedback<unknown> =>
     suspend
       ? {

@@ -29,6 +29,10 @@ export interface TokenMoves {
   moveToken(instanceId: InstanceId, move: TokenMove): Promise<void>
 }
 
+export interface InstanceCancellations {
+  cancelInstance(instanceId: InstanceId, reason: string): Promise<void>
+}
+
 export interface BulkCancellations {
   cancelInstances(
     instanceIds: readonly InstanceId[],

@@ -60,6 +60,8 @@ export const ENGINE_FORMAT_INCIDENT_ISSUE = "engine_format_incident_issue"
 export const ENGINE_RETRY_INCIDENT = "engine_retry_incident"
 // The contract write of engine-core's `VariableChanges` on either dialect (#842 S9).
 export const ENGINE_CHANGE_VARIABLE = "engine_change_variable"
+// The contract write of engine-core's `InstanceCancellations` on either dialect (#842 S8).
+export const ENGINE_CANCEL_PROCESS_INSTANCE = "engine_cancel_process_instance"
 // The toolset may not register these, so widgets ask `*_widget_actions_data` which exist.
 // `src/widget-actions.test.ts` fails on an in-widget write missing here.
 export const ENGINE_WIDGET_ACTIONS = [
@@ -75,6 +77,8 @@ export const ENGINE_WIDGET_ACTIONS = [
   ENGINE_RETRY_INCIDENT,
   // A cluster instance's variable edit (#842 S9): the contract's variable change.
   ENGINE_CHANGE_VARIABLE,
+  // A cluster instance's cancel (#842 S8): the contract's cancel of a root instance.
+  ENGINE_CANCEL_PROCESS_INSTANCE,
 ] as const
 export type EngineWidgetAction = (typeof ENGINE_WIDGET_ACTIONS)[number]
 export const ENGINE_WIDGET_ACTIONS_DATA = "engine_widget_actions_data"

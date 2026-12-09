@@ -18,8 +18,11 @@ const planning = ENGINE_WIDGET_ACTIONS.filter((name) => {
 })
 
 describe("the cockpit's writes that plan first", () => {
-  it("are the cancel today (the guard is not vacuous)", () => {
-    expect(planning).toEqual(["engine_delete_process_instance"])
+  it("are the cancels today, Camunda 7's and the contract's (the guard is not vacuous)", () => {
+    expect([...planning].sort()).toEqual([
+      "engine_cancel_process_instance",
+      "engine_delete_process_instance",
+    ])
   })
 
   it.each(planning)("%s asks the person first, by its write policy", (name) => {

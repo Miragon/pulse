@@ -28,6 +28,7 @@ describe("the @miragon/pulse-c8-core entry", () => {
 describe("the @miragon/pulse-c8-core/testing entry", () => {
   it("exports exactly the recorded board, screen and status engines and the seeds of the conformance world, its tenants, its jobs, its retried incidents and its changed variables", () => {
     expect(Object.keys(testing).sort()).toStrictEqual([
+      "C8CancelSeed",
       "C8JobSeed",
       "C8RetrySeed",
       "C8TenantSeed",

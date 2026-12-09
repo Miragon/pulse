@@ -81,13 +81,13 @@ Behind an outgoing proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`/`HTTP_PR
 `MCP_ACTIVE_MODULES` lists the modules (unset/`all` = every module; one it does not name stays off), e.g. `engine,notes` in
 the [starter](build-your-own.md)'s `.env.example`. A module with toolsets runs one per boot:
 
-| Toolset             | Surface                                                                                                                        | No-suffix default |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `engine:read-only`  | `readOnlyHint` tools only: queries incl. `engine_list_engines`                                                                 | without OAuth     |
-| `engine:operations` | + start, claim/assign/complete tasks, variables, job + external-task retries, retry or resolve incidents, messages             | with OAuth        |
-| `engine:admin`      | + delete/modify/suspension, migrations, batch retries, signals, the external-task worker protocol, deployments (with the flag) | never             |
+| Toolset             | Surface                                                                                                                               | No-suffix default |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `engine:read-only`  | `readOnlyHint` tools only: queries incl. `engine_list_engines`                                                                        | without OAuth     |
+| `engine:operations` | + start, claim/assign/complete tasks, variables, job + external-task retries, retry or resolve incidents, messages                    | with OAuth        |
+| `engine:admin`      | + delete/cancel/modify/suspension, migrations, batch retries, signals, the external-task worker protocol, deployments (with the flag) | never             |
 
-An empty (`engine:`) or unknown suffix warns and falls back to read-only, even under OAuth. A `readOnly` profile takes no write under any toolset: no write offers it in its `engine` enum, one registers only beside an engine that takes it, and a call to it as the default fails with `ENGINE_READ_ONLY`; widgets hide a write either refuses. A Camunda 8 cluster takes two, the retry of an incident (`engine_retry_incident`) and the change of a variable (`engine_change_variable`, [Camunda 8](camunda8.md)): its profile is read-only unless it says `"readOnly": false`, and a server without OAuth keeps it read-only whatever it says.
+An empty (`engine:`) or unknown suffix warns and falls back to read-only, even under OAuth. A `readOnly` profile takes no write under any toolset: no write offers it in its `engine` enum, one registers only beside an engine that takes it, and a call to it as the default fails with `ENGINE_READ_ONLY`; widgets hide a write either refuses. A Camunda 8 cluster takes three, the retry of an incident (`engine_retry_incident`), the change of a variable (`engine_change_variable`) and, in `engine:admin`, the cancel of a root instance (`engine_cancel_process_instance`, [Camunda 8](camunda8.md)): its profile is read-only unless it says `"readOnly": false`, and a server without OAuth keeps it read-only whatever it says.
 
 ## Engine load
 

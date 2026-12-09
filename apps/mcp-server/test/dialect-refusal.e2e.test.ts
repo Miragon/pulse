@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { bootServer, type BootedServer } from "./boot-server.js"
 import { INSTANCE_KEY, clusterWorld } from "./engine-goldens/c8-cluster-world.js"
 import { type FakeC8Cluster, startC8Cluster } from "./engine-goldens/fake-c8-cluster.js"
+import { CAMUNDA_8_CONTRACT_WRITES as WRITES } from "./expected-tools.js"
 import { GOLDEN_DIR, isModelVisible } from "./golden.js"
 import { type JsonSchema, requiredOf } from "./schema-args.js"
 
@@ -73,13 +74,10 @@ const SERVE = [
 /** Reads no engine at all: it lists such an engine among those no write reaches. */
 const NOT_APPLICABLE = ["engine_widget_actions_data"] as const
 
-/**
- * Writes such an engine where its profile says `"readOnly": false` on a server with OAuth (#842
- * S5 and S9); here its profile leaves `readOnly` out, so alone none registers, and beside a
- * Camunda 7 engine its default is read-only (retry-incident.e2e.test.ts,
- * change-variable.e2e.test.ts).
- */
-const WRITES = ["engine_retry_incident", "engine_change_variable"] as const
+// WRITES write such an engine where its profile says `"readOnly": false` on a server with OAuth;
+// here its profile leaves `readOnly` out, so alone none registers, and beside a Camunda 7 engine
+// its default is read-only (retry-incident.e2e.test.ts, change-variable.e2e.test.ts), the cancel's
+// plan refusing it as its write would.
 
 /** Values the schema alone cannot say, where a tool's own rules ask for one. */
 const OVERRIDES: Readonly<Record<string, Record<string, unknown>>> = {
@@ -175,13 +173,13 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 46 are not", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 47 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(46)
+    expect(absent).toHaveLength(47)
     expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE, ...WRITES]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(38)
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(39)
     expect(c8.sent()).toEqual([])
   })
 
@@ -363,7 +361,7 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 2 write it, 43 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 3 write it, 43 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
     expect(refusing).toHaveLength(43)

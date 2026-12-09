@@ -1,6 +1,7 @@
 import type {
   BulkCancellations,
   IncidentRetries,
+  InstanceCancellations,
   InstanceMigrations,
   TokenMoves,
   VariableChanges,
@@ -8,6 +9,7 @@ import type {
 import type {
   CommandConformanceCase,
   IncidentRetryWorld,
+  InstanceCancelWorld,
   PrepareCommandHarness,
   VariableChangeWorld,
 } from "./command-harness.js"
@@ -17,6 +19,7 @@ import type { JobConformanceCase, PrepareJobHarness } from "./job-harness.js"
 import type { PrepareTenantHarness, TenantConformanceCase } from "./tenant-harness.js"
 import { BULK_CANCELLATION_LAWS } from "./laws/bulk-laws.js"
 import { CALL_LAWS } from "./laws/call-laws.js"
+import { INSTANCE_CANCELLATION_LAWS } from "./laws/cancel-laws.js"
 import { INCIDENT_RETRY_LAWS, VARIABLE_CHANGE_LAWS } from "./laws/command-laws.js"
 import { DEFINITION_LAWS } from "./laws/definition-laws.js"
 import { DETAIL_LAWS } from "./laws/detail-laws.js"
@@ -104,6 +107,13 @@ export class ConformanceKit {
     return VARIABLE_CHANGE_LAWS
   }
 
+  static instanceCancellationLaws(): readonly CommandConformanceCase<
+    InstanceCancellations,
+    InstanceCancelWorld
+  >[] {
+    return INSTANCE_CANCELLATION_LAWS
+  }
+
   static tokenMoveLaws(): readonly CommandConformanceCase<TokenMoves>[] {
     return TOKEN_MOVE_LAWS
   }
@@ -155,6 +165,12 @@ export class ConformanceKit {
     >[] = ConformanceKit.variableChangeLaws(),
   ): void {
     this.register(laws, prepare)
+  }
+
+  registerInstanceCancellationLaws(
+    prepare: PrepareCommandHarness<InstanceCancellations, InstanceCancelWorld>,
+  ): void {
+    this.register(ConformanceKit.instanceCancellationLaws(), prepare)
   }
 
   registerTokenMoveLaws(prepare: PrepareCommandHarness<TokenMoves>): void {

@@ -26,6 +26,7 @@ function useInstanceDetail({
   processInstanceId,
   engine,
   title,
+  dialect,
 }: Parameters<typeof InstanceDetailWidget>[0]) {
   const t = useT()
   // The route's engine: a refetch never reads the default engine.
@@ -46,6 +47,7 @@ function useInstanceDetail({
     engine,
     data: view.data,
     unconfirmed: view.refreshError !== null,
+    dialect,
   })
   const tasks = useOpenTasks(view.data?.openTasks, actions.canCompleteTasks, engine)
   return { ...view, actions, tasks }
@@ -246,8 +248,9 @@ export function InstanceDetailWidget(props: {
   title?: string
   /**
    * The engine's dialect, which decides where an incident row and the history lead; Camunda 7's
-   * where unknown. On a Camunda 8 cluster the view writes only an incident's retry and its own
-   * variables (#842 S9), where the cluster takes them, and its model context says what it writes.
+   * where unknown. On a Camunda 8 cluster the view writes only an incident's retry, its own
+   * variables (#842 S9) and, under admin, the cancel of a root instance (S8), where the cluster
+   * takes them, and its model context says what it writes.
    */
   dialect?: EngineDialect | undefined
   /** The root incident in focus (a board's drill onto a cluster's incident). */

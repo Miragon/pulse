@@ -99,7 +99,8 @@ Three axes decide where code goes, and they stay apart:
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the retry of an
   incident and the change of a variable where a profile writes, in the editors and through
-  `engine_retry_incident` and `engine_change_variable` on a server with OAuth; the server offers it
+  `engine_retry_incident` and `engine_change_variable` on a server with OAuth, there under admin
+  the cancel of a root instance too, `engine_cancel_process_instance`; the server offers it
   where a mark names it: the
   engine list, the boards, the web app's screens and verdict, their JSON, a process's counts per
   element and its numbers, a version's diagram XML,
@@ -324,9 +325,10 @@ for every workspace package.
    widget-path files; it is ONE rule, so a later flat-config block REPLACES its selectors, and a
    glob two gates share gets one block with the union (`scripts/eslint-gates.test.mjs`).
    - Annotations decide the toolset: a destructive or admin tool goes into `ADMIN_ONLY_TOOLS`
-     (`src/lib/mcp/toolsets.ts`), the read-only floor holds only `readOnlyHint` tools, and every
-     write states `destructiveHint`, since MCP reads an absent hint as `true`
-     (`src/lib/mcp/toolsets.test.ts`, `src/plugin.test.ts`). Fix the annotations, not the test.
+     (`src/lib/shared/admin-only-tools.ts`, browser code the Camunda 8 scope reads too), the
+     read-only floor holds only `readOnlyHint` tools, and every write states `destructiveHint`,
+     since MCP reads an absent hint as `true` (`src/lib/mcp/toolsets.test.ts`,
+     `src/plugin.test.ts`). Fix the annotations, not the test.
    - A write whose annotations say `destructiveHint: true`, or whose audit names a list of target
      ids, answers a call without `planToken` with its plan, sends nothing, and writes only with the
      token the server signed for that plan, engine and caller (W7 of #842, `needsPlan` in

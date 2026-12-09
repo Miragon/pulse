@@ -52,6 +52,8 @@ export type IncidentRetryAlias = "CMD-RETRY" | "CMD-TWICE" | "CMD-KEEP"
 
 export type VariableChangeAlias = "CMD-EDIT" | "CMD-ENDED"
 
+export type InstanceCancelAlias = "CMD-CANCEL" | "CMD-CALLER" | "CMD-DONE" | "CMD-CHAIN"
+
 export type CommandInstanceAlias =
   IncidentRetryAlias | VariableChangeAlias | "CMD-SKIP" | "CMD-RERUN" | "CMD-TWIN"
 
@@ -109,6 +111,13 @@ export const WORLD_VARIABLE_INSTANCES: readonly WorldInstance<VariableChangeAlia
     variables: { route: "review", amount: 42, note: "first" },
   },
   { businessKey: "CMD-ENDED", deployment: "order@2", variables: { route: "express" } },
+]
+
+export const WORLD_CANCEL_INSTANCES: readonly WorldInstance<InstanceCancelAlias>[] = [
+  { businessKey: "CMD-CANCEL", deployment: "order@2", variables: FAILING_ORDER },
+  { businessKey: "CMD-CALLER", deployment: "dispatch@1", variables: { orderId: "CMD-CANCEL" } },
+  { businessKey: "CMD-DONE", deployment: "order@2", variables: { route: "express" } },
+  { businessKey: "CMD-CHAIN", deployment: "dispatch@1", variables: { orderId: "CMD-DONE" } },
 ]
 
 export const WORLD_COMMAND_INSTANCES: readonly WorldInstance<CommandInstanceAlias>[] = [

@@ -7,6 +7,7 @@ import {
   EXPECTED_TOOLS_ADMIN,
   EXPECTED_TOOLS_CAMUNDA_8,
   EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
+  EXPECTED_TOOLS_CAMUNDA_8_WRITABLE_ADMIN,
   EXPECTED_TOOLS_OPERATIONS,
   EXPECTED_TOOLS_READ_ONLY,
 } from "./expected-tools.js"
@@ -130,7 +131,10 @@ const CONFIGURATIONS = [
       ENGINES_JSON: JSON.stringify({ profiles: { c8: WRITABLE_C8 } }),
     },
     signedIn: true,
-    names: () => EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
+    names: (toolset: keyof typeof NAMES) =>
+      toolset === "admin"
+        ? EXPECTED_TOOLS_CAMUNDA_8_WRITABLE_ADMIN
+        : EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
     floor: 3,
   },
   {

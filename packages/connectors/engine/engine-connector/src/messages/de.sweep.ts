@@ -231,6 +231,10 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.activate": "Aktivieren",
   "instanceDetail.assignee": "zugewiesen an {name}",
   "instanceDetail.cancelInstance": "Instanz abbrechen",
+  "instanceDetail.cancelReason": "Grund",
+  "instanceDetail.cancelReasonHint":
+    "Pulse schreibt ihn in sein Audit-Log. Der Cluster speichert keinen Grund.",
+  "instanceDetail.cancelReasonRequired": "Gib einen Grund für den Abbruch an.",
   "instanceDetail.close": "Schließen",
   "instanceDetail.complete": "Abschließen",
   "instanceDetail.confirmActivate": "Instanz aktivieren",
@@ -240,6 +244,8 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.confirmCancelDescription":
     "Die Engine löscht die laufende Instanz und alle ihre Token, auch die Instanzen, die ihre Call Activities gestartet haben. Das lässt sich nicht rückgängig machen.",
   "instanceDetail.confirmCancelTitle": "Diese Prozessinstanz abbrechen?",
+  "instanceDetail.confirmClusterCancelDescription":
+    "Der Cluster beendet die Instanz und die Instanzen, die sie aufgerufen hat, und schließt ihre offenen Incidents. Das lässt sich nicht rückgängig machen.",
   "instanceDetail.confirmSuspend": "Instanz aussetzen",
   "instanceDetail.confirmSuspendDescription":
     "Die Instanz bleibt stehen, bis du sie wieder aktivierst.",

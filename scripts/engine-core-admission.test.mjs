@@ -27,8 +27,9 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * suites (`HARNESSES`, each call of a register method of `REGISTERS` with the whole set: the read,
  * tenant and job sets, each write port's set of its own, `registerIncidentRetryLaws` to
  * `registerInstanceMigrationLaws`, the set a migration and the bulk port hold together,
- * `registerMigrationStopLaws`, or all of them through `registerCommandLaws`, #842 S2; a method
- * `REGISTERS` does not name itself, `toString` among them, registers nothing), and laws that hold
+ * `registerMigrationStopLaws`, or those of `ProcessCommands` through `registerCommandLaws`, #842
+ * S2, the cancel of one instance's through `registerInstanceCancellationLaws` alone, #842 S8; a
+ * method `REGISTERS` does not name itself, `toString` among them, registers nothing), and laws that hold
  * only for a runtime with an optional pair of members (`OPTIONAL_TOPICS`: the migration plan laws
  * pass without a plan) prove it only where every dialect's runtime declares the pair. What the
  * guard reads, scripts/engine-core-admission.mjs reads, and
@@ -104,6 +105,7 @@ const PROVEN = {
   IncidentRetries: ["incident retries:"],
   VariableChanges: ["variable changes:"],
   VariableChange: ["variable changes:"],
+  InstanceCancellations: ["instance cancellations:"],
   "ProcessRuntime.describeEngine": ["engine:"],
   "ProcessRuntime.listDefinitions": ["definitions:"],
   "ProcessRuntime.listVersions": ["versions:"],
@@ -135,10 +137,13 @@ describe("engine-core's admission rule", () => {
     rule = readRule()
   })
 
-  it("reads the kit, the suites and the table: the read, retry, variable, tenant and job laws run on both dialects", () => {
+  it("reads the kit, the suites and the table: the read, retry, variable, cancel, tenant and job laws run on both dialects", () => {
     const { exported, members, rows, laws, bothRun } = rule
     assert.ok(exported.length > 40 && members.length > 15 && rows.length > 0)
-    assert.deepEqual([...bothRun], ["read", "incidentRetries", "variableChanges", "tenant", "job"])
+    assert.deepEqual(
+      [...bothRun],
+      ["read", "incidentRetries", "variableChanges", "instanceCancellations", "tenant", "job"],
+    )
     assert.ok(laws.read.length > 50 && laws.tenant.length > 0 && laws.job.length > 0)
     assert.deepEqual(
       WRITE_SETS.filter((set) => laws[set].length === 0),

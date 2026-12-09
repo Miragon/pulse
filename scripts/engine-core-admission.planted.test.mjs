@@ -1,7 +1,14 @@
 // @ts-check
 import assert from "node:assert/strict"
 import { before, describe, it } from "node:test"
-import { WRITE_SETS, readKit, runByBoth, setsBothRun, unproven } from "./engine-core-admission.mjs"
+import {
+  COMMAND_SETS,
+  readKit,
+  runByBoth,
+  setsBothRun,
+  unproven,
+  WRITE_SETS,
+} from "./engine-core-admission.mjs"
 
 /**
  * The reading of engine-core's admission rule (scripts/engine-core-admission.mjs) over planted
@@ -74,8 +81,22 @@ describe("engine-core's admission rule over planted suites (#842 S2)", () => {
     assert.deepEqual([...setsBothRun(planted({ c7: formats, c8: [READS] }))], ["read"])
   })
 
-  it("reads the whole command set as every write set, and a call with a subset as none", () => {
-    assert.deepEqual([...setsBothRun(planted({ c7: [WHOLE], c8: [WHOLE] }))], WRITE_SETS)
+  it("admits the cancel of one instance by its own call alone, never by the whole command set", () => {
+    const { laws, runtimes } = rule
+    const cancels = "kit.registerInstanceCancellationLaws(() => harness)"
+    const whole = setsBothRun(planted({ c7: [WHOLE], c8: [WHOLE] }))
+    assert.equal(runByBoth(["instance cancellations:"], laws, whole, runtimes), false)
+    const both = setsBothRun(planted({ c7: [cancels], c8: [WHOLE, cancels] }))
+    assert.deepEqual([...both], ["instanceCancellations"])
+    assert.equal(runByBoth(["instance cancellations:"], laws, both, runtimes), true)
+    assert.deepEqual(
+      WRITE_SETS.filter((set) => !COMMAND_SETS.includes(set)),
+      ["instanceCancellations"],
+    )
+  })
+
+  it("reads the whole command set as the sets of ProcessCommands, and a call with a subset as none", () => {
+    assert.deepEqual([...setsBothRun(planted({ c7: [WHOLE], c8: [WHOLE] }))], COMMAND_SETS)
     const subset =
       "kit.registerIncidentRetryLaws(() => harness, ConformanceKit.incidentRetryLaws())"
     assert.deepEqual([...setsBothRun(planted({ c7: [WHOLE], c8: [subset] }))], [])

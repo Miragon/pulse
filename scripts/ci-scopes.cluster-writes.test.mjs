@@ -9,7 +9,8 @@ import { scopesFor } from "./ci-scopes.mjs"
 
 /**
  * The engine legs of scripts/ci-scopes.mjs for the contract writes (#842): `engine_retry_incident`
- * (S5) and `engine_change_variable` (S9), whose laws the MCP server's suites run through the
+ * (S5), `engine_change_variable` (S9) and `engine_cancel_process_instance` (S8), whose laws the
+ * MCP server's suites run through the
  * module's plugin, on a cluster (c8-runtime.engine.test.ts, the camunda8 scope) and on Camunda 7
  * (c7-runtime.engine.test.ts, the mcp-engines scope). The import walk of
  * ci-scopes.camunda8.test.mjs reads shipped code by its entry alone, so each tool, its input and
@@ -38,6 +39,14 @@ const WRITES = [
   `${CONNECTOR}/tools/change-variable.ts`,
   `${CONNECTOR}/schemas/process-instances.ts`,
   `${CONNECTOR}/lib/core-adapter/variable-change.ts`,
+  `${CONNECTOR}/tools/cancel-instance.ts`,
+  `${CONNECTOR}/lib/core-adapter/instance-cancel.ts`,
+]
+
+/** c7-core's rules the Camunda 7 branches run alone: a variable's body, a called instance's root. */
+const C7_RULES = [
+  "packages/connectors/c7/c7-core/src/variable-change.ts",
+  "packages/connectors/c7/c7-core/src/calling-root.ts",
 ]
 
 describe("the engine legs for the contract writes", () => {
@@ -48,14 +57,23 @@ describe("the engine legs for the contract writes", () => {
     }
   })
 
-  it("runs the Camunda 7 legs for them too, and for c7-core's rule of a variable's body", () => {
-    for (const file of [...WRITES, "packages/connectors/c7/c7-core/src/variable-change.ts"]) {
+  it("runs the Camunda 7 legs for them too, and for c7-core's rules of their Camunda 7 branches", () => {
+    for (const file of [...WRITES, ...C7_RULES]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(scopes(file).has("mcp-engines"), file)
     }
   })
 
-  it("leaves the Camunda 8 legs off for c7-core's rule, which no cluster runs", () => {
-    assert.ok(!scopes("packages/connectors/c7/c7-core/src/variable-change.ts").has("camunda8"))
+  it("leaves the Camunda 8 legs off for c7-core's rules, which no cluster runs", () => {
+    for (const file of C7_RULES) assert.ok(!scopes(file).has("camunda8"), file)
+  })
+
+  it("runs the Camunda 8 legs for the C8 adapter's cancel world and the admin-only list", () => {
+    for (const file of [
+      "packages/connectors/c8/c8-adapter/test/support/instance-cancellations.ts",
+      `${CONNECTOR}/lib/shared/admin-only-tools.ts`,
+    ]) {
+      assert.ok(scopes(file).has("camunda8"), file)
+    }
   })
 })
