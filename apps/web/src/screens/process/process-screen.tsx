@@ -23,6 +23,7 @@ import {
   type VariableNamesFeed,
 } from "./process-feed.js"
 import { ProcessBody } from "./process-body.js"
+import { useProcessIncidents } from "./process-incidents.js"
 import { ProcessBar, ProcessStrips, UnknownProcess } from "./process-head.js"
 import { processArgsOf, type ScreenProcess } from "./screen-process.js"
 
@@ -65,28 +66,34 @@ export interface ProcessScreenProps {
 }
 
 /**
- * The web app's process screen (D10), at a process's own address: the process in one version
- * (its number in the address, else the latest) from the process screen's feed, the numbers the
- * editors' definition view shows (D2), rendered with the blocks the webview renders. Its bar (the
- * name, the engine, the version picker with each version's counts, the Refresh, the version in the
- * engine's web app, when it was read) and strips (older versions that still run with the way to
- * the newest of them, a history that misses running instances, what it could not read), then its
- * diagram with the counts on each element (root incidents, incidents in called instances apart,
- * running) and the call activities' links, and the version's instance list with its scopes,
- * counts, element chip, exact business key and variable conditions, pages of 50 by Load more. A
- * count's click filters the list to its element and scope, Escape clears the element; the filter
- * rides in the address. From 64rem on the diagram and the list split the window's height, the
- * reader moving the separator by mouse or keyboard; under it the diagram takes a height of its own
- * (240 to 560 px) with three rows of the list under it, and the page scrolls. It writes nothing,
- * selects nothing and hands nothing to a chat. Its states are its own: a first load's skeleton, a
- * failure with Try again unless no retry changes it, a process the engine has no version of as a
- * refusal without Try again, a failed refresh a strip under the bar.
+ * The web app's process screen (D10), at a process's own address: the process in one version (its
+ * number in the address, else the latest) from the process screen's feed, the numbers the editors'
+ * definition view shows (D2), rendered with the blocks the webview renders. Its bar (the name, the
+ * engine, the version picker with each version's counts, the Refresh, Incidents of this process
+ * where it holds an open root incident, the version in the engine's web app, when it was read) and
+ * strips (older versions that still run with the way to the newest of them, a history that misses
+ * running instances, what it could not read), then its diagram with the counts on each element
+ * (root incidents, incidents in called instances apart, running) and the call activities' links,
+ * and the version's instance list with its scopes, counts, element chip, exact business key and
+ * variable conditions, pages of 50 by Load more. A count's click filters the list to its element
+ * and scope, Escape clears the element; the filter rides in the address. From 64rem on the diagram
+ * and the list split the window's height, the reader moving the separator by mouse or keyboard;
+ * under it the diagram takes a height of its own (240 to 560 px) with three rows of the list under
+ * it, and the page scrolls. It writes nothing, selects nothing and hands nothing to a chat. Its
+ * states are its own: a first load's skeleton, a failure with Try again unless no retry changes it,
+ * a process the engine has no version of as a refusal without Try again, a failed refresh a strip
+ * under the bar.
  */
 export function ProcessScreen(props: ProcessScreenProps) {
   const { engine, process, version, filter, navigate, onFilter, onVersion, ready = true } = props
   const wide = useWide()
   const read = useProcessScreen(engine, process, version, filter, ready)
   const { data, selected, diagram, list, names, nameOf, refreshing } = read
+  const incidents = useProcessIncidents(engine, read.bar)
+  const refresh = () => {
+    read.refetch()
+    incidents.refetch()
+  }
   const slots = usePageSlots(navigate)
   const [strips, setStrips] = useState<HTMLElement | null>(null)
   // Stacked, the diagram leaves the strips' height to the list's first rows too.
@@ -110,8 +117,10 @@ export function ProcessScreen(props: ProcessScreenProps) {
               process={process.key}
               data={read.bar}
               refreshing={refreshing}
-              onRefresh={ready ? read.refetch : undefined}
+              onRefresh={ready ? refresh : undefined}
               onVersion={toVersion("pick")}
+              incidents={incidents.href}
+              navigate={navigate}
             />
             <RefreshNotice
               error={read.refreshError}

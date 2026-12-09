@@ -11,11 +11,12 @@ import {
 import { Layers } from "lucide-react"
 import type { ListedEngines } from "../../engine-list.js"
 import { useT } from "../../messages/index.js"
+import { incidentsUrlOf } from "../../router/incidents-address.js"
 import type { Navigate } from "../../router/page-link.js"
 import { urlOf } from "../../router/routes.js"
 import { EngineFailure } from "../engine-failure.js"
 import { useReadsOnReturn } from "../read-on-return.js"
-import { RefreshButton } from "../screen-chrome.js"
+import { IncidentsLink, RefreshButton } from "../screen-chrome.js"
 import { PagePlainTable, usePageSlots } from "../slots.js"
 import { StartBoards } from "./start-boards.js"
 import { StartOutside } from "./start-outside.js"
@@ -97,7 +98,8 @@ function RunsWhere({
  * engine screen shows (its product, processes, running instances, instances with incident and open
  * root incidents: one read per engine of its engine screen's feed, all at once, summed in the
  * browser with `FleetSums`, counts only, never a rate), Camunda 8's clusters among them; what runs where on the engines read; the server's boards. Its bar names it
- * (its h1), how many engines the server configures and refused, the Refresh (every engine again)
+ * (its h1), how many engines the server configures and refused, the Refresh (every engine again),
+ * Incidents (the incident screen over every engine, a way the drawer hides under 64rem, #671 S8)
  * and when the numbers were read (the oldest answer). An engine whose read failed keeps its row,
  * and a strip under the bar says why in the kit's words; a refused profile is read nothing of, the
  * server's refusal in its words. A row opens its engine's screen, a board its page, by the one row
@@ -142,7 +144,18 @@ export function StartScreen({ navigate, replace }: { navigate: Navigate; replace
               title={t("screen.start.title")}
               icon={<Icon icon={Layers} />}
               sub={listed && <Facts list={listed} />}
-              actions={ready && <RefreshButton refreshing={refreshing} onRefresh={refetchAll} />}
+              actions={
+                ready && (
+                  <>
+                    <RefreshButton refreshing={refreshing} onRefresh={refetchAll} />
+                    <IncidentsLink
+                      href={incidentsUrlOf({})}
+                      label={t("screen.start.incidents")}
+                      navigate={navigate}
+                    />
+                  </>
+                )
+              }
               freshness={<FreshnessStamp at={oldestAsOf(reads)} />}
             />
             {reads.map(({ engine, error, screen }) =>

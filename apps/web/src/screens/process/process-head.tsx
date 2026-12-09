@@ -12,7 +12,7 @@ import { Workflow } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { PageLink, type Navigate } from "../../router/page-link.js"
 import { screenUrlOf } from "../../router/routes.js"
-import { ScreenActions } from "../screen-chrome.js"
+import { IncidentsLink, ScreenActions } from "../screen-chrome.js"
 import type { ProcessScreenFeed } from "./process-feed.js"
 import type { ScreenProcess } from "./screen-process.js"
 
@@ -21,21 +21,8 @@ export function processNameOf(screen: ProcessScreenFeed | undefined, process: st
   return screen?.selected?.name ?? process
 }
 
-/**
- * The process's bar: its name as the page's heading and the engine it runs on as its fact, then its
- * actions as the webview orders them, the version picker with each version's running instances and
- * those with incident first, the Refresh, Copy link and the version in the engine's web app where
- * known, and
- * when it was read. The page's menu comes first through the frame's `ViewBarSlots`.
- */
-export function ProcessBar({
-  engine,
-  process,
-  data,
-  refreshing,
-  onRefresh,
-  onVersion,
-}: {
+/** What the process's bar shows and where its actions lead. */
+interface ProcessBarProps {
   readonly engine: string
   readonly process: string
   readonly data: ProcessScreenFeed | undefined
@@ -44,7 +31,30 @@ export function ProcessBar({
   readonly onRefresh: (() => void) | undefined
   /** A pick of a version, by its number: a new entry of the page's history. */
   readonly onVersion: (version: number) => void
-}) {
+  /** The address of the process's open root incidents; none where it holds none or it is unknown. */
+  readonly incidents: string | undefined
+  /** Goes to an address of the page, in a new entry of its history. */
+  readonly navigate: Navigate
+}
+
+/**
+ * The process's bar: its name as the page's heading and the engine it runs on as its fact, then its
+ * actions as the webview orders them, the version picker with each version's running instances and
+ * those with incident first, the Refresh, Copy link, Incidents of this process where it holds an
+ * open root incident (`incidents`, #671 S8) and the version in the engine's web app where known,
+ * and when it was read. The page's menu comes first through the frame's `ViewBarSlots`.
+ */
+export function ProcessBar({
+  engine,
+  process,
+  data,
+  refreshing,
+  onRefresh,
+  onVersion,
+  incidents,
+  navigate,
+}: ProcessBarProps) {
+  const t = useT()
   const picker = data && (
     <VersionPicker
       versions={data.versions}
@@ -66,7 +76,20 @@ export function ProcessBar({
           <>
             {picker}
             {onRefresh && (
-              <ScreenActions refreshing={refreshing} onRefresh={onRefresh} webApp={data?.webApp} />
+              <ScreenActions
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                webApp={data?.webApp}
+                ways={
+                  incidents !== undefined && (
+                    <IncidentsLink
+                      href={incidents}
+                      label={t("screen.process.incidents")}
+                      navigate={navigate}
+                    />
+                  )
+                }
+              />
             )}
           </>
         )
