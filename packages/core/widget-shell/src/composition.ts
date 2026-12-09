@@ -52,8 +52,13 @@ export interface ComposableModule<TShared> {
   /** Opts into the `module:toolset` suffix; absent = a suffix is ignored with a warning. */
   toolsets?: ToolsetVocabulary<string>
   bootWarnings?(env: NodeJS.ProcessEnv, boot: ModuleBoot): string[]
-  /** Model-facing usage notes joined into the server `instructions`, stated ONCE instead of per tool. */
-  instructions?(config: Record<string, unknown>): string | undefined
+  /**
+   * Model-facing usage notes joined into the server `instructions`, stated ONCE instead of per
+   * tool; `boot` says what only the boot knows, so they name only what its plugin registers. The
+   * composition always hands it; a caller that reads them with the config alone (the starter's
+   * contract test) may leave it out, and a module then reads them as on a boot without OAuth.
+   */
+  instructions?(config: Record<string, unknown>, boot?: ModuleBoot): string | undefined
   /**
    * `config` is the very object the root's `shared` saw as this entry's `ModuleEntry.config`, so
    * a module may key per-boot state on it (the engine module's one engine registry). `boot` says
@@ -322,7 +327,11 @@ export function composeModules<TShared>(options: {
     },
     instructions(boot) {
       const snippets = boot.entries
-        .map((entry) => registry[entry.app]?.instructions?.(entry.config)?.trim())
+        .map((entry) =>
+          registry[entry.app]
+            ?.instructions?.(entry.config, { authenticated: boot.authenticated })
+            ?.trim(),
+        )
         .filter((snippet): snippet is string => Boolean(snippet))
       return snippets.length > 0 ? snippets.join("\n\n") : undefined
     },
