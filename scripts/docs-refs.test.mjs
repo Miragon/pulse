@@ -652,9 +652,10 @@ const DOCS_BUDGETS = {
   "mcp/developer.md": 800,
   // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
   // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
-  // a cluster takes in operations and the reference its records carry (#842 S5), and for the keys
-  // that sign a destructive write's plan and what its plan's call logs (#842 S7).
-  "mcp/operations.md": 3480,
+  // a cluster takes in operations and the reference its records carry (#842 S5), for the keys
+  // that sign a destructive write's plan and what its plan's call logs (#842 S7), and for the
+  // variable change a cluster takes beside the retry (#842 S9).
+  "mcp/operations.md": 3490,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
@@ -744,8 +745,10 @@ const DOCS_BUDGETS = {
   // grant it needs, how its failures read and the retry laws its leg proves; raised for the
   // cockpit's retry of a cluster's incident, #842 S6: where it shows, what it asks and says, its
   // row's mark until the lists show it, the plan a cause hands the chat, the instance's remedy and
-  // the gate feed a writable cluster's server lists).
-  "mcp/camunda8.md": 3400,
+  // the gate feed a writable cluster's server lists; raised for a cluster's variable change, #842
+  // S9: the second write in the intro and the table, the cockpit's edit, what it asks, how it
+  // reads a value and holds the saved one, its grant, its refusals and the laws its legs prove).
+  "mcp/camunda8.md": 3620,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -760,10 +763,11 @@ const DOCS_BUDGETS = {
   // list's filters in engine_list_incidents' names and the processes' counts a filtered page
   // leaves out, #841 M5, for the task list's kind, its arguments, its part and the tasks a write
   // drops, #841 U6, for a cluster's readOnly default, #842 S1, for the cause list's kind, its
-  // depth, its lower bounds and its arguments, #671 S5, and for the retry of an incident on every
-  // dialect, #842 S5, and for the plan a destructive or bulk write answers first or asks to run
-  // within its call, #842 S7) and the common settings.
-  "mcp/reference.md": 2200,
+  // depth, its lower bounds and its arguments, #671 S5, for the retry of an incident on every
+  // dialect, #842 S5, for the plan a destructive or bulk write answers first or asks to run within
+  // its call, #842 S7, and for the contract's variable change on every dialect, #842 S9) and the
+  // common settings.
+  "mcp/reference.md": 2240,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -887,8 +891,10 @@ const DOCS_BUDGETS = {
   // since the web app's incident screen spans engines and shows an engine's incidents and a cause
   // (#671, S7b), 6070 since the chat's cockpit retries a cluster's incident too and both offer it
   // on an incident of a job without retries alone, by c8-core's one rule, the extension also on a
-  // called instance's incident where its caller lists it (#842, S6).
-  "vscode/parity.md": 6070,
+  // called instance's incident where its caller lists it (#842, S6), 6170 since both change an
+  // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
+  // S9).
+  "vscode/parity.md": 6170,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

@@ -175,10 +175,20 @@ describe("createPlugin on an engine of another dialect", () => {
     "engine_format_incident_issue",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
-  /** The write that serves the dialect (#842 S5), which this cluster's profile keeps read-only. */
-  const WRITING = "engine_retry_incident"
+  /**
+   * The writes that serve the dialect (#842 S5 and S9), with arguments each takes, which this
+   * cluster's profile keeps read-only.
+   */
+  const WRITING: Readonly<Record<string, Record<string, string>>> = {
+    engine_retry_incident: { incidentId: "2251799813685251" },
+    engine_change_variable: {
+      processInstanceId: "2251799813685250",
+      variableName: "amount",
+      valueJson: "43",
+    },
+  }
   const READ_ONLY = '[ENGINE_READ_ONLY] Engine "c8" is read-only on this server'
-  const unserved = (name: string) => !SERVING.includes(name) && name !== WRITING
+  const unserved = (name: string) => !SERVING.includes(name) && !Object.hasOwn(WRITING, name)
 
   /** The `engine` values a registered tool offers; none without the parameter. */
   function offered(recording: RecordingModuleServer, name: string): string[] | undefined {
@@ -193,7 +203,7 @@ describe("createPlugin on an engine of another dialect", () => {
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
     expect(others).toHaveLength(43)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
-    expect(offered(recording, WRITING)).toEqual(["a"])
+    for (const name of Object.keys(WRITING)) expect(offered(recording, name), name).toEqual(["a"])
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESS_DATA)).toEqual(["a", "c8"])
@@ -241,10 +251,13 @@ describe("createPlugin on an engine of another dialect", () => {
       // Named, as no enum lets a model: the same net.
       expect(await text(name, { engine: "c8" }), name).toMatch(new RegExp(`^${escape(REFUSAL)}`))
     }
-    // The write that serves the dialect refuses it as read-only, default or named.
-    for (const named of [{}, { engine: "c8" }]) {
-      const answer = await text(WRITING, { incidentId: "2251799813685251", ...named })
-      expect(answer).toMatch(new RegExp(`^${escape(READ_ONLY)}`))
+    // The writes that serve the dialect refuse it as read-only, default or named.
+    for (const [name, args] of Object.entries(WRITING)) {
+      for (const named of [{}, { engine: "c8" }]) {
+        expect(await text(name, { ...args, ...named }), name).toMatch(
+          new RegExp(`^${escape(READ_ONLY)}`),
+        )
+      }
     }
     expect(runtime).not.toHaveBeenCalled()
     expect(shop.requests).toEqual([])

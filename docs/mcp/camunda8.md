@@ -1,8 +1,9 @@
 # Camunda 8
 
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API (`/v2`),
-and writes one thing: the model and the cockpit retry an incident (`engine_retry_incident`) on a
-cluster whose profile says `"readOnly": false` on a server with OAuth. A [board](boards.md) shows a
+and writes two things: the model and the cockpit retry an incident (`engine_retry_incident`) and
+change an instance's variable (`engine_change_variable`) on a cluster whose profile says
+`"readOnly": false` on a server with OAuth. A [board](boards.md) shows a
 cluster's counts, lists and diagram beside the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
 app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, a
 cause, its running instances, an instance, its history and its jobs, the model reads its screens,
@@ -49,14 +50,15 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                                                     |
 | `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                              |
 | `engine_retry_incident`                                                                           | Where the profile writes: an open incident of a job without retries (`*_NO_RETRIES`) by its key, its job's retries set to 1, then the incident resolved, both with the `operationReference` the audit line names; another incident refused before a write, a Camunda 7 id before anything is sent                                                                                                                                                                                                                                    |
-| `engine_widget_actions_data`                                                                      | Where the profile writes: the app-only gate of the cockpit's writes, which offers the retry alone on it                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `engine_change_variable`                                                                          | Where the profile writes: one variable of a running instance by its key, in the instance's own scope, its value JSON text with every digit, with the `operationReference` the audit line names; a type refused, since a cluster keeps none, an unknown or ended instance before a write                                                                                                                                                                                                                                              |
+| `engine_widget_actions_data`                                                                      | Where the profile writes: the app-only gate of the cockpit's writes, which offers the retry and the variable change on it                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
 where that engine's profile is not `readOnly`), and its `engine` parameter offers only those
 engines. Beside Camunda 7 engines every tool stays, the Camunda 7 tools offer those engines alone
 and the cockpit every engine; a server of clusters alone lists those above in every toolset, the
-retry only in `operations` and `admin` where a cluster takes writes, and its prompt
+retry and the variable change only in `operations` and `admin` where a cluster takes writes, and its prompt
 `draft_incident_ticket`, which drafts through `engine_format_incident_issue`. The instructions,
 the refusal below, the startup warning and this table name what reads a cluster, the instructions
 and this table what writes one too, held to the marks by
@@ -70,7 +72,7 @@ its process. Its running instances open from the overview and the process, a row
 jobs the instance. A cause or activity row opens its cause, whose rows, like a process's incidents,
 open the instance with the incident in focus, as an incident by its id alone does in the chat and
 the web app; in the web app an incident card leads to its cause. An instance shows no write but
-the retry, its incident rows open nothing, and View process opens its process. In the chat a board's instance or
+the retry and its variables' edit, its incident rows open nothing, and View process opens its process. In the chat a board's instance or
 incident row opens that instance, the incident first. Its process tile opens the process, its chip
 the overview, and the cross-engine view names the clusters it leaves out. In the web app the start
 page lists it with its figures and verdict, `/app/engines/<cluster>` shows its processes and
@@ -141,8 +143,15 @@ in a process's incidents by activity, where the chat writes. It asks first, nami
 instance, the engine and its environment; its toast says that the cluster's lists show the change a
 few seconds later, and the row says the retry is scheduled until they do. A cause or an instance
 hands the chat a plan of its fix only where the retry takes its incidents; no other write of the
-cockpit reaches a cluster. Each retry leaves the audit line of [Operations](operations.md), and the
-cluster's own records carry its reference.
+cockpit reaches a cluster but the variable change. Each write leaves the audit line of
+[Operations](operations.md), and the cluster's own records carry its reference.
+
+There `engine_change_variable` sets one variable of a running instance in the instance's own scope,
+never in one around it, as JSON text, so a number past 2^53 keeps every digit; a cluster keeps no
+type, so a type is refused. The cockpit's _Edit_ of an instance's own variable asks first, naming
+the variable, its new value, the instance, the engine and its environment: a text value stays
+text, any other takes JSON, a value the cluster cut offers no edit, and the row shows the saved
+value until the cluster's lists show the change, or a later one.
 
 ## One client per server
 
@@ -153,8 +162,8 @@ kept 30 seconds for everyone. Give the server a client of its own with read righ
 authorizations on, `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and `READ_USER_TASK` on the
 resource `PROCESS_DEFINITION` with the id `*`, as the tests grant. Without them the cluster answers
 searches with empty lists, not an error. A cluster that takes writes needs
-`UPDATE_PROCESS_INSTANCE` there too, for the retry: everyone who may call it writes with that
-client's rights, and without the grant the retry fails `forbidden`, naming it. Where people may see
+`UPDATE_PROCESS_INSTANCE` there too, for the retry and the variable change: everyone who may call
+them writes with that client's rights, and without the grant each fails `forbidden`, naming it. Where people may see
 different processes, run a server for each group. Tokens renew and wait as in the editors
 ([Tokens](../vscode/camunda8.md#tokens)); a token request waits the profile's `timeout`, else
 `ENGINE_REQUEST_TIMEOUT_MS`, 30 seconds at most.
@@ -179,16 +188,19 @@ finds among its oldest 10,000 element instances, 500 a request. Past 10,000 proc
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
 `[unexpectedResponse]` and the web app's screens show under Details.
 
-A retry sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
+A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
 needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the
 request left says once that the cluster may have applied the change. A resolution that fails after
-the job's update says that the job's retries are 1 and the incident may still read open.
+the job's update says that the job's retries are 1 and the incident may still read open. A
+variable change reads the instance first, since the cluster answers a key it cannot place with 503,
+and one that ended since the search showed it running reads `[rejected]` and changed nothing.
 
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
 Testcontainers: its 81 read laws and 2 job laws, with multi-tenancy its 8 tenant laws, its 2 retry
-laws through `engine_retry_incident` as a writer with a reader's retry refused, the recorded
+laws through `engine_retry_incident` as a writer with a reader's retry refused, its 3 variable
+laws through `engine_change_variable` as that writer, the recorded
 board's numbers over the kit's world, the web app's screen feeds, the model's instance lists,
 search, incident, job and task lists, the incident list narrowed by each filter, an incident's ticket draft, counts per element, a process's
 numbers, an instance's inspection as its instance screen holds it, its variables (a value past the
@@ -206,7 +218,8 @@ variable laws and the task laws on 2026-12-07 with Basic, with tenants too, the 
 without a part later that day with Basic, an incident's ticket draft that day on H2 with Basic, each
 element's open user tasks, a job-worker user task's among them, that day, the incident list's
 filters and each type a version names that day alike, a process's and the cluster's open user tasks
-too, the retry laws on 2026-12-09 on 8.10.9 with Basic, and the nightly legs run them from the
+too, the retry laws on 2026-12-09 on 8.10.9 with Basic, the variable laws that day on both
+versions with Basic, and the nightly legs run them from the
 merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |

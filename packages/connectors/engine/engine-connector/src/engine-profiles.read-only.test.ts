@@ -84,8 +84,9 @@ describe("a cluster whose profile says false", () => {
     ])
   })
 
-  // Its one write is the retry of an incident (#842 S5), the cockpit's too (S6).
-  it("is offered by the retry alone, with OAuth, and the widgets' Camunda 7 writes stay off it", async () => {
+  // Its writes are the contract's: the retry of an incident (#842 S5), the cockpit's too (S6), and
+  // the change of a variable (S9).
+  it("is offered by the contract's writes alone, with OAuth, and the widgets' Camunda 7 writes stay off it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const listed = (authenticated: boolean) =>
       [...booted(authenticated).tools].map(([name, { config }]) => {
@@ -93,17 +94,18 @@ describe("a cluster whose profile says false", () => {
         const schema = input instanceof z.ZodType ? input : z.object(input as z.ZodRawShape)
         return [name, config.annotations, z.toJSONSchema(schema)] as const
       })
-    const retry = (authenticated: boolean) =>
-      listed(authenticated).find(([name]) => name === "engine_retry_incident")?.[2].properties
+    const contract = new Set(["engine_retry_incident", "engine_change_variable"])
+    const engines = (authenticated: boolean) =>
+      listed(authenticated)
+        .filter(([name]) => contract.has(name))
+        .map(([, , schema]) => schema.properties?.engine)
     const others = (authenticated: boolean) =>
-      listed(authenticated).filter(([name]) => name !== "engine_retry_incident")
+      listed(authenticated).filter(([name]) => !contract.has(name))
     expect(listed(true).length).toBeGreaterThan(40)
     expect(others(true)).toEqual(others(false))
-    expect(retry(true)?.engine).toEqual({
-      type: "string",
-      enum: ["c7", "c7-writable", "c8-writable"],
-    })
-    expect(retry(false)?.engine).toEqual({ type: "string", enum: ["c7", "c7-writable"] })
+    const offered = (...enumerated: string[]) => ({ type: "string", enum: enumerated })
+    expect(engines(true)).toEqual([0, 1].map(() => offered("c7", "c7-writable", "c8-writable")))
+    expect(engines(false)).toEqual([0, 1].map(() => offered("c7", "c7-writable")))
     const gate = async (authenticated: boolean) =>
       feedPayload<{
         allowedActions: string[]
@@ -115,12 +117,12 @@ describe("a cluster whose profile says false", () => {
       readOnlyEngines: ["c7-read-only", "c8", "c8-read-only", "c8-writable"],
       unservedEngines: {},
     })
-    // With OAuth the cluster that says false takes the contract's retry alone.
+    // With OAuth the cluster that says false takes the contract's writes alone.
     const { allowedActions, readOnlyEngines, unservedEngines } = await gate(true)
     expect(readOnlyEngines).toEqual(["c7-read-only", "c8", "c8-read-only"])
-    expect(allowedActions).toContain("engine_retry_incident")
+    expect(allowedActions).toEqual(expect.arrayContaining([...contract]))
     expect(Object.keys(unservedEngines)).toEqual(
-      allowedActions.filter((action) => action !== "engine_retry_incident"),
+      allowedActions.filter((action) => !contract.has(action)),
     )
     expect(new Set(Object.values(unservedEngines).flat())).toEqual(new Set(["c8-writable"]))
   })

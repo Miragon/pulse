@@ -26,7 +26,7 @@ import { PagedIncidentTable } from "./process-incidents/paged-incident-table.js"
  * named, then `engine_retry_incident` by the incident's key; its outcome said once by its toast,
  * focus kept in the list, its done mark while the cluster's lists lag. Hidden, never disabled, on a
  * read-only cluster, on a host that writes nothing, on an incident a retry does not take, and every
- * Camunda 7 write stays off the cluster.
+ * Camunda 7 write stays off the cluster (its variables' edit is the contract's, #842 S9).
  */
 
 afterEach(cleanup)
@@ -77,12 +77,14 @@ describe("the retry of a cluster's incident in the cockpit", RENDER, () => {
     incidentsTab()
     expect(await retryIn(await ownRow())).toBeTruthy()
     expect(within(calledRow()).queryByRole("button", { name: /^Retry/ })).toBeNull()
-    // Every Camunda 7 write stays off the cluster: cancel, suspend, a variable, a task.
+    // Every Camunda 7 write stays off the cluster: cancel, suspend, a task. A variable's edit there
+    // is the contract's change (#842 S9, cluster-variables.test.tsx), its cut value none.
     for (const name of [/^Cancel instance$/, /^Suspend$/]) {
       expect(screen.queryByRole("button", { name })).toBeNull()
     }
     fireEvent.mouseDown(screen.getByRole("tab", { name: /^Variables/ }))
-    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull()
+    expect(await screen.findByRole("button", { name: "Edit orderId" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Edit payload" })).toBeNull()
   })
 
   it("is hidden on a read-only cluster, on a host that writes nothing, and on an incident it does not take", async () => {

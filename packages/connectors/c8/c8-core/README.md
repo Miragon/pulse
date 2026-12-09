@@ -5,7 +5,7 @@ SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mappe
 models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, the wire
 rule of a write (`C8Writes`) and the writes a cluster takes so far, the retry of an incident's
 job and the change of an instance's variable (`C8Commands`), which the C8 adapter sends for the
-editors, and the retry the engine module for the model's `engine_retry_incident`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+editors and the engine module for the model's `engine_retry_incident` and `engine_change_variable`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the

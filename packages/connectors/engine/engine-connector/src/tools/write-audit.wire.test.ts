@@ -60,6 +60,7 @@ const TARGETS: Record<string, readonly string[]> = {
   engine_set_job_retries_batch: ["jobIds"],
   engine_set_process_instance_suspension: ["processInstanceId"],
   engine_set_process_instance_variable: ["processInstanceId"],
+  engine_change_variable: ["processInstanceId"],
   engine_set_task_assignee: ["taskId"],
   engine_start_process_instance: ["processDefinitionKey"],
   engine_throw_signal: [],

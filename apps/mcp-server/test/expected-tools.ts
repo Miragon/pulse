@@ -86,6 +86,7 @@ export const EXPECTED_TOOLS_READ_ONLY: readonly string[] = [
 
 /** What `engine:operations` adds: the engine writes. */
 const OPERATIONS_ADDS: readonly string[] = [
+  "engine_change_variable",
   "engine_claim_task",
   "engine_complete_task",
   "engine_correlate_message",
@@ -180,11 +181,13 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
 
 /**
  * A Camunda 8 engine alone whose profile says `"readOnly": false`, on a server with OAuth, in the
- * toolsets that register writes: the reads above and the retry of an incident (#842 S5), the one
- * write that serves it, and the cockpit's app-only gate of that write (S6).
+ * toolsets that register writes: the reads above and the contract's writes that serve it, the
+ * retry of an incident (#842 S5) and the change of a variable (S9), and the cockpit's app-only gate
+ * of those writes (S6).
  */
 export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE: readonly string[] = [
   ...EXPECTED_TOOLS_CAMUNDA_8,
   "engine_retry_incident",
+  "engine_change_variable",
   "engine_widget_actions_data",
 ].sort()

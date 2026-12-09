@@ -17,6 +17,11 @@ import {
  * toast says the outcome once. The cluster still reads the incident open after the write, as its
  * search shows a write late: the row read again keeps the retry scheduled and offers no second one.
  * The same instance on the read-only profile of the other deployment offers none.
+ *
+ * Its variables' edit there (#842 S9) asks first, naming the variable and its new value, then runs
+ * `engine_change_variable`: the cluster takes the variable in the instance's own scope with every
+ * digit of a number past 2^53, and the row keeps the saved value while the cluster still reads
+ * the old one. The read-only profile offers no edit.
  */
 
 test.describe.configure({ mode: "default" })
@@ -28,6 +33,8 @@ function envOf(name: string): string {
 }
 
 const INSTANCE_ARGS = { view: "instance-detail", processInstanceId: FAILED_ORDER_KEY }
+/** A number past 2^53, which reaches the cluster with every digit. */
+const BEYOND_2_53 = "9007199254740993"
 
 /** What the writable deployment's cluster was asked, as `METHOD target`. */
 const asked = () => c8Requests(envOf(C8_WRITES_CONTROL_ENV))
@@ -106,7 +113,7 @@ test.describe("the retry of a cluster's incident in the chat's cockpit", () => {
     await expect(row.getByRole("button", { name: /^Retry/ })).toHaveCount(0)
   })
 
-  test("offers no retry on the same instance where the cluster's profile is read-only", async ({
+  test("offers no retry and no variable's edit on the same instance where the cluster's profile is read-only", async ({
     page,
   }) => {
     const app = await openCockpit(page, { args: { ...INSTANCE_ARGS, engine: C8_ENGINE } })
@@ -114,8 +121,61 @@ test.describe("the retry of a cluster's incident in the chat's cockpit", () => {
     await expect(row).toBeVisible()
     await expect(app.getByRole("button", { name: /^Find cause in chat/ })).toBeVisible()
     await expect(row.getByRole("button", { name: /^Retry/ })).toHaveCount(0)
+    await app.getByRole("tab", { name: /^Variables/ }).click()
+    await expect(app.getByRole("row", { name: /^amount / })).toBeVisible()
+    await expect(app.getByRole("button", { name: /^Edit / })).toHaveCount(0)
     expect((await hostLog(page)).toolCalls.map(({ name }) => name)).toContain(
       "engine_widget_actions_data",
     )
+  })
+})
+
+test.describe("a variable's edit of a cluster's instance in the chat's cockpit", () => {
+  test("asks first, then the cluster takes the variable in the instance's own scope, every digit kept", async ({
+    page,
+  }) => {
+    const app = await writableInstance(page)
+    await expect(app.getByRole("heading", { level: 1, name: /ORD-7001/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    await app.getByRole("tab", { name: /^Variables/ }).click()
+    const row = app.getByRole("row", { name: /^amount / })
+    await row.getByRole("button", { name: "Edit amount" }).click()
+    await app.getByRole("textbox", { name: "Value of amount" }).fill(BEYOND_2_53)
+    await app.getByRole("button", { name: "Save amount" }).click()
+    const dialog = app.getByRole("alertdialog")
+    await expect(dialog.getByText("Change variable amount?")).toBeVisible()
+    for (const line of ["Variableamount", `New value${BEYOND_2_53}`, "Enginec8-writable"]) {
+      await expect(dialog).toContainText(line)
+    }
+    await expectAxeClean(page, `a variable's confirmation on ${C8_WRITABLE_ENGINE}`)
+    await dialog.getByRole("button", { name: "Change variable" }).click()
+
+    await expect(app.locator('[data-slot="toast-viewport"]')).toContainText(
+      "Variable amount saved. The cluster's lists show it a few seconds later.",
+    )
+    await expect(dialog).toHaveCount(0)
+    const put = (await asked()).filter((line) => line.startsWith("PUT "))
+    expect(put).toHaveLength(1)
+    expect(put[0]).toMatch(
+      new RegExp(
+        `^PUT /v2/element-instances/${FAILED_ORDER_KEY}/variables ` +
+          `\\{"variables":\\{"amount":${BEYOND_2_53}\\},"local":true,"operationReference":[1-9]\\d*\\}$`,
+      ),
+    )
+    const changed = (await hostLog(page)).toolCalls.filter(
+      ({ name }) => name === "engine_change_variable",
+    )
+    expect(changed.map(({ arguments: args }) => args)).toEqual([
+      {
+        processInstanceId: FAILED_ORDER_KEY,
+        variableName: "amount",
+        valueJson: BEYOND_2_53,
+        engine: C8_WRITABLE_ENGINE,
+      },
+    ])
+    // The cluster still reads 1250 after the write: the row keeps the saved value.
+    await expect(row).toContainText(BEYOND_2_53)
+    await expect(app.locator(":focus")).toHaveCount(1)
   })
 })

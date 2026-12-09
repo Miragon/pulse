@@ -144,11 +144,21 @@ const Variables: ComponentType<Record<string, unknown>> = () => (
     engine="prod"
   />
 )
+/** A cluster's instance (#842 S9): its variables take no type, and the contract's change. */
+const ClusterVariables: ComponentType<Record<string, unknown>> = () => (
+  <VariablesTable
+    variables={{ amount: { value: 42 } }}
+    instanceId="pi-1"
+    engine="prod"
+    dialect="c8"
+  />
+)
 
 /** Render-level half of the write guard (#341): keyed exhaustively, so a site without a surface does not compile. */
 export const GATING_RENDERERS: Record<GatingSite, Renderer> = {
   "job-panel.tsx#engine_set_job_retries": (...gate) => host(Jobs, gate, JOBS),
   "instance-sections.tsx#engine_set_process_instance_variable": (...gate) => host(Variables, gate),
+  "cluster-variables.ts#engine_change_variable": (...gate) => host(ClusterVariables, gate),
   "instance-detail/open-tasks.tsx#engine_complete_task": (...gate) =>
     host(Instance, gate, INSTANCE),
   "instance-detail/use-instance-actions.ts#engine_set_process_instance_suspension": (...gate) =>

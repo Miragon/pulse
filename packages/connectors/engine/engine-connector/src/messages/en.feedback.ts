@@ -18,6 +18,8 @@ export const enFeedback: MessageCatalog = {
   "feedback.instanceActivated": "Instance {instance} activated",
   "feedback.instanceActivateFailed": "Couldn't activate instance {instance}",
   "feedback.variableSaved": "Variable {name} saved",
+  "feedback.clusterVariableSaved":
+    "Variable {name} saved. The cluster's lists show it a few seconds later.",
   "feedback.variableSaveFailed": "Couldn't save variable {name}",
   "feedback.taskCompleted": "Task {name} completed",
   "feedback.taskReturned": "Task {name} handed back to {owner}",

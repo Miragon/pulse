@@ -224,6 +224,43 @@
       "idempotentHint": true,
       "openWorldHint": true
     },
+    "description": "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps no type. Never write back a value read with truncated: true. It is incomplete; read it whole first (variableName).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "default"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "valueJson": {
+          "description": "The new value as JSON text: 42, \"text\", {\"a\":1}",
+          "type": "string"
+        },
+        "variableName": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId",
+        "variableName",
+        "valueJson"
+      ],
+      "type": "object"
+    },
+    "name": "engine_change_variable"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
     "description": "Claim a user task for a specific user.",
     "inputSchema": {
       "additionalProperties": false,

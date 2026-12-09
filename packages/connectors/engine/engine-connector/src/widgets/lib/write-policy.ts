@@ -25,6 +25,14 @@ const INCIDENT_VIEWS = [
 
 const INSTANCE_LISTS = ["engine:process-instances", "engine:cockpit-overview"] as const
 
+/** Where an instance's variables show: its views and its history. */
+const VARIABLE_VIEWS = [
+  "engine:instance-detail",
+  "engine:incident-detail",
+  "engine:instance-history",
+  "engine:history-timeline",
+] as const
+
 function views(...namespaces: string[]): readonly string[] {
   return [...new Set(namespaces)]
 }
@@ -51,15 +59,11 @@ export const WRITE_POLICY: Record<EngineWidgetAction, WritePolicy> = {
     ),
     confirm: false,
   },
-  engine_set_process_instance_variable: {
-    invalidates: [
-      "engine:instance-detail",
-      "engine:incident-detail",
-      "engine:instance-history",
-      "engine:history-timeline",
-    ],
-    confirm: false,
-  },
+  engine_set_process_instance_variable: { invalidates: VARIABLE_VIEWS, confirm: false },
+  // A cluster's variable change (#842 S9) asks first, unlike Camunda 7's typed write: a cluster
+  // keeps no type that would refuse a value of another kind, and its audit log keeps no client's
+  // change by default, so the dialog names the variable, its new value and the instance.
+  engine_change_variable: { invalidates: VARIABLE_VIEWS, confirm: true },
   engine_set_process_instance_suspension: {
     invalidates: views("engine:instance-detail", "engine:jobs", ...INSTANCE_LISTS),
     confirm: true,

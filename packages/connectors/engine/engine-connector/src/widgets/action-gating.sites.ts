@@ -16,6 +16,12 @@ export const GATING_SITES = [
     control: /^Edit /,
   },
   {
+    // A cluster instance's variable edit (#842 S9): the contract's variable change.
+    site: "cluster-variables.ts#engine_change_variable",
+    write: "engine_change_variable",
+    control: /^Edit /,
+  },
+  {
     site: "instance-detail/open-tasks.tsx#engine_complete_task",
     write: "engine_complete_task",
     control: /^Complete \(/,

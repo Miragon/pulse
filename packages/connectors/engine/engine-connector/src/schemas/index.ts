@@ -9,6 +9,7 @@ export {
   modifyProcessInstanceInput,
   getProcessInstanceVariablesInput,
   setProcessInstanceVariableInput,
+  changeVariableInput,
   setProcessInstanceSuspensionInput,
 } from "./process-instances.js"
 export {

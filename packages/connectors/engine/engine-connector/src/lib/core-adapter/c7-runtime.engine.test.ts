@@ -34,7 +34,8 @@
  * (tenant-world.test-support.ts), and a task form's enum offers its values by id and name, the
  * instance its last task ends reading as ended (task-form-end.test-support.ts). The retry laws
  * hold last through `engine_retry_incident` on the kit's command world (#842 S5,
- * c7-retries.test-support.ts).
+ * c7-retries.test-support.ts), and the variable laws through `engine_change_variable` on it (S9),
+ * but that of a number past 2^53, which the server's read gives as its digits in a string.
  *
  * `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` (Docker); its
  * own container start, since no package shares a Node test helper with another.
@@ -87,7 +88,12 @@ import { CONTRACT_CASES } from "./contract-cases.test-support.js"
 import { HISTORY_ORDER_CASES } from "./history-order.test-support.js"
 import { INCIDENT_COPY_CASES } from "./incident-copies.test-support.js"
 import { seedC7JobWorldAt } from "./c7-job-world.test-support.js"
-import { c7RetryHarnessOf } from "./c7-retries.test-support.js"
+import {
+  C7_TOOL_VARIABLE_LAWS,
+  c7CommandWorldOf,
+  c7RetryHarnessOf,
+  c7VariableHarnessOf,
+} from "./c7-retries.test-support.js"
 import { TASK_FORM_END_CASES } from "./task-form-end.test-support.js"
 import { TENANT_CASES } from "./tenant-world.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
@@ -450,9 +456,18 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
       })
     }
 
-    // The retry laws last (#842 S5), through engine_retry_incident on the kit's command world.
-    new ConformanceKit(test).registerIncidentRetryLaws(() =>
-      c7RetryHarnessOf({ url: prepared().url, flavor: ENGINE_FLAVOR }, prepared().harness),
+    // The write laws last (#842 S5 and S9), through the contract tools on one command world.
+    let seeded: (() => ReturnType<ReturnType<typeof c7CommandWorldOf>>) | undefined
+    const written = () => {
+      const { url, harness } = prepared()
+      const engine = { url, flavor: ENGINE_FLAVOR }
+      seeded ??= c7CommandWorldOf(engine, harness.world)
+      return [engine, harness, seeded] as const
+    }
+    new ConformanceKit(test).registerIncidentRetryLaws(() => c7RetryHarnessOf(...written()))
+    new ConformanceKit(test).registerVariableChangeLaws(
+      () => c7VariableHarnessOf(...written()),
+      C7_TOOL_VARIABLE_LAWS,
     )
   },
 )

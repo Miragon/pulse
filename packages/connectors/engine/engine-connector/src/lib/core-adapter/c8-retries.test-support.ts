@@ -1,39 +1,57 @@
 /**
- * engine-core's retry laws over the MCP server's own Camunda 8 wire (#842 S5): the commands are
- * `engine_retry_incident` (retry-tool.test-support.ts) on a server with OAuth, over a profile that
- * says `"readOnly": false` and signs in as the cluster's writer (`UPDATE_PROCESS_INSTANCE` beside
- * the reads, as the C8 adapter's suite grants it). The world is the kit's retry part, which
- * c8-core seeds after every other check (`C8RetrySeed`), read by the read laws' runtime once the
- * cluster exported the change (`writeVisibility`). A login that only reads is refused.
+ * engine-core's write laws over the MCP server's own Camunda 8 wire: the commands are its contract
+ * tools (retry-tool.test-support.ts), `engine_retry_incident` (#842 S5) and
+ * `engine_change_variable` (#842 S9), on a server with OAuth, over a profile that says
+ * `"readOnly": false` and signs in as the cluster's writer (`UPDATE_PROCESS_INSTANCE` beside the
+ * reads, as the C8 adapter's suite grants it). The worlds are the kit's retry and variable parts,
+ * which c8-core seeds after every other check (`C8RetrySeed`, `C8VariableSeed`), read by the read
+ * laws' runtime once the cluster exported the change (`writeVisibility`). A login that only reads
+ * is refused the retry.
  */
 import { expect } from "vitest"
-import { C8RetrySeed } from "@miragon/pulse-c8-core/testing"
-import { InstanceId, type IncidentRetries, type ProcessRuntime } from "@miragon/pulse-engine-core"
+import { C8RetrySeed, C8VariableSeed } from "@miragon/pulse-c8-core/testing"
+import {
+  InstanceId,
+  type IncidentRetries,
+  type ProcessRuntime,
+  type VariableChanges,
+} from "@miragon/pulse-engine-core"
 import {
   type CommandHarness,
   type IncidentRetryWorld,
   type SeededWorld,
+  type VariableChangeWorld,
   WORLD_RETRY_INSTANCES,
+  WORLD_VARIABLE_INSTANCES,
 } from "@miragon/pulse-engine-core/testing"
 import { engineModule } from "../../module.js"
 import { type RunningC8Cluster, seedEngineOf } from "./c8-cluster.test-support.js"
 import { profileOf } from "./c8-profiles.test-support.js"
-import { toolRetries } from "./retry-tool.test-support.js"
+import { toolRetries, toolVariableChanges } from "./retry-tool.test-support.js"
 
 export type RetryHarness = CommandHarness<IncidentRetries, IncidentRetryWorld>
+export type VariableHarness = CommandHarness<VariableChanges, VariableChangeWorld>
 
 const EXPORTED_WITHIN_MS = 60_000
+const WRITE_VISIBILITY = {
+  withinMs: EXPORTED_WITHIN_MS,
+  wait: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+}
 const GRANT =
   "This change needs the permission UPDATE_PROCESS_INSTANCE on the cluster: grant it to the user or client Pulse signs in with."
 
-/** The retry of `engine` over `cluster`, its profile writing and signing in as `login`. */
-function retriesAs(cluster: RunningC8Cluster, engine: string, login = cluster.writer) {
+/** The configuration of `engine` over `cluster`, its profile writing and signing in as `login`. */
+function writingConfig(cluster: RunningC8Cluster, engine: string, login = cluster.writer) {
   const { profile, secrets } = profileOf(cluster.url, login, "ENGINE_SECRET_C8_WRITER")
-  const config = engineModule.configFromEnv({
+  return engineModule.configFromEnv({
     ENGINES_JSON: JSON.stringify({ profiles: { [engine]: { ...profile, readOnly: false } } }),
     ...secrets,
   })
-  return toolRetries(config, engine, true)
+}
+
+/** The retry of `engine` over `cluster`, signing in as `login`. */
+function retriesAs(cluster: RunningC8Cluster, engine: string, login = cluster.writer) {
+  return toolRetries(writingConfig(cluster, engine, login), engine, true)
 }
 
 /** The retry part of the kit's world on `cluster`, retried through the server's tool. */
@@ -57,10 +75,31 @@ export async function retryHarnessOf(
       },
       unknown: { incidentId: world.unknown.incidentId },
     },
-    writeVisibility: {
-      withinMs: EXPORTED_WITHIN_MS,
-      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    writeVisibility: WRITE_VISIBILITY,
+  }
+}
+
+/** The variable part of the kit's world on `cluster`, changed through the server's tool. */
+export async function variableHarnessOf(
+  cluster: RunningC8Cluster,
+  engine: string,
+  { runtime, world }: { readonly runtime: ProcessRuntime; readonly world: SeededWorld },
+): Promise<VariableHarness> {
+  const seeded = await C8VariableSeed.seed(seedEngineOf(cluster.url, cluster.seed), {
+    definitionId: world.definitionIds["order@2"],
+    instances: WORLD_VARIABLE_INSTANCES,
+  })
+  return {
+    runtime,
+    commands: toolVariableChanges(writingConfig(cluster, engine), engine, true),
+    world: {
+      instanceIds: {
+        "CMD-EDIT": InstanceId(seeded.instanceIds["CMD-EDIT"]),
+        "CMD-ENDED": InstanceId(seeded.instanceIds["CMD-ENDED"]),
+      },
+      unknown: { instanceId: world.unknown.instanceId },
     },
+    writeVisibility: WRITE_VISIBILITY,
   }
 }
 

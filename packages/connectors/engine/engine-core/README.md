@@ -86,7 +86,9 @@ the command world's retry part alone (`IncidentRetryWorld`: `CMD-RETRY`, `CMD-TW
 of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), and the variable
 laws its variable part alone (`VariableChangeWorld`: `CMD-EDIT`, which waits, and `CMD-ENDED` of
 `WORLD_VARIABLE_INSTANCES`, and an unknown instance), so a harness that answers only one of those
-ports seeds only its part, after the read laws ran. The kit proves itself:
+ports seeds only its part, after the read laws ran. `registerVariableChangeLaws` takes a subset of
+its laws as a second argument, as `registerRuntimeLaws` does; a subset admits nothing by the
+admission rule, which counts a set only where a dialect registers it whole. The kit proves itself:
 237 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
 its port's and those it holds with another port (the package's `test/`).
 
@@ -598,8 +600,10 @@ wire through `engine_retry_incident` on 2026-12-09 (S5); and the variable change
 (`VariableChanges`, `VariableChange`) on 2026-12-09 (S9 of #842, the owner's answers W1 (b) and
 W8 (a)), a port of its own since S2, so no breaking change, its three laws passing on the fake, on
 Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster, 8.9.28 and
-8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire: one variable in the
-instance's own scope, its value's text as written, and a type refused, since a cluster keeps none. Three answers Camunda 8 needs entered ahead before the first release
+8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire and the MCP server's through
+`engine_change_variable`, which passes two of them on Operaton and CIB seven too (the server's
+Camunda 7 read gives a Long past 2^53 as text): one variable in the instance's own scope, its
+value's text as written, and a type refused, since a cluster keeps none. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:

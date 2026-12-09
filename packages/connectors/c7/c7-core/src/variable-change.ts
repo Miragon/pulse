@@ -1,7 +1,7 @@
 /**
  * The engine variable a change of engine-core's `VariableChanges` writes on Camunda 7, the one rule
- * the C7 adapter's port applies and every surface that writes the same change is to apply (#842
- * S9): the new value is JSON text, read losslessly, so a number past 2^53 keeps every digit.
+ * the C7 adapter's port and the engine module's `engine_change_variable` apply (#842 S9): the new
+ * value is JSON text, read losslessly, so a number past 2^53 keeps every digit.
  *
  * - With a type (the one the variable has, which a caller keeps), the text must be a value of it:
  *   a String or Date a JSON string, an Integer, Short or Long a whole number, a Double any number,

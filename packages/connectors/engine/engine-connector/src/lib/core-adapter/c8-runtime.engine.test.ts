@@ -42,7 +42,8 @@
  * process read
  * the instance and incident filters by tenant (#767, B7). The retry laws hold last (#842 S5),
  * through `engine_retry_incident` on a server with OAuth as the cluster's writer, on the kit's
- * retry world, and a reader's retry is refused `forbidden` (c8-retries.test-support.ts).
+ * retry world, and a reader's retry is refused `forbidden` (c8-retries.test-support.ts); then the
+ * variable laws through `engine_change_variable` alike, on the kit's variable part (#842 S9).
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
@@ -128,7 +129,13 @@ import { variablesOfCluster } from "./c8-variables.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
 import { profileOf } from "./c8-profiles.test-support.js"
-import { readerRefusedOn, retryHarnessOf, type RetryHarness } from "./c8-retries.test-support.js"
+import {
+  readerRefusedOn,
+  retryHarnessOf,
+  type RetryHarness,
+  variableHarnessOf,
+  type VariableHarness,
+} from "./c8-retries.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
 
 const ENGINE_IMAGE = engineImageOf(process.env.PULSE_ENGINE_IMAGE)
@@ -440,6 +447,12 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     test.skipIf(C8_SECURITY === "none")(
       "tools: engine_retry_incident as a login that only reads is refused forbidden, naming the grant, the incident kept open",
       async () => readerRefusedOn(prepared().cluster, ENGINE, await retryWorld()),
+    )
+
+    // The variable laws (#842 S9), on the variable part seeded then, through engine_change_variable.
+    let variables: Promise<VariableHarness> | undefined
+    new ConformanceKit(test).registerVariableChangeLaws(
+      () => (variables ??= variableHarnessOf(prepared().cluster, ENGINE, prepared().harness)),
     )
   },
 )

@@ -4,7 +4,7 @@
  * connection where it takes them (a cluster whose profile says `"readOnly": false` on a server
  * with OAuth, #842 S5).
  */
-import type { IncidentRetries, ProcessRuntime } from "@miragon/pulse-engine-core"
+import type { IncidentRetries, ProcessRuntime, VariableChanges } from "@miragon/pulse-engine-core"
 
 /** An engine of another dialect's runtime for one call, its reads bound to the caller's signal. */
 export type ContractRuntime = (signal?: AbortSignal) => ProcessRuntime
@@ -14,7 +14,9 @@ export type ContractRuntime = (signal?: AbortSignal) => ProcessRuntime
  * through, each sending `operationReference` (the registrar's for the call, which its audit line
  * names). A write runs to its answer, so it takes no signal.
  */
-export type ContractCommands = (operationReference: () => number) => IncidentRetries
+export type ContractCommands = (
+  operationReference: () => number,
+) => IncidentRetries & VariableChanges
 
 /** What the boot builds of an engine of another dialect: its runtime, and its writes. */
 export interface ContractParts {

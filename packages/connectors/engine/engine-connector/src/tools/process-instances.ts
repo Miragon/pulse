@@ -45,6 +45,7 @@ import {
   ENGINE_INSPECT_PROCESS_INSTANCE,
 } from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
+import { registerChangeVariableTool } from "./change-variable.js"
 
 function registerStartProcessInstance(register: EngineToolRegistrar) {
   register({
@@ -306,5 +307,6 @@ export function registerProcessInstanceTools(register: EngineToolRegistrar) {
   registerModifyProcessInstance(register)
   registerGetProcessInstanceVariables(register)
   registerSetProcessInstanceVariable(register)
+  registerChangeVariableTool(register)
   registerSetProcessInstanceSuspension(register)
 }
