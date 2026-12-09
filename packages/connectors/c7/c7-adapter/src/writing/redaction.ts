@@ -1,6 +1,5 @@
 import { engineDateInput } from "@miragon/pulse-c7-core"
 import { LosslessJson } from "../engine-rest/index.js"
-import { VariableBody } from "./variable-body.js"
 
 const REDACTED = "‹value›"
 const MIN_REDACTED_LENGTH = 3
@@ -12,7 +11,7 @@ export class Redaction {
 
   static ofValue(valueJson: string): Redaction {
     const text = valueJson.trim()
-    const value = VariableBody.parsed(text)
+    const value = Redaction.parsed(text)
     if (typeof value === "number" && Number.isFinite(value)) {
       return new Redaction([text, LosslessJson.stringify(value)])
     }
@@ -33,5 +32,13 @@ export class Redaction {
     return this.secrets
       .filter((secret) => secret.length >= MIN_REDACTED_LENGTH)
       .reduce((text, secret) => text.replaceAll(secret, REDACTED), message)
+  }
+
+  private static parsed(text: string): unknown {
+    try {
+      return LosslessJson.parse(text)
+    } catch {
+      return undefined
+    }
   }
 }

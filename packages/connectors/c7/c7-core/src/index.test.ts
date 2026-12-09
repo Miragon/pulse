@@ -135,6 +135,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "toOptionalEngineDate",
       "trueOnly",
       "unrecordedIncidents",
+      "variableChangeBody",
       "waitId",
       "withIncidentAmong",
       "withIncidentBody",
