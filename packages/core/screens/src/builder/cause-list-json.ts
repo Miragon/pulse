@@ -8,6 +8,7 @@ import type {
   CauseRowsData,
   CauseTotalsData,
 } from "../format/cause-list-data.js"
+import { CauseLists } from "../format/cause-lists.js"
 import { IncidentListJson } from "./incident-list-json.js"
 import type {
   CauseFilter,
@@ -21,8 +22,6 @@ import type {
 import { Fields } from "./present.js"
 
 export class CauseListJson {
-  static readonly MESSAGE_LENGTH = 300
-
   static of(model: CauseListModel): CauseListData {
     const { read, list, cause } = model
     return {
@@ -80,7 +79,7 @@ export class CauseListJson {
 
   private static group(group: CauseGroupModel, read: CauseReadModel): CauseGroupData {
     const { cause, newest } = group
-    const message = newest.message.slice(0, CauseListJson.MESSAGE_LENGTH)
+    const message = newest.message.slice(0, CauseLists.MESSAGE_LENGTH)
     const rootCause = RootCauses.of(newest.message)
     return {
       bpmnProcessId: newest.definition.bpmnProcessId,

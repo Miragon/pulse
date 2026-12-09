@@ -65,6 +65,12 @@ interface Placed {
 }
 
 export class CauseLists {
+  static readonly MESSAGE_LENGTH = 300
+
+  static mayBeCut({ message }: Pick<CauseGroupData, "message">): boolean {
+    return message.length >= CauseLists.MESSAGE_LENGTH
+  }
+
   static merged(lists: readonly CauseListData[], unread: readonly string[] = []): CauseListsData {
     const unknown = lists.filter((list) => CauseLists.listsNoProcess(list))
     const pages = lists

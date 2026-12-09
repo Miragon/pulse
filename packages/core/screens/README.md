@@ -554,6 +554,17 @@ The main entry holds what a surface does with a screen's JSON form without readi
   (`olderBefore`, the latest of the reads that stopped, so no engine skips one, though one may
   read again what it held); the totals over the heads, which equal `FleetSums`' open root incidents
   over the same reads wherever no list lags behind its read.
+- `CauseScope` says how far a cause list's filter narrows it, the rule its builder and the merge
+  count by: whether it names a process (`namesProcess`), so it shows 500 causes and a process's
+  stopped read reads older incidents, whether it narrows past process and tenant
+  (`narrowsPastProcess`: an element, a type, a message or a time), so a head counts the read, and
+  whether it names a cause (`namesCause`: its element, type and signature), so the list holds that
+  cause's incidents. It searches as the builder does: the text trimmed and in lower case
+  (`searched`), a part of a field in any case (`finds`), a process by its key, name or tenant
+  (`findsProcess`), so a surface shows a process the search names though no cause of it was read.
+- `CauseLists.mayBeCut(group)` says whether a group's message may be cut: the form keeps its first
+  `CauseLists.MESSAGE_LENGTH` (300) characters, so a message that long may have lost its end, which
+  a surface marks; a cause's rows hold their messages whole.
 - `DiagramDecorations.of(screen)` gives each element of a process screen's diagram what a surface
   draws there: its counts above 0 in the order root incidents, incidents in called instances,
   running, each with the scope of the instance list it filters to, whether its outline marks a
@@ -627,7 +638,7 @@ the process screen's running tokens at the task.
 
 | Entry                            | Holds                                                                                                                                                                                                                                 |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `CauseLists`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget`                    |
+| `@miragon/pulse-screens`         | `ProcessFilter`, `FleetSums`, `CauseLists`, `CauseScope`, `DiagramDecorations`, `VariableConditionTypes`, `InstanceRows`, `HistoryGaps`, `ScreenFormat` and the types of the screens' JSON forms, their codes and `ScreenTarget`      |
 | `@miragon/pulse-screens/builder` | `EngineScreen`, `ProcessScreen`, `InstanceList`, `InstanceCounts`, `InstanceQuery`, `InstanceScreen`, `Finder`, `IncidentList`, `CauseList`, `JobList`, `TaskList`, `CallLinks`, `ScreenJson` and the types of their models and reads |
 | `@miragon/pulse-screens/testing` | `WORLD_SCREENS`, the screens of the conformance kit's fixed world, and `ScreenFigures`                                                                                                                                                |
 

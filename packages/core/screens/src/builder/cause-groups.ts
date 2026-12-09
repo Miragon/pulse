@@ -39,7 +39,7 @@ export class CauseGroups {
     filter: CauseFilter,
   ): PlacedCauses {
     const shown = CauseOrder.shownBy(CauseScope.namesProcess(filter))
-    const text = CauseFilters.namesCause(filter) ? "" : CauseFilters.searched(filter)
+    const text = CauseScope.namesCause(filter) ? "" : CauseScope.searched(filter)
     const placed = [...heads]
       .sort((left, right) => CauseOrder.processes(left, right))
       .map((head) => {
@@ -71,7 +71,7 @@ export class CauseGroups {
     const { definition, elementId, message } = group.newest
     return (
       CauseFilters.processId(definition) === CauseFilters.processId(head) &&
-      CauseFilters.finds(text, [head.bpmnProcessId, head.name, head.tenantId, elementId, message])
+      (CauseScope.findsProcess(text, head) || CauseScope.finds(text, [elementId, message]))
     )
   }
 

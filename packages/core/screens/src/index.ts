@@ -21,6 +21,7 @@ export {
   type CauseListsProcessData,
   type CauseListsTotalsData,
 } from "./format/cause-lists.js"
+export { CauseScope } from "./format/cause-scope.js"
 export type {
   EngineInfoData,
   EngineScreenData,

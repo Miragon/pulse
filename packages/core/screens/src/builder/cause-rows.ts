@@ -1,6 +1,6 @@
 import type { IsoTimestamp } from "@miragon/pulse-engine-core"
+import { CauseScope } from "../format/cause-scope.js"
 import { CauseCursor, type CausePlace } from "./cause-cursor.js"
-import { CauseFilters } from "./cause-filters.js"
 import type {
   CauseFilter,
   CauseIncident,
@@ -29,11 +29,11 @@ export class CauseRows {
   static of(input: CauseRowsInput): CauseRowsModel {
     const beyond = CauseCursor.beyond(input.items, input.place)
     const edge = CauseRows.edgeOf(input.read, beyond)
-    const text = CauseFilters.searched(input.filter)
+    const text = CauseScope.searched(input.filter)
     const matching = CauseCursor.beyond(input.held, input.place).filter(
       (incident) =>
         CauseRows.raisedAfter(incident, edge) &&
-        CauseFilters.finds(text, [incident.instanceId, incident.id]),
+        CauseScope.finds(text, [incident.instanceId, incident.id]),
     )
     const rows = matching.slice(0, CauseRows.PAGE_SIZE)
     const page = { rows, more: matching.length > rows.length, beyond, edge }
