@@ -8,6 +8,7 @@ import type {
   DeploymentAlias,
   IncidentRetryAlias,
   MigrationSet,
+  VariableChangeAlias,
 } from "./world/world.js"
 
 export interface CommandWorld {
@@ -21,6 +22,11 @@ export interface CommandWorld {
 export interface IncidentRetryWorld {
   readonly instanceIds: Readonly<Record<IncidentRetryAlias, InstanceId>>
   readonly unknown: Pick<UnknownIds, "incidentId">
+}
+
+export interface VariableChangeWorld {
+  readonly instanceIds: Readonly<Record<VariableChangeAlias, InstanceId>>
+  readonly unknown: Pick<UnknownIds, "instanceId">
 }
 
 export interface WriteVisibility {

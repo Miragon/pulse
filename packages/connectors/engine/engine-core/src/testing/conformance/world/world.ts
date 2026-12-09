@@ -50,8 +50,10 @@ export type InstanceAlias = "ORD-1001" | "ORD-1002" | "ORD-1003" | "ORD-2001" | 
 
 export type IncidentRetryAlias = "CMD-RETRY" | "CMD-TWICE" | "CMD-KEEP"
 
+export type VariableChangeAlias = "CMD-EDIT" | "CMD-ENDED"
+
 export type CommandInstanceAlias =
-  IncidentRetryAlias | "CMD-EDIT" | "CMD-ENDED" | "CMD-SKIP" | "CMD-RERUN" | "CMD-TWIN"
+  IncidentRetryAlias | VariableChangeAlias | "CMD-SKIP" | "CMD-RERUN" | "CMD-TWIN"
 
 export type BulkInstanceAlias = `CMD-BULK-${number}` | `CMD-STOP-${number}`
 
@@ -100,14 +102,18 @@ export const WORLD_RETRY_INSTANCES: readonly WorldInstance<IncidentRetryAlias>[]
   { businessKey: "CMD-KEEP", deployment: "order@2", variables: FAILING_ORDER },
 ]
 
-export const WORLD_COMMAND_INSTANCES: readonly WorldInstance<CommandInstanceAlias>[] = [
-  ...WORLD_RETRY_INSTANCES,
+export const WORLD_VARIABLE_INSTANCES: readonly WorldInstance<VariableChangeAlias>[] = [
   {
     businessKey: "CMD-EDIT",
     deployment: "order@2",
     variables: { route: "review", amount: 42, note: "first" },
   },
   { businessKey: "CMD-ENDED", deployment: "order@2", variables: { route: "express" } },
+]
+
+export const WORLD_COMMAND_INSTANCES: readonly WorldInstance<CommandInstanceAlias>[] = [
+  ...WORLD_RETRY_INSTANCES,
+  ...WORLD_VARIABLE_INSTANCES,
   { businessKey: "CMD-SKIP", deployment: "order@2", variables: FAILING_ORDER },
   { businessKey: "CMD-RERUN", deployment: "order@2", variables: { route: "review" } },
   { businessKey: "CMD-TWIN", deployment: "order@2", variables: { route: "review" } },

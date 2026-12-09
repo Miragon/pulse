@@ -62,6 +62,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_TENANT_DEPLOYMENTS",
       "WORLD_TENANT_INSTANCES",
       "WORLD_TENANT_WAITING",
+      "WORLD_VARIABLE_INSTANCES",
     ])
   })
 })

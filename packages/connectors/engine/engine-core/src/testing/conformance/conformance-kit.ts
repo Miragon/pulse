@@ -9,6 +9,7 @@ import type {
   CommandConformanceCase,
   IncidentRetryWorld,
   PrepareCommandHarness,
+  VariableChangeWorld,
 } from "./command-harness.js"
 import type { ConformanceCase } from "./conformance-case.js"
 import type { PrepareHarness } from "./harness.js"
@@ -96,7 +97,10 @@ export class ConformanceKit {
     return INCIDENT_RETRY_LAWS
   }
 
-  static variableChangeLaws(): readonly CommandConformanceCase<VariableChanges>[] {
+  static variableChangeLaws(): readonly CommandConformanceCase<
+    VariableChanges,
+    VariableChangeWorld
+  >[] {
     return VARIABLE_CHANGE_LAWS
   }
 
@@ -143,8 +147,14 @@ export class ConformanceKit {
     this.register(ConformanceKit.incidentRetryLaws(), prepare)
   }
 
-  registerVariableChangeLaws(prepare: PrepareCommandHarness<VariableChanges>): void {
-    this.register(ConformanceKit.variableChangeLaws(), prepare)
+  registerVariableChangeLaws(
+    prepare: PrepareCommandHarness<VariableChanges, VariableChangeWorld>,
+    laws: readonly CommandConformanceCase<
+      VariableChanges,
+      VariableChangeWorld
+    >[] = ConformanceKit.variableChangeLaws(),
+  ): void {
+    this.register(laws, prepare)
   }
 
   registerTokenMoveLaws(prepare: PrepareCommandHarness<TokenMoves>): void {
