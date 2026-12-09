@@ -19,7 +19,8 @@
   incidents by element and type, their count and one by its key; 2026-12-06: a cluster's jobs
   searched and counted, those without retries apart, ahead of the contract; 2026-12-08: the
   adapter answers the retry port where its target's profile writes, which reverses the decision of
-  2026-11-05 that it writes nothing)
+  2026-11-05 that it writes nothing; 2026-12-09: it answers the cancel of one root instance too,
+  which the runtime view's connection leaves out)
 
 ## Context
 
@@ -301,10 +302,13 @@ adapter once per process.
 - **The plug (`C8Adapter`).** `runtime(connection)` builds c8-core's `C8Runtime` over the
   connection's transport, which its `CamundaTransports` builds, and the adapter's words, so every
   runtime of the adapter shares its token sources. `commands(connection)` answers engine-core's
-  `IncidentRetries` and `VariableChanges`, c8-core's `C8Commands` over a wire that writes, and only where the
+  `IncidentRetries`, `VariableChanges` and `InstanceCancellations`, c8-core's `C8Commands` over a
+  wire that writes, and only where the
   connection says its target writes (`readOnly: false`, which the host kit sets from the profile,
   read-only for a cluster unless it says `"readOnly": false`); any other connection gets no port
-  and stays read-only. The adapter mints each retry's `operationReference` from 53 random bits.
+  and stays read-only. The adapter mints each write's `operationReference` from 53 random bits.
+  The runtime view's connection leaves the cancel out, since its panels cancel in bulk, which a
+  cluster does not take ([writes.md](writes.md)), so the engine suite alone calls it.
   The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
   before a write beyond this machine, so a cluster signed in with client credentials writes
   nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8

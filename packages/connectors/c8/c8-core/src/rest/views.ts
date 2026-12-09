@@ -51,6 +51,7 @@ export type InstanceView = {
   readonly endedAt: string | undefined
   readonly parentKey: string | undefined
   readonly parentElementKey: string | undefined
+  readonly rootKey: string | undefined
   readonly businessId: string | undefined
 }>
 

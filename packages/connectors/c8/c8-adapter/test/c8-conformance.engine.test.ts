@@ -48,6 +48,11 @@ import {
   retryHarnessOf,
   type RetryHarness,
 } from "./support/incident-retries.js"
+import {
+  type CancelHarness,
+  cancelHarnessOf,
+  registerReaderCancel,
+} from "./support/instance-cancellations.js"
 import { registerJobSearch } from "./support/job-search.js"
 import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
@@ -394,6 +399,21 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       adapter,
       () => cluster ?? expect.fail("the cluster did not start"),
       variableWorld,
+    )
+
+    let cancels: Promise<CancelHarness> | undefined
+    const cancelWorld = (): Promise<CancelHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      cancels ??= cancelHarnessOf(adapter, { cluster: started, runtime, world })
+      return cancels
+    }
+    new ConformanceKit(test).registerInstanceCancellationLaws(cancelWorld)
+
+    registerReaderCancel(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      cancelWorld,
     )
   },
 )

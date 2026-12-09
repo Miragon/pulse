@@ -16,6 +16,8 @@ export type {
   C8TenantMember,
   C8TenantWorldPlan,
 } from "./seed-tenants.js"
+export { C8CancelSeed } from "./seed-cancels.js"
+export type { C8CancelWorldPlan, C8SeededCancelWorld } from "./seed-cancels.js"
 export { C8RetrySeed } from "./seed-retries.js"
 export type { C8RetryWorldPlan, C8SeededRetryWorld } from "./seed-retries.js"
 export { C8VariableSeed } from "./seed-variables.js"

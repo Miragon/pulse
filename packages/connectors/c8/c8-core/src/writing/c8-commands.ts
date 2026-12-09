@@ -1,6 +1,7 @@
 import type {
   IncidentId,
   IncidentRetries,
+  InstanceCancellations,
   InstanceId,
   VariableChange,
   VariableChanges,
@@ -10,6 +11,7 @@ import { Keys } from "../mapping/keys.js"
 import type { CamundaTransport } from "../port/camunda-transport.js"
 import { VersionFloor } from "../reading/version-floor.js"
 import { type CamundaClient, type IncidentView, RestCamundaClient } from "../rest/index.js"
+import { CancelledInstances } from "./cancelled-instances.js"
 import { ChangedVariables } from "./changed-variables.js"
 import type { C8WriteError } from "./c8-write-error.js"
 import { C8Writes } from "./c8-writes.js"
@@ -28,8 +30,9 @@ interface C8CommandParts {
 }
 
 const PERMISSION = "UPDATE_PROCESS_INSTANCE"
+const CANCEL_PERMISSION = "CANCEL_PROCESS_INSTANCE"
 
-export class C8Commands implements IncidentRetries, VariableChanges {
+export class C8Commands implements IncidentRetries, VariableChanges, InstanceCancellations {
   private constructor(
     private readonly parts: C8CommandParts,
     private readonly operationReference: () => number,
@@ -87,6 +90,26 @@ export class C8Commands implements IncidentRetries, VariableChanges {
     } catch (error: unknown) {
       const failed = error as C8WriteError
       throw writes.namesMissing(failed) ? ChangedVariables.ended(instanceId, failed) : failed
+    }
+  }
+
+  async cancelInstance(instanceId: InstanceId, reason: string): Promise<void> {
+    const { writes } = this.parts
+    writes.ensureWrites()
+    CancelledInstances.checked(instanceId, reason)
+    const instance = await this.read(instanceId, (client) => client.instance(instanceId))
+    CancelledInstances.ensureRoot(instanceId, instance)
+    const operationReference = this.operationReference()
+    try {
+      await writes.send({
+        method: "POST",
+        path: `/process-instances/${instanceId}/cancellation`,
+        bodyText: CancelledInstances.bodyOf(operationReference),
+        permission: CANCEL_PERMISSION,
+      })
+    } catch (error: unknown) {
+      const failed = error as C8WriteError
+      throw writes.namesMissing(failed) ? CancelledInstances.ended(instanceId, failed) : failed
     }
   }
 

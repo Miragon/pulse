@@ -1,6 +1,7 @@
 import type {
   BulkCancellations,
   IncidentRetries,
+  InstanceCancellations,
   InstanceMigrations,
   TokenMoves,
   VariableChanges,
@@ -19,4 +20,5 @@ export type EngineCommands = Answered<IncidentRetries> &
   Answered<VariableChanges> &
   Answered<TokenMoves> &
   Answered<BulkCancellations> &
-  Answered<InstanceMigrations>
+  Answered<InstanceMigrations> &
+  Answered<InstanceCancellations>
