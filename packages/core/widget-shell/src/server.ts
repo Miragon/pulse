@@ -15,8 +15,24 @@ export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
 // server i18n, the BPMN-name readers, the per-caller request info, the tool call under way and the
 // reference of a write under way.
 export { withToolErrors } from "./tool-errors.js"
-export { createToolRegistrar, type ToolConfig, type ToolRegistrar } from "./tool-registrar.js"
+export {
+  createToolRegistrar,
+  type ToolConfig,
+  type ToolRegistrar,
+  type ToolRegistrarOptions,
+} from "./tool-registrar.js"
 export type { WriteAudit } from "./write-audit.js"
+// Plan-then-confirm: which registrar writes plan first, what a plan names, the one argument that
+// carries its token back, the signer the boot hands each module and how long a token holds.
+export { needsPlan, type PlannedRequest, type PlanTarget, type WritePlan } from "./write-plan.js"
+export { PLAN_TOKEN } from "./protocol/write-plan.js"
+export {
+  createPlanSigner,
+  PLAN_LIFETIME_MINUTES,
+  PlanTokenError,
+  type PlanRefusal,
+  type PlanSigner,
+} from "./plan-token.js"
 export {
   appOnly,
   forViews,

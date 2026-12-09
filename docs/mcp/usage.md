@@ -66,14 +66,19 @@ What the assistant may _change_ depends on the deployment's toolset. A read-only
 playground, or any server without login unless its operator widened it) answers every question but
 offers no write tools and no action buttons. Starting instances, completing tasks, retries and
 resolving incidents need `operations` (the default with login); deletions, modifications, migrations
-and signals need `admin`, which an operator has to enable explicitly. Whether a write the assistant
-starts asks you first is up to your chat app's tool-approval settings; the server marks every
-destructive tool (`destructiveHint`) so the app can ask. A widget button that cancels, suspends or
-resolves asks first and names what it acts on (instance, business key, engine); after any action the
-view reloads what it changed: completing a task shows the next one. The cockpit's **Refresh**
-re-reads the open view, e.g. after the assistant changed something. The engine-wide counts of the
-overview, its health and the incidents are read once in 30 seconds per user and anew after a change
-made in the chat; a reload in between shows that read again, as of its bar's time.
+and signals need `admin`, which an operator has to enable explicitly. Each of those `admin` writes
+runs in two steps: its first call sends nothing and answers a plan (the requests, the IDs, the
+engine and its environment), and only a second call with the plan's token, for the same user within
+five minutes, writes; a chat app with MCP elicitation (protocol 2026-07-28) shows you the plan
+within the first call instead and writes on your yes. Whether your chat app asks you before each
+call is up to its tool-approval settings; the server marks every destructive tool
+(`destructiveHint`) so it can. A widget button that cancels, suspends or resolves asks first and
+names what it acts on (instance, business key, engine), and a cancel then sends both steps itself (a
+chat app with elicitation asks you once more); after any action the view reloads what it changed:
+completing a task shows the next one. The cockpit's **Refresh** re-reads the open view, e.g. after
+the assistant changed something. The engine-wide counts of the overview, its health and the
+incidents are read once in 30 seconds per user and anew after a change made in the chat; a reload in
+between shows that read again, as of its bar's time.
 
 ## Language and theme
 

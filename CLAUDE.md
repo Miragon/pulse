@@ -326,6 +326,13 @@ for every workspace package.
      (`src/lib/mcp/toolsets.ts`), the read-only floor holds only `readOnlyHint` tools, and every
      write states `destructiveHint`, since MCP reads an absent hint as `true`
      (`src/lib/mcp/toolsets.test.ts`, `src/plugin.test.ts`). Fix the annotations, not the test.
+   - A write whose annotations say `destructiveHint: true`, or whose audit names a list of target
+     ids, answers a call without `planToken` with its plan, sends nothing, and writes only with the
+     token the server signed for that plan, engine and caller (W7 of #842, `needsPlan` in
+     `packages/core/widget-shell/src/write-plan.ts`; the engine module's set in
+     `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
+     destructive half and the one name on the wire in
+     `apps/mcp-server/test/strict-input.e2e.test.ts`).
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
      and its standard toolset (`operations`) under OAuth; `admin` is never implied, an empty or
      unknown suffix falls back to the floor, nothing resolves to "everything".

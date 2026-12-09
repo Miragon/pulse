@@ -90,6 +90,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: [] },
+    plan: { requests: () => [{ method: "POST", path: "/external-task/fetchAndLock" }] },
     inputSchema: { ...fetchAndLockInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       fetchAndLock({
@@ -112,6 +113,11 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: ["externalTaskId"] },
+    plan: {
+      requests: (args) => [
+        { method: "POST", path: `/external-task/${args.externalTaskId}/complete` },
+      ],
+    },
     inputSchema: { ...completeExternalTaskInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await completeExternalTaskResource({
@@ -135,6 +141,11 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: ["externalTaskId"] },
+    plan: {
+      requests: (args) => [
+        { method: "POST", path: `/external-task/${args.externalTaskId}/failure` },
+      ],
+    },
     inputSchema: { ...handleExternalTaskFailureInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await handleFailure({

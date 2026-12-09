@@ -8,9 +8,10 @@
  *   write engine_set_job_retries_batch failed ref=93 engine="prod-a" caller="bob" jobIds=["j-1","j-2"]
  *
  * - The outcome: `done` (the tool answered), `refused` (Pulse refused it before sending, as the
- *   tool's `audit.refused` says), `may-have-applied` (the failure, or one it was caused by, says
- *   the write may have left: the transport's `mayHaveApplied`), else `failed` (an error answer, or
- *   no engine reached).
+ *   tool's `audit.refused` says, or refused its plan's token), `may-have-applied` (the failure, or
+ *   one it was caused by, says the write may have left: the transport's `mayHaveApplied`), else
+ *   `failed` (an error answer, or no engine reached). A destructive or bulk write's call that only
+ *   answers its plan (write-plan.ts) writes nothing and leaves no line.
  * - The reference: minted per write, at least 1 and below 2^53, so every JSON writer keeps its
  *   digits (Camunda 8's `operationReference` is an int64 of at least 1). The handler reads it
  *   (`currentOperationReference`) to send it with a cluster write that takes one.
@@ -40,6 +41,7 @@
 import { randomBytes } from "node:crypto"
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { cut, sanitize } from "./log-text.js"
+import { PlanTokenError } from "./plan-token.js"
 import { getMcpRequestInfo, runAsWrite } from "./request-context.js"
 
 type WriteOutcome = "done" | "refused" | "may-have-applied" | "failed"
@@ -88,10 +90,10 @@ function mayHaveApplied(error: unknown, depth = 0): boolean {
   return flag === true || mayHaveApplied(cause, depth + 1)
 }
 
-/** The outcome of a write that failed with `error`. */
+/** The outcome of a write that failed with `error`; a plan's token refused is refused (write-plan.ts). */
 function failedOutcome(error: unknown, refused?: (error: unknown) => boolean): WriteOutcome {
   if (mayHaveApplied(error)) return "may-have-applied"
-  return refused?.(error) === true ? "refused" : "failed"
+  return error instanceof PlanTokenError || refused?.(error) === true ? "refused" : "failed"
 }
 
 type Mask = (text: string) => string

@@ -9,6 +9,9 @@ import * as server from "./server.js"
 describe("the /server entry", () => {
   it("exports exactly these runtime names", () => {
     expect(Object.keys(server).sort()).toEqual([
+      "PLAN_LIFETIME_MINUTES",
+      "PLAN_TOKEN",
+      "PlanTokenError",
       "SERVED_FONT_FILES",
       "SERVED_FONT_PATH",
       "VIEW_BUNDLE_DEDUPE",
@@ -20,6 +23,7 @@ describe("the /server entry", () => {
       "callerCacheKey",
       "composedEnvVars",
       "createComposedServer",
+      "createPlanSigner",
       "createToolRegistrar",
       "createToolsetVocabulary",
       "createTranslator",
@@ -30,6 +34,7 @@ describe("the /server entry", () => {
       "forViews",
       "getMcpRequestInfo",
       "installFontAssets",
+      "needsPlan",
       "parseBpmnNames",
       "readBpmnNames",
       "runComposedServer",

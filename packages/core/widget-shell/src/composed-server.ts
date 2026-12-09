@@ -39,9 +39,16 @@ import { OAUTH_DEBUG_ENV_VAR, OAUTH_ENV_VARS, oauthFromEnv } from "./oauth-env.j
 import { describeOAuthTokens } from "./oauth-providers.js"
 import { createBodyLimitedListener, type BodyLimitedListener } from "./node-listener.js"
 import { fontAssetsCsp, installFontAssets } from "./font-assets.js"
+import {
+  EPHEMERAL_PLAN_KEY_WARNING,
+  PLAN_KEYS_ENV_VAR,
+  type PlanSigner,
+  planSignerFromEnv,
+} from "./plan-token.js"
 import { installMcpRequestContext } from "./request-context.js"
 import { REQUEST_LOG_LEVEL_ENV_VAR, requestLogLevelWarning } from "./request-log.js"
 import { createModuleRegistry, type ModuleRegistrations } from "./tool-registration.js"
+import { registeringWith } from "./tool-registrar.js"
 import { viewPrelude } from "./protocol/view-name.js"
 import { labelBootError } from "./boot-error.js"
 import { installWebSignIn } from "./web/install.js"
@@ -121,7 +128,8 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 /**
  * What the boot itself reads: the listener's port and bind address, the HTTP edge, the OAuth
  * provider variables, the web app's sign-in, the module selection, the switch that logs why a
- * bearer token was refused and the request-log level (the boot warns at debug/trace).
+ * bearer token was refused, the request-log level (the boot warns at debug/trace) and the keys of
+ * the write plans' tokens.
  */
 const BOOT_ENV_VARS: readonly string[] = [
   "PORT",
@@ -132,6 +140,7 @@ const BOOT_ENV_VARS: readonly string[] = [
   ...WEB_ENV_VARS,
   "MCP_ACTIVE_MODULES",
   REQUEST_LOG_LEVEL_ENV_VAR,
+  PLAN_KEYS_ENV_VAR,
 ]
 
 const composeFor = <TShared>(
@@ -260,6 +269,8 @@ function resolveSelection<TShared extends object>(
     webSettings && oauth
       ? { settings: webSettings, provider: oauth, build: readWebBuild(webSettings.dir) }
       : undefined
+  // A plan key that cannot be one fails here, before the boot log reads like a healthy one.
+  const plans = planSignerFromEnv(env)
   // The same test `createServer` installs OAuth on: a boot is authenticated only with the bearer gate.
   const boot = composition.resolveBoot(env, { authenticated: Boolean(oauth) })
   composition.emitBootWarnings(env, { authenticated: boot.authenticated })
@@ -268,7 +279,14 @@ function resolveSelection<TShared extends object>(
   composition.logEffectiveToolsets(boot)
   console.info(`[${label}] ${describeHttpEdgePolicy(edge)}`)
   if (webSettings) console.info(`[${label}] ${describeWebSettings(webSettings)}`)
-  return { edge, oauth, resource, web, boot }
+  return { edge, oauth, resource, web, boot, plans }
+}
+
+/** Where a registered tool plans and its key is this process's own: what a replica refuses. */
+function warnEphemeralPlans(plans: PlanSigner, label: string): void {
+  if (plans.ephemeral && plans.tools.size > 0) {
+    console.warn(`[${label}] ${EPHEMERAL_PLAN_KEY_WARNING}`)
+  }
 }
 
 async function buildServer<TShared extends object>(
@@ -278,7 +296,7 @@ async function buildServer<TShared extends object>(
   env: NodeJS.ProcessEnv,
 ): Promise<McpHttpApp> {
   const { info } = options
-  const { boot, oauth } = selection
+  const { boot, oauth, plans } = selection
   // The app reads the registry per request, so it may exist before the plugins register.
   const registry = createModuleRegistry(fontAssetsCsp(env), info.name)
   const app = createServer(
@@ -292,14 +310,18 @@ async function buildServer<TShared extends object>(
   const shared = options.shared?.(boot.entries) ?? ({} as TShared)
   // Keyed by the entry, not the plugin's name: the warning names the module MCP_ACTIVE_MODULES lists.
   const unguarded = unguardedModules(boot)
-  for (const entry of boot.entries) {
-    const unguardedModule = unguarded.has(entry.app) ? entry.app : undefined
-    for (const plugin of composition.pluginsFor([entry], shared, {
-      authenticated: boot.authenticated,
-    })) {
-      registry.register(plugin, { unguardedModule })
+  // Every tool that plans signs with the boot's keys, whichever registrar its module built.
+  registeringWith(plans, () => {
+    for (const entry of boot.entries) {
+      const unguardedModule = unguarded.has(entry.app) ? entry.app : undefined
+      for (const plugin of composition.pluginsFor([entry], shared, {
+        authenticated: boot.authenticated,
+      })) {
+        registry.register(plugin, { unguardedModule })
+      }
     }
-  }
+  })
+  warnEphemeralPlans(plans, info.name)
   registry.checkBindings()
   await primeViews(app, [...registry.views.keys()], options.bundle, info.name)
   app.checkReplay()

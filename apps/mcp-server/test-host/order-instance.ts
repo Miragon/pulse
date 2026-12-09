@@ -1,9 +1,10 @@
 /**
  * The stub engine's instance the cockpit's forms write (form-writes.spec.ts, #605): `pi-order-7` of
  * the invoice's version 3 waits at `approveInvoice` with its open task `task-order-7`, the diagram's
- * user task without a form, and holds the variable `orderId`, a Long. Its variable's write and its
- * task's completion are answered with a 204 and recorded as the engine got them, the bytes and not
- * the JSON they parse to, which would round a Long beyond 2^53 (`GET /__control/writes`).
+ * user task without a form, and holds the variable `orderId`, a Long. Its variable's write, its
+ * task's completion and its cancel (destructive-writes.spec.ts) are answered with a 204 and recorded
+ * as the engine got them, the bytes and not the JSON they parse to, which would round a Long beyond
+ * 2^53 (`GET /__control/writes`); the instance stays as it was, so each scenario finds it so.
  */
 
 export const ORDER_INSTANCE = "pi-order-7"
@@ -90,11 +91,12 @@ function read(url: URL, definitionId: string): Reply | null {
   }
 }
 
-/** Whether a request is one of the instance's writes: its variable's, or its task's completion. */
+/** Whether a request is one of the instance's writes: its variable's, its task's completion or its cancel. */
 function isWrite(method: string, pathname: string): boolean {
   return (
     (method === "PUT" && pathname.startsWith(`${INSTANCE}/variables/`)) ||
-    (method === "POST" && pathname === `/engine-rest/task/${ORDER_TASK}/complete`)
+    (method === "POST" && pathname === `/engine-rest/task/${ORDER_TASK}/complete`) ||
+    (method === "DELETE" && pathname === INSTANCE)
   )
 }
 

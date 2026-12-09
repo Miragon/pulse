@@ -18,6 +18,7 @@ interface WireTool {
   name: string
   inputSchema: { properties?: Record<string, unknown>; additionalProperties?: unknown }
   _meta?: { ui?: { visibility?: unknown } } & Record<string, unknown>
+  annotations?: { destructiveHint?: boolean; readOnlyHint?: boolean }
 }
 
 const PROBE_KEY = "__strictInputProbe"
@@ -85,6 +86,24 @@ describe("strict tool inputs on the wire (full surface)", () => {
       Object.keys(tool.inputSchema.properties ?? {})
         .filter((param) => Object.hasOwn(RETIRED, param))
         .map((param) => `${tool.name}.${param} → ${RETIRED[param]}`),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  // A plan's token has one name on every tool that answers a plan first (W7 (c) of #842). The wire
+  // shows the destructive half of the rule; which writes are bulk only their registrations say, so
+  // the engine module's set is held by `needsPlan` over them (write-plans.wire.test.ts).
+  it("takes a plan's token as planToken on every destructive write, on writes alone", () => {
+    const names = (list: WireTool[]) => list.map(({ name }) => name).sort()
+    const taking = tools.filter((tool) => "planToken" in (tool.inputSchema.properties ?? {}))
+    const destructive = tools.filter((tool) => tool.annotations?.destructiveHint === true)
+    expect(destructive.length).toBeGreaterThan(0)
+    expect(names(taking)).toEqual(expect.arrayContaining(names(destructive)))
+    expect(names(taking.filter((tool) => tool.annotations?.readOnlyHint === true))).toEqual([])
+    const offenders = tools.flatMap((tool) =>
+      Object.keys(tool.inputSchema.properties ?? {}).filter(
+        (param) => /token/i.test(param) && param !== "planToken",
+      ),
     )
     expect(offenders).toEqual([])
   })

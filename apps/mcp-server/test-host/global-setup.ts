@@ -83,8 +83,8 @@ async function deploy(
  * it. Everything listens on ephemeral loopback ports: parallel runs in other
  * checkouts can never collide or be reused by accident. The workers find the
  * host page via `HOST_SIM_URL`, the write-capable deployment via
- * `HOST_SIM_OPERATIONS_URL`, the realistic engine's deployment via
- * `HOST_SIM_REALISTIC_URL`, the one with a refused profile and refused logins via
+ * `HOST_SIM_OPERATIONS_URL`, the admin one via `HOST_SIM_ADMIN_URL`, the realistic engine's
+ * deployment via `HOST_SIM_REALISTIC_URL`, the one with a refused profile and refused logins via
  * `HOST_SIM_REFUSED_URL`, the two with a refused profile of the other dialect via
  * `HOST_SIM_REFUSED_C8_URL` and `HOST_SIM_C8_ALONE_REFUSED_URL`, the
  * one with a module's own view via
@@ -113,6 +113,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // A gateway-fronted deployment naming its toolset: the widget writes are
   // offered (write-refresh.spec.ts, form-writes.spec.ts).
   const operations = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:operations" })
+  // The admin surface (destructive-writes.spec.ts, #842 S7): the cockpit's cancel answers its
+  // plan first, and the view sends the plan's token once the person confirmed.
+  const admin = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:admin" })
   // Real-sized data on its own deployment (inline-fit.spec.ts), so the other
   // scenarios keep their engine landscape.
   const realistic = await deploy({
@@ -241,6 +244,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   )
   process.env.HOST_SIM_URL = readOnly.host.url
   process.env.HOST_SIM_OPERATIONS_URL = operations.host.url
+  process.env.HOST_SIM_ADMIN_URL = admin.host.url
   process.env[REALISTIC_HOST_ENV] = realistic.host.url
   process.env[REFUSED_HOST_ENV] = refused.host.url
   process.env[REFUSED_C8_HOST_ENV] = refusedC8.host.url
@@ -258,6 +262,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   return async () => {
     await readOnly.close()
     await operations.close()
+    await admin.close()
     await realistic.close()
     await refused.close()
     await refusedC8.close()

@@ -652,8 +652,9 @@ const DOCS_BUDGETS = {
   "mcp/developer.md": 800,
   // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
   // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
-  // a cluster takes in operations and the reference its records carry (#842 S5).
-  "mcp/operations.md": 3390,
+  // a cluster takes in operations and the reference its records carry (#842 S5), and for the keys
+  // that sign a destructive write's plan and what its plan's call logs (#842 S7).
+  "mcp/operations.md": 3480,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
@@ -662,8 +663,9 @@ const DOCS_BUDGETS = {
   // live verdict, #767 B6, for an ended instance's view and an enum's form values, #574, and for
   // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, for a cluster's
   // jobs without retries in its status, #841 J5, and for the retry of an incident by its id on
-  // either engine kind, #842 S5).
-  "mcp/usage.md": 1800,
+  // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
+  // that may ask within the first, #842 S7).
+  "mcp/usage.md": 1880,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -759,8 +761,9 @@ const DOCS_BUDGETS = {
   // leaves out, #841 M5, for the task list's kind, its arguments, its part and the tasks a write
   // drops, #841 U6, for a cluster's readOnly default, #842 S1, for the cause list's kind, its
   // depth, its lower bounds and its arguments, #671 S5, and for the retry of an incident on every
-  // dialect, #842 S5) and the common settings.
-  "mcp/reference.md": 2090,
+  // dialect, #842 S5, and for the plan a destructive or bulk write answers first or asks to run
+  // within its call, #842 S7) and the common settings.
+  "mcp/reference.md": 2200,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the

@@ -94,6 +94,7 @@ export function registerDeploymentTools(
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: [] },
+    plan: { requests: () => [{ method: "POST", path: "/deployment/create" }] },
     inputSchema: { ...createDeploymentInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       createDeployment({ client, body: deploymentForm(args) }),
