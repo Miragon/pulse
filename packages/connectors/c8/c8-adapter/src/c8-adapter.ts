@@ -1,4 +1,4 @@
-import { C8Commands, C8Runtime, type C8RuntimeOptions } from "@miragon/pulse-c8-core"
+import { C8Commands, C8Runtime, type C8RuntimeOptions, IncidentTypes } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type {
   BpmnDialect,
@@ -37,10 +37,14 @@ export class C8Adapter implements EngineAdapter {
     if (connection.readOnly !== false) {
       return undefined
     }
-    return C8Commands.over(this.transports.writing(connection), {
+    const commands = C8Commands.over(this.transports.writing(connection), {
       ...this.options,
       operationReference: () => this.references.mint(),
     })
+    return {
+      retryIncident: (incidentId) => commands.retryIncident(incidentId),
+      retriesIncidentType: (incidentType) => IncidentTypes.retried(incidentType),
+    }
   }
 
   webUi(webUiUrl: string): EngineWebUi | undefined {

@@ -1,13 +1,7 @@
+import { IncidentTypes } from "../mapping/incident-types.js"
 import { Incidents } from "../mapping/incidents.js"
 import type { IncidentView } from "../rest/index.js"
 import { C8WriteError } from "./c8-write-error.js"
-
-const OUT_OF_RETRIES: ReadonlySet<string> = new Set([
-  "JOB_NO_RETRIES",
-  "EXECUTION_LISTENER_NO_RETRIES",
-  "TASK_LISTENER_NO_RETRIES",
-  "AD_HOC_SUB_PROCESS_NO_RETRIES",
-])
 
 const RESOLVE_ELSEWHERE = "Fix its cause, then resolve it in Operate."
 const RETRY_AGAIN = "Retry the incident again, or resolve it in Operate."
@@ -21,7 +15,7 @@ export class RetriedIncidents {
         `Incident ${incidentId} is not open on this cluster, so Pulse retried nothing.`,
       )
     }
-    if (!OUT_OF_RETRIES.has(view.type) || view.jobKey === undefined) {
+    if (!IncidentTypes.retried(view.type) || view.jobKey === undefined) {
       throw RetriedIncidents.rejected(
         `Incident ${incidentId} (${view.type}) names no job without retries, so Pulse retried nothing.`,
         { hint: RESOLVE_ELSEWHERE },
