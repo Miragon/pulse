@@ -7,12 +7,14 @@
  * the server's Camunda 8 words (c8-errors.ts). Built per call on what the call resolved, like the
  * port (invariant 2): never cached. A Camunda 7 runtime reads each diagram (its own, the calls of a
  * version, the call activities of its element statistics) through the one XML cache
- * (`fetchDefinitionXml`), which keeps it per engine and caller across calls.
+ * (`fetchDefinitionXml`), which keeps it per engine and caller across calls. A Camunda 8 engine
+ * that takes writes has c8-core's `C8Commands` beside its runtime, over the same connection
+ * (`c8CommandsOf`, #842 S5).
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
-import { C8Runtime } from "@miragon/pulse-c8-core"
+import { C8Commands, C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { currentMcpCall } from "@miragon/pulse-widget-shell/server"
 import type { EngineAuth, EngineClientSettings, EngineEntry } from "../../engine-provider.js"
@@ -20,7 +22,13 @@ import { fetchDefinitionXml } from "../bpmn/definition-xml.js"
 import { enginePortFor, noneIfMissing } from "../core-adapter/engine-port.js"
 import { type C8Auth, type C8Connection, createC8Connection } from "./c8-connection.js"
 import { c8WordsOf } from "./c8-errors.js"
-import type { ContractRuntime, ResolvedContractEngine, ResolvedEngine } from "./resolve-engine.js"
+import type {
+  ContractCommands,
+  ContractParts,
+  ContractRuntime,
+  ResolvedContractEngine,
+  ResolvedEngine,
+} from "./resolve-engine.js"
 import { runtimeErrorOf } from "./runtime-errors.js"
 
 /**
@@ -88,16 +96,29 @@ function c8AuthOf(engineId: string, auth: EngineAuth = { type: "none" }): C8Auth
 }
 
 /**
+ * The writes of a Camunda 8 engine for one call: c8-core's `C8Commands` over the transport of its
+ * connection, without the caller's signal (a write runs to its answer), each write sending
+ * `operationReference`, its failures in the server's Camunda 8 words as its reads'.
+ */
+export function c8CommandsOf(connection: C8Connection): ContractCommands {
+  const wordsOf = c8WordsOf(connection)
+  return (operationReference) =>
+    C8Commands.over(connection.transport(), { wordsOf, operationReference })
+}
+
+/**
  * The runtime of a configured engine of another dialect than the Camunda 7 REST API's, built once
  * at boot (`createEngineRegistry`'s `contractRuntime`): today Camunda 8's, over a connection of
  * its own with the profile's sign-in and deadline, else `settings`', which refuses every write
- * unless `settings` says `readOnly: false`.
+ * unless `settings` says `readOnly: false`; then its writes go over the same connection.
  */
 export function contractRuntimeOf(
   entry: EngineEntry,
   settings: Pick<EngineClientSettings, "timeoutMs" | "readOnly"> = {},
-): ContractRuntime {
+): ContractParts {
   const auth = c8AuthOf(entry.id, entry.auth)
   const timeoutMs = entry.timeoutMs ?? settings.timeoutMs
-  return c8RuntimeOf(createC8Connection(entry, auth, { timeoutMs, readOnly: settings.readOnly }))
+  const connection = createC8Connection(entry, auth, { timeoutMs, readOnly: settings.readOnly })
+  const runtime = c8RuntimeOf(connection)
+  return settings.readOnly === false ? { runtime, commands: c8CommandsOf(connection) } : { runtime }
 }

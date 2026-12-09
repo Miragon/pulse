@@ -4,11 +4,12 @@ The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
 models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, the wire
 rule of a write (`C8Writes`) and the one write a cluster takes so far, the retry of an incident's
-job (`C8Commands`), which the C8 adapter sends for the editors. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+job (`C8Commands`), which the C8 adapter sends for the editors and the engine module for the
+model's `engine_retry_incident`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
-model's tools, and for the judgement of a cluster's status:
+model's tools, for the judgement of a cluster's status and for the retry of its incident:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
 published, and the Pulse CLI, which bundles it for `pulse ping` and `pulse status` on a cluster
 ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact

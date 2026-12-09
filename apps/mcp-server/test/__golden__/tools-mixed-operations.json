@@ -2756,6 +2756,32 @@
     "name": "engine_resolve_incident"
   },
   {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true
+    },
+    "description": "Retry an open incident: its failed job runs again and the incident closes. Camunda 7 sets the retries of its job or external task to 1 (a copy in a calling instance retries its root cause) and refuses a custom incident. A Camunda 8 cluster sets its job's retries to 1, then resolves it, and takes only an incident of a job without retries (*_NO_RETRIES).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "default"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "incidentId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_retry_incident"
+  },
+  {
     "_meta": {
       "openai/widgetAccessible": true,
       "ui": {

@@ -97,8 +97,9 @@ Three axes decide where code goes, and they stay apart:
   `EngineProvider` (invariant 8), never a package or an app.
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
-  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the editors'
-  retry of an incident where a profile writes; the server offers it where a mark names it: the
+  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the retry of an
+  incident where a profile writes, in the editors and through `engine_retry_incident` on a server
+  with OAuth; the server offers it where a mark names it: the
   engine list, the boards, the web app's screens and verdict, their JSON, a process's counts per
   element and its numbers, a version's diagram XML,
   `engine_status`, `engine_inspect_process_instance`, `engine_get_process_instance_variables` and
@@ -777,7 +778,8 @@ for every workspace package.
   **by name** (`*_show_*` and `engine_open_cockpit` carry the view `_meta`, every `*_data` feed is
   app-only), so the naming convention is load-bearing.
 - **The tools/list wire payload is a golden** per toolset and configuration (one Camunda 7 engine,
-  one beside a Camunda 8 one, a Camunda 8 one alone;
+  one beside a Camunda 8 one, a Camunda 8 one alone, and the last two with a cluster that writes,
+  signed in;
   `apps/mcp-server/test/tools-list.golden.test.ts`). The ONLY update path is
   `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`; never hand-edit a
   golden. `__golden__/char-budgets.json` pins what the model reads (tools/list plus the server

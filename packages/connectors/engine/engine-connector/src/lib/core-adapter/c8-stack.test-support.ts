@@ -2,8 +2,8 @@
  * The Camunda 8 stack of the connector's Camunda 8 suite, which c8-cluster.test-support.ts starts:
  * a trimmed copy of the C8 adapter's (packages/connectors/c8/c8-adapter/test/support/
  * cluster-settings.json and keycloak-realm.json), since no package shares a Node test helper with
- * another: one login that seeds the world and one that reads it, the reader's grants as the
- * adapter's. engines-config.test.ts holds every value here to the adapter's files, so a bump there
+ * another: one login that seeds the world, one that reads it and one that writes it (#842 S5), the
+ * grants of the reader and the writer as the adapter's. engines-config.test.ts holds every value here to the adapter's files, so a bump there
  * fails here until this copy follows.
  */
 
@@ -15,13 +15,20 @@ export const C8_AUDIENCE = "camunda"
 
 /** What the reader grants: the definitions, the instances and their tasks, as in the adapter's. */
 const READ_GRANTS = "READ_PROCESS_DEFINITION,READ_PROCESS_INSTANCE,READ_USER_TASK"
-const GRANTS_OF_READER = (type: "USER" | "CLIENT", id: string): Environment => ({
-  CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_0_OWNER_TYPE: type,
-  CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_0_OWNER_ID: id,
-  CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_0_RESOURCE_TYPE: "PROCESS_DEFINITION",
-  CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_0_RESOURCE_ID: "*",
-  CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_0_PERMISSIONS: READ_GRANTS,
-})
+/** What the writer grants besides: the instances' updates, which the retry of an incident needs. */
+const WRITE_GRANTS = "READ_PROCESS_DEFINITION,READ_PROCESS_INSTANCE,UPDATE_PROCESS_INSTANCE"
+
+/** The authorization at `index`: `permissions` on every process definition for `id`. */
+const GRANTS = (index: number, type: "USER" | "CLIENT", id: string, permissions: string) => {
+  const prefix = `CAMUNDA_SECURITY_INITIALIZATION_AUTHORIZATIONS_${index}`
+  return {
+    [`${prefix}_OWNER_TYPE`]: type,
+    [`${prefix}_OWNER_ID`]: id,
+    [`${prefix}_RESOURCE_TYPE`]: "PROCESS_DEFINITION",
+    [`${prefix}_RESOURCE_ID`]: "*",
+    [`${prefix}_PERMISSIONS`]: permissions,
+  }
+}
 
 const USER = (index: number, name: string): Environment => {
   const prefix = `CAMUNDA_SECURITY_INITIALIZATION_USERS_${index}`
@@ -64,8 +71,12 @@ const SECURITY: Readonly<Record<string, Environment>> = {
     CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED: "true",
     ...USER(0, "seed"),
     ...USER(1, "reader"),
+    // The adapter's user without grants, at its index: the cluster binds the indices in a row.
+    ...USER(2, "nobody"),
+    ...USER(3, "writer"),
     CAMUNDA_SECURITY_INITIALIZATION_DEFAULTROLES_ADMIN_USERS_0: "seed",
-    ...GRANTS_OF_READER("USER", "reader"),
+    ...GRANTS(0, "USER", "reader", READ_GRANTS),
+    ...GRANTS(1, "USER", "writer", WRITE_GRANTS),
   },
   oidc: {
     CAMUNDA_SECURITY_AUTHENTICATION_METHOD: "oidc",
@@ -79,7 +90,10 @@ const SECURITY: Readonly<Record<string, Environment>> = {
     CAMUNDA_SECURITY_AUTHENTICATION_OIDC_CLIENTIDCLAIM: "azp",
     CAMUNDA_SECURITY_AUTHENTICATION_OIDC_AUDIENCES: C8_AUDIENCE,
     CAMUNDA_SECURITY_INITIALIZATION_DEFAULTROLES_ADMIN_CLIENTS_0: "pulse-seed",
-    ...GRANTS_OF_READER("CLIENT", "pulse-reader"),
+    ...GRANTS(0, "CLIENT", "pulse-reader", READ_GRANTS),
+    // The adapter's client of short-lived tokens, at its index; it never signs in here.
+    ...GRANTS(1, "CLIENT", "pulse-short", READ_GRANTS),
+    ...GRANTS(2, "CLIENT", "pulse-writer", WRITE_GRANTS),
   },
 }
 
@@ -101,7 +115,7 @@ const SERVICE_CLIENT = (name: string) => ({
   ],
 })
 
-/** The realm: the cluster's own client, the client that seeds the world and the one that reads it. */
+/** The realm: the cluster's own client and the clients that seed, read and write the world. */
 const KEYCLOAK_REALM = {
   realm: C8_REALM,
   enabled: true,
@@ -119,6 +133,7 @@ const KEYCLOAK_REALM = {
     },
     SERVICE_CLIENT("seed"),
     SERVICE_CLIENT("reader"),
+    SERVICE_CLIENT("writer"),
   ],
 }
 

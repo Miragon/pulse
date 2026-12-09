@@ -4,6 +4,7 @@ import { engineKeyList, engineSorting, toOptionalEngineDate } from "@miragon/pul
 import { getIncidents, getIncidentsCount, resolveIncident } from "@miragon/pulse-c7-client/sdk"
 import { paginatedListOutput, toPaginatedList } from "../lib/mcp/pagination.js"
 import { engineParamShape, withEngine } from "../lib/engine/with-engine.js"
+import { registerRetryIncidentTool } from "./retry-incident.js"
 
 export function registerIncidentTools(register: EngineToolRegistrar) {
   register({
@@ -59,4 +60,7 @@ export function registerIncidentTools(register: EngineToolRegistrar) {
       return { success: true, incidentId: args.incidentId }
     }),
   })
+
+  // The retry on either dialect: the job runs again and the incident closes (#842 S5).
+  registerRetryIncidentTool(register)
 }

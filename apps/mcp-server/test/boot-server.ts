@@ -9,6 +9,7 @@ import {
 } from "@miragon/pulse-widget-shell/server"
 import { createApp } from "../src/app.js"
 import { MODULES } from "../src/setup.js"
+import { startRealm } from "./realm.js"
 
 const FIXTURE_JS = path.join(import.meta.dirname, "fixtures", "mcp-app.js")
 
@@ -35,12 +36,18 @@ export function stubNeutralEnv(env: Record<string, string | undefined> = {}): vo
   }
 }
 
-/** Modern-envelope MCP client against the in-process server. */
-async function connectClient(port: number): Promise<Client> {
+/** Modern-envelope MCP client against the in-process server, with `authorization` where given. */
+async function connectClient(port: number, authorization?: string): Promise<Client> {
   const client = new Client({ name: "e2e-test", version: "0.0.0" })
-  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)))
+  const requestInit = authorization === undefined ? {} : { headers: { authorization } }
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { requestInit }),
+  )
   return client
 }
+
+/** The public URL a signed-in boot names: its tokens' audience is its `/mcp`. */
+const SIGNED_IN_URL = "http://localhost"
 
 export interface BootedServer {
   app: McpHttpApp
@@ -55,6 +62,11 @@ export interface BootedServer {
 export interface BootOptions {
   /** Over the neutral env: a wider surface is an explicit `MCP_ACTIVE_MODULES` suffix. */
   env?: Record<string, string | undefined>
+  /**
+   * Under OAuth: the boot verifies tokens against a loopback Keycloak realm (realm.ts), and the
+   * client calls as `demo` with one of its tokens, so a Camunda 8 profile may take writes.
+   */
+  signedIn?: boolean
 }
 
 /**
@@ -64,14 +76,24 @@ export interface BootOptions {
  * port, with a stand-in widget bundle.
  */
 export async function bootServer(options: BootOptions = {}): Promise<BootedServer> {
-  stubNeutralEnv(options.env)
+  const realm = options.signedIn === true ? await startRealm() : undefined
+  const oauth =
+    realm === undefined
+      ? {}
+      : {
+          MCP_URL: SIGNED_IN_URL,
+          MCP_OAUTH_KEYCLOAK_SERVER_URL: realm.url,
+          MCP_OAUTH_KEYCLOAK_REALM: "platform",
+        }
+  stubNeutralEnv({ ...oauth, ...options.env })
   const composed = await createApp(process.env, { bundle: { jsPath: FIXTURE_JS } })
   const running = await composed.listen({
     port: 0,
     host: "127.0.0.1",
     drainTimeoutMs: 1000,
   })
-  const client = await connectClient(running.port)
+  const token = realm?.sign({ aud: `${SIGNED_IN_URL}/mcp`, sub: "demo" })
+  const client = await connectClient(running.port, token && `Bearer ${token}`)
   return {
     app: composed.app,
     composed,
@@ -81,6 +103,7 @@ export async function bootServer(options: BootOptions = {}): Promise<BootedServe
     async close() {
       await client.close()
       await running.shutdown()
+      await realm?.close()
       vi.unstubAllEnvs()
     },
   }

@@ -90,6 +90,7 @@ const OPERATIONS_ADDS: readonly string[] = [
   "engine_complete_task",
   "engine_correlate_message",
   "engine_resolve_incident",
+  "engine_retry_incident",
   "engine_set_external_task_retries",
   "engine_set_job_retries",
   "engine_set_process_instance_variable",
@@ -137,7 +138,7 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * and its open jobs, #841 M6, its open user tasks, U6, its verdict), the screens and
  * boards as JSON for the model (#666), a version's diagram XML, the triage, a process's counts per
  * element and its numbers (#767), an instance's inspection (#841 M1), its own variables (M3) and
- * an incident's ticket draft (#841 M4); no write, since none serves Camunda 8.
+ * an incident's ticket draft (#841 M4); no write, since its profile leaves `readOnly` out.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_activity_counts",
@@ -176,3 +177,13 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_screen_verdict_data",
   "engine_status",
 ]
+
+/**
+ * A Camunda 8 engine alone whose profile says `"readOnly": false`, on a server with OAuth, in the
+ * toolsets that register writes: the reads above and the retry of an incident (#842 S5), the one
+ * write that serves it.
+ */
+export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE: readonly string[] = [
+  ...EXPECTED_TOOLS_CAMUNDA_8,
+  "engine_retry_incident",
+].sort()

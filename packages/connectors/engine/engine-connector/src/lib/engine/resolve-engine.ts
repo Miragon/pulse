@@ -1,5 +1,4 @@
 import { withCallerSignal, type Client } from "@miragon/pulse-c7-client"
-import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import {
   type C7EngineEntry,
   type C7EngineProvider,
@@ -14,6 +13,12 @@ import type { EngineDialect } from "../../view-models.js"
 import { PROFILE_REFUSED, profileRefusalText } from "../shared/profile-refusal.js"
 import type { EngineLink } from "./cockpit-url.js"
 import { isReadingPost } from "./engine-connection.js"
+import {
+  type ContractCommands,
+  type ContractParts,
+  contractPartsOf,
+  type ContractRuntime,
+} from "./contract-parts.js"
 
 /** A configured engine of the Camunda 7 REST API: its address and provider, its client and its write gate. */
 interface C7Backend extends EngineLink {
@@ -24,8 +29,7 @@ interface C7Backend extends EngineLink {
   readOnly: boolean
 }
 
-/** An engine of another dialect's runtime for one call, its reads bound to the caller's signal. */
-export type ContractRuntime = (signal?: AbortSignal) => ProcessRuntime
+export type { ContractCommands, ContractParts, ContractRuntime } from "./contract-parts.js"
 
 /**
  * Why no tool writes to an engine: its profile sets `readOnly`, a cluster's profile leaves it out
@@ -54,6 +58,8 @@ interface ContractBackend {
   /** The ids of the configured boards that name it, in the order of the board files. */
   boards: readonly string[]
   runtime: ContractRuntime
+  /** Its writes, where it takes them (not `readOnly`) and the boot built them. */
+  commands?: ContractCommands
 }
 
 /** A configured engine, by the dialect it speaks. */
@@ -114,10 +120,14 @@ export interface EngineRegistryOptions {
   /** Default: the engines and the refused profiles. */
   profileCount?: number
   /**
-   * The runtime of each engine of another dialect, its connection read-only as the engine is;
-   * without it, such an engine fails the boot.
+   * The runtime of each engine of another dialect, its connection read-only as the engine is, and
+   * its writes over the same connection where it takes them; without it, such an engine fails the
+   * boot.
    */
-  contractRuntime?: (engine: EngineEntry, settings: { readOnly: boolean }) => ContractRuntime
+  contractRuntime?: (
+    engine: EngineEntry,
+    settings: { readOnly: boolean },
+  ) => ContractRuntime | ContractParts
   /** The ids of the configured boards that name an engine; default: none. */
   boardsNaming?: (engineId: string) => readonly string[]
   /**
@@ -157,10 +167,19 @@ function backendOf(
       readOnly: readOnlyByProfile(engine),
     }
   }
+  return contractBackendOf(engine, provider, opts)
+}
+
+/** The backend of `engine` of another dialect: the contract's runtime, its writes beside it. */
+function contractBackendOf(
+  engine: EngineEntry,
+  provider: ContractEngineProvider,
+  opts: EngineRegistryOptions,
+): ContractBackend {
   const readOnlyReason = clusterReadOnlyReason(engine, opts.authenticated === true)
   const readOnly = readOnlyReason !== undefined
-  const runtime = opts.contractRuntime?.(engine, { readOnly })
-  if (runtime === undefined) {
+  const built = opts.contractRuntime?.(engine, { readOnly })
+  if (built === undefined) {
     throw new Error(
       `createEngineRegistry: engine "${engine.id}" speaks ${provider.dialect}, and no runtime for it was handed in`,
     )
@@ -172,7 +191,7 @@ function backendOf(
     readOnly,
     ...(readOnlyReason === undefined ? {} : { readOnlyReason }),
     boards: opts.boardsNaming?.(engine.id) ?? [],
-    runtime,
+    ...contractPartsOf(built, readOnly),
   }
 }
 

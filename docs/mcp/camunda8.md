@@ -1,8 +1,9 @@
 # Camunda 8
 
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API (`/v2`),
-and never writes. A [board](boards.md) shows a cluster's counts, lists and diagram beside the
-numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
+and writes one thing: the model retries an incident (`engine_retry_incident`) on a cluster whose
+profile says `"readOnly": false` on a server with OAuth. A [board](boards.md) shows a cluster's
+counts, lists and diagram beside the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
 app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, a
 cause, its running instances, an instance, its history and its jobs, the model reads its screens,
 boards, counts per element and a process's numbers as JSON, its diagrams' XML (a
@@ -47,15 +48,17 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_inspect_process_instance`                                                                 | Where an instance waits and why, by key, business key or BPMN process ID (the match no other match called: a called instance carries its caller's business ID), in Camunda 7's keys: the instance screen's waits, first 10 root incidents, running called instances, first 100 variables and newest 100 steps; the cluster's state and wait words; a user task's key as its task id; element types, job ids and a called instance's root `null` and in `unread`, which also names the instance a step called; a Camunda 7 id refused |
 | `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                                                     |
 | `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                              |
+| `engine_retry_incident`                                                                           | Where the profile writes: an open incident of a job without retries (`*_NO_RETRIES`) by its key, its job's retries set to 1, then the incident resolved, both with the `operationReference` the audit line names; another incident refused before a write, a Camunda 7 id before anything is sent                                                                                                                                                                                                                                    |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
 where that engine's profile is not `readOnly`), and its `engine` parameter offers only those
 engines. Beside Camunda 7 engines every tool stays, the Camunda 7 tools offer those engines alone
-and the cockpit every engine; a server of clusters alone lists those above in every toolset, with
-no write, and its prompt `draft_incident_ticket`, which drafts through
-`engine_format_incident_issue`. The instructions, the refusal below, the startup warning and this
-table name what reads a cluster, held to the marks by
+and the cockpit every engine; a server of clusters alone lists those above in every toolset, the
+retry only in `operations` and `admin` where a cluster takes writes, and its prompt
+`draft_incident_ticket`, which drafts through `engine_format_incident_issue`. The instructions,
+the refusal below, the startup warning and this table name what reads a cluster, the instructions
+and this table what writes one too, held to the marks by
 `packages/connectors/engine/engine-connector/src/camunda8-scope.test.ts`.
 
 A call without `engine` goes to the default engine. Where that is a cluster, a Camunda 7 tool
@@ -131,7 +134,9 @@ the token endpoint, refuse the profile on its own: the server warns at startup, 
 
 A cluster's profile is read-only unless it says `"readOnly": false`, and a server without
 OAuth keeps every cluster read-only whatever its profile says, which the startup warning names.
-No tool writes to a cluster, so `false` changes no tool, feed or view.
+With `false` on a server with OAuth, `engine_retry_incident` offers the cluster in `operations`
+and `admin`; no feed or view of the cockpit writes to it yet. Each retry leaves the audit line of
+[Operations](operations.md), and the cluster's own records carry its reference.
 
 ## One client per server
 
@@ -141,9 +146,12 @@ token reaches a cluster, so a screen's read, the status's incident scan and a pr
 kept 30 seconds for everyone. Give the server a client of its own with read rights only: with
 authorizations on, `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and `READ_USER_TASK` on the
 resource `PROCESS_DEFINITION` with the id `*`, as the tests grant. Without them the cluster answers
-searches with empty lists, not an error. Where people may see different processes, run a server for
-each group. Tokens renew and wait as in the editors ([Tokens](../vscode/camunda8.md#tokens)); a
-token request waits the profile's `timeout`, else `ENGINE_REQUEST_TIMEOUT_MS`, 30 seconds at most.
+searches with empty lists, not an error. A cluster that takes writes needs
+`UPDATE_PROCESS_INSTANCE` there too, for the retry: everyone who may call it writes with that
+client's rights, and without the grant the retry fails `forbidden`, naming it. Where people may see
+different processes, run a server for each group. Tokens renew and wait as in the editors
+([Tokens](../vscode/camunda8.md#tokens)); a token request waits the profile's `timeout`, else
+`ENGINE_REQUEST_TIMEOUT_MS`, 30 seconds at most.
 
 ## When a cluster fails
 
@@ -165,10 +173,16 @@ finds among its oldest 10,000 element instances, 500 a request. Past 10,000 proc
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
 `[unexpectedResponse]` and the web app's screens show under Details.
 
+A retry sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
+needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the
+request left says once that the cluster may have applied the change. A resolution that fails after
+the job's update says that the job's retries are 1 and the incident may still read open.
+
 ## What is tested
 
 The conformance kit of the engine contract proves the server's own Camunda 8 wire on a cluster in
-Testcontainers: its 81 read laws and 2 job laws, with multi-tenancy its 8 tenant laws, the recorded
+Testcontainers: its 81 read laws and 2 job laws, with multi-tenancy its 8 tenant laws, its 2 retry
+laws through `engine_retry_incident` as a writer with a reader's retry refused, the recorded
 board's numbers over the kit's world, the web app's screen feeds, the model's instance lists,
 search, incident, job and task lists, the incident list narrowed by each filter, an incident's ticket draft, counts per element, a process's
 numbers, an instance's inspection as its instance screen holds it, its variables (a value past the
@@ -186,7 +200,8 @@ variable laws and the task laws on 2026-12-07 with Basic, with tenants too, the 
 without a part later that day with Basic, an incident's ticket draft that day on H2 with Basic, each
 element's open user tasks, a job-worker user task's among them, that day, the incident list's
 filters and each type a version names that day alike, a process's and the cluster's open user tasks
-too, and the nightly legs run them from the merge on:
+too, the retry laws on 2026-12-09 on 8.10.9 with Basic, and the nightly legs run them from the
+merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |
 | ----------------- | -------- | ------------- | ------ | ------ |

@@ -52,7 +52,7 @@ describe("runtimeOf: the engine contract's runtime of an engine the server resol
       const runtime =
         FLAVORS[flavor] === "c7"
           ? runtimeOf({ client, provider: providerForEntry(entry) })
-          : contractRuntimeOf(entry)()
+          : contractRuntimeOf(entry).runtime()
       expect(runtime, flavor).toBeInstanceOf(FLAVORS[flavor] === "c7" ? C7Runtime : C8Runtime)
     }
   })
@@ -282,7 +282,7 @@ describe("contractRuntimeOf: a configured Camunda 8 engine's runtime, built at b
         clientSecret: "s3cret",
       },
     ]) {
-      expect(contractRuntimeOf({ ...entry, auth }, { timeoutMs: 5_000 })()).toBeInstanceOf(
+      expect(contractRuntimeOf({ ...entry, auth }, { timeoutMs: 5_000 }).runtime()).toBeInstanceOf(
         C8Runtime,
       )
     }
@@ -296,12 +296,12 @@ describe("contractRuntimeOf: a configured Camunda 8 engine's runtime, built at b
         { ...entry, baseUrl: cluster.baseUrl, timeoutMs: 40 },
         { timeoutMs: 2_000 },
       )
-      await expect(own().describeEngine()).rejects.toMatchObject({
+      await expect(own.runtime().describeEngine()).rejects.toMatchObject({
         failure: "unreachable",
         message: "engine c8 did not respond within 40 ms (timeout)",
       })
       const servers = contractRuntimeOf({ ...entry, baseUrl: cluster.baseUrl }, { timeoutMs: 30 })
-      await expect(servers().describeEngine()).rejects.toMatchObject({
+      await expect(servers.runtime().describeEngine()).rejects.toMatchObject({
         message: "engine c8 did not respond within 30 ms (timeout)",
       })
     } finally {

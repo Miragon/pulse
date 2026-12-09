@@ -84,16 +84,26 @@ describe("a cluster whose profile says false", () => {
     ])
   })
 
-  it("changes no tool the server lists and keeps the widgets' writes off it, with OAuth or without", async () => {
+  // Its one write is the retry of an incident (#842 S5); the cockpit's writes come with S6.
+  it("is offered by the retry alone, with OAuth, and the widgets' writes stay off it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const listed = (authenticated: boolean) =>
       [...booted(authenticated).tools].map(([name, { config }]) => {
         const input = config.inputSchema
         const schema = input instanceof z.ZodType ? input : z.object(input as z.ZodRawShape)
-        return [name, config.annotations, z.toJSONSchema(schema)]
+        return [name, config.annotations, z.toJSONSchema(schema)] as const
       })
+    const retry = (authenticated: boolean) =>
+      listed(authenticated).find(([name]) => name === "engine_retry_incident")?.[2].properties
+    const others = (authenticated: boolean) =>
+      listed(authenticated).filter(([name]) => name !== "engine_retry_incident")
     expect(listed(true).length).toBeGreaterThan(40)
-    expect(listed(true)).toEqual(listed(false))
+    expect(others(true)).toEqual(others(false))
+    expect(retry(true)?.engine).toEqual({
+      type: "string",
+      enum: ["c7", "c7-writable", "c8-writable"],
+    })
+    expect(retry(false)?.engine).toEqual({ type: "string", enum: ["c7", "c7-writable"] })
     for (const authenticated of [true, false]) {
       const feed = booted(authenticated).tool(ENGINE_WIDGET_ACTIONS_DATA)
       const { readOnlyEngines } = feedPayload<{ readOnlyEngines: string[] }>(await feed.call({}))

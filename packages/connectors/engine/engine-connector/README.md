@@ -165,16 +165,21 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_cluster_detail_data`, `engine_process_incidents_data`, `engine_activity_incidents_data`,
   `engine_process_instances_data`, `engine_instance_detail_data` and
   `engine_history_timeline_data` read them), `engine_list_engines` lists it with `dialect` `c8`,
-  and no other tool, feed or cockpit view offers it: each names the dialects it serves, registers
-  only where a configured engine serves it and refuses another engine, a default without `engine`
-  above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of Camunda 8
-  engines alone lists exactly those: the engine list, the cockpit (its overview, incidents, a
-  cause, process, instance list, an instance, an incident at its instance, its history, board and
-  landing), the two JSON tools, the XML tool, the triage, the counts per element, a process's
-  numbers, an instance's inspection and its variables, an incident's ticket draft and its prompt
-  `draft_incident_ticket`, and the feeds of the board, the XML, the screens and those seven views. The
-  instructions, the refusal
-  and the boot's warning name what reads it, the cockpit's model context the views that show it,
+  `engine_retry_incident` retries one of its incidents of a job without retries where its profile
+  says `"readOnly": false` on a server with OAuth and the toolset writes (the job's retries set to
+  1, then the incident resolved, both requests with the call's `operationReference`,
+  `src/lib/core-adapter/incident-retry.ts`; a cluster kept read-only it refuses with
+  `ENGINE_READ_ONLY`), and no other tool, feed or cockpit view offers it: each names the dialects
+  it serves, registers only where a configured engine serves it and refuses another engine, a
+  default without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A
+  server of Camunda 8 engines alone lists exactly those: the engine list, the cockpit (its
+  overview, incidents, a cause, process, instance list, an instance, an incident at its instance,
+  its history, board and landing), the two JSON tools, the XML tool, the triage, the counts per
+  element, a process's numbers, an instance's inspection and its variables, an incident's ticket
+  draft and its prompt `draft_incident_ticket`, the retry where a cluster takes writes, and the
+  feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
+  and the boot's warning name what reads it (the instructions also what writes it), the cockpit's
+  model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
   `src/camunda8-scope.test.ts`
   ([Camunda 8](https://miragon.github.io/pulse/mcp/camunda8): the profile, the client, the tests).
@@ -183,7 +188,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   client that call resolves: c7-core's `C7Runtime` over the module's own client, which a board
   reads through. For Camunda 8 it brings c8-core's `C8Runtime`
   ([`@miragon/pulse-c8-core`](https://www.npmjs.com/package/@miragon/pulse-c8-core)) over a wire
-  of its own on `@miragon/pulse-http`: read-only, signed in with none, Basic or the client
+  of its own on `@miragon/pulse-http`: read-only unless the profile says `"readOnly": false` on a
+  server with OAuth, signed in with none, Basic or the client
   credentials grant (a token request under the engine's deadline, at most 30 s), its failures in
   its own words, which name the profile's keys and never a secret's variable, the token endpoint's
   URL or the cluster's url: a redirect to either host says whose host it is, and a cluster's text

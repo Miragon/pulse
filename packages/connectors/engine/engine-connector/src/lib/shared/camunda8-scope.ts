@@ -8,6 +8,7 @@ import {
   ENGINE_INSPECT_PROCESS_INSTANCE,
   ENGINE_OPEN_COCKPIT,
   ENGINE_PROCESS_STATS,
+  ENGINE_RETRY_INCIDENT,
   ENGINE_STATUS,
 } from "../../tool-names.js"
 import type { CockpitSection } from "../../view-models.js"
@@ -33,6 +34,13 @@ export const CAMUNDA_8_TOOLS: readonly string[] = [
   ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
   ENGINE_FORMAT_INCIDENT_ISSUE,
 ]
+
+/**
+ * The model's writes of a Camunda 8 engine, which a server offers only where a cluster's profile
+ * says `"readOnly": false` on a server with OAuth and the toolset registers writes (#842 S5), held
+ * to what such a server lists by `camunda8-scope.test.ts`.
+ */
+export const CAMUNDA_8_WRITES: readonly string[] = [ENGINE_RETRY_INCIDENT]
 
 /**
  * The cockpit's views `engine_open_cockpit` opens on a Camunda 8 engine, in the routes' order: those
@@ -64,4 +72,21 @@ export function camunda8Reads(engine: string, pronoun: string): string {
     `${listed(CAMUNDA_8_TOOLS)} read ${engine}, ${ENGINE_OPEN_COCKPIT} shows ${pronoun} ` +
     `(view ${listed(camunda8Views(), "or")})`
   )
+}
+
+/**
+ * The writes of `engines` that take them: "engine_retry_incident retries an incident of those
+ * whose profile says readOnly false".
+ */
+export function camunda8Writes(engines: string): string {
+  return `${listed(CAMUNDA_8_WRITES)} retries an incident of ${engines} whose profile says readOnly false`
+}
+
+/**
+ * What the writes of either dialect answer a Camunda 8 default the server keeps read-only, where
+ * Camunda 7's writes refuse it as another dialect's: "engine_retry_incident a read-only one:
+ * ENGINE_READ_ONLY" (served-engines.ts, `engineServing`).
+ */
+export function camunda8WriteRefusal(): string {
+  return `${listed(CAMUNDA_8_WRITES)} a read-only one: ENGINE_READ_ONLY`
 }

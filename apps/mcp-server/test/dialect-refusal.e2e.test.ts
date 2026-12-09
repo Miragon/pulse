@@ -73,6 +73,13 @@ const SERVE = [
 /** Reads no engine at all: it lists such an engine among those no write reaches. */
 const NOT_APPLICABLE = ["engine_widget_actions_data"] as const
 
+/**
+ * Writes such an engine where its profile says `"readOnly": false` on a server with OAuth (#842
+ * S5); here its profile leaves `readOnly` out, so alone none registers, and beside a Camunda 7
+ * engine its default is read-only (retry-incident.e2e.test.ts).
+ */
+const WRITES = ["engine_retry_incident"] as const
+
 /** Values the schema alone cannot say, where a tool's own rules ask for one. */
 const OVERRIDES: Readonly<Record<string, Record<string, unknown>>> = {
   engine_inspect_process_instance: { processInstanceId: INSTANCE_KEY },
@@ -102,12 +109,11 @@ const REFUSAL =
   '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine, and this tool or view reads ' +
   "the Camunda 7 REST API (Camunda 7, CIB seven, Operaton), so nothing was sent. On this " +
   "server engine_get_screen, engine_get_board, engine_get_process_definition_xml, " +
-  "engine_status, engine_activity_counts, engine_process_stats, " +
-  "engine_inspect_process_instance, engine_get_process_instance_variables and " +
-  "engine_format_incident_issue read a Camunda 8 engine, " +
-  "engine_open_cockpit shows it (view overview, incidents, cluster-detail, process-detail, " +
-  "process-instances, instance-detail, incident-detail, jobs, history, board or landing); " +
-  `no board names "c8" yet, the server's operator adds one.`
+  "engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance, " +
+  "engine_get_process_instance_variables and engine_format_incident_issue read a Camunda 8 " +
+  "engine, engine_open_cockpit shows it (view overview, incidents, cluster-detail, " +
+  "process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or " +
+  `landing); no board names "c8" yet, the server's operator adds one.`
 
 interface WireTool {
   name: string
@@ -127,7 +133,7 @@ const goldenNames = (): string[] =>
 
 /** Every tool of the golden that does not serve such an engine and reads one. */
 const isRefusing = ({ name }: WireTool) =>
-  !([...SERVE, ...NOT_APPLICABLE] as readonly string[]).includes(name)
+  !([...SERVE, ...NOT_APPLICABLE, ...WRITES] as readonly string[]).includes(name)
 
 /** The `engine` values a listed tool offers; none without the parameter. */
 const offered = (tool: WireTool) => tool.inputSchema.properties?.engine?.enum
@@ -168,13 +174,13 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 44 are not", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 45 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(44)
-    expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(36)
+    expect(absent).toHaveLength(45)
+    expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE, ...WRITES]))
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(37)
     expect(c8.sent()).toEqual([])
   })
 
@@ -356,7 +362,7 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 43 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 1 writes it, 43 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
     expect(refusing).toHaveLength(43)

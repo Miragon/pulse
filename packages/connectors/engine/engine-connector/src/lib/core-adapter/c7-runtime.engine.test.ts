@@ -32,7 +32,9 @@
  * cursor where many were raised at one instant (activity-page.test-support.ts), and a key deployed
  * in two tenants is a process in each, a call resolved in its caller's tenant
  * (tenant-world.test-support.ts), and a task form's enum offers its values by id and name, the
- * instance its last task ends reading as ended (task-form-end.test-support.ts).
+ * instance its last task ends reading as ended (task-form-end.test-support.ts). The retry laws
+ * hold last through `engine_retry_incident` on the kit's command world (#842 S5,
+ * c7-retries.test-support.ts).
  *
  * `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` (Docker); its
  * own container start, since no package shares a Node test helper with another.
@@ -85,6 +87,7 @@ import { CONTRACT_CASES } from "./contract-cases.test-support.js"
 import { HISTORY_ORDER_CASES } from "./history-order.test-support.js"
 import { INCIDENT_COPY_CASES } from "./incident-copies.test-support.js"
 import { seedC7JobWorldAt } from "./c7-job-world.test-support.js"
+import { c7RetryHarnessOf } from "./c7-retries.test-support.js"
 import { TASK_FORM_END_CASES } from "./task-form-end.test-support.js"
 import { TENANT_CASES } from "./tenant-world.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
@@ -446,5 +449,10 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
         return check({ url, runtime, world, resolve: boardEngineAt(url) })
       })
     }
+
+    // The retry laws last (#842 S5), through engine_retry_incident on the kit's command world.
+    new ConformanceKit(test).registerIncidentRetryLaws(() =>
+      c7RetryHarnessOf({ url: prepared().url, flavor: ENGINE_FLAVOR }, prepared().harness),
+    )
   },
 )

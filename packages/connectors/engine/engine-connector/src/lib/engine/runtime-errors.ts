@@ -7,6 +7,7 @@
  * failed read of the contract as a feed's tool error.
  */
 
+import { C8WriteError } from "@miragon/pulse-c8-core"
 import { RuntimeError, type RuntimeFailure } from "@miragon/pulse-engine-core"
 import { HttpFailure } from "@miragon/pulse-http"
 import { EngineRequestError, type EngineFailureKind } from "./engine-error.js"
@@ -77,25 +78,48 @@ export function cancellationOf(error: unknown): Error | undefined {
   return RuntimeError.is(error) ? error : cause
 }
 
-/** A failed read of the engine contract as a tool error: its failure as its code. */
-class ContractReadError extends Error {
+/** A failed read or write of the engine contract as a tool error: its failure as its code. */
+class ContractToolError extends Error {
   readonly code: RuntimeFailure
+  /** A write Pulse refused before sending it, which its audit line calls `refused`. */
+  readonly refusedBeforeSending: boolean
 
-  constructor(error: RuntimeError) {
+  constructor(error: RuntimeError, refusedBeforeSending: boolean) {
     const { failure, message, hint } = error
     super(hint === undefined ? message : `${message} ${hint}`, { cause: error })
-    this.name = "ContractReadError"
+    this.name = "ContractToolError"
     this.code = failure
+    this.refusedBeforeSending = refusedBeforeSending
   }
 }
 
 /**
- * A failed read through the engine contract as the tool error of a feed (widget-shell's
- * `withToolErrors` prints a `code` before the message): a `RuntimeError`'s failure as the code,
- * its hint after its message (what to do about a Camunda 8 cluster's refusal, the REST root that
- * ends in /v2 say), as a board's failed engine states both (board-data.ts); any other error as it
- * is.
+ * A failed read or write through the engine contract as the tool error of a feed or a tool
+ * (widget-shell's `withToolErrors` prints a `code` before the message): a `RuntimeError`'s failure
+ * as the code, its hint after its message (what to do about a Camunda 8 cluster's refusal, the
+ * REST root that ends in /v2 say), as a board's failed engine states both (board-data.ts); any
+ * other error as it is. `refused`: a write Pulse refused before sending it (write-audit.ts).
  */
-export function contractToolError(error: unknown): unknown {
-  return RuntimeError.is(error) ? new ContractReadError(error) : error
+export function contractToolError(error: unknown, refused = false): unknown {
+  return RuntimeError.is(error) ? new ContractToolError(error, refused) : error
+}
+
+/**
+ * A cluster's write c8-core refused before sending it: one its connection cannot send, or one it
+ * decided on what it read alone (an incident not open, or of no job without retries), which
+ * carries no answer as its cause.
+ */
+function refusedByC8Core(error: unknown): boolean {
+  if (!(error instanceof C8WriteError) || error.mayHaveApplied) return false
+  return error.failure === "unsupported" || error.cause === undefined
+}
+
+/** A failed write of a cluster through c8-core as its tool error, refused where none left. */
+export function clusterWriteError(error: unknown): unknown {
+  return contractToolError(error, refusedByC8Core(error))
+}
+
+/** Whether `error` is a write the engine contract's tool error says Pulse refused before sending. */
+export function refusedContractWrite(error: unknown): boolean {
+  return error instanceof ContractToolError && error.refusedBeforeSending
 }

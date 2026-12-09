@@ -350,13 +350,19 @@ export function sourceTexts(file, source, ui = false) {
 
 /**
  * The model-visible texts of the tools/list goldens of a server beside and of Camunda 8 engines
- * alone: each tool's title and description and every description in its schemas.
+ * alone, a cluster that writes among them (#842 S5): each tool's title and description and every
+ * description in its schemas.
  */
 export function goldenTexts() {
+  const writing = ["operations", "admin"].flatMap((toolset) => [
+    `tools-c8-writable-${toolset}.json`,
+    `tools-mixed-writable-${toolset}.json`,
+  ])
   const goldens = ["read-only", "operations", "admin"].flatMap((toolset) => [
     `tools-c8-${toolset}.json`,
     `tools-mixed-${toolset}.json`,
   ])
+  goldens.push(...writing)
   return goldens.flatMap((file) =>
     golden(file)
       .filter(modelSees)
