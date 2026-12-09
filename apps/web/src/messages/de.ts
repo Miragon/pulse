@@ -140,6 +140,41 @@ export const de = {
   "screen.search.unsearchedHint":
     "Oben steht für jede Engine, warum sie nicht durchsucht werden konnte und was du tun kannst.",
 
+  "screen.incidents.title": "Incidents",
+  "screen.incidents.loading": "Die offenen Incidents aller Engines werden gelesen…",
+  "screen.incidents.listFailed": "Die Engines konnten nicht geladen werden",
+  "screen.incidents.failed": "{engine} konnte nicht gelesen werden",
+  "screen.incidents.unread": "Keine Engine konnte gelesen werden",
+  "screen.incidents.unreadHint":
+    "Oben steht für jede Engine, warum sie nicht gelesen werden konnte und was du tun kannst.",
+  "screen.incidents.filters": "Incidents filtern",
+  "screen.incidents.allProcesses": "Alle Prozesse",
+  "screen.incidents.processOption": "{name} ({key})",
+  "screen.incidents.processInTenant": "{process}, Tenant {tenant}",
+  "screen.incidents.process": "Prozess",
+  "screen.incidents.allTypes": "Alle Typen",
+  "screen.incidents.type": "Incident-Typ",
+  "screen.incidents.search": "Ursachen durchsuchen",
+  "screen.incidents.searchPlaceholder": "Element, Meldung, Prozess suchen",
+  "screen.incidents.searchRows": "Instanz- oder Incident-ID suchen",
+  "screen.incidents.tooLong":
+    "Eine Suche hat höchstens {most} Zeichen. Kürze den Text, um zu suchen.",
+  "screen.incidents.element": "An",
+  "screen.incidents.signature": "Meldung",
+  "screen.incidents.before": "Aufgetreten vor",
+  "screen.incidents.clear": "Filter entfernen",
+  "screen.incidents.legend.label": "Was die Zahlen bedeuten",
+  "screen.incidents.legend.scope": "Jede Zahl umfasst alle Versionen.",
+  "screen.incidents.legend.incidents":
+    "Incidents: die offenen Incidents, jeder einmal gezählt, bei dem Prozess, in dem er auftrat, nie bei einem Aufrufer, der auf ihn wartet.",
+  "screen.incidents.legend.atLeast":
+    "≥ markiert eine Untergrenze: Dort hat die Engine aufgehört zu lesen, es können mehr sein.",
+  "screen.incidents.legend.order":
+    "Was jetzt fehlschlägt, steht oben: nach Incidents in der letzten Stunde, dann nach Anzahl.",
+  "screen.incidents.elsewhere": "Wo diese Meldung noch auftritt",
+  "screen.incidents.viewProcess": "Prozess anzeigen",
+  "screen.incidents.more.failed": "Weitere Incidents konnten nicht geladen werden",
+
   "tab.history": "Verlauf",
   "tab.incidents": "Incidents",
   "tab.waiting": "Wartet",

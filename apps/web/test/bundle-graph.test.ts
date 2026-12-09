@@ -97,6 +97,14 @@ describe("the page's bundle", () => {
     expect(names).not.toContain("@miragon/pulse-board")
   })
 
+  it("holds the incident screen's merge of the cause lists and the grouped table it renders them in", () => {
+    const screens = build.modules
+      .map((id) => /\/core\/screens\/(?:dist|src)\/(.+)\.[jt]s$/.exec(id)?.[1])
+      .filter((name): name is string => name !== undefined)
+    expect(screens).toEqual(expect.arrayContaining(["format/cause-lists", "format/cause-scope"]))
+    expect(shellModules()).toContain("ui/grouped-list-table")
+  })
+
   it.each([...VIEW_BUNDLE_DEDUPE])("holds one copy of %s", (name) => {
     const folders = [...(copiesOf(build.modules).get(name) ?? [])]
     expect(folders, `${name} is bundled from ${folders.length} folders`).toHaveLength(1)

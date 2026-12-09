@@ -9,7 +9,7 @@ import {
 import { useCausesWords, type CausesWords } from "../../messages/causes-words.js"
 import type { ScreenCopy } from "../slots.js"
 import { causeColumns, causeRowLabel, type CauseRow } from "./cause-columns.js"
-import { countText, UnknownEngines } from "./cause-figures.js"
+import { countText, StillReading, UnknownEngines } from "./cause-figures.js"
 import { processFoot, ProcessHead, ShowOlder, type CauseProcessContext } from "./cause-process.js"
 import type { InboxSlots, InboxTableGroup } from "./inbox-slots.js"
 
@@ -88,9 +88,7 @@ function Summary({
           <ShowOlder context={context} />
         </p>
       )}
-      {reading.length > 0 && (
-        <p data-part="causes-reading">{t("list.reading", { engines: reading.join(", ") })}</p>
-      )}
+      <StillReading reading={reading} t={t} />
       <UnknownEngines causes={causes} t={t} />
     </div>
   )

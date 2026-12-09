@@ -1,4 +1,5 @@
 import type { InstanceListFilterData, ProcessFilterData } from "@miragon/pulse-screens"
+import type { IncidentsFilter } from "./incidents-address.js"
 import type { InstanceTab } from "./screen-queries.js"
 
 /**
@@ -22,6 +23,10 @@ import type { InstanceTab } from "./screen-queries.js"
  * - `search`: the search for an instance across engines at the search's own address, a place of
  *   the page's alone, which no view of the cockpit has; what it searches (`text`, `q` in the
  *   address, trimmed, none for an empty search).
+ * - `incidents`: the open root incidents of every engine by process and cause at
+ *   `/app/incidents` (#671, D10's point 11), a place of the page's alone; its filter (`filter`:
+ *   `process`, `tenant`, `element`, `type`, `signature`, `before` and `q` in the address), a cause's
+ *   incidents where it names a cause's element, type and signature.
  * - `start`: the start page at `/app`, every engine side by side and the server's boards, the place
  *   of the cockpit's landing and of its cross-engine overview, which it replaces on the page.
  */
@@ -45,3 +50,4 @@ export type PageScreen =
     }
   | { readonly kind: "incident"; readonly engine: string; readonly incident: string }
   | { readonly kind: "search"; readonly text: string }
+  | { readonly kind: "incidents"; readonly filter: IncidentsFilter }

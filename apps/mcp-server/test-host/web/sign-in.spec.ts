@@ -7,6 +7,7 @@ import {
   expectNoAxeFinding,
   idpRecord,
   navEntry,
+  sectionEntry,
   originOf,
   recordCalls,
   SHORT_TOKEN_SECONDS,
@@ -142,7 +143,7 @@ test.describe("a session's token", () => {
       record.grants.filter((grant) => grant.type === "refresh_token" && grant.session === session)
         .length
     const before = renewals(await idpRecord("short"))
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
       timeout: 15_000,
     })
@@ -187,7 +188,7 @@ test.describe("a session's token", () => {
 
     // A section opened after it: its title stays the page's heading, its reads refused once, and
     // each of its parts says only that it is not loaded: no box, no second word of the session.
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible()

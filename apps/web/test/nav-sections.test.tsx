@@ -18,6 +18,7 @@ import {
 } from "../src/frame/nav-sections.js"
 import { catalogs } from "../src/messages/index.js"
 import { ENGINE_VERDICT_FEED, hasVerdict } from "../src/screens/engine/verdict-feed.js"
+import { ALL_INCIDENTS_PLACE } from "../src/router/incidents-address.js"
 import { COCKPIT_VIEW } from "../src/router/routes.js"
 import { cockpitProperties, type EngineEntry, registeredTools } from "./cockpit-tool.js"
 
@@ -174,6 +175,9 @@ describe("the section a place is the page of", () => {
   it.each([
     [{ view: "overview", engine: "prod" }, "processes"],
     [{ view: "incidents", engine: "prod" }, "incidents"],
+    // The incident screen across engines, whatever its filter, names no engine: the entry under
+    // Start marks it (allIncidentsAt), no engine's section.
+    [ALL_INCIDENTS_PLACE, "incidents"],
     [{ view: "jobs", engine: "prod" }, "jobs"],
     [{ view: "jobs", engine: "prod", failedOnly: true }, "jobs"],
     [{ view: "jobs", engine: "prod", processDefinitionKey: "invoice" }, undefined],

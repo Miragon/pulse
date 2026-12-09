@@ -14,8 +14,15 @@ import {
 import { useEngineList, type ListedEngines } from "../engine-list.js"
 import { useT } from "../messages/index.js"
 import { PageLink, type Navigate } from "../router/page-link.js"
+import { incidentsUrlOf } from "../router/incidents-address.js"
 import { urlOf, type Place } from "../router/routes.js"
-import { placeOfSection, sectionAt, sectionsOf, type NavSection } from "./nav-sections.js"
+import {
+  allIncidentsAt,
+  placeOfSection,
+  sectionAt,
+  sectionsOf,
+  type NavSection,
+} from "./nav-sections.js"
 
 /**
  * An engine as the navigation shows it: its sections, else on boards only (a dialect the page has
@@ -181,8 +188,9 @@ function Engines({
 /**
  * The page's navigation, from the one read of the engine list (shared with the embedded cockpit,
  * so a page view costs no second read and no read per engine: the navigation carries no counts):
- * the start page (every engine side by side), the engines by environment with the open one's
- * sections, the server's boards. Every entry is a link of the page; the one
+ * the start page (every engine side by side) and the incident screen over every engine under it
+ * (no count either, #671 I4), the engines by environment with the open one's sections, the
+ * server's boards. Every entry is a link of the page; the one
  * of the place on screen is current. `navigate` follows an entry in the page. Where the list
  * cannot be read, a quiet line says so; the session's end it leaves to the frame's notice.
  */
@@ -203,6 +211,14 @@ export function PageNavigation({ place, navigate }: { place: Place; navigate: Na
           icon={<Icon icon={House} />}
         >
           {t("nav.start")}
+        </Entry>
+        <Entry
+          href={incidentsUrlOf({})}
+          navigate={navigate}
+          current={allIncidentsAt(place)}
+          icon={<Icon icon={SECTION_ICONS.incidents} />}
+        >
+          {t("nav.section.incidents")}
         </Entry>
       </SideNavList>
       {environments.length > 0 && (

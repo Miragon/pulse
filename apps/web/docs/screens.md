@@ -1,8 +1,8 @@
 # The web app's screens
 
 - Status: accepted
-- Last reviewed: 2026-12-08 (moved here from the web app's agent file, #838: what the page shows
-  and how it moves, as built)
+- Last reviewed: 2026-12-09 (the incident screen over every engine, #671 S7a; moved here from the
+  web app's agent file on 2026-12-08, #838: what the page shows and how it moves, as built)
 
 ## Context
 
@@ -29,6 +29,18 @@ address of a view (`src/pages.ts`):
   board that engine.
 - `/app/search?q=…`: the page's search across engines (below), `q` what it searches, trimmed; a
   place of the page's alone, no view of the cockpit's (`src/router/search-address.ts`).
+- `/app/incidents`: the incident screen over every engine (below);
+  `?process=<key>&tenant=<id>&element=<id>&type=<word>&signature=<text>&before=<instant>&q=…`:
+  its filter, a tenant beside a process alone, the search trimmed, a cause's incidents where
+  element, type and signature name one; a value the feed would refuse (a search longer than it
+  takes, a time that is no ISO 8601 date, no day of the calendar such as 2026-02-30 or no clock
+  time such as 24:00) is left out, and so is a time in a form the page never writes (no seconds,
+  a `+0200` offset) although the feed takes it, which costs nothing, since every time the page
+  writes keeps its form (`test/search-limits.test.ts` holds the times the address keeps to the
+  feed's schema over its samples, both ways in the page's forms); a place of the page's alone,
+  `{ view: "all-incidents" }`, which no view of the cockpit has, reports or claims
+  (`src/router/incidents-address.ts`, read beside the search's address through
+  `src/router/own-addresses.ts`).
 - `/app/fleet`: the cross-engine overview's old address, which the start page replaced: it reads
   as `/app` and gives way to it in its entry, and the page claims the overview's place
   `view: "fleet"` too.
@@ -99,7 +111,11 @@ Each of the page's own moves (a link of its navigation, Back, Forward) hands foc
 view's `h1` (the router's `moves`, pulse-ui's `NavigationFocus`), as does a drill the view
 reports to a place the page claims (its engine screen), which the page shows anew; never another
 move the view reports. A move inside a view or a screen (a filter, a tab, a version the process's
-picker picks; the router's `refine`, in the entry or a new one) leaves it where it is.
+picker picks; the router's `refine`, in the entry or a new one) leaves it where it is. The incident
+screen stays one screen whatever it narrows to: a cause, a process alone and a way on are new
+entries that move the focus to the heading (`navigate`), a process picked in its filter bar a new
+entry that leaves the focus at the select (`refine` with `push`), a type, a chip, Show older, the
+search and Clear filters name the entry anew (`refine`).
 
 A page's one `h1` (invariant 6: a view's, the view frame's failure in its place, a state page's
 reason) titles the document, `<h1> · Pulse` in the page's language, and the title follows it as
@@ -121,7 +137,10 @@ search is exact; Enter goes to the search's address, nothing searches while typi
 key starts it, WCAG 2.1.4; a text longer than the search's feed takes, `SEARCH_TEXT_MOST`, which
 `test/search-limits.test.ts` holds to the feed's schema, is said next to the field it marks
 invalid and searches nothing, never cut; on the search's page it shows what was searched), with
-the start page (every engine side by side: no entry for a view across engines beside it), the
+the start page (every engine side by side) and under it Incidents, the incident screen over every
+engine (Lucide's `TriangleAlert`, no count; current at `/app/incidents` whatever its filter and
+nowhere else, not at the cockpit's incidents without an engine: `allIncidentsAt` of
+`src/frame/nav-sections.ts`), the
 engines by environment (where the server names environments) with the open one's sections, the
 boards, and at its foot who is signed in and the sign-out.
 
@@ -165,8 +184,8 @@ The view takes the width beside the navigation on a sheet 16 px off its edges (e
 
 ### Reads across engines
 
-The reads across engines, the start page's engine screens and the search's finds, go one call per
-engine at a time (`src/engine-lanes.ts`, around the page's caller in `src/start.ts`;
+The reads across engines, the start page's engine screens, the search's finds and the incident
+screen's cause lists (a cause's later pages too), go one call per engine at a time (`src/engine-lanes.ts`, around the page's caller in `src/start.ts`;
 `test/engine-lanes.test.tsx`): the next once the one before answered or failed, across the page's
 moves too, so an engine that hangs holds one connection, never one per read (the browser's cap
 and a proxy's HTTP/2: `docs/web/architecture.md`), and the other engines' rows show beside it; a
@@ -513,12 +532,60 @@ marks the entry (`seen`, `markSeen`, in the entry's state), so neither a Refresh
 the entry (Back, Forward, a reload) leaves it. Another search is a new entry and starts the screen
 anew. It writes nothing and hands nothing to a chat.
 
+### The incident screen
+
+The incident screen (`src/screens/incidents`, D10's point 11, #671 S7a) stands at `/app/incidents`:
+the open root incidents of every engine of the frame's one read of the engine list, Camunda 7's and
+Camunda 8's alike, by process and cause, from the cause list's feed (`engine_screen_causes_data`,
+an app-only read of the engine contract in every dialect, the screens' `CauseList`), one call per
+engine, all at once, as the start page reads each engine, with the same filter: a type one dialect
+names (a Camunda 7 cause, a type picked) holds no incident on the other's engines, which the feed
+answers so and which count as read. Merged in the browser by the blocks (`useCauseLists`, the
+screens' `CauseLists.merged`: counts only, never a rate, once while the answers stay) and rendered with the
+blocks' `IncidentsByCause` over the page's `InboxSlots` (`incident-slots.tsx`: widget-shell's
+`GroupedListTable` with a `ListRow` per row, linked to what it opens). Each group is grouped from
+its engine's newest open root incidents, a lower bound (`≥ n`) where that read stopped, and the
+process heads are the engine screen's counts; a refused profile is read nothing of, its refusal the
+list's reason in the server's words.
+
+Where the address names a cause's element, type and signature (the blocks' `namesCause`) it shows
+the cause: the blocks' `CauseIncidents` over the engines' first pages at it, their rows newest
+first across the engines, Load more reading each engine's next page in its lane (`cause-view.tsx`,
+a later page that failed said beside it with Try again), a row opening its instance with the
+incident in focus; its bar's search finds a row by a part of its instance's or incident's id, and
+its ways on are View process (where it lies in one process on one engine) and Where else this
+message fails (`/app/incidents?signature=…`).
+
+Its bar: Incidents as the h1 (a cause's element by its name, else its id), Refresh (the engine list
+and every read again), Copy link and when the numbers were read (the oldest answer); across engines
+no engine's web app. Under it a strip per engine that could not be read (`EngineFailure`, a
+cluster's problem with its fix), with a Try again that reads that engine's lane alone for a
+failure the kit does not call permanent, none for a refused profile or another refusal
+`isPermanentError` names; then each Camunda 7 engine's incidents outside any process
+(`OutsideAnyProcessNotice`, its verdict feed read once the engine's causes named them unread, never
+beside its read); then the filter bar (`incident-filter-bar.tsx`, shown from an engine's first
+answer on, so a filter whose read runs keeps its control and its focus): the processes and the
+incident types read (each dialect's own word an option of its own, in the blocks' words), the
+search (it narrows the causes, never a count), the chips of an element, a message and a time a
+drill set (Escape clears the last, not from a field nor with a dialog open), Clear filters, and the
+legend of the counts beside the search. A search longer than the feed takes is said next to its
+field, which it marks invalid, and searches nothing, never cut.
+
+An engine still reading is named in a quiet line, in a cause's head too, where it counts among the
+engines in view ("Counted on 1 of 2 engines") until it answers, and its rows join then; before any
+engine answered a skeleton after 400 ms; where none could be read, that no engine could be read,
+never that no incident is open; empty and filtered empty are the blocks'. The elements show by
+their names from one diagram per distinct newest version of the causes shown (`readBpmnNames` over
+`engine_bpmn_xml_data`, under the diagram's cache key, fresh while the page holds it), by their id
+until a name comes. A read older than 60 s runs again when the reader comes back, and nothing polls.
+It writes nothing and hands nothing to a chat.
+
 ### Height
 
 A screen of the page's fills the window's height from 64rem on (`SessionLayout`'s `fill`, which
 bounds the sheet; widget-shell's `WidgetShell` and `ListTable` `fill`; pulse-ui's
-`NavigationFocus` `className`): the engine screen's list and the process and instance screens'
-splits scroll in their own regions; under 64rem, and for every view of the cockpit, the page
+`NavigationFocus` `className`): the engine screen's list, the search's finds, the incident screen's
+table and the process and instance screens' splits scroll in their own regions; under 64rem, and for every view of the cockpit, the page
 scrolls.
 
 ### A page's start
@@ -574,6 +641,7 @@ comfortable on touch: all of it the view runtime's, which the frame shares.
   keeps the rules they follow, each with its gate or its reason, and the root `CLAUDE.md` the
   rules of every surface. A change to an address, the frame or what a screen shows updates this
   record in the same commit and replaces the text it supersedes; Git keeps the history.
-- The incident screen of D10's point 11 (#671, decided on 2026-12-08) is not built yet: until its
-  steps land, the page shows the cockpit's incidents and cause embedded, as the frame and the
+- The incident screen of D10's point 11 (#671, decided on 2026-12-08) stands over every engine at
+  `/app/incidents` (S7a) and replaces nothing yet: until its next steps land, an engine's section
+  Incidents and a cause still show the cockpit's incidents and cause embedded, as the frame and the
   addresses above say, and each step updates this record.

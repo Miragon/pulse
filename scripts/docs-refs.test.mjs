@@ -772,10 +772,11 @@ const DOCS_BUDGETS = {
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
-  // cluster's incidents page, #767 C2, and for how the version picker takes a key, #838).
-  "web/index.md": 1390,
+  // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, and for the
+  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a).
+  "web/index.md": 1480,
   "web/sign-in.md": 2160,
-  "web/architecture.md": 1600,
+  "web/architecture.md": 1630,
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,

@@ -16,6 +16,7 @@ import {
   expectNoAxeFinding,
   idpRecord,
   navEntry,
+  sectionEntry,
   originOf,
   recordCalls,
   rendered,
@@ -109,7 +110,7 @@ test.describe("the cockpit as a page", () => {
     const jobs = page.getByRole("region", { name: "Jobs", exact: true })
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
     // A section the cockpit goes to itself reads its feed through the page's caller.
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible({ timeout: 15_000 })
@@ -343,9 +344,9 @@ test.describe("the page's address", () => {
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
     const start = await entries(page)
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(h1(page, `${HEALTHY_ENGINE} · Incidents`)).toBeVisible({ timeout: 15_000 })
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
     await expect(navEntry(page, "Processes")).not.toHaveAttribute("aria-current")
     expect(here(page)).toBe(INCIDENTS(HEALTHY_ENGINE))
     expect(await entries(page)).toBe(start + 1)
@@ -363,8 +364,8 @@ test.describe("the page's address", () => {
 
     await page.goBack()
     await expect(h1(page, `${HEALTHY_ENGINE} · Incidents`)).toBeVisible({ timeout: 15_000 })
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("href", INCIDENTS(HEALTHY_ENGINE))
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("href", INCIDENTS(HEALTHY_ENGINE))
     await page.goForward()
     await expect(h1(page, BROKEN_ENGINE)).toBeVisible({ timeout: 15_000 })
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")

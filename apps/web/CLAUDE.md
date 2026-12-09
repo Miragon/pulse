@@ -58,7 +58,10 @@ page and the image holds it, `docs/web/architecture.md`.
   point 1; `test/frame.test.tsx`).
 - Every place of the cockpit's routes has an address `src/router/routes.ts` writes (`urlOf`) and
   reads back, ids as path segments and the query a view's state alone without its defaults:
-  `test/routes.test.ts` fails on a view or an id of `engine_open_cockpit` without one.
+  `test/routes.test.ts` fails on a view or an id of `engine_open_cockpit` without one. A screen
+  of the page's own across engines (the search, the incident screen) reads and writes its address
+  in `src/router/own-addresses.ts`, never in a branch of `routes.ts`, which has used up its ESLint
+  suppressions (`test/incidents-address.test.ts`).
 - Every route the server serves the page under is a pattern of `src/pages.ts`, which the build
   writes into `dist/pages.json` for the server's boot (`test/pages-manifest.test.ts` boots a
   server over the build to hold both to each other).
@@ -80,12 +83,16 @@ page and the image holds it, `docs/web/architecture.md`.
   in the order of `src/frame/drawer-focus.ts` (`test/drawer-focus.test.ts`,
   `test/drawer.test.tsx`).
 - No character key alone is a shortcut and nothing searches while typing (WCAG 2.1.4, D10's point
-  6), and a search text longer than `SEARCH_TEXT_MOST` is said next to its field and searches
-  nothing, never cut (`test/search-limits.test.ts` holds it to the feed's schema).
-- The reads across engines (the start page's engine screens, the search's finds) go one call per
-  engine at a time through `src/engine-lanes.ts`, and every other call at once, so an engine that
-  hangs holds one of the browser's connections, never one per read (`docs/web/architecture.md`;
-  `test/engine-lanes.test.tsx`, `test/engine-lanes.abort.test.ts`).
+  6), and a search text longer than its feed takes (`SEARCH_TEXT_MOST`, the incident screen's
+  `INCIDENTS_SEARCH_MOST`) is said next to its field and searches nothing, never cut
+  (`test/search-limits.test.ts` holds each to its feed's schema).
+- The reads across engines (the start page's engine screens, the search's finds, the incident
+  screen's cause lists) go one call per engine at a time through `src/engine-lanes.ts`, and every
+  other call at once, so an engine that hangs holds one of the browser's connections, never one per
+  read (`docs/web/architecture.md`; `test/engine-lanes.test.tsx`,
+  `test/engine-lanes.abort.test.ts`); the incident screen reads a Camunda 7 engine's verdict only
+  once its causes answered and named incidents outside any process
+  (`test/incidents-screen.test.tsx`).
 - The start page reads an engine's verdict only once its engine screen's read answered, never
   beside it nor after it failed, so the verdict reads the root incidents on the floor that read
   filled, never a second statistics (`test/start-verdicts.test.tsx`).

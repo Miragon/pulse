@@ -17,8 +17,8 @@ import { screenOf, screenUrlOf, type InstanceTab, type PageScreen } from "./rout
 import { EngineRoute } from "./screens/engine/engine-route.js"
 import { IncidentRoute, instanceEntryOf, InstanceRoute } from "./screens/instance/instance-route.js"
 import { ProcessRoute } from "./screens/process/process-route.js"
+import { AcrossRoute, isAcross } from "./screens/across-route.js"
 import { screenProcessOf } from "./screens/process/screen-process.js"
-import { SearchRoute } from "./screens/search/search-route.js"
 import { StartRoute } from "./screens/start/start-route.js"
 import type { VersionMove } from "./screens/process/process-screen.js"
 import { useScreenShown } from "./screens/screen-shown.js"
@@ -41,7 +41,7 @@ export interface PageAppParts {
  * no retry changes stays the frame's, and an engine's own address that names an engine the server
  * does not configure is refused in the view's place (`viewsAt`). Where the page shows the place
  * with a screen of its own (its start page, an engine's processes, a process, an instance, an
- * incident under its instance, the search),
+ * incident under its instance, the search, the incident screen across engines),
  * the screen stands in the view's place, the cockpit's view its fallback for an engine the screens
  * do not serve, and the frame fills the window's height for it from 64rem on (`fill`); its state
  * rides in the address (the router's `refine`: a filter, a tab), and the view names an engine's
@@ -74,7 +74,7 @@ function PageApp({ router, views, page }: PageAppParts) {
   // A screen of the page's fills the window from 64rem on; the cockpit's view in its place does not.
   const engine = screen !== undefined && "engine" in screen ? screen.engine : undefined
   const screenShown = useScreenShown(engine, screen?.kind === "incident" ? "incident" : "processes")
-  const fill = screen?.kind === "search" || screenShown !== "fallback"
+  const fill = isAcross(screen) || screenShown !== "fallback"
   const view = (
     <PageView
       key={generation}
@@ -114,7 +114,8 @@ function PageApp({ router, views, page }: PageAppParts) {
  * the page leads on to the instance that holds its root; a process in one version, its version and its
  * list's filter the address's, another version a new entry of the page's history (a pick in the
  * picker keeps the focus there, the older versions' notice moves it to the heading); the search
- * across engines, what it searches the address's, which exactly one hit replaces by its instance's.
+ * across engines, what it searches the address's, which exactly one hit replaces by its instance's;
+ * the open root incidents of every engine by process and cause, its filter the address's.
  */
 function PageScreenAt({
   screen,
@@ -188,8 +189,9 @@ function PageScreenAt({
           fallback={fallback}
         />
       )
-    case "search":
-      return <SearchRoute text={screen.text} router={router} />
+    default:
+      // The search and the incident screen across engines, which no engine's screen decides.
+      return <AcrossRoute screen={screen} router={router} />
   }
 }
 

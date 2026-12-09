@@ -500,7 +500,8 @@ point 11 in `apps/vscode/docs/adr/ui-foundation.md`:
   element of its type over every version, `atElement` by engine summed over the engines read, `≥ n`
   where one stopped counting and the kit's dash where one read could not count, never 0; with its
   message among the incidents read and in the last hour; on how many engines it counted where one
-  in view was not read; each cluster that lists no process to Pulse), then its incidents newest
+  in view was not read or is still reading; the engines still reading (`reading`); each cluster
+  that lists no process to Pulse), then its incidents newest
   first over the surface's table: their engine (across engines), process (where it lies in
   several), instance, version (unknown where the engine no longer holds it, never a number), when
   each was raised and its message, how many show of the cause's incidents read and Load more while
@@ -508,6 +509,13 @@ point 11 in `apps/vscode/docs/adr/ui-foundation.md`:
   (a `ScreenTarget` `instance` with its `incidentId`) and copies the incident's id. Where no
   engine was read it shows no head and no table, only each cluster that lists no process; the
   surface says each failure apart.
+
+A page that names the screens' format by type alone (the web app's) takes the format's rules from
+the blocks: `useCauseLists(lists, unread)` merges the first pages as `CauseLists.merged` does, once
+while they are the very same answers however often the page builds its arrays anew,
+`namesCause(filter)` says whether the filter names a whole cause (`CauseScope.namesCause`), and
+`useIncidentTypeWords()` words an incident type as the column Type does, for a filter of the
+types read.
 
 `InboxSlots`, apart from `ScreenSlots` so a surface without an incident screen (the editors)
 implements nothing:
@@ -600,9 +608,9 @@ and `unread`, and of the open incidents by cause `incidents-by-cause`, `causes-s
 
 ## Entries
 
-| Entry                   | Holds                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@miragon/pulse-blocks` | `BoardGrid`, `BoardTile`, `ProblemList`, `useProblemWords`, `useNoteLines`, `ListFilterBar`, `ProcessTable`, `useProcessList`, `ScopeSegments`, an instance's and a process's blocks, `FindResults`, `FindHistoryNotice`, `EngineTable`, `EngineVerdictBadge`, `OutsideAnyProcessNotice`, `ProcessesByEngine`, `useFleetSums`, `IncidentsByCause`, `CauseIncidents`, `JsonText` and the slots' types |
+| Entry                   | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@miragon/pulse-blocks` | `BoardGrid`, `BoardTile`, `ProblemList`, `useProblemWords`, `useNoteLines`, `ListFilterBar`, `ProcessTable`, `useProcessList`, `ScopeSegments`, an instance's and a process's blocks, `FindResults`, `FindHistoryNotice`, `EngineTable`, `EngineVerdictBadge`, `OutsideAnyProcessNotice`, `ProcessesByEngine`, `useFleetSums`, `IncidentsByCause`, `CauseIncidents`, `useCauseLists`, `namesCause`, `useIncidentTypeWords`, `JsonText` and the slots' types |
 
 ## Stability
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import * as blocks from "./index.js"
 
 describe("the @miragon/pulse-blocks entry", () => {
-  it("exports exactly the board's grid and tile, the problem list, the words of a problem and a note, an engine's process list, the engines side by side and an engine's incidents outside any process, the open incidents by cause and a cause's incidents, an instance's blocks, a process's and what the search finds", () => {
+  it("exports exactly the board's grid and tile, the problem list, the words of a problem and a note, an engine's process list, the engines side by side and an engine's incidents outside any process, the open incidents by cause and a cause's incidents with the merge, the cause rule and the type words they take, an instance's blocks, a process's and what the search finds", () => {
     expect(Object.keys(blocks).sort()).toStrictEqual([
       "BadgeCluster",
       "BadgeLegend",
@@ -39,10 +39,13 @@ describe("the @miragon/pulse-blocks entry", () => {
       "VariablesTable",
       "VersionPicker",
       "WaitingTable",
+      "namesCause",
       "useCallLabel",
+      "useCauseLists",
       "useDiagramDecorations",
       "useFleetSums",
       "useIncidentCardNames",
+      "useIncidentTypeWords",
       "useInstanceRows",
       "useNoteLines",
       "useProblemWords",

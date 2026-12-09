@@ -5,7 +5,7 @@ import {
   endGrant,
   expectNoAxeFinding,
   idpRecord,
-  navEntry,
+  sectionEntry,
   originOf,
   SHORT_TOKEN_SECONDS,
   signIn,
@@ -35,7 +35,7 @@ test.describe("the web app at ADFS", () => {
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(`Signed in as ${ALICE.upn}`)).toBeAttached()
     const resource = `${originOf("adfs")}/mcp`
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
       timeout: 15_000,
     })
