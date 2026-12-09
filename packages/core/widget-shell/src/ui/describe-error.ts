@@ -24,7 +24,8 @@ import type { FollowUp } from "./view-host.js"
  * {@link OTHER_CONNECTOR_CODE}), `unexpectedAnswer` an answer the page cannot show
  * (`UnexpectedAnswerError`: its section's content threw on it), and `misconfigured` an engine the
  * server cannot read as it is set up, a URL that is no REST API root first ({@link MISCONFIGURED}),
- * never a missing entry.
+ * never a missing entry, and `rejected` a write the engine contract refused in its target's state
+ * (`[rejected]`: an incident a retry does not take or no longer open, a cluster's 404 or 409).
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -45,6 +46,7 @@ export const ERROR_KINDS = [
   "notOnServer",
   "unauthorized",
   "forbidden",
+  "rejected",
   "notFound",
   "failed",
   "unknown",
@@ -119,8 +121,9 @@ const TOOL_MISSING = /\btool\b[^\n]*\bnot found\b|\bunknown tool\b|-32601\b|\bme
 const TIMEOUT = /\(timeout\)|\btimed? ?out\b|-32001\b|did not respond within/i
 const UNREACHABLE =
   /\bunreachable\b|\bconnection to \S+(?: \S+)? failed\b|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN|\bfailed to fetch\b|\bfetch failed\b|\bnetworkerror\b|\bload failed\b/i
-/** The engine client's caveat on a write whose outcome is unknown. */
-const WRITE_CAVEAT = /the \w+ may still have been applied\b/i
+/** The engine client's caveat on a write whose outcome is unknown, and a cluster's (c8-core's). */
+const WRITE_CAVEAT =
+  /the \w+ may still have been applied\b|\bthe cluster may have applied the change\b/i
 const STATUS_CODE = /\[\d{3}(?:\s[^\]\n]{0,120})?\]\s*/
 const LEADING_CODE = /^\[[^\]\n]{1,120}\]\s*/
 const ENGINE_SUFFIX = /\(engine [^\s)]+\)$/
@@ -136,7 +139,7 @@ function withoutWriteCaveat(text: string): string {
   const caveat = WRITE_CAVEAT.exec(text)
   if (!caveat) return text
   const head = text.slice(0, caveat.index).trimEnd()
-  return /[—;-]$/.test(head) ? head.slice(0, -1).trimEnd() : head
+  return /[—;.-]$/.test(head) ? head.slice(0, -1).trimEnd() : head
 }
 
 /**
@@ -234,6 +237,7 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
   [TOOL_MISSING, "notOnServer"],
   [/^\[unauthorized\]/, "unauthorized"],
   [/^\[forbidden\]/, "forbidden"],
+  [/^\[rejected\]/, "rejected"],
 ]
 
 /**

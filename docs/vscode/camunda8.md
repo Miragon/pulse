@@ -64,8 +64,8 @@ follows the rules of every [write](./usage.md#writes): beyond this machine only 
 Basic login, never with client credentials. It retries an incident whose job ran out of retries
 (`JOB_NO_RETRIES`, its listener and ad-hoc sub-process kinds): Pulse sets the job's retries to 1
 and resolves the incident, both requests under one `operationReference`, and a worker runs the job
-again once it activates it. Any other incident is refused: fix its cause, then resolve it in
-Operate. If resolving fails after the retries were set, the problem says so, also of an incident
+again once it activates it. Any other incident offers no _Retry_: fix its cause, then resolve it
+in Operate. If resolving fails after the retries were set, the problem says so, also of an incident
 resolved already that the export still showed open. A 504 may have applied, and the problem says
 so; a 503 or 504 is never sent again.
 

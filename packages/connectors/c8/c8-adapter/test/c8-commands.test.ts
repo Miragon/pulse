@@ -1,3 +1,4 @@
+import { IncidentTypes } from "@miragon/pulse-c8-core"
 import { IncidentId } from "@miragon/pulse-engine-core"
 import type { EngineConnection, EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import { describe, expect, test } from "vitest"
@@ -52,6 +53,19 @@ describe("the C8 adapter's commands on a connection that writes", () => {
 
     expect(commands).toHaveProperty("retryIncident")
     expect(commands).not.toHaveProperty("setVariable")
+  })
+
+  test("take, by c8-core's rule, an incident whose job ran out of retries alone", () => {
+    const { commands } = retryOver([])
+    const taken = IncidentTypes.WORDS.filter((type) => commands?.retriesIncidentType?.(type))
+
+    expect(taken).toEqual([
+      "AD_HOC_SUB_PROCESS_NO_RETRIES",
+      "EXECUTION_LISTENER_NO_RETRIES",
+      "JOB_NO_RETRIES",
+      "TASK_LISTENER_NO_RETRIES",
+    ])
+    expect(commands?.retriesIncidentType?.("UNHANDLED_ERROR_EVENT")).toBe(false)
   })
 
   test("retry an incident over the adapter's wire, one minted reference in both bodies", async () => {

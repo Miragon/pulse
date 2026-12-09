@@ -51,6 +51,8 @@ export interface ErrorLabels {
   notOnServer: ErrorKindLabels
   unauthorized: ErrorKindLabels
   forbidden: ErrorKindLabels
+  /** A write refused in its target's state: why, and what to do instead, are under Details. */
+  rejected: ErrorKindLabels
   notFound: ErrorKindLabels
   failed: ErrorKindLabels
   unknown: ErrorKindLabels
@@ -167,6 +169,10 @@ const EN: ErrorLabels = {
     hint: () =>
       "The server's account lacks the permission for this. Ask whoever runs the server to check it.",
   },
+  rejected: {
+    title: ({ status }) => `The change was refused${status}`,
+    hint: () => "You'll find why and what to do instead under Details.",
+  },
   notFound: {
     title: () => "This entry no longer exists",
     hint: () => "It may have ended or been deleted. Go back to the list, or try again.",
@@ -280,6 +286,10 @@ const DE: ErrorLabels = {
     title: ({ source, status }) => `${source} verweigert den Zugriff${status}`,
     hint: () =>
       "Dem Konto des Servers fehlt dafür die Berechtigung. Bitte die Person, die den Server betreibt, das zu prüfen.",
+  },
+  rejected: {
+    title: ({ status }) => `Die Änderung wurde abgelehnt${status}`,
+    hint: () => "Warum und was du stattdessen tun kannst, findest du unter Details.",
   },
   notFound: {
     title: () => "Diesen Eintrag gibt es nicht mehr",

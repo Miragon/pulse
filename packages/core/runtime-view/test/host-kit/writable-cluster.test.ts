@@ -1,4 +1,4 @@
-import type { IncidentRetries, ProcessRuntime } from "@miragon/pulse-engine-core"
+import { IncidentId, type IncidentRetries, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import { EngineLane } from "../../src/core/index.js"
 import { ConnectionBuilder } from "../../src/host-kit/connections/connection-builder.js"
@@ -7,7 +7,12 @@ import { EngineRoot } from "../../src/host-kit/connections/engine-root.js"
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
 import { WriteAudit } from "../../src/host-kit/connections/write-audit.js"
 import type { WritesSetting } from "../../src/host-kit/connections/write-policy.js"
-import type { EngineAdapter, EngineCommands, EngineConnection } from "../../src/ports/index.js"
+import type {
+  EngineAdapter,
+  EngineCommands,
+  EngineConnection,
+  IncidentRetryRule,
+} from "../../src/ports/index.js"
 import { LOCAL_TARGET } from "./support/local-target.js"
 
 const WORDING = { setting: "the writes setting", enableOnRemote: "Allow writes on remote engines" }
@@ -28,6 +33,7 @@ const PROD_CLIENT: EngineTarget = {
   auth: { kind: "clientCredentials", tokenEndpoint: "https://login.example.com/token" },
 }
 const LOCAL_CLUSTER: EngineTarget = { ...PROD, endpoint: "http://localhost:8088/v2" }
+const TAKES = (incidentType: string) => incidentType.endsWith("_NO_RETRIES")
 
 class ClusterAdapter implements EngineAdapter {
   readonly bpmn = {} as EngineAdapter["bpmn"]
@@ -40,7 +46,10 @@ class ClusterAdapter implements EngineAdapter {
 
   commands(connection: EngineConnection): EngineCommands | undefined {
     this.asked.push(connection)
-    const retries: IncidentRetries = { retryIncident: () => Promise.resolve() }
+    const retries: IncidentRetries & IncidentRetryRule = {
+      retryIncident: () => Promise.resolve(),
+      retriesIncidentType: TAKES,
+    }
     return connection.readOnly === false ? retries : undefined
   }
 
@@ -83,6 +92,13 @@ describe("a cluster whose adapter answers the retry port where its profile write
     })
     expect(connection.commands).toHaveProperty("retryIncident")
     expect(connection.commands).not.toHaveProperty("setVariable")
+  })
+
+  test("keeps the adapter's rule of which incidents its retry takes, beside the audited retry", async () => {
+    const { connection } = connect(PROD, LOGIN, "enabled")
+
+    expect(connection.commands?.retriesIncidentType).toBe(TAKES)
+    await expect(connection.commands?.retryIncident?.(IncidentId("7"))).resolves.toBeUndefined()
   })
 
   test("writes nothing on a remote cluster signed in with client credentials, which is no person's login", () => {

@@ -73,6 +73,11 @@ export const enSweep: MessageCatalog = {
     "The engine closes the incident. The cause stays unless you fix it first.",
   "confirmDialog.resolveKeep": "Keep open",
   "confirmDialog.resolveTitle": "Mark this incident as resolved?",
+  "confirmDialog.retryConfirm": "Retry",
+  "confirmDialog.retryDescription":
+    "Pulse sets the job's retries to 1 and marks the incident as resolved, so a worker runs the job again.",
+  "confirmDialog.retryKeep": "Keep open",
+  "confirmDialog.retryTitle": "Retry this incident?",
   "confirmDialog.working": "Working…",
   "engineHealth.clusterRowLabel": "Failures at {activity}",
   "engineHealth.clustersHeading": "Top failures, grouped by cause",
@@ -420,6 +425,8 @@ export const enSweep: MessageCatalog = {
   "procIncTable.retry": "Retry",
   "procIncTable.retryHint":
     "Sets retries to 1. Incidents of this type clear with a retry, not by marking them resolved.",
+  "procIncTable.retryIncidentHint":
+    "Sets the job's retries to 1 and marks the incident as resolved, so a worker runs the job again.",
   "procIncTable.tableLabel": "Incidents in this activity",
   "procIncTable.tableLabelInstance": "Incidents of this instance",
   "taskForm.addVariable": "Add variable",

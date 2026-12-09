@@ -28,6 +28,11 @@ export const writeFeedback = {
     success: t("feedback.externalTaskRetried", { instance }),
     failure: t("feedback.externalTaskRetryFailed", { instance }),
   }),
+  /** A cluster's retry: its lists show the change once the cluster has exported it. */
+  incidentRetry: (t: T, instance: string): WriteFeedback<unknown> => ({
+    success: t("feedback.incidentRetried", { instance }),
+    failure: t("feedback.incidentRetryFailed", { instance }),
+  }),
   resolve: (t: T, instance: string): WriteFeedback<unknown> => ({
     success: t("feedback.incidentResolved", { instance }),
     failure: t("feedback.incidentResolveFailed", { instance }),

@@ -1,9 +1,9 @@
 # Camunda 8
 
 The server reads Camunda 8 clusters from 8.9 on, through the Orchestration Cluster REST API (`/v2`),
-and writes one thing: the model retries an incident (`engine_retry_incident`) on a cluster whose
-profile says `"readOnly": false` on a server with OAuth. A [board](boards.md) shows a cluster's
-counts, lists and diagram beside the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
+and writes one thing: the model and the cockpit retry an incident (`engine_retry_incident`) on a
+cluster whose profile says `"readOnly": false` on a server with OAuth. A [board](boards.md) shows a
+cluster's counts, lists and diagram beside the numbers of your Camunda 7, CIB seven and Operaton engines, in the chat and in the [web
 app](../web/index.md); in the chat the cockpit shows its overview, its incidents, a process, a
 cause, its running instances, an instance, its history and its jobs, the model reads its screens,
 boards, counts per element and a process's numbers as JSON, its diagrams' XML (a
@@ -22,7 +22,7 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_open_cockpit` with `view` `cluster-detail`                                                | A cause: an element's incidents of one type, the newest 1,000 listed, counted from them or past them by the cluster; by a message signature, which no engine counts by, a count past them `null`                                                                                                                                                                                                                                                                                                                                     |
 | `engine_open_cockpit` with `view` `process-detail`                                                | A process: running instances and versions as the process screen counts them, its diagram with the counts per element `engine_activity_counts` gives, open incidents as the incidents count them, incidents by activity as those counts count each element's own, its jobs without retries, opening them in the jobs view, and each element's beside its counts with its open user tasks; no Throughput                                                                                                                               |
 | `engine_open_cockpit` with `view` `process-instances`                                             | A process's running instances across its versions in one tenant, named where the key holds several, or the cluster's, as the model lists them, 50 a page by cursor; suspended `null`; the search a whole business key                                                                                                                                                                                                                                                                                                                |
-| `engine_open_cockpit` with `view` `instance-detail`                                               | Its root incidents, waits (a user task's by key and priority, since its creation), user tasks completing none, and variables as the web app's instance screen holds them, ended too, a cut list `≥ n`; activity tree, forms and remedies `null`                                                                                                                                                                                                                                                                                      |
+| `engine_open_cockpit` with `view` `instance-detail`                                               | Its root incidents, waits (a user task's by key and priority, since its creation), user tasks completing none, and variables as the web app's instance screen holds them, ended too, a cut list `≥ n`; activity tree and forms `null`, its own incident's remedy the retry where it takes it                                                                                                                                                                                                                                         |
 | `engine_open_cockpit` with `view` `incident-detail`                                               | The instance that holds the incident, the incident in focus; one the cluster no longer holds open refused                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `engine_open_cockpit` with `view` `jobs`                                                          | Its open jobs of every kind, those without retries first, 50 a page by cursor, each segment counted, `≥ n` past its count; due date, suspension and priority `null`, no retry                                                                                                                                                                                                                                                                                                                                                        |
 | `engine_open_cockpit` with `view` `history`                                                       | The newest 100 steps of its path, all counted, `≥ n` where cut                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -49,6 +49,7 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                                                     |
 | `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                              |
 | `engine_retry_incident`                                                                           | Where the profile writes: an open incident of a job without retries (`*_NO_RETRIES`) by its key, its job's retries set to 1, then the incident resolved, both with the `operationReference` the audit line names; another incident refused before a write, a Camunda 7 id before anything is sent                                                                                                                                                                                                                                    |
+| `engine_widget_actions_data`                                                                      | Where the profile writes: the app-only gate of the cockpit's writes, which offers the retry alone on it                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
@@ -68,8 +69,8 @@ a default. In the cockpit a cluster has an Overview, an Incidents and a Jobs tab
 its process. Its running instances open from the overview and the process, a row of them or of its
 jobs the instance. A cause or activity row opens its cause, whose rows, like a process's incidents,
 open the instance with the incident in focus, as an incident by its id alone does in the chat and
-the web app; in the web app an incident card leads to its cause. An instance shows no write, its
-incident rows open nothing, and View process opens its process. In the chat a board's instance or
+the web app; in the web app an incident card leads to its cause. An instance shows no write but
+the retry, its incident rows open nothing, and View process opens its process. In the chat a board's instance or
 incident row opens that instance, the incident first. Its process tile opens the process, its chip
 the overview, and the cross-engine view names the clusters it leaves out. In the web app the start
 page lists it with its figures and verdict, `/app/engines/<cluster>` shows its processes and
@@ -135,8 +136,13 @@ the token endpoint, refuse the profile on its own: the server warns at startup, 
 A cluster's profile is read-only unless it says `"readOnly": false`, and a server without
 OAuth keeps every cluster read-only whatever its profile says, which the startup warning names.
 With `false` on a server with OAuth, `engine_retry_incident` offers the cluster in `operations`
-and `admin`; no feed or view of the cockpit writes to it yet. Each retry leaves the audit line of
-[Operations](operations.md), and the cluster's own records carry its reference.
+and `admin`, and the cockpit's _Retry_ on an incident of a job without retries, in an instance and
+in a process's incidents by activity, where the chat writes. It asks first, naming the incident, its
+instance, the engine and its environment; its toast says that the cluster's lists show the change a
+few seconds later, and the row says the retry is scheduled until they do. A cause or an instance
+hands the chat a plan of its fix only where the retry takes its incidents; no other write of the
+cockpit reaches a cluster. Each retry leaves the audit line of [Operations](operations.md), and the
+cluster's own records carry its reference.
 
 ## One client per server
 

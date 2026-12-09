@@ -1682,5 +1682,28 @@
       "type": "object"
     },
     "name": "engine_status"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI): which engine write actions the widgets may offer in this deployment.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "engine_widget_actions_data",
+    "title": "Widget actions (internal)"
   }
 ]

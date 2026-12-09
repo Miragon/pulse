@@ -10,6 +10,7 @@ import type { EngineBadge } from "../protocol/index.js"
 
 export interface InstanceWrites {
   readonly retries: boolean
+  readonly retriesIncidentType?: (incidentType: string) => boolean
   readonly variables: boolean
   readonly moves: boolean
 }

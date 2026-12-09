@@ -14,7 +14,11 @@ import {
 } from "./lib/engine/resolve-engine.js"
 import { engineModule } from "./module.js"
 import { createPlugin } from "./plugin.js"
-import { ENGINE_LIST_ENGINES, ENGINE_OPEN_COCKPIT } from "./tool-names.js"
+import {
+  ENGINE_LIST_ENGINES,
+  ENGINE_OPEN_COCKPIT,
+  ENGINE_WIDGET_ACTIONS_DATA,
+} from "./tool-names.js"
 import type { CockpitSection } from "./view-models.js"
 
 /**
@@ -119,7 +123,8 @@ describe("the Camunda 8 scope, as the marks serve it", () => {
   it("names every tool and view a server of Camunda 8 engines alone offers, and no other", () => {
     expect(scoped).toEqual(served.tools)
     expect(writing).toEqual(writable.tools)
-    expect(writable.feeds).toEqual(served.feeds)
+    // A cluster that takes writes answers the cockpit's gate of its writes too (#842 S6).
+    expect(writable.feeds).toEqual([...served.feeds, ENGINE_WIDGET_ACTIONS_DATA].sort())
     // The views the texts name, and those the cockpit's model context of such an engine sends.
     expect([...views].sort()).toEqual(served.views)
     expect(writable.views).toEqual(served.views)

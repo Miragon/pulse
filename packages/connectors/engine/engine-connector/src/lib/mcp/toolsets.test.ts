@@ -305,6 +305,8 @@ describe("allowedWidgetActions mirrors the registered tool surface", () => {
       "engine_resolve_incident",
       "engine_complete_task",
       "engine_set_process_instance_variable",
+      // The contract's retry, a cluster's incident's remedy (#842 S6): an operations write.
+      "engine_retry_incident",
     ])
     expect(allowedWidgetActions("admin")).toEqual([...ENGINE_WIDGET_ACTIONS])
   })

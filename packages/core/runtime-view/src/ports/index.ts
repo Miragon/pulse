@@ -15,7 +15,7 @@ export type {
   EngineCredentials,
   EngineWebUi,
 } from "./engine-adapter.js"
-export type { Answered, EngineCommands } from "./engine-commands.js"
+export type { Answered, EngineCommands, IncidentRetryRule } from "./engine-commands.js"
 export type {
   BpmnDialect,
   ImplementationRule,

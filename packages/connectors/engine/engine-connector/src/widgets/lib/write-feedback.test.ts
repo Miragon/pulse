@@ -43,6 +43,20 @@ describe("writeFeedback: every write names its object (U9)", () => {
     })
   })
 
+  // #842 S6: a cluster's search shows the change late, which its toast says (as exported).
+  it("a cluster incident's retry", () => {
+    expect(writeFeedback.incidentRetry(en, "ORD-1001")).toEqual({
+      success:
+        "Incident in instance ORD-1001 retried. The cluster's lists show it a few seconds later.",
+      failure: "Couldn't retry the incident in instance ORD-1001",
+    })
+    expect(writeFeedback.incidentRetry(de, "ORD-1001")).toEqual({
+      success:
+        "Incident in Instanz ORD-1001 neu versucht. Die Listen des Clusters zeigen das ein paar Sekunden später.",
+      failure: "Incident in Instanz ORD-1001 konnte nicht neu versucht werden",
+    })
+  })
+
   it("resolve, cancel, suspend and activate", () => {
     expect(writeFeedback.resolve(de, "pi-1").success).toBe(
       "Incident in Instanz pi-1 als gelöst markiert",

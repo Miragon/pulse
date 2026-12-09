@@ -155,8 +155,8 @@ reads and gives one failure the same kind.
   transport without `write` it fails `unsupported` before it asks anything. Then, after the version
   floor, it reads the incident (`GET /incidents/{key}`) and rejects one that is not open (unknown,
   resolved, pending) or is of no `*_NO_RETRIES` type with a job (`JOB_NO_RETRIES`,
-  `EXECUTION_LISTENER_NO_RETRIES`, `TASK_LISTENER_NO_RETRIES`, `AD_HOC_SUB_PROCESS_NO_RETRIES`):
-  "fix its cause, then resolve it in Operate". It sets the job's retries to 1
+  `EXECUTION_LISTENER_NO_RETRIES`, `TASK_LISTENER_NO_RETRIES`, `AD_HOC_SUB_PROCESS_NO_RETRIES`,
+  `IncidentTypes.retried`): "fix its cause, then resolve it in Operate". It sets the job's retries to 1
   (`PATCH /jobs/{jobKey}`, `{"changeset":{"retries":1},"operationReference":…}`) and resolves the
   incident (`POST /incidents/{key}/resolution`, `{"operationReference":…}`), one reference minted
   per retry by the surface in both bodies, each request through `C8Writes` with the permission
@@ -176,7 +176,10 @@ reads and gives one failure the same kind.
   types of 8.10.9's incident search, 8.9.28's and `SECRET_RESOLUTION_ERROR`, `FROM_8_10`), since a
   cluster answers any other with 400, 8.9 that one too; `IncidentTypes.of` the types a cluster of a
   version names, its version as the floor read it (8.9's without `FROM_8_10`, a version it cannot
-  read every word), so a surface refuses 8.10's type on 8.9 before the search, at no request more.
+  read every word), so a surface refuses 8.10's type on 8.9 before the search, at no request more;
+  `IncidentTypes.retried` whether a retry takes an incident of a type, the one rule the commands,
+  the server's cockpit and the editors' Retry read (#842 S6), so none offers a retry the commands
+  refuse, an `UNHANDLED_ERROR_EVENT` of a job among them.
   The incident search itself sends any word of the cluster's shape, so a type a later version adds
   reads as that version answers it.
 - **The transport port (`src/port`).** `CamundaTransport` is what a surface hands the REST client:

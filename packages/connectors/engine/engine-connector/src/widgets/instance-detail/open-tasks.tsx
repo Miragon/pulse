@@ -84,8 +84,8 @@ function OpenTaskCard({
   onCompleted: () => void
 }) {
   const t = useT()
-  // A task completes only where the engine takes writes (never a Camunda 8 cluster, read-only)
-  // and it has an id; else it offers no form.
+  // A task completes only where the engine takes writes (never a Camunda 8 cluster, whose writes
+  // stop at an incident's retry) and it has an id; else it offers no form.
   const taskId = canComplete ? task.id : null
   return (
     // An item of the open tasks: after a completion, focus goes to the next one's (`write-focus.ts`).

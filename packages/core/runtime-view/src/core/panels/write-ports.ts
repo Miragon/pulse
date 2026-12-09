@@ -8,8 +8,11 @@ export interface WriteOffers extends InstanceWrites {
 
 export class WritePorts {
   static ofInstance(commands: EngineCommands | undefined): InstanceWrites {
+    const retries = commands?.retryIncident !== undefined
+    const rule = retries ? commands.retriesIncidentType : undefined
     return {
-      retries: commands?.retryIncident !== undefined,
+      retries,
+      ...(rule === undefined ? {} : { retriesIncidentType: rule }),
       variables: commands?.setVariable !== undefined,
       moves: commands?.moveToken !== undefined,
     }
@@ -24,8 +27,11 @@ export class WritePorts {
   }
 
   static offersOf(commands: EngineCommands | undefined): WriteOffers {
+    const { retries, variables, moves } = WritePorts.ofInstance(commands)
     return {
-      ...WritePorts.ofInstance(commands),
+      retries,
+      variables,
+      moves,
       cancels: WritePorts.cancels(commands),
       migrates: WritePorts.migrates(commands),
     }

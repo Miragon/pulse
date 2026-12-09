@@ -1,12 +1,7 @@
 import { createElement, type ComponentType, type ReactElement } from "react"
 
 import { ENGINE_WIDGET_ACTIONS_DATA } from "../tool-names.js"
-import type {
-  IncidentInstance,
-  IncidentRecovery,
-  InstanceDetailData,
-  JobPanelData,
-} from "../view-models.js"
+import type { IncidentInstance, InstanceDetailData, JobPanelData } from "../view-models.js"
 import type { GatingSite } from "./action-gating.sites.js"
 import { InstanceDetailWidget } from "./instance-detail.js"
 import { VariablesTable } from "./instance-sections.js"
@@ -113,7 +108,7 @@ const JOBS: JobPanelData = {
 }
 
 /** One incident row whose remedy is `recovery`. */
-function incidentRows(incidentType: string, recovery: IncidentRecovery) {
+function incidentRows(incidentType: string, recovery: IncidentInstance["recovery"]) {
   const rows: IncidentInstance[] = [
     {
       id: "inc-1",
@@ -172,4 +167,6 @@ export const GATING_RENDERERS: Record<GatingSite, Renderer> = {
       }),
       gate,
     ),
+  "process-incidents/use-incident-recovery.ts#engine_retry_incident": (...gate) =>
+    host(incidentRows("JOB_NO_RETRIES", { action: "retry-incident" }), gate),
 }

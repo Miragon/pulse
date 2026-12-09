@@ -739,8 +739,11 @@ const DOCS_BUDGETS = {
   // what it counts of a version gone and of a cluster that lists no process, and the cause list
   // among the model's reads; raised for the retry of a cluster's incident, #842 S5: the one write
   // in the intro and the table, where a server offers it, what a profile's false turns on, the
-  // grant it needs, how its failures read and the retry laws its leg proves).
-  "mcp/camunda8.md": 3280,
+  // grant it needs, how its failures read and the retry laws its leg proves; raised for the
+  // cockpit's retry of a cluster's incident, #842 S6: where it shows, what it asks and says, its
+  // row's mark until the lists show it, the plan a cause hands the chat, the instance's remedy and
+  // the gate feed a writable cluster's server lists).
+  "mcp/camunda8.md": 3400,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -877,8 +880,10 @@ const DOCS_BUDGETS = {
   // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5), 5960
   // since the extension retries a cluster's incident where its profile writes (#842, S4), 6020
   // since the web app's incident screen spans engines and shows an engine's incidents and a cause
-  // (#671, S7b).
-  "vscode/parity.md": 6020,
+  // (#671, S7b), 6070 since the chat's cockpit retries a cluster's incident too and both offer it
+  // on an incident of a job without retries alone, by c8-core's one rule, the extension also on a
+  // called instance's incident where its caller lists it (#842, S6).
+  "vscode/parity.md": 6070,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

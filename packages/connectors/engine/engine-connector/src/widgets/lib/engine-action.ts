@@ -10,7 +10,8 @@ import {
   type QueryClient,
 } from "@miragon/pulse-widget-shell/widgets"
 import type { EngineWidgetAction } from "../../tool-names.js"
-import { useCanRun } from "../widget-actions.js"
+import type { EngineDialect } from "../../view-models.js"
+import { useCanRun, useClusterRetryTypes } from "../widget-actions.js"
 import { useWriteFocus } from "./write-focus.js"
 import { WRITE_POLICY } from "./write-policy.js"
 
@@ -137,6 +138,35 @@ export function useActionAllowed(tool: EngineWidgetAction, engine: string | unde
   const writes = useHostWrites()
   const canRun = useCanRun(writes)
   return writes && canRun(tool, engine)
+}
+
+/**
+ * Whether the retry of `engine`'s dialect runs there: Camunda 7's job retries, a cluster's contract
+ * retry (#842 S6). Where it does not, a cluster's model context says Pulse reads it and never
+ * changes it; where it does, that Pulse retries an incident there and changes nothing else.
+ */
+export function useRetryRuns(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+): boolean {
+  const retry = dialect === "c8" ? "engine_retry_incident" : "engine_set_job_retries"
+  return useActionAllowed(retry, engine)
+}
+
+/**
+ * The gate of a plan-a-fix hand-off on incidents of `incidentTypes`: the retry runs on `engine`
+ * (`useRetryRuns`), and on a cluster it takes one of those types (the gate feed's
+ * `clusterRetryTypes`, c8-core's rule, which a row's Retry follows too), since nothing else Pulse
+ * writes reaches a cluster. Where none runs, a view hands off a diagnosis that drafts a ticket.
+ */
+export function useFixAllowed(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+  incidentTypes: readonly string[],
+): boolean {
+  const runs = useRetryRuns(engine, dialect)
+  const retried = useClusterRetryTypes(useHostWrites())
+  return runs && (dialect !== "c8" || incidentTypes.some((type) => retried.includes(type)))
 }
 
 /** The one in-widget write primitive (`src/widget-actions.test.ts`); fail-closed until the gate feed answered. */

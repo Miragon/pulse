@@ -45,6 +45,11 @@ export const GATING_SITES = [
     write: "engine_set_external_task_retries",
     control: /^Retry \(/,
   },
+  {
+    site: "process-incidents/use-incident-recovery.ts#engine_retry_incident",
+    write: "engine_retry_incident",
+    control: /^Retry \(/,
+  },
 ] as const satisfies ReadonlyArray<{
   site: string
   write: EngineWidgetAction

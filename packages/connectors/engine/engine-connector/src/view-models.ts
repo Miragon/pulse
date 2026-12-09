@@ -386,6 +386,14 @@ export interface VariableValue {
 /** c7-core's `incidentRecovery`; `none`: propagated from a called instance, cleared at its root cause. */
 export type { IncidentRecovery }
 
+/**
+ * A cluster incident's remedy (#842 S6): the engine contract's retry of the incident by its id,
+ * which sets its job's retries to 1 and then resolves it (`clusterRecovery`, c8-core's rule).
+ */
+export interface ContractRetryRecovery {
+  action: "retry-incident"
+}
+
 export interface IncidentInstance {
   id: string
   processInstanceId: string
@@ -401,8 +409,11 @@ export interface IncidentInstance {
    * incident page leaves it null: its group names the activity).
    */
   activityName: string | null
-  /** Null where the engine offers no remedy to read: a Camunda 8 cluster, which nothing here writes. */
-  recovery: IncidentRecovery | null
+  /**
+   * Null where the engine offers no remedy: a cluster's incident a retry does not take, or one in a
+   * called instance, whose own row offers it.
+   */
+  recovery: IncidentRecovery | ContractRetryRecovery | null
   /** Null without cockpitUrl or when scheme validation rejected it. */
   cockpitInstanceUrl: string | null
   /**

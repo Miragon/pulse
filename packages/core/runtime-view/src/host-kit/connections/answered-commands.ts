@@ -14,7 +14,7 @@ import {
   type VariableChange,
   type VariableChanges,
 } from "@miragon/pulse-engine-core"
-import type { Answered, EngineCommands } from "../../ports/index.js"
+import type { Answered, EngineCommands, IncidentRetryRule } from "../../ports/index.js"
 
 export class AnsweredCommands implements ProcessCommands {
   constructor(private readonly answered: EngineCommands) {}
@@ -62,10 +62,14 @@ export class AnsweredCommands implements ProcessCommands {
   private static retries(
     answered: EngineCommands,
     commands: IncidentRetries,
-  ): Answered<IncidentRetries> {
+  ): Answered<IncidentRetries> & IncidentRetryRule {
+    const rule = answered.retriesIncidentType
     return answered.retryIncident === undefined
       ? {}
-      : { retryIncident: (incidentId) => commands.retryIncident(incidentId) }
+      : {
+          retryIncident: (incidentId) => commands.retryIncident(incidentId),
+          ...(rule === undefined ? {} : { retriesIncidentType: rule }),
+        }
   }
 
   private static changes(

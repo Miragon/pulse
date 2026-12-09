@@ -42,23 +42,36 @@ import {
   clusterScanComplete,
   remediationHandOff,
 } from "./remediation.js"
-import { useActionAllowed } from "./lib/engine-action.js"
+import { useFixAllowed, useRetryRuns } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type ViewContext } from "./lib/hand-off.js"
 import { useT } from "../messages/use-t.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 
+/** What the model hears of a Camunda 8 cluster: read-only, or one that takes the retry (#842 S6). */
+const CLUSTER_READ_ONLY =
+  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, which Pulse reads and never changes: its incidents, each by its instance. Explain it; draft a ticket if it needs a fix."
+const CLUSTER_RETRIES =
+  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries and changes nothing else: its incidents, each by its instance. Propose a retry only scoped to this cluster where one helps; draft a ticket if it needs another fix."
+
 /**
  * Grounding context; the sample message is engine text, quoted, never inlined. A Camunda 8 cluster
- * (`dialect` c8) is read-only: the model is offered a diagnosis, never a remediation it would run.
+ * (`dialect` c8) is read-only unless it takes the retry here (`writable`, the retry's gate): the
+ * model is offered a diagnosis, or a retry, never another remediation it would run.
  */
-export function describeCluster(data: ClusterDetailData, dialect?: EngineDialect): ViewContext {
+export function describeCluster(
+  data: ClusterDetailData,
+  dialect?: EngineDialect,
+  writable = false,
+): ViewContext {
   const cluster = dialect === "c8"
   // The scanned incidents' keys ("(unknown)" dropped) scope only while the
   // scan held the whole cluster.
   const keys = clusterKeyParts(data, data.processDefinitionKeys)
   return {
     summary: cluster
-      ? "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, which Pulse reads and never changes: its incidents, each by its instance. Explain it; draft a ticket if it needs a fix."
+      ? writable
+        ? CLUSTER_RETRIES
+        : CLUSTER_READ_ONLY
       : "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. Propose remediation only scoped to this cluster.",
     ids: {
       engine: data.engineId,
@@ -79,7 +92,7 @@ export function describeCluster(data: ClusterDetailData, dialect?: EngineDialect
       firstSeen: data.firstSeen,
       latestIncident: data.latestIncident,
       listCoversNewest: listCapped(data) ? data.scannedIncidentCount : undefined,
-      ...(cluster ? { dialect, readOnly: true } : {}),
+      ...(cluster ? { dialect, readOnly: !writable } : {}),
     },
     untrusted: [{ label: "sampleMessage", text: data.representativeMessage }],
   }
@@ -129,7 +142,11 @@ function FirstSeen({ at }: { at: string }) {
   )
 }
 
-function ClusterHeader({ data, engineId }: { data: ClusterDetailData; engineId: string }) {
+function ClusterHeader({
+  data,
+  engineId,
+  dialect,
+}: { data: ClusterDetailData; engineId: string } & ClusterDialect) {
   const t = useT()
   const go = useNav()
   const { ask } = useHandOff()
@@ -137,7 +154,8 @@ function ClusterHeader({ data, engineId }: { data: ClusterDetailData; engineId: 
   const handOffs = useHandOffsShown()
   // The one process the cluster lies in, its key in its versions' tenant; none for several.
   const { process } = data
-  const canFix = useActionAllowed("engine_set_job_retries", engineId)
+  // On a cluster a fix runs only where its retry takes the cause's type (c8-core's rule).
+  const canFix = useFixAllowed(engineId, dialect, [data.incidentType])
   const handOff = remediationHandOff(
     {
       activityId: data.activityId,
@@ -278,7 +296,7 @@ function ClusterDetailView({
 
   return (
     <DetailPage
-      header={<ClusterHeader data={data} engineId={engine} />}
+      header={<ClusterHeader data={data} engineId={engine} dialect={dialect} />}
       summary={
         <>
           <ClusterKpis data={data} />
@@ -374,8 +392,11 @@ function ClusterModelContext({
   dialect: EngineDialect | undefined
 }) {
   const { context } = useHandOff()
+  const writable = useRetryRuns(data.engineId, dialect)
   return (
-    <HostModelContext content={context(describeCluster(data, dialect))}>{null}</HostModelContext>
+    <HostModelContext content={context(describeCluster(data, dialect, writable))}>
+      {null}
+    </HostModelContext>
   )
 }
 
