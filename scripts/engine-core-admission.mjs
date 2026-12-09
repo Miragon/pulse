@@ -12,8 +12,10 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * dialect's suites register (`HARNESSES`, each call of a register method of `REGISTERS` with the
  * whole set: the read, tenant and job sets, each write port's set of its own,
  * `registerIncidentRetryLaws` to `registerInstanceMigrationLaws`, the set a migration and the bulk
- * port hold together, `registerMigrationStopLaws`, or all of them through `registerCommandLaws`,
- * #842 S2; a method `REGISTERS` does not name itself, `toString` among them, registers nothing).
+ * port hold together, `registerMigrationStopLaws`, or those of `ProcessCommands` through
+ * `registerCommandLaws`, #842 S2, the cancel of one instance's only through
+ * `registerInstanceCancellationLaws`, #842 S8; a method `REGISTERS` does not name itself,
+ * `toString` among them, registers nothing).
  * scripts/engine-core-admission.test.mjs holds the repository to the rule, and
  * scripts/engine-core-admission.planted.test.mjs proves the reading over planted suites.
  */
@@ -50,6 +52,7 @@ const LAW_SETS = {
   read: { file: `${CORE}/src/testing/conformance/conformance-case.ts`, names: "CASE" },
   incidentRetries: { file: COMMANDS, names: "INCIDENT_RETRY_CASE" },
   variableChanges: { file: COMMANDS, names: "VARIABLE_CHANGE_CASE" },
+  instanceCancellations: { file: COMMANDS, names: "INSTANCE_CANCELLATION_CASE" },
   tokenMoves: { file: COMMANDS, names: "TOKEN_MOVE_CASE" },
   bulkCancellations: { file: COMMANDS, names: "BULK_CANCELLATION_CASE" },
   instanceMigrations: { file: COMMANDS, names: "INSTANCE_MIGRATION_CASE" },
@@ -64,14 +67,20 @@ const WRITE_PORTS = [
   "bulkCancellations",
   "instanceMigrations",
 ]
-/** The write sets: each port's, then the one a migration and the bulk port hold together. */
-export const WRITE_SETS = [...WRITE_PORTS, "migrationStops"]
+/**
+ * The sets of `ProcessCommands`, which `registerCommandLaws` registers: each port's, then the one a
+ * migration and the bulk port hold together.
+ */
+export const COMMAND_SETS = [...WRITE_PORTS, "migrationStops"]
+/** The write sets: those of `ProcessCommands`, and the cancel of one instance's, a port beside it. */
+export const WRITE_SETS = [...COMMAND_SETS, "instanceCancellations"]
 /** The calls that register sets whole, each with the sets it registers. */
 const REGISTERS = {
   registerRuntimeLaws: ["read"],
-  registerCommandLaws: WRITE_SETS,
+  registerCommandLaws: COMMAND_SETS,
   registerIncidentRetryLaws: ["incidentRetries"],
   registerVariableChangeLaws: ["variableChanges"],
+  registerInstanceCancellationLaws: ["instanceCancellations"],
   registerTokenMoveLaws: ["tokenMoves"],
   registerBulkCancellationLaws: ["bulkCancellations"],
   registerInstanceMigrationLaws: ["instanceMigrations"],

@@ -27,8 +27,9 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * suites (`HARNESSES`, each call of a register method of `REGISTERS` with the whole set: the read,
  * tenant and job sets, each write port's set of its own, `registerIncidentRetryLaws` to
  * `registerInstanceMigrationLaws`, the set a migration and the bulk port hold together,
- * `registerMigrationStopLaws`, or all of them through `registerCommandLaws`, #842 S2; a method
- * `REGISTERS` does not name itself, `toString` among them, registers nothing), and laws that hold
+ * `registerMigrationStopLaws`, or those of `ProcessCommands` through `registerCommandLaws`, #842
+ * S2, the cancel of one instance's through `registerInstanceCancellationLaws` alone, #842 S8; a
+ * method `REGISTERS` does not name itself, `toString` among them, registers nothing), and laws that hold
  * only for a runtime with an optional pair of members (`OPTIONAL_TOPICS`: the migration plan laws
  * pass without a plan) prove it only where every dialect's runtime declares the pair. What the
  * guard reads, scripts/engine-core-admission.mjs reads, and
