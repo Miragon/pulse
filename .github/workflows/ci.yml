@@ -856,7 +856,7 @@ jobs:
         if: matrix.target == 'linux-x64'
         working-directory: apps/cli
         run: |
-          for file in pulse-cli-macos-arm64 pulse-cli-macos-x64 pulse-cli-linux-arm64 pulse-cli-linux-x64; do
+          for file in pulse-cli-macos-arm64 pulse-cli-linux-arm64 pulse-cli-linux-x64; do
             printf '%064d  %s.tar.xz\n' 0 "$file"
           done > "$RUNNER_TEMP/pulse-cli-SHA256SUMS"
           bash scripts/homebrew-formula.sh 0.0.0 "$RUNNER_TEMP/pulse-cli-SHA256SUMS" > "$RUNNER_TEMP/pulse-cli.rb"

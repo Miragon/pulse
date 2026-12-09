@@ -4,13 +4,15 @@ name: Publish the CLI
 # @miragon/pulse-cli besides npm (the publish-npm matrix packs and publishes apps/cli like every
 # other package). One standalone bundle (apps/cli/tsdown.standalone.config.ts: one CommonJS file,
 # every runtime dependency inlined) feeds
-#   binaries  five Node.js single executable applications, each built and smoke-tested on its
+#   binaries  four Node.js single executable applications, each built and smoke-tested on its
 #             native runner (the V8 code cache is valid only on the platform that built it), the
 #             macOS and Linux ones also as <file>.tar.xz holding an executable pulse-cli and the
-#             licences (LICENSE, THIRD_PARTY_LICENSES.txt, NODE_LICENSE);
+#             licences (LICENSE, THIRD_PARTY_LICENSES.txt, NODE_LICENSE); none for an Intel Mac:
+#             Node.js supports single executables on macOS arm64 only (owner decision
+#             2026-12-09);
 #   licences  the same three files as pulse-cli-LICENSE, pulse-cli-THIRD_PARTY_LICENSES.txt and
 #             pulse-cli-NODE_LICENSE, for the Windows executable and the raw ones: one Node.js
-#             licence, which the five share (each takes the newest 24.x when it builds), and the job
+#             licence, which the four share (each takes the newest 24.x when it builds), and the job
 #             fails when their licence texts differ (apps/cli/scripts/release-licenses.sh);
 #   assets    the binaries, the archives, the licences and pulse-cli-SHA256SUMS on the GitHub
 #             release of the tag, with a build provenance attestation
@@ -124,7 +126,6 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-latest, file: pulse-cli-linux-x64 }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, file: pulse-cli-linux-arm64 }
-          - { target: macos-x64, runner: macos-26-intel, file: pulse-cli-macos-x64 }
           - { target: macos-arm64, runner: macos-latest, file: pulse-cli-macos-arm64 }
           - { target: windows-x64, runner: windows-latest, file: pulse-cli-windows-x64.exe }
     env:
@@ -209,7 +210,7 @@ jobs:
           path: ${{ runner.temp }}/node-licenses
           merge-multiple: true
 
-      # LICENSE and THIRD_PARTY_LICENSES.txt of this commit and the one Node.js licence the five
+      # LICENSE and THIRD_PARTY_LICENSES.txt of this commit and the one Node.js licence the four
       # executables share; the step fails while their texts differ (line ends aside: the Windows
       # build of Node.js ships its LICENSE with CRLF ones) and names the executables of each text.
       - name: The licences of the executables
@@ -252,8 +253,8 @@ jobs:
         run: |
           shopt -s failglob
           files=(pulse-cli-*)
-          if [ "${#files[@]}" -ne 12 ]; then
-            echo "::error::Expected 5 binaries, 4 archives and 3 licences, got ${#files[@]}: ${files[*]}"
+          if [ "${#files[@]}" -ne 10 ]; then
+            echo "::error::Expected 4 binaries, 3 archives and 3 licences, got ${#files[@]}: ${files[*]}"
             exit 1
           fi
           sha256sum "${files[@]}" > pulse-cli-SHA256SUMS

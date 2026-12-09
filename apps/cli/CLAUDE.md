@@ -169,7 +169,7 @@ same three files as release assets of their own (owner decision 2026-11-12): `pu
 job writes them with `apps/cli/scripts/release-licenses.sh` from each target's kept `LICENSE`
 (an artifact of each binary job), and the assets job lists them in `pulse-cli-SHA256SUMS`,
 attests and uploads them like every asset. The release attaches one Node.js licence, which the
-five share: each target takes the newest Node.js 24 when it builds, and the script fails while
+four share: each target takes the newest Node.js 24 when it builds, and the script fails while
 their texts differ (carriage returns aside: the Windows build of Node.js ships its `LICENSE` with
 CRLF line ends), naming the executables of each text. It compares texts, not versions: patch
 releases of Node.js mostly share one text. `ci.yml`'s "CLI binary" legs check that each keeps one,
@@ -177,6 +177,14 @@ the Windows one included. `apps/cli/scripts/release-licenses.test.ts` runs the s
 planted licences that differ, miss or belong to no executable, and holds `publish-cli.yml` to the
 way of the licences from the binary jobs through the script to the upload, its count and its
 upload glob, each link with a planted break.
+
+## Standalone executables
+
+Four, one per target of `ASSET_NAMES` in `apps/cli/scripts/exe/sea.ts`, none for an Intel Mac
+(owner decision 2026-12-09): Node.js supports single executable applications on macOS arm64 only,
+and 0.38.0's Intel Mac executable stopped in dyld before it answered. `build:exe` refuses an Intel
+Mac at once, naming the npm package and the image (`apps/cli/scripts/build-exe.test.ts`), and
+the Homebrew formula asks for arm64 on macOS (`apps/cli/scripts/homebrew-formula.test.ts`).
 
 ## Tests
 

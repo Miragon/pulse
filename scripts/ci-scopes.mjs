@@ -47,9 +47,10 @@ export const PATH_RULES = [
     pattern: /^\.github\/workflows\/engines-camunda8\.yml$/,
     scopes: ["camunda8", "vscode-camunda8", "typescript"],
   },
-  // Checked by lint:github, and licence tests read workflows: the CLI's release licence test
-  // publish-cli.yml (apps/cli/scripts/release-licenses.test.ts), the server image's licence test
-  // docker-build.yml (apps/mcp-server/test/third-party-licenses.test.ts), Pulse for VS Code's
+  // Checked by lint:github, and tests read workflows: the CLI's release licence test
+  // publish-cli.yml (apps/cli/scripts/release-licenses.test.ts), its formula test
+  // publish-homebrew.yml (apps/cli/scripts/homebrew-formula.test.ts), the server image's licence
+  // test docker-build.yml (apps/mcp-server/test/third-party-licenses.test.ts), Pulse for VS Code's
   // publish-vscode-extension.yml (apps/vscode/test/architecture/third-party-licenses.test.ts),
   // Pulse for Orca's publish-orca-plugin.yml (apps/orca/test/third-party-licenses.test.ts): this
   // scope runs them.
