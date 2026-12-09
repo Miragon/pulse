@@ -6,8 +6,10 @@ import {
   OpenInCockpitLink,
   useErrorWords,
 } from "@miragon/pulse-widget-shell/widgets"
-import { Link2, RefreshCw } from "lucide-react"
+import { Link2, RefreshCw, TriangleAlert } from "lucide-react"
+import type { ReactNode } from "react"
 import { useT } from "../messages/index.js"
+import { PageLink, type Navigate } from "../router/page-link.js"
 import { clusterProblemOf, useClusterProblemWords } from "./cluster-problem.js"
 import { usePageCopy } from "./page-copy.js"
 
@@ -63,6 +65,31 @@ export function CopyLinkButton() {
   )
 }
 
+/**
+ * The bar's way to the incident screen (#671 S8, the design's 2.2): a link of the page in the
+ * bar's toolbar style, Incidents' icon of the navigation first, its label hidden visually in a
+ * narrow bar as the bar's other actions' and kept as its name; a click opens the screen in a new
+ * entry of the page's history, Ctrl or Cmd, Shift, Alt and the middle button the browser's.
+ */
+export function IncidentsLink({
+  href,
+  label,
+  navigate,
+}: {
+  readonly href: string
+  readonly label: string
+  readonly navigate: Navigate
+}) {
+  return (
+    <Button asChild variant="toolbar" size="sm">
+      <PageLink href={href} navigate={navigate} title={label} data-part="incidents-link">
+        <Icon icon={TriangleAlert} />
+        <span data-slot="button-label">{label}</span>
+      </PageLink>
+    </Button>
+  )
+}
+
 /** A view in the engine's own web app: its address and its vendor's name. */
 interface WebApp {
   readonly url: string
@@ -70,22 +97,26 @@ interface WebApp {
 }
 
 /**
- * A screen's actions in its bar, in the webview's order: the Refresh, Copy link and, where the
+ * A screen's actions in its bar, in the webview's order: the Refresh, Copy link, the screen's ways
+ * to another screen of the page (`ways`, deterministic steps, root invariant 6) and, where the
  * engine's profile or provider knows its address, the view in the engine's web app.
  */
 export function ScreenActions({
   refreshing,
   onRefresh,
   webApp,
+  ways,
 }: {
   refreshing: boolean
   onRefresh: () => void
   webApp: WebApp | null | undefined
+  ways?: ReactNode
 }) {
   return (
     <>
       <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />
       <CopyLinkButton />
+      {ways}
       {webApp && <OpenInCockpitLink url={webApp.url} vendor={webApp.vendor} variant="toolbar" />}
     </>
   )

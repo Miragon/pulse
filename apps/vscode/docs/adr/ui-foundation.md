@@ -1,10 +1,12 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-09 (executed, D10's point 11 and its amendments of points 1, 2, 3 and
-  6, #671 S7a and S7b: the web app's incident screen at `/app/incidents` and at an engine's
-  incidents, which replaces the page's embedded incidents and cause, the chat's routes
-  unchanged); 2026-12-08, later (D10's point 11: a tenant law holds two incidents of one
+- Last reviewed: 2026-12-09, last (executed, D10's point 11's ways in, #671 S8: the start
+  page's bar, a process's bar where it holds an open root incident and an incident's cause in its
+  process lead to the incident screen); 2026-12-09 (executed, D10's point 11 and its amendments
+  of points 1, 2, 3 and 6, #671 S7a and S7b: the web app's incident screen at `/app/incidents`
+  and at an engine's incidents, which replaces the page's embedded incidents and cause, the
+  chat's routes unchanged); 2026-12-08, later (D10's point 11: a tenant law holds two incidents of one
   failure to one cause on both dialects, #671 S1); 2026-12-08 (decided, not yet executed,
   D10's point 11 with the amendments of D2
   and of D10's points 1, 2, 3, 4 and 6 for it, #671, on the inbox the owner decided on
@@ -788,6 +790,14 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
       and the cockpit's query of either give way to the screen's address in their entry, the old
       cause address readable one minor version beyond this step (point 6). The chat's routes,
       feeds and bundle did not change (point 4).
+
+      Executed the same day (#671 S8): the start page's bar offers Incidents, the screen over
+      every engine; a process's bar offers Incidents of this process, the screen narrowed to the
+      engine and the process, where the version shown outlines an open root incident of its own
+      or else the engine screen counts one at it over every version; an incident's All with this
+      cause opens its cause in the process and tenant that hold it, at the element the contract
+      names. The process's page in the engine's web app stays open: only the process screen's feed
+      answers it on the server.
 
 The small form questions settled on 2026-11-08 stay for both tools: no green "healthy" (running
 info, suspended and ended neutral, an engine whose verdict is ok too), 12 px icons beside dense

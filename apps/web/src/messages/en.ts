@@ -90,6 +90,7 @@ export const en = {
   "screen.process.callsUnread":
     "The processes this version calls couldn't be loaded. Refresh to try again.",
   "screen.process.split": "Resize diagram and instances",
+  "screen.process.incidents": "Incidents of this process",
   "screen.process.instances": "Instance list",
   "screen.process.list.loading": "Loading the instances…",
   "screen.process.list.failed": "The instances couldn't be loaded",
@@ -101,6 +102,7 @@ export const en = {
   "screen.start.engines": ({ count }: Readonly<Record<string, unknown>>) =>
     String(count) === "1" ? "1 engine" : `${String(count)} engines`,
   "screen.start.refused": "{count} refused",
+  "screen.start.incidents": "Incidents",
   "screen.start.loading": "Loading the engines…",
   "screen.start.listFailed": "The engines couldn't be loaded",
   "screen.start.failed": "{engine} couldn't be read",

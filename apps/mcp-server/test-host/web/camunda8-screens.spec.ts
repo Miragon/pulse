@@ -135,10 +135,11 @@ test.describe("the screens of a Camunda 8 engine", () => {
       .click()
     await expect(heading(page)).toHaveText("ORD-7001", { timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe(`${INSTANCE}/incidents/${INCIDENT_KEY}`)
-    // The card in focus leads back to every incident with its cause, as on Camunda 7.
+    // The card in focus leads back to every incident with its cause, as on Camunda 7, in the
+    // process that holds it: the cause the row opened (#671 S8).
     await page.getByRole("link", { name: /^All with this cause/ }).click()
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
-    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents`)
+    expect(here(page)).toBe(cause)
     // The cause's old address gives way to its own in its entry, and a reload keeps it.
     const old = new URLSearchParams([
       ["activity", searchParams.get("element") ?? ""],

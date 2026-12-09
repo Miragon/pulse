@@ -778,10 +778,11 @@ const DOCS_BUDGETS = {
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
   // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, for the
-  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a, and
-  // for an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671
-  // S7b, which raised the architecture's too).
-  "web/index.md": 1520,
+  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a, for
+  // an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671 S7b,
+  // which raised the architecture's too, and for the ways into it from the start page's bar, a
+  // process's bar and an incident's cause in its process, #671 S8).
+  "web/index.md": 1550,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1650,
   // The CLI's pages (docs/cli/).

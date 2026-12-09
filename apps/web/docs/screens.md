@@ -1,8 +1,9 @@
 # The web app's screens
 
 - Status: accepted
-- Last reviewed: 2026-12-09, later (an engine's incidents and a cause in the incident screen,
-  #671 S7b); 2026-12-09 (the incident screen over every engine, #671 S7a; moved here from the
+- Last reviewed: 2026-12-09, last (the start page's, the process screen's and an incident's ways
+  into the incident screen, #671 S8); 2026-12-09, later (an engine's incidents and a cause in the
+  incident screen, #671 S7b); 2026-12-09 (the incident screen over every engine, #671 S7a; moved here from the
   web app's agent file on 2026-12-08, #838: what the page shows and how it moves, as built)
 
 ## Context
@@ -273,7 +274,9 @@ server's boards (`start-boards.tsx`: a row per board, its title and engines, ope
 the files that give no board with their count of problems).
 
 Its bar: All engines as the h1, how many engines the server configures and refused, the Refresh
-(the engine list and every engine again), when the numbers were read (the oldest answer). An
+(the engine list and every engine again), Incidents (the incident screen over every engine, a link
+of the page in a new entry, whether an engine holds an open incident or none, since under 64rem the
+navigation's entry sits in the drawer; #671 S8), when the numbers were read (the oldest answer). An
 engine whose read failed keeps its row (not read, a dash per figure) and a strip under the bar
 says why in the kit's words (`src/screens/engine-failure.tsx`, which the search's strips take
 too), from its first failed attempt while the query client retries behind it; a refused profile
@@ -394,7 +397,10 @@ own and those of the instances it called) lead to their incident in focus at the
 the instance that holds it ("Located in" and Open incident); the card in focus opens its text at
 once, its element selected and in the middle of the diagram (the call activity it lies under
 where it lies in a called instance), and leads to every incident with its cause (the incident
-screen's cause narrowed to the engine since #671 S7b, a Camunda 8 cluster's too). A card's text (`IncidentText`) is read only
+screen's cause narrowed to the engine since #671 S7b, a Camunda 8 cluster's too; since #671 S8 in
+the process and tenant of its root incident, its element as the contract names it, so a Camunda 7
+multi-instance body's incident names the activity it repeats and the page never meets the body's
+suffix). A card's text (`IncidentText`) is read only
 when it opens, through `engine_screen_incident_text_data`, once, its root cause's line marked by
 the index the contract gives (`RootCauses.lineOf`), a stack trace offered wherever an incident has
 a job; a text the engine no longer has (the feed's `UNKNOWN_INCIDENT`, `isUnknownIncident`) or
@@ -436,8 +442,18 @@ since 2026-11-20).
 
 Its bar: the process's name as the h1, the engine its fact, its actions in the webview's order,
 the version picker with each version's running instances and those with incident
-(`VersionPicker`) first, the Refresh, Copy link, the version in the engine's web app, then when it
-was read. Under it the strips: a version the address names that the engine lacks (the latest
+(`VersionPicker`) first, the Refresh, Copy link, Incidents of this process, the version in the
+engine's web app, then when it was read. Incidents of this process (#671 S8,
+`process-incidents.ts`) opens the incident screen narrowed to the engine and the process in its
+tenant (every tenant of a key without one, as that address reads it) in a new entry, where the
+process holds an open root incident: where the version shown outlines an element for one of its
+own (the blocks' `useDiagramDecorations`, so an undivided row's incidents together never decide),
+reading nothing more; else where the engine screen counts one at the process over every version,
+a lower bound too (the engine screen's feed under its cache key, which the start page and the
+engine's screen share, read only where a version holds an instance with incident, again on the
+reader's return and with the Refresh), since the screen's own feed counts root incidents per
+element of the version shown alone; where it counts none, failed or still reads, the bar offers
+nothing, never a disabled control. Under it the strips: a version the address names that the engine lacks (the latest
 shown), older versions that still run with the way to the newest of them
 (`OlderVersionsNotice`), a history that misses running instances (`MissingHistoryNotice` over the
 screens' `HistoryGaps`: the version's running instances, which the runtime counts, against the
@@ -677,5 +693,7 @@ comfortable on touch: all of it the view runtime's, which the frame shares.
 - The incident screen of D10's point 11 (#671, decided on 2026-12-08) stands over every engine at
   `/app/incidents` (S7a) and, narrowed to an engine, in the place of the cockpit's incidents and
   cause, which the page no longer embeds (S7b); the start page's and the process screen's ways
-  into it and the instance screen's cause in its process come with S8, a cause's old address
-  leaves `src/pages.ts` with S10, and each step updates this record.
+  into it and the instance screen's cause in its process came with S8, a cause's old address
+  leaves `src/pages.ts` with S10, and each step updates this record. The bar narrowed to an
+  engine still offers the engine's web app and not a named process's page there, which only the
+  process screen's feed answers on the server (open, #671).

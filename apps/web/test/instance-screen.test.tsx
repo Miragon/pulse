@@ -205,7 +205,7 @@ describe("the instance screen", () => {
     expect(
       within(card).getByRole("link", { name: "All with this cause" }).getAttribute("href"),
     ).toBe(
-      "/app/engines/prod-a/incidents?element=Activity_RenderLabel&type=failedTask&signature=cannot+resolve+identifier",
+      "/app/engines/prod-a/incidents?process=pulse-label&element=Activity_RenderLabel&type=failedTask&signature=cannot+resolve+identifier",
     )
     expect(screen.getByRole("tab", { name: /^Incidents/ }).getAttribute("aria-selected")).toBe(
       "true",
