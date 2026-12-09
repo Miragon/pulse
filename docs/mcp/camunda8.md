@@ -57,9 +57,10 @@ incidents) with its verdict, its incidents page and its jobs page.
 
 Each tool, feed and view of the cockpit names the dialects it serves, so the server decides at
 startup what it offers: a tool registers only where a configured engine serves it (a write only
-where that engine's profile is not `readOnly`), and its `engine` parameter offers only those
-engines. Beside Camunda 7 engines every tool stays, the Camunda 7 tools offer those engines alone
-and the cockpit every engine; a server of clusters alone lists those above in every toolset, the
+beside a writable one), and its `engine` parameter offers its dialects' engines (a write's
+read-only ones answer `ENGINE_READ_ONLY`). Beside Camunda 7 engines every tool stays, the Camunda 7
+tools offer those engines alone and the cockpit every engine; a server of clusters alone lists
+those above in every toolset, the
 retry and the variable change only in `operations` and `admin` where a cluster takes writes, the
 cancel only in `admin`, and its prompt
 `draft_incident_ticket`, which drafts through `engine_format_incident_issue`. The instructions,
@@ -140,7 +141,7 @@ the token endpoint, refuse the profile on its own: the server warns at startup, 
 
 A cluster's profile is read-only unless it says `"readOnly": false`, and a server without
 OAuth keeps every cluster read-only whatever its profile says, which the startup warning names.
-With `false` on a server with OAuth, `engine_retry_incident` offers the cluster in `operations`
+With `false` on a server with OAuth, the cluster takes `engine_retry_incident` in `operations`
 and `admin`, and the cockpit's _Retry_ on an incident of a job without retries, in an instance and
 in a process's incidents by activity, where the chat writes. It asks first, naming the incident, its
 instance, the engine and its environment; its toast says that the cluster's lists show the change a

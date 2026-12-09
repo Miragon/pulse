@@ -126,8 +126,9 @@ export function createPlugin(
         registrar(tool)
       }
       // A tool registers where its toolset holds it and a configured engine serves it (a write
-      // only where one is writable), its `engine` enum offers those, and a call to another fails
-      // before its handler runs.
+      // only where one is writable), its `engine` enum offers the engines of its dialects (a
+      // write's read-only ones too) and the refused profiles, and a call to an engine it does not
+      // serve fails before its handler runs, saying why.
       const register = withServedEngines(withToolsetFilter(recorded, toolset), registry)
       registerEngineTools(register, healthThresholds, config.boards)
       // Deployments are opt-in on top of `admin` (code execution in the JVM).

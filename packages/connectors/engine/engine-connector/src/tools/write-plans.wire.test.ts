@@ -171,7 +171,7 @@ describe("a plan through the engine module", () => {
 
   it("refuses a read-only engine as its write would, before any plan: ENGINE_READ_ONLY", async () => {
     const { call, sent } = await admin()
-    // The enum offers no read-only engine; the test calls past it, as a default could route.
+    // The enum offers the read-only engine, so a model naming it hears why.
     const result = await call({ processInstanceId: "pi-1", engine: "archive" })
     expect(result.content[0].text).toMatch(/^\[ENGINE_READ_ONLY\] /)
     expect(result.structuredContent).toBeUndefined()

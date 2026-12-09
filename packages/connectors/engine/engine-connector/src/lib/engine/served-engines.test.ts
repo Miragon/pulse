@@ -85,8 +85,9 @@ describe("the engines a mark serves and offers", () => {
       "c8",
       "old-c7",
     ])
-    // A refused profile's readOnly is unread: a write names it, and a call to it says why.
-    expect(offeredEngineIds(registry, C7_WRITE)).toEqual(["alpha", "unread", "old-c7"])
+    // A write offers a read-only engine too, and a refused profile, whose readOnly is unread: a
+    // call to either says why (owner decision 2026-12-09).
+    expect(offeredEngineIds(registry, C7_WRITE)).toEqual(["alpha", "unread", "beta", "old-c7"])
   })
 })
 
@@ -218,7 +219,7 @@ describe("withServedEngines: the registrar by each tool's mark", () => {
   const enumOf = (config: Recorded | undefined) =>
     (z.toJSONSchema(config?.inputSchema?.engine as z.ZodType) as { enum?: string[] }).enum
 
-  it("offers each tool the engines it serves, and keeps the mark off the registrar's config", () => {
+  it("offers each tool the engines of its dialects, and keeps the mark off the registrar's config", () => {
     const tools = registerOn(
       mixed().registry,
       read("c7_read", ["c7"]),
@@ -227,7 +228,7 @@ describe("withServedEngines: the registrar by each tool's mark", () => {
     )
     expect(enumOf(tools.get("c7_read"))).toEqual(["alpha", "unread", "beta", "old-c7"])
     expect(enumOf(tools.get("any_read"))).toEqual(offeredEngineIds(mixed().registry, EVERY))
-    expect(enumOf(tools.get("c7_write"))).toEqual(["alpha", "unread", "old-c7"])
+    expect(enumOf(tools.get("c7_write"))).toEqual(["alpha", "unread", "beta", "old-c7"])
     expect(tools.get("c7_read")).not.toHaveProperty("dialects")
   })
 

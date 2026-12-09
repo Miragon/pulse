@@ -350,7 +350,10 @@ for every workspace package.
      route (`ROUTE_DIALECTS`) names the dialects it serves; the boot registers it only where a
      configured engine serves it, a write only where such an engine is not read-only, and its
      `engine` enum offers those engines plus the refused profiles, so a call says why
-     (`withServedEngines`, `src/lib/engine/served-engines.ts`). The tools/list goldens pin each
+     (`withServedEngines`, `src/lib/engine/served-engines.ts`). A write's enum offers the
+     read-only engines of its dialects too, so a call naming one is refused with
+     `ENGINE_READ_ONLY` and its reason, never by its input schema (owner decision 2026-12-09,
+     `apps/mcp-server/test/read-only-engines.e2e.test.ts`). The tools/list goldens pin each
      configuration.
 
 2. **Never talk to an engine directly.** All engine access goes through

@@ -17,7 +17,7 @@ export interface EngineParamShape {
 
 /**
  * A single engine still yields an enum, never a dropped property: hand-offs pass `engine` and strict input refuses unknown keys.
- * The ids a tool, feed or view offers (`offeredEngineIds`: the engines its mark serves, a refused profile of its dialects too, so a call to it says why); the routing rule is the instructions'.
+ * The ids a tool, feed or view offers (`offeredEngineIds`: the engines of its mark's dialects, a read-only one under a write and a refused profile too, so a call to it says why); the routing rule is the instructions'.
  */
 export function engineParamShapeFor(engineIds: readonly string[]): EngineParamShape {
   const [first, ...rest] = engineIds
