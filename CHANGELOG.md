@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.38.0](https://github.com/Miragon/pulse/compare/v0.37.0...v0.38.0) (2026-12-09)
+
+
+### Features
+
+* **c8-core,c8-adapter:** a cluster retries an incident's job ([#898](https://github.com/Miragon/pulse/issues/898)) ([9deeae7](https://github.com/Miragon/pulse/commit/9deeae7ba7a4d335382829a79212cd2f418cf9a9))
+* **c8-core:** the newest incidents' walk takes a limit and a page size ([#884](https://github.com/Miragon/pulse/issues/884)) ([973906d](https://github.com/Miragon/pulse/commit/973906dd248d5ea6c9502c7a7bb9efbd17d2c706))
+* **engine-connector:** engine_retry_incident retries an incident on either dialect ([#900](https://github.com/Miragon/pulse/issues/900)) ([fe4013d](https://github.com/Miragon/pulse/commit/fe4013ddef830dde407abacc2855ab39c24bbd08))
+* **engine-connector:** the cockpit retries a cluster's incident ([#903](https://github.com/Miragon/pulse/issues/903)) ([ab8fd0d](https://github.com/Miragon/pulse/commit/ab8fd0d5b9df44ac263427b999d050738881f105))
+* **engine-core:** each write a port of its own, admitted by its own laws ([#896](https://github.com/Miragon/pulse/issues/896)) ([8aad37e](https://github.com/Miragon/pulse/commit/8aad37ea2ccc9440968412061abbb27dba207bdb))
+* **profile,c8-core,widget-shell,engine-connector,runtime-view,cli:** a cluster whose profile says "readOnly": false gets a wire that writes ([#887](https://github.com/Miragon/pulse/issues/887)) ([0626d03](https://github.com/Miragon/pulse/commit/0626d037e53f0c55c6648b05e1089ff44fccabea))
+* **screens,blocks:** open root incidents by process and cause, and a cause's incidents ([#897](https://github.com/Miragon/pulse/issues/897)) ([5d9062e](https://github.com/Miragon/pulse/commit/5d9062e5f4e5d354ddd5ca8c6aca520db9e2a28c))
+* **screens,engine-connector:** engine_get_screen lists an engine's incident causes, and their app-only feed ([#891](https://github.com/Miragon/pulse/issues/891)) ([9e90ecd](https://github.com/Miragon/pulse/commit/9e90ecd945da8796c9c0816b6400746d323b5a8e))
+* **screens:** an engine's open root incidents by process and cause, its builder and JSON form ([#889](https://github.com/Miragon/pulse/issues/889)) ([800914e](https://github.com/Miragon/pulse/commit/800914e5a6d3976b7eb9544cf63cf741d81337fc))
+* **ui,widget-shell:** a data table's rows in groups, each under a head of its own ([#892](https://github.com/Miragon/pulse/issues/892)) ([302d058](https://github.com/Miragon/pulse/commit/302d058139cff26c9c43d7928bcef63b03346807))
+* **web:** the engine's incidents and cause addresses open the new screen ([#901](https://github.com/Miragon/pulse/issues/901)) ([4966bf5](https://github.com/Miragon/pulse/commit/4966bf5fe167438f4e3eea09b070b315d0d3e475))
+* **web:** the open incidents across engines at /app/incidents ([#899](https://github.com/Miragon/pulse/issues/899)) ([78fdcfc](https://github.com/Miragon/pulse/commit/78fdcfc485c6274bcc4dd34a1bcaafd5f8144339))
+* **web:** the start page, the process screen and an incident lead to their open incidents ([#902](https://github.com/Miragon/pulse/issues/902)) ([ba5c77c](https://github.com/Miragon/pulse/commit/ba5c77ca2333d6400830ac79f5b1e44b71f4fc1f))
+* **widget-shell,engine-connector:** every write leaves an audit line naming its caller ([#895](https://github.com/Miragon/pulse/issues/895)) ([37f13a9](https://github.com/Miragon/pulse/commit/37f13a952f5755488c27698037b068ea09b53741))
+
+
+### Bug Fixes
+
+* **blocks:** the wide filter bar keeps its legend on the first row ([#893](https://github.com/Miragon/pulse/issues/893)) ([894c33c](https://github.com/Miragon/pulse/commit/894c33cb56db2cc37d467d276dd3b98bdf26b9fe))
+* **c8-core,engine-connector,cli:** a cluster's status groups an incident of a version gone, and reads named processes alone ([#890](https://github.com/Miragon/pulse/issues/890)) ([da05919](https://github.com/Miragon/pulse/commit/da0591951fb7987c21d8bdaab3b150a10fa25952))
+* **engine-connector:** a board's count with incident opens a cluster's incidents ([#885](https://github.com/Miragon/pulse/issues/885)) ([bb578df](https://github.com/Miragon/pulse/commit/bb578dfc54d814d923c2d1461a750a35c676cbaf))
+
 ## [0.37.0](https://github.com/Miragon/pulse/compare/v0.36.1...v0.37.0) (2026-12-08)
 
 
