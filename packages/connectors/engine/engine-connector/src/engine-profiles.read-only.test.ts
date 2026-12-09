@@ -3,8 +3,8 @@
  * it as written, `false` included, and every engine is read-only as the profile format's
  * `isReadOnly` says (the shared fixture read-only-by-dialect: a Camunda 7 profile writes unless it
  * says true, a cluster reads only unless it says false), a cluster that says false only on a server
- * with OAuth, which the boot hands the module; without one the boot warns why. No cluster write
- * tool exists yet, so a writable cluster changes no tool the server lists and no widget's write.
+ * with OAuth, which the boot hands the module; without one the boot warns why. Such a cluster
+ * takes the contract's retry alone, the model's (#842 S5) and the cockpit's (S6).
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -84,8 +84,8 @@ describe("a cluster whose profile says false", () => {
     ])
   })
 
-  // Its one write is the retry of an incident (#842 S5); the cockpit's writes come with S6.
-  it("is offered by the retry alone, with OAuth, and the widgets' writes stay off it", async () => {
+  // Its one write is the retry of an incident (#842 S5), the cockpit's too (S6).
+  it("is offered by the retry alone, with OAuth, and the widgets' Camunda 7 writes stay off it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const listed = (authenticated: boolean) =>
       [...booted(authenticated).tools].map(([name, { config }]) => {
@@ -104,10 +104,24 @@ describe("a cluster whose profile says false", () => {
       enum: ["c7", "c7-writable", "c8-writable"],
     })
     expect(retry(false)?.engine).toEqual({ type: "string", enum: ["c7", "c7-writable"] })
-    for (const authenticated of [true, false]) {
-      const feed = booted(authenticated).tool(ENGINE_WIDGET_ACTIONS_DATA)
-      const { readOnlyEngines } = feedPayload<{ readOnlyEngines: string[] }>(await feed.call({}))
-      expect(readOnlyEngines).toEqual(["c7-read-only", "c8", "c8-read-only", "c8-writable"])
-    }
+    const gate = async (authenticated: boolean) =>
+      feedPayload<{
+        allowedActions: string[]
+        readOnlyEngines: string[]
+        unservedEngines: Record<string, string[]>
+      }>(await booted(authenticated).tool(ENGINE_WIDGET_ACTIONS_DATA).call({}))
+    // Without OAuth no cluster takes a write: as on a server of read-only clusters.
+    expect(await gate(false)).toMatchObject({
+      readOnlyEngines: ["c7-read-only", "c8", "c8-read-only", "c8-writable"],
+      unservedEngines: {},
+    })
+    // With OAuth the cluster that says false takes the contract's retry alone.
+    const { allowedActions, readOnlyEngines, unservedEngines } = await gate(true)
+    expect(readOnlyEngines).toEqual(["c7-read-only", "c8", "c8-read-only"])
+    expect(allowedActions).toContain("engine_retry_incident")
+    expect(Object.keys(unservedEngines)).toEqual(
+      allowedActions.filter((action) => action !== "engine_retry_incident"),
+    )
+    expect(new Set(Object.values(unservedEngines).flat())).toEqual(new Set(["c8-writable"]))
   })
 })

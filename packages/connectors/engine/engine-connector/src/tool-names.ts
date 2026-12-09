@@ -69,6 +69,8 @@ export const ENGINE_WIDGET_ACTIONS = [
   "engine_set_process_instance_variable",
   "engine_set_process_instance_suspension",
   "engine_delete_process_instance",
+  // A cluster incident's remedy (#842 S6): the contract's retry, which a cluster takes too.
+  ENGINE_RETRY_INCIDENT,
 ] as const
 export type EngineWidgetAction = (typeof ENGINE_WIDGET_ACTIONS)[number]
 export const ENGINE_WIDGET_ACTIONS_DATA = "engine_widget_actions_data"

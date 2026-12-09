@@ -169,15 +169,19 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   says `"readOnly": false` on a server with OAuth and the toolset writes (the job's retries set to
   1, then the incident resolved, both requests with the call's `operationReference`,
   `src/lib/core-adapter/incident-retry.ts`; a cluster kept read-only it refuses with
-  `ENGINE_READ_ONLY`), and no other tool, feed or cockpit view offers it: each names the dialects
+  `ENGINE_READ_ONLY`), and so does the cockpit's _Retry_ on an incident the retry takes, which asks
+  first (`src/lib/engine/cluster-recovery.ts`, c8-core's `IncidentTypes.retried`; its gate
+  `engine_widget_actions_data` names each Camunda 7 write unserved there and the incident types the
+  retry takes, which a plan-a-fix hand-off follows), and no other tool, feed or cockpit view offers
+  it: each names the dialects
   it serves, registers only where a configured engine serves it and refuses another engine, a
   default without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A
   server of Camunda 8 engines alone lists exactly those: the engine list, the cockpit (its
   overview, incidents, a cause, process, instance list, an instance, an incident at its instance,
   its history, board and landing), the two JSON tools, the XML tool, the triage, the counts per
   element, a process's numbers, an instance's inspection and its variables, an incident's ticket
-  draft and its prompt `draft_incident_ticket`, the retry where a cluster takes writes, and the
-  feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
+  draft and its prompt `draft_incident_ticket`, the retry and the cockpit's gate of it where a
+  cluster takes writes, and the feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
   and the boot's warning name what reads it (the instructions also what writes it), the cockpit's
   model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by

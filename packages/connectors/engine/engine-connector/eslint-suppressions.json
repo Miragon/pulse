@@ -277,11 +277,6 @@
       "count": 1
     }
   },
-  "src/widgets/process-incidents/use-incident-recovery.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/widgets/process-instances/instance-row.tsx": {
     "complexity": {
       "count": 1

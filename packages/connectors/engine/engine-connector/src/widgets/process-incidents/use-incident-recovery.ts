@@ -1,163 +1,100 @@
-import type { IncidentInstance } from "../../view-models.js"
-import { useT, type T } from "../../messages/use-t.js"
-import { useEngineAction, type ActionConfirmation, type TargetLine } from "../lib/engine-action.js"
-import { engineTargetLines, useEngineEnvironment } from "../lib/engine-context.js"
-import { instanceName, instanceTargetLines, writeFeedback } from "../lib/write-feedback.js"
-import { incidentTypeWords } from "../lib/incident-type.js"
+import { useT } from "../../messages/use-t.js"
+import { useEngineAction } from "../lib/engine-action.js"
+import { useEngineEnvironment } from "../lib/engine-context.js"
+import {
+  type ExternalTaskRetryArgs,
+  type IncidentArgs,
+  type JobRetryArgs,
+  type RecoverableIncident,
+  type RemedyActions,
+  type RowAction,
+  remedyOf,
+} from "./incident-remedies.js"
 
-export type RowAction = "resolve" | "retry"
+export type { RecoverableIncident, RowAction }
 
-export type RecoverableIncident = Pick<
-  IncidentInstance,
-  "id" | "incidentType" | "processInstanceId" | "recovery"
-> &
-  Partial<Pick<IncidentInstance, "businessKey">>
-
-interface ResolveArgs extends Record<string, unknown> {
-  incidentId: string
-  engine?: string
-}
-
-interface JobRetryArgs extends Record<string, unknown> {
-  jobId: string
-  retries: number
-  engine?: string
-}
-
-interface ExternalTaskRetryArgs extends Record<string, unknown> {
-  externalTaskId: string
-  retries: number
-  engine?: string
-}
-
-/** #322 U13, U4: a write on prod says so before it runs. */
-function resolveConfirmation(
-  t: T,
-  incident: RecoverableIncident,
+/**
+ * The writes of an incident's remedy (`remedyOf`), each gated by the deployment and the engine:
+ * resolve, a job's or an external task's retries on Camunda 7, the contract's retry on a cluster
+ * (#842 S6). Success marks drop on `resetOn`, since only fresh data can say a row is cleared. A
+ * cluster's retry resolved its incident for good, and the cluster never opens it again under its
+ * key (a job that fails again raises a new one): its mark holds while the cluster's lists, a few
+ * seconds behind its writes, still show the incident open (as exported), so no second retry is
+ * offered on it, and goes with the row once fresh data no longer lists it.
+ */
+function useRemedyActions(
   engineId: string | undefined,
-  environment: string | null = null,
-): ActionConfirmation {
-  const lines: TargetLine[] = [
-    [t("confirmDialog.incidentType"), incidentTypeWords(incident.incidentType, t)],
-    ...instanceTargetLines(t, incident.processInstanceId, incident.businessKey),
-    ...engineTargetLines(t, engineId, environment),
-  ]
+  { resetOn, available }: { resetOn: unknown; available: boolean },
+): RemedyActions {
+  const gate = { engine: engineId, resetOn, available }
+  const byIncident = (args: IncidentArgs) => args.incidentId
   return {
-    title: t("confirmDialog.resolveTitle"),
-    description: t("confirmDialog.resolveDescription"),
-    target: [[t("confirmDialog.incident"), incident.id], ...lines],
-    confirmLabel: t("confirmDialog.resolveConfirm"),
-    keepLabel: t("confirmDialog.resolveKeep"),
+    resolve: useEngineAction<IncidentArgs>({
+      tool: "engine_resolve_incident",
+      target: byIncident,
+      ...gate,
+    }),
+    jobRetry: useEngineAction<JobRetryArgs>({
+      tool: "engine_set_job_retries",
+      target: (args) => args.jobId,
+      ...gate,
+    }),
+    taskRetry: useEngineAction<ExternalTaskRetryArgs>({
+      tool: "engine_set_external_task_retries",
+      target: (args) => args.externalTaskId,
+      ...gate,
+    }),
+    incidentRetry: useEngineAction<IncidentArgs>({
+      tool: "engine_retry_incident",
+      target: byIncident,
+      ...gate,
+      resetOn: engineId,
+    }),
   }
 }
 
 /**
- * The engine decides the remedy (`recovery`): built-in types refuse resolve with a 400, so they
- * offer Retry. Success marks drop on `resetOn`, since only fresh data can say a row is cleared.
+ * The remedy of each incident a view lists (`remedyOf`): its control, its progress, its outcome.
+ * Resolve and a cluster's retry ask first, a Camunda 7 retry runs at once.
  */
 export function useIncidentRecovery(
   engineId: string | undefined,
   { resetOn, available = true }: { resetOn: unknown; available?: boolean },
 ) {
   const t = useT()
-  const environment = useEngineEnvironment(engineId)
-  const resolve = useEngineAction<ResolveArgs>({
-    tool: "engine_resolve_incident",
-    engine: engineId,
-    target: (args) => args.incidentId,
-    resetOn,
-    available,
-  })
-  const jobRetry = useEngineAction<JobRetryArgs>({
-    tool: "engine_set_job_retries",
-    engine: engineId,
-    target: (args) => args.jobId,
-    resetOn,
-    available,
-  })
-  const taskRetry = useEngineAction<ExternalTaskRetryArgs>({
-    tool: "engine_set_external_task_retries",
-    engine: engineId,
-    target: (args) => args.externalTaskId,
-    resetOn,
-    available,
-  })
-
-  // None where the engine offers no remedy to read (a Camunda 8 cluster's incident).
-  function remedyOf(incident: RecoverableIncident) {
-    const { recovery } = incident
-    if (recovery === null) return null
-    const instance = instanceName(incident.processInstanceId, incident.businessKey)
-    switch (recovery.action) {
-      case "resolve":
-        return {
-          kind: "resolve" as const,
-          action: resolve,
-          target: incident.id,
-          start: () =>
-            resolve.run(
-              { incidentId: incident.id, engine: engineId },
-              {
-                confirm: resolveConfirmation(t, incident, engineId, environment),
-                feedback: writeFeedback.resolve(t, instance),
-              },
-            ),
-        }
-      case "retry-job":
-        return {
-          kind: "retry" as const,
-          action: jobRetry,
-          target: recovery.jobId,
-          start: () =>
-            jobRetry.run(
-              { jobId: recovery.jobId, retries: 1, engine: engineId },
-              { feedback: writeFeedback.jobRetry(t, instance) },
-            ),
-        }
-      case "retry-external-task":
-        return {
-          kind: "retry" as const,
-          action: taskRetry,
-          target: recovery.externalTaskId,
-          start: () =>
-            taskRetry.run(
-              { externalTaskId: recovery.externalTaskId, retries: 1, engine: engineId },
-              { feedback: writeFeedback.externalTaskRetry(t, instance) },
-            ),
-        }
-      default:
-        return null
-    }
-  }
+  const place = { t, engineId, environment: useEngineEnvironment(engineId) }
+  const actions = useRemedyActions(engineId, { resetOn, available })
+  const remedy = (incident: RecoverableIncident) => remedyOf(incident, actions, place)
 
   return {
-    resolve,
+    resolve: actions.resolve,
+    /** A cluster's retry, which its dialog confirms. */
+    incidentRetry: actions.incidentRetry,
     /** Null when the incident type, toolset or state offers none. */
     actionFor(incident: RecoverableIncident): RowAction | null {
-      const remedy = remedyOf(incident)
-      return remedy?.action.allowed ? remedy.kind : null
+      const found = remedy(incident)
+      return found?.action.allowed ? found.kind : null
     },
-    /** Until the feed refetches. */
+    /** Until the feed refetches; a cluster's retry while the incident's row stays (as exported). */
     isDone(incident: RecoverableIncident): boolean {
-      const remedy = remedyOf(incident)
-      return remedy !== null && remedy.action.done.has(remedy.target)
+      const found = remedy(incident)
+      return found !== null && found.action.done.has(found.target)
     },
     isPending(incident: RecoverableIncident): boolean {
-      const remedy = remedyOf(incident)
-      return remedy !== null && remedy.action.pending(remedy.target)
+      const found = remedy(incident)
+      return found !== null && found.action.pending(found.target)
     },
     errorOf(incident: RecoverableIncident): string | null {
-      const remedy = remedyOf(incident)
-      return remedy ? remedy.action.error(remedy.target) : null
+      const found = remedy(incident)
+      return found ? found.action.error(found.target) : null
     },
     /** Its toast or its dialog said the failure aloud: the row's line shows it on screen only. */
     errorSaid(incident: RecoverableIncident): boolean {
-      const remedy = remedyOf(incident)
-      return remedy ? remedy.action.errorSaid(remedy.target) : false
+      const found = remedy(incident)
+      return found ? found.action.errorSaid(found.target) : false
     },
-    /** Resolve asks first, Retry runs at once. */
     act(incident: RecoverableIncident) {
-      remedyOf(incident)?.start()
+      remedy(incident)?.start()
     },
   }
 }

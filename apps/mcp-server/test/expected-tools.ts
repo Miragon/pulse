@@ -181,9 +181,10 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
 /**
  * A Camunda 8 engine alone whose profile says `"readOnly": false`, on a server with OAuth, in the
  * toolsets that register writes: the reads above and the retry of an incident (#842 S5), the one
- * write that serves it.
+ * write that serves it, and the cockpit's app-only gate of that write (S6).
  */
 export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE: readonly string[] = [
   ...EXPECTED_TOOLS_CAMUNDA_8,
   "engine_retry_incident",
+  "engine_widget_actions_data",
 ].sort()

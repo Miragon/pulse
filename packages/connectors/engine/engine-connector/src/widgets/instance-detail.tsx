@@ -177,7 +177,11 @@ function InstanceBar({
   data,
   actions,
   openIncidentCount,
-}: Omit<InstanceParts, "tasks"> & { openIncidentCount: number }) {
+  dialect,
+}: Omit<InstanceParts, "tasks"> & {
+  openIncidentCount: number
+  dialect?: EngineDialect | undefined
+}) {
   const t = useT()
   const go = useNav()
   const { instance } = data
@@ -196,6 +200,8 @@ function InstanceBar({
       fetchedAt={data.fetchedAt}
       callerInstanceId={callerId}
       engineId={actions.engineId}
+      dialect={dialect}
+      incidentTypes={data.incidents.map(({ incidentType }) => incidentType)}
       activeActivityIds={data.activeActivityIds}
       incidentActivityIds={data.incidentActivityIds}
       isSuspended={isSuspended}
@@ -236,7 +242,8 @@ export function InstanceDetailWidget(props: {
   title?: string
   /**
    * The engine's dialect, which decides where an incident row and the history lead; Camunda 7's
-   * where unknown. A Camunda 8 cluster's view is read-only, and its model context says so.
+   * where unknown. On a Camunda 8 cluster the view writes only an incident's retry, where the
+   * cluster takes it, and its model context says what it writes.
    */
   dialect?: EngineDialect | undefined
   /** The root incident in focus (a board's drill onto a cluster's incident). */
@@ -265,7 +272,12 @@ export function InstanceDetailWidget(props: {
   return (
     <DetailPage
       header={
-        <InstanceBar data={data} actions={actions} openIncidentCount={counts.openIncidentCount} />
+        <InstanceBar
+          data={data}
+          actions={actions}
+          openIncidentCount={counts.openIncidentCount}
+          dialect={dialect}
+        />
       }
       notice={notice}
       // No facts block: the bar holds the state and the open incidents, the tabs count the rest.

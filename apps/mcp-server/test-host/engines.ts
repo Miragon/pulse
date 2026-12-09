@@ -91,3 +91,13 @@ export const C8_UNBOARDED_ENGINE = "c8-billing"
 export const C8_OPERATE = "https://operate.example.com/operate"
 /** The board over the stub and the C8 engine. */
 export const ORDERS_BOARD = "orders"
+/**
+ * Env vars carrying the host page of the deployment under OAuth whose cluster takes writes
+ * (global-setup.ts, #842 S6), a loopback cluster of its own under one profile that says
+ * `"readOnly": false`, the host's client signed in to a loopback realm, and that cluster's origin,
+ * whose control counts what it was asked apart from the other deployments' cluster.
+ */
+export const C8_WRITES_HOST_ENV = "HOST_SIM_C8_WRITES_URL"
+export const C8_WRITES_CONTROL_ENV = "HOST_SIM_C8_WRITES_ENGINE_URL"
+/** That deployment's cluster, which takes the retry of an incident. */
+export const C8_WRITABLE_ENGINE = "c8-writable"

@@ -7,6 +7,9 @@ export const deFeedback: MessageCatalog = {
   "feedback.externalTaskRetried": "External Task für Instanz {instance} neu eingeplant",
   "feedback.externalTaskRetryFailed":
     "External Task für Instanz {instance} konnte nicht neu eingeplant werden",
+  "feedback.incidentRetried":
+    "Incident in Instanz {instance} neu versucht. Die Listen des Clusters zeigen das ein paar Sekunden später.",
+  "feedback.incidentRetryFailed": "Incident in Instanz {instance} konnte nicht neu versucht werden",
   "feedback.incidentResolved": "Incident in Instanz {instance} als gelöst markiert",
   "feedback.incidentResolveFailed":
     "Incident in Instanz {instance} konnte nicht als gelöst markiert werden",

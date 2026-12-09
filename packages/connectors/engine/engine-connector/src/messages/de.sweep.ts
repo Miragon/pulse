@@ -73,6 +73,11 @@ export const deSweep: MessageCatalog = {
     "Die Engine schließt den Incident. Die Ursache bleibt, wenn du sie nicht vorher behebst.",
   "confirmDialog.resolveKeep": "Offen lassen",
   "confirmDialog.resolveTitle": "Incident als gelöst markieren?",
+  "confirmDialog.retryConfirm": "Neu versuchen",
+  "confirmDialog.retryDescription":
+    "Pulse setzt die Versuche des Jobs auf 1 und markiert den Incident als gelöst, damit ein Worker den Job neu ausführt.",
+  "confirmDialog.retryKeep": "Offen lassen",
+  "confirmDialog.retryTitle": "Diesen Incident neu versuchen?",
   "confirmDialog.working": "Wird ausgeführt…",
   "engineHealth.clusterRowLabel": "Fehler bei {activity}",
   "engineHealth.clustersHeading": "Häufigste Fehler, nach Ursache gruppiert",
@@ -426,6 +431,8 @@ export const deSweep: MessageCatalog = {
   "procIncTable.retry": "Neu versuchen",
   "procIncTable.retryHint":
     "Setzt die Versuche auf 1. Incidents dieses Typs verschwinden mit einem neuen Versuch, nicht durch „Als gelöst markieren“.",
+  "procIncTable.retryIncidentHint":
+    "Setzt die Versuche des Jobs auf 1 und markiert den Incident als gelöst, damit ein Worker den Job neu ausführt.",
   "procIncTable.tableLabel": "Incidents in dieser Aktivität",
   "procIncTable.tableLabelInstance": "Incidents dieser Instanz",
   "taskForm.addVariable": "Variable hinzufügen",

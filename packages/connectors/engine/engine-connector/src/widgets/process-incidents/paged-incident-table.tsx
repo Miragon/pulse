@@ -124,11 +124,11 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
         noun={(total) => t("procIncTable.footerNoun", { count: total })}
         labels={footer.footerLabels}
       />
-      {/* The per-row button only requests the resolve; the actual
-          engine_resolve_incident call runs after this confirmation. The
-          dialog stays open until success so a failure is shown right here
-          (and inline at the row once dismissed). */}
+      {/* The per-row button only requests the resolve or a cluster's retry; the write runs
+          after its confirmation. The dialog stays open until success so a failure is shown right
+          here (and inline at the row once dismissed). */}
       <EngineActionDialog action={recovery.resolve} />
+      <EngineActionDialog action={recovery.incidentRetry} />
     </div>
   )
 }

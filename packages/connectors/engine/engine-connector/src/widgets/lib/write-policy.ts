@@ -34,6 +34,9 @@ export const WRITE_POLICY: Record<EngineWidgetAction, WritePolicy> = {
   engine_set_job_retries: { invalidates: INCIDENT_VIEWS, confirm: false },
   engine_set_external_task_retries: { invalidates: INCIDENT_VIEWS, confirm: false },
   engine_resolve_incident: { invalidates: INCIDENT_VIEWS, confirm: true },
+  // A cluster's retry (W7 of #842) asks first, unlike a job's retries: it sends two writes, the
+  // job's retries and the incident's resolution, and a worker runs the job again.
+  engine_retry_incident: { invalidates: INCIDENT_VIEWS, confirm: true },
   // Includes the jobs the next activities create and, after the last task, every running count.
   engine_complete_task: {
     invalidates: views(

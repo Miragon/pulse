@@ -20,9 +20,11 @@
  *   answers is said (`diagramUnread`), never drawn from another version;
  * - the variables are those of its own scope, as Camunda 7's are a process instance's, a value the
  *   cluster cut off marked (`truncated`), the list marked where the cluster read fewer than it holds.
- * A cluster keeps no activity instances and offers no remedy here: `activityTree` and each
- * incident's `recovery` are null, never a made-up value. An ended instance reads as ended; one the
- * cluster does not know fails with the screen's refusal (`UNKNOWN_INSTANCE`). Nothing writes.
+ * A cluster keeps no activity instances: `activityTree` is null, never a made-up value. Its own
+ * incident's remedy is the contract's retry where the retry takes it (`clusterRecovery`, #842 S6),
+ * else null, as is the remedy of one in a called instance, whose own instance offers it; whether
+ * the cluster takes writes, the widgets' gate says. An ended instance reads as ended; one the
+ * cluster does not know fails with the screen's refusal (`UNKNOWN_INSTANCE`).
  */
 
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
@@ -32,6 +34,7 @@ import type {
   VariableRowData,
   WaitRowData,
 } from "@miragon/pulse-screens"
+import { clusterRecovery } from "../../lib/engine/cluster-recovery.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
   IncidentInstance,
@@ -75,7 +78,13 @@ function incidentOf(
   }
   if (card.liesIn === null) {
     const activityName = nameIn(names, card.elementId)
-    return { ...row, incidentMessage: card.message, activityId: card.elementId, activityName }
+    return {
+      ...row,
+      recovery: clusterRecovery(card),
+      incidentMessage: card.message,
+      activityId: card.elementId,
+      activityName,
+    }
   }
   // At the call activity, as Camunda 7's copy: its message and element its root's.
   const activityId = callOf(screen, card.liesIn.instanceId)
