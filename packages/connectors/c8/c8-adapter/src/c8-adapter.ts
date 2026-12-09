@@ -44,6 +44,7 @@ export class C8Adapter implements EngineAdapter {
     return {
       retryIncident: (incidentId) => commands.retryIncident(incidentId),
       retriesIncidentType: (incidentType) => IncidentTypes.retried(incidentType),
+      setVariable: (instanceId, change) => commands.setVariable(instanceId, change),
     }
   }
 

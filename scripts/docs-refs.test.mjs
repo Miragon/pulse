@@ -855,10 +855,12 @@ const DOCS_BUDGETS = {
   // an incident on a cluster whose profile writes: the grant it needs, what it sends and refuses, a
   // retried incident that reads open until the export catches up, what the problem says of a
   // resolution past the export or a write that may have applied, and the legs that ran its laws,
-  // #842 S4).
-  "vscode/camunda8.md": 1820,
-  // Raised for how the definition panel's version picker takes a key (#838).
-  "vscode/usage.md": 720,
+  // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
+  // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9).
+  "vscode/camunda8.md": 1940,
+  // Raised for how the definition panel's version picker takes a key (#838), and for the variable
+  // change a cluster takes beside the retry (#842 S9).
+  "vscode/usage.md": 730,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
   "vscode/migration-plans.md": 720,

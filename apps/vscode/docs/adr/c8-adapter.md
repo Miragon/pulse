@@ -301,11 +301,11 @@ adapter once per process.
 - **The plug (`C8Adapter`).** `runtime(connection)` builds c8-core's `C8Runtime` over the
   connection's transport, which its `CamundaTransports` builds, and the adapter's words, so every
   runtime of the adapter shares its token sources. `commands(connection)` answers engine-core's
-  `IncidentRetries` alone, c8-core's `C8Commands` over a wire that writes, and only where the
+  `IncidentRetries` and `VariableChanges`, c8-core's `C8Commands` over a wire that writes, and only where the
   connection says its target writes (`readOnly: false`, which the host kit sets from the profile,
   read-only for a cluster unless it says `"readOnly": false`); any other connection gets no port
   and stays read-only. The adapter mints each retry's `operationReference` from 53 random bits.
-  The runtime view offers the retry under its `WritePolicy`, which takes a person's Basic login
+  The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
   before a write beyond this machine, so a cluster signed in with client credentials writes
   nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8
   cluster, where the CLI reads only its ping and status. `webUi(webUiUrl)` gives
@@ -485,3 +485,10 @@ adapter once per process.
   meaning of Camunda 7's (W2 (a)): an incident of a `*_NO_RETRIES` type alone, its job's retries
   set to 1, then the incident resolved; its laws pass on 8.9.28 and 8.10.9 with H2 and Basic, so
   `IncidentRetries` entered engine-core by the rule.
+- 2026-12-09: the adapter changes an instance's variable where its target writes (#842, S9; the
+  owner's answers W1 (b) and W8 (a)): `commands` answers the variable port beside the retry port,
+  under the same `WritePolicy`. A cluster keeps no type, so the change sets one variable in the
+  instance's own scope (`local`) as the JSON text the editor holds, every digit kept, and refuses a
+  type; it reads the instance first, since a probe on 8.9.28 and 8.10.9 found that a key of a
+  partition the cluster lacks answers 503. Its laws pass there with H2 and Basic, so
+  `VariableChanges` entered engine-core by the rule.

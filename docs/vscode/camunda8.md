@@ -2,8 +2,9 @@
 
 Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9 on through its
 Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and where an
-instance waits, with badges on the diagram. They write one thing, the
-[retry](#retrying-an-incident) of an incident, where a profile allows it; a cluster below 8.9 shows
+instance waits, with badges on the diagram. They write two things, the
+[retry](#retrying-an-incident) of an incident and the [change](#changing-a-variable) of a
+variable, where a profile allows it; a cluster below 8.9 shows
 a problem naming its version. The MCP server reads one
 [in the chat and in its web app](../mcp/camunda8.md); the CLI pings one and reads its status
 ([in the terminal](../cli/engines.md#camunda-8)).
@@ -53,7 +54,7 @@ fragment.
 With authorizations on, Pulse needs `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and
 `READ_USER_TASK` on the resource `PROCESS_DEFINITION` with the id `*`, and never more, so give it a
 client or user of its own. Without them the cluster answers searches with empty lists, not an
-error, so Pulse can't tell "nothing deployed" from "not allowed" and says both. The retry needs
+error, so Pulse can't tell "nothing deployed" from "not allowed" and says both. Both writes need
 `UPDATE_PROCESS_INSTANCE` on the same resource; without it the cluster refuses with 403, and the
 problem names that permission.
 
@@ -68,6 +69,14 @@ again once it activates it. Any other incident offers no _Retry_: fix its cause,
 in Operate. If resolving fails after the retries were set, the problem says so, also of an incident
 resolved already that the export still showed open. A 504 may have applied, and the problem says
 so; a 503 or 504 is never sent again.
+
+## Changing a variable
+
+Where the profile writes, an instance's own variable offers its editor by the same rules. A cluster
+keeps no type: Pulse sets the variable in the instance's own scope, never one around it, as the JSON
+the editor holds, every digit of a number past 2^53 kept. A value the cluster cut offers no editor,
+and an instance that ended is refused. The list shows the new value once the cluster has exported
+it, a few seconds later.
 
 ## Tokens
 
@@ -95,7 +104,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 81 read laws, its 2
-job laws, its 2 retry laws and with tenants its 8 tenant laws, the recorded board's and screens'
+job laws, its 2 retry laws, its 3 variable laws and with tenants its 8 tenant laws, the recorded board's and screens'
 numbers over the kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
 since passed on 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and
@@ -115,7 +124,9 @@ tenants. The law of a user task wait's task, held over job-worker user tasks too
 passed on H2 with Basic on both versions: 108 of 108. The 2 retry laws of 2026-12-08, with a
 writer and a login that only reads refused, passed on H2 on both versions with Basic, 111 of 111,
 and without security, 108 of 108 (the reader's check skipped), and on 8.10.9 with tenants, 119 of
-119, and with OIDC, 114 of 114. The last column says when CI runs a leg:
+119, and with OIDC, 114 of 114. The 3 variable laws of 2026-12-09, with a login that only reads
+refused, passed on H2 with Basic on both versions, 115 of 115. The last column says when CI runs a
+leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

@@ -22,13 +22,10 @@ interface Items {
 const DEFAULT_TENANT = Tenants.clusterIdOf(null)
 const LEASE_MS = 60_000
 
-export class C8RetrySeed<Instance extends string> {
+export class C8RetrySeed {
   private readonly calls: C8SeedCalls
 
-  private constructor(
-    engine: C8SeedEngine,
-    private readonly plan: C8RetryWorldPlan<Instance>,
-  ) {
+  private constructor(engine: C8SeedEngine) {
     this.calls = new C8SeedCalls(engine)
   }
 
@@ -36,8 +33,8 @@ export class C8RetrySeed<Instance extends string> {
     engine: C8SeedEngine,
     plan: C8RetryWorldPlan<Instance>,
   ): Promise<C8SeededRetryWorld<Instance>> {
-    const seed = new C8RetrySeed(engine, plan)
-    const instanceIds = await seed.startEach()
+    const seed = new C8RetrySeed(engine)
+    const instanceIds = await seed.calls.startEach(plan.definitionId, plan.instances)
     const started = Object.values<string>(instanceIds)
     const jobs = [...(await seed.activated(started)).values()]
     await seed.calls.untilExportedWithElement(`the jobs of ${C8_WORLD.retriedJobType}`, jobs)
@@ -49,23 +46,6 @@ export class C8RetrySeed<Instance extends string> {
     }
     await seed.untilOpen(started)
     return { instanceIds }
-  }
-
-  private async startEach(): Promise<Record<Instance, string>> {
-    const instanceIds: Partial<Record<Instance, string>> = {}
-    for (const instance of this.plan.instances) {
-      const started = await this.calls.post<{ readonly processInstanceKey: string }>(
-        "/process-instances",
-        {
-          processDefinitionKey: this.plan.definitionId,
-          tenantId: DEFAULT_TENANT,
-          businessId: instance.businessKey,
-          variables: C8SeedCalls.plainVariables(instance.variables),
-        },
-      )
-      instanceIds[instance.businessKey] = started.processInstanceKey
-    }
-    return instanceIds as Record<Instance, string>
   }
 
   private async activated(instanceIds: readonly string[]): Promise<ReadonlyMap<string, string>> {

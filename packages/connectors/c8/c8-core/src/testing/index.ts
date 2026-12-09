@@ -18,6 +18,8 @@ export type {
 } from "./seed-tenants.js"
 export { C8RetrySeed } from "./seed-retries.js"
 export type { C8RetryWorldPlan, C8SeededRetryWorld } from "./seed-retries.js"
+export { C8VariableSeed } from "./seed-variables.js"
+export type { C8SeededVariableWorld, C8VariableWorldPlan } from "./seed-variables.js"
 export { C8WorldSeed } from "./seed-world.js"
 export type {
   C8SeedAnswer,

@@ -1,9 +1,16 @@
-import type { IncidentId, IncidentRetries } from "@miragon/pulse-engine-core"
+import type {
+  IncidentId,
+  IncidentRetries,
+  InstanceId,
+  VariableChange,
+  VariableChanges,
+} from "@miragon/pulse-engine-core"
 import { C8Failures, type C8WordsOf } from "../c8-failures.js"
 import { Keys } from "../mapping/keys.js"
 import type { CamundaTransport } from "../port/camunda-transport.js"
 import { VersionFloor } from "../reading/version-floor.js"
 import { type CamundaClient, type IncidentView, RestCamundaClient } from "../rest/index.js"
+import { ChangedVariables } from "./changed-variables.js"
 import type { C8WriteError } from "./c8-write-error.js"
 import { C8Writes } from "./c8-writes.js"
 import { RetriedIncidents } from "./retried-incidents.js"
@@ -22,7 +29,7 @@ interface C8CommandParts {
 
 const PERMISSION = "UPDATE_PROCESS_INSTANCE"
 
-export class C8Commands implements IncidentRetries {
+export class C8Commands implements IncidentRetries, VariableChanges {
   private constructor(
     private readonly parts: C8CommandParts,
     private readonly operationReference: () => number,
@@ -63,11 +70,38 @@ export class C8Commands implements IncidentRetries {
     }
   }
 
-  private async openIncident(incidentId: IncidentId): Promise<IncidentView | undefined> {
+  async setVariable(instanceId: InstanceId, change: VariableChange): Promise<void> {
+    const { writes } = this.parts
+    writes.ensureWrites()
+    const valueText = ChangedVariables.checked(change)
+    const instance = await this.read(instanceId, (client) => client.instance(instanceId))
+    ChangedVariables.ensureRunning(instanceId, instance)
+    const operationReference = this.operationReference()
+    try {
+      await writes.send({
+        method: "PUT",
+        path: `/element-instances/${instanceId}/variables`,
+        bodyText: ChangedVariables.bodyOf(change.name, valueText, operationReference),
+        permission: PERMISSION,
+      })
+    } catch (error: unknown) {
+      const failed = error as C8WriteError
+      throw writes.namesMissing(failed) ? ChangedVariables.ended(instanceId, failed) : failed
+    }
+  }
+
+  private openIncident(incidentId: IncidentId): Promise<IncidentView | undefined> {
+    return this.read(incidentId, (client) => client.incident(incidentId))
+  }
+
+  private async read<View>(
+    key: string,
+    byKey: (client: CamundaClient) => Promise<View | undefined>,
+  ): Promise<View | undefined> {
     const { client, floor, failures } = this.parts
     try {
       await floor.checked()
-      return Keys.isKey(incidentId) ? await client.incident(incidentId) : undefined
+      return Keys.isKey(key) ? await byKey(client) : undefined
     } catch (error: unknown) {
       throw failures.errorOf(error)
     }

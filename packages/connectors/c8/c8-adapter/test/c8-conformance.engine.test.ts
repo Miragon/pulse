@@ -53,6 +53,11 @@ import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
 import { registerTaskSearch } from "./support/task-search.js"
+import {
+  registerReaderVariableChange,
+  variableHarnessOf,
+  type VariableHarness,
+} from "./support/variable-changes.js"
 import { registerVariablePreview } from "./support/variable-preview.js"
 import { registerVersionNames } from "./support/version-names.js"
 import {
@@ -374,6 +379,21 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       adapter,
       () => cluster ?? expect.fail("the cluster did not start"),
       retryWorld,
+    )
+
+    let variables: Promise<VariableHarness> | undefined
+    const variableWorld = (): Promise<VariableHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      variables ??= variableHarnessOf(adapter, { cluster: started, runtime, world })
+      return variables
+    }
+    new ConformanceKit(test).registerVariableChangeLaws(variableWorld)
+
+    registerReaderVariableChange(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      variableWorld,
     )
   },
 )
