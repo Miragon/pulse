@@ -287,7 +287,8 @@ const causesFeed = contractFeed({
       .describe("Text the causes or a cause's rows hold; no count changes."),
   },
   engines: "contract",
-  read: (request, engine) => buildCauseListData(engine, request),
+  // A page across engines asks each for the type one of them named: none where it cannot hold it.
+  read: (request, engine) => buildCauseListData(engine, request, { foreignType: "none" }),
 })
 
 const verdictFeed = contractFeed({

@@ -5,7 +5,8 @@
  * tenant without a process, a type the engine's dialect cannot hold (a Camunda 7 word on a cluster,
  * which would list nothing and count exact zeros), and a cursor that is none of a cause's or that
  * names no cause, whose page would read the whole engine's walk again. The feed refuses the same
- * type and cursors in the same names, and takes the page's search, which the model's kind does not.
+ * cursors in the same names, and takes the page's search, which the model's kind does not; a type
+ * its engine cannot hold it answers with no incident (screens.causes.foreign-types.test.ts).
  */
 
 import { afterEach, describe, expect, it } from "vitest"
