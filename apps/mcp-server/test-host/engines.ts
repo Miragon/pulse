@@ -13,6 +13,11 @@ export const CHAIN_ENGINE = "shop"
 /** The stub's engine at history level NONE, test:web's `noHistory` deployment's one engine. */
 export const NO_HISTORY_ENGINE = "lean"
 /**
+ * test:web's `incidents` deployment's Camunda 7 engine: the request-count goldens' medium world
+ * (thousands of open root incidents of two failures), whose cause list's read stops at 2,000.
+ */
+export const BUSY_ENGINE = "busy"
+/**
  * Env var carrying the stub engine's origin to the workers (set by
  * global-setup.ts). Its `/__control/*` routes let a scenario hold an answer.
  */

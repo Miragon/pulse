@@ -11,6 +11,7 @@ import {
   collectErrors,
   expectNoAxeFinding,
   navEntry,
+  sectionEntry,
   navigation,
   recordCalls,
   rendered,
@@ -77,7 +78,8 @@ test.describe("the page's side navigation", () => {
       ],
       ["Start", "/app", "All engines", "Start"],
     ] as const) {
-      await navEntry(page, entry).click()
+      // The engine's section Incidents, beside the entry under Start of the same name.
+      await (entry === "Incidents" ? sectionEntry(page, entry) : navEntry(page, entry)).click()
       const title = h1(page, heading)
       await expect(title, entry).toBeVisible({ timeout: 15_000 })
       expect(here(page), entry).toBe(address)
@@ -136,7 +138,7 @@ test.describe("the page's side navigation", () => {
     const lists = () => calls.filter((call) => call.name === "engine_list_engines")
     expect(lists()).toHaveLength(1)
     // A move inside the page reads it no second time.
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(h1(page, `${HEALTHY_ENGINE} · Incidents`)).toBeVisible({ timeout: 15_000 })
     await rendered(page)
     expect(lists()).toHaveLength(1)
@@ -315,7 +317,7 @@ test.describe("the page's navigation in German, on a dark system", () => {
     }
     await expect(navEntry(page, "Engine-übergreifende Übersicht")).toHaveCount(0)
     await expect(page.getByRole("banner").getByRole("button", { name: "Abmelden" })).toBeVisible()
-    const current = navEntry(page, "Incidents")
+    const current = sectionEntry(page, "Incidents")
     await expect(current).toHaveAttribute("aria-current", "page")
     // The edge's colour against `--interaction` resolved where the entry stands (a probe's text).
     const [edge, interaction] = await current.evaluate((el) => {
@@ -354,7 +356,7 @@ test.describe("the page's navigation beside Camunda 8 and refused profiles", () 
     // Its incidents (#767 C2) and its jobs (#841 J4) read a cluster.
     await expect(navEntry(page, "Jobs")).toHaveCount(1)
     await expectNoAxeFinding(page)
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(h1(page, `${C8_UNBOARDED_ENGINE} · Incidents`)).toBeFocused({ timeout: 15_000 })
     expect(here(page)).toBe(`/app/engines/${C8_UNBOARDED_ENGINE}/incidents`)
     expect(await currentEntries(page)).toEqual(["Incidents"])

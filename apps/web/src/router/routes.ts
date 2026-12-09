@@ -15,7 +15,7 @@ import {
   PROCESS_PLACES,
   processScreenOf,
 } from "./place-screens.js"
-import { SEARCH_VIEW, searchedIn, searchUrlOf } from "./search-address.js"
+import { OWN_ADDRESSES, ownUrlOf, type OwnPlace } from "./own-addresses.js"
 import {
   filterOf,
   filterQueryOf,
@@ -504,7 +504,8 @@ function incidentPathOf(engine: string, instance: string, incident: string): str
  * `/app`; the engine's own address with its list's filter in the query, the defaults left out; a process's own address with
  * its version and its list's filter in the query, the defaults left out; an instance's own address,
  * or an incident's under it, with its tab in the query where the reader picked one; an incident
- * by its id alone in the cockpit's query.
+ * by its id alone in the cockpit's query; the search's and the incident screen's own addresses
+ * across engines (`ownUrlOf`).
  */
 export function screenUrlOf(screen: PageScreen): string {
   switch (screen.kind) {
@@ -530,24 +531,26 @@ export function screenUrlOf(screen: PageScreen): string {
     }
     case "incident":
       return urlOf({ view: "incident-detail", engine: screen.engine, incidentId: screen.incident })
-    case "search":
-      return searchUrlOf(screen.text)
+    default:
+      // The page's own screens across engines: the search's and the incident screen's addresses.
+      return ownUrlOf(screen)
   }
 }
 
 /**
- * The search's route: its place (`view: "search"` with what it searches, the navigation's field
- * keeps it), its canonical address (the text trimmed, any other parameter dropped) and its screen;
- * the cockpit's landing its start, which the page never shows there.
+ * The route of an address of the page's own screens across engines (`OWN_ADDRESSES`: the search,
+ * the incident screen): its place (the search's with what it searches, which the navigation's
+ * field keeps; the incident screen's, which the navigation marks), its canonical address (the
+ * screen's state as its query keeps it, any other parameter dropped) and its screen; the cockpit's
+ * landing its start, which the page never shows there.
  */
-function searchRouteOf({ search }: PageLocation): ViewRoute {
-  const text = searchedIn(search)
+function ownRouteOf({ place, screen }: OwnPlace): ViewRoute {
   return {
     kind: "view",
-    place: { view: SEARCH_VIEW, q: text },
-    url: searchUrlOf(text),
+    place,
+    url: screenUrlOf(screen),
     start: { view: COCKPIT_VIEW, args: LANDING },
-    screen: { kind: "search", text },
+    screen,
     title: { kind: "product" },
   }
 }
@@ -561,15 +564,16 @@ function titleOf(place: Place): PageTitle {
 }
 
 /**
- * The view a location of a page with a view opens. The search's address opens the page's search
- * (`searchRouteOf`). A canonical address names its view (`ADDRESSES`); the cockpit's query under `/app/cockpit`, the address of every view before this
+ * The view a location of a page with a view opens. An address of the page's own screens across
+ * engines opens its screen (`ownRouteOf`: the search, the incident screen). A canonical address names its view (`ADDRESSES`); the cockpit's query under `/app/cockpit`, the address of every view before this
  * scheme, names it as the tool's arguments, and the route's `url` is its canonical address, which
  * replaces it. Where the page shows the place with a screen of its own (`screenOf`), the route
  * names it beside the cockpit's start, with the screen's state from the query, which its canonical
  * address keeps (`screenUrlOf`).
  */
 export function viewRouteOf(location: PageLocation): ViewRoute {
-  if (location.pathname === PAGES.search) return searchRouteOf(location)
+  const own = OWN_ADDRESSES.get(location.pathname)
+  if (own !== undefined) return ownRouteOf(own(location.search))
   const { place, url } =
     location.pathname === PAGES.cockpit ? readCockpit(location.search) : readAddress(location)
   // An engine named alone is its address's place too: the page's screen, or the cockpit's one state.

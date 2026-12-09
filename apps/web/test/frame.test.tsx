@@ -136,10 +136,11 @@ const current = () =>
     .map((link) => link.textContent)
 
 describe("the page's navigation", () => {
-  it("lists the start page, the engines by environment with the open one's sections, the boards", async () => {
+  it("lists the start page and the incidents across engines, the engines by environment with the open one's sections, the boards", async () => {
     await start("/app/engines/prod-a/incidents", server(), PLACED)
     expect(links()).toEqual([
       ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
       ["prod-a", "/app/engines/prod-a"],
       ["Processes", "/app/engines/prod-a"],
       ["Incidents", "/app/engines/prod-a/incidents"],
@@ -203,9 +204,12 @@ describe("the page's navigation", () => {
     expect(within(navigation()).queryByRole("group", { name: "Boards" })).toBeNull()
   })
 
-  it("lists the start page alone for an empty list", async () => {
+  it("lists the start page and the incidents across engines alone for an empty list", async () => {
     await start("/app", server({}), PLACED)
-    expect(links()).toEqual([["Start", "/app"]])
+    expect(links()).toEqual([
+      ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
+    ])
     expect(within(navigation()).queryByRole("group", { name: "Engines" })).toBeNull()
   })
 
@@ -250,7 +254,10 @@ describe("the page's navigation", () => {
     )
     const line = "The engines couldn't be loaded. Reload the page."
     expect(await within(side()).findByText(line)).toBeTruthy()
-    expect(links()).toEqual([["Start", "/app"]])
+    expect(links()).toEqual([
+      ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
+    ])
     await stopPage()
     await start(
       "/app",
@@ -268,6 +275,7 @@ describe("the page's navigation", () => {
     await start("/app/engines/prod-a", server(), PLACED)
     expect(links().map(([name]) => name)).toEqual([
       "Start",
+      "Incidents",
       "prod-a",
       "Prozesse",
       "Incidents",

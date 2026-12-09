@@ -5,6 +5,7 @@ import {
   collectErrors,
   expectNoAxeFinding,
   navEntry,
+  sectionEntry,
   recordCalls,
   rendered,
   signIn,
@@ -80,7 +81,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     ).toHaveAttribute("href", C8_OPERATE)
     // Its section is its processes, its incidents (#767 C2) and its jobs (#841 J4) beside it.
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
-    await expect(navEntry(page, "Incidents")).toHaveCount(1)
+    await expect(sectionEntry(page, "Incidents")).toHaveCount(1)
     await expect(navEntry(page, "Jobs")).toHaveCount(1)
     await expect(page.getByText("boards only")).toHaveCount(0)
     // The page's own screen, never a view of the cockpit's.
@@ -104,7 +105,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     const calls = recordCalls(page)
     await signIn(page, `${ENGINE}/incidents`, { deployment: "camunda8" })
     await expect(heading(page)).toHaveText(`${C8_ENGINE} · Incidents`, { timeout: 15_000 })
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
     const card = page.getByRole("button", { name: /^Order fulfillment/ }).first()
     await expect(card).toBeVisible()
     // The cockpit's incidents over the cluster (#767 C2), never its gate.

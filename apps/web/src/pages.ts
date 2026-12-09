@@ -7,7 +7,8 @@
  *
  * `/app` opens the page's start page (every engine side by side and the server's boards; with one
  * engine and no board that engine), `/app/search` the search for an instance across engines (`?q=`
- * what it searches), `/app/fleet` the cross-engine overview's old address (read as `/app` and
+ * what it searches), `/app/incidents` the open root incidents of every engine by process and cause
+ * (its query the screen's filter), `/app/fleet` the cross-engine overview's old address (read as `/app` and
  * replaced by it until the transition ends), `/app/boards/:id` a board and
  * `/app/engines/:engine/…` an engine's views. These addresses are public and stay stable from the first release that ships
  * them: a change keeps the old address readable and replaces it by the new one for the transition
@@ -23,6 +24,7 @@
 export const PAGES = {
   app: "/app",
   search: "/app/search",
+  allIncidents: "/app/incidents",
   fleet: "/app/fleet",
   board: "/app/boards/:id",
   engine: "/app/engines/:engine",

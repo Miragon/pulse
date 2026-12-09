@@ -124,6 +124,9 @@ function subjectOf(screen: PageScreen): string {
       return JSON.stringify([screen.kind, screen.engine, screen.incident])
     case "search":
       return JSON.stringify([screen.kind, screen.text])
+    case "incidents":
+      // One screen whatever it is narrowed to: a process or a cause is a new entry, not a new screen.
+      return JSON.stringify([screen.kind])
   }
 }
 
@@ -131,7 +134,7 @@ function subjectOf(screen: PageScreen): string {
  * Whether `other` is the screen `one` is, whatever state of its own each is in (a filter, a tab, a
  * version): the same engine's processes, the same process (in any version: another version is a
  * new entry of the page's history, the screen kept, so a pick keeps the picker and its focus), the
- * same instance with the same incident in focus.
+ * same instance with the same incident in focus, the incident screen whatever it narrows to.
  */
 const sameScreen = (one: PageScreen, other: PageScreen | undefined): boolean =>
   other !== undefined && subjectOf(one) === subjectOf(other)

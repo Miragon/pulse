@@ -63,7 +63,8 @@ admits a tool a view calls that only reads (`readOnlyHint`): the view tool `engi
 the app-only `*_data` feeds (the page's own screens read them too: `engine_screen_processes_data`,
 `engine_screen_process_data`, `engine_screen_instances_data`, `engine_screen_variable_names_data`,
 `engine_screen_instance_data`, `engine_screen_incident_text_data`, the search's
-`engine_screen_find_data`, `engine_screen_verdict_data`, one call per engine) and the
+`engine_screen_find_data`, the incidents' `engine_screen_causes_data`,
+`engine_screen_verdict_data`, one call per engine) and the
 model tools marked `forViews` because the widgets read them (`engine_list_engines`,
 `engine_query_historic_activity_instances`, `engine_get_task_form`). Any other tool gets 403
 `WEB_NOT_FOR_PAGES`, a write 403 `WEB_READ_ONLY`, before it runs.
@@ -90,17 +91,20 @@ tool without `readOnlyHint`.
 own with `mountApp` from `@miragon/pulse-widget-shell/widgets`: a frame (the side navigation, a
 drawer under 64rem, the session's notices) around the engine module's view its address names, which
 `PageView` calls with the page's chrome, so the cockpit leaves its head to the navigation, or a
-screen of its own: the start page (every engine summed), an engine's processes, a process in one
-version, an instance and an incident under it, the building blocks of `@miragon/pulse-blocks` over
+screen of its own: the start page (every engine summed), the incidents of every engine by process
+and cause, an engine's processes, a process in one version, an instance and an incident under it,
+the building blocks of `@miragon/pulse-blocks` over
 the screen feeds, whose places the page claims, so the cockpit embedded elsewhere never shows them.
 A screen but the start page fills the window's height from 64rem on and scrolls its regions in themselves; an incident's text is read only when it opens,
 a version's variable names when the condition dialog does. The reads that load an engine's database
 (an engine's processes with their counts, a version's element statistics, an instance list's first
 page with its counts, the variable names, a search, its engine's history gap apart for every text,
+an engine's newest open incidents and a cause's count,
 the verdict's incident scan beside its engine's processes, whose read it shares, on the processes page once they show) stand on a floor of
 30 s per signed-in user and arguments at the server, so a Refresh within it shows the same read.
-The start page and the search read every engine at once, one call per engine at a time, the
-start page a verdict after its engine's processes (`apps/web/src/engine-lanes.ts`): an engine
+The start page, the search and the incidents read every engine at once, one call per engine at a
+time, the start page a verdict after its engine's processes, the incidents one after a Camunda 7
+engine's causes name incidents outside any process (`apps/web/src/engine-lanes.ts`): an engine
 that hangs holds one of the browser's six connections over HTTP/1.1 (two only while a verdict
 reads, its retries included, when its screen is read again; a read the reader leaves, for a new search say, is aborted and frees it at once, while the screen a drill or Back leads to takes over a read of the same and the engine is read once), and a proxy that serves the page over HTTP/2 lifts that cap ([Behind a proxy](sign-in.md#behind-a-proxy)). Its router gives each view its address and leads Back, Forward and its links to the
 view, which goes there itself or starts anew there, never loading the page; it replaces an old

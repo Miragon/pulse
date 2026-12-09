@@ -7,6 +7,7 @@ import {
   expectNoAxeFinding,
   idpRecord,
   navEntry,
+  sectionEntry,
   originOf,
   signIn,
   WEB_CLIENT_ID,
@@ -95,7 +96,7 @@ test.describe("a tab whose session a sign-in in another tab replaced", () => {
 
     // The same person signs in again in the other tab: this tab's next reads go through.
     await signInAgain(other, ALICE.username)
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
       timeout: 15_000,
     })
@@ -136,7 +137,7 @@ test.describe("a tab that said its session ended", () => {
     await expect(page.getByText("Your session has ended")).toBeVisible({ timeout: 15_000 })
     // The same person signs in again in another tab: this tab's next call renews and goes through.
     await signInAgain(await context.newPage(), ALICE.username)
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
       timeout: 15_000,
     })

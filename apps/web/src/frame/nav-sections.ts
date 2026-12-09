@@ -1,3 +1,4 @@
+import { ALL_INCIDENTS_VIEW } from "../router/incidents-address.js"
 import type { Place } from "../router/routes.js"
 
 /**
@@ -87,11 +88,24 @@ export function placeOfSection(section: NavSection, engine: string): Place {
 /**
  * The section `place` is the page of: the engine screen at the engine's own address, a head
  * section's own view, never a drill (the jobs of one process are one), which the navigation then
- * marks current.
+ * marks current. The incidents are the cockpit's embedded view of one engine, or the incident
+ * screen across engines (`/app/incidents`, whatever its filter), which names no engine, so no
+ * engine's section is current there; the entry under Start is (`allIncidentsAt`).
  */
 export function sectionAt(place: Place): NavSection | undefined {
   const { view, processDefinitionKey } = place
+  if (view === ALL_INCIDENTS_VIEW) return "incidents"
   if (view === "overview") return "processes"
   if (view === "incidents") return view
   return view === "jobs" && processDefinitionKey === undefined ? "jobs" : undefined
+}
+
+/**
+ * Whether `place` is the incident screen over every engine (`/app/incidents`, whatever it is
+ * narrowed to), the page's own place, which decides whether the navigation's entry Incidents under
+ * Start is current (D10's point 1, #671 I4); never a place of the cockpit's, not even its incidents
+ * without an engine (`/app/cockpit?view=incidents`), which that entry does not open.
+ */
+export function allIncidentsAt(place: Place): boolean {
+  return place.view === ALL_INCIDENTS_VIEW
 }
