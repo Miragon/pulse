@@ -15,6 +15,7 @@ import { inject } from "postject"
 import {
   exeTarget,
   injectOptions,
+  noExecutableReason,
   nodeLicenceOf,
   SEA_RESOURCE,
   seaConfig,
@@ -32,6 +33,12 @@ const run = (file: string, args: readonly string[]) => {
   execFileSync(file, args, { stdio: "inherit" })
 }
 
+// An Intel Mac stops here, before anything is built: an executable would stop in dyld.
+const refusal = noExecutableReason(process.platform, process.arch)
+if (refusal !== undefined) {
+  console.error(refusal)
+  process.exit(1)
+}
 if (!existsSync(BUNDLE)) {
   console.error(
     `${BUNDLE} does not exist. Run \`pnpm --fail-if-no-match --filter @miragon/pulse-cli build:standalone\` first.`,

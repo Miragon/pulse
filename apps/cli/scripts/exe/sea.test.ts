@@ -4,6 +4,7 @@ import {
   EXE_TARGETS,
   exeTarget,
   injectOptions,
+  noExecutableReason,
   nodeLicenceOf,
   SEA_RESOURCE,
   SEA_SENTINEL_FUSE,
@@ -15,7 +16,6 @@ describe("exeTarget", () => {
   it.each([
     ["linux", "x64", "pulse-cli-linux-x64", false],
     ["linux", "arm64", "pulse-cli-linux-arm64", false],
-    ["darwin", "x64", "pulse-cli-macos-x64", true],
     ["darwin", "arm64", "pulse-cli-macos-arm64", true],
     ["win32", "x64", "pulse-cli-windows-x64.exe", false],
   ])("%s %s builds %s", (platform, arch, fileName, macho) => {
@@ -40,8 +40,16 @@ describe("exeTarget", () => {
     ["macos", "arm64"],
   ])("refuses %s %s, naming the targets", (platform, arch) => {
     expect(() => exeTarget(platform, arch)).toThrow(
-      `No standalone executable for ${platform}-${arch}; targets: linux-x64, linux-arm64, darwin-x64, darwin-arm64, win32-x64`,
+      `No standalone executable for ${platform}-${arch}; targets: linux-x64, linux-arm64, darwin-arm64, win32-x64`,
     )
+  })
+
+  it("refuses an Intel Mac in one sentence that says why and what to take instead", () => {
+    const reason =
+      "Node.js supports single executable applications on macOS arm64 only, so Intel Macs get no standalone executable: install the npm package @miragon/pulse-cli or run the image ghcr.io/miragon/pulse-cli."
+    expect(noExecutableReason("darwin", "x64")).toBe(reason)
+    expect(() => exeTarget("darwin", "x64")).toThrow(reason)
+    expect(EXE_TARGETS).not.toContain("darwin-x64")
   })
 
   it("accepts exactly the release targets", () => {
@@ -51,8 +59,9 @@ describe("exeTarget", () => {
         fc.constantFrom("x64", "arm64", "ia32", "arm", "riscv64", "s390x"),
         (platform, arch) => {
           const build = () => exeTarget(platform, arch).fileName
+          const reason = noExecutableReason(platform, arch)
           if (EXE_TARGETS.includes(`${platform}-${arch}`)) expect(build()).toContain(`-${arch}`)
-          else expect(build).toThrow(/^No standalone executable/)
+          else expect(build).toThrow(reason ?? /^No standalone executable/)
         },
       ),
     )

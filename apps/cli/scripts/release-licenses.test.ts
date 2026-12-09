@@ -277,7 +277,7 @@ describe.skipIf(process.platform === "win32")("the licences a release attaches",
     [
       "takes another Node.js licence",
       { "pulse-cli-linux-x64": "the licence of Node.js 22\n" },
-      "\n  pulse-cli-linux-x64\n  pulse-cli-linux-arm64 pulse-cli-macos-x64 pulse-cli-macos-arm64 pulse-cli-windows-x64.exe\n",
+      "\n  pulse-cli-linux-x64\n  pulse-cli-linux-arm64 pulse-cli-macos-arm64 pulse-cli-windows-x64.exe\n",
     ],
     [
       "kept no licence",
@@ -288,6 +288,11 @@ describe.skipIf(process.platform === "win32")("the licences a release attaches",
       "is no executable of the release",
       { "pulse-cli-freebsd-x64": NODE },
       "pulse-cli-freebsd-x64 is the licence of no executable of the release",
+    ],
+    [
+      "is an Intel Mac, which gets no executable",
+      { "pulse-cli-macos-x64": NODE },
+      "pulse-cli-macos-x64 is the licence of no executable of the release",
     ],
   ])("attaches nothing while a target %s, naming it", (_, planted, message) => {
     const assembled = assemble({ ...ofEvery(NODE), ...planted })

@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # Writes the Homebrew formula of the Pulse CLI (Miragon/homebrew-tap, Formula/pulse-cli.rb) to
-# stdout: the .tar.xz archives of the standalone executables of one Pulse release for macOS and
-# Linux, no dependencies, checksums from that release's pulse-cli-SHA256SUMS. It installs the
-# executable pulse-cli of the archive, links the command pulse to it and puts the archive's
-# licences into the formula's prefix (scripts/pack-binary.sh packs them; Homebrew installs a
-# LICENSE there on its own). An archive of a release before 0.28.0 holds no licences: publish
-# such a release with the script of its own tag.
+# stdout: the .tar.xz archives of the standalone executables of one Pulse release for Apple
+# silicon and Linux, no dependencies, checksums from that release's pulse-cli-SHA256SUMS. It
+# installs the executable pulse-cli of the archive, links the command pulse to it and puts the
+# archive's licences into the formula's prefix (scripts/pack-binary.sh packs them; Homebrew
+# installs a LICENSE there on its own). An archive of a release before 0.28.0 holds no licences:
+# publish such a release with the script of its own tag.
+#
+# An Intel Mac gets no executable (scripts/exe/sea.ts, owner decision 2026-12-09): on macOS the
+# formula takes the arm64 archive and asks for arm64, so Homebrew refuses the install on an Intel
+# Mac before it downloads anything ("The arm64 architecture is required for this software.").
+# The archive is the formula's url, which Linux replaces per architecture: Homebrew's style takes
+# no url right inside on_macos, and an Intel Mac without one would fail to load the formula.
 #
 #   gh release download v0.22.0 --repo Miragon/pulse --pattern pulse-cli-SHA256SUMS
 #   apps/cli/scripts/homebrew-formula.sh 0.22.0 pulse-cli-SHA256SUMS > pulse-cli.rb
@@ -33,7 +39,6 @@ checksum() {
 # Each checksum before the heredoc: a failed command substitution inside one does not stop the
 # script, and the formula would carry an empty sha256.
 macos_arm64="$(checksum pulse-cli-macos-arm64.tar.xz)"
-macos_x64="$(checksum pulse-cli-macos-x64.tar.xz)"
 linux_arm64="$(checksum pulse-cli-linux-arm64.tar.xz)"
 linux_x64="$(checksum pulse-cli-linux-x64.tar.xz)"
 
@@ -41,17 +46,12 @@ cat <<EOF
 class PulseCli < Formula
   desc "AI-first CLI for the Camunda 7 REST API (Operaton, CIB seven, Camunda 7)"
   homepage "https://miragon.github.io/pulse/cli/"
+  url "${base}/pulse-cli-macos-arm64.tar.xz"
+  sha256 "${macos_arm64}"
   license "MIT"
 
   on_macos do
-    on_arm do
-      url "${base}/pulse-cli-macos-arm64.tar.xz"
-      sha256 "${macos_arm64}"
-    end
-    on_intel do
-      url "${base}/pulse-cli-macos-x64.tar.xz"
-      sha256 "${macos_x64}"
-    end
+    depends_on arch: :arm64
   end
 
   on_linux do
