@@ -97,6 +97,16 @@ export function engineServing(
   return engineId
 }
 
+/**
+ * Where a write's plan goes (widget-shell's write-plan.ts): the engine `engineServing` picks, so a
+ * plan refuses what its write would, and the environment its profile states.
+ */
+function planTarget(override: string | undefined, registry: EngineRegistry, mark: EngineMark) {
+  const engine = engineServing(override, registry, mark)
+  const environment = registry.engines.find(({ id }) => id === engine)?.environment
+  return environment === undefined ? { engine } : { engine, environment }
+}
+
 /** The failures the cockpit's picker shows instead of an engine's view. */
 const PICKER_FAILURES = [
   EngineNotSelectedError,
@@ -163,9 +173,10 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * only where one is writable), the `engine` placeholder's enum the engines it offers, and the
  * call-time net (`engineServing`) before the handler of every tool that goes to an engine, by an
  * `engine` field of any shape or as a write, so the net never hangs on the placeholder; after a
- * write that answered, its engine's floors that a write changes go (`afterWrite`), and its audit
+ * write that answered, its engine's floors that a write changes go (`afterWrite`), its audit
  * line names the engine the call goes to, calls the net's refusals refused and masks the request's
- * credential where it is one. A read without
+ * credential where it is one, and a destructive or bulk write's plan names that engine and its
+ * environment, refusing as the net does, its token bound to it and not to `engine`. A read without
  * an `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its
  * own `engine` field keeps that field.
  */
@@ -196,6 +207,11 @@ export function withServedEngines(
         refused: refusedBeforeSending,
         mask: (text, args) =>
           maskRequestCredential(text, auditedEngineId(engineArg(args), registry), registry),
+      },
+      plan: {
+        ...config.plan,
+        target: (args, reg) => planTarget(engineArg(args), reg, mark),
+        routedBy: "engine",
       },
       handler: async (reg, args, ctx) => {
         const engineId = engineServing(engineArg(args), reg, mark)

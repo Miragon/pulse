@@ -112,6 +112,12 @@ DMN runs code inside the engine JVM (JUEL expressions, scripts). The full surfac
 authentication. A gateway or reverse proxy that terminates auth in front of the server is invisible
 to it, so such a deployment runs read-only until it names its toolsets.
 
+A destructive write (`destructiveHint: true`) or a bulk one (a list of target IDs), today every
+admin write but suspension, answers a call without `planToken` with its plan (requests, IDs, engine,
+environment) and a token the server signs (`MCP_PLAN_KEYS`), sending nothing; the same arguments
+plus that token, from the same caller within 5 minutes, write. A token for another plan, engine or
+caller, an expired or an altered one is refused (`PLAN_TOKEN_*`).
+
 The widgets follow the toolset: an action button whose tool the toolset drops (retry, resolve
 incident, complete task, edit variable, suspend, cancel) is hidden, not disabled: the default
 anonymous deployment shows no write buttons.

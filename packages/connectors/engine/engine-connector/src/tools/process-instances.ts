@@ -140,6 +140,15 @@ function registerGetActivityInstanceTree(register: EngineToolRegistrar) {
   })
 }
 
+/** The skip flags a cancel was given, as its query sends them; none without one. */
+function skipFlagsQuery(args: Record<`skip${string}`, boolean | undefined>) {
+  const flags = Object.entries(args).filter(
+    ([name, on]) => name.startsWith("skip") && on !== undefined,
+  )
+  if (flags.length === 0) return {}
+  return { query: Object.fromEntries(flags.map(([name, on]) => [name, String(on)])) }
+}
+
 function registerDeleteProcessInstance(register: EngineToolRegistrar) {
   register({
     name: "engine_delete_process_instance",
@@ -150,6 +159,15 @@ function registerDeleteProcessInstance(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: ["processInstanceId"] },
+    plan: {
+      requests: ({ processInstanceId, ...flags }) => [
+        {
+          method: "DELETE",
+          path: `/process-instance/${processInstanceId}`,
+          ...skipFlagsQuery(flags),
+        },
+      ],
+    },
     inputSchema: { ...deleteProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await deleteProcessInstance({
@@ -175,6 +193,11 @@ function registerModifyProcessInstance(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: ["processInstanceId"] },
+    plan: {
+      requests: (args) => [
+        { method: "POST", path: `/process-instance/${args.processInstanceId}/modification` },
+      ],
+    },
     inputSchema: { ...modifyProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await modifyProcessInstance({

@@ -41,7 +41,10 @@ const shape = {
 /** A mask as the engine module's: the request's token, as written, as `***`. */
 const mask = (text: string) => text.replaceAll(TOKEN, "***")
 
-/** The one line a write with `args` leaves, called by `info`'s caller, its reference as `N`. */
+/**
+ * The one line a write with `args` leaves, called by `info`'s caller, its reference as `N`: a
+ * destructive one, so its plan's call leaves none and the call with the plan's token writes.
+ */
 async function lineOf(args: z.infer<z.ZodObject<typeof shape>>, info: McpRequestInfo = ALICE) {
   const recording = recordingModuleServer()
   createToolRegistrar(
@@ -55,9 +58,13 @@ async function lineOf(args: z.infer<z.ZodObject<typeof shape>>, info: McpRequest
     audit: { targets: ["processInstanceId", "processInstanceIds"], reason: "reason", mask },
     handler: () => Promise.resolve({}),
   })
-  await runWithMcpRequestInfo(info, () =>
-    recording.tool("engine_cancel_process_instance").call(args),
-  )
+  const call = (planToken?: string) =>
+    runWithMcpRequestInfo(info, () =>
+      recording.tool("engine_cancel_process_instance").call({ ...args, planToken }),
+    )
+  const plan = (await call()).structuredContent as { planToken: string }
+  expect(log).not.toHaveBeenCalled()
+  await call(plan.planToken)
   expect(log).toHaveBeenCalledOnce()
   return String(log.mock.calls[0][0]).replace(/ ref=\d+ /, " ref=N ")
 }

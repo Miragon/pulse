@@ -355,6 +355,9 @@
         "externalTaskId": {
           "type": "string"
         },
+        "planToken": {
+          "type": "string"
+        },
         "variables": {
           "additionalProperties": {
             "properties": {
@@ -561,6 +564,9 @@
           ],
           "type": "string"
         },
+        "planToken": {
+          "type": "string"
+        },
         "resources": {
           "description": "Each name must be unique within the deployment",
           "items": {
@@ -646,6 +652,9 @@
           ],
           "type": "string"
         },
+        "planToken": {
+          "type": "string"
+        },
         "processInstanceId": {
           "type": "string"
         },
@@ -687,6 +696,9 @@
           "default": 10,
           "exclusiveMinimum": 0,
           "type": "integer"
+        },
+        "planToken": {
+          "type": "string"
         },
         "topics": {
           "items": {
@@ -1178,6 +1190,9 @@
           "type": "string"
         },
         "externalTaskId": {
+          "type": "string"
+        },
+        "planToken": {
           "type": "string"
         },
         "retries": {
@@ -2277,6 +2292,9 @@
           },
           "type": "array"
         },
+        "planToken": {
+          "type": "string"
+        },
         "processInstanceIds": {
           "items": {
             "type": "string"
@@ -2359,6 +2377,9 @@
             "type": "object"
           },
           "type": "array"
+        },
+        "planToken": {
+          "type": "string"
         },
         "processInstanceId": {
           "type": "string"
@@ -3935,6 +3956,9 @@
           "minItems": 1,
           "type": "array"
         },
+        "planToken": {
+          "type": "string"
+        },
         "retries": {
           "minimum": 0,
           "type": "integer"
@@ -4150,6 +4174,9 @@
           "type": "string"
         },
         "name": {
+          "type": "string"
+        },
+        "planToken": {
           "type": "string"
         },
         "variables": {

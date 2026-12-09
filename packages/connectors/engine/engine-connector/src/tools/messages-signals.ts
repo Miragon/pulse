@@ -43,6 +43,7 @@ export function registerMessageSignalTools(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: [] },
+    plan: { requests: () => [{ method: "POST", path: "/signal" }] },
     inputSchema: { ...throwSignalInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await throwSignal({

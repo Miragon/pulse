@@ -10,6 +10,7 @@
  */
 import type { OAuthProvider } from "../oauth-providers.js"
 import { isLocalhost } from "../oauth-shared.js"
+import { KEY_HINT, secretKeysOf } from "../secret-keys.js"
 
 export const WEB_ENV_VARS = [
   "MCP_WEB_CLIENT_ID",
@@ -20,9 +21,6 @@ export const WEB_ENV_VARS = [
   "MCP_WEB_SESSION_CHECK_MINUTES",
   "MCP_WEB_DIR",
 ] as const
-
-/** A session key holds at least this many random bytes: the seal derives a 256-bit key from it. */
-const MIN_SESSION_KEY_BYTES = 32
 
 /** A session lasts this long from the sign-in, whatever its tokens' refreshes do. */
 const DEFAULT_SESSION_HOURS = 8
@@ -63,12 +61,6 @@ const ON_WITH_THE_CLIENT = [
   "MCP_WEB_SESSION_CHECK_MINUTES",
 ]
 
-const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/
-
-const KEY_HINT =
-  "one or more keys of at least 32 random bytes in base64url, separated by commas " +
-  "(node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\" prints one)"
-
 const valueOf = (env: NodeJS.ProcessEnv, name: string): string | undefined =>
   env[name]?.trim() || undefined
 
@@ -86,29 +78,6 @@ function required(env: NodeJS.ProcessEnv, name: string, why: string): string {
   const value = valueOf(env, name)
   if (value === undefined) throw new Error(`MCP_WEB_CLIENT_ID is set, but ${name} is not: ${why}`)
   return value
-}
-
-/** The keys of `MCP_WEB_SESSION_KEYS`, each named by its position, never by its value. */
-function sessionKeysOf(raw: string): Uint8Array[] {
-  const entries = raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-  if (entries.length === 0) throw new Error(`MCP_WEB_SESSION_KEYS holds no key. Set ${KEY_HINT}.`)
-  return entries.map((entry, index) => {
-    if (!BASE64URL.test(entry)) {
-      throw new Error(
-        `MCP_WEB_SESSION_KEYS: key ${index + 1} is not base64url (A-Z, a-z, 0-9, - and _). Set ${KEY_HINT}.`,
-      )
-    }
-    const key = new Uint8Array(Buffer.from(entry, "base64url"))
-    if (key.length < MIN_SESSION_KEY_BYTES) {
-      throw new Error(
-        `MCP_WEB_SESSION_KEYS: key ${index + 1} holds ${key.length} bytes, fewer than ${MIN_SESSION_KEY_BYTES}. Set ${KEY_HINT}.`,
-      )
-    }
-    return key
-  })
 }
 
 /** A scope token as RFC 6749 §3.3 spells one: printable ASCII but space, `"` and `\`. */
@@ -213,7 +182,8 @@ export function readWebSettings(
     "MCP_WEB_CLIENT_SECRET",
     "the web app signs in as a confidential client. Set the client's secret.",
   )
-  const sessionKeys = sessionKeysOf(
+  const sessionKeys = secretKeysOf(
+    "MCP_WEB_SESSION_KEYS",
     required(
       env,
       "MCP_WEB_SESSION_KEYS",

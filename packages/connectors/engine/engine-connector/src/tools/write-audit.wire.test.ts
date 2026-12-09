@@ -81,7 +81,10 @@ afterEach(async () => {
 const auditLines = () =>
   log.mock.calls.map(([line]) => String(line).replace(/ ref=\d+ /, " ref=N "))
 
-/** The engine module's tools (and `more`) over `registry`, as the plugin registers them. */
+/**
+ * The engine module's tools (and `more`) over `registry`, as the plugin registers them; a call of
+ * a write that answers its plan first sends its token back, as a confirmed view's write does.
+ */
 function served(
   registry: EngineRegistry,
   more?: (register: EngineToolRegistrar) => void,
@@ -95,7 +98,11 @@ function served(
     const tool = recording.tool(name)
     // Validated as the SDK validates a call's arguments before the registrar's callback runs.
     const valid = (tool.config.inputSchema as z.ZodType).parse(args) as Record<string, unknown>
-    return runWithMcpRequestInfo(info, () => tool.call(valid))
+    const answer = await runWithMcpRequestInfo(info, () => tool.call(valid))
+    const { status, planToken } = answer.structuredContent ?? {}
+    if (status !== "planned") return answer
+    expect(auditLines()).toEqual([])
+    return runWithMcpRequestInfo(info, () => tool.call({ ...valid, planToken }))
   }
 }
 

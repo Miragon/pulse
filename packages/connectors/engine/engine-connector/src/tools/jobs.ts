@@ -98,6 +98,7 @@ export function registerJobTools(register: EngineToolRegistrar) {
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
     audit: { targets: ["jobIds"] },
+    plan: { requests: () => [{ method: "POST", path: "/job/retries" }] },
     inputSchema: { ...setJobRetriesBatchInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       const batch = await setJobRetriesAsyncOperation({

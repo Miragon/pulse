@@ -146,6 +146,11 @@ every handler as its first parameter; the registrar refuses unknown keys.
 Each call of a write (a tool without `readOnlyHint`) leaves one audit line in
 the server log; `audit: { targets: ["noteId"] }` names the arguments whose ids
 it records, never another argument's value.
+A write annotated `destructiveHint: true`, or one whose `audit.targets` name a
+list (a bulk write), answers its first call with a plan and sends nothing; only
+a second call with the same arguments and the plan's `planToken` runs its
+handler. Such a tool declares no `outputSchema` (its registration fails), and
+the boot signs its plans with `MCP_PLAN_KEYS`, whichever registrar you build.
 A raw `server.registerTool()` is reserved for the widget path (`widget-tools.ts`).
 
 Tool conventions (they carry the contract, so they are not cosmetic):

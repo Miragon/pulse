@@ -1,3 +1,4 @@
+import { PLAN_LIFETIME_MINUTES } from "@miragon/pulse-widget-shell/server"
 import { camunda8Reads, camunda8WriteRefusal, camunda8Writes } from "./lib/shared/camunda8-scope.js"
 import { MAX_PAGE_SIZE } from "./schemas/index.js"
 import { MAX_VARIABLE_VALUE_CHARS } from "./lib/mcp/variable-truncation.js"
@@ -142,6 +143,16 @@ function remediationRule(toolset: EngineToolset): string {
   )
 }
 
+/**
+ * The two steps of a destructive or bulk write (W7 (c) of #842), said once for every tool that
+ * takes `planToken` (widget-shell's write-plan.ts); only the admin toolset registers one today, all
+ * of them Camunda 7's.
+ */
+const PLAN_RULE =
+  "- Plans: a write that takes planToken sends nothing without it and answers its plan and a " +
+  "planToken; once the user confirms the plan, call again with the same arguments plus planToken " +
+  `within ${PLAN_LIFETIME_MINUTES} minutes.`
+
 /** Only on a server with boards: where they are listed, and how one opens. */
 const BOARD_RULE =
   "- Boards: engine_list_engines lists them; engine_open_cockpit with view board and a board's " +
@@ -259,5 +270,6 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     ...(dialects.includes("c8") ? [camunda8Rule(input)] : []),
     HAND_OFF_RULE,
     remediationRule(input.toolset),
+    ...(input.toolset === "admin" ? [PLAN_RULE] : []),
   ].join("\n")
 }

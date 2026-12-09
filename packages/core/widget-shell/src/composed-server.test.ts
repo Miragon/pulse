@@ -193,6 +193,7 @@ describe("createComposedServer: boot", () => {
         ...WEB_ENV_VARS,
         "MCP_ACTIVE_MODULES",
         "MCP_LOG_LEVEL",
+        "MCP_PLAN_KEYS",
         "ALPHA_URL",
       ].sort(),
     )

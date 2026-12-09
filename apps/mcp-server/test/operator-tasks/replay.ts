@@ -1,5 +1,6 @@
 import type { Client, JsonSchemaType, Tool } from "@modelcontextprotocol/client"
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/client/validators/ajv"
+import { expect } from "vitest"
 
 /**
  * The replay harness of the operator tasks (#343): an operator's question as the tool calls a model
@@ -133,6 +134,34 @@ async function replayStep({ client, tools, world }: Replay, step: Step, kept: Ke
   const fault = outcomeFault(step, result.isError === true, text)
   if (fault !== undefined) throw new Error(fault)
   return { ...kept, ...step.answers({ text, json: parsed(text), sent: world.sent() }, kept) }
+}
+
+/** A plan as a destructive or bulk write answers it first (W7 (c) of #842). */
+interface PlanAnswer {
+  readonly status: string
+  readonly plan: { readonly requests: readonly { method: string; path: string }[] }
+  readonly planToken: string
+}
+
+/**
+ * A destructive or bulk write's two calls, as a model makes them: the plan, which must send
+ * nothing and name `requests` (`METHOD /path`, its engine's paths), then the same arguments with
+ * the plan's token, which `step` answers as the write.
+ */
+export function onItsPlan(step: Step, requests: readonly string[]): [Step, Step] {
+  const argsOf = (kept: Kept) => (typeof step.args === "function" ? step.args(kept) : step.args)
+  const plan: Step = {
+    tool: step.tool,
+    args: step.args,
+    answers: ({ json, sent }) => {
+      const answer = json as PlanAnswer
+      expect(sent).toEqual([])
+      expect(answer.status).toBe("planned")
+      expect(answer.plan.requests.map(({ method, path }) => `${method} ${path}`)).toEqual(requests)
+      return { planToken: answer.planToken }
+    },
+  }
+  return [plan, { ...step, args: (kept) => ({ ...argsOf(kept), planToken: kept.planToken }) }]
 }
 
 /** Replays `task`'s steps in order: the first that fails, or undefined when every step held. */

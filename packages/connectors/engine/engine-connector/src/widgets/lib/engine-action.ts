@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
   isPermanentError,
+  PLAN_TOKEN,
+  planTokenOf,
   useActionFeedback,
   useQueryClient,
   useHostWrites,
@@ -196,6 +198,14 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     ),
   )
 
+  // A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
+  // dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
+  async function write(args: TArgs): Promise<TResult> {
+    const answer = await mutation.mutateAsync(args)
+    const token = planTokenOf(answer)
+    return token === undefined ? answer : mutation.mutateAsync({ ...args, [PLAN_TOKEN]: token })
+  }
+
   function execute(args: TArgs, runOptions: RunOptions<TResult>) {
     const key = target(args)
     const { feedback } = runOptions
@@ -204,7 +214,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
       pending: new Set(s.pending).add(key),
       errors: without(s.errors, key),
     }))
-    mutation.mutateAsync(args).then(
+    write(args).then(
       (result) => {
         setState((s) => ({
           ...s,
