@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
+  isDeclinedPlan,
   isPermanentError,
+  isUnansweredPlan,
   PLAN_TOKEN,
   planTokenOf,
   useActionFeedback,
@@ -200,10 +202,18 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
 
   // A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
   // dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
+  // A chat app that elicits asks them again within the call; an ask it hands back sent nothing.
   async function write(args: TArgs): Promise<TResult> {
     const answer = await mutation.mutateAsync(args)
     const token = planTokenOf(answer)
-    return token === undefined ? answer : mutation.mutateAsync({ ...args, [PLAN_TOKEN]: token })
+    const result =
+      token === undefined ? answer : await mutation.mutateAsync({ ...args, [PLAN_TOKEN]: token })
+    if (isUnansweredPlan(result)) {
+      throw new Error(
+        "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
+      )
+    }
+    return result
   }
 
   function execute(args: TArgs, runOptions: RunOptions<TResult>) {
@@ -216,12 +226,18 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     }))
     write(args).then(
       (result) => {
+        const declined = isDeclinedPlan(result)
         setState((s) => ({
           ...s,
           pending: withoutMember(s.pending, key),
-          done: withEntry(s.done, key, { args, result }),
+          done: declined ? s.done : withEntry(s.done, key, { args, result }),
           asked: s.asked && target(s.asked.args) === key ? null : s.asked,
         }))
+        if (declined) {
+          // The person said no where their chat app asked them: as a dismissed dialog, nothing said.
+          focus.settled(key, false)
+          return
+        }
         toasts.succeeded(
           typeof feedback.success === "function" ? feedback.success(result) : feedback.success,
         )

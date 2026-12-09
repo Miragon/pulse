@@ -116,7 +116,9 @@ A destructive write (`destructiveHint: true`) or a bulk one (a list of target ID
 admin write but suspension, answers a call without `planToken` with its plan (requests, IDs, engine,
 environment) and a token the server signs (`MCP_PLAN_KEYS`), sending nothing; the same arguments
 plus that token, from the same caller within 5 minutes, write. A token for another plan, engine or
-caller, an expired or an altered one is refused (`PLAN_TOKEN_*`).
+caller, an expired or an altered one is refused (`PLAN_TOKEN_*`). A client that declares form
+elicitation on a 2026-07-28 request is asked to run the plan within the call instead
+(`input_required`, the token its request state), and its retry with the person's yes writes.
 
 The widgets follow the toolset: an action button whose tool the toolset drops (retry, resolve
 incident, complete task, edit variable, suspend, cancel) is hidden, not disabled: the default

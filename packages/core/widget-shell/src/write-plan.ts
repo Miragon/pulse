@@ -12,6 +12,7 @@
  */
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { z } from "zod"
+import { askToRun, DECLINED_ANSWER, elicitsPlan, planAnswer } from "./plan-elicitation.js"
 import type { PlanBinding, PlanSigner } from "./plan-token.js"
 import { PLAN_TOKEN, PLANNED } from "./protocol/write-plan.js"
 import { getMcpRequestInfo } from "./request-context.js"
@@ -167,7 +168,11 @@ export function confirmedWrite<TClient, TArgs>(
   }
 }
 
-/** `write` behind its plan: a call without a token answers the plan, one with it runs `write`. */
+/**
+ * `write` behind its plan: a call without a token answers the plan, or asks the person to run it
+ * where its client elicits (plan-elicitation.ts); one with the token, or the person's yes to it,
+ * runs `write`, and their no sends nothing.
+ */
 export function plannedFirst<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
   plans: PlanSigner,
@@ -175,7 +180,14 @@ export function plannedFirst<TClient, TArgs>(
 ): Handler<TClient, TArgs> {
   plans.tools.add(tool.name)
   return async (client, args, ctx) => {
+    const answer = planAnswer(ctx)
+    if (answer !== undefined) {
+      return answer.run
+        ? write(client, { ...args, [PLAN_TOKEN]: answer.token }, ctx)
+        : DECLINED_ANSWER
+    }
     if ((args as Args)[PLAN_TOKEN] !== undefined) return write(client, args, ctx)
-    return planOf(tool, plans, client, args)
+    const plan = planOf(tool, plans, client, args)
+    return elicitsPlan(ctx) ? askToRun(plan) : plan
   }
 }

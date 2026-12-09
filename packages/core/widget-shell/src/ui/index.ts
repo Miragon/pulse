@@ -131,8 +131,14 @@ export {
 // strings and server summaries both translate.
 export { decodeToolResult, type ToolResult } from "../protocol/tool-result.js"
 // A view's write a person confirmed sends its plan's token back (the engine module's
-// `useEngineAction`); the argument's name is also on `/server`.
-export { PLAN_TOKEN, planTokenOf } from "../protocol/write-plan.js"
+// `useEngineAction`), and sent nothing where the person's client asked them and they said no or
+// it handed the ask back; the argument's name is also on `/server`.
+export {
+  isDeclinedPlan,
+  isUnansweredPlan,
+  PLAN_TOKEN,
+  planTokenOf,
+} from "../protocol/write-plan.js"
 export {
   createTranslator,
   type Catalogs,

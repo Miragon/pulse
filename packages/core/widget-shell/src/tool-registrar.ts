@@ -1,4 +1,8 @@
-import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
+import {
+  isInputRequiredResult,
+  type ServerContext,
+  type ToolAnnotations,
+} from "@modelcontextprotocol/server"
 import type { z } from "zod"
 import type { ModuleServer } from "./module-server.js"
 import { createPlanSigner, type PlanSigner } from "./plan-token.js"
@@ -79,8 +83,12 @@ const objectResult = (data: Record<string, unknown>) => ({
   _meta: { mimeType: "application/json" },
 })
 
-/** A scalar under a declared outputSchema would be an opaque protocol error: name it instead. */
+/**
+ * A scalar under a declared outputSchema would be an opaque protocol error: name it instead. A
+ * plan the client asks the person to run (plan-elicitation.ts) goes as it is.
+ */
 function toResult(result: unknown, config: { name: string; outputSchema?: unknown }) {
+  if (isInputRequiredResult(result)) return result
   if (Array.isArray(result)) return objectResult({ data: result })
   if (result !== null && typeof result === "object") {
     return objectResult(result as Record<string, unknown>)

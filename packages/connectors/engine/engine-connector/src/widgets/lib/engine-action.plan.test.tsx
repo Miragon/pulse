@@ -130,6 +130,54 @@ describe("useEngineAction: a destructive write on its plan", () => {
     expect(sent).toHaveBeenCalledTimes(2)
   })
 
+  // A chat app whose client elicits asks the person within the plan's call (W7 (c) of #842).
+  it.each([
+    ["declined it", { structuredContent: { status: "declined" } }, null],
+    ["left it unanswered", { resultType: "input_required", requestState: TOKEN }, /input_required/],
+  ])(
+    "reports no write where the person's chat app asked them and they %s: nothing was sent",
+    async (_case, answer, error) => {
+      const onSuccess = vi.fn()
+      const asking = {
+        ...TOOLS,
+        engine_delete_process_instance: (args: Record<string, unknown>) => {
+          sent("engine_delete_process_instance", args)
+          return Promise.resolve(answer)
+        },
+      }
+      const { result } = renderHook(
+        () =>
+          useEngineAction<{ processInstanceId: string }>({
+            tool: "engine_delete_process_instance",
+            engine: "prod",
+            target: (args) => args.processInstanceId,
+          }),
+        {
+          wrapper: ({ children }: { children: ReactNode }) => (
+            <TestViewHost tools={asking} client={queryClient}>
+              {children}
+            </TestViewHost>
+          ),
+        },
+      )
+      await waitFor(() => expect(result.current.allowed).toBe(true))
+      const options = { confirm: CONFIRM, feedback: FEEDBACK, onSuccess }
+      act(() => result.current.run({ processInstanceId: "pi-1" }, options))
+      act(() => result.current.confirm())
+      await waitFor(() => expect(result.current.pending("pi-1")).toBe(false))
+      expect(result.current.done.size).toBe(0)
+      expect(onSuccess).not.toHaveBeenCalled()
+      if (error === null) {
+        expect(result.current.error("pi-1")).toBeNull()
+        expect(result.current.confirmation).toBeNull()
+      } else {
+        expect(result.current.error("pi-1")).toMatch(error)
+        expect(result.current.errorSaid("pi-1")).toBe(true)
+      }
+      expect(sent).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it("runs a write that answers no plan once, as before", async () => {
     const { result } = renderHook(
       () =>
