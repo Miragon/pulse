@@ -7,14 +7,18 @@ import { selectedEntity } from "../nav-core.js"
 import type { BoardsOnlyEngine } from "./boards-only.js"
 import type { ServerBoards } from "./landing.js"
 
-/** What the model hears of a Camunda 8 cluster: read-only, or one that takes the retry (#842 S6). */
+/**
+ * What the model hears of a Camunda 8 cluster: read-only, or one that takes the contract's writes,
+ * the retry (#842 S6) and the variable change (S9).
+ */
 const CLUSTER_READ_ONLY =
   "The operator is in the consolidated engine cockpit on a Camunda 8 cluster, which Pulse " +
   "reads and never changes; navigation is client-side. Offer analysis or a ticket draft " +
   "when relevant."
 const CLUSTER_RETRIES =
   "The operator is in the consolidated engine cockpit on a Camunda 8 cluster, where Pulse " +
-  "retries an incident of a job without retries and changes nothing else; navigation is " +
+  "retries an incident of a job without retries or sets an instance's own variable, and " +
+  "changes nothing else; navigation is " +
   "client-side. Offer analysis, a retry where one helps, or a ticket draft when relevant."
 
 /**

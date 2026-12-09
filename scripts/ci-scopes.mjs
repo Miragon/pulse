@@ -179,8 +179,9 @@ export const ALSO_READ_BY = [
   // #767 B4, and the reads of the running instances, the jobs without retries and the end events
   // its build calls), an activity's page of incidents the suite pages on the world, read through
   // the contract's search by element since #767 C6, with the process it reads, the retry of an
-  // incident whose laws it runs through the module's plugin (its tool, input and module, #842 S5),
-  // its manifest and its vitest configs. Any other change of these packages leaves the suite off.
+  // incident and the change of a variable whose laws it runs through the module's plugin (their
+  // tools, inputs and module, #842 S5 and S9; their runs in src/lib/core-adapter), its manifest and
+  // its vitest configs. Any other change of these packages leaves the suite off.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -197,7 +198,7 @@ export const ALSO_READ_BY = [
           "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|answer-parts|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|screen-floor|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|listed-process|find-data|incident-list-data|job-list-data|task-list-data)))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/bpmn/bpmn-parse|data/(?:activity-counts-data|element-counts|counted-process|process-stats-data|process-stats-floor|stats-buckets|process-incidents-data))\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:activity-incidents-data|cockpit-process)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|tools/retry-incident|schemas/incidents)\\.ts$",
+          "connectors/engine/engine-connector/src/(?:module|tools/retry-incident|schemas/incidents|tools/change-variable|schemas/process-instances)\\.ts$",
         ].join("|") +
         ")",
     ),
@@ -257,10 +258,11 @@ export const ALSO_READ_BY = [
   // incident's ticket draft (the tool and its input, its read of a cluster in src/data/contract
   // and the draft it shares with Camunda 7's, #841 M4, its check
   // c8-incident-issue.test-support.ts), the model's incident list narrowed by its filters (#841
-  // M5, its check incident-filters.test-support.ts), the retry of a cluster's incident (the tool
-  // and its input, its retry in src/lib/core-adapter/incident-retry, the cluster's writes in
-  // src/lib/engine, #842 S5, its check
-  // c8-retries.test-support.ts),
+  // M5, its check incident-filters.test-support.ts), the retry of a cluster's incident and the
+  // change of an instance's variable (the tools and their inputs, their runs in
+  // src/lib/core-adapter/incident-retry and variable-change, the cluster's writes in
+  // src/lib/engine, #842 S5 and S9, their check c8-retries.test-support.ts,
+  // scripts/ci-scopes.cluster-writes.test.mjs),
   // widget-shell's recording server, the suite's own support, manifest and vitest configs.
   // The module's other tools register in that suite too and read no Camunda 8 engine; the
   // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
@@ -272,7 +274,7 @@ export const ALSO_READ_BY = [
           "connectors/c8/c8-core/(?:src|world)/",
           "connectors/c7/c7-core/src/(?:dates|util|select|errors)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|incident-retries|job-search|job-worker-tasks|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|incident-retries|job-search|job-worker-tasks|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-changes|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",
@@ -280,8 +282,8 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "core/widget-shell/src/testing/",
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|incident-retry|retry-tool\\.test-support|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support|incident-filters\\.test-support|task-lists\\.test-support)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/incident-issue|tools/retry-incident|schemas/incidents|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
+          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|incident-retry|variable-change|retry-tool\\.test-support|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support|incident-filters\\.test-support|task-lists\\.test-support)\\.ts$",
+          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/incident-issue|tools/retry-incident|tools/change-variable|schemas/incidents|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|route-fact-flags|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data|inspect|inspect-view|variables|variable-value)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/mcp/incident-issue-draft|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|activity-open-tasks|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",
         ].join("|") +

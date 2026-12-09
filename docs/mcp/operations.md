@@ -87,7 +87,7 @@ the [starter](build-your-own.md)'s `.env.example`. A module with toolsets runs o
 | `engine:operations` | + start, claim/assign/complete tasks, variables, job + external-task retries, retry or resolve incidents, messages             | with OAuth        |
 | `engine:admin`      | + delete/modify/suspension, migrations, batch retries, signals, the external-task worker protocol, deployments (with the flag) | never             |
 
-An empty (`engine:`) or unknown suffix warns and falls back to read-only, even under OAuth. A `readOnly` profile takes no write under any toolset: no write offers it in its `engine` enum, one registers only beside an engine that takes it, and a call to it as the default fails with `ENGINE_READ_ONLY`; widgets hide a write either refuses. A Camunda 8 cluster takes one, the retry of an incident (`engine_retry_incident`, [Camunda 8](camunda8.md)): its profile is read-only unless it says `"readOnly": false`, and a server without OAuth keeps it read-only whatever it says.
+An empty (`engine:`) or unknown suffix warns and falls back to read-only, even under OAuth. A `readOnly` profile takes no write under any toolset: no write offers it in its `engine` enum, one registers only beside an engine that takes it, and a call to it as the default fails with `ENGINE_READ_ONLY`; widgets hide a write either refuses. A Camunda 8 cluster takes two, the retry of an incident (`engine_retry_incident`) and the change of a variable (`engine_change_variable`, [Camunda 8](camunda8.md)): its profile is read-only unless it says `"readOnly": false`, and a server without OAuth keeps it read-only whatever it says.
 
 ## Engine load
 

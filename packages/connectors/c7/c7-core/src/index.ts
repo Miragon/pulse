@@ -94,6 +94,7 @@ export {
   toEngineVariable,
   toEngineVariables,
 } from "./variable-writes.js"
+export { variableChangeBody } from "./variable-change.js"
 export { RAW_VARIABLES, RAW_VARIABLES_QUERY } from "./variables.js"
 export {
   BUILT_IN_INCIDENT_TYPES,

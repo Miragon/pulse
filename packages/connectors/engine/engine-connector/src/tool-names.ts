@@ -55,9 +55,11 @@ export const ENGINE_PROCESS_STATS = "engine_process_stats"
 export const ENGINE_INSPECT_PROCESS_INSTANCE = "engine_inspect_process_instance"
 export const ENGINE_GET_PROCESS_INSTANCE_VARIABLES = "engine_get_process_instance_variables"
 export const ENGINE_FORMAT_INCIDENT_ISSUE = "engine_format_incident_issue"
-// The contract write of engine-core's `IncidentRetries` on either dialect (#842 S5), the one
-// write the Camunda 8 scope names.
+// The contract write of engine-core's `IncidentRetries` on either dialect (#842 S5), which the
+// Camunda 8 scope names, as it names the variable change below.
 export const ENGINE_RETRY_INCIDENT = "engine_retry_incident"
+// The contract write of engine-core's `VariableChanges` on either dialect (#842 S9).
+export const ENGINE_CHANGE_VARIABLE = "engine_change_variable"
 // The toolset may not register these, so widgets ask `*_widget_actions_data` which exist.
 // `src/widget-actions.test.ts` fails on an in-widget write missing here.
 export const ENGINE_WIDGET_ACTIONS = [
@@ -71,6 +73,8 @@ export const ENGINE_WIDGET_ACTIONS = [
   "engine_delete_process_instance",
   // A cluster incident's remedy (#842 S6): the contract's retry, which a cluster takes too.
   ENGINE_RETRY_INCIDENT,
+  // A cluster instance's variable edit (#842 S9): the contract's variable change.
+  ENGINE_CHANGE_VARIABLE,
 ] as const
 export type EngineWidgetAction = (typeof ENGINE_WIDGET_ACTIONS)[number]
 export const ENGINE_WIDGET_ACTIONS_DATA = "engine_widget_actions_data"

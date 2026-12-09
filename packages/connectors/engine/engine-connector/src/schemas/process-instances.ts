@@ -91,6 +91,16 @@ export const setProcessInstanceVariableInput = z.object({
   valueInfo: variableValueInfo,
 })
 
+/**
+ * The contract's variable change (#842 S9): the value as JSON text, so a number past 2^53 reaches
+ * the engine with every digit, which a JSON value parsed on its way would not.
+ */
+export const changeVariableInput = z.object({
+  processInstanceId: z.string(),
+  variableName: z.string().min(1),
+  valueJson: z.string().describe('The new value as JSON text: 42, "text", {"a":1}'),
+})
+
 export const setProcessInstanceSuspensionInput = z.object({
   processInstanceId: z.string(),
   suspended: z.boolean(),

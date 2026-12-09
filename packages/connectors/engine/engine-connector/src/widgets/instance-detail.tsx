@@ -88,6 +88,8 @@ interface DialectReads {
   pagesHistory: boolean
   /** The root incident in focus, a board's drill names it: the incidents first, that one first. */
   focus?: string
+  /** Where its variables' edit writes: a cluster's by the contract's variable change (#842 S9). */
+  dialect?: EngineDialect | undefined
 }
 
 /** The instance's tabs: its open tasks, its incidents, its variables and its history. */
@@ -137,6 +139,8 @@ function instanceTabs(
           readOnly={!actions.isActionable}
           ended={instance.ended}
           fromHistory={data.variablesFromHistory === true}
+          dialect={reads.dialect}
+          businessKey={instance.businessKey}
         />
       ),
     },
@@ -242,8 +246,8 @@ export function InstanceDetailWidget(props: {
   title?: string
   /**
    * The engine's dialect, which decides where an incident row and the history lead; Camunda 7's
-   * where unknown. On a Camunda 8 cluster the view writes only an incident's retry, where the
-   * cluster takes it, and its model context says what it writes.
+   * where unknown. On a Camunda 8 cluster the view writes only an incident's retry and its own
+   * variables (#842 S9), where the cluster takes them, and its model context says what it writes.
    */
   dialect?: EngineDialect | undefined
   /** The root incident in focus (a board's drill onto a cluster's incident). */
@@ -267,6 +271,7 @@ export function InstanceDetailWidget(props: {
     opensIncidents: routeServes("incident-detail", dialect),
     pagesHistory: pagesHistory(dialect),
     ...(focus === undefined ? {} : { focus }),
+    dialect,
   }
 
   return (

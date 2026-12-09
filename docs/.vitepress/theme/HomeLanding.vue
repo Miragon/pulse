@@ -99,7 +99,7 @@ async function moveBy(offset: number) {
             Your engine's vital signs, in your AI chat, the web app, your terminal and your editor.
             For Camunda 7, CIB seven and Operaton, read-only until you allow more; for Camunda 8,
             read-only in the web app, in your AI chat and your editor until you allow the retry of
-            an incident, and its status in your terminal.
+            an incident and the change of a variable, and its status in your terminal.
           </p>
           <p class="status">
             <span class="square" />Pre-1.0: pin the version, a minor release can rename a tool or a

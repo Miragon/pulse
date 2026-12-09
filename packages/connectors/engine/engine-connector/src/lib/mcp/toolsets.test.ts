@@ -66,6 +66,7 @@ const ENGINE_WRITES = [
   "engine_complete_task",
   "engine_claim_task",
   "engine_set_process_instance_variable",
+  "engine_change_variable",
   "engine_set_job_retries",
   "engine_set_external_task_retries",
   "engine_correlate_message",
@@ -307,6 +308,8 @@ describe("allowedWidgetActions mirrors the registered tool surface", () => {
       "engine_set_process_instance_variable",
       // The contract's retry, a cluster's incident's remedy (#842 S6): an operations write.
       "engine_retry_incident",
+      // The contract's variable change, a cluster's variable edit (#842 S9): one too.
+      "engine_change_variable",
     ])
     expect(allowedWidgetActions("admin")).toEqual([...ENGINE_WIDGET_ACTIONS])
   })

@@ -1,5 +1,6 @@
 import {
   ENGINE_ACTIVITY_COUNTS,
+  ENGINE_CHANGE_VARIABLE,
   ENGINE_FORMAT_INCIDENT_ISSUE,
   ENGINE_GET_BOARD,
   ENGINE_GET_PROCESS_DEFINITION_XML,
@@ -40,7 +41,10 @@ export const CAMUNDA_8_TOOLS: readonly string[] = [
  * says `"readOnly": false` on a server with OAuth and the toolset registers writes (#842 S5), held
  * to what such a server lists by `camunda8-scope.test.ts`.
  */
-export const CAMUNDA_8_WRITES: readonly string[] = [ENGINE_RETRY_INCIDENT]
+export const CAMUNDA_8_WRITES: readonly string[] = [ENGINE_RETRY_INCIDENT, ENGINE_CHANGE_VARIABLE]
+
+/** What each write of `CAMUNDA_8_WRITES` does, in its order, as the instructions say it. */
+const CAMUNDA_8_WRITE_DEEDS: readonly string[] = ["retries an incident", "sets a variable"]
 
 /**
  * The cockpit's views `engine_open_cockpit` opens on a Camunda 8 engine, in the routes' order: those
@@ -75,11 +79,12 @@ export function camunda8Reads(engine: string, pronoun: string): string {
 }
 
 /**
- * The writes of `engines` that take them: "engine_retry_incident retries an incident of those
- * whose profile says readOnly false".
+ * The writes of `engines` that take them: "engine_retry_incident retries an incident and
+ * engine_change_variable sets a variable of those whose profile says readOnly false".
  */
 export function camunda8Writes(engines: string): string {
-  return `${listed(CAMUNDA_8_WRITES)} retries an incident of ${engines} whose profile says readOnly false`
+  const deeds = CAMUNDA_8_WRITES.map((tool, at) => `${tool} ${CAMUNDA_8_WRITE_DEEDS[at] ?? ""}`)
+  return `${listed(deeds)} of ${engines} whose profile says readOnly false`
 }
 
 /**

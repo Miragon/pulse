@@ -38,6 +38,9 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   [what it reads](camunda8.md#what-a-server-offers)), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables
   (`get_process_instance_variables` reads Camunda 8 too, an ended instance's as well)
+- **The contract's variable change:** `change_variable` (every dialect) sets one variable in a
+  running instance's own scope, its value JSON text with every digit: Camunda 7 keeps the type the
+  variable has, a cluster whose profile takes writes keeps none
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's

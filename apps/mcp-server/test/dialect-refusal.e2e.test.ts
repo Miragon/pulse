@@ -75,10 +75,11 @@ const NOT_APPLICABLE = ["engine_widget_actions_data"] as const
 
 /**
  * Writes such an engine where its profile says `"readOnly": false` on a server with OAuth (#842
- * S5); here its profile leaves `readOnly` out, so alone none registers, and beside a Camunda 7
- * engine its default is read-only (retry-incident.e2e.test.ts).
+ * S5 and S9); here its profile leaves `readOnly` out, so alone none registers, and beside a
+ * Camunda 7 engine its default is read-only (retry-incident.e2e.test.ts,
+ * change-variable.e2e.test.ts).
  */
-const WRITES = ["engine_retry_incident"] as const
+const WRITES = ["engine_retry_incident", "engine_change_variable"] as const
 
 /** Values the schema alone cannot say, where a tool's own rules ask for one. */
 const OVERRIDES: Readonly<Record<string, Record<string, unknown>>> = {
@@ -174,13 +175,13 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 45 are not", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve and are listed, 46 are not", () => {
     const golden = goldenNames()
     expect(tools.map(({ name }) => name).sort()).toEqual([...SERVE].sort())
     const absent = golden.filter((name) => !(SERVE as readonly string[]).includes(name))
-    expect(absent).toHaveLength(45)
+    expect(absent).toHaveLength(46)
     expect(absent).toEqual(expect.arrayContaining([...NOT_APPLICABLE, ...WRITES]))
-    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(37)
+    expect(golden.filter((name) => !isRefusing({ name } as WireTool))).toHaveLength(38)
     expect(c8.sent()).toEqual([])
   })
 
@@ -362,7 +363,7 @@ describe("a Camunda 8 default beside a Camunda 7 engine: offered nowhere else, r
     await c8?.close()
   })
 
-  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 1 writes it, 43 offer only the Camunda 7 engine", () => {
+  it("classifies every tool and feed of the admin golden: 35 serve, 1 reads no engine, 2 write it, 43 offer only the Camunda 7 engine", () => {
     expect(tools.map(({ name }) => name).sort()).toEqual(goldenNames().sort())
     const refusing = tools.filter(isRefusing)
     expect(refusing).toHaveLength(43)

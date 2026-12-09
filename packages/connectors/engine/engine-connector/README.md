@@ -172,7 +172,12 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `ENGINE_READ_ONLY`), and so does the cockpit's _Retry_ on an incident the retry takes, which asks
   first (`src/lib/engine/cluster-recovery.ts`, c8-core's `IncidentTypes.retried`; its gate
   `engine_widget_actions_data` names each Camunda 7 write unserved there and the incident types the
-  retry takes, which a plan-a-fix hand-off follows), and no other tool, feed or cockpit view offers
+  retry takes, which a plan-a-fix hand-off follows), `engine_change_variable` sets one variable in
+  an instance's own scope there alike, its value JSON text with every digit
+  (`src/lib/core-adapter/variable-change.ts`, on Camunda 7 in the type the variable has, by
+  c7-core's `variableChangeBody`), and so does the cockpit's _Edit_ of an instance's own variable,
+  which asks first and holds the saved value while the cluster's lists lag
+  (`src/widgets/cluster-variables.ts`), and no other tool, feed or cockpit view offers
   it: each names the dialects
   it serves, registers only where a configured engine serves it and refuses another engine, a
   default without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A

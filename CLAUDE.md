@@ -98,8 +98,9 @@ Three axes decide where code goes, and they stay apart:
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
   serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the retry of an
-  incident where a profile writes, in the editors and through `engine_retry_incident` on a server
-  with OAuth; the server offers it where a mark names it: the
+  incident and the change of a variable where a profile writes, in the editors and through
+  `engine_retry_incident` and `engine_change_variable` on a server with OAuth; the server offers it
+  where a mark names it: the
   engine list, the boards, the web app's screens and verdict, their JSON, a process's counts per
   element and its numbers, a version's diagram XML,
   `engine_status`, `engine_inspect_process_instance`, `engine_get_process_instance_variables` and

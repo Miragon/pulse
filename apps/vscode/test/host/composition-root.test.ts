@@ -86,7 +86,8 @@ describe("the composition root", () => {
     const readOnly = { ...CLUSTER, readOnly: true } as const
     expect(engines.commands(readOnly, { kind: "none" })).toBeUndefined()
     expect(engines.commands(CLUSTER, { kind: "none" })).toHaveProperty("retryIncident")
-    expect(engines.commands(CLUSTER, { kind: "none" })).not.toHaveProperty("setVariable")
+    expect(engines.commands(CLUSTER, { kind: "none" })).toHaveProperty("setVariable")
+    expect(engines.commands(CLUSTER, { kind: "none" })).not.toHaveProperty("moveToken")
     expect([LOCAL_TARGET, readOnly, CLUSTER].map((target) => engines.canWrite(target))).toEqual([
       true,
       false,

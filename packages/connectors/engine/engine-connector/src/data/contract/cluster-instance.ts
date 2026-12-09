@@ -150,7 +150,10 @@ function taskOf(wait: WaitRowData, screen: InstanceScreenData): OpenUserTask {
   }
 }
 
-/** A variable's value: its JSON, or the text where it is no JSON (a value the cluster cut off). */
+/**
+ * A variable's value: its JSON, or the text where it is no JSON (a value the cluster cut off), and
+ * its text where the parse changed it (a number past 2^53), which its edit starts from (#842 S9).
+ */
 function valueOf({ valueJson, truncated }: VariableRowData): VariableValue {
   let value: unknown = valueJson
   try {
@@ -158,7 +161,8 @@ function valueOf({ valueJson, truncated }: VariableRowData): VariableValue {
   } catch {
     // A cut value is no JSON: its start shows as it is.
   }
-  return truncated ? { value, truncated: true } : { value }
+  if (truncated) return { value, truncated: true }
+  return JSON.stringify(value) === valueJson ? { value } : { value, json: valueJson }
 }
 
 /** The variables of the instance's own scope, by name. */

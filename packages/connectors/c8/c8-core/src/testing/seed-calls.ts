@@ -1,4 +1,11 @@
-import { C8_WORLD, type C8SeedEngine, type C8SeedRequest, type C8WorldValue } from "./c8-world.js"
+import { Tenants } from "../mapping/tenants.js"
+import {
+  C8_WORLD,
+  type C8SeedEngine,
+  type C8SeedRequest,
+  type C8WorldInstance,
+  type C8WorldValue,
+} from "./c8-world.js"
 
 interface DeploymentAnswer {
   readonly deployments: readonly {
@@ -24,6 +31,26 @@ export class C8SeedCalls {
         typeof value === "object" && value !== null ? value.date : value,
       ]),
     )
+  }
+
+  async startEach<Instance extends string>(
+    definitionId: string,
+    instances: readonly C8WorldInstance<Instance>[],
+  ): Promise<Record<Instance, string>> {
+    const instanceIds: Partial<Record<Instance, string>> = {}
+    for (const instance of instances) {
+      const started = await this.post<{ readonly processInstanceKey: string }>(
+        "/process-instances",
+        {
+          processDefinitionKey: definitionId,
+          tenantId: Tenants.clusterIdOf(null),
+          businessId: instance.businessKey,
+          variables: C8SeedCalls.plainVariables(instance.variables),
+        },
+      )
+      instanceIds[instance.businessKey] = started.processInstanceKey
+    }
+    return instanceIds as Record<Instance, string>
   }
 
   post<Body>(path: string, body: unknown): Promise<Body> {

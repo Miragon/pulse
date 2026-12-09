@@ -15,6 +15,7 @@ import {
 import { RUNTIME_WRITE_CASES, type WireRequest } from "./test-support/write-cases.js"
 import { OPERATIONS_WRITE_CASES } from "./test-support/write-cases-operations.js"
 import { INCIDENT_WRITE_CASES } from "./test-support/write-cases-incidents.js"
+import { VARIABLE_WRITE_CASES } from "./test-support/write-cases-variables.js"
 import { FORM_BPMN, TASK, TASK_WRITE_CASES, taskRoutes } from "./test-support/write-cases-tasks.js"
 
 /** #328: before this, no write tool had a handler test and the REST contract broke silently. */
@@ -25,6 +26,7 @@ const CASES = [
   ...TASK_WRITE_CASES,
   ...OPERATIONS_WRITE_CASES,
   ...INCIDENT_WRITE_CASES,
+  ...VARIABLE_WRITE_CASES,
 ]
 
 const engines: FakeEngine[] = []

@@ -8,6 +8,7 @@ import {
   type CommandConformanceCase,
   type CommandHarness,
   type IncidentRetryWorld,
+  type VariableChangeWorld,
 } from "../command-harness.js"
 
 interface Instances<Alias extends string> {
@@ -41,7 +42,7 @@ class CommandSteps {
   }
 
   static async variableOf(
-    harness: CommandHarness<unknown>,
+    harness: CommandHarness<unknown, VariableChangeWorld>,
     name: string,
     law: string,
   ): Promise<Variable> {
@@ -53,7 +54,7 @@ class CommandSteps {
   }
 
   static async change(
-    harness: CommandHarness<VariableChanges>,
+    harness: CommandHarness<VariableChanges, VariableChangeWorld>,
     name: string,
     valueJson: string,
   ): Promise<void> {
@@ -107,7 +108,7 @@ const retryRejected: CommandConformanceCase<IncidentRetries, IncidentRetryWorld>
   },
 }
 
-const variableReadsBack: CommandConformanceCase<VariableChanges> = {
+const variableReadsBack: CommandConformanceCase<VariableChanges, VariableChangeWorld> = {
   name: VARIABLE_CHANGE_CASE.variableReadsBack,
   async run(harness) {
     const amountBefore = await CommandSteps.variableOf(harness, "amount", this.name)
@@ -130,7 +131,7 @@ const variableReadsBack: CommandConformanceCase<VariableChanges> = {
   },
 }
 
-const variableLossless: CommandConformanceCase<VariableChanges> = {
+const variableLossless: CommandConformanceCase<VariableChanges, VariableChangeWorld> = {
   name: VARIABLE_CHANGE_CASE.variableLossless,
   async run(harness) {
     await CommandSteps.change(harness, "ledger", BEYOND_DOUBLE_PRECISION)
@@ -152,7 +153,7 @@ const variableLossless: CommandConformanceCase<VariableChanges> = {
   },
 }
 
-const variableRejected: CommandConformanceCase<VariableChanges> = {
+const variableRejected: CommandConformanceCase<VariableChanges, VariableChangeWorld> = {
   name: VARIABLE_CHANGE_CASE.variableRejected,
   async run(harness) {
     const change = { name: "note", valueJson: '"late"' }
@@ -174,8 +175,7 @@ export const INCIDENT_RETRY_LAWS: readonly CommandConformanceCase<
   IncidentRetryWorld
 >[] = [retryClosesIncident, retryRejected]
 
-export const VARIABLE_CHANGE_LAWS: readonly CommandConformanceCase<VariableChanges>[] = [
-  variableReadsBack,
-  variableLossless,
-  variableRejected,
-]
+export const VARIABLE_CHANGE_LAWS: readonly CommandConformanceCase<
+  VariableChanges,
+  VariableChangeWorld
+>[] = [variableReadsBack, variableLossless, variableRejected]

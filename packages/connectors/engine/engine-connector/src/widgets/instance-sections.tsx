@@ -2,15 +2,19 @@ import { useRef } from "react"
 import { Button, TableEmptyState, Td } from "@miragon/pulse-ui"
 import { ListTable } from "@miragon/pulse-widget-shell/widgets"
 
-import type { ActivityTree, VariableValue } from "../view-models.js"
+import type { ActivityTree, EngineDialect, VariableValue } from "../view-models.js"
 import { useT } from "../messages/use-t.js"
+import { useClusterVariableWriter } from "./cluster-variables.js"
 import { isEditableVariable } from "./lib/coerce-value.js"
 import { useEngineAction } from "./lib/engine-action.js"
+import { EngineActionDialog } from "./lib/engine-action-dialog.js"
 import {
   type SetVariableArgs,
+  typedVariableWriter,
   useVariableEdit,
   VariableEditor,
   type VariableEditProps,
+  type VariableWriter,
 } from "./variable-editor.js"
 
 function prettyJson(serialized: string): string {
@@ -73,10 +77,12 @@ function VariableRow(props: VariableEditProps) {
         {edit.editing ? (
           <VariableEditor name={name} edit={edit} />
         ) : (
+          // A cluster's value whose parse would round it (#842 S9) shows as the cluster holds it.
+          (variable.json ??
           formatVariableValue(variable.value, variable.type, {
             yes: t("value.yes"),
             no: t("value.no"),
-          })
+          }))
         )}
         {/* A value the engine cut off (a Camunda 8 cluster's preview): its start, said so. */}
         {variable.truncated && (
@@ -105,39 +111,69 @@ function VariableRow(props: VariableEditProps) {
   )
 }
 
+/**
+ * An instance's own variables, each editable where its engine takes the write: Camunda 7's typed
+ * write, or on a Camunda 8 cluster (`dialect` c8) the contract's variable change, which asks first
+ * (#842 S9). `businessKey` names the instance in that confirmation.
+ */
 export function VariablesTable({
   variables,
   instanceId,
   engine,
   readOnly = false,
+  dialect,
+  businessKey,
 }: {
   variables: Record<string, VariableValue>
   instanceId: string
   engine?: string
   readOnly?: boolean
+  dialect?: EngineDialect | undefined
+  businessKey?: string | null
 }) {
   const t = useT()
+  const cluster = dialect === "c8"
   // Saved values shadow the shown ones only until the refetch.
   const setVariable = useEngineAction<SetVariableArgs>({
     tool: "engine_set_process_instance_variable",
     engine,
     target: (args) => args.variableName,
     resetOn: variables,
-    available: !readOnly,
+    available: !readOnly && !cluster,
   })
+  const clusterWrite = useClusterVariableWriter({
+    variables,
+    target: { instanceId, businessKey, engine },
+    available: !readOnly && cluster,
+  })
+  const writer = cluster
+    ? clusterWrite.writer
+    : typedVariableWriter(t, setVariable, { instanceId, engine })
   // No edit column at all: an empty trailing column would read as missing data.
-  const editable = setVariable.allowed
   const entries = Object.entries(variables)
-
-  function getVariable(name: string, original: VariableValue): VariableValue {
-    const saved = setVariable.done.get(name)
-    return saved ? { ...original, value: saved.args.value } : original
-  }
 
   if (entries.length === 0) {
     return <TableEmptyState>{t("instanceSections.noVariables")}</TableEmptyState>
   }
 
+  return (
+    <>
+      <VariablesList entries={entries} writer={writer} />
+      {cluster && <EngineActionDialog action={clusterWrite.action} />}
+    </>
+  )
+}
+
+/** The variables' table: an edit column only where the write runs. */
+function VariablesList({
+  entries,
+  writer,
+}: {
+  entries: [string, VariableValue][]
+  writer: VariableWriter
+}) {
+  const t = useT()
+  const editable = writer.allowed
   return (
     <ListTable
       ariaLabel={t("instanceSections.variablesTableLabel")}
@@ -154,11 +190,9 @@ export function VariablesTable({
         <VariableRow
           key={name}
           name={name}
-          variable={getVariable(name, variable)}
-          instanceId={instanceId}
-          engine={engine}
+          variable={writer.shown(name, variable)}
           editable={editable}
-          action={setVariable}
+          writer={writer}
         />
       ))}
     </ListTable>

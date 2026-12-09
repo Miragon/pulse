@@ -11,7 +11,7 @@ fixes the questions Pulse asks a process engine and the words of the answers, in
 vocabulary: process, version, instance and element ids, read models, queries, bulk operations,
 migration plans and one error. Both dialects answer the reads with an implementation of their own,
 and the conformance kit proves that they mean the same thing, the tenants of a process too, and so
-do both answer the retry of an incident; the other writes, the bulk operations and the migration
+do both answer the retry of an incident and the change of a variable; the other writes, the bulk operations and the migration
 plans, answered by Camunda 7 alone, stand here ahead of that rule, as [the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version
 and update all `@miragon/pulse-*` packages together.
 
@@ -83,8 +83,12 @@ of that port (`registerIncidentRetryLaws`, `registerVariableChangeLaws`, `regist
 it likes, and where it answers the migration and the bulk port both, the law they hold together,
 that the bulk Stop halts a migration operation (`registerMigrationStopLaws`). The retry laws read
 the command world's retry part alone (`IncidentRetryWorld`: `CMD-RETRY`, `CMD-TWICE` and `CMD-KEEP`
-of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), so a harness
-that answers only that port seeds only that part, after the read laws ran. The kit proves itself:
+of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), and the variable
+laws its variable part alone (`VariableChangeWorld`: `CMD-EDIT`, which waits, and `CMD-ENDED` of
+`WORLD_VARIABLE_INSTANCES`, and an unknown instance), so a harness that answers only one of those
+ports seeds only its part, after the read laws ran. `registerVariableChangeLaws` takes a subset of
+its laws as a second argument, as `registerRuntimeLaws` does; a subset admits nothing by the
+admission rule, which counts a set only where a dialect registers it whole. The kit proves itself:
 237 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
 its port's and those it holds with another port (the package's `test/`).
 
@@ -92,8 +96,8 @@ its port's and those it holds with another port (the package's `test/`).
 
 - **`.`:** the read port `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
   three of them optional); a write port per meaning, each admitted by laws of its own (#842 S2):
-  `IncidentRetries` (retry an incident), which both dialects answer since #842 S4, and
-  `VariableChanges` (set a variable), `TokenMoves` (move a token), `BulkCancellations` (cancel
+  `IncidentRetries` (retry an incident) and `VariableChanges` (set a variable), which both
+  dialects answer since #842 S4 and S9, and `TokenMoves` (move a token), `BulkCancellations` (cancel
   instances in bulk, stop a bulk operation) and `InstanceMigrations` (migrate instances in bulk),
   Camunda 7's alone, as the admission rule's table lists; and `ProcessCommands`, their intersection, the six writes of an engine that answers
   every port; the branded ids
@@ -509,8 +513,9 @@ Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wir
 Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
 over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; of
-the laws of the write ports, each port's a set of its own, the retry port's run on both (a cluster
-over the C8 adapter's wire since #842 S4), the others' on Camunda 7 alone. What
+the laws of the write ports, each port's a set of its own, the retry port's and the variable port's
+run on both (a cluster over the C8 adapter's wire since #842 S4 and S9), the others' on Camunda 7
+alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -524,7 +529,6 @@ runs alone fails, and so does a row whose laws both run.
 
 | Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `VariableChanges`, `VariableChange`                                                                                                         | Camunda 7; no Camunda 8 adapter answers it               | The variable change of the editors; a cluster's values are untyped JSON                                                                                                                                | `variable changes:`                                                                                                         |
 | `TokenMoves`, `TokenMove`, `MoveReasons`                                                                                                    | Camunda 7; no Camunda 8 adapter answers it               | The token move of the editors, `MoveReasons` its rule of a move's reason; a cluster's modification takes no reason                                                                                     | `token moves:`                                                                                                              |
 | `BulkCancellations`, `CancelOptions`                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The bulk cancel of the editors and its Stop; a cluster's batch cancels its active root instances alone                                                                                                 | `bulk cancellations:`                                                                                                       |
 | `InstanceMigrations`                                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The migration of the editors, offered beside `BulkCancellations` alone, whose Stop ends its run (`migration stops:`, the row below); a cluster proposes no plan                                        | `instance migrations:`                                                                                                      |
@@ -592,7 +596,14 @@ answer, a port of its own since S2, so no breaking change, its two laws passing 
 Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster over the C8
 adapter's, 8.9.28 and 8.10.9 on H2 with Basic and a writer grant (`UPDATE_PROCESS_INSTANCE`),
 where a login that only reads is refused as `forbidden`, and on 8.10.9 over the MCP server's
-wire through `engine_retry_incident` on 2026-12-09 (S5). Three answers Camunda 8 needs entered ahead before the first release
+wire through `engine_retry_incident` on 2026-12-09 (S5); and the variable change
+(`VariableChanges`, `VariableChange`) on 2026-12-09 (S9 of #842, the owner's answers W1 (b) and
+W8 (a)), a port of its own since S2, so no breaking change, its three laws passing on the fake, on
+Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster, 8.9.28 and
+8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire and the MCP server's through
+`engine_change_variable`, which passes two of them on Operaton and CIB seven too (the server's
+Camunda 7 read gives a Long past 2^53 as text): one variable in the instance's own scope, its
+value's text as written, and a type refused, since a cluster keeps none. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:

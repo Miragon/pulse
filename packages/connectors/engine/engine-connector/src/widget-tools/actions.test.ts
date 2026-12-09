@@ -86,7 +86,8 @@ describe("engine_widget_actions_data", () => {
     expect(recordFeed("admin", undefined, registryOf("c8")).tools.size).toBe(0)
   })
 
-  // #842 S6: a cluster that takes writes answers it, and only the contract's retry runs there.
+  // #842 S6: a cluster that takes writes answers it, and only the contract's writes run there,
+  // the retry and the variable change (#842 S9).
   it("answers beside a cluster that takes writes, its Camunda 7 writes unserved there", async () => {
     const registry = registryOver({
       prod: { dialect: "c7", readOnly: false },
@@ -101,8 +102,10 @@ describe("engine_widget_actions_data", () => {
     expect(payload.readOnlyEngines).toEqual(["billing"])
     const unserved = payload.unservedEngines as Record<string, string[]>
     expect(unserved).not.toHaveProperty("engine_retry_incident")
+    expect(unserved).not.toHaveProperty("engine_change_variable")
     expect(unserved.engine_set_job_retries).toEqual(["orders"])
-    expect(Object.keys(unserved)).toHaveLength((payload.allowedActions as string[]).length - 1)
+    expect(unserved.engine_set_process_instance_variable).toEqual(["orders"])
+    expect(Object.keys(unserved)).toHaveLength((payload.allowedActions as string[]).length - 2)
     // The incident types its retry takes, by c8-core's rule: a job's without retries alone.
     expect(payload.clusterRetryTypes).toEqual([
       "AD_HOC_SUB_PROCESS_NO_RETRIES",

@@ -3,13 +3,13 @@
 The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (8.9 and newer,
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
 models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, the wire
-rule of a write (`C8Writes`) and the one write a cluster takes so far, the retry of an incident's
-job (`C8Commands`), which the C8 adapter sends for the editors and the engine module for the
-model's `engine_retry_incident`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+rule of a write (`C8Writes`) and the writes a cluster takes so far, the retry of an incident's
+job and the change of an instance's variable (`C8Commands`), which the C8 adapter sends for the
+editors and the engine module for the model's `engine_retry_incident` and `engine_change_variable`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
-model's tools, for the judgement of a cluster's status and for the retry of its incident:
+model's tools, for the judgement of a cluster's status and for its writes:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
 published, and the Pulse CLI, which bundles it for `pulse ping` and `pulse status` on a cluster
 ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
@@ -166,7 +166,15 @@ reads and gives one failure the same kind.
   1 and the incident may still be open, and it may have applied. The incident's read is the
   search's, which lags behind the cluster: a resolution answered with a 404 that names it says the
   incident was resolved already and only its job's retries were set, refresh rather than retry. Paths and bodies as 8.9.28's and
-  8.10.9's specs give them; `operationReference` since 8.8.
+  8.10.9's specs give them; `operationReference` since 8.8. They answer `VariableChanges` too
+  (#842 S9): one variable, set in the instance's own scope and never one around it
+  (`PUT /element-instances/{key}/variables` with the instance's key, `local: true` and the minted
+  reference), its value the JSON text as the caller wrote it, so a number past 2^53 keeps every
+  digit. A change that names a type is refused, since a cluster keeps none, and so are a blank
+  name and a value that is no JSON, before anything is asked. It reads the instance first and
+  rejects one the cluster does not know or that ended: a probe on 8.9.28 and 8.10.9 found that a
+  key of a partition the cluster lacks answers 503, never 404. The write then takes `C8Writes`'
+  kinds, a 404 that names the instance saying it ended since the search showed it running.
 - **What a caller names (`Keys`, `PageCursors`, `IncidentTypes`).** A surface checks what a caller
   typed by the rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a
   Java long, so a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN
@@ -365,7 +373,8 @@ reads and gives one failure the same kind.
   version floor and the kind of every failure, which the C8 adapter and the MCP server both run, so
   a surviving mutant is a wrong answer on every surface. `src/status` joined them with a cluster's
   status (#841, J1), whose judgement the server's status, verdict and cockpit count by, and
-  `src/writing` with the writes (#842): a write's failure and the retry of an incident's job. The
+  `src/writing` with the writes (#842): a write's failure, the retry of an incident's job and the
+  change of a variable. The
   REST client, the other readers and `src/testing` (the recorded board, the world and its seeds)
   are not mutated.
 
@@ -444,6 +453,9 @@ on the version the plan names (the seeded world's `order@2`) in `<default>`, act
 secondary storage shows an open incident of each, and answers the instances' keys. The C8 adapter's
 suite seeds it after every other check, since a write changes the world the reads count, and this
 package's test holds it to a fake port (`test/testing/seed-retries.test.ts`).
+`C8VariableSeed.seed(engine, plan)` starts the variable part alike (`WORLD_VARIABLE_INSTANCES`:
+`CMD-EDIT`, which waits at its review, and `CMD-ENDED`, which ends at once) and waits until the
+secondary storage shows every variable of each (`test/testing/seed-variables.test.ts`).
 
 `C8_BOARD_ENGINE` is a board and a model: the text of a board file over one cluster with every
 widget and a refused one (its diagram over the process that calls another, so its badge counts the

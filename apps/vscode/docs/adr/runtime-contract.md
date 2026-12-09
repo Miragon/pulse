@@ -522,11 +522,12 @@ for any workspace, and the conformance kit does not cover them
 ### What a Camunda 8 cluster answers
 
 The C8 adapter (`packages/connectors/c8/c8-adapter`, [c8-adapter.md](c8-adapter.md)) answers the
-contract's reads, through the Orchestration Cluster REST API from 8.9 on, and one write port:
+contract's reads, through the Orchestration Cluster REST API from 8.9 on, and two write ports:
 
-- **The retry alone.** `commands` answers `IncidentRetries` where the connection says the profile
-  writes (`readOnly: false`) and nothing elsewhere, so the runtime view offers no other write on a
-  Camunda 8 engine; `cli` answers `undefined`, no `pulse` command.
+- **The retry and the variable change.** `commands` answers `IncidentRetries` and
+  `VariableChanges` where the connection says the profile writes (`readOnly: false`) and nothing
+  elsewhere, so the runtime view offers no other write on a Camunda 8 engine; `cli` answers
+  `undefined`, no `pulse` command.
 - **No migration planning.** `proposeMigration?` and `checkMigration?` are absent, as a pair; no
   bulk operation starts, so `getBulkOperation` answers `undefined` and `getBulkFailures` `[]`.
 - **Refused conditions.** `refusedVariableConditions?()` names `ordering` and `date`: the cluster

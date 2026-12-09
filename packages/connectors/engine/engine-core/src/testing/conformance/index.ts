@@ -13,6 +13,7 @@ export type {
   CommandHarness,
   CommandWorld,
   IncidentRetryWorld,
+  VariableChangeWorld,
 } from "./command-harness.js"
 export { CASE } from "./conformance-case.js"
 export type { CaseName } from "./conformance-case.js"
@@ -58,6 +59,7 @@ export {
   WORLD_PROCESS,
   WORLD_RETRY_INSTANCES,
   WORLD_SECOND_TOKEN,
+  WORLD_VARIABLE_INSTANCES,
 } from "./world/world.js"
 export type {
   CommandInstanceAlias,
@@ -65,6 +67,7 @@ export type {
   IncidentRetryAlias,
   InstanceAlias,
   MigrationSet,
+  VariableChangeAlias,
   WorldDeployment,
   WorldInstance,
   WorldValue,

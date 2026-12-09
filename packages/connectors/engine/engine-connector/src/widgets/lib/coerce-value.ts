@@ -92,7 +92,10 @@ export function coerceValue(raw: string, type?: string): unknown {
 export function isEditableVariable(variable: {
   type?: string
   valueInfo?: Record<string, unknown>
+  truncated?: true
 }): boolean {
+  // A cluster's cut value is its start alone: written back, it would cut the variable (#842 S9).
+  if (variable.truncated === true) return false
   if (variable.type === "File" || variable.type === "Bytes") return false
   if (variable.type === "Object") {
     return variable.valueInfo?.serializationDataFormat === "application/json"

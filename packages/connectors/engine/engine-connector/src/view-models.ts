@@ -381,6 +381,11 @@ export interface VariableValue {
    * value). Camunda 7's leaves it out.
    */
   truncated?: true
+  /**
+   * A cluster's value as the cluster holds it, where parsing it changes it (a number past 2^53,
+   * #842 S9), so its edit starts from every digit. Left out where `value` says it whole.
+   */
+  json?: string
 }
 
 /** c7-core's `incidentRecovery`; `none`: propagated from a called instance, cleared at its root cause. */

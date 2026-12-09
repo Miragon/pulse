@@ -39,8 +39,10 @@ const C7 = { id: "prod", baseUrl: "http://prod.example/engine-rest" }
 const C8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" as const }
 /** The cluster whose profile says it takes writes. */
 const WRITABLE_C8 = { ...C8, readOnly: false }
+/** The writes as the texts list them: "a and b", "a, b and c". */
+const WRITES_LISTED = `${CAMUNDA_8_WRITES.slice(0, -1).join(", ")} and ${CAMUNDA_8_WRITES.at(-1) ?? ""}`
 /** What the call net answers a write of either dialect on a read-only cluster (`engineServing`). */
-const READ_ONLY_REFUSAL = `${CAMUNDA_8_WRITES.join(", ")} a read-only one: ${new EngineReadOnlyError(C8.id).code}.`
+const READ_ONLY_REFUSAL = `${WRITES_LISTED} a read-only one: ${new EngineReadOnlyError(C8.id).code}.`
 
 /** A registry over `engines`, where `boards` name the cluster, on a server with OAuth or none. */
 function registryOver(
