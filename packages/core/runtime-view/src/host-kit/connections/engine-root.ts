@@ -90,6 +90,7 @@ export class EngineRoot implements EngineFactories {
     return {
       endpoint: target.endpoint,
       credentials: this.engineCredentials(target, credentials),
+      readOnly: target.readOnly === true,
       ...(target.timeoutMs === undefined ? {} : { timeoutMs: target.timeoutMs }),
     }
   }

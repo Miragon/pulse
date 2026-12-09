@@ -1,4 +1,4 @@
-import { C8_WORLD, type C8SeedEngine, type C8SeedRequest } from "./c8-world.js"
+import { C8_WORLD, type C8SeedEngine, type C8SeedRequest, type C8WorldValue } from "./c8-world.js"
 
 interface DeploymentAnswer {
   readonly deployments: readonly {
@@ -14,6 +14,17 @@ export class C8SeedCalls {
   private static readonly BOUNDARY = "pulse-c8-world"
 
   constructor(private readonly engine: C8SeedEngine) {}
+
+  static plainVariables(
+    variables: Readonly<Record<string, C8WorldValue>>,
+  ): Record<string, string | number | null> {
+    return Object.fromEntries(
+      Object.entries(variables).map(([name, value]) => [
+        name,
+        typeof value === "object" && value !== null ? value.date : value,
+      ]),
+    )
+  }
 
   post<Body>(path: string, body: unknown): Promise<Body> {
     return this.json<Body>(path, C8SeedCalls.jsonRequest("POST", body))

@@ -43,6 +43,11 @@ import {
   startCluster,
   type RunningCluster,
 } from "./support/engine-container.js"
+import {
+  registerReaderRetry,
+  retryHarnessOf,
+  type RetryHarness,
+} from "./support/incident-retries.js"
 import { registerJobSearch } from "./support/job-search.js"
 import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
@@ -355,5 +360,20 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
         return { runtime, world, tenantWorld: await seedTenantWorld(url, seed) }
       })
     }
+
+    let retries: Promise<RetryHarness> | undefined
+    const retryWorld = (): Promise<RetryHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      retries ??= retryHarnessOf(adapter, { cluster: started, runtime, world })
+      return retries
+    }
+    new ConformanceKit(test).registerIncidentRetryLaws(retryWorld)
+
+    registerReaderRetry(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      retryWorld,
+    )
   },
 )

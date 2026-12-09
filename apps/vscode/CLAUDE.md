@@ -47,8 +47,8 @@ deployed models. How the Camunda 8 sandbox starts its clusters and on which port
 Pulse for VS Code is the VS Code host of the runtime view (`packages/core/runtime-view`, its layers
 in its README) that Pulse for Orca hosts too, over the engine contract of
 `@miragon/pulse-engine-core` and one adapter per dialect family, the C7 adapter
-(`packages/connectors/c7/c7-adapter`) and the read-only C8 adapter
-(`packages/connectors/c8/c8-adapter`). This app holds only the VS Code wiring.
+(`packages/connectors/c7/c7-adapter`) and the C8 adapter (`packages/connectors/c8/c8-adapter`),
+which writes one thing, the retry of an incident where a profile says `"readOnly": false`. This app holds only the VS Code wiring.
 
 | You want to…                                                                                 | Put it in                                                                                                                                                                                                                                                                                            | Never                                                  |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |

@@ -1,6 +1,7 @@
 import {
   type CamundaFailure,
   type CamundaTransport,
+  type CamundaWriteMethod,
   UnexpectedAnswerError,
 } from "@miragon/pulse-c8-core"
 import type { CamundaWire, WireRequest } from "../wire/camunda-wire.js"
@@ -29,6 +30,17 @@ export class CamundaHttp implements CamundaTransport {
         body: JSON.stringify(body),
       }),
     )
+  }
+
+  async write(method: CamundaWriteMethod, path: string, bodyText?: string): Promise<unknown> {
+    const text = await this.answer({
+      method,
+      path,
+      accept: JSON_TYPE,
+      intent: "write",
+      ...(bodyText === undefined ? {} : { body: bodyText }),
+    })
+    return text === "" ? undefined : CamundaHttp.jsonOf(text)
   }
 
   text(path: string): Promise<string> {

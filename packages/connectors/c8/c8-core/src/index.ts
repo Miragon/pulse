@@ -51,6 +51,7 @@ export {
 export type { ClusterFinding } from "./status/status-findings.js"
 export { StatusReads } from "./status/status-reads.js"
 export type { ClusterTasks, CountTasks } from "./status/status-tasks.js"
+export { C8Commands, type C8CommandsOptions } from "./writing/c8-commands.js"
 export { C8WriteError, type C8WriteErrorOptions } from "./writing/c8-write-error.js"
 export { C8WriteFailures, type C8WriteVerdict } from "./writing/c8-write-failures.js"
 export { type C8Write, C8Writes } from "./writing/c8-writes.js"

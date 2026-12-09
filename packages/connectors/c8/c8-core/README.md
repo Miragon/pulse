@@ -2,8 +2,9 @@
 
 The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (8.9 and newer,
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
-models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, and the wire
-rule of a write (`C8Writes`), which no surface sends through it today. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, the wire
+rule of a write (`C8Writes`) and the one write a cluster takes so far, the retry of an incident's
+job (`C8Commands`), which the C8 adapter sends for the editors. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
@@ -144,7 +145,27 @@ reads and gives one failure the same kind.
   no fields of may have applied, as does a failure that can come after sending (a deadline, a lost
   connection, an answer past the cap or of no JSON) on a wire that leaves `mayHaveApplied` out. The
   failure is a `C8WriteError`, a `RuntimeError` with `mayHaveApplied`, worded by the surface as a
-  read's failure is.
+  read's failure is; where c8-core decided that the write may have applied, its message says so
+  after the surface's words ("The cluster may have applied the change, so check its state before
+  you try again."), and where the wire said so, the wire's own words do.
+- **The commands (`C8Commands`).** `C8Commands.over(transport, { wordsOf, operationReference })`
+  answers engine-core's `IncidentRetries` with the meaning it has on Camunda 7 (#842, W2 (a)): the
+  failed job runs again once a worker activates it, and exactly that incident closes. On a
+  transport without `write` it fails `unsupported` before it asks anything. Then, after the version
+  floor, it reads the incident (`GET /incidents/{key}`) and rejects one that is not open (unknown,
+  resolved, pending) or is of no `*_NO_RETRIES` type with a job (`JOB_NO_RETRIES`,
+  `EXECUTION_LISTENER_NO_RETRIES`, `TASK_LISTENER_NO_RETRIES`, `AD_HOC_SUB_PROCESS_NO_RETRIES`):
+  "fix its cause, then resolve it in Operate". It sets the job's retries to 1
+  (`PATCH /jobs/{jobKey}`, `{"changeset":{"retries":1},"operationReference":…}`) and resolves the
+  incident (`POST /incidents/{key}/resolution`, `{"operationReference":…}`), one reference minted
+  per retry by the surface in both bodies, each request through `C8Writes` with the permission
+  `UPDATE_PROCESS_INSTANCE`, so each failure takes that rule's kind. Raising the retries alone
+  leaves the incident open, and the cluster refuses to resolve it before, so the two are not one
+  write: when the resolution fails after the job update, the error says that the job's retries are
+  1 and the incident may still be open, and it may have applied. The incident's read is the
+  search's, which lags behind the cluster: a resolution answered with a 404 that names it says the
+  incident was resolved already and only its job's retries were set, refresh rather than retry. Paths and bodies as 8.9.28's and
+  8.10.9's specs give them; `operationReference` since 8.8.
 - **What a caller names (`Keys`, `PageCursors`, `IncidentTypes`).** A surface checks what a caller
   typed by the rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a
   Java long, so a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN
@@ -165,7 +186,8 @@ reads and gives one failure the same kind.
   (`answered`: its status, the problem's title and what it states, as the surface masked them),
   a request that got no answer or was never sent (`transport`: the reason and code of the
   transport's failure, a structural copy of `@miragon/pulse-http`'s `FailureReason`, and its
-  `mayHaveApplied`, which a wire that writes copies: true only for a write that may have left),
+  `mayHaveApplied`, which a wire that writes copies: true only for a write that may have left,
+  which the wire's words then say),
   or no token
   (`token`: the trouble, a structural copy of the OAuth client's `TokenFailureKind`, its status,
   code, problem, hold and cap; the token endpoint stays out). Each surface brings its own wire on
@@ -326,7 +348,8 @@ reads and gives one failure the same kind.
   would), the status and its scan to the kit's fake world and to rows of their own
   (`test/status`), and the seeds of the world, of its tenants and of the job world to a fake of
   their port (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`,
-  `test/testing/seed-jobs.test.ts`, `test/testing/seed-calls.test.ts`); the
+  `test/testing/seed-jobs.test.ts`, `test/testing/seed-retries.test.ts`,
+  `test/testing/seed-calls.test.ts`), and the commands to a fake that writes too (`test/writing`); the
   adapter's `test/rest/camunda-http.test.ts` holds its wire to the same port and the copied
   reasons and troubles equal to the transport's.
 - Its rules are mutation-tested every night in the repository (StrykerJS over `src/mapping`,
@@ -337,9 +360,10 @@ reads and gives one failure the same kind.
   the contract's instance filters as the cluster's, the
   version floor and the kind of every failure, which the C8 adapter and the MCP server both run, so
   a surviving mutant is a wrong answer on every surface. `src/status` joined them with a cluster's
-  status (#841, J1), whose judgement the server's status, verdict and cockpit count by. The REST
-  client, the other readers and `src/testing` (the recorded board, the world and its seed) are not
-  mutated.
+  status (#841, J1), whose judgement the server's status, verdict and cockpit count by, and
+  `src/writing` with the writes (#842): a write's failure and the retry of an incident's job. The
+  REST client, the other readers and `src/testing` (the recorded board, the world and its seeds)
+  are not mutated.
 
 ```sh
 pnpm --filter @miragon/pulse-c8-core test   # the runtime, its failures, the readers, the mappings and the views, coverage floors
@@ -408,6 +432,14 @@ job `FAILED` with its retries, `COMPLETED` and `CANCELED`, and the version, and 
 version's key and the instances' keys. The C8 adapter's suite and the MCP server's Camunda 8 wire
 seed it after the read laws, before the tenant world, and this package's test
 holds it to a fake port (`test/testing/seed-jobs.test.ts`).
+
+`C8RetrySeed.seed(engine, plan)` brings a cluster to the command world's retry part over the same
+port (engine-core's `WORLD_RETRY_INSTANCES`: `CMD-RETRY`, `CMD-TWICE`, `CMD-KEEP`): it starts each
+on the version the plan names (the seeded world's `order@2`) in `<default>`, activates their jobs of
+`charge-payment`, fails each without retries once its row shows its element, waits until the
+secondary storage shows an open incident of each, and answers the instances' keys. The C8 adapter's
+suite seeds it after every other check, since a write changes the world the reads count, and this
+package's test holds it to a fake port (`test/testing/seed-retries.test.ts`).
 
 `C8_BOARD_ENGINE` is a board and a model: the text of a board file over one cluster with every
 widget and a refused one (its diagram over the process that calls another, so its badge counts the

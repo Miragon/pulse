@@ -32,7 +32,7 @@ flowchart LR
   adapter -- "5: engine API calls" --> engine["process engine"]
 ```
 
-1. A host gives the adapter of a target's dialect family a connection: endpoint, credentials.
+1. A host gives the adapter of a target's dialect family a connection: endpoint, credentials, the profile's timeout and whether the profile is read-only (`readOnly`), so an adapter that writes only where a profile allows it answers no write port elsewhere.
 2. The adapter hands out `ProcessRuntime` and, if it can write, the commands of the write ports it answers (`EngineCommands`, each port whole or not at all).
 3. The core asks in Pulse's words: process, version, instance and element ids.
 4. Only the adapter behind the ports knows which engine answers.

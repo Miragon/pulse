@@ -156,7 +156,7 @@ function memberOf(credentials: EngineCredentials | undefined): C8TenantMember[] 
 export async function openTenants(cluster: RunningCluster): Promise<void> {
   await C8TenantSeed.open(new ClusterCalls(cluster.url, cluster.seed), {
     tenants: Object.values(WORLD_TENANT),
-    members: [cluster.seed, cluster.reader, cluster.shortLived].flatMap(memberOf),
+    members: [cluster.seed, cluster.reader, cluster.writer, cluster.shortLived].flatMap(memberOf),
   })
 }
 

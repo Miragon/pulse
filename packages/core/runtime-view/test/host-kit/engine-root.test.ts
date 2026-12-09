@@ -101,10 +101,12 @@ describe("the engine root both editor hosts build from their adapters", () => {
     expect(root.commands(SHOP, NO_LOGIN)).toBe(c7.commandsOfIt)
     expect(root.runtime(CLUSTER, NO_LOGIN)).toBe(c8.runtimeOfIt)
     expect(c7.connections).toEqual([
-      { endpoint: SHOP.endpoint, credentials: { kind: "none" } },
-      { endpoint: SHOP.endpoint, credentials: { kind: "none" } },
+      { endpoint: SHOP.endpoint, credentials: { kind: "none" }, readOnly: false },
+      { endpoint: SHOP.endpoint, credentials: { kind: "none" }, readOnly: false },
     ])
-    expect(c8.connections).toEqual([{ endpoint: CLUSTER.endpoint, credentials: { kind: "none" } }])
+    expect(c8.connections).toEqual([
+      { endpoint: CLUSTER.endpoint, credentials: { kind: "none" }, readOnly: false },
+    ])
   })
 
   test("passes the profile's timeout as the connection's deadline, and none without one", () => {

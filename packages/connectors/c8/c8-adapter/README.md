@@ -2,7 +2,8 @@
 
 The C8 adapter of Pulse's runtime view (`packages/core/runtime-view`): Camunda 8 from 8.9 on,
 SaaS and Self-Managed, read through the Orchestration Cluster REST API (`/v2`), behind the engine
-contract of `@miragon/pulse-engine-core`. It reads and never writes. Private: the editor hosts
+contract of `@miragon/pulse-engine-core`. It reads, and it writes one thing, the retry of an
+incident, where a profile says `"readOnly": false` (#842 S4). Private: the editor hosts
 (`apps/vscode`, `apps/orca`) bundle it through their composition roots. It is the adapter of the
 c8 family (`adapters-own-their-family` in the repository's `.dependency-cruiser.cjs`) and shares
 no code with the C7 adapter: what both need lives in engine-core, the runtime view's ports and the
@@ -16,14 +17,19 @@ c8-core's `C8Runtime` over the connection's transport and the adapter's words, w
 engine contract read-only (no writes, no migration planning, ordering and date conditions
 refused, counts that may be a lower bound), `webUi(url)` the links
 into Operate, `bpmn` the vocabulary of Camunda 8's BPMN files (`C8BpmnDialect`, over
-`zeebe-bpmn-moddle`) for the runtime view's model reader, and `commands` and `cli` nothing. It
+`zeebe-bpmn-moddle`) for the runtime view's model reader, `cli` nothing, and
+`commands(connection)` engine-core's `IncidentRetries` alone (c8-core's `C8Commands`, each retry's
+`operationReference` minted from 53 random bits by `src/commands/operation-references.ts`) where
+the connection says its profile writes (`readOnly: false`), nothing on any other. It
 holds the wire (`src/wire`: `CamundaWire` over `@miragon/pulse-http`, the profile's `timeout`
-(else 60 s; a token request at most 30 s) and 64 MiB on a read-only connection, none, Basic or
+(else 60 s; a token request at most 30 s) and 64 MiB on a read-only connection, one that writes
+for the commands alone, none, Basic or
 a bearer token from `clientCredentialsTokens` of `@miragon/pulse-http/oauth`, one token source
 per cluster and client kept by
 `ClientCredentialsSources`), the transport c8-core's REST client sends through (`src/rest`:
 `CamundaHttp`, which implements c8-core's `CamundaTransport` and copies the fields of each
-failure, and `CamundaRequestError`, the wire's error with its words) and the words of failures
+failure, and `CamundaRequestError`, the wire's error with its words, which say that a write cut
+after it left may have applied, as the transport said) and the words of failures
 whose kind c8-core decides (`src/errors`: `ErrorTranslation.wordsOf`, the runtime's `wordsOf`, and
 `TokenTexts`). `CamundaTransports` builds the transport of a connection over the adapter's one set
 of token sources, so a composition root builds the adapter once per process. Thomas Heinrichs
@@ -45,7 +51,9 @@ canceled task left out), its job-worker user tasks on c8-core's `world/job-worke
 does not, the count holds them, a search that cannot list one is a part, and the instance waits at
 each as at a user task, the assignee and due date from its job, named by the job's key and
 creation, the kit's law of a user task wait's task held over it) and, on a cluster with
-multi-tenancy, the tenant laws on the kit's tenant world.
+multi-tenancy, the tenant laws on the kit's tenant world, and last the retry laws on the
+command world's retry part, seeded by c8-core's `C8RetrySeed`, retried by a login with a writer
+grant and refused as `forbidden` for one that only reads (`test/support/incident-retries.ts`).
 `test/support/cluster-settings.json` holds the stack: `camunda/camunda` 8.9 and 8.10, H2 or
 Elasticsearch as secondary storage, no security, Basic or OIDC with Keycloak
 (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips

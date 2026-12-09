@@ -2,7 +2,13 @@ import type { DefinitionId, InstanceId } from "../../model/ids.js"
 import type { ProcessCommands } from "../../ports/process-commands.js"
 import type { ProcessRuntime } from "../../ports/process-runtime.js"
 import type { UnknownIds } from "./harness.js"
-import type { BulkSet, CommandInstanceAlias, DeploymentAlias, MigrationSet } from "./world/world.js"
+import type {
+  BulkSet,
+  CommandInstanceAlias,
+  DeploymentAlias,
+  IncidentRetryAlias,
+  MigrationSet,
+} from "./world/world.js"
 
 export interface CommandWorld {
   readonly instanceIds: Readonly<Record<CommandInstanceAlias, InstanceId>>
@@ -12,26 +18,31 @@ export interface CommandWorld {
   readonly unknown: UnknownIds
 }
 
+export interface IncidentRetryWorld {
+  readonly instanceIds: Readonly<Record<IncidentRetryAlias, InstanceId>>
+  readonly unknown: Pick<UnknownIds, "incidentId">
+}
+
 export interface WriteVisibility {
   readonly withinMs: number
   wait(ms: number): Promise<void>
 }
 
-export interface CommandHarness<Commands = ProcessCommands> {
+export interface CommandHarness<Commands = ProcessCommands, World = CommandWorld> {
   readonly runtime: ProcessRuntime
   readonly commands: Commands
-  readonly world: CommandWorld
+  readonly world: World
   readonly writeVisibility?: WriteVisibility
   readonly asyncWork?: WriteVisibility
 }
 
-export type PrepareCommandHarness<Commands = ProcessCommands> = () => Promise<
-  CommandHarness<Commands>
+export type PrepareCommandHarness<Commands = ProcessCommands, World = CommandWorld> = () => Promise<
+  CommandHarness<Commands, World>
 >
 
-export interface CommandConformanceCase<Commands = ProcessCommands> {
+export interface CommandConformanceCase<Commands = ProcessCommands, World = CommandWorld> {
   readonly name: string
-  run(harness: CommandHarness<Commands>): Promise<void>
+  run(harness: CommandHarness<Commands, World>): Promise<void>
 }
 
 export const INCIDENT_RETRY_CASE = {

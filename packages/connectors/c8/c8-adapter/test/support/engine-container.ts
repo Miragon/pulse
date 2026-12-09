@@ -63,6 +63,7 @@ export interface RunningCluster {
   readonly url: string
   readonly seed: EngineCredentials
   readonly reader: EngineCredentials
+  readonly writer: EngineCredentials
   readonly nobody: EngineCredentials
   readonly shortLived?: EngineCredentials
   stop(): Promise<void>
@@ -205,15 +206,21 @@ function loginsOf(keycloak: StartedTestContainer | undefined): Logins {
     return {
       seed: clientOf(tokenEndpoint, "seed"),
       reader: clientOf(tokenEndpoint, "reader"),
+      writer: clientOf(tokenEndpoint, "writer"),
       nobody: clientOf(tokenEndpoint, "nobody"),
       shortLived: clientOf(tokenEndpoint, "short"),
     }
   }
   if (SECURITY === "basic") {
-    return { seed: basicOf("seed"), reader: basicOf("reader"), nobody: basicOf("nobody") }
+    return {
+      seed: basicOf("seed"),
+      reader: basicOf("reader"),
+      writer: basicOf("writer"),
+      nobody: basicOf("nobody"),
+    }
   }
   const none: EngineCredentials = { kind: "none" }
-  return { seed: none, reader: none, nobody: none }
+  return { seed: none, reader: none, writer: none, nobody: none }
 }
 
 async function startSideContainers(

@@ -17,7 +17,9 @@
   kit in CI, `Engines (Camunda 8)`, since the owner settled #531's licence question; 2026-11-30:
   a container's row past the cap of its incident search says it stays undivided; 2026-12-01:
   incidents by element and type, their count and one by its key; 2026-12-06: a cluster's jobs
-  searched and counted, those without retries apart, ahead of the contract)
+  searched and counted, those without retries apart, ahead of the contract; 2026-12-08: the
+  adapter answers the retry port where its target's profile writes, which reverses the decision of
+  2026-11-05 that it writes nothing)
 
 ## Context
 
@@ -298,9 +300,15 @@ adapter once per process.
   none, since no bulk operation starts.
 - **The plug (`C8Adapter`).** `runtime(connection)` builds c8-core's `C8Runtime` over the
   connection's transport, which its `CamundaTransports` builds, and the adapter's words, so every
-  runtime of the adapter shares its token sources. `commands` and `cli` answer `undefined`: the
-  adapter writes nothing, and no `pulse` command triggers a wait of a Camunda 8 cluster, where the
-  CLI reads only its ping and status. `webUi(webUiUrl)` gives
+  runtime of the adapter shares its token sources. `commands(connection)` answers engine-core's
+  `IncidentRetries` alone, c8-core's `C8Commands` over a wire that writes, and only where the
+  connection says its target writes (`readOnly: false`, which the host kit sets from the profile,
+  read-only for a cluster unless it says `"readOnly": false`); any other connection gets no port
+  and stays read-only. The adapter mints each retry's `operationReference` from 53 random bits.
+  The runtime view offers the retry under its `WritePolicy`, which takes a person's Basic login
+  before a write beyond this machine, so a cluster signed in with client credentials writes
+  nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8
+  cluster, where the CLI reads only its ping and status. `webUi(webUiUrl)` gives
   `OperateWebUi`, the links into Operate, for a URL whose path ends in `/operate` (on SaaS
   `<region>.api.camunda.io/<cluster>/operate`; the legacy host `<region>.operate.camunda.io`,
   deprecated with 8.9, is due to go with 8.10): the overview its root, an instance
@@ -327,11 +335,21 @@ adapter once per process.
 
 - The wire passes the transport's `TRANSPORT_CASES` it can express on their loopback engine
   (`packages/connectors/c8/c8-adapter/test/wire/transport-cases.test.ts`: Basic and a read-only
-  connection, the deadline turned from the adapter's 60 s into the case's); it leaves out every
-  write, since the adapter sends none, a fixed token and passthrough, since its tokens come from a
-  token endpoint, a caller's abort and its fixed cap.
+  connection, the deadline turned from the adapter's 60 s into the case's), each write through
+  c8-core's `C8Writes` as the retry sends it, whose failure says whether it may have applied; it
+  leaves out a fixed token, passthrough and a renewed one, since its tokens come from a token
+  endpoint, a caller's abort and its fixed cap.
   `packages/connectors/c8/c8-adapter/test/wire/camunda-wire.test.ts` holds the read-only
   connection: a request marked as a write is refused, and nothing is sent.
+- `packages/connectors/c8/c8-adapter/test/c8-commands.test.ts` holds the retry over the adapter's
+  wire (the requests in order, one minted reference in both bodies, a refused grant named, a
+  failure that may have applied said so once, whether c8-core or the wire decided it, and an
+  incident the search still showed open that the cluster had resolved: only its job's retries
+  set, no advice to retry again), and
+  the suite on a cluster runs engine-core's retry laws with a writer grant
+  (`UPDATE_PROCESS_INSTANCE`, `cluster-settings.json`) on the command world's retry part, seeded
+  by c8-core's `C8RetrySeed` after every other check, the search read again until the export
+  shows the retry (`writeVisibility`), and refuses a login that only reads as `forbidden`.
 - `packages/connectors/c8/c8-adapter/test/wire/client-credentials.test.ts` holds the token reuse:
   a connection built anew sends no second token request and keeps a refusal's hold, another secret
   asks at once. `packages/connectors/c8/c8-adapter/test/c8-adapter-tokens.test.ts` holds it for
@@ -459,3 +477,11 @@ adapter once per process.
   `ERROR_THROWN`, the filters and the order proven on 8.9.28 and 8.10.9 with H2, without security,
   with Basic and with Basic and tenants, and with Elasticsearch without security, where 8.9 cleared
   the element of some of the failed jobs, which ones as the exporter's batches fell.
+- 2026-12-08: the adapter retries an incident's job where its target writes (#842, S4; the owner's
+  answer W12 (a) of that day: the server and the editors write to a cluster in one train, and a
+  cluster signed in with client credentials is no person's login under the `WritePolicy`). This
+  reverses the 2026-11-05 entry's "read-only first" for this one write: `commands` answers the
+  retry port where a profile says `"readOnly": false` and no port elsewhere. The retry has the
+  meaning of Camunda 7's (W2 (a)): an incident of a `*_NO_RETRIES` type alone, its job's retries
+  set to 1, then the incident resolved; its laws pass on 8.9.28 and 8.10.9 with H2 and Basic, so
+  `IncidentRetries` entered engine-core by the rule.
