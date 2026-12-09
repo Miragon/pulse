@@ -176,7 +176,8 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * write that answered, its engine's floors that a write changes go (`afterWrite`), its audit
  * line names the engine the call goes to, calls the net's refusals refused and masks the request's
  * credential where it is one, and a destructive or bulk write's plan names that engine and its
- * environment, refusing as the net does, its token bound to it and not to `engine`. A read without
+ * environment, refusing as the net does with the audit line of a refused write, its token bound
+ * to it and not to `engine`. A read without
  * an `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its
  * own `engine` field keeps that field.
  */

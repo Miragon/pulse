@@ -9,7 +9,8 @@ import { needsPlan } from "./write-plan.js"
 /**
  * Plan-then-confirm in the registrar (W7 (c) of #842): a destructive or bulk write answers its
  * first call with a plan and sends nothing; only a second call that carries the plan's token runs
- * its handler, and only that call leaves an audit line.
+ * its handler, and only that call leaves an audit line, but for a first call refused before its
+ * plan answered, which leaves the line `refused` its write would (S3).
  */
 
 let log: MockInstance<(line: string) => void>
@@ -33,6 +34,17 @@ type Args = z.infer<z.ZodObject<typeof shape>>
 const ENGINES: Record<string, string> = { "prod-a": "prod", "test-a": "test" }
 const DEFAULT_ENGINE = "prod-a"
 
+/** The refusal of an engine the call cannot go to, before anything is sent. */
+const UNKNOWN_ENGINE = "UNKNOWN_ENGINE"
+const refusedBefore = (error: unknown) => (error as { code?: unknown }).code === UNKNOWN_ENGINE
+
+/** Where a call goes, as a module's plan target routes it: an unknown engine refused. */
+function targetOf(args: { engine?: string }) {
+  const engine = args.engine ?? DEFAULT_ENGINE
+  if (!(engine in ENGINES)) throw Object.assign(new Error("unknown"), { code: UNKNOWN_ENGINE })
+  return { engine, environment: ENGINES[engine] }
+}
+
 /** A cancel the house way: destructive, its target audited, its request and engine planned. */
 function cancelTool(handler: (client: object, args: Args) => Promise<unknown>) {
   return {
@@ -40,17 +52,16 @@ function cancelTool(handler: (client: object, args: Args) => Promise<unknown>) {
     description: "",
     inputSchema: shape,
     annotations: { destructiveHint: true },
-    audit: { targets: ["processInstanceId"], engine: (args) => args.engine ?? DEFAULT_ENGINE },
+    audit: {
+      targets: ["processInstanceId"],
+      engine: (args) => args.engine ?? DEFAULT_ENGINE,
+      refused: refusedBefore,
+    },
     plan: {
       requests: (args) => [
         { method: "DELETE", path: `/process-instance/${args.processInstanceId}` },
       ],
-      target: (args) => {
-        const engine = args.engine ?? DEFAULT_ENGINE
-        if (!(engine in ENGINES))
-          throw Object.assign(new Error("unknown"), { code: "UNKNOWN_ENGINE" })
-        return { engine, environment: ENGINES[engine] }
-      },
+      target: targetOf,
       routedBy: "engine",
     },
     handler,
@@ -144,6 +155,59 @@ describe("a destructive write's first call", () => {
   it("leaves no audit line: the plan writes nothing", async () => {
     await registered().call({ processInstanceId: "pi-1" })
     expect(log).not.toHaveBeenCalled()
+  })
+
+  it("leaves the line its write would where its target refused it: refused, as alice", async () => {
+    const { call, sent } = registered()
+    await call({ processInstanceId: "pi-1", engine: "nope" })
+    expect(sent).toEqual([])
+    expect(stableLines()).toEqual([
+      'write engine_delete_process_instance refused ref=N engine="nope" caller="alice" processInstanceId="pi-1"',
+    ])
+  })
+
+  it("leaves a failed line where its plan failed otherwise, and answers that failure", async () => {
+    const recording = recordingModuleServer()
+    const tool = cancelTool(() => Promise.resolve({}))
+    const requests = () => {
+      throw new TypeError("Cannot read properties of undefined")
+    }
+    createToolRegistrar(recording.server, {})({ ...tool, plan: { ...tool.plan, requests } })
+    const result = await runWithMcpRequestInfo({ authUserId: "bob" }, () =>
+      recording.tool("engine_delete_process_instance").call({ processInstanceId: "pi-2" }),
+    )
+    expect(result.content[0].text).toBe("Cannot read properties of undefined")
+    expect(stableLines()).toEqual([
+      'write engine_delete_process_instance failed ref=N engine="prod-a" caller="bob" processInstanceId="pi-2"',
+    ])
+  })
+
+  it("leaves the line refused of a bulk write too, naming its ids", async () => {
+    const recording = recordingModuleServer()
+    const sent: string[][] = []
+    createToolRegistrar(
+      recording.server,
+      {},
+    )({
+      name: "engine_set_job_retries_batch",
+      description: "",
+      inputSchema: { jobIds: z.array(z.string()), engine: z.string().optional() },
+      annotations: { destructiveHint: false },
+      audit: { targets: ["jobIds"], engine: (args) => args.engine, refused: refusedBefore },
+      plan: { target: targetOf },
+      handler: (_client, args) => {
+        sent.push(args.jobIds)
+        return Promise.resolve({})
+      },
+    })
+    const result = await runWithMcpRequestInfo({ authUserId: "alice" }, () =>
+      recording.tool("engine_set_job_retries_batch").call({ jobIds: ["j-1", "j-2"], engine: "x" }),
+    )
+    expect(result.content[0].text).toBe("[UNKNOWN_ENGINE] unknown")
+    expect(sent).toEqual([])
+    expect(stableLines()).toEqual([
+      'write engine_set_job_retries_batch refused ref=N engine="x" caller="alice" jobIds=["j-1","j-2"]',
+    ])
   })
 
   it("takes planToken in its strict input, and a tool that does not plan takes none", () => {

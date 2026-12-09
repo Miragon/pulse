@@ -11,7 +11,8 @@
  *   tool's `audit.refused` says, or refused its plan's token), `may-have-applied` (the failure, or
  *   one it was caused by, says the write may have left: the transport's `mayHaveApplied`), else
  *   `failed` (an error answer, or no engine reached). A destructive or bulk write's call that only
- *   answers its plan (write-plan.ts) writes nothing and leaves no line.
+ *   answers its plan (write-plan.ts) writes nothing and leaves no line; one refused before its
+ *   plan answered leaves the line its write would, `refused` by the same rule.
  * - The reference: minted per write, at least 1 and below 2^53, so every JSON writer keeps its
  *   digits (Camunda 8's `operationReference` is an int64 of at least 1). The handler reads it
  *   (`currentOperationReference`) to send it with a cluster write that takes one.
@@ -154,13 +155,14 @@ interface AuditedTool<TArgs> {
 }
 
 /**
- * The handler of a write with its audit line: a reference minted per call, the handler run as
- * that write (`currentOperationReference`), and one line once it answered or failed, which never
- * changes what it answered. A read's handler as it is.
+ * `handler` of a write with its audit line: a reference minted per call, the handler run as that
+ * write (`currentOperationReference`), and one line once it failed, or once it answered where
+ * `answered` logs, which never changes what it answered. A read's handler as it is.
  */
-export function withWriteAudit<TClient, TArgs>(
+function audited<TClient, TArgs>(
   tool: AuditedTool<TArgs>,
   handler: Handler<TClient, TArgs>,
+  answered: "done" | undefined,
 ): Handler<TClient, TArgs> {
   if (tool.annotations?.readOnlyHint === true) return handler
   const audit = tool.audit ?? {}
@@ -172,17 +174,38 @@ export function withWriteAudit<TClient, TArgs>(
       reference: mintOperationReference(),
     }
     return runAsWrite(call.reference, async () => {
-      let outcome: WriteOutcome = "failed"
+      let outcome: WriteOutcome | undefined = "failed"
       try {
         const result = await handler(client, args, ctx)
-        outcome = "done"
+        outcome = answered
         return result
       } catch (error) {
         outcome = hooked(() => failedOutcome(error, audit.refused), "failed")
         throw error
       } finally {
-        console.log(writeAuditLine(call, outcome))
+        if (outcome !== undefined) console.log(writeAuditLine(call, outcome))
       }
     })
   }
+}
+
+/** The handler of a write with its audit line, once it answered or failed. */
+export function withWriteAudit<TClient, TArgs>(
+  tool: AuditedTool<TArgs>,
+  handler: Handler<TClient, TArgs>,
+): Handler<TClient, TArgs> {
+  return audited(tool, handler, "done")
+}
+
+/**
+ * The plan step of a destructive or bulk write (write-plan.ts) with the line its write would leave
+ * where the step fails: a plan refused as the call itself would be (its engine read-only, say) is
+ * `refused`, with the fields of any refused write. A plan that answered writes nothing and leaves
+ * no line: only the call with its token does.
+ */
+export function withPlanAudit<TClient, TArgs>(
+  tool: AuditedTool<TArgs>,
+  step: Handler<TClient, TArgs>,
+): Handler<TClient, TArgs> {
+  return audited(tool, step, undefined)
 }
