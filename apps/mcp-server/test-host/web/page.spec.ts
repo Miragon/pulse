@@ -104,19 +104,23 @@ test.describe("the cockpit as a page", () => {
     await expectNoAxeFinding(page)
   })
 
-  test("a section of the cockpit reads its feed through the page's caller", async ({ page }) => {
+  test("a section reads its feed through the page's caller", async ({ page }) => {
     const calls = recordCalls(page)
     await signIn(page, JOBS_PAGE)
     const jobs = page.getByRole("region", { name: "Jobs", exact: true })
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
-    // A section the cockpit goes to itself reads its feed through the page's caller.
+    // The engine's incidents are the page's incident screen narrowed to it (#671 S7b), which reads
+    // the engine's cause list through the page's caller, and starts no cockpit.
     await sectionEntry(page, "Incidents").click()
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible({ timeout: 15_000 })
-    expect(
-      calls.filter((call) => call.name === "engine_incidents_data").at(-1)?.arguments,
-    ).toMatchObject({ engine: HEALTHY_ENGINE })
+    await expect
+      .poll(
+        () => calls.filter((call) => call.name === "engine_screen_causes_data").at(-1)?.arguments,
+      )
+      .toMatchObject({ engine: HEALTHY_ENGINE })
+    expect(calls.filter((call) => call.name === "engine_open_cockpit")).toHaveLength(1)
     // The document's title follows the view the page moved on to.
     await expect(page).toHaveTitle(`${HEALTHY_ENGINE} · Incidents · Pulse`)
   })
@@ -369,8 +373,8 @@ test.describe("the page's address", () => {
     await page.goForward()
     await expect(h1(page, BROKEN_ENGINE)).toBeVisible({ timeout: 15_000 })
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
-    // The engine's screen reads no view: the cockpit started for the incidents, twice.
-    expect(viewCalls(calls)).toBe(2)
+    // Neither the engine's screen nor its incidents read a view (#671 S7b).
+    expect(viewCalls(calls)).toBe(0)
   })
 
   test("the cross-engine overview's old address gives way to the start page in its entry", async ({
@@ -415,8 +419,16 @@ test.describe("the page's address", () => {
     [`${OVERVIEW}/instances`, "Running instances"],
     // The page's instance screen and an incident under it: instance-screen.spec.ts on `chain`, whose
     // engine serves an instance whole (this stub serves the chat's reads of one, not its history).
+    // An engine's incidents and a cause: the incident screen narrowed to the engine (#671 S7b).
     [INCIDENTS(HEALTHY_ENGINE), `${HEALTHY_ENGINE} · Incidents`],
-    [`${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob`, "chargeCard"],
+    [
+      `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob`,
+      `${HEALTHY_ENGINE} · Incidents`,
+    ],
+    [
+      `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`,
+      "chargeCard",
+    ],
     [`${OVERVIEW}/jobs`, `${HEALTHY_ENGINE} · Jobs`],
     [`${OVERVIEW}/jobs?failed=true`, `${HEALTHY_ENGINE} · Jobs`],
   ]
@@ -443,8 +455,28 @@ test.describe("the page's address", () => {
     await signIn(page, "/app")
     await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
     const old = (query: string) => `/app/cockpit?${query}&engine=${HEALTHY_ENGINE}`
+    const cause = `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`
     for (const [address, canonical, heading] of [
       [old("view=overview"), OVERVIEW, HEALTHY_ENGINE],
+      // A cause's old address and the cockpit's query of an engine's incidents and of a cause give
+      // way to the incident screen's address (#671 S7b), which a reload keeps.
+      [
+        `${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob&signature=declined`,
+        cause,
+        "chargeCard",
+      ],
+      [
+        old("view=incidents&processDefinitionKey=invoice&incidentType=failedJob"),
+        `${INCIDENTS(HEALTHY_ENGINE)}?process=invoice&type=failedJob`,
+        `${HEALTHY_ENGINE} · Incidents`,
+      ],
+      [
+        old(
+          "view=cluster-detail&activityId=chargeCard&incidentType=failedJob&messageSignature=declined",
+        ),
+        cause,
+        "chargeCard",
+      ],
       [
         old("view=jobs&failedOnly=true"),
         `${OVERVIEW}/jobs?failed=true`,
@@ -459,6 +491,9 @@ test.describe("the page's address", () => {
       await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
       expect(here(page), address).toBe(canonical)
       expect(await entries(page), address).toBe(before + 1)
+      await page.reload()
+      await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
+      expect(here(page), address).toBe(canonical)
     }
     await page.goBack()
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })

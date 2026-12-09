@@ -10,7 +10,10 @@
  * what it searches), `/app/incidents` the open root incidents of every engine by process and cause
  * (its query the screen's filter), `/app/fleet` the cross-engine overview's old address (read as `/app` and
  * replaced by it until the transition ends), `/app/boards/:id` a board and
- * `/app/engines/:engine/…` an engine's views. These addresses are public and stay stable from the first release that ships
+ * `/app/engines/:engine/…` an engine's views, its `incidents` the incident screen narrowed to it
+ * and `incidents/cause` a cause's old address (read as the screen's cause and replaced by its
+ * address until one minor version after the release that replaced it, #671 S7b and S10). These
+ * addresses are public and stay stable from the first release that ships
  * them: a change keeps the old address readable and replaces it by the new one for the transition
  * period. `/app/cockpit` is the address of every view before this scheme, whose query names the
  * cockpit's arguments: the page reads it and replaces it by the view's own address, readable as

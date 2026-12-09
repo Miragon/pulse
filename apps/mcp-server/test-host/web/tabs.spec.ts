@@ -6,7 +6,6 @@ import {
   chooseUser,
   expectNoAxeFinding,
   idpRecord,
-  navEntry,
   sectionEntry,
   originOf,
   signIn,
@@ -25,6 +24,7 @@ import {
 const SESSION_COOKIE = "__Host-pulse-session"
 const LOGIN_COOKIE = "__Host-pulse-login"
 const JOBS_PAGE = `/app/engines/${HEALTHY_ENGINE}/jobs`
+const INCIDENTS_PAGE = `/app/engines/${HEALTHY_ENGINE}/incidents`
 /** How a view words a refusal of access (HTTP 403), which a valid session never meets. */
 const DENIED = /denied access|Access denied/
 
@@ -97,17 +97,17 @@ test.describe("a tab whose session a sign-in in another tab replaced", () => {
     // The same person signs in again in the other tab: this tab's next reads go through.
     await signInAgain(other, ALICE.username)
     await sectionEntry(page, "Incidents").click()
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     expect(refused.length).toBeGreaterThan(0)
     await expect(page.getByText(DENIED)).toHaveCount(0)
     await expect(page.getByText("You signed in again in another tab")).toHaveCount(0)
 
-    // Someone else signs in there: this tab says what happened, and a reload shows that session.
+    // Someone else signs in there: this tab says what happened at its next read (a Refresh of the
+    // engine's incidents, the page's incident screen since #671 S7b), and a reload shows that
+    // session.
     await signInAgain(other, BOB.username)
-    await navEntry(page, "Jobs").click()
-    await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
     await page.getByRole("button", { name: "Refresh" }).click()
     await expect(page.getByText("You signed in again in another tab")).toBeVisible({
       timeout: 15_000,
@@ -119,7 +119,7 @@ test.describe("a tab whose session a sign-in in another tab replaced", () => {
     await page.getByRole("button", { name: "Reload page" }).click()
     await expect(page.getByText(`Signed in as ${BOB.name}`)).toBeAttached({ timeout: 15_000 })
     await expect(page.getByText("You signed in again in another tab")).toHaveCount(0)
-    expect(page.url()).toBe(`${originOf()}${JOBS_PAGE}`)
+    expect(page.url()).toBe(`${originOf()}${INCIDENTS_PAGE}`)
   })
 })
 
@@ -138,7 +138,7 @@ test.describe("a tab that said its session ended", () => {
     // The same person signs in again in another tab: this tab's next call renews and goes through.
     await signInAgain(await context.newPage(), ALICE.username)
     await sectionEntry(page, "Incidents").click()
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     await expect(page.getByText("Your session has ended")).toHaveCount(0)

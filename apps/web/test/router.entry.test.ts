@@ -8,35 +8,35 @@ import { routerAt } from "./router.test-support.js"
  * the instance screen opened on).
  */
 
-const INCIDENTS_URL = "/app/engines/prod-a/incidents"
-const INCIDENTS = { view: "incidents", engine: "prod-a" }
+const JOBS_URL = "/app/engines/prod-a/jobs"
+const JOBS = { view: "jobs", engine: "prod-a" }
 /** The cockpit's memo of a trail from a board, as it reports it with the place. */
-const MEMO = { place: "incidents", cockpit: { fromBoard: { section: "board", board: "ops" } } }
+const MEMO = { place: "jobs", cockpit: { fromBoard: { section: "board", board: "ops" } } }
 
 describe("a start of the view at an entry it left", () => {
   it("takes up the memo the entry kept of its trail, on Back from a screen of the page's", () => {
-    const { router, back } = routerAt(INCIDENTS_URL)
+    const { router, back } = routerAt(JOBS_URL)
     const { location } = router.state().shown
-    location.report({ args: INCIDENTS, memo: MEMO }, "replace")
+    location.report({ args: JOBS, memo: MEMO }, "replace")
     // A drill to an instance, which the page shows with a screen of its own.
     const instance = { view: "instance-detail", engine: "prod-a", processInstanceId: "pi-1" }
     location.report({ args: instance, memo: { place: "instance" } }, "push")
     expect(router.state().shown.screen).toMatchObject({ kind: "instance", instance: "pi-1" })
 
-    back(INCIDENTS_URL, MEMO)
+    back(JOBS_URL, MEMO)
 
     const { shown } = router.state()
     expect(shown.screen).toBeUndefined()
-    expect(shown.start.args).toEqual(INCIDENTS)
-    expect(shown.location.start).toEqual({ args: INCIDENTS, memo: MEMO })
+    expect(shown.start.args).toEqual(JOBS)
+    expect(shown.location.start).toEqual({ args: JOBS, memo: MEMO })
   })
 
   it("takes it up after a reload of the entry, and starts at the address alone in a new entry", () => {
-    expect(routerAt(INCIDENTS_URL, MEMO).router.state().shown.location.start).toEqual({
-      args: INCIDENTS,
+    expect(routerAt(JOBS_URL, MEMO).router.state().shown.location.start).toEqual({
+      args: JOBS,
       memo: MEMO,
     })
-    expect(routerAt(INCIDENTS_URL).router.state().shown.location).not.toHaveProperty("start")
+    expect(routerAt(JOBS_URL).router.state().shown.location).not.toHaveProperty("start")
   })
 
   it("hands none to the view a screen of the page's falls back to", () => {

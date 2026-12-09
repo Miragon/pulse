@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import type { CauseListData } from "@miragon/pulse-screens"
 import { useToolQueries } from "@miragon/pulse-widget-shell/widgets"
 import { refusalOf, useEngineList } from "../../engine-list.js"
+import { enginesWith } from "../../frame/nav-engines.js"
 import type { IncidentsFilter } from "../../router/incidents-address.js"
 import { READ_AGAIN_AFTER_MS } from "../read-on-return.js"
 
@@ -86,16 +87,24 @@ function causesOf(engine: string, query: CausesQuery): EngineCauses {
   }
 }
 
+/** Whether the view reads `engine`: every engine across engines, the one it is narrowed to else. */
+const inView = (scope: string | undefined) => (engine: { readonly id: string }) =>
+  scope === undefined || engine.id === scope
+
 /**
  * The incident screen's reads: the frame's one read of the engine list, then each engine's cause
  * list by `filter` (every dialect's), each its own call made at once beside the others, one at a
  * time per engine (the page's `engineLanes`), so each engine's failure is its own and never holds
  * back the others; a refused profile is read nothing of, its refusal the list's reason in the
- * server's words (after the engines).
+ * server's words (after the engines). Narrowed to an engine (`scope`, #671 S7b), it reads that
+ * engine alone.
  */
-export function useIncidentReads(filter: IncidentsFilter) {
+export function useIncidentReads(filter: IncidentsFilter, scope?: string) {
   const list = useEngineList()
-  const engines = useMemo(() => (list.data?.engines ?? []).map(({ id }) => id), [list.data])
+  const engines = useMemo(
+    () => (list.data?.engines ?? []).filter(inView(scope)).map(({ id }) => id),
+    [list.data, scope],
+  )
   const queries = useToolQueries<CauseListData>(
     engines.map((engine) => ({
       key: CAUSES_KEY,
@@ -104,7 +113,8 @@ export function useIncidentReads(filter: IncidentsFilter) {
     })),
     { staleTime: READ_AGAIN_AFTER_MS },
   )
-  const refused = (list.data?.refused ?? []).map(({ id, reason }): EngineCauses => ({
+  const refusals = (list.data?.refused ?? []).filter(inView(scope))
+  const refused = refusals.map(({ id, reason }): EngineCauses => ({
     engine: id,
     list: undefined,
     error: refusalOf(id, reason),
@@ -116,6 +126,8 @@ export function useIncidentReads(filter: IncidentsFilter) {
     void list.refetch()
     for (const query of queries) void query.refetch()
   }
+  // The engines the Engine filter offers, as the navigation orders those that open Incidents.
+  const offered = enginesWith(list.data, "incidents")
   // The reads the reader's return reads again, each by its own last read (`useReadsOnReturn`).
-  return { list, reads, refetch, returned: queries }
+  return { list, reads, offered, refetch, returned: queries }
 }

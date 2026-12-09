@@ -81,10 +81,13 @@ describe("the drawer under 64rem", () => {
     await screen.findByRole("heading", { level: 1, name: "jobs prod-a" })
     await openFrom(menus()[0])
 
-    await env.browser.back("/app/engines/prod-a/incidents")
+    await env.browser.back("/app/engines/prod-a/instances")
 
     await closed()
-    const heading = await screen.findByRole("heading", { level: 1, name: "incidents prod-a" })
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "process-instances prod-a",
+    })
     await waitFor(() => expect(document.activeElement).toBe(heading))
   })
 

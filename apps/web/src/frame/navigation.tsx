@@ -11,59 +11,18 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react"
-import { useEngineList, type ListedEngines } from "../engine-list.js"
+import { useEngineList } from "../engine-list.js"
 import { useT } from "../messages/index.js"
 import { PageLink, type Navigate } from "../router/page-link.js"
 import { incidentsUrlOf } from "../router/incidents-address.js"
 import { urlOf, type Place } from "../router/routes.js"
 import {
-  allIncidentsAt,
-  placeOfSection,
-  sectionAt,
-  sectionsOf,
-  type NavSection,
-} from "./nav-sections.js"
-
-/**
- * An engine as the navigation shows it: its sections, else on boards only (a dialect the page has
- * no screen of), or refused.
- */
-interface NavEngine {
-  readonly id: string
-  readonly kind: "sections" | "boardsOnly" | "refused"
-  readonly sections: readonly NavSection[]
-}
-
-/** The engines of one environment, in the order the list names them. */
-interface NavEnvironment {
-  readonly id: string
-  readonly engines: NavEngine[]
-}
-
-/** The environment the server groups an engine in without one. */
-const DEFAULT_ENVIRONMENT = "default"
-
-/**
- * The engines by environment, first appearance first, the refused profiles after the engines as
- * the list names them: an engine whose dialect has sections on the web (Camunda 7's and Camunda
- * 8's) opens them, one of a dialect the page does not know shows on boards only.
- */
-function environmentsOf(list: ListedEngines): NavEnvironment[] {
-  const groups = new Map<string, NavEngine[]>()
-  const add = (environment: string | undefined, engine: NavEngine) => {
-    const id = environment ?? DEFAULT_ENVIRONMENT
-    groups.set(id, [...(groups.get(id) ?? []), engine])
-  }
-  for (const { id, environment, dialect } of list.engines ?? []) {
-    const sections = sectionsOf(dialect)
-    const kind = sections.length > 0 ? "sections" : "boardsOnly"
-    add(environment, { id, kind, sections })
-  }
-  for (const { id, environment } of list.refused ?? []) {
-    add(environment, { id, kind: "refused", sections: [] })
-  }
-  return [...groups].map(([id, engines]) => ({ id, engines }))
-}
+  DEFAULT_ENVIRONMENT,
+  environmentsOf,
+  type NavEngine,
+  type NavEnvironment,
+} from "./nav-engines.js"
+import { allIncidentsAt, placeOfSection, sectionAt, type NavSection } from "./nav-sections.js"
 
 const SECTION_ICONS: Readonly<Record<NavSection, LucideIcon>> = {
   processes: Workflow,

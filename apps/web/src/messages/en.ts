@@ -136,13 +136,17 @@ export const en = {
     "Above, each engine says why it couldn't be searched and what you can do.",
 
   "screen.incidents.title": "Incidents",
+  "screen.incidents.titleOn": "{engine} · Incidents",
   "screen.incidents.loading": "Reading the open incidents of every engine…",
+  "screen.incidents.loadingOn": "Reading the open incidents of {engine}…",
   "screen.incidents.listFailed": "The engines couldn't be loaded",
   "screen.incidents.failed": "{engine} couldn't be read",
   "screen.incidents.unread": "No engine could be read",
   "screen.incidents.unreadHint":
     "Above, each engine says why it couldn't be read and what you can do.",
   "screen.incidents.filters": "Filter the incidents",
+  "screen.incidents.engine": "Engine",
+  "screen.incidents.allEngines": "All engines",
   "screen.incidents.allProcesses": "All processes",
   "screen.incidents.processOption": "{name} ({key})",
   "screen.incidents.processInTenant": "{process}, tenant {tenant}",

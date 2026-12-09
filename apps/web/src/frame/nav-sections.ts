@@ -3,9 +3,10 @@ import type { Place } from "../router/routes.js"
 
 /**
  * A section of an engine the side navigation offers: the page's own engine screen (its processes,
- * at the engine's own address, which the cockpit's overview had until the page claimed it), and
- * the cockpit's head sections the page shows embedded (its incidents, its jobs), which the cockpit
- * leaves to the page on a page with chrome of its own.
+ * at the engine's own address, which the cockpit's overview had until the page claimed it), its
+ * incident screen narrowed to the engine (at the place of the cockpit's incidents, which the page
+ * claims since #671 S7b), and the cockpit's head section the page shows embedded (its jobs), which
+ * the cockpit leaves to the page on a page with chrome of its own.
  */
 export type NavSection = "processes" | "incidents" | "jobs"
 
@@ -14,15 +15,15 @@ export type NavDialect = "c7" | "c8"
 
 /**
  * The sections the navigation opens under an engine, per dialect, in the head's order: what the
- * page shows of each dialect on the web, its own screen first, then the cockpit's routes it
+ * page shows of each dialect on the web, its own screens first, then the cockpit's routes it
  * serves. The page's screens serve every dialect (an engine's processes, a process, an instance
- * and an incident under it: the screen feeds read the engine contract), so Camunda 8 opens its
- * processes too; of the cockpit's routes the page embeds, the incidents (#767 C2) and the jobs
- * (#841 J4, those without retries at `?failed=true` too) read either dialect (`ROUTE_DIALECTS`).
- * `test/nav-sections.test.tsx` holds this table to the routes `engine_open_cockpit` offers each
- * dialect alone, to the dialects of the engine screen's feed, and to the sections the cockpit's
- * head shows an engine of each dialect, rendered, so no head section a dialect serves goes missing
- * and none it does not is offered.
+ * and an incident under it, its incidents by process and cause: the screen feeds read the engine
+ * contract), so Camunda 8 opens its processes and its incidents too; of the cockpit's routes the
+ * page embeds, the jobs (#841 J4, those without retries at `?failed=true` too) read either
+ * dialect (`ROUTE_DIALECTS`). `test/nav-sections.test.tsx` holds this table to the routes
+ * `engine_open_cockpit` offers each dialect alone, to the dialects of the screen feeds, and to the
+ * sections the cockpit's head shows an engine of each dialect, rendered, so no head section a
+ * dialect serves goes missing and none it does not is offered.
  */
 export const NAV_SECTIONS: Readonly<Record<NavDialect, readonly NavSection[]>> = {
   c7: ["processes", "incidents", "jobs"],
@@ -88,9 +89,10 @@ export function placeOfSection(section: NavSection, engine: string): Place {
 /**
  * The section `place` is the page of: the engine screen at the engine's own address, a head
  * section's own view, never a drill (the jobs of one process are one), which the navigation then
- * marks current. The incidents are the cockpit's embedded view of one engine, or the incident
- * screen across engines (`/app/incidents`, whatever its filter), which names no engine, so no
- * engine's section is current there; the entry under Start is (`allIncidentsAt`).
+ * marks current. The incidents are the incident screen narrowed to one engine at the engine's
+ * incidents, whatever it is narrowed to besides (a process, a cause: #671 S7b reads each as the
+ * section's place), or across engines (`/app/incidents`, whatever its filter), which names no
+ * engine, so no engine's section is current there; the entry under Start is (`allIncidentsAt`).
  */
 export function sectionAt(place: Place): NavSection | undefined {
   const { view, processDefinitionKey } = place

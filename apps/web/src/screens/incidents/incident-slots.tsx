@@ -101,12 +101,15 @@ function processFilterOf(filter: IncidentsFilter, process: CauseListsProcessData
  * The slots the page brings to the incident blocks: its grouped table, the table and id of the
  * screens' blocks (`ScreenSlots`, a cause's incidents opening their instance with the incident in
  * focus), and where a cause and a process open, the incident screen narrowed to them in a new entry
- * of the page's history (a subject: the focus on the new heading), each a link a new tab opens.
+ * of the page's history (a subject: the focus on the new heading), each a link a new tab opens, in
+ * the scope it was clicked in (2.1): across engines, or on the engine the view is narrowed to
+ * (`scope`).
  */
 export function useIncidentSlots(
   navigate: Navigate,
   open: (filter: IncidentsFilter) => void,
   filter: IncidentsFilter,
+  scope?: string,
 ): InboxSlots {
   const screen = usePageSlots(navigate)
   return useMemo(
@@ -122,9 +125,9 @@ export function useIncidentSlots(
       onProcess: (process) => {
         open(processFilterOf(filter, process))
       },
-      causeLinkOf: (cause) => incidentsUrlOf(causeFilterOf(cause)),
-      processLinkOf: (process) => incidentsUrlOf(processFilterOf(filter, process)),
+      causeLinkOf: (cause) => incidentsUrlOf(causeFilterOf(cause), scope),
+      processLinkOf: (process) => incidentsUrlOf(processFilterOf(filter, process), scope),
     }),
-    [screen, open, filter],
+    [screen, open, filter, scope],
   )
 }

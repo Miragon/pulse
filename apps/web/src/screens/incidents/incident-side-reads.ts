@@ -3,6 +3,11 @@ import type { CauseListsGroupData } from "@miragon/pulse-screens"
 import { readBpmnNames } from "@miragon/pulse-ui/bpmn"
 import { useToolQueries } from "@miragon/pulse-widget-shell/widgets"
 import {
+  ENGINE_SCREEN_FEED,
+  engineScreenKey,
+  type EngineScreenFeed,
+} from "../engine/engine-feed.js"
+import {
   ENGINE_VERDICT_FEED,
   engineVerdictKey,
   type EngineVerdictFeed,
@@ -45,6 +50,30 @@ export function useOutsideReads(reads: readonly EngineCauses[]) {
     for (const query of queries) void query.refetch()
   }
   return { outside, refetch, returned: queries }
+}
+
+/**
+ * The web app of the engine the view is narrowed to (`scope`, 2.9): its Cockpit or Operate, where
+ * the profile or the provider knows its address, from the engine screen's feed under its cache key
+ * (the read the engine's screen and the start page share), read once the engine's causes answered,
+ * never beside its read, and kept while the page holds it, since an engine's address does not
+ * change; none across engines, before that answer and where the read fails, as every screen's bar.
+ */
+export function useEngineWebApp(reads: readonly EngineCauses[], scope: string | undefined) {
+  const answered = reads.find(({ engine, list }) => engine === scope && list !== undefined)
+  const queries = useToolQueries<EngineScreenFeed>(
+    answered === undefined
+      ? []
+      : [
+          {
+            key: engineScreenKey(answered.engine),
+            tool: ENGINE_SCREEN_FEED,
+            args: { engine: answered.engine },
+          },
+        ],
+    { staleTime: Infinity },
+  )
+  return queries.at(0)?.data?.webApp ?? null
 }
 
 /** What the page reads of a version's diagram: its XML, null where the engine has none. */

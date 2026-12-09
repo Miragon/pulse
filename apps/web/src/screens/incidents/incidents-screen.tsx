@@ -13,7 +13,7 @@ import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { incidentsUrlOf, type IncidentsFilter } from "../../router/incidents-address.js"
 import { EngineFailure } from "../engine-failure.js"
-import { CopyLinkButton, RefreshButton } from "../screen-chrome.js"
+import { ScreenActions } from "../screen-chrome.js"
 import { useWide } from "../use-wide.js"
 import { CauseActions } from "./cause-actions.js"
 import { CauseView } from "./cause-view.js"
@@ -29,6 +29,11 @@ export interface IncidentsMoves {
   readonly refine: (filter: IncidentsFilter) => void
   /** A process picked: a new entry of the page's history, the focus kept at the control. */
   readonly pick: (filter: IncidentsFilter) => void
+  /**
+   * An engine picked, none for every engine: a new entry at that scope's address with the filter
+   * as it is, the focus kept at the control.
+   */
+  readonly scope: (filter: IncidentsFilter, engine: string | undefined) => void
   /** A cause, a process alone, a way on: a new entry, the focus on the new heading. */
   readonly open: (filter: IncidentsFilter) => void
 }
@@ -104,25 +109,41 @@ function Strips({
   )
 }
 
+/** The words while the view reads: of every engine, or of the one it is narrowed to. */
+const loadingWords = (t: ReturnType<typeof useT>, scope: string | undefined): string =>
+  scope === undefined
+    ? t("screen.incidents.loading")
+    : t("screen.incidents.loadingOn", { engine: scope })
+
+/** The failure of an engine's read that is a page's ended session, which the frame says. */
+const endedOf = (reads: readonly EngineCauses[]): Error | null =>
+  reads.find(({ error }) => error !== null && isSessionEnded(error))?.error ?? null
+
 /**
  * Where no engine answered: still reading (its skeleton after 400 ms, its words at once), the
  * engine list that failed, the quiet line of a page whose session ended (the frame's notice says
  * it), else that no engine could be read, each engine's strip above saying why; never that no
- * incident is open.
+ * incident is open. Narrowed to one engine (`scope`), its strip above is the view's one state.
  */
-function Unread({ read }: { readonly read: IncidentScreenReads }) {
+function Unread({
+  read,
+  scope,
+}: {
+  readonly read: IncidentScreenReads
+  readonly scope: string | undefined
+}) {
   const t = useT()
-  const { reads, list } = read
-  const loading = !read.ready || read.reading.length > 0
-  const ended = reads.find(({ error }) => error !== null && isSessionEnded(error))?.error ?? null
-  if (loading || list.error !== null || ended !== null) {
+  const { list } = read
+  const loading = (!read.ready || read.reading.length > 0) && list.error === null
+  const error = list.error ?? endedOf(read.reads)
+  if (loading || error !== null) {
     return (
       <ViewDataState
-        loading={loading && list.error === null}
-        error={list.error ?? ended}
+        loading={loading}
+        error={error}
         onRetry={read.refetch}
         emptyText=""
-        loadingText={t("screen.incidents.loading")}
+        loadingText={loadingWords(t, scope)}
         errorTitle={t(
           list.error === null ? "screen.incidents.unread" : "screen.incidents.listFailed",
         )}
@@ -130,13 +151,13 @@ function Unread({ read }: { readonly read: IncidentScreenReads }) {
       />
     )
   }
-  return (
+  return scope === undefined ? (
     <EmptyState
       titleAs="h2"
       title={t("screen.incidents.unread")}
       description={t("screen.incidents.unreadHint")}
     />
-  )
+  ) : null
 }
 
 /**
@@ -154,11 +175,11 @@ function Body({
   readonly slots: InboxSlots
   readonly moves: IncidentsMoves
 }) {
-  const { causes, lists, reading, names } = read
+  const { causes, lists, reading, names, scope } = read
   if (namesCause(filter)) {
     return (
       <CauseView
-        key={incidentsUrlOf(filter)}
+        key={incidentsUrlOf(filter, scope)}
         filter={filter}
         firsts={lists}
         causes={causes}
@@ -186,9 +207,19 @@ function Body({
 }
 
 /**
- * The bar: Incidents as the h1 (the element's name for a cause), the Refresh (every engine again)
- * and Copy link once the engine list answered, when the numbers were read (the oldest answer);
- * across engines no engine's web app.
+ * The list's title: Incidents across engines, the engine's incidents narrowed to one, as the
+ * engine's other sections title theirs.
+ */
+const listTitle = (t: ReturnType<typeof useT>, scope: string | undefined): string =>
+  scope === undefined
+    ? t("screen.incidents.title")
+    : t("screen.incidents.titleOn", { engine: scope })
+
+/**
+ * The bar: Incidents as the h1 (the engine's narrowed to one; the element's name for a cause, the
+ * engine its fact there), the Refresh (every engine again) and Copy link once the engine list
+ * answered, narrowed to one engine its web app once the engine answered, when the numbers were read
+ * (the oldest answer); across engines no engine's web app.
  */
 function Bar({
   read,
@@ -202,17 +233,16 @@ function Bar({
   const element = causeElementOf(causes, filter, names)
   return (
     <WidgetHeader
-      title={element ?? t("screen.incidents.title")}
+      title={element ?? listTitle(t, read.scope)}
+      sub={element === undefined ? undefined : read.scope}
       icon={<Icon icon={TriangleAlert} />}
       actions={
         read.ready && (
-          <>
-            <RefreshButton
-              refreshing={read.refreshing && read.lists.length > 0}
-              onRefresh={read.refetch}
-            />
-            <CopyLinkButton />
-          </>
+          <ScreenActions
+            refreshing={read.refreshing && read.lists.length > 0}
+            onRefresh={read.refetch}
+            webApp={read.webApp}
+          />
         )
       }
       freshness={<FreshnessStamp at={causes.asOf ?? undefined} />}
@@ -247,6 +277,13 @@ function Filters({
   return (
     <IncidentFilterBar
       filter={filter}
+      scope={{
+        ...(read.scope === undefined ? {} : { engine: read.scope }),
+        engines: read.offered,
+        onEngine: (engine) => {
+          moves.scope(filter, engine)
+        },
+      }}
       causes={causes}
       elementName={(elementId) => nameAt(causes, elementId, names)}
       onFilter={moves.refine}
@@ -256,29 +293,32 @@ function Filters({
 }
 
 /**
- * The web app's incident screen over every engine (#671, D10's point 11), at `/app/incidents`:
- * each engine's open root incidents by process and cause (`IncidentsByCause`), Camunda 7's and
- * Camunda 8's alike, each engine read in its own lane and merged in the browser (counts only,
- * never a rate), or, where the address names a cause's element, type and message, its incidents
- * (`CauseIncidents`). Its bar (`Bar`), under it a strip per engine that could not be read, Try
- * again reading it alone where a retry may change it, each Camunda 7 engine's incidents outside any
- * process, and the filter bar (a process, a type, the search, a drill's chips, the counts'
- * legend), a cause's bar its search and ways on. An engine still reading is named in a quiet line
- * and its rows join when it answers; no engine is ever 0 for unknown. A read older than 60 s runs
- * again when the reader comes back, and nothing polls. It writes nothing.
+ * The web app's incident screen (#671, D10's point 11), over every engine at `/app/incidents` or
+ * narrowed to one at the engine's incidents (`engine`, S7b): each engine's open root incidents by
+ * process and cause (`IncidentsByCause`), Camunda 7's and Camunda 8's alike, each engine read in
+ * its own lane and merged in the browser (counts only, never a rate), or, where the address names
+ * a cause's element, type and message, its incidents (`CauseIncidents`). Its bar (`Bar`, narrowed
+ * to an engine its web app too), under it a strip per engine that could not be read, Try again
+ * reading it alone where a retry may change it, each Camunda 7 engine's incidents outside any
+ * process, and the filter bar (the engine, a process, a type, the search, a drill's chips, the
+ * counts' legend), a cause's bar its search and ways on. An engine still reading is named in a quiet line and its rows join when it answers; no
+ * engine is ever 0 for unknown. A read older than 60 s runs again when the reader comes back, and
+ * nothing polls. It writes nothing.
  */
 export function IncidentsScreen({
+  engine,
   filter,
   navigate,
   moves,
 }: {
+  readonly engine?: string
   readonly filter: IncidentsFilter
   readonly navigate: Navigate
   readonly moves: IncidentsMoves
 }) {
   const wide = useWide()
-  const read = useIncidentScreenReads(filter)
-  const slots = useIncidentSlots(navigate, moves.open, filter)
+  const read = useIncidentScreenReads(filter, engine)
+  const slots = useIncidentSlots(navigate, moves.open, filter, engine)
   return (
     <main
       data-slot="incidents-screen"
@@ -296,7 +336,7 @@ export function IncidentsScreen({
         }
       >
         {read.lists.length === 0 ? (
-          <Unread read={read} />
+          <Unread read={read} scope={engine} />
         ) : (
           <div
             className="flex min-h-0 min-w-0 flex-1 flex-col"
