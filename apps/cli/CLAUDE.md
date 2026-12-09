@@ -183,8 +183,10 @@ upload glob, each link with a planted break.
 Four, one per target of `ASSET_NAMES` in `apps/cli/scripts/exe/sea.ts`, none for an Intel Mac
 (owner decision 2026-12-09): Node.js supports single executable applications on macOS arm64 only,
 and 0.38.0's Intel Mac executable stopped in dyld before it answered. `build:exe` refuses an Intel
-Mac at once, naming the npm package and the image (`apps/cli/scripts/build-exe.test.ts`), and
-the Homebrew formula asks for arm64 on macOS (`apps/cli/scripts/homebrew-formula.test.ts`).
+Mac at once, naming the npm package and the image (`apps/cli/scripts/build-exe.test.ts`), the
+Homebrew formula asks for arm64 on macOS (`apps/cli/scripts/homebrew-formula.test.ts`), and
+`pnpm lint:github` fails an Intel Mac runner in a CLI binary matrix
+(`scripts/check-github-config-cli-binaries.mjs`).
 
 ## Tests
 

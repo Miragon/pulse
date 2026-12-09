@@ -9,7 +9,7 @@ name: Publish the CLI
 #             macOS and Linux ones also as <file>.tar.xz holding an executable pulse-cli and the
 #             licences (LICENSE, THIRD_PARTY_LICENSES.txt, NODE_LICENSE); none for an Intel Mac:
 #             Node.js supports single executables on macOS arm64 only (owner decision
-#             2026-12-09);
+#             2026-12-09, which `pnpm lint:github` holds);
 #   licences  the same three files as pulse-cli-LICENSE, pulse-cli-THIRD_PARTY_LICENSES.txt and
 #             pulse-cli-NODE_LICENSE, for the Windows executable and the raw ones: one Node.js
 #             licence, which the four share (each takes the newest 24.x when it builds), and the job
