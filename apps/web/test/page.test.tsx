@@ -272,10 +272,13 @@ const Mover: ViewComponent<object> = () => {
         type="button"
         onClick={() => {
           location?.report(
-            { args: { view: "incidents", engine: "prod" }, memo: { at: "incidents" } },
+            {
+              args: { view: "process-instances", engine: "prod" },
+              memo: { at: "process-instances" },
+            },
             "push",
           )
-          setAt("incidents")
+          setAt("process-instances")
           void callTool("engine_list_engines", {}).catch(() => undefined)
         }}
       >
@@ -312,10 +315,10 @@ describe("the page's address follows the view (N1)", () => {
     await act(async () => screen.getByRole("button", { name: "Go" }).click())
     expect(browser.writes.find((write) => write.entry === "push")).toEqual({
       entry: "push",
-      url: "/app/engines/prod/incidents",
-      state: { at: "incidents" },
+      url: "/app/engines/prod/instances",
+      state: { at: "process-instances" },
     })
-    expect(browser.location.pathname).toBe("/app/engines/prod/incidents")
+    expect(browser.location.pathname).toBe("/app/engines/prod/instances")
   })
 
   it("leads the view back on Back, and starts it anew at an entry it does not go to", async () => {
@@ -399,7 +402,7 @@ describe("the page's address follows the view (N1)", () => {
     await settled()
     fireEvent.click(await screen.findByRole("button", { name: "Sign in again" }))
     expect(env.assign).toHaveBeenCalledWith(
-      `/app/auth/login?return=${encodeURIComponent("/app/engines/prod/incidents")}`,
+      `/app/auth/login?return=${encodeURIComponent("/app/engines/prod/instances")}`,
     )
   })
 })

@@ -777,11 +777,13 @@ const DOCS_BUDGETS = {
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
-  // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, and for the
-  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a).
-  "web/index.md": 1480,
+  // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, for the
+  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a, and
+  // for an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671
+  // S7b, which raised the architecture's too).
+  "web/index.md": 1520,
   "web/sign-in.md": 2160,
-  "web/architecture.md": 1630,
+  "web/architecture.md": 1650,
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
@@ -872,8 +874,10 @@ const DOCS_BUDGETS = {
   // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6),
   // 5930 since the web app's instance names a user task's key, creation and priority on both
   // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5), 5960
-  // since the extension retries a cluster's incident where its profile writes (#842, S4).
-  "vscode/parity.md": 5960,
+  // since the extension retries a cluster's incident where its profile writes (#842, S4), 6020
+  // since the web app's incident screen spans engines and shows an engine's incidents and a cause
+  // (#671, S7b).
+  "vscode/parity.md": 6020,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,

@@ -43,7 +43,7 @@ describe("the view's moves on the page's address", () => {
     expect(router.state().shown).toBe(shown)
     expect(listener).toHaveBeenCalledTimes(1)
     leave()
-    shown.location.report({ args: { view: "incidents", engine: "prod-a" } }, "push")
+    shown.location.report({ args: { view: "jobs", engine: "prod-b" } }, "push")
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
@@ -92,11 +92,11 @@ describe("Back and Forward", () => {
       return true
     })
     back("/app/engines/prod-b/jobs?failed=true", { trail: 1 })
-    back("/app/engines/prod-a/incidents")
+    back("/app/engines/prod-a/instances")
     back("/app/boards/ops")
     expect(seen).toEqual([
       { args: { view: "jobs", engine: "prod-b", failedOnly: true }, memo: { trail: 1 } },
-      { args: { view: "incidents", engine: "prod-a" }, memo: null },
+      { args: { view: "process-instances", engine: "prod-a" }, memo: null },
       { args: { view: "board", board: "ops" }, memo: null },
     ])
     expect(router.state().route.place).toEqual({ view: "board", board: "ops" })
@@ -108,13 +108,13 @@ describe("Back and Forward", () => {
     const { router, back, env } = routerAt("/app/engines/prod-a/jobs")
     const first = router.state().shown
     const stop = first.location.subscribe(() => false)
-    back("/app/engines/prod-a/incidents")
+    back("/app/engines/prod-a/instances")
     const next = router.state().shown
     expect(next.generation).toBe(first.generation + 1)
-    expect(next.start.args).toEqual({ view: "incidents", engine: "prod-a" })
+    expect(next.start.args).toEqual({ view: "process-instances", engine: "prod-a" })
     stop()
     // With no view on the page, the same start again is a start of its own.
-    back("/app/engines/prod-a/incidents")
+    back("/app/engines/prod-a/instances")
     expect(router.state().shown.generation).toBe(first.generation + 2)
     expect(env.reload).not.toHaveBeenCalled()
   })
@@ -235,7 +235,7 @@ describe("the page's own screen (an engine's processes)", () => {
     expect(router.state().shown.generation).toBe(first.generation + 1)
     // The view left the page with the screen's start.
     stop()
-    router.navigate("/app/engines/prod-a/incidents")
+    router.navigate("/app/engines/prod-a/instances")
     expect(router.state().shown.screen).toBeUndefined()
     expect(router.state().shown.generation).toBe(first.generation + 2)
   })
@@ -380,7 +380,7 @@ describe("the page's instance screen (an instance, an incident under it)", () =>
   })
 
   it("leads an incident the cockpit names alone to the page, which finds its instance", () => {
-    const { router } = routerAt("/app/engines/prod-a/incidents")
+    const { router } = routerAt("/app/engines/prod-a/jobs")
     router
       .state()
       .shown.location.report(

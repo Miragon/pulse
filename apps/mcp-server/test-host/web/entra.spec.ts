@@ -36,7 +36,7 @@ test.describe("the web app at Entra ID", () => {
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(`Signed in as ${ALICE.name}`)).toBeAttached()
     await sectionEntry(page, "Incidents").click()
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     const record = await idpRecord("entra")

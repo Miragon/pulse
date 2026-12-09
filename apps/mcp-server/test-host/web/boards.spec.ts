@@ -352,8 +352,8 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
   // instance list and an instance too, test:host's camunda8.spec.ts, camunda8-cockpit.spec.ts and
   // camunda8-instances.spec.ts): a tile's row opens its instance, an incident the instance that
   // holds it with the incident in focus, the diagram its process and the chip the engine's
-  // processes; the count with incident opens the embedded cockpit's incidents (#671 S9). Each is a
-  // new entry of the page's history.
+  // processes; the count with incident opens its incidents (#671 S9), the page's incident screen
+  // narrowed to the engine, which the page claims (S7b). Each is a new entry of the page's history.
   test("a Camunda 8 engine's tiles and chip open its screens and incidents", async ({ page }) => {
     const errors = collectErrors(page)
     await signIn(page, `/app/boards/${ORDERS_BOARD}`, { deployment: "camunda8" })
@@ -381,7 +381,11 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
     await expect(h1).toHaveText(`${C8_ENGINE} · Incidents`, { timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe(`/app/engines/${C8_ENGINE}/incidents`)
     await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
-    await expect(page.getByRole("button", { name: /^Order fulfillment/ }).first()).toBeVisible()
+    await expect(
+      page
+        .getByRole("table", { name: "Incidents by cause" })
+        .getByRole("row", { name: /^Job no retries at .+ in Order fulfillment: / }),
+    ).toBeVisible({ timeout: 15_000 })
     await page.goBack()
     await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
     await tile(page, "Order fulfillment")

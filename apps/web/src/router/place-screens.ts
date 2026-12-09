@@ -1,9 +1,11 @@
 /**
  * The page's own screens at the places of an engine's process and instance: the process screen at
  * a process's view or the list of its instances, the instance screen at an instance's view or its
- * history (`screenOf` of routes.ts, which names the place).
+ * history (`screenOf` of routes.ts, which names the place); the incident screen at the engine's
+ * incidents, whose places share their shapes (#671 S7b).
  */
 
+import { engineIncidentsScreenOf } from "./incidents-address.js"
 import { isSegment } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
 import { EVERY_PROCESS, RUNNING_LIST } from "./screen-queries.js"
@@ -39,11 +41,12 @@ export function instanceScreenOf(engine: string, place: Place): PageScreen | und
 
 /**
  * The engine screen at an engine's overview on `engine`: every process, or those with incident
- * where the place puts them in focus (its address's `?scope=incident`).
+ * where the place puts them in focus (its address's `?scope=incident`); at the engine's incidents,
+ * the place of the same shape, the incident screen narrowed to the engine (#671 S7b).
  */
 export function engineScreenOf(engine: string, place: Place): PageScreen | undefined {
   const { view, focus } = place
-  if (view !== "overview") return undefined
+  if (view !== "overview") return engineIncidentsScreenOf(place)
   if (focus === undefined) return { kind: "engine", engine, filter: EVERY_PROCESS }
   return focus === "incidents"
     ? { kind: "engine", engine, filter: { scope: "withIncident" } }
@@ -55,14 +58,15 @@ export function engineScreenOf(engine: string, place: Place): PageScreen | undef
  * process's id can be a segment of its address: in the tenant the place names (a process's, or the
  * one its list is narrowed to, which a process whose key holds others opens; none for null, the
  * process without one), its running instances listed, with its incidents in focus those with
- * incident.
+ * incident. At the engine's incidents narrowed to a process, a place of the same shape, the incident
+ * screen narrowed to the engine and the process (#671 S7b).
  */
 export function processScreenOf(engine: string, place: Place): PageScreen | undefined {
   const { view, focus, processDefinitionKey: process } = place
   const tenantId = place.tenantId ?? place.onlyTenant
-  if (!isSegment(process)) return undefined
   const instances = view === "process-instances" && focus === undefined
-  if (view !== "process-detail" && !instances) return undefined
+  if (view !== "process-detail" && !instances) return engineIncidentsScreenOf(place)
+  if (!isSegment(process)) return undefined
   const inTenant = typeof tenantId === "string" && tenantId !== "" ? { tenantId } : {}
   if (focus === undefined) {
     return { kind: "process", engine, process, ...inTenant, filter: RUNNING_LIST }

@@ -16,13 +16,14 @@ chat's toolset, engine routing and numbers. It only reads: no write control, no 
 | `/app/boards/<id>`                      | A board, with the tiles and numbers the chat shows, a count with incident opening the engine's incidents; a [Camunda 8](../mcp/camunda8.md) cluster's as the server reads it, an incident opening its instance with the incident in focus; a list with incident past Camunda 7's 5,000 says its rows may miss newer ones and what narrows it                                                                                                                                                                                                                |
 | `/app/engines/<engine>`                 | The engine's processes (`?scope=incident&q=…`: filtered; a key in two tenants a row each, a column naming its tenant), a Camunda 8 cluster's too, or why the page shows no view of it (a refused profile)                                                                                                                                                                                                                                                                                                                                                   |
 | `…/processes/<key>`, `…/instances/<id>` | A process in one version (`?tenant=…&version=…&scope=…&element=…&key=…&var=…`: the tenant a key is deployed in, none without one, a key alone its process without a tenant, else its first tenant by id, which the address then names; then the list's filter; past the 5,000 instances with incident Camunda 7 lists of a version, the list with incident holds a part of them, newest first, and a strip asks to narrow it by business key, its count exact, one at an element or by a variable a lower bound), an instance (`?tab=…`, `/incidents/<id>`) |
-| `…/instances`, `…/incidents`, `…/jobs`  | The engine's instances, incidents (`/cause?activity=…&type=…`: one cause) and jobs (`?failed=true`), on Camunda 7, CIB seven and Operaton; a Camunda 8 cluster's instances, incidents, causes and jobs too                                                                                                                                                                                                                                                                                                                                                  |
+| `…/instances`, `…/incidents`, `…/jobs`  | The engine's instances and jobs (`?failed=true`), on Camunda 7, CIB seven and Operaton and on a Camunda 8 cluster; its incidents: `/app/incidents` narrowed to the engine, with the same query                                                                                                                                                                                                                                                                                                                                                              |
 | `/app/signed-out`                       | Why a sign-in ended, and a new one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Each view you open (an entry, a row, the trail) has its own URL, stable from the release that ships
 it: Back returns to the view before, a reload or a copied link (**Copy link** in a screen's bar)
 shows it again, and the page never loads anew. An earlier release's URL (`/app/cockpit?view=…`,
-`/app/fleet`) gives way to the view's own (an incident's to the instance that holds it), which an
+`/app/fleet`, a cause's `…/incidents/cause?activity=…`) gives way to the view's own (an incident's
+to the instance that holds it), which an
 id no path holds (`.`, `..`) keeps; `/app/` is a 404. The page speaks the browser's German or
 English, follows the system's light or dark theme (its diagrams too), compact, comfortable on touch.
 
@@ -67,7 +68,9 @@ says so, finding a running instance all the same, an ended one not. One hit, whe
 searched and none misses history, opens its instance in the search's place: Back leads back.
 **Incidents** reads every engine at once and says each one it could not read, with **Try again**
 for that engine alone (none for a refused profile); a cause lists its incidents newest first, 50 at
-a time per engine, each opening its instance, and **Where else this message fails**.
+a time per engine, each opening its instance, and **Where else this message fails**. An engine's
+**Incidents** is the same, narrowed to that engine and current there whatever you narrow it to;
+its **Engine** filter switches between it and every engine, each a new entry Back returns from.
 
 ## When something ends
 

@@ -18,10 +18,11 @@ import {
  * and its history (camunda8-cockpit.spec.ts) and its instance list (camunda8-instances.spec.ts).
  * Its engine screen lists "Order fulfillment" with three running orders, one with an incident; the
  * navigation offers its processes, its incidents (#767 C2) and its jobs (#841 J4, their page
- * camunda8-jobs.spec.ts); its incidents page is the cockpit's, a card per process, whose row opens
- * its cause (C7), whose row opens the instance with the incident in focus, whose card leads back to
- * the cause; an incident the page knows by its id alone leads there too, through the cockpit's
- * start of it (C7). Its process screen draws the Zeebe diagram with its counts and lists the
+ * camunda8-jobs.spec.ts); its incidents are the page's incident screen narrowed to the cluster
+ * (#671 S7b), whose row opens its cause in the same scope, whose row opens the instance with the
+ * incident in focus, whose card leads back to the cause, a cause's old address giving way to its
+ * own, which a reload keeps; an incident the page knows by its id alone leads to its instance too,
+ * through the cockpit's start of it (C7). Its process screen draws the Zeebe diagram with its counts and lists the
  * running orders; the cluster stops counting at 10,000 ended orders, so Ended and All read as a
  * lower bound ("10k+", "≥ 10,000" and "≥ 10,003" in their titles). The instance screen of ORD-7001 shows its
  * incident, its card's text read in place; that of ORD-7003, past the 1,000 variables the cluster's
@@ -98,7 +99,7 @@ test.describe("the screens of a Camunda 8 engine", () => {
     expect(here(page)).toBe(PROCESS)
   })
 
-  test("its incidents page: a card per process, read of the cluster, a row its cause, the cause's row its instance", async ({
+  test("its incidents: the incident screen of the cluster alone, a row its cause, the cause's row its instance", async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -106,27 +107,30 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await signIn(page, `${ENGINE}/incidents`, { deployment: "camunda8" })
     await expect(heading(page)).toHaveText(`${C8_ENGINE} · Incidents`, { timeout: 15_000 })
     await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
-    const card = page.getByRole("button", { name: /^Order fulfillment/ }).first()
-    await expect(card).toBeVisible()
-    // The cockpit's incidents over the cluster (#767 C2), never its gate.
-    await expect(page.locator("[data-slot=boards-only-engine]")).toHaveCount(0)
-    expect(calls.map((call) => call.name)).not.toContain("engine_screen_incidents_data")
+    const row = page
+      .getByRole("table", { name: "Incidents by cause" })
+      .getByRole("row", { name: /^Job no retries at .+ in Order fulfillment: / })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    // The incident screen over the cluster alone (#671 S7b), no cockpit of its incidents.
+    const reads = calls.filter((call) => call.name === "engine_screen_causes_data")
+    expect(new Set(reads.map((call) => call.arguments?.engine))).toEqual(new Set([C8_ENGINE]))
+    expect(calls.map((call) => call.name)).not.toContain("engine_open_cockpit")
     await rendered(page)
     expect(errors).toEqual([])
     await expectNoAxeFinding(page)
-    await card.click()
-    await page
-      .getByRole("row", { name: /^Incidents at / })
-      .first()
-      .click()
-    // Its cause (#767 C7): the cockpit's cause view at the page's address of a cause.
+    await row.click()
+    // Its cause, in the scope it was clicked in: the cluster's incidents narrowed to it.
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
-    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents/cause`)
-    expect(calls.map((call) => call.name)).toContain("engine_cluster_detail_data")
+    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents`)
+    const cause = here(page)
+    const { searchParams } = new URL(page.url())
+    expect([...searchParams.keys()]).toEqual(["process", "element", "type", "signature"])
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
     await expectNoAxeFinding(page)
     // Its row opens the instance that holds the incident, the incident in focus at its address.
     await page
-      .getByRole("row", { name: /^Incident of instance / })
+      .getByRole("table", { name: "Incidents with this cause" })
+      .getByRole("row", { name: /^Incident in instance/ })
       .first()
       .click()
     await expect(heading(page)).toHaveText("ORD-7001", { timeout: 15_000 })
@@ -134,7 +138,24 @@ test.describe("the screens of a Camunda 8 engine", () => {
     // The card in focus leads back to every incident with its cause, as on Camunda 7.
     await page.getByRole("link", { name: /^All with this cause/ }).click()
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
-    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents/cause`)
+    expect(new URL(page.url()).pathname).toBe(`${ENGINE}/incidents`)
+    // The cause's old address gives way to its own in its entry, and a reload keeps it.
+    const old = new URLSearchParams([
+      ["activity", searchParams.get("element") ?? ""],
+      ["type", searchParams.get("type") ?? ""],
+      ["signature", searchParams.get("signature") ?? ""],
+    ])
+    const element = new URLSearchParams(
+      [...old].map(([key, value]) => [key === "activity" ? "element" : key, value]),
+    )
+    await page.goto(new URL(`${ENGINE}/incidents/cause?${old.toString()}`, page.url()).toString())
+    await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
+    expect(here(page)).toBe(`${ENGINE}/incidents?${element.toString()}`)
+    await page.reload()
+    await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
+    expect(here(page)).toBe(`${ENGINE}/incidents?${element.toString()}`)
+    expect(cause.startsWith(`${ENGINE}/incidents?process=`)).toBe(true)
+    expect(errors).toEqual([])
   })
 
   test("an incident known by its id alone: the instance that holds it, the incident in focus", async ({

@@ -1,5 +1,6 @@
 import { useEngineList, type ListedEngines } from "../engine-list.js"
 import { incidentByIdOf, sectionsOf, type NavSection } from "../frame/nav-sections.js"
+import type { PageScreen } from "../router/page-screen.js"
 
 /** What the page shows at a place of its own screens: the screen, the cockpit's view, or not yet. */
 export type ScreenShown = "screen" | "fallback" | "deciding"
@@ -34,6 +35,21 @@ function shownFor(
   if (list === undefined) return failed ? "screen" : "deciding"
   const listed = list.engines?.find(({ id }) => id === engine)
   return listed !== undefined && placeOf(listed.dialect, place) ? "screen" : "fallback"
+}
+
+/**
+ * The engine a screen of the page's shows and where it belongs on the web: an incident known by its
+ * id alone among the incidents the page finds by id, the incident screen narrowed to an engine its
+ * section Incidents, any other screen of one engine its processes; no engine for a screen across
+ * engines.
+ */
+export function shownPlaceOf(screen: PageScreen | undefined): {
+  readonly engine: string | undefined
+  readonly place: ScreenPlace
+} {
+  const engine = screen !== undefined && "engine" in screen ? screen.engine : undefined
+  const kind = screen?.kind
+  return { engine, place: kind === "incident" || kind === "incidents" ? kind : "processes" }
 }
 
 /** The dialect the engine list names `engine` of; undefined while it reads, or for none it names. */

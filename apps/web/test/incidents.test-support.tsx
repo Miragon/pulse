@@ -153,16 +153,21 @@ const engineList = (engines: readonly string[], refused: readonly string[] = [])
 const recordedMoves = () => ({
   refine: vi.fn<IncidentsMoves["refine"]>(),
   pick: vi.fn<IncidentsMoves["pick"]>(),
+  scope: vi.fn<IncidentsMoves["scope"]>(),
   open: vi.fn<IncidentsMoves["open"]>(),
 })
 
-/** What the screen is rendered over: its engines, their answers by engine, its filter. */
+/**
+ * What the screen is rendered over: its engines, their answers by engine, its filter, the engine
+ * it is narrowed to (none: every engine).
+ */
 export interface Over {
   readonly engines: readonly string[]
   readonly refused?: readonly string[]
   /** Each engine's answer of the cause list's feed, or a function of its arguments. */
   readonly causes: (args: Record<string, string>) => unknown
   readonly filter?: IncidentsFilter
+  readonly engine?: string
   readonly locale?: string
   readonly tools?: Readonly<Record<string, unknown>>
 }
@@ -192,7 +197,12 @@ export function renderIncidents(over: Over) {
       followUp="none"
       startPage="/app"
     >
-      <IncidentsScreen filter={over.filter ?? {}} navigate={navigate} moves={moves} />
+      <IncidentsScreen
+        {...(over.engine === undefined ? {} : { engine: over.engine })}
+        filter={over.filter ?? {}}
+        navigate={navigate}
+        moves={moves}
+      />
     </TestViewHost>,
   )
   return { ...view, moves, calls, navigate, client }

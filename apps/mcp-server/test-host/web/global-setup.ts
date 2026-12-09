@@ -48,7 +48,7 @@ const BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "boards")
 /** test:host's Camunda 8 board files: a board over the stub engine and a Camunda 8 one. */
 const CAMUNDA8_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "camunda8-boards")
 
-/** The board file over the chain engine: its count with incident opens the cockpit's incidents. */
+/** The board file over the chain engine: its count with incident opens the incident screen. */
 const CHAIN_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "chain-boards")
 
 interface WebDeployment {
@@ -167,8 +167,9 @@ async function startControl(idps: Record<Deployment, FakeOidc>) {
  * The incident screen across engines (#671 S7a): the request-count goldens' medium Camunda 7 world
  * (medium-world.ts: thousands of open root incidents of two failures in 31 processes, answered by
  * formula on a loopback engine of its own, since the stub engine's incident reads are empty), whose
- * cause list's read stops at 2,000, beside test:host's Camunda 8 cluster (one incident, read whole),
- * the stub's engine that answers every request with a 503 and a refused Camunda 8 profile.
+ * cause list's read stops at 2,000, beside test:host's Camunda 8 cluster (one incident, read whole,
+ * its Operate named), the stub's engine that answers every request with a 503 and a refused
+ * Camunda 8 profile.
  */
 async function deployIncidents(
   brokenBaseUrl: string,
@@ -180,7 +181,7 @@ async function deployIncidents(
   const deployment = await deploy(
     {
       [BUSY_ENGINE]: { url: medium.urlOf(BUSY_ENGINE), flavor: "cibseven" },
-      [C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8"),
+      [C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8", { cockpitUrl: C8_OPERATE }),
       [BROKEN_ENGINE]: { url: brokenBaseUrl },
       [REFUSED_C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_NEVER_SET"),
     },
@@ -274,7 +275,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // The instance screen's journey: the stub's chain engine alone, one engine and no board.
   const chain = await deploy({ [CHAIN_ENGINE]: { url: engine.chainBaseUrl } })
   // The cockpit's trail ahead of a page screen: a board over the chain engine, whose count with
-  // incident opens the cockpit's incidents, and a process there the page's process screen.
+  // incident opens the page's incident screen narrowed to the engine.
   const trail = await deploy(
     { [CHAIN_ENGINE]: { url: engine.chainBaseUrl } },
     { env: { ENGINE_BOARDS_DIR: CHAIN_BOARDS_DIR } },

@@ -1,7 +1,10 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-08, later (D10's point 11: a tenant law holds two incidents of one
+- Last reviewed: 2026-12-09 (executed, D10's point 11 and its amendments of points 1, 2, 3 and
+  6, #671 S7a and S7b: the web app's incident screen at `/app/incidents` and at an engine's
+  incidents, which replaces the page's embedded incidents and cause, the chat's routes
+  unchanged); 2026-12-08, later (D10's point 11: a tenant law holds two incidents of one
   failure to one cause on both dialects, #671 S1); 2026-12-08 (decided, not yet executed,
   D10's point 11 with the amendments of D2
   and of D10's points 1, 2, 3, 4 and 6 for it, #671, on the inbox the owner decided on
@@ -770,6 +773,21 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
       - Pulse for VS Code and Pulse for Orca keep their screens (D1, I5): the screen is the web
         app's alone first, its blocks take props and callbacks only, so a pair later takes a
         decision, not a rewrite.
+
+      Executed on 2026-12-09 (#671 S7a and S7b): at `/app/incidents` the page shows every engine's
+      open root incidents by process and cause, the screens' `CauseList` behind the app-only feed
+      `engine_screen_causes_data`, read one call per engine, merged in the browser
+      (`CauseLists`) and rendered with the blocks' `IncidentsByCause` and `CauseIncidents`, the
+      navigation's entry under Start current there (point 1). An engine's section Incidents opens
+      the same screen narrowed to the engine at the engine's incidents, with the same query, current
+      there whatever it is narrowed to, and the Engine filter moves between the two in a new entry;
+      its bar offers the engine's web app as every screen of one engine does, though not the
+      process's page there that the embedded incidents offered on a process's card (open, #671).
+      The page claims the cockpit's places of an engine's incidents and of a cause, so a board's
+      tiles and drills and the embedded cockpit open the screen (point 3); a cause's old address
+      and the cockpit's query of either give way to the screen's address in their entry, the old
+      cause address readable one minor version beyond this step (point 6). The chat's routes,
+      feeds and bundle did not change (point 4).
 
 The small form questions settled on 2026-11-08 stay for both tools: no green "healthy" (running
 info, suspended and ended neutral, an engine whose verdict is ok too), 12 px icons beside dense

@@ -141,8 +141,46 @@ function Chips({
 const filtered = (filter: IncidentsFilter): boolean =>
   Object.values(filter).some((value) => value !== undefined)
 
+/** Where the view stands: the engine it is narrowed to (none across engines), and those it offers. */
+interface IncidentsScope {
+  readonly engine?: string
+  /** The engines whose navigation opens Incidents, in the navigation's order. */
+  readonly engines: readonly string[]
+  /** An engine picked (none: every engine): a new entry at its address, the focus kept. */
+  readonly onEngine: (engine: string | undefined) => void
+}
+
+/**
+ * The Engine filter (2.5): All engines, then each engine whose navigation opens Incidents in the
+ * navigation's order, the one the view is narrowed to among them (the page shows the screen for
+ * such an engine alone: `src/screens/screen-shown.ts`).
+ */
+function EngineSelect({ engine, engines, onEngine }: IncidentsScope) {
+  const t = useT()
+  return (
+    <NativeSelect
+      className={SELECT}
+      aria-label={t("screen.incidents.engine")}
+      value={engine ?? ""}
+      onChange={(event) => {
+        const picked = event.currentTarget.value
+        onEngine(picked === "" ? undefined : picked)
+      }}
+    >
+      <option value="">{t("screen.incidents.allEngines")}</option>
+      {engines.map((id) => (
+        <option key={id} value={id}>
+          {id}
+        </option>
+      ))}
+    </NativeSelect>
+  )
+}
+
 export interface IncidentFilterBarProps {
   readonly filter: IncidentsFilter
+  /** The engine the view is narrowed to and the engines it offers. */
+  readonly scope: IncidentsScope
   /** The engines' lists merged: the processes and the types read, which the selects offer. */
   readonly causes: CauseListsData
   /** An element's name where the screen read it, else its id, for the element's chip. */
@@ -154,12 +192,13 @@ export interface IncidentFilterBarProps {
 }
 
 /**
- * The incident screen's filter bar over every engine (2.5): the process (those with open incidents
- * on the engines read, by name, then key and tenant), the incident type (the types read, in words,
- * each dialect's own word an option of its own) and the search (element, message, process: it
- * narrows the causes, never a count), the chips of what a drill set (an element, a message, a time
- * the incidents were raised before), Clear filters while any filter is set, and the legend of the
- * counts beside the search.
+ * The incident screen's filter bar (2.5): the engine (every engine, or one: its address, #671
+ * S7b), the process (those with open incidents on the engines read, by name, then key and tenant),
+ * the incident type (the types read, in words, each dialect's own word an option of its own) and
+ * the search (element, message, process: it narrows the causes, never a count), the chips of what
+ * a drill set (an element, a message, a time the incidents were raised before), Clear filters
+ * while any filter is set (every filter but the engine), and the legend of the counts beside the
+ * search.
  */
 export function IncidentFilterBar(props: IncidentFilterBarProps) {
   const { filter, causes, onFilter, onProcess } = props
@@ -168,6 +207,7 @@ export function IncidentFilterBar(props: IncidentFilterBarProps) {
   const types = [...new Set([...causes.types, ...(filter.type === undefined ? [] : [filter.type])])]
   return (
     <Toolbar ariaLabel={t("screen.incidents.filters")} aside={<CountsLegend />}>
+      <EngineSelect {...props.scope} />
       <NativeSelect
         className={SELECT}
         aria-label={t("screen.incidents.process")}

@@ -44,10 +44,11 @@ const PLACES: readonly (readonly [Place, string])[] = [
   [{ view: "landing" }, "/app"],
   [{ view: "board", board: "invoices" }, "/app/boards/invoices"],
   [{ view: "overview", engine: E }, "/app/engines/prod-a"],
+  // An engine's incidents and a cause: the incident screen narrowed to the engine (#671 S7b).
   [{ view: "incidents", engine: E }, "/app/engines/prod-a/incidents"],
   [
     { view: "cluster-detail", engine: E, activityId: "chargeCard", incidentType: "failedJob" },
-    "/app/engines/prod-a/incidents/cause?activity=chargeCard&type=failedJob",
+    "/app/engines/prod-a/incidents?element=chargeCard&type=failedJob",
   ],
   [
     {
@@ -57,7 +58,7 @@ const PLACES: readonly (readonly [Place, string])[] = [
       incidentType: "failedJob",
       messageSignature: "Card declined: <n>",
     },
-    "/app/engines/prod-a/incidents/cause?activity=chargeCard&type=failedJob&signature=Card+declined%3A+%3Cn%3E",
+    "/app/engines/prod-a/incidents?element=chargeCard&type=failedJob&signature=Card+declined%3A+%3Cn%3E",
   ],
   [
     { view: "process-detail", engine: E, processDefinitionKey: "invoice" },
@@ -107,6 +108,14 @@ function keptUrl(place: Place, url: string): string {
   return place.view === "process-instances" && screen !== undefined ? screenUrlOf(screen) : url
 }
 
+/**
+ * The place the page reads back from the address `urlOf` names for `place`: its own, but for a
+ * cause, which the page shows as the incident screen narrowed to its engine, at the place of the
+ * engine's section Incidents (#671 S7b), the cause in the screen's filter.
+ */
+const keptPlace = (place: Place): Place =>
+  place.view === "cluster-detail" ? { view: "incidents", engine: place.engine } : place
+
 /** The ids of a place, the texts an address must carry as they are. */
 const IDS = new Set([
   "engine",
@@ -132,7 +141,7 @@ describe("every place of the cockpit at its address and back", () => {
   it.each(PLACES)("%o is %s, which opens it again as it is", (place, url) => {
     expect(urlOf(place)).toBe(url)
     const route = viewAt(url)
-    expect(route.place).toEqual(place)
+    expect(route.place).toEqual(keptPlace(place))
     // A canonical address is the one the page keeps: nothing replaces it, but the process screen's.
     expect(route.url).toBe(keptUrl(place, url))
   })
@@ -140,7 +149,7 @@ describe("every place of the cockpit at its address and back", () => {
   it.each(PLACES)("%o round-trips with ids no path takes as they are", (place) => {
     const encoded = withIds(place, (id) => `${id} a/ü?#%&=+.`)
     const url = urlOf(encoded)
-    expect(viewAt(url).place).toEqual(encoded)
+    expect(viewAt(url).place).toEqual(keptPlace(encoded))
     expect(viewAt(url).url).toBe(keptUrl(encoded, url))
   })
 
@@ -231,7 +240,7 @@ describe("the start of each place", () => {
 
   it("starts every other place at its arguments, the tool's own", () => {
     for (const [place, url] of PLACES.slice(3)) {
-      expect(viewAt(url).start, url).toEqual({ view: COCKPIT_VIEW, args: place })
+      expect(viewAt(url).start, url).toEqual({ view: COCKPIT_VIEW, args: keptPlace(place) })
     }
   })
 
@@ -320,7 +329,7 @@ describe("the cockpit's query, the address before the page's own", () => {
         Object.entries(place).map(([key, value]) => [key, String(value)]),
       ).toString()}`
       const route = viewAt(old)
-      expect(route.place, old).toEqual(place)
+      expect(route.place, old).toEqual(keptPlace(place))
       expect(route.url, old).toBe(keptUrl(place, url))
     }
   })
@@ -472,7 +481,7 @@ describe("the page's own screen at a place", () => {
 
   it("is none for an engine named alone, another view, more arguments or an id of dots", () => {
     expect(screenOf({ engine: "orders-c8" })).toBeUndefined()
-    expect(screenOf({ view: "incidents", engine: "prod-a" })).toBeUndefined()
+    expect(screenOf({ view: "jobs", engine: "prod-a" })).toBeUndefined()
     expect(screenOf({ view: "overview", engine: "prod-a", board: "shop" })).toBeUndefined()
     expect(screenOf({ view: "overview", engine: ".." })).toBeUndefined()
     expect(screenOf({ view: "overview" })).toBeUndefined()

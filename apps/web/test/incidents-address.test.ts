@@ -103,7 +103,12 @@ describe("the incident screen's address", () => {
   it("is no place of the cockpit's: no view claims it, and an engine's incidents keep their address", () => {
     expect(screenOf({ view: "incidents" })).toBeUndefined()
     expect(urlOf({ view: "incidents", engine: "prod" })).toBe("/app/engines/prod/incidents")
-    expect(viewAt("/app/engines/prod/incidents").screen).toBeUndefined()
+    // The engine's incidents are the same screen narrowed to the engine (#671 S7b).
+    expect(viewAt("/app/engines/prod/incidents").screen).toEqual({
+      kind: "incidents",
+      engine: "prod",
+      filter: {},
+    })
     // The search keeps its own address beside it.
     expect(viewAt("/app/search?q=%20ORD-1%20").url).toBe("/app/search?q=ORD-1")
   })
