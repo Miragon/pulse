@@ -146,9 +146,10 @@ and `admin`, and the cockpit's _Retry_ on an incident of a job without retries, 
 in a process's incidents by activity, where the chat writes. It asks first, naming the incident, its
 instance, the engine and its environment; its toast says that the cluster's lists show the change a
 few seconds later, and the row says the retry is scheduled until they do. A cause or an instance
-hands the chat a plan of its fix only where the retry takes its incidents; no other write of the
-cockpit reaches a cluster but the variable change. Each write leaves the audit line of
-[Operations](operations.md), and the cluster's own records carry its reference.
+hands the chat a plan of its fix only where the retry takes its incidents; the cockpit's other
+writes there are the variable change and the cancel below. Each write leaves the audit line of
+[Operations](operations.md), which names its caller, and the cluster's own records carry its
+reference.
 
 There `engine_change_variable` sets one variable of a running instance in the instance's own scope,
 never in one around it, as JSON text, so a number past 2^53 keeps every digit; a cluster keeps no
@@ -235,8 +236,8 @@ variable laws and the task laws on 2026-12-07 with Basic, with tenants too, the 
 without a part later that day with Basic, an incident's ticket draft that day on H2 with Basic, each
 element's open user tasks, a job-worker user task's among them, that day, the incident list's
 filters and each type a version names that day alike, a process's and the cluster's open user tasks
-too, the retry laws on 2026-12-09 on 8.10.9 with Basic, the variable laws and the cancel laws
-that day on both versions with Basic, and the nightly legs run them from the
+too, the retry, variable change and cancel laws on 2026-12-09 on both versions with Basic, and
+the nightly legs run them from the
 merge on:
 
 | Secondary storage | Security | In CI         | 8.9.28 | 8.10.9 |

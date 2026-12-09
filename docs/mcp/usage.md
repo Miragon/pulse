@@ -66,7 +66,11 @@ What the assistant may _change_ depends on the deployment's toolset. A read-only
 playground, or any server without login unless its operator widened it) answers every question but
 offers no write tools and no action buttons. Starting instances, completing tasks, retries and
 resolving incidents need `operations` (the default with login); deletions, modifications, migrations
-and signals need `admin`, which an operator has to enable explicitly. Each of those `admin` writes
+and signals need `admin`, which an operator has to enable explicitly. A Camunda 8 cluster takes
+three writes where its profile says `"readOnly": false` on a server with login, each with the
+rights of the server's own client: the retry of an incident and the change of a variable under
+`operations`, the cancel of a root instance with a reason under `admin`
+([Camunda 8](camunda8.md#a-profile)). Each of those `admin` writes
 runs in two steps: its first call sends nothing and answers a plan (the requests, the IDs, the
 engine and its environment), and only a second call with the plan's token, for the same user within
 five minutes, writes; a chat app with MCP elicitation (protocol 2026-07-28) shows you the plan
@@ -94,8 +98,8 @@ tool results the assistant reads are English; it still answers you in your langu
   transient ones" works as a single sentence (the retry needs `operations`).
 - Failed jobs and failed external tasks clear by a retry, not by marking them resolved: the incident
   views offer **Retry** for them and **Mark as resolved** only for custom incidents. "Retry
-  incident …" retries one by its id on either engine kind: a Camunda 8 cluster takes it where its
-  profile allows writes, and only for a job without retries. Batch actions
+  incident …" retries one by its id on either engine kind, on a Camunda 8 cluster only for a job
+  without retries. Batch actions
   (batch retries, migrations) only queue work: ask for the batch status afterwards. Completing a
   task that was delegated in Tasklist hands it back to its owner, and the task stays open.
 - An engine has one live verdict: the engine overview and `engine_status` rate it ok, warning or

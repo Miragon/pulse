@@ -19,8 +19,8 @@
   incidents by element and type, their count and one by its key; 2026-12-06: a cluster's jobs
   searched and counted, those without retries apart, ahead of the contract; 2026-12-08: the
   adapter answers the retry port where its target's profile writes, which reverses the decision of
-  2026-11-05 that it writes nothing; 2026-12-09: it answers the cancel of one root instance too,
-  which the runtime view's connection leaves out)
+  2026-11-05 that it writes nothing; 2026-12-09: it answers the variable port beside it, and later
+  that day the cancel of one root instance too, which the runtime view's connection leaves out)
 
 ## Context
 
@@ -308,7 +308,7 @@ adapter once per process.
   read-only for a cluster unless it says `"readOnly": false`); any other connection gets no port
   and stays read-only. The adapter mints each write's `operationReference` from 53 random bits.
   The runtime view's connection leaves the cancel out, since its panels cancel in bulk, which a
-  cluster does not take ([writes.md](writes.md)), so the engine suite alone calls it.
+  cluster does not take ([writes.md](writes.md)), so no panel calls it, only its tests.
   The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
   before a write beyond this machine, so a cluster signed in with client credentials writes
   nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8
@@ -349,11 +349,17 @@ adapter once per process.
   wire (the requests in order, one minted reference in both bodies, a refused grant named, a
   failure that may have applied said so once, whether c8-core or the wire decided it, and an
   incident the search still showed open that the cluster had resolved: only its job's retries
-  set, no advice to retry again), and
-  the suite on a cluster runs engine-core's retry laws with a writer grant
-  (`UPDATE_PROCESS_INSTANCE`, `cluster-settings.json`) on the command world's retry part, seeded
-  by c8-core's `C8RetrySeed` after every other check, the search read again until the export
-  shows the retry (`writeVisibility`), and refuses a login that only reads as `forbidden`.
+  set, no advice to retry again),
+  `packages/connectors/c8/c8-adapter/test/c8-variable-changes.test.ts` the variable change (the
+  instance's own scope, every digit and the minted reference, a 504 that may have applied) and
+  `packages/connectors/c8/c8-adapter/test/c8-cancellations.test.ts` the cancel (a running root read
+  first, then cancelled with the minted reference, a called instance refused, naming its root),
+  each with a refused grant named, and the suite on a cluster runs engine-core's retry, variable
+  and cancel laws with a writer grant (`UPDATE_PROCESS_INSTANCE` for the retry and the variable
+  change, `CANCEL_PROCESS_INSTANCE` for the cancel, `cluster-settings.json`) on the command world's
+  parts, seeded by c8-core's `C8RetrySeed`, `C8VariableSeed` and `C8CancelSeed` after every other
+  check, the search read again until the export shows each write (`writeVisibility`), and refuses
+  each write to a login that only reads as `forbidden`, naming the grant it lacks.
 - `packages/connectors/c8/c8-adapter/test/wire/client-credentials.test.ts` holds the token reuse:
   a connection built anew sends no second token request and keeps a refusal's hold, another secret
   asks at once. `packages/connectors/c8/c8-adapter/test/c8-adapter-tokens.test.ts` holds it for
@@ -496,3 +502,13 @@ adapter once per process.
   type; it reads the instance first, since a probe on 8.9.28 and 8.10.9 found that a key of a
   partition the cluster lacks answers 503. Its laws pass there with H2 and Basic, so
   `VariableChanges` entered engine-core by the rule.
+- 2026-12-09, later: the adapter cancels one root instance where its target writes (#842, S8; the
+  owner's answers W8 (a), W10 (a) and W11 (a)): `commands` answers `InstanceCancellations`, a port
+  outside `ProcessCommands`, beside the retry and the variable ports. It reads the instance first,
+  refuses one that is not running and a called one, naming its root, since a cluster cancels a root
+  instance alone, requires a reason, as every dialect does, which the cluster keeps nowhere, and
+  sends the minted `operationReference` alone. The runtime view's connection leaves it out, since
+  its panels cancel in bulk, which a cluster does not take, so the editors cancel nothing on a
+  cluster and no panel calls it, only its tests. Its laws pass on 8.9.28 and 8.10.9 with H2, Basic
+  and the writer's `CANCEL_PROCESS_INSTANCE`, so `InstanceCancellations` entered engine-core by the
+  rule.

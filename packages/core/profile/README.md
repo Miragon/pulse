@@ -57,6 +57,9 @@ only on the Camunda 7 flavors. A reader still decides which dialects it serves (
 dialect decides (`DIALECT_READ_ONLY`): a Camunda 7 profile writes, and a `camunda8` profile reads
 only until it says `"readOnly": false`, so a new release never turns a cluster writable. The MCP
 server, the CLI and the editors decide by `isReadOnly(profile)`, never by `readOnly === true`.
+A reader may ask more before a write: the MCP server writes to a cluster only with OAuth of its
+own, the editors write beyond this machine only with a person's Basic login, and the CLI writes to
+no cluster.
 
 Where a file comes from decides what it may hold of credentials, the `credentials` policy you
 parse it under:
