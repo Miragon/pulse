@@ -8,7 +8,7 @@
  * (packages/connectors/c8/c8-adapter/test/__golden__/error-paths/README.md).
  */
 
-import { clusterWorld, problemOf, topologyOf } from "./c8-cluster-world.js"
+import { clusterWorld, INSTANCE_KEY, problemOf, topologyOf } from "./c8-cluster-world.js"
 import type { EngineAnswer, EngineReply, SentRequest } from "./c8-loopback.js"
 
 export const ERROR_PATH_CASES = [
@@ -45,6 +45,11 @@ export const CAMUNDA_8_CASES = [
   "url-of-operate",
   "no-secondary-storage",
   "statistics-past-10000-rows",
+  "write-forbidden",
+  "write-conflict",
+  "write-backpressure",
+  "write-timeout",
+  "write-read-only",
 ] as const
 
 export type Camunda8Case = (typeof CAMUNDA_8_CASES)[number]
@@ -205,3 +210,62 @@ export const statisticsPastTheCap: EngineAnswer = (request) =>
         },
       }
     : clusterWorld(request)
+
+export const RETRIED_INCIDENT_KEY = "2251799813685387"
+
+const RETRIED_JOB_KEY = "2251799813685388"
+const RETRIED_INCIDENT_PATH = `/v2/incidents/${RETRIED_INCIDENT_KEY}`
+
+const RETRIED_INCIDENT = {
+  incidentKey: RETRIED_INCIDENT_KEY,
+  processDefinitionId: "pulse-order",
+  processDefinitionKey: "2251799813685326",
+  processInstanceKey: INSTANCE_KEY,
+  rootProcessInstanceKey: INSTANCE_KEY,
+  errorType: "JOB_NO_RETRIES",
+  errorMessage: "Card declined: insufficient funds",
+  elementId: "Activity_ChargePayment",
+  elementInstanceKey: "9007199254741001",
+  creationTime: "2026-11-15T08:42:01.002Z",
+  state: "ACTIVE",
+  tenantId: "<default>",
+  jobKey: RETRIED_JOB_KEY,
+}
+
+function refusingTheJobUpdate(status: number, title: string, detail: string): EngineAnswer {
+  return (request) => {
+    if (request.target === RETRIED_INCIDENT_PATH) {
+      return { body: RETRIED_INCIDENT }
+    }
+    if (request.target === `/v2/jobs/${RETRIED_JOB_KEY}`) {
+      return problemOf(status, title, detail, request.target)
+    }
+    return request.target === `${RETRIED_INCIDENT_PATH}/resolution`
+      ? { status: 204, raw: "" }
+      : clusterWorld(request)
+  }
+}
+
+export const forbiddenJobUpdate = refusingTheJobUpdate(
+  403,
+  "FORBIDDEN",
+  "Insufficient permissions to perform operation 'UPDATE_PROCESS_INSTANCE' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'",
+)
+
+export const conflictingJobUpdate = refusingTheJobUpdate(
+  409,
+  "INVALID_STATE",
+  `Expected to update retries for job with key '${RETRIED_JOB_KEY}', but it is not failed`,
+)
+
+export const backpressuredJobUpdate = refusingTheJobUpdate(
+  503,
+  "RESOURCE_EXHAUSTED",
+  "Expected to handle REST API request, but the broker rejected it due to backpressure",
+)
+
+export const timedOutJobUpdate = refusingTheJobUpdate(
+  504,
+  "DEADLINE_EXCEEDED",
+  "Expected to handle REST API request, but request timed out between gateway and broker",
+)

@@ -84,8 +84,10 @@ these goldens. A later step that changes one names itself in its row's last colu
 
 The cases of Camunda 8 alone, the second table of the C8 adapter's README: a token endpoint that
 refuses or holds, the renewal of a refused token, the version floor, the `/v2` hint for Operate's
-address, a cluster without secondary storage, and a read past the 10,000 rows c8-core reads at
-once.
+address, a cluster without secondary storage, a read past the 10,000 rows c8-core reads at once,
+and a write the cluster refuses: `engine_retry_incident` of the world's open incident on a server
+with OAuth, its profile `"readOnly": false` (`write-cases-c8.ts`,
+`error-paths-c8.writes.golden.test.ts`), its probe matching the adapter's `retryIncident`.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
@@ -97,6 +99,11 @@ once.
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`): the cluster's 404 and the `/v2` hint alone | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version and every other read with a 403: the board's engine fails `misconfigured` at its definitions with the secondary storage hint, never a ready engine with empty tiles, and its tiles read nothing | 8.11: the engine failed |
 | `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: the engine screen (`engine_get_screen`) reads 20 pages of 500 and fails `unexpectedResponse` with c8-core's sentence and the engine, as the adapter's `listDefinitions` does, never processes whose counts stop at 10,000 rows; the board's engine stays ready with its running and with-incident counts unknown (`null`), never 0 | #767 A1: the case |
+| `write-forbidden` | pinned | the job's update answered 403: `[forbidden]` with the hint naming the grant `UPDATE_PROCESS_INSTANCE`, after the version, the incident and the update, no resolution | #842 S5: the case |
+| `write-conflict` | pinned | the job's update answered 409 `INVALID_STATE`: `[rejected]` with the cluster's detail | #842 S5: the case |
+| `write-backpressure` | pinned | the job's update answered 503 `RESOURCE_EXHAUSTED`: `[engineFailure]`, not applied, nothing sent again | #842 S5: the case |
+| `write-timeout` | pinned | the job's update answered 504: `[engineFailure]`, saying once that the cluster may have applied it | #842 S5: the case |
+| `write-read-only` | pinned | the cluster's profile leaves `readOnly` out beside one that says false: a call without `engine` goes to it as the default and fails `ENGINE_READ_ONLY`, saying why, and nothing is sent | #842 S5: the case |
 
 The cases of the server's own tools, which no other surface has, in
 `apps/mcp-server/test/engine-goldens/tool-cases-c8.ts` with no call of the adapter's to match: a

@@ -30,7 +30,12 @@ export {
 } from "./external-tasks.js"
 export { correlateMessageInput, throwSignalInput } from "./messages-signals.js"
 export { listDeploymentsInput, createDeploymentInput, getDeploymentInput } from "./deployments.js"
-export { listIncidentsInput, resolveIncidentInput, formatIncidentIssueInput } from "./incidents.js"
+export {
+  listIncidentsInput,
+  resolveIncidentInput,
+  retryIncidentInput,
+  formatIncidentIssueInput,
+} from "./incidents.js"
 export {
   listJobsInput,
   getJobStacktraceInput,

@@ -31,7 +31,7 @@ const provider = () =>
 
 /** A module that notes the boot each hook gets. */
 function noting() {
-  const seen: { warnings?: ModuleBoot; plugin?: ModuleBoot } = {}
+  const seen: { warnings?: ModuleBoot; instructions?: ModuleBoot; plugin?: ModuleBoot } = {}
   const module: ComposableModule<object> = {
     name: "alpha",
     configFromEnv: () => ({}),
@@ -40,6 +40,10 @@ function noting() {
     bootWarnings: (_env, boot) => {
       seen.warnings = boot
       return []
+    },
+    instructions: (_config, boot) => {
+      seen.instructions = boot
+      return undefined
     },
     createPlugin: (_config, _shared, boot) => {
       seen.plugin = boot
@@ -61,7 +65,7 @@ afterEach(() => {
 })
 
 describe("the boot each module gets", () => {
-  it("is authenticated where the boot installed a provider, in its warnings and its plugin", async () => {
+  it("is authenticated where the boot installed a provider, in its warnings, instructions and plugin", async () => {
     const { module, seen } = noting()
     await createComposedServer({
       info: INFO,
@@ -70,7 +74,11 @@ describe("the boot each module gets", () => {
       oauth: provider(),
       env: {},
     })
-    expect(seen).toEqual({ warnings: { authenticated: true }, plugin: { authenticated: true } })
+    expect(seen).toEqual({
+      warnings: { authenticated: true },
+      instructions: { authenticated: true },
+      plugin: { authenticated: true },
+    })
   })
 
   it("is unauthenticated without one, whatever MCP_OAUTH_* holds that installs nothing", async () => {
@@ -81,7 +89,22 @@ describe("the boot each module gets", () => {
       bundle: { jsPath: "/nonexistent/mcp-app.js" },
       env: { MCP_OAUTH: "yes" },
     })
-    expect(seen).toEqual({ warnings: { authenticated: false }, plugin: { authenticated: false } })
+    expect(seen).toEqual({
+      warnings: { authenticated: false },
+      instructions: { authenticated: false },
+      plugin: { authenticated: false },
+    })
+  })
+})
+
+// The starter's contract test reads a module's instructions with the config alone
+// (templates/composed-server), so the boot stays optional for a caller: a call without it compiles
+// and reaches the module, which reads them as on a boot without OAuth.
+describe("a module's instructions read with the config alone", () => {
+  it("reach the module without a boot", () => {
+    const { module, seen } = noting()
+    module.instructions?.({})
+    expect(seen).toEqual({ instructions: undefined })
   })
 })
 

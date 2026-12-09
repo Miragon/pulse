@@ -65,7 +65,8 @@ answers `.invalid` with NXDOMAIN.
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
 token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
-storage, and a read past the 10,000 rows c8-core reads at once. The token cases sign in with
+storage, a read past the 10,000 rows c8-core reads at once, and a write the cluster refuses, which
+the CLI never sends: it writes to no cluster. The token cases sign in with
 client credentials at the cluster's token endpoint and run `pulse ping` as runs of one machine,
 which share the token directory, at the seconds a probe names (`atSecond`): the hold of a failed
 token request and the stored token reach every later run.
@@ -80,3 +81,8 @@ token request and the stored token reach every later run.
 | `url-of-operate` | pinned | the URL is Operate's address (`/operate`): the cluster's 404, `NOT_FOUND`, exit 5, with the `/v2` hint | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its topology, so `pulse ping` succeeds: it reads no search; `pulse status` fails at its first search, the processes: `CONFIG`, exit 3, with c8-core's sentence and hint, the cluster's 403 and the request in the details | none planned |
 | `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: `pulse status` reads 20 pages of 500, each the next 500 processes, and lists those it read, pulse-process-7 among them, as a lower bound (`definitionsAtLeast`, named in `truncated`), exit 0, its verdict from the incident search; of a named process (`--process-definition-key`) it reads that process's versions and its statistics by version alone, none of the 20 pages | decision 26 of #841: a lower bound, a named process's statistics alone |
+| `write-forbidden` | not reachable | the CLI writes to no cluster | |
+| `write-conflict` | not reachable | the CLI writes to no cluster | |
+| `write-backpressure` | not reachable | the CLI writes to no cluster | |
+| `write-timeout` | not reachable | the CLI writes to no cluster | |
+| `write-read-only` | not reachable | the CLI writes to no cluster | |

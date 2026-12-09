@@ -591,7 +591,8 @@ CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster on H2 with
 answer, a port of its own since S2, so no breaking change, its two laws passing on the fake, on
 Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster over the C8
 adapter's, 8.9.28 and 8.10.9 on H2 with Basic and a writer grant (`UPDATE_PROCESS_INSTANCE`),
-where a login that only reads is refused as `forbidden`. Three answers Camunda 8 needs entered ahead before the first release
+where a login that only reads is refused as `forbidden`, and on 8.10.9 over the MCP server's
+wire through `engine_retry_incident` on 2026-12-09 (S5). Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:

@@ -140,6 +140,40 @@ describe("engineModule.instructions", () => {
     ])
   })
 
+  // A cluster whose profile says readOnly false takes the retry on a server with OAuth (#842 S5):
+  // the rules name it where the toolset registers it, and only then drop "read-only".
+  it("a writable Camunda 8 engine: names its write where the server registers it", () => {
+    const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8", readOnly: false }
+    const rules = (engines: object[], toolset: string, authenticated = true) =>
+      engineModule.instructions({ engines, toolset }, { authenticated })
+    const write =
+      "engine_retry_incident retries an incident of those whose profile says readOnly false"
+    const alone = rules([c8], "operations").split("\n")
+    expect(alone[0]).toBe("engine (Camunda 8):")
+    expect(alone[1]).toContain(`history, board or landing); ${write}; on them`)
+    // Its rules hold no remediation line, so the retry's check before it stands on its own.
+    expect(alone[3]).toBe(
+      "- Retry an incident (engine_retry_incident) only after an idempotency check (could " +
+        "re-running the activity cause a second real-world side effect? if unsure, do not).",
+    )
+    expect(rules([TWO[0], c8], "admin")).toContain(`board or landing); ${write}; on them`)
+    for (const unwritten of [
+      rules([c8], "read-only"),
+      rules([c8], "operations", false),
+      rules([TWO[0], c8], "read-only"),
+    ]) {
+      expect(unwritten).not.toContain("engine_retry_incident")
+    }
+    // Beside a Camunda 7 engine that takes it, the retry refuses a cluster kept read-only.
+    const kept = rules([TWO[0], { ...c8, readOnly: true }], "admin")
+    expect(kept).not.toContain(write)
+    expect(kept).toContain(
+      "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED, engine_retry_incident a " +
+        "read-only one: ENGINE_READ_ONLY.",
+    )
+    expect(rules([c8], "admin", false).split("\n")[0]).toBe("engine (Camunda 8, read-only):")
+  })
+
   it("several engines with a default: names the ids and the default engine", () => {
     const text = snippet(TWO, "operations", "prod-b")
     expect(text).toContain(

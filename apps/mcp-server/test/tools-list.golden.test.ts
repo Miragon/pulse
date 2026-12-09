@@ -6,6 +6,7 @@ import { bootServer, type BootOptions } from "./boot-server.js"
 import {
   EXPECTED_TOOLS_ADMIN,
   EXPECTED_TOOLS_CAMUNDA_8,
+  EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
   EXPECTED_TOOLS_OPERATIONS,
   EXPECTED_TOOLS_READ_ONLY,
 } from "./expected-tools.js"
@@ -42,7 +43,10 @@ import {
  * planted name fails there and not in the budget. Per configuration too: the golden boot's one
  * Camunda 7 engine (`tools-<toolset>`), that engine beside a Camunda 8 one
  * (`tools-mixed-<toolset>`) and a Camunda 8 engine alone (`tools-c8-<toolset>`),
- * since the boot registers what a configured engine's dialect is served by.
+ * since the boot registers what a configured engine's dialect is served by; and, on a server with
+ * OAuth, a Camunda 8 engine whose profile takes writes alone and beside that engine
+ * (`tools-c8-writable-<toolset>`, `tools-mixed-writable-<toolset>`, #842 S5), in the toolsets
+ * that register writes.
  *
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`,
  * then commit the JSON diff (refused in CI).
@@ -79,11 +83,18 @@ const NAMES: Readonly<Record<(typeof SUFFIXES)[number]["toolset"], readonly stri
   admin: EXPECTED_TOOLS_ADMIN,
 }
 
+/** A Camunda 8 profile that takes writes, which it does only on a server with OAuth. */
+const WRITABLE_C8 = { url: "http://localhost:1/v2", flavor: "camunda8", readOnly: false }
+
+/** The toolsets that register writes: a writable cluster's read-only surface is `tools-c8-read-only`. */
+const WRITING: readonly string[] = ["operations", "admin"]
+
 /**
  * The engines of each configuration: the golden boot's single Camunda 7 engine, that engine beside
- * a Camunda 8 one (`mixed`: every tool, its `engine` enum the engines it serves) and a Camunda 8
- * engine alone (`c8`: the four that serve it, in every toolset). Each pins its own goldens and
- * char budgets; the dead loopback port is never asked.
+ * a Camunda 8 one (`mixed`: every tool, its `engine` enum the engines it serves), a Camunda 8
+ * engine alone (`c8`: those that serve it, in every toolset), and both with the Camunda 8 profile
+ * that takes writes, signed in (`writable`: the retry offers it, #842 S5). Each pins its own
+ * goldens and char budgets; the dead loopback port is never asked.
  */
 const CONFIGURATIONS = [
   { prefix: "tools", env: {}, names: (toolset: keyof typeof NAMES) => NAMES[toolset], floor: 5 },
@@ -112,17 +123,42 @@ const CONFIGURATIONS = [
     names: () => EXPECTED_TOOLS_CAMUNDA_8,
     floor: 2,
   },
+  {
+    prefix: "tools-c8-writable",
+    env: {
+      ENGINE_BASE_URL: undefined,
+      ENGINES_JSON: JSON.stringify({ profiles: { c8: WRITABLE_C8 } }),
+    },
+    signedIn: true,
+    names: () => EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
+    floor: 3,
+  },
+  {
+    prefix: "tools-mixed-writable",
+    env: {
+      ENGINE_BASE_URL: undefined,
+      ENGINES_JSON: JSON.stringify({
+        profiles: { default: { url: "http://localhost:1" }, c8: WRITABLE_C8 },
+      }),
+    },
+    signedIn: true,
+    names: (toolset: keyof typeof NAMES) => NAMES[toolset],
+    floor: 5,
+  },
 ] as const
 
-const TOOLSETS: readonly Surface[] = CONFIGURATIONS.flatMap((configuration) =>
-  SUFFIXES.map(({ toolset, label, env }) => ({
-    golden: `${configuration.prefix}-${toolset}`,
-    label: configuration.prefix === "tools" ? label : `${label}, ${configuration.prefix}`,
-    options: { env: { ...configuration.env, ...env } },
-    names: configuration.names(toolset),
-    floor: configuration.floor,
-  })),
-)
+const TOOLSETS: readonly Surface[] = CONFIGURATIONS.flatMap((configuration) => {
+  const signedIn = "signedIn" in configuration
+  return SUFFIXES.filter(({ toolset }) => !signedIn || WRITING.includes(toolset)).map(
+    ({ toolset, label, env }) => ({
+      golden: `${configuration.prefix}-${toolset}`,
+      label: configuration.prefix === "tools" ? label : `${label}, ${configuration.prefix}`,
+      options: { env: { ...configuration.env, ...env }, signedIn },
+      names: configuration.names(toolset),
+      floor: configuration.floor,
+    }),
+  )
+})
 
 /** What to do when a toolset's tool names differ from its list: the goldens cannot update first. */
 const nameListHint = (label: string) =>

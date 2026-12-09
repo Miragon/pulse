@@ -1,4 +1,4 @@
-import { camunda8Reads } from "./lib/shared/camunda8-scope.js"
+import { camunda8Reads, camunda8WriteRefusal, camunda8Writes } from "./lib/shared/camunda8-scope.js"
 import { MAX_PAGE_SIZE } from "./schemas/index.js"
 import { MAX_VARIABLE_VALUE_CHARS } from "./lib/mcp/variable-truncation.js"
 import type { EngineToolset } from "./lib/mcp/toolsets.js"
@@ -28,6 +28,11 @@ export interface EngineInstructionsInput {
    * is, where it shows and that the rest neither offer it nor take it as the default.
    */
   dialects?: readonly EngineDialect[]
+  /**
+   * Whether a Camunda 8 engine takes writes: its profile says readOnly false on a server with
+   * OAuth, and the toolset registers writes (#842 S5). The rules then name what writes it.
+   */
+  clusterWrites?: boolean
 }
 
 function routingRule({ engineIds, profileCount, defaultEngine }: EngineInstructionsInput): string {
@@ -107,6 +112,14 @@ const VARIABLE_INPUT_RULE =
   "form the reads return, and a Json or Object value that holds one as JSON text; a JSON number " +
   "that large arrives rounded."
 
+/**
+ * The check before any retry, on either dialect: a job or task that already reached the world
+ * outside may reach it twice when it runs again.
+ */
+const IDEMPOTENCY_CHECK =
+  "an idempotency check (could re-running the activity cause a second real-world side effect? if " +
+  "unsure, do not)"
+
 /** Names only the writes `toolset` registers. */
 function remediationRule(toolset: EngineToolset): string {
   const head =
@@ -123,10 +136,9 @@ function remediationRule(toolset: EngineToolset): string {
   return (
     `${head} A model or code defect is not retried: draft a ticket (engine_format_incident_issue). ` +
     "Bad data: read the variable whole, propose the corrected value " +
-    "(engine_set_process_instance_variable), then retry. Retry only after an idempotency check (could " +
-    "re-running the activity cause a second real-world side effect? if unsure, do not) and only the " +
-    "cluster's own failed jobs: engine_list_jobs with activityId, processDefinitionKey and " +
-    `noRetriesLeft: true, never "retry all", via ${retry}.`
+    `(engine_set_process_instance_variable), then retry. Retry only after ${IDEMPOTENCY_CHECK} ` +
+    "and only the cluster's own failed jobs: engine_list_jobs with activityId, " +
+    `processDefinitionKey and noRetriesLeft: true, never "retry all", via ${retry}.`
   )
 }
 
@@ -170,29 +182,48 @@ const UNDIVIDED_RULE =
   "root incidents known to be raised in it."
 
 /**
- * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks
- * (`camunda8Reads`: the screen and board tools, owner decision 2026-11-24, #666, the triage and
- * the cockpit's views), what its words mean, and that the rest refuse it as the default; their
- * enums offer it nowhere else.
+ * What reads a Camunda 8 engine by the marks (`camunda8Reads`), and where one takes writes what
+ * writes it (`camunda8Writes`, #842 S5), which a server offers nowhere else.
  */
-const CAMUNDA_8_RULE =
-  `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
-  `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED. ${UNDIVIDED_RULE}`
+function camunda8Scope(writes: boolean | undefined): string {
+  const reads = camunda8Reads("them", "them")
+  return writes === true ? `${reads}; ${camunda8Writes("those")}` : reads
+}
 
-/** A server of Camunda 8 engines alone: the tools it registers read them, nothing else. */
-const CAMUNDA_8_SERVER_RULE =
-  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Reads("them", "them")}; ` +
+/**
+ * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks
+ * (the screen and board tools, owner decision 2026-11-24, #666, the triage and the cockpit's
+ * views) and what writes it, what its words mean, and that the rest refuse it as the default;
+ * their enums offer it nowhere else. Where the toolset registers writes, also what the write of
+ * either dialect answers a cluster default the server keeps read-only: ENGINE_READ_ONLY, since it
+ * serves the dialect (#842 S5).
+ */
+const camunda8Rule = ({ clusterWrites, toolset }: EngineInstructionsInput) =>
+  `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Scope(clusterWrites)}; ` +
+  `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED` +
+  `${toolset === "read-only" ? "" : `, ${camunda8WriteRefusal()}`}. ${UNDIVIDED_RULE}`
+
+/** A server of Camunda 8 engines alone: the tools it registers read them, and write where named. */
+const camunda8ServerRule = (writes: boolean | undefined) =>
+  `- Its engines (dialect c8 in engine_list_engines): ${camunda8Scope(writes)}; ` +
   `${CAMUNDA_8_WORDS}; in its facts null is unknown, never 0. ${UNDIVIDED_RULE}`
 
 /** Where a server of Camunda 8 engines alone finds its incidents by cause (#671). */
 const INCIDENTS_BY_CAUSE_RULE = "- Incidents by cause: engine_get_screen causes."
 
+/**
+ * Where a cluster takes the retry on a server of Camunda 8 engines alone, whose rules hold no
+ * remediation line: the same check before it as before a retry on Camunda 7 (#842 S5).
+ */
+const CLUSTER_RETRY_RULE = `- Retry an incident (engine_retry_incident) only after ${IDEMPOTENCY_CHECK}.`
+
 /** The rules of a server without a Camunda 7 engine: only what its tools and feeds do. */
 function camunda8Instructions(input: EngineInstructionsInput): string {
   return [
-    "engine (Camunda 8, read-only):",
-    CAMUNDA_8_SERVER_RULE,
+    input.clusterWrites === true ? "engine (Camunda 8):" : "engine (Camunda 8, read-only):",
+    camunda8ServerRule(input.clusterWrites),
     INCIDENTS_BY_CAUSE_RULE,
+    ...(input.clusterWrites === true ? [CLUSTER_RETRY_RULE] : []),
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     HAND_OFF_RULE,
   ].join("\n")
@@ -225,7 +256,7 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     "- Engine state: engine_status triages, engine_get_screen causes groups incidents by cause, " +
       "engine_open_cockpit shows the user.",
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
-    ...(dialects.includes("c8") ? [CAMUNDA_8_RULE] : []),
+    ...(dialects.includes("c8") ? [camunda8Rule(input)] : []),
     HAND_OFF_RULE,
     remediationRule(input.toolset),
   ].join("\n")

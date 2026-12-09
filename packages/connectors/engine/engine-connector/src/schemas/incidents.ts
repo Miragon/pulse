@@ -35,6 +35,10 @@ export const resolveIncidentInput = z.object({
   incidentId: z.string(),
 })
 
+export const retryIncidentInput = z.object({
+  incidentId: z.string(),
+})
+
 export const formatIncidentIssueInput = z.object({
   incidentId: z.string(),
 })

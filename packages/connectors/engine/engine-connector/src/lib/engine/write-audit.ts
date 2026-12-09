@@ -5,7 +5,9 @@
  */
 import { maskSecrets, secretForms } from "@miragon/pulse-http"
 import { getMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
+import { WorkflowToolError } from "../core-adapter/workflow-errors.js"
 import { EngineRequestError } from "./engine-error.js"
+import { refusedContractWrite } from "./runtime-errors.js"
 import {
   backendFor,
   EngineDialectNotServedError,
@@ -70,11 +72,14 @@ export function maskRequestCredential(
 }
 
 /**
- * Whether `error` is Pulse's refusal of a write before sending it: the net's, or the transport's
- * (a read-only connection, a request or credential it cannot send). A write that reached no
- * engine (no connection, DNS, TLS) is no refusal but a failure.
+ * Whether `error` is Pulse's refusal of a write before sending it: the net's, the transport's (a
+ * read-only connection, a request or credential it cannot send), an id the engine's dialect gives
+ * nothing (INVALID_SELECTION) or a write the engine contract's tool error says was refused (an
+ * incident a retry cannot clear). A write that reached no engine (no connection, DNS, TLS) is no
+ * refusal but a failure.
  */
 export function refusedBeforeSending(error: unknown): boolean {
   if (error instanceof EngineRequestError) return error.kind === "refused"
-  return REFUSALS.some((refusal) => error instanceof refusal)
+  if (error instanceof WorkflowToolError) return error.code === "INVALID_SELECTION"
+  return refusedContractWrite(error) || REFUSALS.some((refusal) => error instanceof refusal)
 }

@@ -37,10 +37,12 @@
  * c8-open-tasks.test-support.ts), and `engine_process_stats` and `engine_status` count their sum,
  * the status of the whole cluster the cluster's (U4). The job laws hold
  * on the kit's job world, seeded after the routes
- * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, last, on
+ * (c8-job-world.test-support.ts). With multi-tenancy the kit's tenant laws hold here too, on
  * its tenant world with its instances (c8-tenants.test-support.ts), as the server's lists of a
  * process read
- * the instance and incident filters by tenant (#767, B7).
+ * the instance and incident filters by tenant (#767, B7). The retry laws hold last (#842 S5),
+ * through `engine_retry_incident` on a server with OAuth as the cluster's writer, on the kit's
+ * retry world, and a reader's retry is refused `forbidden` (c8-retries.test-support.ts).
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
@@ -112,7 +114,6 @@ import {
   C8_SECURITY,
   C8_STORAGE,
   C8_TENANCY,
-  type C8Login,
   type RunningC8Cluster,
   seedEngineOf,
   startC8Cluster,
@@ -126,45 +127,14 @@ import { statusFigures } from "./c8-status.test-support.js"
 import { variablesOfCluster } from "./c8-variables.test-support.js"
 import { runtimePerRead } from "./c8-runtime-per-read.test-support.js"
 import { engineImageOf } from "./engine-image.test-support.js"
+import { profileOf } from "./c8-profiles.test-support.js"
+import { readerRefusedOn, retryHarnessOf, type RetryHarness } from "./c8-retries.test-support.js"
 import { SCREEN_LIST_CHECKS } from "./screen-lists.test-support.js"
 
 const ENGINE_IMAGE = engineImageOf(process.env.PULSE_ENGINE_IMAGE)
 /** The engine the recorded board names: the profile the read laws and the board read. */
 const ENGINE = C8_BOARD_ENGINE.engine
 const UNREACHABLE_URL = "http://127.0.0.1:9/v2"
-/** The variable the profile names for the reader's secret: the server reads it, the model never. */
-const SECRET_VARIABLE = "ENGINE_SECRET_C8_READER"
-
-/** The profile of the reader, as an operator writes it, and the variable that holds its secret. */
-function profileOf(url: string, reader: C8Login) {
-  const profile = { url, flavor: "camunda8" }
-  switch (reader.type) {
-    case "none":
-      return { profile, secrets: {} }
-    case "basic":
-      return {
-        profile: {
-          ...profile,
-          auth: { type: "basic", username: reader.username, passwordEnv: SECRET_VARIABLE },
-        },
-        secrets: { [SECRET_VARIABLE]: reader.password },
-      }
-    case "clientCredentials":
-      return {
-        profile: {
-          ...profile,
-          auth: {
-            type: "clientCredentials",
-            tokenEndpoint: reader.tokenEndpoint,
-            clientId: reader.clientId,
-            clientSecretEnv: SECRET_VARIABLE,
-            audience: reader.audience,
-          },
-        },
-        secrets: { [SECRET_VARIABLE]: reader.clientSecret },
-      }
-  }
-}
 
 /**
  * The module's configuration over the cluster: the reader's profile under the name the recorded
@@ -460,5 +430,16 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
         return { runtime, world, tenantWorld: await seedC8TenantWorld(cluster) }
       })
     }
+
+    // The retry laws last (#842 S5), on the retry world seeded after every other check, through
+    // engine_retry_incident as the writer, and a reader's retry refused, the incident kept open.
+    let retries: Promise<RetryHarness> | undefined
+    const retryWorld = () =>
+      (retries ??= retryHarnessOf(prepared().cluster, ENGINE, prepared().harness))
+    new ConformanceKit(test).registerIncidentRetryLaws(retryWorld)
+    test.skipIf(C8_SECURITY === "none")(
+      "tools: engine_retry_incident as a login that only reads is refused forbidden, naming the grant, the incident kept open",
+      async () => readerRefusedOn(prepared().cluster, ENGINE, await retryWorld()),
+    )
   },
 )

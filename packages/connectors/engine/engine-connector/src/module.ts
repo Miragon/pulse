@@ -309,15 +309,19 @@ export const engineModule = {
     return warnings
   },
 
-  instructions(config: Record<string, unknown>) {
+  /** `boot` says whether OAuth guards the server, without which no cluster takes a write. */
+  instructions(config: Record<string, unknown>, boot: ModuleBoot = UNAUTHENTICATED) {
     const parsed = engineConfigSchema.parse(config)
+    const toolset = engineToolsets.resolve(parsed.toolset)
+    const writableCluster = parsed.engines.some((e) => ofAnotherDialect(e) && !isReadOnly(e))
     return engineInstructions({
       engineIds: configuredIds(parsed),
       profileCount: parsed.profileCount,
       defaultEngine: parsed.defaultEngine,
-      toolset: engineToolsets.resolve(parsed.toolset),
+      toolset,
       hasBoards: (parsed.boards?.boards.length ?? 0) > 0,
       dialects: [...new Set(parsed.engines.map((engine) => providerForEntry(engine).dialect))],
+      clusterWrites: toolset !== "read-only" && boot.authenticated && writableCluster,
     })
   },
 

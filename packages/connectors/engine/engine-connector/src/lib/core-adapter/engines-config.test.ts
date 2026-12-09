@@ -202,14 +202,14 @@ describe("the Camunda 8 stack of the connector's suite", () => {
     expect(Object.keys(C8_STACK.security)).toEqual(Object.keys(settings.security as object))
   })
 
-  it("secures the cluster as the C8 adapter's does, with its logins that seed and read", () => {
+  it("secures the cluster as the C8 adapter's does, with its logins that seed, read and write", () => {
     const adapterSecurity = settings.security as Readonly<Record<string, object>>
     for (const [name, environment] of Object.entries(C8_STACK.security)) {
       expect(adapterSecurity[name], name).toMatchObject(environment)
     }
   })
 
-  it("imports the C8 adapter's realm, trimmed to the cluster's client and those two logins", () => {
+  it("imports the C8 adapter's realm, trimmed to the cluster's client and those three logins", () => {
     const { clients, ...realm } = C8_STACK.realm
     const adapterRealm = adapterFile("keycloak-realm.json")
     const adapterClients = clientsOf(adapterRealm)
@@ -218,6 +218,7 @@ describe("the Camunda 8 stack of the connector's suite", () => {
       "camunda-app",
       "pulse-seed",
       "pulse-reader",
+      "pulse-writer",
     ])
     for (const client of clients) {
       expect(client, client.clientId).toEqual(adapterClients.get(client.clientId))

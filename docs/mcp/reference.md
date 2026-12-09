@@ -41,7 +41,9 @@ BPM operations across these domains (`category`): `engines`, `process-definition
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's
-  `failedJob`/`failedExternalTask` clear by a retry), `format_incident_issue` (every dialect, a
+  `failedJob`/`failedExternalTask` clear by a retry), `retry_incident` (every dialect: its job's or
+  external task's retries to 1, a copy's root cause; on a cluster whose profile takes writes its
+  job's retries, then its resolution), `format_incident_issue` (every dialect, a
   cluster's [stacktrace from its error text](camunda8.md#what-a-server-offers)), `list_jobs`,
   `get_job_stacktrace`, `set_job_retries`
 - **History, migrations & batches:** `query_historic_*` (ISO 8601 dates; incidents incl. resolved
@@ -139,7 +141,7 @@ The most common variables. See [Operations](operations.md#environment-variables)
 ### Multi-engine
 
 The server can route to several engines: CIB seven, Operaton and Camunda 7 mixed in one fleet,
-Camunda 8 clusters read-only beside them. Describe them in one profile file, the format of the CLI
+Camunda 8 clusters beside them, which take no write but the retry of an incident. Describe them in one profile file, the format of the CLI
 and the editors (`@miragon/pulse-profile`), inline in `ENGINES_JSON` or as a path in `ENGINES_FILE`
 (which wins). It replaces the single-engine variables, which the boot then names as ignored:
 
@@ -165,7 +167,7 @@ and the editors (`@miragon/pulse-profile`), inline in `ENGINES_JSON` or as a pat
 A profile's name is its engine id: the per-call `engine` selector, an enum of the engines a tool
 serves, and the name the cockpit shows. `url` is the REST root; `flavor` (`cibseven` | `operaton` |
 `camunda7`, default `camunda7`) selects the cockpit-link routes and display name, and `camunda8`
-names a read-only cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
+names a cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
 `ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine; a cluster's profile
 is read-only unless it says `false`) are optional. Each
 profile signs in on its own (`none`, `basic`, `bearer`, `passthrough`; a cluster `none`, `basic` or

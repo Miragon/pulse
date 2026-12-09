@@ -88,7 +88,9 @@ tool results the assistant reads are English; it still answers you in your langu
 - Combine tools. "Find failed instances from yesterday, then retry the
   transient ones" works as a single sentence (the retry needs `operations`).
 - Failed jobs and failed external tasks clear by a retry, not by marking them resolved: the incident
-  views offer **Retry** for them and **Mark as resolved** only for custom incidents. Batch actions
+  views offer **Retry** for them and **Mark as resolved** only for custom incidents. "Retry
+  incident …" retries one by its id on either engine kind: a Camunda 8 cluster takes it where its
+  profile allows writes, and only for a job without retries. Batch actions
   (batch retries, migrations) only queue work: ask for the batch status afterwards. Completing a
   task that was delegated in Tasklist hands it back to its owner, and the task stays open.
 - An engine has one live verdict: the engine overview and `engine_status` rate it ok, warning or

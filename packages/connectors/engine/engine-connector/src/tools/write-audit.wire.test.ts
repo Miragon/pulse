@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
-import { z } from "zod"
+import type { z } from "zod"
 import { createServer } from "node:net"
 import {
   createToolRegistrar,
@@ -10,7 +10,6 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { FakeEngine as ContractEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { createEngineRegistry, type EngineRegistry } from "../lib/engine/resolve-engine.js"
 import { type EngineToolRegistrar, withServedEngines } from "../lib/engine/served-engines.js"
-import { engineParamShape } from "../lib/engine/with-engine.js"
 import { reset, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
 import type { EngineAuth } from "../engine-provider.js"
 import { providerForEntry } from "../providers/index.js"
@@ -19,6 +18,7 @@ import { registerTools } from "./index.js"
 import { captureTools, registryFor, startFakeEngine } from "./test-support/fake-engine.js"
 import { RUNTIME_WRITE_CASES } from "./test-support/write-cases.js"
 import { OPERATIONS_WRITE_CASES } from "./test-support/write-cases-operations.js"
+import { INCIDENT_WRITE_CASES } from "./test-support/write-cases-incidents.js"
 import { TASK_WRITE_CASES } from "./test-support/write-cases-tasks.js"
 
 /**
@@ -28,7 +28,12 @@ import { TASK_WRITE_CASES } from "./test-support/write-cases-tasks.js"
  */
 
 const tools = captureTools((register) => registerTools(register, { allowDeployments: true }))
-const CASES = [...RUNTIME_WRITE_CASES, ...TASK_WRITE_CASES, ...OPERATIONS_WRITE_CASES]
+const CASES = [
+  ...RUNTIME_WRITE_CASES,
+  ...TASK_WRITE_CASES,
+  ...OPERATIONS_WRITE_CASES,
+  ...INCIDENT_WRITE_CASES,
+]
 const TOKEN = "eyJhbGciOiJSUzI1NiJ9.c2VjcmV0.c2lnbmF0dXJl"
 const ALICE = { authUserId: "alice", authorization: `Bearer ${TOKEN}` }
 
@@ -49,6 +54,7 @@ const TARGETS: Record<string, readonly string[]> = {
   ],
   engine_modify_process_instance: ["processInstanceId"],
   engine_resolve_incident: ["incidentId"],
+  engine_retry_incident: ["incidentId"],
   engine_set_external_task_retries: ["externalTaskId"],
   engine_set_job_retries: ["jobId"],
   engine_set_job_retries_batch: ["jobIds"],
@@ -217,7 +223,11 @@ describe("the outcome an engine write's audit line names", () => {
   })
 
   it("logs a write refused on a read-only cluster as refused, naming the cluster", async () => {
-    const writable = await fakeEngine()
+    const writable = await fakeEngine({
+      "GET /incident/inc-1": {
+        body: { id: "inc-1", incidentType: "failedJob", configuration: "job-1" },
+      },
+    })
     const registry = createEngineRegistry(
       [
         { id: "prod-a", baseUrl: writable.baseUrl },
@@ -229,22 +239,14 @@ describe("the outcome an engine write's audit line names", () => {
         defaultEngineId: "cluster",
       },
     )
-    const handler = vi.fn(() => Promise.resolve({ retried: true }))
-    const call = served(registry, (register) =>
-      register({
-        name: "engine_retry_incident",
-        description: "",
-        annotations: { destructiveHint: false },
-        dialects: ["c7", "c8"],
-        audit: { targets: ["incidentId"] },
-        inputSchema: { incidentId: z.string(), ...engineParamShape },
-        handler,
-      }),
-    )
+    const call = served(registry)
     // A cluster's profile is read-only, so the enum leaves it out: only the default reaches it.
     await call("engine_retry_incident", { incidentId: "2251799813685251" })
     await call("engine_retry_incident", { incidentId: "inc-1", engine: "prod-a" })
-    expect(handler).toHaveBeenCalledOnce()
+    expect(writable.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      "GET /incident/inc-1",
+      "PUT /job/job-1/retries",
+    ])
     expect(auditLines()).toEqual([
       'write engine_retry_incident refused ref=N engine="cluster" caller="alice" incidentId="2251799813685251"',
       'write engine_retry_incident done ref=N engine="prod-a" caller="alice" incidentId="inc-1"',

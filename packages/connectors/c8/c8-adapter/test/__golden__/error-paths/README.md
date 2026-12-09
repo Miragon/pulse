@@ -103,7 +103,9 @@ wording the owner has not settled; the fix that settles it rewrites the golden w
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
 token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
-storage, and a read past the 10,000 rows c8-core reads at once.
+storage, a read past the 10,000 rows c8-core reads at once, and a write the cluster refuses
+(`retryIncident` of the world's open incident over a connection that writes, its job's update
+answered with an error, `test/goldens/write-paths.golden.test.ts`).
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
@@ -115,3 +117,8 @@ storage, and a read past the 10,000 rows c8-core reads at once.
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`, as the profile's cockpitUrl): the cluster's 404 and the `/v2` hint | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version, so `describeEngine` succeeds, and every other read with a 403: `misconfigured` with the secondary storage hint, never `forbidden` | none planned |
 | `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: `listDefinitions` reads 20 pages of 500 and fails as `unexpectedResponse`, saying so, never a list cut at 10,000; `describeEngine` succeeds | none planned |
+| `write-forbidden` | pinned | the job's update answered 403: `forbidden`, the hint naming the grant `UPDATE_PROCESS_INSTANCE`, not applied, and no resolution sent | #842 S5: the case |
+| `write-conflict` | pinned | the job's update answered 409 `INVALID_STATE`: `rejected` with the cluster's detail, not applied | #842 S5: the case |
+| `write-backpressure` | pinned | the job's update answered 503 `RESOURCE_EXHAUSTED`: `engineFailure`, not applied, nothing sent again | #842 S5: the case |
+| `write-timeout` | pinned | the job's update answered 504: `engineFailure`, saying once that the cluster may have applied it, nothing sent again | #842 S5: the case |
+| `write-read-only` | not reachable | a connection that only reads gets no retry: `commands` answers none | |

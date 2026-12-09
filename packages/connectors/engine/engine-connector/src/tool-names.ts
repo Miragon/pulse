@@ -55,6 +55,9 @@ export const ENGINE_PROCESS_STATS = "engine_process_stats"
 export const ENGINE_INSPECT_PROCESS_INSTANCE = "engine_inspect_process_instance"
 export const ENGINE_GET_PROCESS_INSTANCE_VARIABLES = "engine_get_process_instance_variables"
 export const ENGINE_FORMAT_INCIDENT_ISSUE = "engine_format_incident_issue"
+// The contract write of engine-core's `IncidentRetries` on either dialect (#842 S5), the one
+// write the Camunda 8 scope names.
+export const ENGINE_RETRY_INCIDENT = "engine_retry_incident"
 // The toolset may not register these, so widgets ask `*_widget_actions_data` which exist.
 // `src/widget-actions.test.ts` fails on an in-widget write missing here.
 export const ENGINE_WIDGET_ACTIONS = [
