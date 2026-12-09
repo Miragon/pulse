@@ -102,6 +102,7 @@ const OPERATIONS_ADDS: readonly string[] = [
 
 /** What `engine:admin` (+ ENGINE_ALLOW_DEPLOYMENTS=true) adds, never implied. */
 const ADMIN_ADDS: readonly string[] = [
+  "engine_cancel_process_instance",
   "engine_complete_external_task",
   "engine_create_deployment",
   "engine_create_migration_plan",
@@ -190,4 +191,20 @@ export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE: readonly string[] = [
   "engine_retry_incident",
   "engine_change_variable",
   "engine_widget_actions_data",
+].sort()
+
+/**
+ * The contract's writes a cluster takes where its profile says `"readOnly": false` on a server with
+ * OAuth (#842 S5, S9 and S8), the cancel under `engine:admin` alone.
+ */
+export const CAMUNDA_8_CONTRACT_WRITES: readonly string[] = [
+  "engine_retry_incident",
+  "engine_change_variable",
+  "engine_cancel_process_instance",
+]
+
+/** The same under `engine:admin`: the cancel of a root instance too, admin only (#842 S8). */
+export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE_ADMIN: readonly string[] = [
+  ...EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
+  "engine_cancel_process_instance",
 ].sort()

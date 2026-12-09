@@ -68,6 +68,12 @@ export const WRITE_POLICY: Record<EngineWidgetAction, WritePolicy> = {
     invalidates: views("engine:instance-detail", "engine:jobs", ...INSTANCE_LISTS),
     confirm: true,
   },
+  // A cluster's cancel (#842 S8) asks first, as Camunda 7's: the instance reads anew, terminated
+  // once the cluster exported it, and its view keeps the cancelled state until then.
+  engine_cancel_process_instance: {
+    invalidates: views(...INSTANCE_LISTS, ...INCIDENT_VIEWS),
+    confirm: true,
+  },
   // The instance is gone; its detail view keeps the cancelled state.
   engine_delete_process_instance: {
     invalidates: views(

@@ -45,6 +45,7 @@ const TARGETS: Record<string, readonly string[]> = {
   engine_correlate_message: ["processInstanceId"],
   engine_create_deployment: [],
   engine_delete_process_instance: ["processInstanceId"],
+  engine_cancel_process_instance: ["processInstanceId"],
   engine_fetch_and_lock: [],
   engine_handle_external_task_failure: ["externalTaskId"],
   engine_migrate_process_instances_async: [

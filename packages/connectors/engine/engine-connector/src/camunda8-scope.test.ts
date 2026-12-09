@@ -6,7 +6,12 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { type RecordedConfig, recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { EngineEntry } from "./engine-provider.js"
-import { CAMUNDA_8_TOOLS, CAMUNDA_8_WRITES, camunda8Views } from "./lib/shared/camunda8-scope.js"
+import {
+  CAMUNDA_8_TOOLS,
+  CAMUNDA_8_WRITES,
+  camunda8Views,
+  camunda8WritesIn,
+} from "./lib/shared/camunda8-scope.js"
 import {
   createEngineRegistry,
   EngineDialectNotServedError,
@@ -39,10 +44,14 @@ const C7 = { id: "prod", baseUrl: "http://prod.example/engine-rest" }
 const C8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" as const }
 /** The cluster whose profile says it takes writes. */
 const WRITABLE_C8 = { ...C8, readOnly: false }
-/** The writes as the texts list them: "a and b", "a, b and c". */
-const WRITES_LISTED = `${CAMUNDA_8_WRITES.slice(0, -1).join(", ")} and ${CAMUNDA_8_WRITES.at(-1) ?? ""}`
+/** The writes `toolset` holds as the texts list them: "a and b", "a, b and c". */
+const writesListed = (toolset: string) => {
+  const writes = camunda8WritesIn(toolset)
+  return `${writes.slice(0, -1).join(", ")} and ${writes.at(-1) ?? ""}`
+}
 /** What the call net answers a write of either dialect on a read-only cluster (`engineServing`). */
-const READ_ONLY_REFUSAL = `${WRITES_LISTED} a read-only one: ${new EngineReadOnlyError(C8.id).code}.`
+const readOnlyRefusal = (toolset: string) =>
+  `${writesListed(toolset)} a read-only one: ${new EngineReadOnlyError(C8.id).code}.`
 
 /** A registry over `engines`, where `boards` name the cluster, on a server with OAuth or none. */
 function registryOver(
@@ -120,6 +129,8 @@ describe("the Camunda 8 scope, as the marks serve it", () => {
   const reading = [ENGINE_OPEN_COCKPIT, ...CAMUNDA_8_TOOLS].sort()
   const scoped = [ENGINE_LIST_ENGINES, ...reading].sort()
   const writing = [...scoped, ...CAMUNDA_8_WRITES].sort()
+  /** The writes the toolset holds: the cancel, admin only (#842 S8), in admin alone. */
+  const writingIn = (toolset: string) => [...scoped, ...camunda8WritesIn(toolset)].sort()
   const views: readonly CockpitSection[] = camunda8Views()
 
   it("names every tool and view a server of Camunda 8 engines alone offers, and no other", () => {
@@ -147,11 +158,11 @@ describe("the Camunda 8 scope, as the marks serve it", () => {
         const alone = lineOf(instructions([engine]), "- Its engines ")
         const toolsetWrites = toolset !== "read-only"
         const label = `${toolset} ${String(writes)}`
-        expect(namesIn(alone), label).toEqual(writes && toolsetWrites ? writing : scoped)
+        expect(namesIn(alone), label).toEqual(writes && toolsetWrites ? writingIn(toolset) : scoped)
         // Beside Camunda 7, where the toolset writes, the line says what the write of either
         // dialect answers a cluster default the server keeps read-only, as the call net does.
-        expect(namesIn(mixed), label).toEqual(toolsetWrites ? writing : scoped)
-        expect(mixed.includes(READ_ONLY_REFUSAL), label).toBe(toolsetWrites)
+        expect(namesIn(mixed), label).toEqual(toolsetWrites ? writingIn(toolset) : scoped)
+        expect(mixed.includes(readOnlyRefusal(toolset)), label).toBe(toolsetWrites)
         for (const line of [mixed, alone]) {
           expect(viewsIn(line)).toEqual(views)
           expect(line).not.toMatch(/boards only/)

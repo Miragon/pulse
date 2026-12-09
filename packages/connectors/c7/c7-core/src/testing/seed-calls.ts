@@ -203,6 +203,27 @@ export async function waitForRootIncidentsOf(
   }
 }
 
+/**
+ * Polls each instance of `callerIds` until it has called an instance, waiting a second between two
+ * polls; fails once the waits passed two minutes.
+ */
+export async function waitForCalled(
+  engine: C7SeedEngine,
+  callerIds: readonly string[],
+): Promise<void> {
+  let waited = 0
+  for (const callerId of callerIds) {
+    const path = `/process-instance?superProcessInstance=${encodeURIComponent(callerId)}`
+    while ((await engineCall<unknown[]>(engine, path)).length === 0) {
+      if (waited > INCIDENT_TIMEOUT_MS) {
+        throw new Error(`the instance ${callerId} called none after ${INCIDENT_TIMEOUT_MS} ms`)
+      }
+      await engine.wait(POLL_INTERVAL_MS)
+      waited += POLL_INTERVAL_MS
+    }
+  }
+}
+
 /** Sets a local String variable on the task instance `instanceId` waits at; its answer unread. */
 export async function addLocalVariable(
   engine: C7SeedEngine,

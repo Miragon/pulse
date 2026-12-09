@@ -8,11 +8,19 @@
  * `engine_change_variable` (#842 S9): a changed variable reads back with its value, kind and type,
  * and an unknown or ended instance's change is rejected; the law of a number past 2^53 waits for
  * the server's own read of such a Long, which gives its digits as text.
+ * `engine_cancel_process_instance` (#842 S8): on the kit's cancel world, seeded apart after them
+ * (`seedC7CancelWorld`), a root ends with what it called and a called instance is refused, naming
+ * its root, as a cluster refuses one.
  */
-import { type C7SeedEngine, seedC7CommandWorld } from "@miragon/pulse-c7-core/testing"
+import {
+  type C7SeedEngine,
+  seedC7CancelWorld,
+  seedC7CommandWorld,
+} from "@miragon/pulse-c7-core/testing"
 import {
   InstanceId,
   type IncidentRetries,
+  type InstanceCancellations,
   type ProcessRuntime,
   type VariableChanges,
 } from "@miragon/pulse-engine-core"
@@ -20,16 +28,18 @@ import {
   type CommandHarness,
   ConformanceKit,
   type IncidentRetryWorld,
+  type InstanceCancelWorld,
   type SeededWorld,
   VARIABLE_CHANGE_CASE,
   type VariableChangeWorld,
   WORLD_BULK_INSTANCES,
+  WORLD_CANCEL_INSTANCES,
   WORLD_COMMAND_INSTANCES,
   WORLD_MIGRATION_INSTANCES,
   WORLD_SECOND_TOKEN,
 } from "@miragon/pulse-engine-core/testing"
 import { engineModule } from "../../module.js"
-import { toolRetries, toolVariableChanges } from "./retry-tool.test-support.js"
+import { toolCancels, toolRetries, toolVariableChanges } from "./retry-tool.test-support.js"
 
 /** The engine the suite started: its REST root and its flavor. */
 interface StartedEngine {
@@ -119,6 +129,32 @@ export async function c7VariableHarnessOf(
       instanceIds: {
         "CMD-EDIT": InstanceId(instanceIds["CMD-EDIT"]),
         "CMD-ENDED": InstanceId(instanceIds["CMD-ENDED"]),
+      },
+      unknown: { instanceId: world.unknown.instanceId },
+    },
+  }
+}
+
+/** The kit's cancel world on `engine`, seeded at the call, cancelled through the server's tool. */
+export async function c7CancelHarnessOf(
+  engine: StartedEngine,
+  { runtime, world }: Prepared,
+): Promise<CommandHarness<InstanceCancellations, InstanceCancelWorld>> {
+  const seed: C7SeedEngine = {
+    url: engine.url,
+    send: (target, request) => fetch(target, request),
+    wait,
+  }
+  const { instanceIds } = await seedC7CancelWorld(seed, WORLD_CANCEL_INSTANCES, world)
+  return {
+    runtime,
+    commands: toolCancels(configOf(engine), "writes", false),
+    world: {
+      instanceIds: {
+        "CMD-CANCEL": InstanceId(instanceIds["CMD-CANCEL"]),
+        "CMD-CALLER": InstanceId(instanceIds["CMD-CALLER"]),
+        "CMD-DONE": InstanceId(instanceIds["CMD-DONE"]),
+        "CMD-CHAIN": InstanceId(instanceIds["CMD-CHAIN"]),
       },
       unknown: { instanceId: world.unknown.instanceId },
     },

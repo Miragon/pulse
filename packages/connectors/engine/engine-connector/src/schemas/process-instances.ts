@@ -101,6 +101,16 @@ export const changeVariableInput = z.object({
   valueJson: z.string().describe('The new value as JSON text: 42, "text", {"a":1}'),
 })
 
+export const cancelProcessInstanceInput = z.object({
+  processInstanceId: z.string(),
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .describe("Why it is cancelled; the audit line keeps it"),
+})
+
 export const setProcessInstanceSuspensionInput = z.object({
   processInstanceId: z.string(),
   suspended: z.boolean(),

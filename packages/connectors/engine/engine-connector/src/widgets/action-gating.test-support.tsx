@@ -144,6 +144,15 @@ const Variables: ComponentType<Record<string, unknown>> = () => (
     engine="prod"
   />
 )
+/** A cluster's instance (#842 S8): its cancel is the contract's. */
+const ClusterInstance: ComponentType<Record<string, unknown>> = ({ data }) => (
+  <InstanceDetailWidget
+    data={data as InstanceDetailData}
+    processInstanceId="pi-1"
+    engine="prod"
+    dialect="c8"
+  />
+)
 /** A cluster's instance (#842 S9): its variables take no type, and the contract's change. */
 const ClusterVariables: ComponentType<Record<string, unknown>> = () => (
   <VariablesTable
@@ -163,8 +172,10 @@ export const GATING_RENDERERS: Record<GatingSite, Renderer> = {
     host(Instance, gate, INSTANCE),
   "instance-detail/use-instance-actions.ts#engine_set_process_instance_suspension": (...gate) =>
     host(Instance, gate, INSTANCE),
-  "instance-detail/use-instance-actions.ts#engine_delete_process_instance": (...gate) =>
+  "instance-detail/use-instance-cancel.ts#engine_delete_process_instance": (...gate) =>
     host(Instance, gate, INSTANCE),
+  "instance-detail/use-instance-cancel.ts#engine_cancel_process_instance": (...gate) =>
+    host(ClusterInstance, gate, INSTANCE),
   "process-incidents/use-incident-recovery.ts#engine_resolve_incident": (...gate) =>
     host(incidentRows("invoiceMismatch", { action: "resolve" }), gate),
   "process-incidents/use-incident-recovery.ts#engine_set_job_retries": (...gate) =>

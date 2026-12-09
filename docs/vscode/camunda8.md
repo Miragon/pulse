@@ -78,6 +78,11 @@ the editor holds, every digit of a number past 2^53 kept. A value the cluster cu
 and an instance that ended is refused. The list shows the new value once the cluster has exported
 it, a few seconds later.
 
+The C8 adapter answers the cancel of a root instance too, with the rules of the chat's
+[`engine_cancel_process_instance`](../mcp/camunda8.md#a-profile), and its suite proves it with
+`CANCEL_PROCESS_INSTANCE`; the editors offer no cancel on a cluster yet, since theirs cancels
+several instances at once, which a cluster's single cancel is not.
+
 ## Tokens
 
 Pulse keeps one token per cluster and client in memory and renews it shortly before it expires. A
@@ -104,7 +109,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 81 read laws, its 2
-job laws, its 2 retry laws, its 3 variable laws and with tenants its 8 tenant laws, the recorded board's and screens'
+job laws, its 2 retry laws, its 3 variable laws, its 4 cancel laws and with tenants its 8 tenant laws, the recorded board's and screens'
 numbers over the kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
 since passed on 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and
@@ -125,7 +130,8 @@ passed on H2 with Basic on both versions: 108 of 108. The 2 retry laws of 2026-1
 writer and a login that only reads refused, passed on H2 on both versions with Basic, 111 of 111,
 and without security, 108 of 108 (the reader's check skipped), and on 8.10.9 with tenants, 119 of
 119, and with OIDC, 114 of 114. The 3 variable laws of 2026-12-09, with a login that only reads
-refused, passed on H2 with Basic on both versions, 115 of 115. The last column says when CI runs a
+refused, passed on H2 with Basic on both versions, 115 of 115, and the 4 cancel laws that day, a
+reader refused alike, 120 of 120. The last column says when CI runs a
 leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |

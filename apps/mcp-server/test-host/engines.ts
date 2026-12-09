@@ -99,5 +99,7 @@ export const ORDERS_BOARD = "orders"
  */
 export const C8_WRITES_HOST_ENV = "HOST_SIM_C8_WRITES_URL"
 export const C8_WRITES_CONTROL_ENV = "HOST_SIM_C8_WRITES_ENGINE_URL"
+/** The same cluster's deployment under `engine:admin`, which offers its cancel too (#842 S8). */
+export const C8_WRITES_ADMIN_HOST_ENV = "HOST_SIM_C8_WRITES_ADMIN_URL"
 /** That deployment's cluster, which takes the retry of an incident. */
 export const C8_WRITABLE_ENGINE = "c8-writable"

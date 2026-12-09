@@ -32,8 +32,14 @@ export const GATING_SITES = [
     control: "Suspend",
   },
   {
-    site: "instance-detail/use-instance-actions.ts#engine_delete_process_instance",
+    site: "instance-detail/use-instance-cancel.ts#engine_delete_process_instance",
     write: "engine_delete_process_instance",
+    control: "Cancel instance",
+  },
+  {
+    // A cluster's root instance (#842 S8): the contract's cancel, under admin.
+    site: "instance-detail/use-instance-cancel.ts#engine_cancel_process_instance",
+    write: "engine_cancel_process_instance",
     control: "Cancel instance",
   },
   {

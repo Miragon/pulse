@@ -9,7 +9,8 @@ import type { ServerBoards } from "./landing.js"
 
 /**
  * What the model hears of a Camunda 8 cluster: read-only, or one that takes the contract's writes,
- * the retry (#842 S6) and the variable change (S9).
+ * the retry (#842 S6) and the variable change (S9), under admin the cancel of a root instance too
+ * (S8).
  */
 const CLUSTER_READ_ONLY =
   "The operator is in the consolidated engine cockpit on a Camunda 8 cluster, which Pulse " +
@@ -20,6 +21,11 @@ const CLUSTER_RETRIES =
   "retries an incident of a job without retries or sets an instance's own variable, and " +
   "changes nothing else; navigation is " +
   "client-side. Offer analysis, a retry where one helps, or a ticket draft when relevant."
+const CLUSTER_CANCELS =
+  "The operator is in the consolidated engine cockpit on a Camunda 8 cluster, where Pulse " +
+  "retries an incident of a job without retries, sets an instance's own variable or cancels a " +
+  "root instance, and changes nothing else; navigation is client-side. Offer analysis, a retry " +
+  "where one helps, or a ticket draft when relevant."
 
 /**
  * The view was navigated client-side: no chat turn tells the model. A list narrowed to a tenant
@@ -33,14 +39,16 @@ export function cockpitContext(
   engineId: string,
   current: CockpitView,
   dialect?: EngineDialect,
-  writable = false,
+  { writable = false, cancels = false }: { writable?: boolean; cancels?: boolean } = {},
 ): ViewContext {
   const selected = selectedEntity(current)
   const cluster = dialect === "c8"
   return {
     summary: cluster
       ? writable
-        ? CLUSTER_RETRIES
+        ? cancels
+          ? CLUSTER_CANCELS
+          : CLUSTER_RETRIES
         : CLUSTER_READ_ONLY
       : "The operator is in the consolidated engine cockpit; navigation is client-side " +
         "(definitions → instances → instance). Offer analysis, a modification or migration plan, " +

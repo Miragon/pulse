@@ -11,6 +11,7 @@ import {
   C8_OPERATE,
   C8_UNBOARDED_ENGINE,
   C8_WRITABLE_ENGINE,
+  C8_WRITES_ADMIN_HOST_ENV,
   C8_WRITES_CONTROL_ENV,
   C8_WRITES_HOST_ENV,
   CAMUNDA8_HOST_ENV,
@@ -221,27 +222,32 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   })
   // A cluster of its own under OAuth, its profile saying "readOnly": false
   // (camunda8-writes.spec.ts, #842 S6): the server offers its retry, the cockpit's under the
-  // operations toolset OAuth gives, the host's client signed in to a loopback realm as `demo`.
+  // operations toolset OAuth gives, the host's client signed in to a loopback realm as `demo`; the
+  // same cluster under the admin toolset offers its cancel too (#842 S8).
   const c8Written = await startC8HostEngine()
   const realm = await startRealm()
-  const c8Writes = await deploy(
-    {
-      ENGINES_JSON: JSON.stringify({
-        profiles: {
-          [C8_WRITABLE_ENGINE]: {
-            ...c8Written.profile("ENGINE_SECRET_HOST_SIM_C8"),
-            readOnly: false,
+  const writableOn = (toolset: Record<string, string> = {}) =>
+    deploy(
+      {
+        ENGINES_JSON: JSON.stringify({
+          profiles: {
+            [C8_WRITABLE_ENGINE]: {
+              ...c8Written.profile("ENGINE_SECRET_HOST_SIM_C8"),
+              readOnly: false,
+            },
           },
-        },
-      }),
-      ENGINE_SECRET_HOST_SIM_C8: "host-sim-client-secret",
-      MCP_URL: SIGNED_IN_URL,
-      MCP_OAUTH_KEYCLOAK_SERVER_URL: realm.url,
-      MCP_OAUTH_KEYCLOAK_REALM: "platform",
-    },
-    undefined,
-    `Bearer ${realm.sign({ aud: `${SIGNED_IN_URL}/mcp`, sub: "demo" })}`,
-  )
+        }),
+        ENGINE_SECRET_HOST_SIM_C8: "host-sim-client-secret",
+        MCP_URL: SIGNED_IN_URL,
+        MCP_OAUTH_KEYCLOAK_SERVER_URL: realm.url,
+        MCP_OAUTH_KEYCLOAK_REALM: "platform",
+        ...toolset,
+      },
+      undefined,
+      `Bearer ${realm.sign({ aud: `${SIGNED_IN_URL}/mcp`, sub: "demo" })}`,
+    )
+  const c8Writes = await writableOn()
+  const c8WritesAdmin = await writableOn({ MCP_ACTIVE_MODULES: "engine:admin" })
   process.env.HOST_SIM_URL = readOnly.host.url
   process.env.HOST_SIM_OPERATIONS_URL = operations.host.url
   process.env.HOST_SIM_ADMIN_URL = admin.host.url
@@ -257,6 +263,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[CAMUNDA8_HOST_ENV] = camunda8.host.url
   process.env[C8_CONTROL_ENV] = c8.origin
   process.env[C8_WRITES_HOST_ENV] = c8Writes.host.url
+  process.env[C8_WRITES_ADMIN_HOST_ENV] = c8WritesAdmin.host.url
   process.env[C8_WRITES_CONTROL_ENV] = c8Written.origin
 
   return async () => {
@@ -274,6 +281,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await oneEngineBoards.close()
     await camunda8.close()
     await c8Writes.close()
+    await c8WritesAdmin.close()
     await realm.close()
     await c8Written.close()
     await engine.close()

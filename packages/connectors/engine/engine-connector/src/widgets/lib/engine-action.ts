@@ -13,7 +13,7 @@ import {
   type ConfirmTarget,
   type QueryClient,
 } from "@miragon/pulse-widget-shell/widgets"
-import type { EngineWidgetAction } from "../../tool-names.js"
+import { ENGINE_CANCEL_PROCESS_INSTANCE, type EngineWidgetAction } from "../../tool-names.js"
 import type { EngineDialect } from "../../view-models.js"
 import { useCanRun, useClusterRetryTypes } from "../widget-actions.js"
 import { useWriteFocus } from "./write-focus.js"
@@ -30,6 +30,11 @@ export interface ActionConfirmation {
   confirmLabel: string
   keepLabel: string
   destructive?: boolean
+  /**
+   * A reason the person gives in the dialog, which the write takes as its `reason` argument (a
+   * contract cancel, W11 (a) of #842): its field's label, its hint, and the words of a blank one.
+   */
+  reason?: { label: string; hint: string; required: string }
 }
 
 /** U9: toasts that name the object, never a silent row change. */
@@ -82,7 +87,8 @@ export interface EngineAction<TArgs, TResult> {
    */
   errorSaid: (target?: string) => boolean
   readonly confirmation: { target: string; spec: ActionConfirmation } | null
-  confirm: () => void
+  /** Runs the asked write, with what the dialog adds to its arguments (its `reason`). */
+  confirm: (added?: Readonly<Record<string, unknown>>) => void
   dismiss: () => void
 }
 
@@ -155,6 +161,19 @@ export function useRetryRuns(
 ): boolean {
   const retry = dialect === "c8" ? "engine_retry_incident" : "engine_set_job_retries"
   return useActionAllowed(retry, engine)
+}
+
+/**
+ * Whether the contract's cancel runs on the cluster `engine` (#842 S8): a writable cluster on a
+ * toolset with admin and a host that writes. Its model context then names the cancel among what
+ * Pulse changes there.
+ */
+export function useClusterCancelRuns(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+): boolean {
+  const runs = useActionAllowed(ENGINE_CANCEL_PROCESS_INSTANCE, engine)
+  return dialect === "c8" && runs
 }
 
 /**
@@ -289,8 +308,8 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     error: (key = SINGLE) => state.errors.get(key)?.message ?? null,
     errorSaid: (key = SINGLE) => state.errors.get(key)?.said ?? false,
     confirmation: asked?.confirmation ?? null,
-    confirm: () => {
-      if (asked && askedIdle && allowed) execute(asked.args, asked.options)
+    confirm: (added) => {
+      if (asked && askedIdle && allowed) execute({ ...asked.args, ...added }, asked.options)
     },
     dismiss: () => {
       if (askedIdle) setState((s) => ({ ...s, asked: null }))

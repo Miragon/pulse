@@ -11,7 +11,7 @@ fixes the questions Pulse asks a process engine and the words of the answers, in
 vocabulary: process, version, instance and element ids, read models, queries, bulk operations,
 migration plans and one error. Both dialects answer the reads with an implementation of their own,
 and the conformance kit proves that they mean the same thing, the tenants of a process too, and so
-do both answer the retry of an incident and the change of a variable; the other writes, the bulk operations and the migration
+do both answer the retry of an incident, the change of a variable and the cancel of a root instance; the other writes, the bulk operations and the migration
 plans, answered by Camunda 7 alone, stand here ahead of that rule, as [the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version
 and update all `@miragon/pulse-*` packages together.
 
@@ -107,8 +107,8 @@ its port's and those it holds with another port (the package's `test/`).
   three of them optional); a write port per meaning, each admitted by laws of its own (#842 S2):
   `IncidentRetries` (retry an incident) and `VariableChanges` (set a variable), which both
   dialects answer since #842 S4 and S9, `InstanceCancellations` (cancel a root instance, with a
-  reason), which no `ProcessCommands` holds and Camunda 8 alone answers so far (#842 S8), and `TokenMoves`
-  (move a token), `BulkCancellations` (cancel
+  reason), which both answer since S8 and no `ProcessCommands` holds, and `TokenMoves` (move a
+  token), `BulkCancellations` (cancel
   instances in bulk, stop a bulk operation) and `InstanceMigrations` (migrate instances in bulk),
   Camunda 7's alone, as the admission rule's table lists; and `ProcessCommands`, their intersection, the six writes of an engine that answers
   every port; the branded ids
@@ -526,8 +526,9 @@ Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tena
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
 over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; of
 the laws of the write ports, each port's a set of its own, the retry port's and the variable port's
-run on both (a cluster over the C8 adapter's wire since #842 S4 and S9), the others' on Camunda 7
-alone, and the cancel laws on a cluster alone (over the C8 adapter's wire) so far. What
+run on both (a cluster over the C8 adapter's wire since #842 S4 and S9), and so do the cancel laws
+(since S8: Camunda 7 over the MCP server's wire through `engine_cancel_process_instance`, a cluster
+over the C8 adapter's and the MCP server's), the others' on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -542,7 +543,6 @@ runs alone fails, and so does a row whose laws both run.
 | Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `TokenMoves`, `TokenMove`, `MoveReasons`                                                                                                    | Camunda 7; no Camunda 8 adapter answers it               | The token move of the editors, `MoveReasons` its rule of a move's reason; a cluster's modification takes no reason                                                                                     | `token moves:`                                                                                                              |
-| `InstanceCancellations`                                                                                                                     | Camunda 8 over the C8 adapter's wire; Camunda 7 not yet  | The cancel of one root instance beside the bulk port, a called one refused naming its root, the reason required on every dialect (#842 S8)                                                             | `instance cancellations:`                                                                                                   |
 | `BulkCancellations`, `CancelOptions`                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The bulk cancel of the editors and its Stop; a cluster's batch cancels its active root instances alone                                                                                                 | `bulk cancellations:`                                                                                                       |
 | `InstanceMigrations`                                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The migration of the editors, offered beside `BulkCancellations` alone, whose Stop ends its run (`migration stops:`, the row below); a cluster proposes no plan                                        | `instance migrations:`                                                                                                      |
 | `ProcessCommands`                                                                                                                           | Camunda 7; no Camunda 8 adapter answers it               | The intersection of the five write ports, which an implementation that answers each of them implements, and the Stop of a migration the editors need of two of them                                    | `incident retries:`, `variable changes:`, `token moves:`, `bulk cancellations:`, `instance migrations:`, `migration stops:` |
@@ -616,7 +616,13 @@ Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 clust
 8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire and the MCP server's through
 `engine_change_variable`, which passes two of them on Operaton and CIB seven too (the server's
 Camunda 7 read gives a Long past 2^53 as text): one variable in the instance's own scope, its
-value's text as written, and a type refused, since a cluster keeps none. Three answers Camunda 8 needs entered ahead before the first release
+value's text as written, and a type refused, since a cluster keeps none; and the cancel of a root
+instance (`InstanceCancellations`) on 2026-12-09 (S8 of #842, the owner's answers W8 (a), W10 (a)
+and W11 (a)), a new port outside `ProcessCommands`, so no breaking change, its four laws passing
+on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over the MCP server's wire through
+`engine_cancel_process_instance` (the C7 adapter answers no single cancel) and on a local Camunda 8
+cluster, 8.9.28 and 8.10.9 on H2 with Basic and the writer's `CANCEL_PROCESS_INSTANCE`, over the
+C8 adapter's wire and the MCP server's. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:

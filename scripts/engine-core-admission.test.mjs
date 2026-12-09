@@ -105,6 +105,7 @@ const PROVEN = {
   IncidentRetries: ["incident retries:"],
   VariableChanges: ["variable changes:"],
   VariableChange: ["variable changes:"],
+  InstanceCancellations: ["instance cancellations:"],
   "ProcessRuntime.describeEngine": ["engine:"],
   "ProcessRuntime.listDefinitions": ["definitions:"],
   "ProcessRuntime.listVersions": ["versions:"],
@@ -136,10 +137,13 @@ describe("engine-core's admission rule", () => {
     rule = readRule()
   })
 
-  it("reads the kit, the suites and the table: the read, retry, variable, tenant and job laws run on both dialects", () => {
+  it("reads the kit, the suites and the table: the read, retry, variable, cancel, tenant and job laws run on both dialects", () => {
     const { exported, members, rows, laws, bothRun } = rule
     assert.ok(exported.length > 40 && members.length > 15 && rows.length > 0)
-    assert.deepEqual([...bothRun], ["read", "incidentRetries", "variableChanges", "tenant", "job"])
+    assert.deepEqual(
+      [...bothRun],
+      ["read", "incidentRetries", "variableChanges", "instanceCancellations", "tenant", "job"],
+    )
     assert.ok(laws.read.length > 50 && laws.tenant.length > 0 && laws.job.length > 0)
     assert.deepEqual(
       WRITE_SETS.filter((set) => laws[set].length === 0),

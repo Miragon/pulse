@@ -220,6 +220,43 @@
   },
   {
     "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true
+    },
+    "description": "Cancel a running root process instance: it ends with the instances it called, and its open incidents close. Irreversible. A called instance is refused, naming its root. The reason goes into Pulse's audit line; the engine keeps none.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "default",
+            "c8"
+          ],
+          "type": "string"
+        },
+        "planToken": {
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it is cancelled; the audit line keeps it",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "engine_cancel_process_instance"
+  },
+  {
+    "annotations": {
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true

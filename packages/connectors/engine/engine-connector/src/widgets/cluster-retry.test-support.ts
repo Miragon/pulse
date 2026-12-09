@@ -1,6 +1,7 @@
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import type { EngineRegistry } from "../lib/engine/resolve-engine.js"
+import type { EngineToolset } from "../lib/mcp/toolsets.js"
 import { ENGINE_WIDGET_ACTIONS } from "../tool-names.js"
 import { feedPayload } from "../tools/test-support/feed-payload.js"
 import type { InstanceDetailData } from "../view-models.js"
@@ -16,8 +17,11 @@ import { CALLED_INCIDENT, CLUSTER_INSTANCE, OWN_INCIDENT } from "./cluster-insta
 
 export type Gate = Record<string, unknown>
 
-/** The gate feed's answer where the cluster `c8` takes writes, or is read-only. */
-export async function gateWhere(clusterWrites: boolean): Promise<Gate> {
+/** The gate feed's answer where the cluster `c8` takes writes, or is read-only, under `toolset`. */
+export async function gateWhere(
+  clusterWrites: boolean,
+  toolset: EngineToolset = "admin",
+): Promise<Gate> {
   const recording = recordingModuleServer()
   const registry = {
     engines: [],
@@ -30,7 +34,7 @@ export async function gateWhere(clusterWrites: boolean): Promise<Gate> {
     server: recording.server,
     registry,
     healthThresholds: DEFAULT_VERDICT_THRESHOLDS,
-    toolset: "admin",
+    toolset,
     registered: new Set(ENGINE_WIDGET_ACTIONS),
   })
   const [feed] = recording.tools.values()

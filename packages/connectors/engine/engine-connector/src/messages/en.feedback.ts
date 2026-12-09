@@ -12,6 +12,8 @@ export const enFeedback: MessageCatalog = {
   "feedback.incidentResolved": "Incident in instance {instance} marked as resolved",
   "feedback.incidentResolveFailed": "Couldn't mark the incident as resolved in instance {instance}",
   "feedback.instanceCancelled": "Instance {instance} cancelled",
+  "feedback.clusterInstanceCancelled":
+    "Instance {instance} cancelled. The cluster's lists show it a few seconds later.",
   "feedback.instanceCancelFailed": "Couldn't cancel instance {instance}",
   "feedback.instanceSuspended": "Instance {instance} suspended",
   "feedback.instanceSuspendFailed": "Couldn't suspend instance {instance}",

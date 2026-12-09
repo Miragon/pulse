@@ -4,8 +4,9 @@ The core of Pulse's Camunda 8 dialect family: the reads of a Camunda 8 cluster (
 SaaS and Self-Managed) through the Orchestration Cluster REST API (`/v2`), mapped onto the read
 models of `@miragon/pulse-engine-core`, the engine contract every dialect implements, the wire
 rule of a write (`C8Writes`) and the writes a cluster takes so far, the retry of an incident's
-job and the change of an instance's variable (`C8Commands`), which the C8 adapter sends for the
-editors and the engine module for the model's `engine_retry_incident` and `engine_change_variable`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
+job, the change of an instance's variable and the cancel of a root instance (`C8Commands`), which
+the C8 adapter sends for the editors and the engine module for the model's `engine_retry_incident`,
+`engine_change_variable` and `engine_cancel_process_instance`. Three surfaces run it, each over its own wire on `@miragon/pulse-http` and in its
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
@@ -174,7 +175,17 @@ reads and gives one failure the same kind.
   name and a value that is no JSON, before anything is asked. It reads the instance first and
   rejects one the cluster does not know or that ended: a probe on 8.9.28 and 8.10.9 found that a
   key of a partition the cluster lacks answers 503, never 404. The write then takes `C8Writes`'
-  kinds, a 404 that names the instance saying it ended since the search showed it running.
+  kinds, a 404 that names the instance saying it ended since the search showed it running. They
+  answer `InstanceCancellations` too (#842 S8): a blank reason is refused before anything is asked
+  (the cluster keeps no reason, so the surface records it), then the instance is read and one the
+  cluster does not know or that ended is rejected, and so is a called one, naming its root
+  (`rootProcessInstanceKey`, else its caller), which the cluster would refuse with 409; then
+  `POST /process-instances/{key}/cancellation` with `{"operationReference":…}` through `C8Writes`
+  with the permission `CANCEL_PROCESS_INSTANCE`. A probe on 8.9.28 and 8.10.9 found 204 for a
+  running root with or without a body, 409 `INVALID_STATE` naming the root for a called instance,
+  404 for an ended or unknown key of a partition the cluster holds, 503 for one of a partition it
+  lacks, 403 naming the permission, and the cancelled root and its incidents shown terminated and
+  resolved some 300 ms later on H2; a cancel of a root ends what it called.
 - **What a caller names (`Keys`, `PageCursors`, `IncidentTypes`).** A surface checks what a caller
   typed by the rules the readers apply before they ask: `Keys.isKey` whether a value is a key, a
   Java long, so a version's id on a cluster is its numeric `processDefinitionKey`, never its BPMN
@@ -373,8 +384,8 @@ reads and gives one failure the same kind.
   version floor and the kind of every failure, which the C8 adapter and the MCP server both run, so
   a surviving mutant is a wrong answer on every surface. `src/status` joined them with a cluster's
   status (#841, J1), whose judgement the server's status, verdict and cockpit count by, and
-  `src/writing` with the writes (#842): a write's failure, the retry of an incident's job and the
-  change of a variable. The
+  `src/writing` with the writes (#842): a write's failure, the retry of an incident's job, the
+  change of a variable and the cancel of an instance. The
   REST client, the other readers and `src/testing` (the recorded board, the world and its seeds)
   are not mutated.
 
@@ -456,6 +467,10 @@ package's test holds it to a fake port (`test/testing/seed-retries.test.ts`).
 `C8VariableSeed.seed(engine, plan)` starts the variable part alike (`WORLD_VARIABLE_INSTANCES`:
 `CMD-EDIT`, which waits at its review, and `CMD-ENDED`, which ends at once) and waits until the
 secondary storage shows every variable of each (`test/testing/seed-variables.test.ts`).
+`C8CancelSeed.seed(engine, plan)` starts the cancel world (`WORLD_CANCEL_INSTANCES`: `CMD-CANCEL`
+failed at its charge as the retry part is, `CMD-CALLER` and `CMD-CHAIN` on `dispatch@1`, `CMD-DONE`
+ended at once) and waits until the search shows each as it waits or ended and each caller's called
+instance (`test/testing/seed-cancels.test.ts`).
 
 `C8_BOARD_ENGINE` is a board and a model: the text of a board file over one cluster with every
 widget and a refused one (its diagram over the process that calls another, so its badge counts the

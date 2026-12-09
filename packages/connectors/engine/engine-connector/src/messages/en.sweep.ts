@@ -229,6 +229,10 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.activate": "Activate",
   "instanceDetail.assignee": "assigned to {name}",
   "instanceDetail.cancelInstance": "Cancel instance",
+  "instanceDetail.cancelReason": "Reason",
+  "instanceDetail.cancelReasonHint":
+    "Pulse writes it to its audit log. The cluster keeps no reason.",
+  "instanceDetail.cancelReasonRequired": "Give a reason for the cancel.",
   "instanceDetail.close": "Close",
   "instanceDetail.complete": "Complete",
   "instanceDetail.confirmActivate": "Activate instance",
@@ -238,6 +242,8 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.confirmCancelDescription":
     "The engine deletes the running instance and all its tokens, including the instances its call activities started. You cannot undo this.",
   "instanceDetail.confirmCancelTitle": "Cancel this process instance?",
+  "instanceDetail.confirmClusterCancelDescription":
+    "The cluster ends the instance and the instances it called, and its open incidents close. You cannot undo this.",
   "instanceDetail.confirmSuspend": "Suspend instance",
   "instanceDetail.confirmSuspendDescription": "The instance stops until you activate it again.",
   "instanceDetail.confirmSuspendTitle": "Suspend this process instance?",

@@ -70,9 +70,11 @@ const NO_TASK_GRANT_TOKEN = "c8-host-sim-token-no-tasks"
 
 const json = (body: unknown): EngineReply => ({ body })
 
-/** A request as `METHOD target`, a variable's write with its body as sent (#842 S9). */
+/** A request as `METHOD target`, a variable's write (#842 S9) and a cancel (S8) with its body as sent. */
 const lineOf = ({ method, target, body }: SentRequest) =>
-  method === "PUT" ? `${method} ${target} ${body ?? ""}` : `${method} ${target}`
+  method === "PUT" || target.endsWith("/cancellation")
+    ? `${method} ${target} ${body ?? ""}`
+    : `${method} ${target}`
 
 /** The client a token request names, in its form (`client_id`) or its Basic credentials. */
 function clientOf({ authorization, body }: SentRequest): string | null {
@@ -136,13 +138,14 @@ function readOf(target: string): EngineReply {
 
 /**
  * The writes the cluster takes: a retry of the world's incident, the job's retries then its
- * resolution (#842 S6), and a variable of its failed order (#842 S9), which it keeps as before,
- * as a cluster's search shows a write late.
+ * resolution (#842 S6), a variable of its failed order (#842 S9) and that order's cancel (S8),
+ * which it keeps as before, as a cluster's search shows a write late.
  */
 const WRITES: ReadonlySet<string> = new Set([
   `PATCH /v2/jobs/${FAILED_JOB_KEY}`,
   `POST /v2/incidents/${INCIDENT_KEY}/resolution`,
   `PUT /v2/element-instances/${FAILED_ORDER_KEY}/variables`,
+  `POST /v2/process-instances/${FAILED_ORDER_KEY}/cancellation`,
 ])
 
 /** The cluster's answer to `request`, the token endpoint's to a token request. */

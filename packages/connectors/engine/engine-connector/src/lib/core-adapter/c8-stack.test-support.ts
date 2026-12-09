@@ -16,7 +16,8 @@ export const C8_AUDIENCE = "camunda"
 /** What the reader grants: the definitions, the instances and their tasks, as in the adapter's. */
 const READ_GRANTS = "READ_PROCESS_DEFINITION,READ_PROCESS_INSTANCE,READ_USER_TASK"
 /** What the writer grants besides: the instances' updates, which the retry of an incident needs. */
-const WRITE_GRANTS = "READ_PROCESS_DEFINITION,READ_PROCESS_INSTANCE,UPDATE_PROCESS_INSTANCE"
+const WRITE_GRANTS =
+  "READ_PROCESS_DEFINITION,READ_PROCESS_INSTANCE,UPDATE_PROCESS_INSTANCE,CANCEL_PROCESS_INSTANCE"
 
 /** The authorization at `index`: `permissions` on every process definition for `id`. */
 const GRANTS = (index: number, type: "USER" | "CLIENT", id: string, permissions: string) => {

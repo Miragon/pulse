@@ -43,7 +43,8 @@
  * the instance and incident filters by tenant (#767, B7). The retry laws hold last (#842 S5),
  * through `engine_retry_incident` on a server with OAuth as the cluster's writer, on the kit's
  * retry world, and a reader's retry is refused `forbidden` (c8-retries.test-support.ts); then the
- * variable laws through `engine_change_variable` alike, on the kit's variable part (#842 S9).
+ * variable laws through `engine_change_variable` alike, on the kit's variable part (#842 S9), and
+ * the cancel laws through `engine_cancel_process_instance` on the kit's cancel world (S8).
  *
  * It skips on a Camunda 7 image and fails on an image of neither (engine-image.test-support.ts), so
  * CI's Engines legs, which start Camunda 7 engines, skip it; CI's Camunda 8 legs run it
@@ -131,6 +132,8 @@ import { engineImageOf } from "./engine-image.test-support.js"
 import { profileOf } from "./c8-profiles.test-support.js"
 import {
   readerRefusedOn,
+  type CancelHarness,
+  cancelHarnessOf,
   retryHarnessOf,
   type RetryHarness,
   variableHarnessOf,
@@ -453,6 +456,11 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c8")(
     let variables: Promise<VariableHarness> | undefined
     new ConformanceKit(test).registerVariableChangeLaws(
       () => (variables ??= variableHarnessOf(prepared().cluster, ENGINE, prepared().harness)),
+    )
+    // The cancel laws (#842 S8), on the cancel world seeded then, through the admin's cancel.
+    let cancels: Promise<CancelHarness> | undefined
+    new ConformanceKit(test).registerInstanceCancellationLaws(
+      () => (cancels ??= cancelHarnessOf(prepared().cluster, ENGINE, prepared().harness)),
     )
   },
 )

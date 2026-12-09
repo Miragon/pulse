@@ -77,11 +77,11 @@ describe("the retry of a cluster's incident in the cockpit", RENDER, () => {
     incidentsTab()
     expect(await retryIn(await ownRow())).toBeTruthy()
     expect(within(calledRow()).queryByRole("button", { name: /^Retry/ })).toBeNull()
-    // Every Camunda 7 write stays off the cluster: cancel, suspend, a task. A variable's edit there
-    // is the contract's change (#842 S9, cluster-variables.test.tsx), its cut value none.
-    for (const name of [/^Cancel instance$/, /^Suspend$/]) {
-      expect(screen.queryByRole("button", { name })).toBeNull()
-    }
+    // Every Camunda 7 write stays off the cluster: suspend, a task. A variable's edit there is the
+    // contract's change (#842 S9, cluster-variables.test.tsx), its cut value none, and its Cancel
+    // the contract's cancel of a root instance under admin (S8, cluster-cancel.test.tsx).
+    expect(screen.queryByRole("button", { name: /^Suspend$/ })).toBeNull()
+    expect(screen.getByRole("button", { name: /^Cancel instance$/ })).toBeTruthy()
     fireEvent.mouseDown(screen.getByRole("tab", { name: /^Variables/ }))
     expect(await screen.findByRole("button", { name: "Edit orderId" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Edit payload" })).toBeNull()

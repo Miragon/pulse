@@ -20,6 +20,7 @@ import {
 } from "./test-support/fake-engine.js"
 import { RUNTIME_WRITE_CASES } from "./test-support/write-cases.js"
 import { OPERATIONS_WRITE_CASES } from "./test-support/write-cases-operations.js"
+import { CANCEL_WRITE_CASES } from "./test-support/write-cases-cancels.js"
 
 /**
  * Plan-then-confirm on the engine module's writes (W7 (c) of #842): which tools answer a plan
@@ -50,6 +51,7 @@ async function engineWith(routes?: Parameters<typeof startFakeEngine>[0]) {
 describe("the engine writes that plan first", () => {
   it("are the destructive ones, the bulk ones among them (the admin toolset's alone)", () => {
     expect(PLANNING.map(({ name }) => name).sort()).toEqual([
+      "engine_cancel_process_instance",
       "engine_complete_external_task",
       "engine_create_deployment",
       "engine_delete_process_instance",
@@ -70,9 +72,11 @@ describe("the engine writes that plan first", () => {
   )
 })
 
-const PLANNED_CASES = [...RUNTIME_WRITE_CASES, ...OPERATIONS_WRITE_CASES].filter(({ toolName }) =>
-  PLANNING.some(({ name }) => name === toolName),
-)
+const PLANNED_CASES = [
+  ...RUNTIME_WRITE_CASES,
+  ...OPERATIONS_WRITE_CASES,
+  ...CANCEL_WRITE_CASES,
+].filter(({ toolName }) => PLANNING.some(({ name }) => name === toolName))
 
 describe.each(PLANNED_CASES)("$toolName's plan", (writeCase) => {
   it(`names the requests its write sends: ${writeCase.title}`, async () => {
@@ -151,7 +155,7 @@ describe("a plan through the engine module", () => {
     expect(prod.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
       "DELETE /process-instance/pi-1",
     ])
-    expect(planning).toHaveLength(8)
+    expect(planning).toHaveLength(9)
   })
 
   it("refuses the token on another engine, with the same arguments: PLAN_TOKEN_OTHER_ENGINE", async () => {

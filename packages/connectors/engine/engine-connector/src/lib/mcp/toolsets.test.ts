@@ -44,6 +44,8 @@ const FULL = { allowDeployments: true }
 
 const ADMIN_ONLY = [
   "engine_delete_process_instance",
+  // the contract's cancel of either dialect (#842 S8), irreversible as every cancel
+  "engine_cancel_process_instance",
   "engine_modify_process_instance",
   // a read that feeds modify's activity and transition instance ids
   "engine_get_activity_instance_tree",

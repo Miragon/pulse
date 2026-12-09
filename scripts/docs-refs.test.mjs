@@ -653,9 +653,10 @@ const DOCS_BUDGETS = {
   // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
   // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
   // a cluster takes in operations and the reference its records carry (#842 S5), for the keys
-  // that sign a destructive write's plan and what its plan's call logs (#842 S7), and for the
-  // variable change a cluster takes beside the retry (#842 S9).
-  "mcp/operations.md": 3490,
+  // that sign a destructive write's plan and what its plan's call logs (#842 S7), for the
+  // variable change a cluster takes beside the retry (#842 S9), and for its cancel in admin (#842
+  // S8).
+  "mcp/operations.md": 3500,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
@@ -747,8 +748,11 @@ const DOCS_BUDGETS = {
   // row's mark until the lists show it, the plan a cause hands the chat, the instance's remedy and
   // the gate feed a writable cluster's server lists; raised for a cluster's variable change, #842
   // S9: the second write in the intro and the table, the cockpit's edit, what it asks, how it
-  // reads a value and holds the saved one, its grant, its refusals and the laws its legs prove).
-  "mcp/camunda8.md": 3620,
+  // reads a value and holds the saved one, its grant, its refusals and the laws its legs prove;
+  // raised for a cluster's cancel, #842 S8: the third write in the intro and the table, its plan,
+  // its reason the audit line keeps, a called instance refused naming its root, the cockpit's
+  // Cancel, its grant, its read first and the laws its legs prove).
+  "mcp/camunda8.md": 3840,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -765,9 +769,9 @@ const DOCS_BUDGETS = {
   // drops, #841 U6, for a cluster's readOnly default, #842 S1, for the cause list's kind, its
   // depth, its lower bounds and its arguments, #671 S5, for the retry of an incident on every
   // dialect, #842 S5, for the plan a destructive or bulk write answers first or asks to run within
-  // its call, #842 S7, and for the contract's variable change on every dialect, #842 S9) and the
-  // common settings.
-  "mcp/reference.md": 2240,
+  // its call, #842 S7, for the contract's variable change on every dialect, #842 S9, and for its
+  // cancel of a root instance with a reason, #842 S8) and the common settings.
+  "mcp/reference.md": 2280,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -860,8 +864,10 @@ const DOCS_BUDGETS = {
   // retried incident that reads open until the export catches up, what the problem says of a
   // resolution past the export or a write that may have applied, and the legs that ran its laws,
   // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
-  // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9).
-  "vscode/camunda8.md": 1940,
+  // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9, and for the
+  // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
+  // ran its laws, #842 S8).
+  "vscode/camunda8.md": 2010,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,
@@ -893,8 +899,9 @@ const DOCS_BUDGETS = {
   // on an incident of a job without retries alone, by c8-core's one rule, the extension also on a
   // called instance's incident where its caller lists it (#842, S6), 6170 since both change an
   // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
-  // S9).
-  "vscode/parity.md": 6170,
+  // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
+  // the cancel while the extension offers none there (#842, S8).
+  "vscode/parity.md": 6220,
   // The Orca plugin's pages (docs/orca/).
   "orca/index.md": 300,
   "orca/installation.md": 270,
