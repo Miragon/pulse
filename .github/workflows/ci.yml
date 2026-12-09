@@ -790,6 +790,8 @@ jobs:
           - { target: linux-x64, runner: ubuntu-latest, file: pulse-cli-linux-x64 }
           - { target: macos-arm64, runner: macos-latest, file: pulse-cli-macos-arm64 }
           - { target: windows-x64, runner: windows-latest, file: pulse-cli-windows-x64.exe }
+          - { target: macos-x64, runner: macos-26-intel, file: pulse-cli-macos-x64 }
+          - { target: macos-x64-node-24-23-0, runner: macos-26-intel, file: pulse-cli-macos-x64, node: 24.23.0 }
     defaults:
       run:
         shell: bash
@@ -805,7 +807,7 @@ jobs:
       # Node 24 like the release; no pnpm cache on Linux (partial store would poison the key).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.x
+          node-version: ${{ matrix.node || '24.x' }}
           check-latest: true
           cache: ${{ runner.os != 'Linux' && 'pnpm' || '' }}
           package-manager-cache: false
