@@ -24,6 +24,7 @@ import {
   type ErrorPathCase,
 } from "./error-cases.js"
 import { assertGolden, expectReadmeMatches } from "./golden.js"
+import { WRITE_CASES } from "./write-cases.js"
 import {
   closedPort,
   sentLines,
@@ -294,6 +295,6 @@ describe("what the C8 adapter reports when a cluster call fails", () => {
   })
 
   test("the README names every case, and exactly the pinned ones have a golden", () => {
-    expectReadmeMatches(PINNED.map((entry) => entry.name))
+    expectReadmeMatches([...PINNED, ...WRITE_CASES].map((entry) => entry.name))
   })
 })

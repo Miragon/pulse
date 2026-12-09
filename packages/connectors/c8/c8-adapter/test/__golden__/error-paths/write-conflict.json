@@ -1,0 +1,26 @@
+{
+  "case": "write-conflict",
+  "connection": {
+    "credentials": {
+      "kind": "none"
+    },
+    "endpoint": "http://127.0.0.1:<port>/v2",
+    "readOnly": false
+  },
+  "probes": [
+    {
+      "call": "retryIncident 2251799813685387",
+      "outcome": {
+        "failure": "rejected",
+        "hint": null,
+        "mayHaveApplied": false,
+        "message": "HTTP 409 Conflict: Expected to update retries for job with key '2251799813685388', but it is not failed"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/incidents/2251799813685387",
+        "PATCH /v2/jobs/2251799813685388"
+      ]
+    }
+  ]
+}
