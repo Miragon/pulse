@@ -970,8 +970,9 @@ const DOCS_BUDGETS = {
   // document of a server in any language mounted with mountView, the _meta of its tool, of the read
   // it calls on Refresh and of its resource, what such a document pays with its fonts, the build
   // with VIEW_BUNDLE_DEDUPE, its one script and stylesheet inlined, the view's data with
-  // ViewDataState, what a view may not do and what stays Pulse's.
-  "kit/views.md": 1010,
+  // ViewDataState, what a view may not do and what stays Pulse's; 1040 since a destructive or bulk
+  // write of the starter's registrar answers a plan that useConfirmedWrite shows before it writes.
+  "kit/views.md": 1040,
 }
 
 /** A page's budget key: its path under docs/, so docs/index.md and docs/cli/index.md differ. */

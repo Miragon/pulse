@@ -107,7 +107,9 @@ its states in `SectionState`.
   connector fails in its section before anything is sent, with no Try again; `mountView` takes
   `connector`, the name a section's reads give that server.
 - **Write past the host.** A write is another tool of your server, which the view calls through
-  the host as it reads, so the CSP names no `connectDomains`. The view's own tool stays a read.
+  the host as it reads, so the CSP names no `connectDomains`. The view's own tool stays a read. A
+  destructive or bulk write of the starter's registrar answers a plan, which `useConfirmedWrite`
+  shows in the view's dialog before it writes; it sends a write without one at once.
 
 ## What stays Pulse's
 
@@ -115,6 +117,6 @@ its states in `SectionState`.
   process engine's data only; your view shows yours with the kit's components and charts.
 - **The boot.** The prelude, the view config, the font route and the origin in the CSP serve the
   views of a server on `createComposedServer` and its bundle.
-- **The rest of the chat half.** `mountViews`, the view host and the hand-offs change with Pulse's
-  chat views. `mountView`, `useViewData`, `ViewDataState` and their types are in the
-  [kit surface](./index.md#the-kit-surface) instead.
+- **The rest of the chat half.** `mountViews`, the view host, the hand-offs and
+  `useConfirmedWrite` change with Pulse's chat views. `mountView`, `useViewData`, `ViewDataState`
+  and their types are in the [kit surface](./index.md#the-kit-surface) instead.

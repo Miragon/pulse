@@ -101,7 +101,10 @@ only in a real host, through a tunnel (the `setup-server` skill, Step 6).
    `destructiveHint: true`, or whose `audit.targets` name a list, answers its
    first call with a plan and writes only on a second call with its
    `planToken`, so it declares no `outputSchema` (its registration fails); the
-   boot signs the plans with `MCP_PLAN_KEYS`.
+   boot signs the plans with `MCP_PLAN_KEYS`. A widget runs such a write with
+   `useConfirmedWrite` (the `add-widget` skill, its write rule), which shows the
+   plan in the widget's `ConfirmDialog` and sends the token on the person's yes;
+   `useToolMutation` would report the plan as done.
 3. **A view hangs off three links**: the show tool returns its view's data
    (`buildViewResult(data, summary)`), the module's view map
    (`src/widgets/index.ts`) renders it under the show tool's NAME, and the
