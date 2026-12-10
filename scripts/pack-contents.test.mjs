@@ -15,7 +15,10 @@ import {
   TSCONFIG_FILE,
 } from "./pack-contents.mjs"
 
-/** A connector's tarball as files → text: dist, the widgets' source and what it imports. */
+/**
+ * A connector's tarball as files → text: dist, the widgets' source and what it imports, and the
+ * widgets' declarations, which a type checker reads ahead of the source a bundler compiles.
+ */
 const CONNECTOR = {
   "package.json": JSON.stringify({
     name: "@miragon/pulse-x-connector",
@@ -23,7 +26,10 @@ const CONNECTOR = {
     types: "dist/index.d.ts",
     exports: {
       ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
-      "./widgets": "./src/widgets/index.ts",
+      "./widgets": {
+        types: "./dist/widgets-types/widgets/index.d.ts",
+        default: "./src/widgets/index.ts",
+      },
     },
   }),
   "dist/index.js": 'export * from "./tools/index.js"\nexport { plugin } from "./plugin.js"',
@@ -33,6 +39,8 @@ const CONNECTOR = {
   "dist/plugin.js": "export const plugin = 1",
   "dist/tools/index.js": 'import { z } from "zod"\nexport const tools = []',
   "dist/tools/index.d.ts": "export declare const tools: unknown[]",
+  "dist/widgets-types/widgets/index.d.ts": 'export { Views } from "./views.js"',
+  "dist/widgets-types/widgets/views.d.ts": "export declare const Views: {}",
   "src/index.ts": "export const tools = []",
   "src/widgets/index.ts": [
     'export { Views } from "./views.js"',
@@ -133,8 +141,14 @@ describe("pack-contents", () => {
   })
 
   it("fails an exports target, main or types that is not in the tarball", () => {
-    assert.deepEqual(findings(without(CONNECTOR, "src/widgets/index.ts", "dist/index.d.ts")), [
+    const dropped = [
+      "src/widgets/index.ts",
+      "dist/index.d.ts",
+      "dist/widgets-types/widgets/index.d.ts",
+    ]
+    assert.deepEqual(findings(without(CONNECTOR, ...dropped)), [
       "exports .: ./dist/index.d.ts is not in the tarball",
+      "exports ./widgets: ./dist/widgets-types/widgets/index.d.ts is not in the tarball",
       "exports ./widgets: ./src/widgets/index.ts is not in the tarball",
       "types: dist/index.d.ts is not in the tarball",
     ])

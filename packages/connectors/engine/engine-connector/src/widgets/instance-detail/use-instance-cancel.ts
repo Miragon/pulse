@@ -5,7 +5,8 @@ import { useEngineAction, type ActionConfirmation, type TargetLine } from "../li
 import { engineTargetLines } from "../lib/engine-context.js"
 import { instanceName, instanceTargetLines, writeFeedback } from "../lib/write-feedback.js"
 
-interface CancelArgs extends Record<string, unknown> {
+/** A cancel's arguments: exported, since `useInstanceActions`' declaration names them. */
+export interface CancelArgs extends Record<string, unknown> {
   processInstanceId: string
   engine?: string
   /** A cluster's cancel takes the reason the person gives in its dialog (W11 (a) of #842). */

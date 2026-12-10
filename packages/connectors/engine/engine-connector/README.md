@@ -33,8 +33,9 @@ import { engineViews } from "@miragon/pulse-engine-connector/widgets"
 mountViews({ views: { ...engineViews } })
 ```
 
-Your stylesheet scans the module's widget sources, since it ships them as TypeScript:
-`@source "../node_modules/@miragon/pulse-engine-connector/src";`, and the build of the board's
+The module ships `./widgets` as TypeScript source, which your bundler compiles, and as
+declarations, which your type checker reads, so your compiler flags check your code alone. Your
+stylesheet scans that source: `@source "../node_modules/@miragon/pulse-engine-connector/src";`, and the build of the board's
 tiles its cockpit renders: `@source "../node_modules/@miragon/pulse-blocks/dist";`. Point it at an engine with
 `ENGINE_BASE_URL` (default `http://localhost:8410/engine-rest`), or at several with a profile file
 in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the

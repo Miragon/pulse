@@ -81,8 +81,11 @@ start view), never a second view tool (invariant 3).
 
 ## Verify
 
-`pnpm typecheck` is the **only** check that type-checks the widget `.tsx` (via
-`tsconfig.widgets.json`). Widgets render only manually through the MCP Inspector `pnpm dev` starts; see the [developer guide](../../../../docs/mcp/developer.md).
+`pnpm typecheck` type-checks the widget `.tsx` (via `tsconfig.widgets.json`) and fails a type the
+declarations of `./widgets` cannot name (via `tsconfig.widgets-types.json`). `pnpm build` emits
+those declarations, the entry's graph without its tests, into `dist/widgets-types`, which
+`./widgets` names as its `types` ahead of the source a bundler compiles, so a consumer's compiler
+flags never reach this code. Widgets render only manually through the MCP Inspector `pnpm dev` starts; see the [developer guide](../../../../docs/mcp/developer.md).
 
 `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` needs Docker, and
 `pnpm test` leaves it out: it starts a real engine (`PULSE_ENGINE_IMAGE`, Operaton 2.1.5 without

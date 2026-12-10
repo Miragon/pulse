@@ -869,9 +869,11 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
 
 ## Verification: what each check actually covers
 
-- **`pnpm build`**: tsc, the Vite widget bundle, the CLI, the web app, the editor bundles; it does
-  not type-check widget `.tsx` in packages.
-- **`pnpm typecheck`**: **the only check that type-checks widget code** (`tsconfig.widgets.json`,
+- **`pnpm build`**: tsc, the Vite widget bundle, the CLI, the web app, the editor bundles; it
+  type-checks what each package's tsc emits from, widget-shell's view half with its tests and the
+  widgets the engine module's `./widgets` imports (no test) among it, never an app's view code,
+  which Vite and esbuild bundle unchecked, nor a `tsconfig.test.json`.
+- **`pnpm typecheck`**: **the only check that type-checks all widget code** (`tsconfig.widgets.json`,
   `tsconfig.ui.json` and the per-layer configs).
 - **`pnpm test`**: Vitest, the wire contracts and goldens, the editors' architecture tests, the
   coverage floors, then the repo guards in `scripts/*.test.mjs`, which CI runs on Node 24, where a
