@@ -106,4 +106,12 @@ Keycloak, Microsoft Entra ID, ADFS and other identity providers:
 ·
 [Source and contributing](CONTRIBUTING.md)
 
-Made by [Miragon](https://www.miragon.io). MIT licence; the licences of the works of others its view bundle holds are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which the image ships in `/usr/share/doc/pulse-server`.
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
+## License
+
+[MIT](https://github.com/Miragon/pulse/blob/main/LICENSE) © Miragon GmbH. The licences of the works of others its view bundle holds are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which the image ships in `/usr/share/doc/pulse-server`.
