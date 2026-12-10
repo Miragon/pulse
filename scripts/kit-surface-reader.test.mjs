@@ -191,6 +191,63 @@ describe("a golden's drift", () => {
   })
 })
 
+/**
+ * A planted package whose signatures name types of its own: one exported by an entry the kit
+ * leaves out, an interface and an alias no entry exports, one only those name, a value by `typeof`.
+ */
+const NAMING = {
+  "package.json": JSON.stringify({
+    name: "@fixture/types",
+    exports: {
+      ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
+      "./more": { types: "./dist/more.d.ts", import: "./dist/more.js" },
+      "./style.css": "./src/style.css",
+    },
+  }),
+  "dist/index.d.ts": [
+    'import type { Shared } from "./more.js";',
+    "interface Deeper { depth: number }",
+    "interface Hidden { deep: Deeper }",
+    'type Inlined = "x" | "y";',
+    "declare function helper(): void;",
+    "export declare function show(hidden: Hidden, shared: Shared, inlined: Inlined): void;",
+    "export declare const run: typeof helper;",
+    // As tsc writes it: without it, a declaration file exports every declaration in it.
+    "export {};",
+  ].join("\n"),
+  "dist/more.d.ts": "export interface Shared { s: string }",
+}
+
+describe("the types a signature names that no entry exports", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kit-surface-"))
+  dirs.push(dir)
+  for (const [rel, text] of Object.entries(NAMING)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true })
+    fs.writeFileSync(path.join(dir, rel), `${text}\n`)
+  }
+  const surface = { "@fixture/types": { ".": EVERY_NAME } }
+  const readWith = (/** @type {Record<string, string>} */ listed) =>
+    readKitSurface(dir, { surface, unexportedTypes: { "@fixture/types": listed } }).unexported
+
+  it("names each type a declaration names itself, read over every entry, not the kit's alone", () => {
+    // `Shared` is exported by `./more`, which the kit leaves out; `Deeper` only `Hidden` names,
+    // and `helper` is a value.
+    const found = readWith({})
+    assert.deepEqual(
+      found.map((finding) => finding.replace(/: no entry exports it,.*/, "")),
+      ["Hidden (named by @fixture/types: show)", "Inlined (named by @fixture/types: show)"],
+    )
+    assert.match(found[0] ?? "", /Export it from the entry whose declaration names it, or list it/)
+  })
+
+  it("passes a listed type, and names a listed one no signature names unexported", () => {
+    const found = readWith({ Hidden: "a reason", Inlined: "a reason", Shared: "a reason" })
+    assert.deepEqual(found, [
+      "Shared is listed in UNEXPORTED_TYPES (scripts/kit-surface.mjs), but an entry exports it now or no signature names it: take it off the list",
+    ])
+  })
+})
+
 describe("kit-surface-reader.d.mts", () => {
   it("declares exactly the module's exports, which each package's golden test imports", async () => {
     const declarations = fs.readFileSync(

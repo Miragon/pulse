@@ -63,7 +63,7 @@ export function usePagedListView<TItem, TData>(opts: {
   initialData: TData | null | undefined
   key: ReadonlyArray<unknown>
   tool: string
-  args: Record<string, unknown>
+  args: object
   /** Omit for lists without a search box. */
   searchArg?: string
   /** Non-search filters that must also drop the handed-in unfiltered page 0. */

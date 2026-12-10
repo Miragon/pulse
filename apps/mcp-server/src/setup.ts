@@ -17,7 +17,7 @@ export const MODULES: readonly ModuleDefinition[] = [engineModule]
 
 /**
  * What the active modules share, built once at boot from their entries (`createComposedServer`'s
- * `shared`, called with `ModuleEntry[]`): nothing yet.
+ * `shared`, called with the active `readonly ModuleEntry[]`): nothing yet.
  */
 export function sharedResources(): SharedResources {
   return {}

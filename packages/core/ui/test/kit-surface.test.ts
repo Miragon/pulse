@@ -51,6 +51,12 @@ describe("the kit surface", () => {
     expect(read.unlisted).toEqual([])
   })
 
+  it("exports every type of its own a signature of an entry names, but the ones decided out", () => {
+    // Every entry, the kit's and the others: a type a customer reads in a signature it can import
+    // (`KpiCell.trendDirection`'s `TrendDirection`), or UNEXPORTED_TYPES says why it needs not.
+    expect(read.unexported).toEqual([])
+  })
+
   it("reads the components, the charts and the formatters", () => {
     const { entries } = read.surface
     expect(Object.keys(entries)).toEqual(["@miragon/pulse-ui", "@miragon/pulse-ui/format"])
@@ -78,6 +84,7 @@ describe("the kit surface", () => {
         "$TURBO_ROOT$/scripts/kit-surface-reader.mjs",
         "$TURBO_ROOT$/scripts/kit-surface-reader.d.mts",
         "$TURBO_ROOT$/scripts/kit-surface-declarations.mjs",
+        "$TURBO_ROOT$/scripts/kit-surface-symbols.mjs",
       ]),
     )
   })

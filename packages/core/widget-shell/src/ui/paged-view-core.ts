@@ -71,7 +71,7 @@ export interface PagedViewOptions<TItem, TData> {
   initialData: TData | null | undefined
   key: ReadonlyArray<unknown>
   tool: string
-  args: Record<string, unknown>
+  args: object
   /** The rows a page asks for (`maxResults`). */
   pageSize: number
   ready: boolean

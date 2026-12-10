@@ -24,6 +24,11 @@ export interface KitSurfaceRead {
   readonly unlisted: readonly string[]
   /** `<entry>: <name>`: a listed name its entry does not export. */
   readonly missing: readonly string[]
+  /**
+   * Over every entry: a type of the package's own a signature names that no entry exports and
+   * UNEXPORTED_TYPES does not list, and a listed one an entry exports or no signature names.
+   */
+  readonly unexported: readonly string[]
 }
 
 /** The kit surface by package, by entry: "every name" or the names of it in the kit. */
@@ -39,6 +44,8 @@ export interface ReadKitSurfaceOptions {
   readonly surface?: KitSurfaceList
   /** Read the declarations the package's build would write now, emitted in memory, not dist/. */
   readonly fromSource?: boolean
+  /** The types that stay unexported, by package, by name, with why (UNEXPORTED_TYPES). */
+  readonly unexportedTypes?: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
 /** The kit part of the package at `packageDir`, its dist built unless `fromSource`. */

@@ -73,7 +73,7 @@ export function registerWidgetDataFeeds(ctx: WidgetToolsContext) {
                 healthThresholds,
               })
             : await feed.read(input, resolveEngine(engineId, registry, call), { healthThresholds })
-        return buildDataFeedResult({ ...data })
+        return buildDataFeedResult(data)
       }),
     )
   }
@@ -91,7 +91,7 @@ export function registerWidgetDataFeeds(ctx: WidgetToolsContext) {
       },
       withToolErrors(async (args, call) => {
         const data = await feed.read(args, namedReads(ctx, mark, call))
-        return buildDataFeedResult({ ...data })
+        return buildDataFeedResult(data)
       }),
     )
   }

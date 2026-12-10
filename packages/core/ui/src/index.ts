@@ -94,6 +94,7 @@ export {
   type KpiGridHeader,
   type KpiCell,
   type KpiGridSkeletonProps,
+  type TrendDirection,
 } from "./components/KpiGrid.js"
 export {
   CountPill,

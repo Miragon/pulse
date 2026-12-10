@@ -818,6 +818,9 @@
       "Translate": {
         "declared": "type Translate = (locale: string, key: string, params?: Record<string, unknown>) => string"
       },
+      "TrendDirection": {
+        "declared": "type TrendDirection = \"down\" | \"flat\" | \"up\""
+      },
       "TypeStep": {
         "declared": "type TypeStep = (typeof TYPE_STEPS)[number]"
       },
@@ -1146,9 +1149,6 @@
     },
     "ProgressName": {
       "declared": "type ProgressName = { \"aria-label\": string; \"aria-labelledby\"?: never; } | { \"aria-labelledby\": string; \"aria-label\"?: never; }"
-    },
-    "TrendDirection": {
-      "declared": "type TrendDirection = \"down\" | \"flat\" | \"up\""
     },
     "UI_LOCALES": {
       "declared": "const UI_LOCALES: readonly [ \"en\", \"de\" ]"

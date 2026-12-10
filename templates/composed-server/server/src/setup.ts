@@ -1,6 +1,6 @@
 import { engineModule } from "@miragon/pulse-engine-connector"
 import { notesModule } from "@acme/mcp-notes"
-import type { ComposableModule } from "@miragon/pulse-widget-shell/server"
+import type { ComposableModule, ModuleEntry } from "@miragon/pulse-widget-shell/server"
 
 /**
  * What the modules of this composition share at boot: the port through which one module gets
@@ -28,9 +28,9 @@ export const MODULES: readonly ModuleDefinition[] = [engineModule, notesModule]
 
 /**
  * What the active modules share, built once at boot from their entries (`createComposedServer`'s
- * `shared`, called with the active `ModuleEntry[]`, each with the config its module's
- * `createPlugin` gets): nothing yet.
+ * `shared`, called with the active `readonly ModuleEntry[]`, each with the config its module's
+ * `createPlugin` gets): nothing yet, so `_entries` goes unread until a field of yours reads it.
  */
-export function sharedResources(): SharedResources {
+export function sharedResources(_entries: readonly ModuleEntry[]): SharedResources {
   return {}
 }

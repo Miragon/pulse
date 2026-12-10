@@ -54,6 +54,13 @@ describe("the kit surface", () => {
     expect(read.missing, "the entry exports no such name").toEqual([])
   })
 
+  it("exports every type of its own a signature of an entry names, but the ones decided out", () => {
+    // Every entry, `/server` and the chat half of `/widgets` too: a type a module's code reads in
+    // a signature it can import (`showToolBinding`'s `WidgetCspMeta`), or UNEXPORTED_TYPES says
+    // why it needs not.
+    expect(read.unexported).toEqual([])
+  })
+
   it("reads a page's reads and mount, the artifact's mount and the test aids", () => {
     const { entries } = read.surface
     expect(Object.keys(entries)).toEqual([
@@ -91,6 +98,7 @@ describe("the kit surface", () => {
         "$TURBO_ROOT$/scripts/kit-surface-reader.mjs",
         "$TURBO_ROOT$/scripts/kit-surface-reader.d.mts",
         "$TURBO_ROOT$/scripts/kit-surface-declarations.mjs",
+        "$TURBO_ROOT$/scripts/kit-surface-symbols.mjs",
       ]),
     )
   })
