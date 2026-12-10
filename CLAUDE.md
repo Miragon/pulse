@@ -49,15 +49,16 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `packages/connectors/engine/engine-core/`: `@miragon/pulse-engine-core`, the contract of the
   dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`,
   the incident cause and the live verdict's incident half),
-  whose reads, tenants and incident retry both answer while the other writes, bulk operations and
-  migration plans (Camunda 7's alone) stand ahead of its admission rule (its README's table), and
-  its conformance kit (`/testing`)
+  whose reads, tenants, incident retry, variable change and cancel of a root instance both answer
+  while the other writes, bulk operations and migration plans (Camunda 7's alone) stand ahead of
+  its admission rule (its README's table), and its conformance kit (`/testing`)
 - `packages/connectors/c7/`: the Camunda 7 REST family: `c7-client` (the generated SDK), `c7-core`
   (the pure rules, the one spec and its routes, the contract's reads in `./runtime`) and the
   editor hosts' private `c7-adapter`
 - `packages/connectors/c8/`: the Camunda 8 family: `c8-core` (`C8Runtime`, `C8Failures` over a
-  transport port, `C8Commands` with the retry of an incident) and the editor hosts' private
-  `c8-adapter`, which retries an incident where a profile writes and reads the rest
+  transport port, `C8Commands` with an incident's retry, a variable's change and a root instance's
+  cancel) and the editor hosts' private `c8-adapter`, which retries an incident and changes a
+  variable where a profile writes (its cancel no panel calls, only its tests) and reads the rest
 - `packages/core/ui/`: `@miragon/pulse-ui`, the design kit and theme (`theme.css`), the BPMN
   diagram for any page (`/bpmn`, bpmn-js its optional peer), framework-free `/format` and
   `/tones`, the brand gates in `/testing`, and its browser bundle for a page without a build
@@ -642,8 +643,10 @@ for every workspace package.
      server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
      each answer of those counts reads anew the statistics of the versions its version list counts
      running, kept with it alone; the statistics, the health and `engine_process_stats` age from
-     their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; a
-     cluster takes none, so its answers go with their 30 s), and a view on the floored statistics
+     their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; on
+     a cluster its incident scan, health, jobs, causes and counts too, dropped by its backend,
+     `data/contract/cluster-floors.write.test.ts`; the process screen, the instance lists and the
+     verdict keep their 30 s on every engine), and a view on the floored statistics
      names that read's time in its bar (the older of its reads). A
      floor bounds each caller's answers apart and keeps its most recently active callers, a caller
      counted once it holds an answer (`createHeldCache`, `maxEntries` × `maxCallers` per engine), so

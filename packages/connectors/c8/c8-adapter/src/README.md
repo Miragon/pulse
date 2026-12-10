@@ -1,7 +1,8 @@
 # The C8 adapter
 
 The adapter that reads Camunda 8 for Pulse's questions, on SaaS and Self-Managed, from 8.9 on,
-and retries an incident where a profile writes.
+and, where a profile writes, retries an incident and changes a variable. It answers the cancel of
+a root instance too, which no panel offers.
 
 ## Why
 

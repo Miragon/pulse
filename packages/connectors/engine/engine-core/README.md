@@ -18,7 +18,8 @@ and update all `@miragon/pulse-*` packages together.
 The engine family is the neutral layer above the dialects: its module, the MCP server's engine
 module, serves every dialect, and this package is its core. A dialect (Camunda 7 REST, and
 Camunda 8's REST API) is a family of its own whose core or adapter implements this contract,
-Camunda 8's its reads and the retry of an incident.
+Camunda 8's its reads, the retry of an incident, the change of a variable and the cancel of a root
+instance.
 
 ## Install
 
@@ -608,7 +609,7 @@ CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster on H2 with
 answer, a port of its own since S2, so no breaking change, its two laws passing on the fake, on
 Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster over the C8
 adapter's, 8.9.28 and 8.10.9 on H2 with Basic and a writer grant (`UPDATE_PROCESS_INSTANCE`),
-where a login that only reads is refused as `forbidden`, and on 8.10.9 over the MCP server's
+where a login that only reads is refused as `forbidden`, and on both over the MCP server's
 wire through `engine_retry_incident` on 2026-12-09 (S5); and the variable change
 (`VariableChanges`, `VariableChange`) on 2026-12-09 (S9 of #842, the owner's answers W1 (b) and
 W8 (a)), a port of its own since S2, so no breaking change, its three laws passing on the fake, on

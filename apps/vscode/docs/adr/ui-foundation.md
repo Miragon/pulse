@@ -1,7 +1,12 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-09, last (executed, D10's point 11's ways in, #671 S8: the start
+- Last reviewed: 2026-12-09, last (executed, D10's point 5 for a Camunda 8 cluster's writes, #842
+  S6, S9 and S8: where a cluster's profile says `"readOnly": false` on a server with OAuth, the
+  chat's cockpit retries a cluster's incident of a job without retries, edits an instance's own
+  variable and, under `admin`, cancels a root instance with a reason after its plan, in place of
+  C5's "no write" of 2026-12-01; the web app's screens write nothing); 2026-12-09, later
+  (executed, D10's point 11's ways in, #671 S8: the start
   page's bar, a process's bar where it holds an open root incident and an incident's cause in its
   process lead to the incident screen); 2026-12-09 (executed, D10's point 11 and its amendments
   of points 1, 2, 3 and 6, #671 S7a and S7b: the web app's incident screen at `/app/incidents`
@@ -681,7 +686,14 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      lower bound where the cluster stopped counting, "—" where a Camunda user task runs and the
      cluster lists none or the count failed, a column Camunda 7's Running does not show. Since the
      model reads a cluster's jobs (#841 M6, 2026-12-07), the chat's jobs of a cluster offer the
-     triage hand-off; a row's hand-offs stay Camunda 7's. Executed on 2026-11-21: the page's
+     triage hand-off; a row's hand-offs stay Camunda 7's. Executed for the writes on 2026-12-09
+     (#842 S6, S9 and S8), in place of C5's "no write", where a cluster's profile says
+     `"readOnly": false` on a server with OAuth: an incident of a job without retries offers Retry
+     in an instance and in a process's incidents by activity, a cause or an instance the plan-a-fix
+     hand-off where the retry takes its incidents, an instance's own variable its edit and, under
+     `admin`, a root instance Cancel with a reason after its plan, each through `useEngineAction`,
+     asking first; the jobs keep no write, and the web app's screens write nothing. Executed on
+     2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

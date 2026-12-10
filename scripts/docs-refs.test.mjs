@@ -637,8 +637,9 @@ const DOCS_BUDGETS = {
   // The index on GitHub: a row per client, and the UI kit's (#768).
   "README.md": 160,
   // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2; its status
-  // there, #841 L4, fits the budget; 370 since the editors retry a cluster's incident, #842 S4).
-  "overview.md": 370,
+  // there, #841 L4, fits the budget; 370 since the editors retry a cluster's incident, #842 S4;
+  // 380 since they change its variables too, #842 S9, and the chat writes to it, #842 S5).
+  "overview.md": 380,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
@@ -666,8 +667,9 @@ const DOCS_BUDGETS = {
   // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, for a cluster's
   // jobs without retries in its status, #841 J5, and for the retry of an incident by its id on
   // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
-  // that may ask within the first, #842 S7).
-  "mcp/usage.md": 1880,
+  // that may ask within the first, #842 S7, and for the three writes a cluster takes, where and
+  // under whose rights, which #842 S9 and S8 left unsaid there).
+  "mcp/usage.md": 1930,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -770,8 +772,10 @@ const DOCS_BUDGETS = {
   // depth, its lower bounds and its arguments, #671 S5, for the retry of an incident on every
   // dialect, #842 S5, for the plan a destructive or bulk write answers first or asks to run within
   // its call, #842 S7, for the contract's variable change on every dialect, #842 S9, and for its
-  // cancel of a root instance with a reason, #842 S8) and the common settings.
-  "mcp/reference.md": 2280,
+  // cancel of a root instance with a reason, #842 S8, and for the three writes a cluster takes
+  // and that it writes only on a server with OAuth, with its one client's grants, which the
+  // multi-engine section left unsaid after #842 S9 and S8) and the common settings.
+  "mcp/reference.md": 2310,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -843,7 +847,8 @@ const DOCS_BUDGETS = {
   // pulse status on a cluster, the server's status builder (#841 L4).
   "cli/adr/002-camunda-8-is-a-separate-api.md": 450,
   // The VS Code extension's pages (docs/vscode/).
-  "vscode/index.md": 340,
+  // Raised for the variable change a cluster takes beside the retry (#842 S9).
+  "vscode/index.md": 350,
   "vscode/installation.md": 240,
   // Raised for the CLI releases that read a camunda8 profile's cluster with pulse ping and
   // pulse status (#841 L4).
@@ -874,8 +879,9 @@ const DOCS_BUDGETS = {
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
   "vscode/migration-plans.md": 720,
-  // Raised for the C8 adapter's retry of an incident where a profile writes (#842 S4).
-  "vscode/architecture.md": 540,
+  // Raised for the C8 adapter's retry of an incident where a profile writes (#842 S4), and for its
+  // variable change there and its cancel no panel offers (#842 S9 and S8).
+  "vscode/architecture.md": 560,
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
@@ -903,7 +909,8 @@ const DOCS_BUDGETS = {
   // the cancel while the extension offers none there (#842, S8).
   "vscode/parity.md": 6220,
   // The Orca plugin's pages (docs/orca/).
-  "orca/index.md": 300,
+  // Raised for the variable change a cluster takes beside the retry (#842 S9).
+  "orca/index.md": 310,
   "orca/installation.md": 270,
   "orca/configuration.md": 550,
   "orca/usage.md": 430,
