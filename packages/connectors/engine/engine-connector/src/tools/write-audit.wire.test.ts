@@ -167,7 +167,7 @@ describe("the outcome an engine write's audit line names", () => {
   it("logs a write refused before anything was sent as refused, naming its engine", async () => {
     const writable = await fakeEngine()
     const readOnly = await fakeEngine()
-    // The enum offers a write no read-only engine: only the default reaches one.
+    // The default routes to the read-only engine; naming it, as its enum offers, is refused alike.
     const registryOf = (defaultEngineId?: string) =>
       createEngineRegistry(
         [

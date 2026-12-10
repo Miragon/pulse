@@ -6,9 +6,10 @@
  * (its audit's targets), the engine it goes to and that engine's environment (`plan.target`, which
  * refuses as the call itself would), and a token (plan-token.ts) bound to the tool, its arguments,
  * that engine and the caller. Only a call that carries the token in `planToken` writes, and its
- * audit line (write-audit.ts) names that call alone: the plan call leaves none, the request log's
- * line of it names the tool. A token for another plan, engine or caller, an expired, altered or
- * malformed one is refused with a code of its own, and its call's audit line says `refused`.
+ * audit line (write-audit.ts) names that call alone: a plan call that answered leaves none, the
+ * request log's line of it names the tool, and one its target refused leaves the line `refused`
+ * its write would. A token for another plan, engine or caller, an expired, altered or malformed
+ * one is refused with a code of its own, and its call's audit line says `refused`.
  */
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { z } from "zod"
@@ -169,14 +170,30 @@ export function confirmedWrite<TClient, TArgs>(
 }
 
 /**
- * `write` behind its plan: a call without a token answers the plan, or asks the person to run it
- * where its client elicits (plan-elicitation.ts); one with the token, or the person's yes to it,
- * runs `write`, and their no sends nothing.
+ * The plan step of `tool`, a call without a token: it answers the plan, or asks the person to run
+ * it where its client elicits (plan-elicitation.ts), and sends nothing; it refuses as the call
+ * itself would (`plan.target`).
+ */
+export function planStep<TClient, TArgs>(
+  tool: PlannedTool<TClient, TArgs>,
+  plans: PlanSigner,
+): Handler<TClient, TArgs> {
+  return (client, args, ctx) => {
+    const plan = planOf(tool, plans, client, args)
+    return Promise.resolve(elicitsPlan(ctx) ? askToRun(plan) : plan)
+  }
+}
+
+/**
+ * `write` behind its plan: a call without a token runs `step` (`planStep`, audited by the
+ * registrar); one with the token, or the person's yes to it, runs `write`, and their no sends
+ * nothing.
  */
 export function plannedFirst<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
   plans: PlanSigner,
   write: Handler<TClient, TArgs>,
+  step: Handler<TClient, TArgs>,
 ): Handler<TClient, TArgs> {
   plans.tools.add(tool.name)
   return async (client, args, ctx) => {
@@ -187,7 +204,6 @@ export function plannedFirst<TClient, TArgs>(
         : DECLINED_ANSWER
     }
     if ((args as Args)[PLAN_TOKEN] !== undefined) return write(client, args, ctx)
-    const plan = planOf(tool, plans, client, args)
-    return elicitsPlan(ctx) ? askToRun(plan) : plan
+    return step(client, args, ctx)
   }
 }

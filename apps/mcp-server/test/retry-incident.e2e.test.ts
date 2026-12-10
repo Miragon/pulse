@@ -137,7 +137,7 @@ describe("engine_retry_incident on a writable cluster", () => {
 })
 
 describe("engine_retry_incident beside a Camunda 7 engine, a read-only cluster the default", () => {
-  it("offers the Camunda 7 engine alone and refuses the default with ENGINE_READ_ONLY, sending nothing", async () => {
+  it("offers both engines, the cluster so a call naming it hears why, and refuses the default with ENGINE_READ_ONLY, sending nothing", async () => {
     const cluster = await clusterOf(retrying)
     const profiles = {
       defaultProfile: "c8",
@@ -147,7 +147,10 @@ describe("engine_retry_incident beside a Camunda 7 engine, a read-only cluster t
     try {
       const { tools } = await server.client.listTools()
       const retry = tools.find(({ name }) => name === "engine_retry_incident")
-      expect(retry?.inputSchema.properties?.engine).toEqual({ type: "string", enum: ["shop"] })
+      expect(retry?.inputSchema.properties?.engine).toEqual({
+        type: "string",
+        enum: ["c8", "shop"],
+      })
       const result = await server.client.callTool({
         name: "engine_retry_incident",
         arguments: { incidentId: RETRIED_INCIDENT_KEY },

@@ -3,8 +3,9 @@
  * profile is read-only unless it says `"readOnly": false`, and even then only a server with OAuth
  * lets a write reach it, its connection writing as its backend does. A read-only cluster refuses a
  * write of its dialect with ENGINE_READ_ONLY, saying why, never ENGINE_DIALECT_NOT_SERVED, which
- * stays for a Camunda 7 write; after a write that answered, the cluster's floors go for every
- * caller. No cluster write tool exists yet, so the marks here are the tests' own.
+ * stays for a Camunda 7 write; a write of its dialect offers it in its enum all the same, so a call
+ * naming it hears why (owner decision 2026-12-09). After a write that answered, the cluster's
+ * floors go for every caller. The marks here are the tests' own.
  */
 import { describe, expect, it, vi } from "vitest"
 import { z } from "zod"
@@ -84,7 +85,7 @@ describe("a cluster under a write of its dialect", () => {
     expect(() => engineServing("open", registry, EVERY_WRITE)).toThrow(EngineReadOnlyError)
     expect(() => engineServing("open", registry, EVERY_WRITE)).toThrow(refusal("open", NO_OAUTH))
     expect(servedEngineIds(registry, EVERY_WRITE)).toEqual(["c7"])
-    expect(offeredEngineIds(registry, EVERY_WRITE)).toEqual(["c7"])
+    expect(offeredEngineIds(registry, EVERY_WRITE)).toEqual(["c7", "plain", "open", "shut"])
     expect(Object.fromEntries(connections)).toEqual({
       plain: { readOnly: true },
       open: { readOnly: true },
@@ -96,7 +97,7 @@ describe("a cluster under a write of its dialect", () => {
     const { registry, connections } = clusters(true)
     expect(engineServing("open", registry, EVERY_WRITE)).toBe("open")
     expect(servedEngineIds(registry, EVERY_WRITE)).toEqual(["c7", "open"])
-    expect(offeredEngineIds(registry, EVERY_WRITE)).toEqual(["c7", "open"])
+    expect(offeredEngineIds(registry, EVERY_WRITE)).toEqual(["c7", "plain", "open", "shut"])
     expect(registry.backends.get("open")).toMatchObject({ readOnly: false })
     expect(registry.backends.get("open")).not.toHaveProperty("readOnlyReason")
     expect(Object.fromEntries(connections)).toEqual({
@@ -112,6 +113,7 @@ describe("a cluster under a write of its dialect", () => {
       expect(() => engineServing(engineId, registry, C7_WRITE)).toThrow(EngineDialectNotServedError)
     }
     expect(servedEngineIds(registry, C7_WRITE)).toEqual(["c7"])
+    expect(offeredEngineIds(registry, C7_WRITE)).toEqual(["c7"])
   })
 })
 
@@ -163,15 +165,16 @@ describe("after a write that answered on a cluster", () => {
     expect(reads).toEqual({ cluster: 2, c7: 1 })
   })
 
-  it("refuses a write to a read-only cluster before its handler, dropping nothing", async () => {
+  it("refuses a write to a read-only cluster its enum offers before its handler, dropping nothing", async () => {
     const { registry } = clusters(false)
     const handler = vi.fn(() => Promise.resolve("ran"))
     const tools = registerOn(registry, { ...tool("any_write", false), handler })
-    const run = tools.get("any_write")?.handler(registry, { engine: "open" })
+    const input = z.object(tools.get("any_write")?.inputSchema ?? {})
+    const run = tools.get("any_write")?.handler(registry, input.parse({ engine: "open" }))
     await expect(run).rejects.toThrow(refusal("open", NO_OAUTH))
     expect(handler).not.toHaveBeenCalled()
     expect(z.toJSONSchema(tools.get("any_write")?.inputSchema?.engine as z.ZodType)).toMatchObject({
-      enum: ["c7"],
+      enum: ["c7", "plain", "open", "shut"],
     })
   })
 })

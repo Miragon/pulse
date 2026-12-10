@@ -8,13 +8,14 @@ import type { ModuleServer } from "./module-server.js"
 import { createPlanSigner, type PlanSigner } from "./plan-token.js"
 import { withToolErrors } from "./tool-errors.js"
 import { forViews, strictToolInput } from "./widget-tool-bindings.js"
-import { type WriteAudit, withWriteAudit } from "./write-audit.js"
+import { type WriteAudit, withPlanAudit, withWriteAudit } from "./write-audit.js"
 import {
   checkPlannedTool,
   confirmedWrite,
   needsPlan,
   plannedFirst,
   plannedInput,
+  planStep,
   type WritePlan,
 } from "./write-plan.js"
 
@@ -135,7 +136,11 @@ function plannedHandler<TClient, TShape extends ZodRawShape>(
   checkPlannedTool(config as never)
   const signer = plans ?? bootPlans ?? (processPlans ??= createPlanSigner())
   const write = withWriteAudit(config, confirmedWrite(config, signer, config.handler))
-  return { handler: plannedFirst(config, signer, write), input: plannedInput(config.inputSchema) }
+  const step = withPlanAudit(config, planStep(config, signer))
+  return {
+    handler: plannedFirst(config, signer, write, step),
+    input: plannedInput(config.inputSchema),
+  }
 }
 
 /**

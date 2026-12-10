@@ -204,7 +204,10 @@ describe("createPlugin on an engine of another dialect", () => {
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
     expect(others).toHaveLength(43)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
-    for (const name of Object.keys(WRITING)) expect(offered(recording, name), name).toEqual(["a"])
+    // The writes that serve its dialect offer it, read-only as it is: a call naming it hears why.
+    for (const name of Object.keys(WRITING)) {
+      expect(offered(recording, name), name).toEqual(["a", "c8"])
+    }
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESS_DATA)).toEqual(["a", "c8"])
@@ -252,7 +255,7 @@ describe("createPlugin on an engine of another dialect", () => {
       // Named, as no enum lets a model: the same net.
       expect(await text(name, { engine: "c8" }), name).toMatch(new RegExp(`^${escape(REFUSAL)}`))
     }
-    // The writes that serve the dialect refuse it as read-only, default or named.
+    // The writes that serve the dialect refuse it as read-only, default or named in their enum.
     for (const [name, args] of Object.entries(WRITING)) {
       for (const named of [{}, { engine: "c8" }]) {
         expect(await text(name, { ...args, ...named }), name).toMatch(

@@ -85,8 +85,10 @@ describe("a cluster whose profile says false", () => {
   })
 
   // Its writes are the contract's: the retry of an incident (#842 S5), the cockpit's too (S6), the
-  // change of a variable (S9) and, under admin, the cancel of an instance (S8).
-  it("is offered by the contract's writes alone, with OAuth, and the widgets' Camunda 7 writes stay off it", async () => {
+  // change of a variable (S9) and, under admin, the cancel of an instance (S8). Their enums offer
+  // every engine of both dialects, a read-only one too, so a call naming one hears why (owner
+  // decision 2026-12-09); which engine takes them is the gate's word.
+  it("takes the contract's writes alone, with OAuth, and the widgets' Camunda 7 writes stay off it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     const listed = (authenticated: boolean) =>
       [...booted(authenticated).tools].map(([name, { config }]) => {
@@ -108,10 +110,9 @@ describe("a cluster whose profile says false", () => {
     expect(listed(true).length).toBeGreaterThan(40)
     expect(others(true)).toEqual(others(false))
     const offered = (...enumerated: string[]) => ({ type: "string", enum: enumerated })
-    expect(engines(true)).toEqual(
-      [...contract].map(() => offered("c7", "c7-writable", "c8-writable")),
-    )
-    expect(engines(false)).toEqual([...contract].map(() => offered("c7", "c7-writable")))
+    const every = offered("c7", "c7-read-only", "c7-writable", "c8", "c8-read-only", "c8-writable")
+    expect(engines(true)).toEqual([...contract].map(() => every))
+    expect(engines(false)).toEqual(engines(true))
     const gate = async (authenticated: boolean) =>
       feedPayload<{
         allowedActions: string[]

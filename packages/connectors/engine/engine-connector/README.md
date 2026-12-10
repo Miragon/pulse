@@ -136,9 +136,11 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the
   engine id, a secret only the name of an `ENGINE_SECRET_*` variable, and `readOnly` blocks every
-  write to that engine: no write offers it, and one registers only beside an engine that takes it. A
-  profile the server cannot use is refused on its own: the boot warns, `engine_list_engines` lists
-  it under `refused`, a call to it fails with `ENGINE_PROFILE_REFUSED`.
+  write to that engine: a write registers only beside an engine that takes it, and its `engine`
+  enum offers the read-only engines of its dialects too, so a call naming one fails with
+  `ENGINE_READ_ONLY`, saying why. A profile the server cannot use is refused on its own: the boot
+  warns, `engine_list_engines` lists it under `refused`, a call to it fails with
+  `ENGINE_PROFILE_REFUSED`.
 - **Several engines, several vendors.** Every tool takes an optional `engine`, else routes to
   `ENGINE_DEFAULT`, else to the file's `defaultProfile` (each must name a profile, else the boot
   fails), else the only profile, else `ENGINE_NOT_SELECTED` lists the engines the tool serves; a
