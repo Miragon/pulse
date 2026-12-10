@@ -127,4 +127,12 @@ Code, the plugin makes Claude use the CLI whenever a task touches an engine:
 ·
 [Source and contributing](https://github.com/Miragon/pulse/blob/main/docs/cli/development.md)
 
-Made by [Miragon](https://www.miragon.io). MIT licence; the licences of the works of others it bundles are in [THIRD_PARTY_LICENSES.txt](https://github.com/Miragon/pulse/blob/main/apps/cli/THIRD_PARTY_LICENSES.txt).
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
+## License
+
+[MIT](https://github.com/Miragon/pulse/blob/main/apps/cli/LICENSE) © Miragon GmbH. The licences of the works of others it bundles are in [THIRD_PARTY_LICENSES.txt](https://github.com/Miragon/pulse/blob/main/apps/cli/THIRD_PARTY_LICENSES.txt).

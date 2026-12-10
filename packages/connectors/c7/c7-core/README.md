@@ -688,6 +688,12 @@ instance screen's path durations).
 How the spec, its patches and the route table are generated and refreshed is in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH

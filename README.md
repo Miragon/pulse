@@ -92,6 +92,12 @@ from your BPMN models and profiles and checks them as Pulse does.
 
 Pull requests are welcome. How to build, test and release Pulse is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH

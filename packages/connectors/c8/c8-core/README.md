@@ -559,3 +559,13 @@ and reads each surface, `pulse status`'s reads among them, through a proxy that 
 request with its answer
 (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-status.record.test.ts`), then
 the CLI's half, which writes what `pulse status` prints over those answers.
+
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
+## License
+
+[MIT](LICENSE) © Miragon GmbH

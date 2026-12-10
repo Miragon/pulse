@@ -741,6 +741,12 @@ choice unless you need that independence.
 
 How the parts work in detail and how to change them is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) and [MCP Apps](https://github.com/modelcontextprotocol/ext-apps).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH

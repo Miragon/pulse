@@ -711,6 +711,12 @@ no comments, complexity 10, 300 lines per file (400 for a test file), 60 per fun
 word such as a vendor's name anywhere in it. The repository's ESLint config holds the package to
 them.
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## Licence
 
 [MIT](LICENSE)
