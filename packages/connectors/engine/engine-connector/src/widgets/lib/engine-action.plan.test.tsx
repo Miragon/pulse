@@ -130,9 +130,11 @@ describe("useEngineAction: a destructive write on its plan", () => {
     expect(sent).toHaveBeenCalledTimes(2)
   })
 
-  // A chat app whose client elicits asks the person within the plan's call (W7 (c) of #842).
+  // A chat app whose client elicits asks the person within the plan's call (W7 (c) of #842); the
+  // server answers their no with the plan they declined.
+  const DECLINED = { status: "declined", plan: { tool: "engine_delete_process_instance" } }
   it.each([
-    ["declined it", { structuredContent: { status: "declined" } }, null],
+    ["declined it", { structuredContent: DECLINED }, null],
     ["left it unanswered", { resultType: "input_required", requestState: TOKEN }, /input_required/],
   ])(
     "reports no write where the person's chat app asked them and they %s: nothing was sent",

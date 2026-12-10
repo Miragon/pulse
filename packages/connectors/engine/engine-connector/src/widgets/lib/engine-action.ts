@@ -222,6 +222,10 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
   // A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
   // dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
   // A chat app that elicits asks them again within the call; an ask it hands back sent nothing.
+  // A customer's widget runs this step through widget-shell's `useConfirmedWrite`, which sends
+  // the plan's call first and asks on its plan; the cockpit asks before any call (test-host's
+  // destructive-writes.spec.ts) and takes a declined plan as a dismissed dialog, so it keeps
+  // its own.
   async function write(args: TArgs): Promise<TResult> {
     const answer = await mutation.mutateAsync(args)
     const token = planTokenOf(answer)

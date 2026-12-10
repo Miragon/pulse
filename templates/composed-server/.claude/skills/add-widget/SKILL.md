@@ -65,9 +65,10 @@ what reads the host or calls a tool. Neither re-exports the other's names:
   for itself: `describeError` turns an engine or transport failure into what
   happened and what you can do, the raw text under "Details"; `errorTitle`
   heads only a failure it cannot classify
-- Writes: confirm with the toast (`useActionFeedback().succeeded/failed`,
-  naming the object), ask first with `ConfirmDialog` (verb + object on both
-  buttons), both from the view runtime
+- Writes: a registrar write through the view runtime's `useConfirmedWrite`
+  (the write rule below), which says the outcome with the toast
+  (`useActionFeedback`, naming the object) and asks with `ConfirmDialog`
+  (verb + object on both buttons)
 - Formatting, from the kit: `formatTimestamp`/`formatDate`/`formatTime` for
   dates, `formatNumber`/`formatPercent`/`formatPercentPoints`/`formatPeriod`/
   `formatDuration`/`truncate` for the rest, all in the view's locale; no
@@ -98,9 +99,62 @@ re-reads the feed; mounted without data, the widget fetches it. Build `args`
 from the data on screen (the notes view carries its `query`), so a re-read
 asks for what the view shows. Import the tool name from `src/tool-names.ts`.
 
+Write rule: a widget writes through a registrar tool (Step 3's last bullet)
+with `useConfirmedWrite(tool, { feedback, invalidateKeys })`. A write
+annotated `destructiveHint: true`, or whose `audit.targets` name a list,
+answers its first call with a plan (`{ status: "planned", plan, planToken }`)
+and sends nothing (the `create-module` skill, Step 4); `useToolMutation`
+would read that plan as the write's answer and say it was done. The hook
+does the plan's step: `run(args)` sends the first call, the plan waits in
+`plan` for the person's yes in a `ConfirmDialog`, which may show what it
+says (`plan.targets`, `plan.environment`), and `confirm` sends the same
+arguments with the plan's `planToken`; that call's answer is the outcome,
+even one that says `declined`. It says the outcome once: a toast after the
+write, after a first call that failed or ran nothing, and after a plan the
+server no longer takes (it expires after five minutes), whose dialog closes
+so the person starts the change again; the dialog's `error` after any other
+failure of the yes. Where the person's chat app asks them within the call,
+their yes writes on `run`; their no, an ask it hands back and an expired
+plan each say that nothing was sent. A write that plans nothing runs on
+`run`, as `useToolMutation` runs it, so ask first with a `ConfirmDialog` of
+your own where it needs a yes.
+
+```tsx
+const remove = useConfirmedWrite<{ noteId: string }>(NOTES_DELETE_NOTE, {
+  feedback: { success: `Note ${note.title} deleted`, failure: `Couldn't delete ${note.title}` },
+  invalidateKeys: [["notes:list"]],
+})
+return (
+  <>
+    <Button variant="toolbar" size="xs" onClick={() => remove.run({ noteId: note.id })}>
+      Delete note
+    </Button>
+    <ConfirmDialog
+      open={remove.plan !== null}
+      onOpenChange={(open) => {
+        if (!open) remove.dismiss()
+      }}
+      title="Delete this note?"
+      description="The whole team loses it."
+      target={[["Note", note.title]]}
+      confirmLabel="Delete note"
+      keepLabel="Keep note"
+      destructive
+      pending={remove.pending}
+      error={remove.error}
+      onConfirm={remove.confirm}
+    />
+  </>
+)
+```
+
+Its widget test answers the first call with a plan and the call that carries
+`planToken` with the write, as the server does.
+
 Widgets reach the host only through the view runtime: `useViewHost()` (`callTool`,
 `sendFollowUp`, `openExternal`), `HostModelContext` and the query hooks
-(`useViewData`, `useToolQuery`, `useToolMutation`, `useQueryClient`). Never
+(`useViewData`, `useToolQuery`, `useToolMutation`, `useConfirmedWrite`,
+`useQueryClient`). Never
 import `@modelcontextprotocol/ext-apps` in a widget: only widget-shell's host
 adapter under the bundle root (`mountViews`) talks to the host, and the seam is
 what lets a test render the widget without a host (Step 4).

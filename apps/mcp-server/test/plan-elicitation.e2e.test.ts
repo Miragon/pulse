@@ -94,7 +94,15 @@ describe("a destructive write its client asks the person to run", () => {
   it("sends nothing on the person's no", async () => {
     const { client } = await elicitingClient(false)
     const result = await client.callTool(CANCEL)
-    expect(JSON.parse(textOf(result))).toEqual({ status: "declined" })
+    expect(JSON.parse(textOf(result))).toEqual({
+      status: "declined",
+      plan: {
+        tool: "engine_delete_process_instance",
+        engine: "default",
+        targets: { processInstanceId: "pi-1" },
+        requests: [{ method: "DELETE", path: "/process-instance/pi-1" }],
+      },
+    })
     expect(engine.requests).toEqual([])
   })
 

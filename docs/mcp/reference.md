@@ -124,7 +124,8 @@ environment) and a token the server signs (`MCP_PLAN_KEYS`), sending nothing; th
 plus that token, from the same caller within 5 minutes, write. A token for another plan, engine or
 caller, an expired or an altered one is refused (`PLAN_TOKEN_*`). A client that declares form
 elicitation on a 2026-07-28 request is asked to run the plan within the call instead
-(`input_required`, the token its request state), and its retry with the person's yes writes.
+(`input_required`, the token its request state): the person's yes writes, their no answers
+`declined` with the plan.
 
 The widgets follow the toolset: an action button whose tool the toolset drops (retry, resolve
 incident, complete task, edit variable, suspend, cancel) is hidden, not disabled: the default

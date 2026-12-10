@@ -90,6 +90,21 @@ so the row keeps its 28 px. A chat host posts a hand-off only where it advertise
 its own tool only with the arguments its host passed (`ui/notifications/tool-input`), never with
 none: without them its frame asks for the view again in the chat.
 
+A widget's write through a registrar tool that plans first (a destructive or bulk one,
+`needsPlan`) runs on `useConfirmedWrite(tool, { feedback, invalidateKeys })` from `./widgets`:
+`run(args)` sends the first call, which answers the plan and sends nothing, the plan waits in
+`plan` for the person's yes in a `ConfirmDialog`, which may show what it says (`plan.targets`,
+`plan.environment`), and `confirm()` sends the same arguments with its `planToken`, whose answer
+is the write's outcome. The hook says the outcome once: a toast after the write, after a first
+call that failed or ran nothing, and after a token the server refused (one expires after five
+minutes), which ends the plan, so the person starts the change again; the dialog's `error` after
+any other failure of the yes. The person's no where their chat app asked them, an ask it handed
+back and a refused token each say that nothing was sent (`describeError`). Only the first call's
+answer is read so, in the server's own shapes (its no names the plan declined), so a write's own
+answer that says `declined` stays its outcome. A write that plans nothing runs on `run`, as
+`useToolMutation` runs it, which reads a plan as the write's answer and so suits only a write that
+never plans.
+
 Views render in German for a host locale whose language is `de` and in English otherwise; the
 design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`, and so do the
 brand gates and the product glossary every widget package checks its catalogs against

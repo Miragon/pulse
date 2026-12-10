@@ -80,6 +80,7 @@ describe("the /widgets entry", () => {
       "recordedToolList",
       "servedFontBaseUrl",
       "useActionFeedback",
+      "useConfirmedWrite",
       "useCursorViewData",
       "useDetailView",
       "useDiagramMaxHeight",
