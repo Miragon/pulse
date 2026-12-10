@@ -1,4 +1,5 @@
 import type { Locale } from "./host-context.js"
+import { PLAN_ERROR_LABELS, type PlanErrorLabels } from "./plan-error-labels.js"
 
 /**
  * Who failed, as a title names it: an engine (by its id where the text names one), the connection
@@ -20,9 +21,10 @@ export interface ErrorKindLabels {
 
 /**
  * Checked branch by branch by the catalog text and glossary tests in `kit-words.test.ts`, with a
- * page's hints (`page-hints.ts`).
+ * page's hints (`page-hints.ts`). A write's plan that ran nothing has its words apart
+ * (`plan-error-labels.ts`).
  */
-export interface ErrorLabels {
+export interface ErrorLabels extends PlanErrorLabels {
   /** The source as the subject of a title, sentence-initial. */
   source: (p: { source: ErrorSource }) => string
   /** The HTTP status as a title suffix (" (HTTP 503)"). */
@@ -173,6 +175,7 @@ const EN: ErrorLabels = {
     title: ({ status }) => `The change was refused${status}`,
     hint: () => "You'll find why and what to do instead under Details.",
   },
+  ...PLAN_ERROR_LABELS.en,
   notFound: {
     title: () => "This entry no longer exists",
     hint: () => "It may have ended or been deleted. Go back to the list, or try again.",
@@ -291,6 +294,7 @@ const DE: ErrorLabels = {
     title: ({ status }) => `Die Änderung wurde abgelehnt${status}`,
     hint: () => "Warum und was du stattdessen tun kannst, findest du unter Details.",
   },
+  ...PLAN_ERROR_LABELS.de,
   notFound: {
     title: () => "Diesen Eintrag gibt es nicht mehr",
     hint: () =>

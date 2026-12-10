@@ -112,7 +112,17 @@ describe("a plan its client asks the person to run", () => {
     const { call, sent } = cancel()
     const { requestState } = (await call(round())) as unknown as AskToRun
     const declined = await call(round({ state: requestState, ...answer }))
-    expect(declined.structuredContent).toEqual({ status: "declined" })
+    // The plan they declined, so a view tells it from a write's own answer that says declined.
+    expect(declined.structuredContent).toEqual({
+      status: "declined",
+      plan: {
+        tool: "engine_delete_process_instance",
+        engine: "prod-a",
+        environment: "prod",
+        targets: { processInstanceId: "pi-1" },
+        requests: [{ method: "DELETE", path: "/process-instance/pi-1" }],
+      },
+    })
     expect(sent).toEqual([])
   })
 

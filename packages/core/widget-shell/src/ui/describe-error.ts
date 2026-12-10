@@ -24,8 +24,13 @@ import type { FollowUp } from "./view-host.js"
  * {@link OTHER_CONNECTOR_CODE}), `unexpectedAnswer` an answer the page cannot show
  * (`UnexpectedAnswerError`: its section's content threw on it), and `misconfigured` an engine the
  * server cannot read as it is set up, a URL that is no REST API root first ({@link MISCONFIGURED}),
- * never a missing entry, and `rejected` a write the engine contract refused in its target's state
- * (`[rejected]`: an incident a retry does not take or no longer open, a cluster's 404 or 409).
+ * never a missing entry, `rejected` a write the engine contract refused in its target's state
+ * (`[rejected]`: an incident a retry does not take or no longer open, a cluster's 404 or 409), and
+ * three ways a write's plan ran nothing (W7 (c) of #842): `planDeclined` the person's no where
+ * their chat app asked them to run it and `planUnanswered` an ask it handed back unanswered
+ * (`useConfirmedWrite`'s codes, {@link PLAN_DECLINED_CODE}), `planRefused` a token the server
+ * refused (`[PLAN_TOKEN_EXPIRED]` and its siblings: expired, another plan's, engine's or caller's,
+ * or not signed by a key it holds).
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -47,6 +52,9 @@ export const ERROR_KINDS = [
   "unauthorized",
   "forbidden",
   "rejected",
+  "planDeclined",
+  "planUnanswered",
+  "planRefused",
   "notFound",
   "failed",
   "unknown",
@@ -238,6 +246,7 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
   [/^\[unauthorized\]/, "unauthorized"],
   [/^\[forbidden\]/, "forbidden"],
   [/^\[rejected\]/, "rejected"],
+  [/^\[PLAN_TOKEN_[A-Z_]{1,40}\]/, "planRefused"],
 ]
 
 /**
@@ -248,6 +257,21 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
  * reads as one.
  */
 export const OTHER_CONNECTOR_CODE = "other_connector"
+
+/**
+ * The codes `useConfirmedWrite` sets on a write whose plan ran nothing where the person's chat app
+ * asked them within the call: their no (`declined`), and an ask it handed back unanswered
+ * (`input_required`). No text carries them, as {@link OTHER_CONNECTOR_CODE}.
+ */
+export const PLAN_DECLINED_CODE = "plan_declined"
+export const PLAN_UNANSWERED_CODE = "plan_unanswered"
+
+/** The kinds a host's or a hook's code names (`kindOfCode`), past the session's. */
+const CODE_KINDS: ReadonlyMap<unknown, ErrorKind> = new Map<unknown, ErrorKind>([
+  [OTHER_CONNECTOR_CODE, "otherConnector"],
+  [PLAN_DECLINED_CODE, "planDeclined"],
+  [PLAN_UNANSWERED_CODE, "planUnanswered"],
+])
 
 /** The code a refusal carries (`WebApiError.code`, {@link OTHER_CONNECTOR_CODE}), no text. */
 function codeOf(error: unknown): unknown {
@@ -274,7 +298,7 @@ const SESSION_GONE: ReadonlySet<unknown> = new Set([WEB_CODES.signedOut, WEB_COD
 /** The kind a refusal's code names, where its host set one; none for anything else. */
 function kindOfCode(code: unknown): ErrorKind | undefined {
   if (SESSION_GONE.has(code)) return "signedOut"
-  return code === OTHER_CONNECTOR_CODE ? "otherConnector" : undefined
+  return CODE_KINDS.get(code)
 }
 
 /**

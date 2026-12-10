@@ -14,8 +14,7 @@ import {
   inputRequired,
   type ServerContext,
 } from "@modelcontextprotocol/server"
-import { DECLINED } from "./protocol/write-plan.js"
-import type { PlannedRequest, PlanTarget } from "./write-plan.js"
+import { DECLINED, type PlanFacts } from "./protocol/write-plan.js"
 
 /** The key of the elicitation in the round's input requests and responses. */
 const CONFIRM = "confirmPlan"
@@ -23,16 +22,15 @@ const CONFIRM = "confirmPlan"
 /** The one field the person answers. */
 const RUN = "run"
 
-/** What the person declined: nothing was sent. */
-export const DECLINED_ANSWER = { status: DECLINED } as const
+/**
+ * The answer to the person's no: the plan they declined, nothing sent. It names the plan, so a
+ * view tells it from a write's own answer that says `declined` (`isDeclinedPlan`).
+ */
+export const declinedAnswer = (plan: PlanFacts) => ({ status: DECLINED, plan })
 
 /** A plan as its elicitation words it. */
 interface ShownPlan {
-  readonly plan: PlanTarget & {
-    readonly tool: string
-    readonly targets: Readonly<Record<string, unknown>>
-    readonly requests: readonly PlannedRequest[]
-  }
+  readonly plan: PlanFacts
   readonly planToken: string
 }
 

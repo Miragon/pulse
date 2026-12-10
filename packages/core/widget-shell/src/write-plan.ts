@@ -13,18 +13,14 @@
  */
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { askToRun, DECLINED_ANSWER, elicitsPlan, planAnswer } from "./plan-elicitation.js"
+import { askToRun, declinedAnswer, elicitsPlan, planAnswer } from "./plan-elicitation.js"
 import type { PlanBinding, PlanSigner } from "./plan-token.js"
-import { PLAN_TOKEN, PLANNED } from "./protocol/write-plan.js"
+import { PLAN_TOKEN, PLANNED, type PlanFacts, type PlannedRequest } from "./protocol/write-plan.js"
 import { getMcpRequestInfo } from "./request-context.js"
 import type { WriteAudit } from "./write-audit.js"
 
-/** One request a write would send, relative to its engine's API root. */
-export interface PlannedRequest {
-  readonly method: string
-  readonly path: string
-  readonly query?: Readonly<Record<string, string>>
-}
+// What a plan names is the tree both halves share (src/protocol/): a view reads it from the answer.
+export type { PlannedRequest } from "./protocol/write-plan.js"
 
 /** Where a write goes: its engine and that engine's environment. */
 export interface PlanTarget {
@@ -122,6 +118,21 @@ function targetsOf<TArgs>(audit: WriteAudit<TArgs> | undefined, args: TArgs): Ar
   return Object.fromEntries(named.filter(([, value]) => value !== undefined))
 }
 
+/** What `tool`'s call would do where `target` names: its plan, as its answer and its no name it. */
+function factsOf<TClient, TArgs>(
+  tool: PlannedTool<TClient, TArgs>,
+  client: TClient,
+  args: TArgs,
+  target: PlanTarget,
+): PlanFacts {
+  return {
+    tool: tool.name,
+    ...target,
+    targets: targetsOf(tool.audit, args),
+    requests: tool.plan?.requests?.(args, client) ?? [],
+  }
+}
+
 /** The answer of a call without a token: the plan, nothing sent. */
 function planOf<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
@@ -133,12 +144,7 @@ function planOf<TClient, TArgs>(
   const { token, expiresAt } = plans.sign(bindingOf(tool, args, target))
   return {
     status: PLANNED,
-    plan: {
-      tool: tool.name,
-      ...target,
-      targets: targetsOf(tool.audit, args),
-      requests: tool.plan?.requests?.(args, client) ?? [],
-    },
+    plan: factsOf(tool, client, args, target),
     [PLAN_TOKEN]: token,
     expiresAt: new Date(expiresAt).toISOString(),
   }
@@ -187,7 +193,7 @@ export function planStep<TClient, TArgs>(
 /**
  * `write` behind its plan: a call without a token runs `step` (`planStep`, audited by the
  * registrar); one with the token, or the person's yes to it, runs `write`, and their no sends
- * nothing.
+ * nothing and answers the plan they declined.
  */
 export function plannedFirst<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
@@ -199,9 +205,9 @@ export function plannedFirst<TClient, TArgs>(
   return async (client, args, ctx) => {
     const answer = planAnswer(ctx)
     if (answer !== undefined) {
-      return answer.run
-        ? write(client, { ...args, [PLAN_TOKEN]: answer.token }, ctx)
-        : DECLINED_ANSWER
+      if (answer.run) return write(client, { ...args, [PLAN_TOKEN]: answer.token }, ctx)
+      const target = tool.plan?.target?.(args, client) ?? {}
+      return declinedAnswer(factsOf(tool, client, args, target))
     }
     if ((args as Args)[PLAN_TOKEN] !== undefined) return write(client, args, ctx)
     return step(client, args, ctx)
