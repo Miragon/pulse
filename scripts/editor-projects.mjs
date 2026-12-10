@@ -161,9 +161,13 @@ export function editorProjectFindings(ts, abs, rel = abs) {
   for (const extra of extras) {
     for (const file of extra.files) if (!main.files.has(file)) append(checkers, file, extra)
   }
+  // A file several extra projects check is filed under the one that checks the most files (a
+  // tree's own project beside a narrower one, an emit's), so one nested tsconfig.json covers it.
+  const broadest = (projects) =>
+    projects.reduce((best, extra) => (extra.files.size > best.files.size ? extra : best))
   const uncovered = new Map()
   for (const [file, checkedBy] of checkers) {
-    if (owner(file) === undefined) append(uncovered, checkedBy[0].name, relative(file))
+    if (owner(file) === undefined) append(uncovered, broadest(checkedBy).name, relative(file))
   }
   const mainFiles = [...main.files].map(relative)
   for (const [name, files] of uncovered) {

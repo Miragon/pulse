@@ -108,6 +108,26 @@ describe("editorProjectFindings over fixture packages", () => {
     ])
   })
 
+  it("files a file a narrower project checks too under the broadest, one tree one fix", () => {
+    // A declaration emit over the widgets' entry alone, beside the project that checks the tree.
+    const emit = {
+      ...CONNECTOR,
+      "tsconfig.widgets-types.json": JSON.stringify({
+        extends: "./tsconfig.widgets.json",
+        compilerOptions: { declaration: true, outDir: "dist/widgets-types" },
+        files: ["src/widgets/view.tsx"],
+        include: [],
+      }),
+    }
+    assert.deepEqual(findings(emit), [])
+    assert.deepEqual(findings({ ...emit, "src/widgets/tsconfig.json": null }), [
+      "pkg/src/widgets: 2 file(s) only tsconfig.widgets.json checks open in an inferred " +
+        "project in editors (no strict, no react-jsx, the wrong globals): no tsconfig.json above " +
+        'them includes them. Add pkg/src/widgets/tsconfig.json with { "extends": ' +
+        '"../../tsconfig.widgets.json", "include": ["."] }',
+    ])
+  })
+
   it("flags a nested tsconfig.json whose compiler options differ from the gate's project", () => {
     const loose = JSON.stringify({
       extends: "../../tsconfig.widgets.json",
