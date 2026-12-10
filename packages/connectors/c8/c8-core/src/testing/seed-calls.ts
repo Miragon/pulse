@@ -1,4 +1,11 @@
-import { C8_WORLD, type C8SeedEngine, type C8SeedRequest } from "./c8-world.js"
+import { Tenants } from "../mapping/tenants.js"
+import {
+  C8_WORLD,
+  type C8SeedEngine,
+  type C8SeedRequest,
+  type C8WorldInstance,
+  type C8WorldValue,
+} from "./c8-world.js"
 
 interface DeploymentAnswer {
   readonly deployments: readonly {
@@ -14,6 +21,37 @@ export class C8SeedCalls {
   private static readonly BOUNDARY = "pulse-c8-world"
 
   constructor(private readonly engine: C8SeedEngine) {}
+
+  static plainVariables(
+    variables: Readonly<Record<string, C8WorldValue>>,
+  ): Record<string, string | number | null> {
+    return Object.fromEntries(
+      Object.entries(variables).map(([name, value]) => [
+        name,
+        typeof value === "object" && value !== null ? value.date : value,
+      ]),
+    )
+  }
+
+  async startEach<Instance extends string>(
+    definitionId: string,
+    instances: readonly C8WorldInstance<Instance>[],
+  ): Promise<Record<Instance, string>> {
+    const instanceIds: Partial<Record<Instance, string>> = {}
+    for (const instance of instances) {
+      const started = await this.post<{ readonly processInstanceKey: string }>(
+        "/process-instances",
+        {
+          processDefinitionKey: definitionId,
+          tenantId: Tenants.clusterIdOf(null),
+          businessId: instance.businessKey,
+          variables: C8SeedCalls.plainVariables(instance.variables),
+        },
+      )
+      instanceIds[instance.businessKey] = started.processInstanceKey
+    }
+    return instanceIds as Record<Instance, string>
+  }
 
   post<Body>(path: string, body: unknown): Promise<Body> {
     return this.json<Body>(path, C8SeedCalls.jsonRequest("POST", body))

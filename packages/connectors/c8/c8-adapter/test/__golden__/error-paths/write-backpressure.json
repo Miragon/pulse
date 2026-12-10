@@ -1,0 +1,26 @@
+{
+  "case": "write-backpressure",
+  "connection": {
+    "credentials": {
+      "kind": "none"
+    },
+    "endpoint": "http://127.0.0.1:<port>/v2",
+    "readOnly": false
+  },
+  "probes": [
+    {
+      "call": "retryIncident 2251799813685387",
+      "outcome": {
+        "failure": "engineFailure",
+        "hint": null,
+        "mayHaveApplied": false,
+        "message": "HTTP 503 Service Unavailable: Expected to handle REST API request, but the broker rejected it due to backpressure"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/incidents/2251799813685387",
+        "PATCH /v2/jobs/2251799813685388"
+      ]
+    }
+  ]
+}

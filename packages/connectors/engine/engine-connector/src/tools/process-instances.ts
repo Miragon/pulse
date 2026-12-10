@@ -45,6 +45,8 @@ import {
   ENGINE_INSPECT_PROCESS_INSTANCE,
 } from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
+import { registerCancelInstanceTool } from "./cancel-instance.js"
+import { registerChangeVariableTool } from "./change-variable.js"
 
 function registerStartProcessInstance(register: EngineToolRegistrar) {
   register({
@@ -54,6 +56,7 @@ function registerStartProcessInstance(register: EngineToolRegistrar) {
       "Start a new process instance by process definition key. Optionally set a business key and initial variables.",
     annotations: { destructiveHint: false, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processDefinitionKey"] },
     inputSchema: { ...startProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       startProcessInstanceByKey({
@@ -139,6 +142,15 @@ function registerGetActivityInstanceTree(register: EngineToolRegistrar) {
   })
 }
 
+/** The skip flags a cancel was given, as its query sends them; none without one. */
+function skipFlagsQuery(args: Record<`skip${string}`, boolean | undefined>) {
+  const flags = Object.entries(args).filter(
+    ([name, on]) => name.startsWith("skip") && on !== undefined,
+  )
+  if (flags.length === 0) return {}
+  return { query: Object.fromEntries(flags.map(([name, on]) => [name, String(on)])) }
+}
+
 function registerDeleteProcessInstance(register: EngineToolRegistrar) {
   register({
     name: "engine_delete_process_instance",
@@ -148,6 +160,16 @@ function registerDeleteProcessInstance(register: EngineToolRegistrar) {
       "started (unless skipSubprocesses) and cancels the calling activity if it was itself called.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
+    plan: {
+      requests: ({ processInstanceId, ...flags }) => [
+        {
+          method: "DELETE",
+          path: `/process-instance/${processInstanceId}`,
+          ...skipFlagsQuery(flags),
+        },
+      ],
+    },
     inputSchema: { ...deleteProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await deleteProcessInstance({
@@ -172,6 +194,12 @@ function registerModifyProcessInstance(register: EngineToolRegistrar) {
       "Modify a running process instance by moving tokens. Supports cancel, startBeforeActivity, startAfterActivity, and startTransition instructions.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
+    plan: {
+      requests: (args) => [
+        { method: "POST", path: `/process-instance/${args.processInstanceId}/modification` },
+      ],
+    },
     inputSchema: { ...modifyProcessInstanceInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await modifyProcessInstance({
@@ -224,6 +252,7 @@ function registerSetProcessInstanceVariable(register: EngineToolRegistrar) {
     description: `Set a single variable on a process instance; pass back the valueInfo read. ${CUT_VALUE_WRITE_RULE}`,
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...setProcessInstanceVariableInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setProcessInstanceVariable({
@@ -252,6 +281,7 @@ function registerSetProcessInstanceSuspension(register: EngineToolRegistrar) {
       "Set the suspension state of a process instance. suspended=true suspends it (jobs, timers, and message correlations are frozen); suspended=false activates (unsuspends) it again.",
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...setProcessInstanceSuspensionInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await updateSuspensionStateById({
@@ -275,8 +305,10 @@ export function registerProcessInstanceTools(register: EngineToolRegistrar) {
   registerInspectProcessInstance(register)
   registerGetActivityInstanceTree(register)
   registerDeleteProcessInstance(register)
+  registerCancelInstanceTool(register)
   registerModifyProcessInstance(register)
   registerGetProcessInstanceVariables(register)
   registerSetProcessInstanceVariable(register)
+  registerChangeVariableTool(register)
   registerSetProcessInstanceSuspension(register)
 }

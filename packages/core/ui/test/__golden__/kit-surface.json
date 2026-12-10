@@ -185,6 +185,9 @@
       "DataTableColumn": {
         "declared": "interface DataTableColumn<Row = unknown> { key: string; label?: ReactNode; name?: string; align?: \"left\" | \"right\"; plain?: boolean; sort?: ColumnSort; className?: string; width?: number; fill?: boolean; fit?: boolean; cell?: (row: Row) => ReactNode; cellClassName?: string; }"
       },
+      "DataTableGroup": {
+        "declared": "interface DataTableGroup { key: string; head: ReactNode; rows: ReactNode; foot?: ReactNode; }"
+      },
       "DataTableMessages": {
         "declared": "interface DataTableMessages { selectAll: string; resizeColumn: (params: { column: string; }) => string; columnWidth: (params: { width: string; }) => string; columnMenu: (params: { column: string; }) => string; fitColumn: string; widerColumn: string; narrowerColumn: string; resetColumns: string; rowOpens: string; rowOpensCopies: string; }"
       },
@@ -325,6 +328,12 @@
       },
       "GroupCardProps": {
         "declared": "interface GroupCardProps { expanded: boolean; onToggle: () => void; title: ReactNode; summary?: (toggle: ReactNode) => ReactNode; as?: SectionHeadingLevel; children?: ReactNode; }"
+      },
+      "GroupedDataTable": {
+        "declared": "function GroupedDataTable(props: GroupedDataTableProps): import(\"react\").JSX.Element"
+      },
+      "GroupedDataTableProps": {
+        "declared": "interface GroupedDataTableProps extends Pick<DataTableProps, \"bodyRef\" | \"className\" | \"columns\" | \"copyHint\" | \"footer\" | \"label\" | \"skeletonRows\" | \"tableClassName\" | \"wrapHeads\"> { groups: ReadonlyArray<DataTableGroup>; empty?: ReactNode; }"
       },
       "HOST_FONT_VARIABLES": {
         "declared": "const HOST_FONT_VARIABLES: { readonly \"--font-sans\": \"--host-font-sans\"; readonly \"--font-mono\": \"--host-font-mono\"; }"

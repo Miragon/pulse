@@ -122,8 +122,11 @@ async function readJobs(
   return JobList.read(engine.engineId, { scope, segment, ...after }, runtime, now)
 }
 
-/** The first pages and their counts, kept 30 s per engine and arguments for every caller. */
-const jobsFloor = screenFloor<JobListModel>()
+/**
+ * The first pages and their counts, kept 30 s per engine and arguments for every caller, until a
+ * write tool answered on the cluster (`dropOnWrite`, as the jobs screen's first page goes).
+ */
+const jobsFloor = screenFloor<JobListModel>({ dropOnWrite: true })
 
 /** The counts of `model` as the view shows them, a lower bound flagged where the cluster stopped. */
 function countedOf(model: JobListModel): Counted {

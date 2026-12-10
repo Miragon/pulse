@@ -7,6 +7,7 @@ import {
   expectNoAxeFinding,
   idpRecord,
   navEntry,
+  sectionEntry,
   originOf,
   recordCalls,
   SHORT_TOKEN_SECONDS,
@@ -142,8 +143,8 @@ test.describe("a session's token", () => {
       record.grants.filter((grant) => grant.type === "refresh_token" && grant.session === session)
         .length
     const before = renewals(await idpRecord("short"))
-    await navEntry(page, "Incidents").click()
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await sectionEntry(page, "Incidents").click()
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     expect(renewals(await idpRecord("short"))).toBeGreaterThan(before)
@@ -185,13 +186,14 @@ test.describe("a session's token", () => {
     await page.waitForTimeout(1_500)
     expect([...new Set(refused)], JSON.stringify(refused)).toEqual(refused)
 
-    // A section opened after it: its title stays the page's heading, its reads refused once, and
-    // each of its parts says only that it is not loaded: no box, no second word of the session.
-    await navEntry(page, "Incidents").click()
+    // A section opened after it (the incident screen narrowed to the engine, #671 S7b): its title
+    // stays the page's heading, its reads refused once, and it says only that the engines it reads
+    // are not loaded: no box, no second word of the session.
+    await sectionEntry(page, "Incidents").click()
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible()
-    await expect(page.getByText("This content couldn't be loaded").first()).toBeVisible({
+    await expect(page.getByText("The engines couldn't be loaded")).toBeVisible({
       timeout: 15_000,
     })
     await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0)
@@ -222,7 +224,7 @@ test.describe("a session's token", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     await expect(page.getByText("Your session has ended")).toHaveCount(0)

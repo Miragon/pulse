@@ -7,23 +7,25 @@
  *
  * `/app` opens the page's start page (every engine side by side and the server's boards; with one
  * engine and no board that engine), `/app/search` the search for an instance across engines (`?q=`
- * what it searches), `/app/fleet` the cross-engine overview's old address (read as `/app` and
- * replaced by it until the transition ends), `/app/boards/:id` a board and
- * `/app/engines/:engine/…` an engine's views. These addresses are public and stay stable from the first release that ships
- * them: a change keeps the old address readable and replaces it by the new one for the transition
- * period. `/app/cockpit` is the address of every view before this scheme, whose query names the
- * cockpit's arguments: the page reads it and replaces it by the view's own address, readable as
- * such until one minor version after the start page replaces the cross-engine overview (owner
- * decision of 2026-11-19). It is also the address of a place no path names whole (`urlOf`): an id
- * that can be no segment (empty, `.`, `..`) for good, an incident until the instance screen finds
- * its instance. So taking it out of the pages needs another home for those first. The signed-out
- * page, `/app/signed-out`, is a route of the server's own, which serves the same page without a
- * session: no page of the build names it.
+ * what it searches), `/app/incidents` the open root incidents of every engine by process and cause
+ * (its query the screen's filter), `/app/boards/:id` a board and `/app/engines/:engine/…` an
+ * engine's views, its `incidents` the incident screen narrowed to it. These addresses are public
+ * and stay stable from the first release that ships them: a change keeps the old address readable
+ * and replaces it by the new one for the transition period. `/app/fleet`, the cross-engine
+ * overview's old address, and `incidents/cause`, a cause's, left the pages one minor version after
+ * the release that replaced them (#671 S10), so the server answers them with 404, as any address
+ * under `/app` that names no page.
+ * `/app/cockpit` is the address of every view before this scheme, whose query names the cockpit's
+ * arguments: the page reads it and replaces it by the view's own address. It is also the address
+ * of a place no path names whole (`urlOf`): an id that can be no segment (empty, `.`, `..`) for
+ * good, an incident until the instance screen finds its instance. So taking it out of the pages
+ * needs another home for those first. The signed-out page, `/app/signed-out`, is a route of the
+ * server's own, which serves the same page without a session: no page of the build names it.
  */
 export const PAGES = {
   app: "/app",
   search: "/app/search",
-  fleet: "/app/fleet",
+  allIncidents: "/app/incidents",
   board: "/app/boards/:id",
   engine: "/app/engines/:engine",
   process: "/app/engines/:engine/processes/:process",
@@ -31,7 +33,6 @@ export const PAGES = {
   instance: "/app/engines/:engine/instances/:instance",
   incident: "/app/engines/:engine/instances/:instance/incidents/:incident",
   incidents: "/app/engines/:engine/incidents",
-  cause: "/app/engines/:engine/incidents/cause",
   jobs: "/app/engines/:engine/jobs",
   cockpit: "/app/cockpit",
 } as const

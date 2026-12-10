@@ -12,6 +12,7 @@ import {
   collectErrors,
   expectNoAxeFinding,
   navEntry,
+  sectionEntry,
   type PageCall,
   recordCalls,
   rendered,
@@ -350,10 +351,10 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
   // The page shows a Camunda 8 engine whole on its screens (the chat opens its process, its
   // instance list and an instance too, test:host's camunda8.spec.ts, camunda8-cockpit.spec.ts and
   // camunda8-instances.spec.ts): a tile's row opens its instance, an incident the instance that
-  // holds it with the incident in focus, the count with incident the engine's processes with one,
-  // the diagram its process and the chip the engine's processes, each a new entry of the page's
-  // history.
-  test("a Camunda 8 engine's tiles and chip open the page's screens", async ({ page }) => {
+  // holds it with the incident in focus, the diagram its process and the chip the engine's
+  // processes; the count with incident opens its incidents (#671 S9), the page's incident screen
+  // narrowed to the engine, which the page claims (S7b). Each is a new entry of the page's history.
+  test("a Camunda 8 engine's tiles and chip open its screens and incidents", async ({ page }) => {
     const errors = collectErrors(page)
     await signIn(page, `/app/boards/${ORDERS_BOARD}`, { deployment: "camunda8" })
     await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
@@ -377,10 +378,14 @@ test.describe("a board's page over a Camunda 7 engine and a Camunda 8 one", () =
     await tile(page, "With incident on c8-orders")
       .getByRole("button", { name: new RegExp(`^${C8_ENGINE} `) })
       .click()
-    await expect(h1).toHaveText(C8_ENGINE, { timeout: 15_000 })
-    const url = new URL(page.url())
-    expect(`${url.pathname}${url.search}`).toBe(`/app/engines/${C8_ENGINE}?scope=incident`)
-    await expect(page.getByRole("radio", { name: /^With incident/ })).toBeChecked()
+    await expect(h1).toHaveText(`${C8_ENGINE} · Incidents`, { timeout: 15_000 })
+    expect(new URL(page.url()).pathname).toBe(`/app/engines/${C8_ENGINE}/incidents`)
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(
+      page
+        .getByRole("table", { name: "Incidents by cause" })
+        .getByRole("row", { name: /^Job no retries at .+ in Order fulfillment: / }),
+    ).toBeVisible({ timeout: 15_000 })
     await page.goBack()
     await expect(ordersHeading(page)).toBeVisible({ timeout: 15_000 })
     await tile(page, "Order fulfillment")

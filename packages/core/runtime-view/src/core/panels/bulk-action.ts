@@ -4,8 +4,8 @@ import type {
   InstanceFilter,
   InstanceId,
   InstanceSummary,
-  ProcessCommands,
 } from "@miragon/pulse-engine-core"
+import type { EngineCommands } from "../../ports/index.js"
 import type {
   BulkKind,
   InstanceListFilter,
@@ -28,6 +28,11 @@ export interface BulkWording {
   readonly arrival?: string
 }
 
+export type BulkSubmit = (
+  instanceIds: readonly InstanceId[],
+  reason: string | undefined,
+) => Promise<BulkOperationId>
+
 export interface BulkAction {
   readonly kind: BulkKind
   readonly wording: BulkWording
@@ -36,11 +41,7 @@ export interface BulkAction {
   eligibleFilter(filter: InstanceFilter): InstanceFilter
   arrivedFilter?(filter: InstanceFilter): InstanceFilter
   matching(filter: InstanceListFilter, counts: ScopeCounts): InstanceCount
-  submit(
-    commands: ProcessCommands,
-    instanceIds: readonly InstanceId[],
-    reason: string | undefined,
-  ): Promise<BulkOperationId>
+  submitter(commands: EngineCommands | undefined): BulkSubmit | undefined
 }
 
 export interface OfferedBulkAction extends BulkAction {

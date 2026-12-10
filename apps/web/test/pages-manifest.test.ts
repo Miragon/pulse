@@ -99,6 +99,19 @@ describe("the build's pages.json", () => {
     }
   })
 
+  it("is none at an address that left the pages: 404, never the sign-in, as at any other (#671 S10)", async () => {
+    for (const path of [
+      // The cross-engine overview's, which /app replaced, and a cause's, which an engine's
+      // incidents narrowed to it replaced.
+      "/app/fleet",
+      "/app/engines/prod/incidents/cause?activity=charge&type=failedJob&signature=declined",
+    ]) {
+      const response = await get(path)
+      expect(response.status, path).toBe(404)
+      expect(response.headers.get("location"), path).toBeNull()
+    }
+  })
+
   it("leaves the signed-out page to the server, which serves the build's page there", async () => {
     expect(PAGE_PATTERNS).not.toContain("/app/signed-out")
     const response = await get("/app/signed-out?reason=expired")

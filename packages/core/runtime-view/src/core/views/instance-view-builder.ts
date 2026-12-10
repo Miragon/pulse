@@ -38,9 +38,10 @@ export class InstanceViewBuilder {
     const headline = InstanceHeadline.of(this.screen.headline, incidents)
     const header = this.header()
     const waitRows = WaitRows.of(this.screen.waits)
-    const waits = this.snapshot.writable
-      ? new MoveOptions(detail, this.snapshot.diagramXml, this.snapshot.cli).applied(waitRows)
-      : { rows: waitRows, moves: [] }
+    const waits =
+      this.snapshot.writes?.moves === true
+        ? new MoveOptions(detail, this.snapshot.diagramXml, this.snapshot.cli).applied(waitRows)
+        : { rows: waitRows, moves: [] }
     return {
       kind: "instance",
       engine: this.snapshot.engine,
@@ -52,7 +53,7 @@ export class InstanceViewBuilder {
       incidents,
       waitStates: waits.rows,
       path: PathRows.of(this.screen.path),
-      variables: new VariableRows(detail, this.snapshot.writable).rows(),
+      variables: new VariableRows(detail, this.snapshot.writes?.variables === true).rows(),
       truncated: this.screen.truncated,
       cut: this.screen.cut ?? [],
       ...(waits.moves.length === 0 ? {} : { moves: waits.moves }),

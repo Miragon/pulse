@@ -1,15 +1,16 @@
 import { TableEmptyState } from "@miragon/pulse-ui"
 import { HandOffButton } from "@miragon/pulse-widget-shell/widgets"
 import { useT } from "../../messages/use-t.js"
-import type { VariableValue } from "../../view-models.js"
+import { ENGINE_CHANGE_VARIABLE } from "../../tool-names.js"
+import type { EngineDialect, VariableValue } from "../../view-models.js"
 import { VariablesTable } from "../instance-sections.js"
 import { useActionAllowed } from "../lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 
 /**
  * The model reads values through the tool (hosts treat its output as data); a fix is only
- * proposed, and only where a value can be set on the engine (`canSet`: not on a read-only engine
- * such as a Camunda 8 cluster).
+ * proposed, and only where a value can be set on the engine (`canSet`: not on a read-only engine,
+ * a Camunda 8 cluster's by the contract's variable change, #842 S9).
  */
 function checkVariablesHandOff(
   instanceId: string,
@@ -37,6 +38,8 @@ export function VariablesTab({
   readOnly,
   ended = false,
   fromHistory = false,
+  dialect,
+  businessKey,
 }: {
   variables: Record<string, VariableValue>
   instanceId: string
@@ -45,11 +48,14 @@ export function VariablesTab({
   readOnly: boolean
   ended?: boolean
   fromHistory?: boolean
+  dialect?: EngineDialect | undefined
+  businessKey?: string | null
 }) {
   const t = useT()
   const { ask } = useHandOff()
   const handOffs = useHandOffsShown()
-  const canSet = useActionAllowed("engine_set_process_instance_variable", engineId)
+  const write = dialect === "c8" ? ENGINE_CHANGE_VARIABLE : "engine_set_process_instance_variable"
+  const canSet = useActionAllowed(write, engineId)
   return (
     <>
       {handOffs && !ended && (
@@ -68,6 +74,8 @@ export function VariablesTab({
           instanceId={instanceId}
           engine={engineId}
           readOnly={readOnly}
+          dialect={dialect}
+          businessKey={businessKey}
         />
       )}
     </>

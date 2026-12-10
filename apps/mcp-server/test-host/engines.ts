@@ -13,6 +13,11 @@ export const CHAIN_ENGINE = "shop"
 /** The stub's engine at history level NONE, test:web's `noHistory` deployment's one engine. */
 export const NO_HISTORY_ENGINE = "lean"
 /**
+ * test:web's `incidents` deployment's Camunda 7 engine: the request-count goldens' medium world
+ * (thousands of open root incidents of two failures), whose cause list's read stops at 2,000.
+ */
+export const BUSY_ENGINE = "busy"
+/**
  * Env var carrying the stub engine's origin to the workers (set by
  * global-setup.ts). Its `/__control/*` routes let a scenario hold an answer.
  */
@@ -86,3 +91,15 @@ export const C8_UNBOARDED_ENGINE = "c8-billing"
 export const C8_OPERATE = "https://operate.example.com/operate"
 /** The board over the stub and the C8 engine. */
 export const ORDERS_BOARD = "orders"
+/**
+ * Env vars carrying the host page of the deployment under OAuth whose cluster takes writes
+ * (global-setup.ts, #842 S6), a loopback cluster of its own under one profile that says
+ * `"readOnly": false`, the host's client signed in to a loopback realm, and that cluster's origin,
+ * whose control counts what it was asked apart from the other deployments' cluster.
+ */
+export const C8_WRITES_HOST_ENV = "HOST_SIM_C8_WRITES_URL"
+export const C8_WRITES_CONTROL_ENV = "HOST_SIM_C8_WRITES_ENGINE_URL"
+/** The same cluster's deployment under `engine:admin`, which offers its cancel too (#842 S8). */
+export const C8_WRITES_ADMIN_HOST_ENV = "HOST_SIM_C8_WRITES_ADMIN_URL"
+/** That deployment's cluster, which takes the retry of an incident. */
+export const C8_WRITABLE_ENGINE = "c8-writable"

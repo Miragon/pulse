@@ -34,7 +34,11 @@ export class BulkRunControl {
     const run = this.run()
     const commands = this.context.commands
     const operationId = run?.stopTarget()
-    if (run === undefined || commands === undefined || operationId === undefined) {
+    if (
+      run === undefined ||
+      commands?.stopBulkOperation === undefined ||
+      operationId === undefined
+    ) {
       return
     }
     run.stopping()

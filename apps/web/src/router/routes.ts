@@ -15,7 +15,8 @@ import {
   PROCESS_PLACES,
   processScreenOf,
 } from "./place-screens.js"
-import { SEARCH_VIEW, searchedIn, searchUrlOf } from "./search-address.js"
+import { engineIncidentsScreenOf, incidentsQueryOf } from "./incidents-address.js"
+import { ownPlaceAt, ownUrlOf, type OwnPlace } from "./own-addresses.js"
 import {
   filterOf,
   filterQueryOf,
@@ -47,8 +48,7 @@ const LANDING: Place = { view: "landing" }
 
 /**
  * The cockpit's place of the cross-engine overview (its `view: "fleet"`), which the start page
- * replaces: its old address, `/app/fleet`, reads as the start page's and gives way to `/app`, and
- * the page claims the place where the cockpit reports it.
+ * replaces: the page claims the place where the cockpit reports it, and its address is `/app`.
  */
 const FLEET = "fleet"
 
@@ -187,18 +187,25 @@ const INCIDENTS_IN_FOCUS = word("focus", "scope", "incidents", "incident")
 const FOCUSED = { ...INSTANCE, incident: "incidentId" } as const
 
 /**
+ * An engine's incidents (an old address of the cockpit's narrowed them by a process and a type) and
+ * a cause, in the incident screen's words of its filter, an empty one left out (#671 S7b, 2.12).
+ */
+const ENGINE_INCIDENTS = incidentsQueryOf("incidents")
+const CAUSE = incidentsQueryOf("cluster-detail")
+
+/**
  * Every view's address, as the plan's address scheme names it: the query carries the view's state
  * alone, its defaults left out. An incident lies under the instance that raised it; the cockpit's
  * place of an incident names the incident alone, so it keeps the cockpit's query until the page
- * finds the instance (`urlOf`), and its address opens the incident by its id. A board's drill
- * onto a Camunda 8 engine writes the processes with incident in focus to the engine's own address
- * with its list's scope, and an incident in focus beside its instance to the incident's address
- * under it, each read back as the place of the address before it (`readAddress` takes the first).
+ * finds the instance (`urlOf`), and its address opens the incident by its id. The processes with
+ * incident in focus go to the engine's own address with its list's scope, and a board's drill onto
+ * a Camunda 8 engine's incident, in focus beside its instance, to the incident's address under it,
+ * each read back as the place of the address before it (`readAddress` takes the first). An
+ * engine's incidents and a cause go to the incident screen's address narrowed to the engine, in its
+ * words (#671 S7b, 2.12), which the page's own addresses read (`ownPlaceAt`).
  */
 const ADDRESSES: readonly Address[] = [
   { page: PAGES.app, view: "landing", params: {}, query: [] },
-  // The cross-engine overview's old address: the start page's now, which gives way to /app.
-  { page: PAGES.fleet, view: "landing", params: {}, query: [] },
   { page: PAGES.board, view: "board", params: { id: "board" }, query: [] },
   { page: PAGES.engine, view: "overview", params: ENGINE, query: [] },
   { page: PAGES.engine, view: "overview", params: ENGINE, query: [INCIDENTS_IN_FOCUS] },
@@ -218,17 +225,8 @@ const ADDRESSES: readonly Address[] = [
   { page: PAGES.instance, view: "instance-detail", params: INSTANCE, query: [] },
   INCIDENT_ADDRESS,
   { page: PAGES.incident, view: "instance-detail", params: FOCUSED, query: [] },
-  { page: PAGES.incidents, view: "incidents", params: ENGINE, query: [] },
-  {
-    page: PAGES.cause,
-    view: "cluster-detail",
-    params: ENGINE,
-    query: [
-      text("activityId", "activity"),
-      text("incidentType", "type"),
-      text("messageSignature", "signature"),
-    ],
-  },
+  { page: PAGES.incidents, view: "incidents", params: ENGINE, query: ENGINE_INCIDENTS },
+  { page: PAGES.incidents, view: "cluster-detail", params: ENGINE, query: CAUSE },
   {
     page: PAGES.jobs,
     view: "jobs",
@@ -428,9 +426,11 @@ function startOf(place: Place): PageStart {
  * process's instances, which it shows as the process screen at its latest version, its running
  * instances listed (with its incidents in focus, those with incident); an instance's view or its history,
  * which it shows as the instance screen (the history its tab); an incident by its id, which it
- * leads on to the instance that holds its root. An engine named alone (one without sections, as the
- * cockpit reports it) is no such place: the cockpit shows its one state; nor is a place with an id
- * that can be no segment, which keeps the cockpit's query.
+ * leads on to the instance that holds its root; an engine's incidents and a cause, which it shows
+ * as the incident screen narrowed to the engine (`engineIncidentsScreenOf`, through the engine
+ * screen's and the process screen's shapes and every shape no other screen takes). An engine named
+ * alone (one without sections, as the cockpit reports it) is no such place: the cockpit shows its
+ * one state; nor is a place with an id that can be no segment, which keeps the cockpit's query.
  */
 export function screenOf(place: Place): PageScreen | undefined {
   const { view, engine, incidentId } = place
@@ -452,7 +452,7 @@ export function screenOf(place: Place): PageScreen | undefined {
         ? { kind: "incident", engine, incident: incidentId }
         : undefined
     default:
-      return undefined
+      return engineIncidentsScreenOf(place)
   }
 }
 
@@ -504,7 +504,8 @@ function incidentPathOf(engine: string, instance: string, incident: string): str
  * `/app`; the engine's own address with its list's filter in the query, the defaults left out; a process's own address with
  * its version and its list's filter in the query, the defaults left out; an instance's own address,
  * or an incident's under it, with its tab in the query where the reader picked one; an incident
- * by its id alone in the cockpit's query.
+ * by its id alone in the cockpit's query; the search's and the incident screen's own addresses
+ * across engines (`ownUrlOf`).
  */
 export function screenUrlOf(screen: PageScreen): string {
   switch (screen.kind) {
@@ -530,24 +531,27 @@ export function screenUrlOf(screen: PageScreen): string {
     }
     case "incident":
       return urlOf({ view: "incident-detail", engine: screen.engine, incidentId: screen.incident })
-    case "search":
-      return searchUrlOf(screen.text)
+    default:
+      // The page's own screens across engines: the search's and the incident screen's addresses.
+      return ownUrlOf(screen)
   }
 }
 
 /**
- * The search's route: its place (`view: "search"` with what it searches, the navigation's field
- * keeps it), its canonical address (the text trimmed, any other parameter dropped) and its screen;
- * the cockpit's landing its start, which the page never shows there.
+ * The route of an address of the page's own screens (`ownPlaceAt`: the search, the incident screen
+ * across engines or narrowed to one): its place (the search's with what it searches, which the
+ * navigation's field keeps; the incident screen's, which the navigation marks), its canonical
+ * address (the screen's state as its query keeps it, any other parameter dropped) and its screen;
+ * the cockpit's start the place names (the landing across engines, which the page never shows
+ * there; an engine's incidents, where the page shows the cockpit's one state of a refused profile).
  */
-function searchRouteOf({ search }: PageLocation): ViewRoute {
-  const text = searchedIn(search)
+function ownRouteOf({ place, screen, start }: OwnPlace): ViewRoute {
   return {
     kind: "view",
-    place: { view: SEARCH_VIEW, q: text },
-    url: searchUrlOf(text),
-    start: { view: COCKPIT_VIEW, args: LANDING },
-    screen: { kind: "search", text },
+    place,
+    url: screenUrlOf(screen),
+    start: { view: COCKPIT_VIEW, args: start },
+    screen,
     title: { kind: "product" },
   }
 }
@@ -561,15 +565,16 @@ function titleOf(place: Place): PageTitle {
 }
 
 /**
- * The view a location of a page with a view opens. The search's address opens the page's search
- * (`searchRouteOf`). A canonical address names its view (`ADDRESSES`); the cockpit's query under `/app/cockpit`, the address of every view before this
+ * The view a location of a page with a view opens. An address of the page's own screens across
+ * engines opens its screen (`ownRouteOf`: the search, the incident screen). A canonical address names its view (`ADDRESSES`); the cockpit's query under `/app/cockpit`, the address of every view before this
  * scheme, names it as the tool's arguments, and the route's `url` is its canonical address, which
  * replaces it. Where the page shows the place with a screen of its own (`screenOf`), the route
  * names it beside the cockpit's start, with the screen's state from the query, which its canonical
  * address keeps (`screenUrlOf`).
  */
 export function viewRouteOf(location: PageLocation): ViewRoute {
-  if (location.pathname === PAGES.search) return searchRouteOf(location)
+  const own = ownPlaceAt(location)
+  if (own !== undefined) return ownRouteOf(own)
   const { place, url } =
     location.pathname === PAGES.cockpit ? readCockpit(location.search) : readAddress(location)
   // An engine named alone is its address's place too: the page's screen, or the cockpit's one state.

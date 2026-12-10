@@ -4,7 +4,7 @@
  * configuration with the source of every value.
  */
 
-import { PROFILE_NAME } from "@miragon/pulse-profile"
+import { isReadOnly, PROFILE_NAME } from "@miragon/pulse-profile"
 import { compact } from "../util.js"
 import { refusalOf } from "./profile-file.js"
 import { describeProblems } from "./profile-problems.js"
@@ -115,7 +115,7 @@ function summaryValues(file: ConfigFile, name: string) {
     url: profile.url ?? null,
     engine: profile.engine ?? null,
     auth: profile.auth?.type ?? (profile.auth?.username === undefined ? null : "basic"),
-    readOnly: profile.readOnly === true,
+    readOnly: isReadOnly(profile),
   }
 }
 

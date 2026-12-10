@@ -90,6 +90,7 @@ export const en = {
   "screen.process.callsUnread":
     "The processes this version calls couldn't be loaded. Refresh to try again.",
   "screen.process.split": "Resize diagram and instances",
+  "screen.process.incidents": "Incidents of this process",
   "screen.process.instances": "Instance list",
   "screen.process.list.loading": "Loading the instances…",
   "screen.process.list.failed": "The instances couldn't be loaded",
@@ -101,6 +102,7 @@ export const en = {
   "screen.start.engines": ({ count }: Readonly<Record<string, unknown>>) =>
     String(count) === "1" ? "1 engine" : `${String(count)} engines`,
   "screen.start.refused": "{count} refused",
+  "screen.start.incidents": "Incidents",
   "screen.start.loading": "Loading the engines…",
   "screen.start.listFailed": "The engines couldn't be loaded",
   "screen.start.failed": "{engine} couldn't be read",
@@ -134,6 +136,45 @@ export const en = {
   "screen.search.unsearched": "No engine could be searched",
   "screen.search.unsearchedHint":
     "Above, each engine says why it couldn't be searched and what you can do.",
+
+  "screen.incidents.title": "Incidents",
+  "screen.incidents.titleOn": "{engine} · Incidents",
+  "screen.incidents.loading": "Reading the open incidents of every engine…",
+  "screen.incidents.loadingOn": "Reading the open incidents of {engine}…",
+  "screen.incidents.listFailed": "The engines couldn't be loaded",
+  "screen.incidents.failed": "{engine} couldn't be read",
+  "screen.incidents.unread": "No engine could be read",
+  "screen.incidents.unreadHint":
+    "Above, each engine says why it couldn't be read and what you can do.",
+  "screen.incidents.filters": "Filter the incidents",
+  "screen.incidents.engine": "Engine",
+  "screen.incidents.allEngines": "All engines",
+  "screen.incidents.allProcesses": "All processes",
+  "screen.incidents.processOption": "{name} ({key})",
+  "screen.incidents.processInTenant": "{process}, tenant {tenant}",
+  "screen.incidents.process": "Process",
+  "screen.incidents.allTypes": "All types",
+  "screen.incidents.type": "Incident type",
+  "screen.incidents.search": "Search causes",
+  "screen.incidents.searchPlaceholder": "Search element, message, process",
+  "screen.incidents.searchRows": "Search instance or incident ID",
+  "screen.incidents.tooLong": ({ most }: Readonly<Record<string, unknown>>) =>
+    `A search has at most ${String(most)} ${String(most) === "1" ? "character" : "characters"}. Shorten the text to search.`,
+  "screen.incidents.element": "At",
+  "screen.incidents.signature": "Message",
+  "screen.incidents.before": "Raised before",
+  "screen.incidents.clear": "Clear filters",
+  "screen.incidents.legend.label": "What the counts mean",
+  "screen.incidents.legend.scope": "Every count covers all versions.",
+  "screen.incidents.legend.incidents":
+    "Incidents: the open incidents, each counted once, at the process it was raised in, never at a caller that waits for it.",
+  "screen.incidents.legend.atLeast":
+    "≥ marks a lower bound: the engine's read stopped there, so there may be more.",
+  "screen.incidents.legend.order":
+    "What fails now comes first: by incidents in the last hour, then by count.",
+  "screen.incidents.elsewhere": "Where else this message fails",
+  "screen.incidents.viewProcess": "View process",
+  "screen.incidents.more.failed": "More incidents couldn't be loaded",
 
   "tab.history": "History",
   "tab.incidents": "Incidents",

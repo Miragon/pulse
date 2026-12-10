@@ -18,7 +18,7 @@ npx @miragon/pulse-cli --help
 
 ## Homebrew
 
-On macOS and Linux, from the [Miragon tap](https://github.com/Miragon/homebrew-tap):
+On Apple silicon and Linux, from the [Miragon tap](https://github.com/Miragon/homebrew-tap):
 
 ```sh
 brew install miragon/tap/pulse-cli
@@ -38,15 +38,15 @@ platform that embeds Node.js 24, plus `pulse-cli-SHA256SUMS`:
 | Linux x64             | `pulse-cli-linux-x64`       | glibc >= 2.28 (Debian 10, Ubuntu 20.04, RHEL 8 or newer) |
 | Linux arm64           | `pulse-cli-linux-arm64`     | glibc >= 2.28                                            |
 | macOS (Apple silicon) | `pulse-cli-macos-arm64`     | macOS 13.5 or newer                                      |
-| macOS (Intel)         | `pulse-cli-macos-x64`       | macOS 13.5 or newer                                      |
 | Windows x64           | `pulse-cli-windows-x64.exe` | Windows 10 or Server 2016 or newer                       |
 
 Each macOS and Linux file also comes as `<file>.tar.xz` (about 25 MB instead of 125 MB), which
 holds the executable, the licences and `NODE_LICENSE`, the licence of the Node.js it embeds. The
 release also attaches the three licence files for every executable, as `pulse-cli-LICENSE`,
-`pulse-cli-THIRD_PARTY_LICENSES.txt` and `pulse-cli-NODE_LICENSE` (all five share one Node.js
-licence), listed in `pulse-cli-SHA256SUMS` and attested like the executables. On Alpine and other
-musl based systems, use the container image or the npm package.
+`pulse-cli-THIRD_PARTY_LICENSES.txt` and `pulse-cli-NODE_LICENSE` (all four share one Node.js
+licence), listed in `pulse-cli-SHA256SUMS` and attested like the executables. On an Intel Mac,
+where Node.js supports no single executable, and on Alpine and other musl based systems, use the
+npm package or the container image.
 
 ```sh
 base=https://github.com/Miragon/pulse/releases/latest/download

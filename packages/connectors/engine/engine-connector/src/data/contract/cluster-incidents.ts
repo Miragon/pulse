@@ -13,7 +13,10 @@
  * lib/engine/cluster-judgement.ts), a process counts at least the incidents the scan holds of it,
  * and a process the list lacks (its list lags behind the scan) is a card of its own, at least its
  * scanned incidents, its running instances unknown, so the cards never count below the overview
- * over the same floored reads. An element is named by its newest
+ * over the same floored reads. The scan's incidents of a version the cluster no longer answers
+ * count, card and break down as any other (owner decision 25 of #841, `scannedIncidents`), as the
+ * overview's judgement counts them; where a process the list lacks holds only such incidents, its
+ * card's latest version is unknown (null). An element is named by its newest
  * incident's version (`namesOfVersions`, enrichment). With a process key the cards are that key's
  * in every tenant, as Camunda 7's, its breakdown from a scan of that key's incidents alone; an
  * incident type it refuses, since a cluster counts no incident by type. Where the cluster lists no
@@ -26,13 +29,17 @@
 import {
   type DefinitionRef,
   type DefinitionSummary,
-  type Incident,
   type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { IncidentList } from "@miragon/pulse-screens/builder"
 import type { IncidentsDashboardFilters } from "../../feed-contracts.js"
-import { countingScanned, unlistedIncidents } from "../../lib/engine/cluster-judgement.js"
+import {
+  countingScanned,
+  type ScannedIncident,
+  scannedIncidents,
+  unlistedIncidents,
+} from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
@@ -53,16 +60,28 @@ import { processIdOf } from "../health-processes.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
 import { processOfVersion } from "./cluster-causes.js"
 
+/** Scanned incidents of one group, the newest first. */
+type Members = readonly [ScannedIncident, ...ScannedIncident[]]
+
 /** A card: its process, its scanned incidents (newest first), their groups per element and type. */
 interface Card {
   readonly process: DefinitionSummary
-  readonly scanned: readonly Incident[]
-  readonly groups: readonly (readonly [Incident, ...Incident[]])[]
+  readonly scanned: readonly ScannedIncident[]
+  readonly groups: readonly Members[]
+}
+
+/** The cards of processes the list lacks: all of them, and those whose versions are all gone. */
+interface Unlisted {
+  readonly processes: ReadonlySet<DefinitionSummary>
+  readonly versionless: ReadonlySet<DefinitionSummary>
 }
 
 /** `incidents` grouped by `idOf`, each group in their order. */
-function groupBy(incidents: readonly Incident[], idOf: (incident: Incident) => string) {
-  const groups = new Map<string, [Incident, ...Incident[]]>()
+function groupBy(
+  incidents: readonly ScannedIncident[],
+  idOf: (incident: ScannedIncident) => string,
+) {
+  const groups = new Map<string, [ScannedIncident, ...ScannedIncident[]]>()
   for (const incident of incidents) {
     const id = idOf(incident)
     const known = groups.get(id)
@@ -78,7 +97,7 @@ const fullyScanned = ({ process, scanned }: Card) =>
 
 /** A card's activity: its element and incident type, from the scan's incidents of it. */
 function activityOf(
-  rows: readonly [Incident, ...Incident[]],
+  rows: Members,
   names: NamesByDefinition,
   complete: boolean,
 ): IncidentsDashboardActivity {
@@ -96,12 +115,12 @@ function activityOf(
 
 /**
  * A card of the dashboard; its running instances unknown where its process is one of `unlisted`,
- * which the list of processes lacks.
+ * which the list of processes lacks, and its latest version too where the scan names none of it.
  */
 function processOf(
   card: Card,
   names: NamesByDefinition,
-  unlisted: ReadonlySet<DefinitionSummary>,
+  unlisted: Unlisted,
 ): IncidentsDashboardProcess {
   const { process, scanned, groups } = card
   const { latest } = process
@@ -110,8 +129,8 @@ function processOf(
     processDefinitionKey: latest.bpmnProcessId,
     ...(latest.tenantId === null ? {} : { tenantId: latest.tenantId }),
     processDefinitionName: latest.name ?? null,
-    latestVersion: latest.version,
-    runningInstances: unlisted.has(process) ? null : process.running,
+    latestVersion: unlisted.versionless.has(process) ? null : latest.version,
+    runningInstances: unlisted.processes.has(process) ? null : process.running,
     incidentCount: process.incidents,
     ...(process.incidentsAtLeast === true ? { incidentCountAtLeast: true as const } : {}),
     scannedIncidentCount: scanned.length,
@@ -125,7 +144,10 @@ function processOf(
 }
 
 /** The cards of `processes`, each with the scanned incidents of `rows` it holds, and its groups. */
-function cardsOf(processes: readonly DefinitionSummary[], rows: readonly Incident[]): Card[] {
+function cardsOf(
+  processes: readonly DefinitionSummary[],
+  rows: readonly ScannedIncident[],
+): Card[] {
   const byProcess = groupBy(rows, ({ definition }) => processIdOf(processOfVersion(definition)))
   return processes.map((process) => {
     const scanned = byProcess.get(processIdOf(processOfVersion(process.latest))) ?? []
@@ -134,27 +156,44 @@ function cardsOf(processes: readonly DefinitionSummary[], rows: readonly Inciden
   })
 }
 
-/** The newer of two versions of one process. */
-const newer = (left: DefinitionRef, right: DefinitionRef) =>
-  right.version > left.version ? right : left
+/** The newest version `members` name that the cluster answers; none where every one is gone. */
+function newestKnown(members: Members): DefinitionRef | undefined {
+  let newest: DefinitionRef | undefined
+  for (const { definition } of members) {
+    const { version } = definition
+    if (version !== undefined && (newest === undefined || version > newest.version)) {
+      newest = { ...definition, version }
+    }
+  }
+  return newest
+}
 
 /**
  * The processes `incidents` (the scan's, of processes the list lacks) lie in, each at least its
- * scanned incidents, under the newest version they name. Its running instances and those with an
- * incident the list would count serve its order among cards of as many incidents alone: its card
- * says them unknown (`processOf`).
+ * scanned incidents, under the newest version they name the cluster answers; one whose incidents
+ * are all of versions gone stands under its newest incident's version key, its version unknown
+ * (`versionless`, whose card says it null). Its running instances and those with an incident the
+ * list would count serve its order among cards of as many incidents alone: its card says them
+ * unknown (`processOf`).
  */
-function unlistedProcesses(incidents: readonly Incident[]): DefinitionSummary[] {
+function unlistedProcesses(incidents: readonly ScannedIncident[]) {
   const byProcess = groupBy(incidents, ({ definition }) =>
     processIdOf(processOfVersion(definition)),
   )
-  return [...byProcess.values()].map(([first, ...rest]) => ({
-    latest: rest.reduce((latest, { definition }) => newer(latest, definition), first.definition),
-    running: 0,
-    withIncident: 0,
-    incidents: rest.length + 1,
-    incidentsAtLeast: true,
-  }))
+  const versionless = new Set<DefinitionSummary>()
+  const processes = [...byProcess.values()].map((members) => {
+    const known = newestKnown(members)
+    const process: DefinitionSummary = {
+      latest: known ?? { ...members[0].definition, version: 0 },
+      running: 0,
+      withIncident: 0,
+      incidents: members.length,
+      incidentsAtLeast: true,
+    }
+    if (known === undefined) versionless.add(process)
+    return process
+  })
+  return { processes, versionless }
 }
 
 /** The activities of every card summed, where every card's breakdown is complete; else unknown. */
@@ -194,8 +233,8 @@ const UNJUDGED: Counted = {
 async function countedOf(
   { engine, runtime }: { engine: ResolvedContractEngine; runtime: ProcessRuntime },
   list: ReturnType<typeof IncidentList.of>,
-  rows: readonly Incident[],
-  unlisted: ReadonlySet<DefinitionSummary>,
+  rows: readonly ScannedIncident[],
+  unlisted: Unlisted,
 ): Promise<Counted> {
   const cards = cardsOf(list.processes ?? [], rows)
   const names = await namesOfVersions(
@@ -236,17 +275,27 @@ export async function buildClusterIncidentsData(
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }
-  const ofKey = (bpmnProcessId: string) => key === undefined || bpmnProcessId === key
-  const rows = scan.items.filter(({ definition }) => ofKey(definition.bpmnProcessId))
+  const ofKey = ({ definition }: ScannedIncident) =>
+    key === undefined || definition.bpmnProcessId === key
+  const rows = scannedIncidents(scan).filter(ofKey)
   if (definitions.length === 0 && rows.length === 0) return { ...UNJUDGED, ...frame }
-  const listed = definitions.filter(({ latest }) => ofKey(latest.bpmnProcessId))
-  const unlisted = unlistedProcesses(unlistedIncidents(definitions, rows))
+  const listed = definitions.filter(
+    ({ latest }) => key === undefined || latest.bpmnProcessId === key,
+  )
+  const { processes: unlisted, versionless } = unlistedProcesses(
+    unlistedIncidents(definitions, rows),
+  )
   if (key !== undefined && listed.length + unlisted.length === 0) throw unknownKeyError(key)
   const list = IncidentList.of({
     engine: engine.engineId,
     asOf,
-    page: { items: rows },
+    // The cards read the scan's rows themselves (`countedOf`), those of versions gone among them.
+    page: { items: scan.items.filter(ofKey) },
     definitions: [...countingScanned(listed, rows), ...unlisted],
   })
-  return { ...(await countedOf({ engine, runtime }, list, rows, new Set(unlisted))), ...frame }
+  const counted = await countedOf({ engine, runtime }, list, rows, {
+    processes: new Set(unlisted),
+    versionless,
+  })
+  return { ...counted, ...frame }
 }

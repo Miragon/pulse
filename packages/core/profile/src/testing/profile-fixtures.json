@@ -855,6 +855,47 @@
     }
   },
   {
+    "name": "read-only-by-dialect",
+    "about": "A camunda8 profile reads only unless it sets readOnly false; a Camunda 7 one writes unless it sets true.",
+    "file": {
+      "profiles": {
+        "c7": { "url": "http://localhost:8080/engine-rest" },
+        "c7-read-only": { "url": "http://localhost:8080/engine-rest", "readOnly": true },
+        "c7-writable": { "url": "http://localhost:8080/engine-rest", "readOnly": false },
+        "c8": { "url": "http://localhost:8088/v2", "flavor": "camunda8" },
+        "c8-read-only": {
+          "url": "http://localhost:8088/v2",
+          "flavor": "camunda8",
+          "readOnly": true
+        },
+        "c8-writable": {
+          "url": "http://localhost:8088/v2",
+          "flavor": "camunda8",
+          "readOnly": false
+        }
+      }
+    },
+    "schema": true,
+    "outcome": {
+      "profiles": [
+        { "name": "c7" },
+        { "name": "c7-read-only" },
+        { "name": "c7-writable" },
+        { "name": "c8" },
+        { "name": "c8-read-only" },
+        { "name": "c8-writable" }
+      ]
+    },
+    "readOnly": {
+      "c7": false,
+      "c7-read-only": true,
+      "c7-writable": false,
+      "c8": true,
+      "c8-read-only": true,
+      "c8-writable": false
+    }
+  },
+  {
     "name": "environment",
     "about": "An environment groups engines on an MCP server; digits alone are an id too.",
     "file": {

@@ -13,6 +13,7 @@ import type { ModelLinks } from "./model-links.js"
 import type { PanelContext } from "./panel-context.js"
 import { Problems } from "./problems.js"
 import type { Unavailable } from "./view-session.js"
+import { WritePorts } from "./write-ports.js"
 
 export interface InstanceParts {
   readonly jumps: CallJumps
@@ -91,7 +92,7 @@ export class InstanceReads {
       diagramXml: reading.diagramXml,
       calledProcesses: reading.calledProcesses,
       fullDetails: reading.fullDetails,
-      writable: this.context.commands !== undefined,
+      writes: WritePorts.ofInstance(this.context.commands),
       modelLinks: reading.modelLinks,
       ...(this.context.cli === undefined ? {} : { cli: this.context.cli }),
     }).build()

@@ -1,12 +1,7 @@
 import { createElement, type ComponentType, type ReactElement } from "react"
 
 import { ENGINE_WIDGET_ACTIONS_DATA } from "../tool-names.js"
-import type {
-  IncidentInstance,
-  IncidentRecovery,
-  InstanceDetailData,
-  JobPanelData,
-} from "../view-models.js"
+import type { IncidentInstance, InstanceDetailData, JobPanelData } from "../view-models.js"
 import type { GatingSite } from "./action-gating.sites.js"
 import { InstanceDetailWidget } from "./instance-detail.js"
 import { VariablesTable } from "./instance-sections.js"
@@ -113,7 +108,7 @@ const JOBS: JobPanelData = {
 }
 
 /** One incident row whose remedy is `recovery`. */
-function incidentRows(incidentType: string, recovery: IncidentRecovery) {
+function incidentRows(incidentType: string, recovery: IncidentInstance["recovery"]) {
   const rows: IncidentInstance[] = [
     {
       id: "inc-1",
@@ -149,17 +144,38 @@ const Variables: ComponentType<Record<string, unknown>> = () => (
     engine="prod"
   />
 )
+/** A cluster's instance (#842 S8): its cancel is the contract's. */
+const ClusterInstance: ComponentType<Record<string, unknown>> = ({ data }) => (
+  <InstanceDetailWidget
+    data={data as InstanceDetailData}
+    processInstanceId="pi-1"
+    engine="prod"
+    dialect="c8"
+  />
+)
+/** A cluster's instance (#842 S9): its variables take no type, and the contract's change. */
+const ClusterVariables: ComponentType<Record<string, unknown>> = () => (
+  <VariablesTable
+    variables={{ amount: { value: 42 } }}
+    instanceId="pi-1"
+    engine="prod"
+    dialect="c8"
+  />
+)
 
 /** Render-level half of the write guard (#341): keyed exhaustively, so a site without a surface does not compile. */
 export const GATING_RENDERERS: Record<GatingSite, Renderer> = {
   "job-panel.tsx#engine_set_job_retries": (...gate) => host(Jobs, gate, JOBS),
   "instance-sections.tsx#engine_set_process_instance_variable": (...gate) => host(Variables, gate),
+  "cluster-variables.ts#engine_change_variable": (...gate) => host(ClusterVariables, gate),
   "instance-detail/open-tasks.tsx#engine_complete_task": (...gate) =>
     host(Instance, gate, INSTANCE),
   "instance-detail/use-instance-actions.ts#engine_set_process_instance_suspension": (...gate) =>
     host(Instance, gate, INSTANCE),
-  "instance-detail/use-instance-actions.ts#engine_delete_process_instance": (...gate) =>
+  "instance-detail/use-instance-cancel.ts#engine_delete_process_instance": (...gate) =>
     host(Instance, gate, INSTANCE),
+  "instance-detail/use-instance-cancel.ts#engine_cancel_process_instance": (...gate) =>
+    host(ClusterInstance, gate, INSTANCE),
   "process-incidents/use-incident-recovery.ts#engine_resolve_incident": (...gate) =>
     host(incidentRows("invoiceMismatch", { action: "resolve" }), gate),
   "process-incidents/use-incident-recovery.ts#engine_set_job_retries": (...gate) =>
@@ -172,4 +188,6 @@ export const GATING_RENDERERS: Record<GatingSite, Renderer> = {
       }),
       gate,
     ),
+  "process-incidents/use-incident-recovery.ts#engine_retry_incident": (...gate) =>
+    host(incidentRows("JOB_NO_RETRIES", { action: "retry-incident" }), gate),
 }

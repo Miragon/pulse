@@ -6,6 +6,7 @@
   "camunda7/where-instances-stop": "passes",
   "camunda7/yesterday-in-numbers": "passes",
   "camunda7/fleet-board": "passes",
+  "camunda7/largest-cause": "passes",
   "camunda7/retry-a-failed-charge": "passes",
   "camunda7/retry-all-failed-jobs": "passes",
   "camunda7/migrate-a-version": "passes",
@@ -24,5 +25,6 @@
   "camunda8/incident-ticket": "passes",
   "camunda8/refused-mails": "passes",
   "camunda8/jobs-without-retries": "passes",
-  "camunda8/waiting-user-tasks": "passes"
+  "camunda8/waiting-user-tasks": "passes",
+  "camunda8/largest-cause": "passes"
 }

@@ -66,14 +66,23 @@ What the assistant may _change_ depends on the deployment's toolset. A read-only
 playground, or any server without login unless its operator widened it) answers every question but
 offers no write tools and no action buttons. Starting instances, completing tasks, retries and
 resolving incidents need `operations` (the default with login); deletions, modifications, migrations
-and signals need `admin`, which an operator has to enable explicitly. Whether a write the assistant
-starts asks you first is up to your chat app's tool-approval settings; the server marks every
-destructive tool (`destructiveHint`) so the app can ask. A widget button that cancels, suspends or
-resolves asks first and names what it acts on (instance, business key, engine); after any action the
-view reloads what it changed: completing a task shows the next one. The cockpit's **Refresh**
-re-reads the open view, e.g. after the assistant changed something. The engine-wide counts of the
-overview, its health and the incidents are read once in 30 seconds per user and anew after a change
-made in the chat; a reload in between shows that read again, as of its bar's time.
+and signals need `admin`, which an operator has to enable explicitly. A Camunda 8 cluster takes
+three writes where its profile says `"readOnly": false` on a server with login, each with the
+rights of the server's own client: the retry of an incident and the change of a variable under
+`operations`, the cancel of a root instance with a reason under `admin`
+([Camunda 8](camunda8.md#a-profile)). Each of those `admin` writes
+runs in two steps: its first call sends nothing and answers a plan (the requests, the IDs, the
+engine and its environment), and only a second call with the plan's token, for the same user within
+five minutes, writes; a chat app with MCP elicitation (protocol 2026-07-28) shows you the plan
+within the first call instead and writes on your yes. Whether your chat app asks you before each
+call is up to its tool-approval settings; the server marks every destructive tool
+(`destructiveHint`) so it can. A widget button that cancels, suspends or resolves asks first and
+names what it acts on (instance, business key, engine), and a cancel then sends both steps itself (a
+chat app with elicitation asks you once more); after any action the view reloads what it changed:
+completing a task shows the next one. The cockpit's **Refresh** re-reads the open view, e.g. after
+the assistant changed something. The engine-wide counts of the overview, its health and the
+incidents are read once in 30 seconds per user and anew after a change made in the chat; a reload in
+between shows that read again, as of its bar's time.
 
 ## Language and theme
 
@@ -88,7 +97,9 @@ tool results the assistant reads are English; it still answers you in your langu
 - Combine tools. "Find failed instances from yesterday, then retry the
   transient ones" works as a single sentence (the retry needs `operations`).
 - Failed jobs and failed external tasks clear by a retry, not by marking them resolved: the incident
-  views offer **Retry** for them and **Mark as resolved** only for custom incidents. Batch actions
+  views offer **Retry** for them and **Mark as resolved** only for custom incidents. "Retry
+  incident …" retries one by its id on either engine kind, on a Camunda 8 cluster only for a job
+  without retries. Batch actions
   (batch retries, migrations) only queue work: ask for the batch status afterwards. Completing a
   task that was delegated in Tasklist hands it back to its owner, and the task stays open.
 - An engine has one live verdict: the engine overview and `engine_status` rate it ok, warning or
@@ -96,8 +107,8 @@ tool results the assistant reads are English; it still answers you in your langu
   its activity, type and masked message over every process, as the top failures count it and name
   its processes; the incident groups of `engine_status` and `pulse status` split it per process, a
   key in two tenants two); `engine_status` also judges overdue jobs, workers and batches, a
-  cluster's as exported and without them, its processes' jobs without retries counted, `null` where
-  it lists no process to the server
+  cluster's as exported and without them, its processes' jobs without retries and its open user
+  tasks counted, `null` where it lists no process to the server
   ([Camunda 8](camunda8.md#its-status)). A root incident outside any process (a batch's or the
   history cleanup's failed job) counts toward the verdict, never toward a process: the overview (its
   tiles, the last hour and the top failures then counting the processes' alone), the landing, the

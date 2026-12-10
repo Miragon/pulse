@@ -35,7 +35,12 @@ import type {
   Variable,
   VersionSummary,
 } from "../../model/read-models.js"
-import type { ProcessCommands, TokenMove, VariableChange } from "../../ports/process-commands.js"
+import type {
+  InstanceCancellations,
+  ProcessCommands,
+  TokenMove,
+  VariableChange,
+} from "../../ports/process-commands.js"
 import type { CallingVersion, ProcessRuntime } from "../../ports/process-runtime.js"
 import { FakeBulkWork, type FakeSubmission } from "./fake-bulk-work.js"
 import type { FakeDefinition, FakeEngineState, FakeInstance } from "./fake-engine-state.js"
@@ -46,7 +51,7 @@ import { FakeQueries } from "./fake-queries.js"
 import { FakeTasks } from "./fake-tasks.js"
 import { FakeTransitions } from "./fake-transitions.js"
 
-export class FakeEngine implements ProcessRuntime, ProcessCommands {
+export class FakeEngine implements ProcessRuntime, ProcessCommands, InstanceCancellations {
   constructor(private state: FakeEngineState) {}
 
   describeEngine(): Promise<EngineInfo> {
@@ -159,6 +164,10 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands {
 
   setVariable(instanceId: InstanceId, change: VariableChange): Promise<void> {
     return this.apply(() => new FakeTransitions(this.state).withVariable(instanceId, change))
+  }
+
+  cancelInstance(instanceId: InstanceId, reason: string): Promise<void> {
+    return this.apply(() => new FakeTransitions(this.state).cancelledOne(instanceId, reason))
   }
 
   moveToken(instanceId: InstanceId, move: TokenMove): Promise<void> {

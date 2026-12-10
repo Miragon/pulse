@@ -9,6 +9,7 @@ import type { EngineAction } from "./lib/engine-action.js"
 import { isEnterToSend } from "./lib/enter-sends.js"
 import { WriteError } from "./lib/write-error.js"
 import { writeFeedback } from "./lib/write-feedback.js"
+import type { T } from "../messages/use-t.js"
 
 export interface SetVariableArgs extends Record<string, unknown> {
   processInstanceId: string
@@ -20,7 +21,7 @@ export interface SetVariableArgs extends Record<string, unknown> {
 }
 
 // A serialized Json/Object string is edited and written back as that very string.
-function editText(value: unknown): string {
+export function editText(value: unknown): string {
   if (value === null || value === undefined) return ""
   if (typeof value === "string") return value
   if (typeof value === "object") return JSON.stringify(value)
@@ -36,13 +37,74 @@ function parsedEntry(entry: string, type: string | undefined): unknown {
   return typed && entry === "" ? undefined : coerceValue(entry, type)
 }
 
+/**
+ * What a row's edit writes with: the engine's write and how an entry becomes it, Camunda 7's by
+ * the variable's type (`typedVariableWriter`) or a cluster's as JSON text (#842 S9,
+ * `useClusterVariableWriter`). Each says the state of its write per variable.
+ */
+export interface VariableWriter {
+  /** The write runs here: the table shows its edit column only then. */
+  readonly allowed: boolean
+  /**
+   * The write asks first: its dialog, once closed, hands focus on by the one rule of every write
+   * (`write-focus.ts`: a row that opens nothing gives it to its table's tab stop), so the edit ends
+   * without taking it back itself, which the open dialog would refuse.
+   */
+  readonly asksFirst: boolean
+  /** The text an edit of `variable` starts from. */
+  entryOf(variable: VariableValue): string
+  /**
+   * Runs the write of `entry` to `name`, `onSuccess` after it succeeded; else, writing nothing,
+   * answers why `variable` takes no such value.
+   */
+  save(name: string, entry: string, variable: VariableValue, onSuccess: () => void): string | null
+  /** What `name` shows: the value a write saved until fresh data replaces it. */
+  shown(name: string, original: VariableValue): VariableValue
+  pending(name: string): boolean
+  error(name: string): string | null
+  errorSaid(name: string): boolean
+}
+
+/** Camunda 7's writer: the entry read by the variable's type and written back with it. */
+export function typedVariableWriter(
+  t: T,
+  action: EngineAction<SetVariableArgs, unknown>,
+  { instanceId, engine }: { instanceId: string; engine: string | undefined },
+): VariableWriter {
+  return {
+    allowed: action.allowed,
+    asksFirst: false,
+    entryOf: (variable) => editText(variable.value),
+    save(name, entry, variable, onSuccess) {
+      const value = parsedEntry(entry, variable.type)
+      if (value === undefined) {
+        return isBeyondLong(entry, variable.type)
+          ? t("instanceSections.beyondLong", LONG_BOUNDS)
+          : t("instanceSections.invalidValue", { type: variable.type ?? "String" })
+      }
+      // An Object is written back with the type name + format it was read with.
+      const args = { processInstanceId: instanceId, variableName: name, value, engine }
+      action.run(
+        { ...args, type: variable.type, valueInfo: variable.valueInfo },
+        { feedback: writeFeedback.variable(t, name), onSuccess },
+      )
+      return null
+    },
+    shown(name, original) {
+      const saved = action.done.get(name)
+      return saved ? { ...original, value: saved.args.value } : original
+    },
+    pending: (name) => action.pending(name),
+    error: (name) => action.error(name),
+    errorSaid: (name) => action.errorSaid(name),
+  }
+}
+
 export interface VariableEditProps {
   name: string
   variable: VariableValue
-  instanceId: string
-  engine?: string
   editable: boolean
-  action: EngineAction<SetVariableArgs, unknown>
+  writer: VariableWriter
 }
 
 /** What `useVariableEdit` hands its row: the edit's state and what ends it. */
@@ -68,11 +130,10 @@ export interface VariableEdit {
  * alone.
  */
 export function useVariableEdit(
-  { name, variable, instanceId, engine, editable, action }: VariableEditProps,
+  { name, variable, editable, writer }: VariableEditProps,
   /** The row's Edit button, which takes focus back as the edit ends. */
   editButton: RefObject<HTMLButtonElement | null>,
 ): VariableEdit {
-  const t = useT()
   const [editing, setEditing] = useState(false)
   const [entry, setEntry] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -90,33 +151,20 @@ export function useVariableEdit(
     setEditing(false)
   }
   const save = () => {
-    const value = parsedEntry(entry, variable.type)
-    if (value === undefined) {
-      setError(
-        isBeyondLong(entry, variable.type)
-          ? t("instanceSections.beyondLong", LONG_BOUNDS)
-          : t("instanceSections.invalidValue", { type: variable.type ?? "String" }),
-      )
-      return
-    }
-    setError(null)
-    setAttempted(true)
-    // An Object is written back with the type name + format it was read with.
-    const args = { processInstanceId: instanceId, variableName: name, value, engine }
-    action.run(
-      { ...args, type: variable.type, valueInfo: variable.valueInfo },
-      { feedback: writeFeedback.variable(t, name), onSuccess: stop },
-    )
+    const ended = writer.asksFirst ? () => setEditing(false) : stop
+    const invalid = writer.save(name, entry, variable, ended)
+    setError(invalid)
+    if (invalid === null) setAttempted(true)
   }
   return {
     editing,
     entry,
     error,
-    serverError: attempted ? action.error(name) : null,
-    serverErrorSaid: action.errorSaid(name),
-    saving: action.pending(name),
+    serverError: attempted ? writer.error(name) : null,
+    serverErrorSaid: writer.errorSaid(name),
+    saving: writer.pending(name),
     start: () => {
-      setEntry(editText(variable.value))
+      setEntry(writer.entryOf(variable))
       setError(null)
       setAttempted(false)
       setEditing(true)

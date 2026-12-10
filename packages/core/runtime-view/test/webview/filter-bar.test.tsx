@@ -12,6 +12,7 @@ import {
   allRoles,
   findPart,
   findRole,
+  fontsLoaded,
   getRole,
   queryPart,
   radioNamed,
@@ -194,6 +195,19 @@ describe("the filter bar of the definition panel", () => {
       })
     },
   )
+
+  it("at 476 px with no filter set keeps the scopes on one line, the legend in the row under them", async () => {
+    await fontsLoaded()
+    harness = mountApp({ width: 476 })
+    harness.publish(FIXTURES.definition)
+    const bar = await findPart(harness.root, "filter-bar")
+    const group = getRole(bar, "radiogroup", { name: "Show instances" })
+    const tops = allRoles(group, "radio").map((radio) => radio.getBoundingClientRect().top)
+    const toggle = getRole(bar, "button", { name: "Legend" })
+
+    expect(new Set(tops).size).toBe(1)
+    expect(toggle.getBoundingClientRect().top).toBeGreaterThan(group.getBoundingClientRect().bottom)
+  })
 
   it("clears the element filter from the element's condition chip, which offers no edit", async () => {
     harness = mountApp({ width: 900 })

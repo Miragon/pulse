@@ -3,9 +3,9 @@ import type { InstanceWordKey } from "./instance-en.js"
 
 /**
  * The German words of the incident types the engines raise themselves; any other type reads in the
- * engine's own words.
+ * engine's own words. The words of the open incidents by cause (`causes-de.ts`) name them alike.
  */
-const INCIDENT_TYPES: Readonly<Record<string, string>> = {
+export const INCIDENT_TYPES: Readonly<Record<string, string>> = {
   failedJob: "Fehlgeschlagener Job",
   failedExternalTask: "Fehlgeschlagene externe Aufgabe",
   JOB_NO_RETRIES: "Job ohne Versuche",

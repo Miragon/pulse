@@ -47,7 +47,7 @@ const BULK_SABOTAGES: readonly (readonly [string, HarnessSabotage, readonly Comm
           stopBulkOperation: () => Promise.resolve(),
         }),
       }),
-      [COMMAND_CASE.bulkStopHalts, COMMAND_CASE.bulkUnknown],
+      [COMMAND_CASE.bulkStopHalts, COMMAND_CASE.bulkUnknown, COMMAND_CASE.migrationStopHalts],
     ],
     [
       "an instance that already ended rejects the whole operation",
@@ -176,6 +176,7 @@ const BULK_SABOTAGES: readonly (readonly [string, HarnessSabotage, readonly Comm
         COMMAND_CASE.migrationMovesExactly,
         COMMAND_CASE.migrationReportsFailures,
         COMMAND_CASE.migrationSkipsEnded,
+        COMMAND_CASE.migrationStopHalts,
       ],
     ],
     [
@@ -224,6 +225,7 @@ const BULK_SABOTAGES: readonly (readonly [string, HarnessSabotage, readonly Comm
         COMMAND_CASE.migrationMovesExactly,
         COMMAND_CASE.migrationReportsFailures,
         COMMAND_CASE.migrationSkipsEnded,
+        COMMAND_CASE.migrationStopHalts,
       ],
     ],
     [
@@ -270,8 +272,9 @@ const BULK_SABOTAGES: readonly (readonly [string, HarnessSabotage, readonly Comm
 
 describe("the command kit", () => {
   test.each(BULK_SABOTAGES)(
-    "catches bulk operations where %s",
+    "catches bulk operations where %s, failing the laws of its port alone",
     async (_flaw, sabotage, expected) => {
+      expect(CommandHarnesses.onePort(expected)).toBe(true)
       expect(await CommandHarnesses.failingCases(sabotage(CommandHarnesses.conforming()))).toEqual(
         [...expected].sort(),
       )
@@ -287,7 +290,7 @@ describe("the command kit", () => {
 })
 
 describe("an engine that migrates but plans no migrations", () => {
-  test("fails exactly the migration laws, each under its own name", async () => {
+  test("fails exactly the laws that migrate, each under its own name", async () => {
     const harness = CommandHarnesses.conforming()
     const planless: CommandHarness = {
       ...harness,
@@ -297,6 +300,7 @@ describe("an engine that migrates but plans no migrations", () => {
       COMMAND_CASE.migrationMovesExactly,
       COMMAND_CASE.migrationReportsFailures,
       COMMAND_CASE.migrationSkipsEnded,
+      COMMAND_CASE.migrationStopHalts,
     ]
 
     expect(await CommandHarnesses.failingCases(planless)).toEqual([...migrations].sort())

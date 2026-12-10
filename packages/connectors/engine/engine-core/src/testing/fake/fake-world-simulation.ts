@@ -10,6 +10,7 @@ import {
   type CommandInstanceAlias,
   type DeploymentAlias,
   type InstanceAlias,
+  type InstanceCancelAlias,
   type MigrationInstanceAlias,
   type WorldDeployment,
   type WorldInstance,
@@ -62,7 +63,11 @@ export type ReadWorldTenantDeployment = Pick<WorldTenantDeployment, "tenant" | "
 }
 
 export type AnyWorldInstance = WorldInstance<
-  InstanceAlias | CommandInstanceAlias | BulkInstanceAlias | MigrationInstanceAlias
+  | InstanceAlias
+  | CommandInstanceAlias
+  | InstanceCancelAlias
+  | BulkInstanceAlias
+  | MigrationInstanceAlias
 >
 
 export interface Simulated {

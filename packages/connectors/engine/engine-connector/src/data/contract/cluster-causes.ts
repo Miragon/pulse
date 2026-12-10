@@ -8,17 +8,19 @@
  * else its scanned share is a lower bound and its count unknown (`incidentCount` null). It names
  * the processes it lies in, a key in one tenant, most-affected first, the first by its latest
  * version's name the cluster lists, and its element by the name its newest incident's version
- * gives (`namesOfVersions`, enrichment).
+ * gives (`namesOfVersions`, enrichment). An incident of a version the cluster no longer answers
+ * (owner decision 25 of #841) counts in its cause as any other; its version names nothing, so its
+ * element and process stand by their ids where it is a cause's newest.
  */
 
 import {
   type DefinitionRef,
   type DefinitionSummary,
-  type Incident,
   type IncidentCause,
   IncidentCauses,
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
+import type { ScannedIncident } from "../../lib/engine/cluster-judgement.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { ClusterProcess, EngineHealthCluster } from "../../view-models.health.js"
 import { truncateMessage } from "../../lib/mcp/failure-text.js"
@@ -32,18 +34,21 @@ const MAX_CAUSES = 6
 /** One cause and its incidents, newest first. */
 interface CauseMembers {
   readonly cause: IncidentCause
-  readonly members: Incident[]
+  readonly members: ScannedIncident[]
 }
 
 /** A version's process: its key, and its tenant only where it has one. */
-export function processOfVersion({ bpmnProcessId, tenantId }: DefinitionRef): ClusterProcess {
+export function processOfVersion({
+  bpmnProcessId,
+  tenantId,
+}: Pick<DefinitionRef, "bpmnProcessId" | "tenantId">): ClusterProcess {
   return tenantId === null
     ? { processDefinitionKey: bpmnProcessId }
     : { processDefinitionKey: bpmnProcessId, tenantId }
 }
 
 /** The incidents of `scanned` (newest first) by cause, the largest first, then the newest. */
-function causesOf(scanned: readonly Incident[]): CauseMembers[] {
+function causesOf(scanned: readonly ScannedIncident[]): CauseMembers[] {
   const byCause = new Map<string, CauseMembers>()
   for (const incident of scanned) {
     const cause = IncidentCauses.of(incident)
@@ -64,7 +69,8 @@ function latestNamesOf(definitions: readonly DefinitionSummary[]): Map<string, s
 
 /** What the causes are read with: the scan, whether it is whole, the cluster's processes. */
 export interface CausesInput {
-  readonly scanned: readonly Incident[]
+  /** The scan's incidents, newest first, those of versions gone among them (`scannedIncidents`). */
+  readonly scanned: readonly ScannedIncident[]
   /** The scan holds every open incident the cluster exported: each cause's count is exact. */
   readonly whole: boolean
   readonly definitions: readonly DefinitionSummary[]
@@ -86,7 +92,7 @@ export async function clusterCauses(
   )
   const latest = latestNamesOf(definitions)
   return top.map(({ cause, members }) => {
-    const [newest] = members as [Incident, ...Incident[]]
+    const [newest] = members as [ScannedIncident, ...ScannedIncident[]]
     const tally = new ProcessTally()
     for (const member of members) tally.add(processOfVersion(member.definition))
     const processes = tally.processes()

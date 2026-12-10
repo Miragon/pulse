@@ -2,16 +2,20 @@
  * The server's own wire to a Camunda 8 cluster, as the SDK client is its wire to a Camunda 7
  * engine (engine-connection.ts): per configured engine, once at boot, a credential
  * (credentials.ts: none, Basic, or a bearer token of the client credentials grant from one token
- * source per engine) and a read-only transport (@miragon/pulse-http) under c8-core's transport
- * port. Every request reads (a search is a POST that reads), JSON stays lossless (an integer
- * beyond 2^53 keeps its digits as a string), and each request of a call aborts with the caller's
- * signal; a token request waits as long as a request does, at most 30 s. A failed request rejects
- * with the transport's `HttpFailure` or the token source's `TokenFailure` as they are; `failure`
- * only copies their fields for c8-core, which decides each failure's kind, a cluster's title and
- * detail masked with the client's secret and the profile's URLs too (the issued token the
- * transport masks as the request's own secret, the client's secret in the token endpoint's answer
- * the token source), and `redirectTarget` says where a redirect points by the profile's URLs, never
- * by its own. c8-errors.ts words them for the model, which never reads a URL of the profile.
+ * source per engine) and a transport (@miragon/pulse-http) under c8-core's transport port that
+ * refuses every write unless the engine takes writes (its profile says `"readOnly": false` on a
+ * server with OAuth). A read (a search is a POST that reads) aborts with the caller's signal; a
+ * write sends its body as text, so a number past 2^53 keeps its digits, and runs to its answer,
+ * sent again only after a 401 when its credential renewed (the transport's one retry, after an
+ * answer that applied nothing). JSON answers stay lossless (an integer beyond 2^53 keeps its
+ * digits as a string); a token request waits as long as a request does, at most 30 s. A failed
+ * request rejects with the transport's `HttpFailure` or the token source's `TokenFailure` as they
+ * are; `failure` only copies their fields for c8-core, which decides each failure's kind, a
+ * cluster's title and detail masked with the client's secret and the profile's URLs too (the
+ * issued token the transport masks as the request's own secret, the client's secret in the token
+ * endpoint's answer the token source), and `redirectTarget` says where a redirect points by the
+ * profile's URLs, never by its own. c8-errors.ts words them for the model, which never reads a URL
+ * of the profile.
  */
 
 import type {
@@ -141,7 +145,12 @@ function httpFields(failure: HttpFailure, forms: readonly string[]): CamundaFail
         redirect: true,
       }
     default:
-      return { kind: "transport", reason: failure.reason, code: failure.code }
+      return {
+        kind: "transport",
+        reason: failure.reason,
+        code: failure.code,
+        mayHaveApplied: failure.mayHaveApplied,
+      }
   }
 }
 
@@ -229,7 +238,10 @@ function unusable(error: unknown): never {
   throw error instanceof RangeError ? new UnusableTokenEndpointError(error) : error
 }
 
-/** The transport of one call over `http`: reads only, each request aborting with `signal`. */
+/**
+ * The transport of one call over `http`: each read aborting with `signal`, each write (which the
+ * transport refuses on a read-only connection) its body as written.
+ */
 function transportOver(
   http: Http,
   signal: AbortSignal | undefined,
@@ -247,6 +259,10 @@ function transportOver(
     get: (path) => http.json(request("GET", path, JSON_TYPE), "string").catch(unusable),
     post: (path, body) =>
       http.json(request("POST", path, JSON_TYPE, JSON.stringify(body)), "string").catch(unusable),
+    write: (method, path, bodyText) =>
+      http
+        .json({ ...request(method, path, JSON_TYPE, bodyText), intent: "write" }, "string")
+        .catch(unusable),
     text: async (path) => {
       const answer = await http.call(request("GET", path, XML_TYPES)).catch(unusable)
       return decodeText(answer)
@@ -258,13 +274,14 @@ function transportOver(
 /**
  * The connection of `entry`: its credential (one that cannot be sent fails here, at boot), the
  * deadline of `settings` (a token request's too, at most the 30 s of the server's default), the
- * 64 MiB cap, every request a read, the server's User-Agent. The token source sends over
- * `platform` as the transport does, so a test's clock reaches both.
+ * 64 MiB cap, every write refused before sending unless `settings` says `readOnly: false`, the
+ * server's User-Agent. The token source sends over `platform` as the transport does, so a test's
+ * clock reaches both.
  */
 export function createC8Connection(
   entry: Pick<EngineEntry, "id" | "baseUrl">,
   auth: C8Auth,
-  settings: Pick<EngineClientSettings, "timeoutMs"> & {
+  settings: Pick<EngineClientSettings, "timeoutMs" | "readOnly"> & {
     /** The size cap in bytes: 64 MiB; the transport's conformance cases set a smaller one. */
     readonly maxAnswerBytes?: number
   } = {},
@@ -278,7 +295,7 @@ export function createC8Connection(
       credential: credentialFor(entry.id, auth, platform, tokenLimits),
       timeoutMs,
       maxAnswerBytes: settings.maxAnswerBytes ?? MAX_ANSWER_BYTES,
-      readOnly: true,
+      readOnly: settings.readOnly !== false,
       userAgent: USER_AGENT,
     },
     platform,

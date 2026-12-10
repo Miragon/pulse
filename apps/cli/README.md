@@ -18,8 +18,8 @@ REST API.
 The command is `pulse` (`pulse-cli` is a second name of the same program).
 
 - **npm** (Node.js 22.12 or later): `npm install -g @miragon/pulse-cli`
-- **Homebrew** (macOS, Linux): `brew install miragon/tap/pulse-cli`
-- **Standalone executable** (Linux, macOS, Windows, no Node.js) or **container image**
+- **Homebrew** (Apple silicon Macs, Linux): `brew install miragon/tap/pulse-cli`
+- **Standalone executable** (Linux, Apple silicon Macs, Windows, no Node.js) or **container image**
   `ghcr.io/miragon/pulse-cli`: see [Installation](https://miragon.github.io/pulse/cli/installation),
   which also covers proxies and certificates.
 

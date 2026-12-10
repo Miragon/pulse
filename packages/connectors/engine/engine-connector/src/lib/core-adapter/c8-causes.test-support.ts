@@ -74,8 +74,16 @@ export async function causesOfCluster(read: ClusterRead): Promise<void> {
       activityId: cause.activityId,
     })
     expect(rows).toMatchObject({ totalCount: 1, next: null })
-    expect(rows.incidents.map(({ id, recovery }) => [id, recovery])).toEqual([
-      [row?.incidentId, null],
+    // A cluster's own incident offers the retry where its job ran out of retries (#842 S6, W2):
+    // one of the four `*_NO_RETRIES` types, its job named.
+    expect(
+      rows.incidents.map(({ id, incidentType, recovery }) => [id, incidentType, recovery]),
+    ).toEqual([
+      [
+        row?.incidentId,
+        cause.incidentType,
+        /_NO_RETRIES$/.test(cause.incidentType) ? { action: "retry-incident" } : null,
+      ],
     ])
     const opened = await read<CockpitAppData>(ENGINE_OPEN_COCKPIT, {
       view: "incident-detail",

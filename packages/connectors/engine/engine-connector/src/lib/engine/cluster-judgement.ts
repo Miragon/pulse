@@ -17,23 +17,27 @@
 
 import { criticalIncidentsRule } from "@miragon/pulse-c7-core"
 import {
+  C8Failures,
+  C8Runtime,
   type ClusterIncidentScan,
   type ClusterJudgement,
   type ClusterJudgementInput,
   type ClusterJudgementOptions,
   ClusterJudgements,
+  type ClusterProcesses,
   ClusterStatus,
   type ClusterStatusAsk,
   type ClusterStatusReads,
   type ClusterStatusView,
   type CountedProcess,
   FailedJobs,
+  type IncidentScanOptions,
   IncidentScans,
   type ProcessRef,
+  type ScannedIncident,
 } from "@miragon/pulse-c8-core"
 import type {
   DefinitionSummary,
-  Incident,
   IncidentFilter,
   JobCount,
   JobFilter,
@@ -42,7 +46,13 @@ import type {
 import { MAX_STATUS_ROWS } from "../core-adapter/composites.js"
 import { truncateMessage } from "../mcp/failure-text.js"
 
-export type { ClusterIncidentScan, ClusterJudgement, CountedProcess }
+export type {
+  ClusterIncidentScan,
+  ClusterJudgement,
+  ClusterProcesses,
+  CountedProcess,
+  ScannedIncident,
+}
 
 /**
  * The server's options of every judgement: c7-core's threshold sentence, its listed groups and its
@@ -65,25 +75,60 @@ export function judgeCluster(input: ClusterJudgementInput): ClusterJudgement {
  */
 export function countingScanned(
   definitions: readonly DefinitionSummary[],
-  incidents: readonly Incident[],
+  incidents: readonly ScannedIncident[],
 ): DefinitionSummary[] {
   return ClusterJudgements.countingScanned(definitions, incidents)
 }
 
 /** The incidents of `incidents` of a process `definitions` does not list (its list lags). */
-export function unlistedIncidents(
+export function unlistedIncidents<Scanned extends ScannedIncident>(
   definitions: readonly DefinitionSummary[],
-  incidents: readonly Incident[],
-): Incident[] {
+  incidents: readonly Scanned[],
+): Scanned[] {
   return ClusterJudgements.unlistedIncidents(definitions, incidents)
 }
 
-/** The newest open incidents `runtime` lists by `filter`, 1,000 at most, the cut named. */
+/** How many incidents a cluster's scan reads at most (`walkClusterIncidents` without options). */
+export const CLUSTER_SCAN_LIMIT: number = IncidentScans.LIMIT
+
+/**
+ * The newest open incidents `runtime` lists by `filter`, newest first: 1,000 at most in pages of
+ * 100, or to the `limit` and in the `page` size `options` names, the cut named (`truncated`). A
+ * cluster keeps pages of 100, the page c8-core's skip cap is sized to; the walk takes any runtime
+ * of the contract.
+ */
 export function walkClusterIncidents(
   runtime: ProcessRuntime,
   filter: IncidentFilter,
+  options?: IncidentScanOptions,
 ): Promise<ClusterIncidentScan> {
-  return IncidentScans.walk(runtime, filter)
+  return IncidentScans.walk(runtime, filter, options)
+}
+
+/**
+ * Every open incident `scan` holds, newest first, those of a version the cluster no longer answers
+ * among them, each under its own process with its version unknown (owner decision 25 of #841):
+ * what a judgement groups and counts, and what the cockpit's health, incidents, process and cause
+ * count and list beside it, so none of them counts below the judgement.
+ */
+export function scannedIncidents(scan: ClusterIncidentScan): ScannedIncident[] {
+  return IncidentScans.incidentsOf(scan)
+}
+
+/**
+ * c8-core's read of the processes a status of some keys lists, beyond the contract (owner
+ * decision 26 of #841): the named ones alone, else the whole cluster's, those read past its cap of
+ * 10,000 rows marked `cut`; none where `runtime` is not c8-core's, whose contract has no such read.
+ */
+export function clusterProcessesOf(
+  runtime: ProcessRuntime,
+): ((keys: readonly string[]) => Promise<ClusterProcesses>) | undefined {
+  return runtime instanceof C8Runtime ? (keys) => runtime.readProcesses(keys) : undefined
+}
+
+/** Whether `error` is a cluster's read that stopped at its cap of 10,000 rows, as c8-core says. */
+export function pastTheCap(error: unknown): boolean {
+  return C8Failures.pastTheCap(error)
 }
 
 /** The status of a cluster over `reads`, its lists whole, for the processes `asked` names. */

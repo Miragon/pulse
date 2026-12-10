@@ -1,13 +1,7 @@
-import type {
-  BulkOperationId,
-  InstanceCount,
-  InstanceFilter,
-  InstanceId,
-  InstanceSummary,
-  ProcessCommands,
-} from "@miragon/pulse-engine-core"
+import type { InstanceCount, InstanceFilter, InstanceSummary } from "@miragon/pulse-engine-core"
+import type { EngineCommands } from "../../ports/index.js"
 import type { InstanceListFilter, OfferedBulkKind, ScopeCounts } from "../protocol/index.js"
-import type { BulkWording, OfferedBulkAction } from "./bulk-action.js"
+import type { BulkSubmit, BulkWording, OfferedBulkAction } from "./bulk-action.js"
 import { ScopeCount } from "./scope-count.js"
 
 export class CancelInstancesAction implements OfferedBulkAction {
@@ -47,11 +41,11 @@ export class CancelInstancesAction implements OfferedBulkAction {
     }
   }
 
-  submit(
-    commands: ProcessCommands,
-    instanceIds: readonly InstanceId[],
-    reason: string | undefined,
-  ): Promise<BulkOperationId> {
-    return commands.cancelInstances(instanceIds, reason === undefined ? {} : { reason })
+  submitter(commands: EngineCommands | undefined): BulkSubmit | undefined {
+    if (commands?.cancelInstances === undefined) {
+      return undefined
+    }
+    return (instanceIds, reason) =>
+      commands.cancelInstances(instanceIds, reason === undefined ? {} : { reason })
   }
 }

@@ -9,6 +9,8 @@ import {
   type GlossaryRule,
 } from "@miragon/pulse-ui/testing"
 import { describe, expect, it } from "vitest"
+import { causesDe } from "./causes-de.js"
+import { causesEn } from "./causes-en.js"
 import { de } from "./de.js"
 import { enginesDe } from "./engines-de.js"
 import { enginesEn } from "./engines-en.js"
@@ -43,6 +45,12 @@ const DE_RULES: readonly GlossaryRule[] = [
     use: "läuft (Instanz)",
     probe: "Aktive Instanzen",
   },
+  {
+    pattern:
+      /(?<![\p{L}])(?:das|dieses|jedes|offenes|neuestes|neues|älteres) Incident(?![\p{L}-])/u,
+    use: "der Incident (maskulin: ein offener Incident)",
+    probe: "1 offenes Incident",
+  },
 ]
 
 const EN_RULES: readonly GlossaryRule[] = [
@@ -67,6 +75,8 @@ const LANGUAGES = [
   ["the engines' English", enginesEn, [...PRODUCT_GLOSSARY.en, ...EN_RULES]],
   ["the line outside any process' German", outsideDe, [...PRODUCT_GLOSSARY.de, ...DE_RULES]],
   ["the line outside any process' English", outsideEn, [...PRODUCT_GLOSSARY.en, ...EN_RULES]],
+  ["the incidents by cause's German", causesDe, [...PRODUCT_GLOSSARY.de, ...DE_RULES]],
+  ["the incidents by cause's English", causesEn, [...PRODUCT_GLOSSARY.en, ...EN_RULES]],
 ] as const
 
 describe.each(LANGUAGES)("the glossary holds in %s", (_language, catalog, rules) => {

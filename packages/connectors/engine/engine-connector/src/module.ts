@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { MAX_TIMEOUT_MS, PROFILE_NAME } from "@miragon/pulse-profile"
-import type { ModulePlugin } from "@miragon/pulse-widget-shell/server"
+import { isReadOnly, MAX_TIMEOUT_MS, PROFILE_NAME } from "@miragon/pulse-profile"
+import type { ModuleBoot, ModulePlugin } from "@miragon/pulse-widget-shell/server"
 import { createPlugin } from "./plugin.js"
 import { DEFAULT_ENGINE_FLAVOR, providerForEntry } from "./providers/index.js"
 import { engineToolsets } from "./lib/mcp/toolsets.js"
@@ -187,8 +187,25 @@ function otherDialectDefaultWarning(
   ]
 }
 
-/** What the profiles tell the operator: refusals, a default that leads to one, passthrough. */
-function profileWarnings(env: NodeJS.ProcessEnv): string[] {
+/**
+ * The clusters whose profile says `"readOnly": false` on a server without OAuth: each stays
+ * read-only (owner decision W5 of #842), since the server's one client would write for callers no
+ * sign-in names, and the boot says so once.
+ */
+function writableClusterWarning(profiles: EngineProfiles, boot: ModuleBoot): string[] {
+  const writable = profiles.engines.filter((e) => ofAnotherDialect(e) && !isReadOnly(e))
+  if (boot.authenticated || writable.length === 0) return []
+  const one = writable.length === 1
+  return [
+    `${writable.map(({ id }) => `"${id}"`).join(", ")} ${one ? "says" : "say"} "readOnly": false, but this server has no OAuth, so ${one ? "it stays" : "they stay"} read-only: a Camunda 8 profile's "readOnly": false counts only on a server whose callers sign in.`,
+  ]
+}
+
+/**
+ * What the profiles tell the operator: refusals, a default that leads to one, passthrough, a
+ * writable cluster on a server without OAuth.
+ */
+function profileWarnings(env: NodeJS.ProcessEnv, boot: ModuleBoot): string[] {
   const profiles = profilesQuietly(env)
   if (profiles === undefined) return []
   const warnings = [...profiles.warnings]
@@ -206,8 +223,11 @@ function profileWarnings(env: NodeJS.ProcessEnv): string[] {
       `Passthrough auth on ${passthrough.map(({ id }) => `"${id}"`).join(", ")}: each caller's MCP bearer token goes to the engine unchanged. Only for a trusted single-audience setup: the engine must accept a token minted for this MCP server, and anyone who sees it there can replay it against this server and every other passthrough engine. Elsewhere give the engine its own basic or bearer credentials.`,
     )
   }
-  return warnings
+  return [...warnings, ...writableClusterWarning(profiles, boot)]
 }
+
+/** A boot that says nothing of itself: unauthenticated, so a cluster stays read-only. */
+const UNAUTHENTICATED: ModuleBoot = { authenticated: false }
 
 export const engineModule = {
   name: "engine",
@@ -267,7 +287,7 @@ export const engineModule = {
 
   toolsets: engineToolsets,
 
-  bootWarnings(env: NodeJS.ProcessEnv): string[] {
+  bootWarnings(env: NodeJS.ProcessEnv, boot: ModuleBoot = UNAUTHENTICATED): string[] {
     const warnings: string[] = []
     if (!hasProfileFile(env) && !env.ENGINE_BASE_URL?.trim()) {
       const id = env.ENGINE_ID?.trim() || "default"
@@ -278,7 +298,7 @@ export const engineModule = {
     }
     warnings.push(
       ...ignoredSingleEngineWarning(env),
-      ...profileWarnings(env),
+      ...profileWarnings(env, boot),
       ...boardWarnings(env),
     )
     if (allowDeploymentsFromEnv(env) === "true") {
@@ -289,19 +309,28 @@ export const engineModule = {
     return warnings
   },
 
-  instructions(config: Record<string, unknown>) {
+  /** `boot` says whether OAuth guards the server, without which no cluster takes a write. */
+  instructions(config: Record<string, unknown>, boot: ModuleBoot = UNAUTHENTICATED) {
     const parsed = engineConfigSchema.parse(config)
+    const toolset = engineToolsets.resolve(parsed.toolset)
+    const writableCluster = parsed.engines.some((e) => ofAnotherDialect(e) && !isReadOnly(e))
     return engineInstructions({
       engineIds: configuredIds(parsed),
       profileCount: parsed.profileCount,
       defaultEngine: parsed.defaultEngine,
-      toolset: engineToolsets.resolve(parsed.toolset),
+      toolset,
       hasBoards: (parsed.boards?.boards.length ?? 0) > 0,
       dialects: [...new Set(parsed.engines.map((engine) => providerForEntry(engine).dialect))],
+      clusterWrites: toolset !== "read-only" && boot.authenticated && writableCluster,
     })
   },
 
-  createPlugin(config: Record<string, unknown>): ModulePlugin {
-    return createPlugin(engineConfigSchema.parse(config))
+  /** `boot` says whether OAuth guards the server, by which a cluster may take writes. */
+  createPlugin(
+    config: Record<string, unknown>,
+    _shared?: unknown,
+    boot: ModuleBoot = UNAUTHENTICATED,
+  ): ModulePlugin {
+    return createPlugin({ ...engineConfigSchema.parse(config), authenticated: boot.authenticated })
   },
 }

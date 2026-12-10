@@ -12,6 +12,8 @@ const TLS_HINT =
 const DNS_HINT = "Check the host name in the cluster URL."
 const CONNECTION_HINT =
   "Check the network path to the cluster, such as a proxy, a VPN or a firewall."
+const MAY_HAVE_APPLIED =
+  "The cluster may have applied the change, so check its state before you try again."
 
 export class HttpReasons {
   private static readonly WORDING: Readonly<Record<FailureReason, Worded>> = {
@@ -64,7 +66,8 @@ export class HttpReasons {
   }
 
   private static unread(message: string, failure: HttpFailure, hint?: string): UnreadReason {
-    return { kind: "unread", message, hint, cause: failure }
+    const said = failure.mayHaveApplied ? `${message}. ${MAY_HAVE_APPLIED}` : message
+    return { kind: "unread", message: said, hint, cause: failure }
   }
 
   private static redirected(failure: HttpFailure): WireReason {

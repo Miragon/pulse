@@ -43,11 +43,26 @@ import {
   startCluster,
   type RunningCluster,
 } from "./support/engine-container.js"
+import {
+  registerReaderRetry,
+  retryHarnessOf,
+  type RetryHarness,
+} from "./support/incident-retries.js"
+import {
+  type CancelHarness,
+  cancelHarnessOf,
+  registerReaderCancel,
+} from "./support/instance-cancellations.js"
 import { registerJobSearch } from "./support/job-search.js"
 import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
 import { registerTaskSearch } from "./support/task-search.js"
+import {
+  registerReaderVariableChange,
+  variableHarnessOf,
+  type VariableHarness,
+} from "./support/variable-changes.js"
 import { registerVariablePreview } from "./support/variable-preview.js"
 import { registerVersionNames } from "./support/version-names.js"
 import {
@@ -355,5 +370,50 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
         return { runtime, world, tenantWorld: await seedTenantWorld(url, seed) }
       })
     }
+
+    let retries: Promise<RetryHarness> | undefined
+    const retryWorld = (): Promise<RetryHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      retries ??= retryHarnessOf(adapter, { cluster: started, runtime, world })
+      return retries
+    }
+    new ConformanceKit(test).registerIncidentRetryLaws(retryWorld)
+
+    registerReaderRetry(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      retryWorld,
+    )
+
+    let variables: Promise<VariableHarness> | undefined
+    const variableWorld = (): Promise<VariableHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      variables ??= variableHarnessOf(adapter, { cluster: started, runtime, world })
+      return variables
+    }
+    new ConformanceKit(test).registerVariableChangeLaws(variableWorld)
+
+    registerReaderVariableChange(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      variableWorld,
+    )
+
+    let cancels: Promise<CancelHarness> | undefined
+    const cancelWorld = (): Promise<CancelHarness> => {
+      const started = cluster ?? expect.fail("the cluster did not start")
+      const { runtime, world } = harness ?? expect.fail("the cluster did not start")
+      cancels ??= cancelHarnessOf(adapter, { cluster: started, runtime, world })
+      return cancels
+    }
+    new ConformanceKit(test).registerInstanceCancellationLaws(cancelWorld)
+
+    registerReaderCancel(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      cancelWorld,
+    )
   },
 )

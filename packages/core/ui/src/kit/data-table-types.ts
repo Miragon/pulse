@@ -147,6 +147,56 @@ export interface DataTableProps<Row = unknown> {
   tableClassName?: string
 }
 
+/** One group of a `GroupedDataTable`: its head and the rows under it. */
+export interface DataTableGroup {
+  /** Stable and unique in the table: the group's React key. */
+  key: string
+  /**
+   * What the group's head shows, the caller's: what its rows share (a process, its count). The
+   * head is a row of its own that opens nothing and takes no focus.
+   */
+  head: ReactNode
+  /**
+   * The group's rows, composed by hand as a `DataTable`'s `children` are: `DataTableRow`s (or plain
+   * rows) of `Td`s, one cell per column.
+   */
+  rows: ReactNode
+  /**
+   * What follows the group's rows across the columns, the caller's ("4 more causes", a link that
+   * shows the group alone): a row of its own that opens nothing, its one cell spanning the columns
+   * that show, as the head's does. A row composed by hand whose one cell spans the columns would
+   * hide with the first column where a rule hides a column by a cell's position (`ListTable`'s
+   * `hideBelow`); the foot's never does.
+   */
+  foot?: ReactNode
+}
+
+/**
+ * A `DataTable` whose rows stand in groups, each under a head of its own. What it shares with
+ * `DataTable` means the same; its rows are composed by hand, a column marked `fit` as narrow as
+ * its one line.
+ */
+export interface GroupedDataTableProps extends Pick<
+  DataTableProps,
+  | "label"
+  | "columns"
+  | "copyHint"
+  | "skeletonRows"
+  | "footer"
+  | "wrapHeads"
+  | "bodyRef"
+  | "className"
+  | "tableClassName"
+> {
+  /** The groups in their order, each a head, its rows and its foot. */
+  groups: ReadonlyArray<DataTableGroup>
+  /**
+   * Shown under the column heads when there is no group, in a row of its own that spans the
+   * columns that show, so the columns fit as they do with groups.
+   */
+  empty?: ReactNode
+}
+
 /**
  * A row composed by hand (a `DataTable`'s `children`, `ListTable`'s rows) as a target, the drawn
  * rows' `onActivate` for a composed body: a click on it (not on a control in it, not one that ends

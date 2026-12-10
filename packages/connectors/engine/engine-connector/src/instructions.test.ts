@@ -33,7 +33,7 @@ describe("engineModule.instructions", () => {
       "- The facts engine_open_cockpit returns as JSON: null is unknown, never 0; incidentCount null beside scannedIncidentCount N means at least N; a process's counts span every deployed version, diagramVersion names only the drawn diagram.\n",
     )
     expect(text).toContain(
-      "- Engine state: engine_status triages, engine_open_cockpit shows the user.\n",
+      "- Engine state: engine_status triages, engine_get_screen causes groups incidents by cause, engine_open_cockpit shows the user.\n",
     )
     expect(text).toContain(
       "- History (engine_query_historic_*) covers finished instances, activities, tasks, variables and resolved incidents (incidents need history level FULL).\n",
@@ -100,7 +100,7 @@ describe("engineModule.instructions", () => {
     expect(refused).not.toContain("Camunda 8 engines")
   })
 
-  // A server of Camunda 8 engines alone registers eleven tools and 21 feeds: its rules name what
+  // A server of Camunda 8 engines alone registers eleven tools and 24 feeds: its rules name what
   // they do and nothing of Camunda 7's tools, whatever its toolset.
   it("a server of Camunda 8 engines alone: says what reads them, and nothing of Camunda 7", () => {
     const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8" }
@@ -115,10 +115,11 @@ describe("engineModule.instructions", () => {
     expect(lines("admin")).toEqual([
       "engine (Camunda 8, read-only):",
       "- Its engines (dialect c8 in engine_list_engines): engine_get_screen, engine_get_board, engine_get_process_definition_xml, engine_status, engine_activity_counts, engine_process_stats, engine_inspect_process_instance, engine_get_process_instance_variables and engine_format_incident_issue read them, engine_open_cockpit shows them (view overview, incidents, cluster-detail, process-detail, process-instances, instance-detail, incident-detail, jobs, history, board or landing); on them processDefinitionKey(In) is a BPMN process ID, processDefinitionId a version's numeric key; a state (TERMINATED), a wait's kind (workerTask) and an incident's type (JOB_NO_RETRIES) are the cluster's words; counts are as exported, atLeast a lower bound; one instance: engine_inspect_process_instance, capped, not the uncapped instance screen; a variable's type is null (its value is JSON); a ticket: engine_format_incident_issue by an incident's key; in its facts null is unknown, never 0. A diagram badge or engine_activity_counts row with undivided: true counts in incidents the element's own incidents together with those inside it and in called instances (over several versions, those inside only from the versions that left it undivided): incidentsInCalledInstances is null, running or active a lower bound, ownIncidentsAtLeast the root incidents known to be raised in it.",
+      "- Incidents by cause: engine_get_screen causes.",
       expect.stringMatching(/^- Widget hand-offs /),
     ])
     expect(lines("read-only")).toEqual(lines("admin"))
-    expect(lines("read-only", true)[2]).toMatch(/^- Boards: engine_list_engines lists them;/)
+    expect(lines("read-only", true)[3]).toMatch(/^- Boards: engine_list_engines lists them;/)
     const tools = new Set(
       lines("admin", true)
         .join("\n")
@@ -137,6 +138,50 @@ describe("engineModule.instructions", () => {
       "engine_process_stats",
       "engine_status",
     ])
+  })
+
+  // A cluster whose profile says readOnly false takes the retry (#842 S5) and the variable change
+  // (S9) on a server with OAuth: the rules name them where the toolset registers them, and only
+  // then drop "read-only".
+  it("a writable Camunda 8 engine: names its write where the server registers it", () => {
+    const c8 = { id: "c8", baseUrl: "https://c8.example/v2", flavor: "camunda8", readOnly: false }
+    const rules = (engines: object[], toolset: string, authenticated = true) =>
+      engineModule.instructions({ engines, toolset }, { authenticated })
+    const write =
+      "engine_retry_incident retries an incident and engine_change_variable sets a variable of " +
+      "those whose profile says readOnly false"
+    const alone = rules([c8], "operations").split("\n")
+    expect(alone[0]).toBe("engine (Camunda 8):")
+    expect(alone[1]).toContain(`history, board or landing); ${write}; on them`)
+    // Its rules hold no remediation line, so the retry's check before it stands on its own.
+    expect(alone[3]).toBe(
+      "- Retry an incident (engine_retry_incident) only after an idempotency check (could " +
+        "re-running the activity cause a second real-world side effect? if unsure, do not).",
+    )
+    // Under admin the cancel of a root instance too (#842 S8), which plans first, as the rules say.
+    const admin =
+      "engine_retry_incident retries an incident, engine_change_variable sets a variable and " +
+      "engine_cancel_process_instance cancels a root instance of those whose profile says readOnly false"
+    expect(rules([TWO[0], c8], "admin")).toContain(`board or landing); ${admin}; on them`)
+    expect(rules([c8], "admin")).toContain(`board or landing); ${admin}; on them`)
+    expect(rules([c8], "admin")).toContain("\n- Plans: a write that takes planToken sends nothing")
+    expect(alone.join("\n")).not.toContain("planToken")
+    for (const unwritten of [
+      rules([c8], "read-only"),
+      rules([c8], "operations", false),
+      rules([TWO[0], c8], "read-only"),
+    ]) {
+      expect(unwritten).not.toContain("engine_retry_incident")
+      expect(unwritten).not.toContain("engine_change_variable")
+    }
+    // Beside a Camunda 7 engine that takes it, the retry refuses a cluster kept read-only.
+    const kept = rules([TWO[0], { ...c8, readOnly: true }], "admin")
+    expect(kept).not.toContain(write)
+    expect(kept).toContain(
+      "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED, engine_retry_incident, " +
+        "engine_change_variable and engine_cancel_process_instance a read-only one: ENGINE_READ_ONLY.",
+    )
+    expect(rules([c8], "admin", false).split("\n")[0]).toBe("engine (Camunda 8, read-only):")
   })
 
   it("several engines with a default: names the ids and the default engine", () => {

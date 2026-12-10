@@ -109,7 +109,7 @@ describe("THIRD_PARTY_LICENSES.txt", () => {
       )
       // the formula installs every file of the archive but LICENSE, which Homebrew installs itself
       const sums = join(dir, "pulse-cli-SHA256SUMS")
-      const files = ["macos-arm64", "macos-x64", "linux-arm64", "linux-x64"]
+      const files = ["macos-arm64", "linux-arm64", "linux-x64"]
       writeFileSync(
         sums,
         files.map((file) => `${"0".repeat(64)}  pulse-cli-${file}.tar.xz\n`).join(""),

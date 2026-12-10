@@ -65,7 +65,8 @@ Next:
 - **`status` on a [Camunda 8](engines.md#camunda-8) cluster** gives what the MCP server's
   `engine_status` gives, by the same rules and the default thresholds: the processes with their
   jobs without retries, the newest 1,000 open incidents by cause and the open user tasks, as
-  exported, so a new incident may show on a later run only. A lower bound is marked `atLeast`, a
+  exported, so a new incident may show on a later run only. Past 10,000 processes it lists those
+  it read (`definitionsAtLeast`); named ones it reads alone. A lower bound is marked `atLeast`, a
   count it could not read is `null`, and what only Camunda 7 reads is `null` and named in
   `unread`. Where the cluster lists no process to the client there is no status (`null`), and
   `--fail-on` fails with exit 9. `--process-definition-key` names BPMN process IDs,

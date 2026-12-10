@@ -5,7 +5,7 @@ import {
   endGrant,
   expectNoAxeFinding,
   idpRecord,
-  navEntry,
+  sectionEntry,
   originOf,
   SHORT_TOKEN_SECONDS,
   signIn,
@@ -35,8 +35,8 @@ test.describe("the web app at Entra ID", () => {
     const jobs = page.getByRole("region", { name: "Jobs", exact: true })
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(`Signed in as ${ALICE.name}`)).toBeAttached()
-    await navEntry(page, "Incidents").click()
-    await expect(page.getByText("No open incidents on this engine.")).toBeVisible({
+    await sectionEntry(page, "Incidents").click()
+    await expect(page.getByText(`No open incidents on ${HEALTHY_ENGINE}.`)).toBeVisible({
       timeout: 15_000,
     })
     const record = await idpRecord("entra")

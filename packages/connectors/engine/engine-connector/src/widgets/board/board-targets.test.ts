@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest"
+import type { CockpitSection, EngineDialect } from "../../view-models.js"
+import { routeServes } from "../../view-models.dialects.js"
 import { BOARD, ENDED_INSTANCE, RUNNING_INSTANCE } from "./board.test-support.js"
 import { boardDecorations } from "./board-diagram.js"
 import { engineTargetOf } from "./board-targets.js"
 
-describe("a tile's target on the cockpit's routes", () => {
+/** What the cockpit's routes read of an engine of `dialect`, as the board view asks them. */
+const servesOn = (dialect: EngineDialect) => (section: CockpitSection) =>
+  routeServes(section, dialect)
+
+describe("a tile's target on the cockpit's routes, on Camunda 7", () => {
   it.each([
     [
       "an instance that runs: its detail, named by its business key",
@@ -87,19 +93,25 @@ describe("a tile's target on the cockpit's routes", () => {
       { section: "incidents" },
     ],
   ] as const)("%s", (_case, target, view) => {
-    expect(engineTargetOf(target, BOARD)).toEqual({ engine: target.engine, view })
+    expect(engineTargetOf(target, BOARD, servesOn("c7"))).toEqual({ engine: target.engine, view })
   })
 })
 
-describe("a tile's target where the cockpit's incident view does not read the engine", () => {
+describe("a tile's target on a cluster, each drill keyed on the mark of the route it opens", () => {
+  const incident = {
+    kind: "instance",
+    engine: "prod-a",
+    instanceId: RUNNING_INSTANCE,
+    incidentId: "inc-1",
+  } as const
+  const withIncident = {
+    kind: "instances",
+    engine: "prod-a",
+    filter: { scope: "withIncident" },
+  } as const
+
   it("opens an incident at the instance that holds it, the incident in focus", () => {
-    const incident = {
-      kind: "instance",
-      engine: "prod-a",
-      instanceId: RUNNING_INSTANCE,
-      incidentId: "inc-1",
-    } as const
-    expect(engineTargetOf(incident, BOARD, false)).toEqual({
+    expect(engineTargetOf(incident, BOARD, servesOn("c8"))).toEqual({
       engine: "prod-a",
       view: {
         section: "instance-detail",
@@ -110,19 +122,8 @@ describe("a tile's target where the cockpit's incident view does not read the en
     })
   })
 
-  it("opens an engine's count with incident at its processes with one", () => {
-    const withIncident = {
-      kind: "instances",
-      engine: "prod-a",
-      filter: { scope: "withIncident" },
-    } as const
-    expect(engineTargetOf(withIncident, BOARD, false)).toEqual({
-      engine: "prod-a",
-      view: { section: "overview", focus: "incidents" },
-    })
-  })
-
   it.each([
+    ["an engine's count with incident", withIncident],
     ["an ended instance", { kind: "instance", engine: "prod-a", instanceId: ENDED_INSTANCE }],
     ["a running instance", { kind: "instance", engine: "prod-a", instanceId: RUNNING_INSTANCE }],
     ["an engine's count", { kind: "instances", engine: "prod-a", filter: { scope: "running" } }],
@@ -135,8 +136,23 @@ describe("a tile's target where the cockpit's incident view does not read the en
         filter: { scope: "withIncident" },
       },
     ],
-  ] as const)("opens %s as before", (_case, target) => {
-    expect(engineTargetOf(target, BOARD, false)).toEqual(engineTargetOf(target, BOARD))
+  ] as const)("opens %s as on Camunda 7", (_case, target) => {
+    expect(engineTargetOf(target, BOARD, servesOn("c8"))).toEqual(
+      engineTargetOf(target, BOARD, servesOn("c7")),
+    )
+  })
+
+  it("opens an engine's count with incident at its processes with one only where its incidents do not read it", () => {
+    const allButIncidents = (section: CockpitSection) => section !== "incidents"
+    expect(engineTargetOf(withIncident, BOARD, allButIncidents).view).toEqual({
+      section: "overview",
+      focus: "incidents",
+    })
+    expect(engineTargetOf(incident, BOARD, allButIncidents).view).toEqual({
+      section: "incident-detail",
+      incidentId: "inc-1",
+      label: "approve",
+    })
   })
 })
 
@@ -148,14 +164,16 @@ describe("a process's name for its crumb, from any tile that names it on that en
     "a board with only its %s tile",
     (kind) => {
       const only = { ...BOARD, rows: [BOARD.rows.flat().filter((tile) => tile.kind === kind)] }
-      expect(engineTargetOf(toInvoice("prod-a"), only).view).toMatchObject({
+      expect(engineTargetOf(toInvoice("prod-a"), only, servesOn("c7")).view).toMatchObject({
         label: "Invoice receipt",
       })
     },
   )
 
   it("never one another engine's tile names", () => {
-    expect(engineTargetOf(toInvoice("down"), BOARD).view).not.toHaveProperty("label")
+    expect(engineTargetOf(toInvoice("down"), BOARD, servesOn("c7")).view).not.toHaveProperty(
+      "label",
+    )
   })
 })
 

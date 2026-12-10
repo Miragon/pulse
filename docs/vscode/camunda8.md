@@ -2,9 +2,12 @@
 
 Pulse for VS Code and [Pulse for Orca](../orca/index.md) read Camunda 8 from 8.9 on through its
 Orchestration Cluster REST API (`/v2`): processes, instances, incidents, variables and where an
-instance waits, with badges on the diagram. They never write; a cluster below 8.9 shows a problem
-naming its version. The MCP server reads one [in the chat and in its web app](../mcp/camunda8.md);
-the CLI pings one and reads its status ([in the terminal](../cli/engines.md#camunda-8)).
+instance waits, with badges on the diagram. They write two things, the
+[retry](#retrying-an-incident) of an incident and the [change](#changing-a-variable) of a
+variable, where a profile allows it; a cluster below 8.9 shows
+a problem naming its version. The MCP server reads one
+[in the chat and in its web app](../mcp/camunda8.md); the CLI pings one and reads its status
+([in the terminal](../cli/engines.md#camunda-8)).
 
 ## A profile
 
@@ -51,7 +54,34 @@ fragment.
 With authorizations on, Pulse needs `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and
 `READ_USER_TASK` on the resource `PROCESS_DEFINITION` with the id `*`, and never more, so give it a
 client or user of its own. Without them the cluster answers searches with empty lists, not an
-error, so Pulse can't tell "nothing deployed" from "not allowed" and says both.
+error, so Pulse can't tell "nothing deployed" from "not allowed" and says both. Both writes need
+`UPDATE_PROCESS_INSTANCE` on the same resource; without it the cluster refuses with 403, and the
+problem names that permission.
+
+## Retrying an incident
+
+A cluster profile is read-only unless it says `"readOnly": false`. Then _Retry_ on an incident
+follows the rules of every [write](./usage.md#writes): beyond this machine only with a person's
+Basic login, never with client credentials. It retries an incident whose job ran out of retries
+(`JOB_NO_RETRIES`, its listener and ad-hoc sub-process kinds): Pulse sets the job's retries to 1
+and resolves the incident, both requests under one `operationReference`, and a worker runs the job
+again once it activates it. Any other incident offers no _Retry_: fix its cause, then resolve it
+in Operate. If resolving fails after the retries were set, the problem says so, also of an incident
+resolved already that the export still showed open. A 504 may have applied, and the problem says
+so; a 503 or 504 is never sent again.
+
+## Changing a variable
+
+Where the profile writes, an instance's own variable offers its editor by the same rules. A cluster
+keeps no type: Pulse sets the variable in the instance's own scope, never one around it, as the JSON
+the editor holds, every digit of a number past 2^53 kept. A value the cluster cut offers no editor,
+and an instance that ended is refused. The list shows the new value once the cluster has exported
+it, a few seconds later.
+
+The C8 adapter answers the cancel of a root instance too, with the rules of the chat's
+[`engine_cancel_process_instance`](../mcp/camunda8.md#a-profile), and its suite proves it with
+`CANCEL_PROCESS_INSTANCE`; the editors offer no cancel on a cluster yet, since theirs cancels
+several instances at once, which a cluster's single cancel is not.
 
 ## Tokens
 
@@ -69,7 +99,7 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 | Counts              | On Elasticsearch a count can stop at 10,000 and then reads `≥ 10,000` or `10k+`; running counts of the engine, a process or a version stay exact up to 10,000 processes or versions; a container with over 10,000 incidents of its own shows its incidents together, its running a lower bound |
 | Variable conditions | No greater than, less than or date conditions: the API refuses them on variable values                                                                                                                                                                                                         |
 | Incidents           | The worker's error or the engine's error message, with its root cause, instead of a stack trace                                                                                                                                                                                                |
-| Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh                                                                                                                                                                 |
+| Fresh data          | Searches read an export that lags the cluster by a few seconds, so a new instance can read as not found until the next refresh, and a retried incident as open                                                                                                                                 |
 | Long histories      | An instance shows its newest 10,000 element runs and says that a list is cut off; where it waits comes from its active elements                                                                                                                                                                |
 | Large clusters      | Past 10,000 processes or 10,000 versions of one, the list fails: `<engine> answered in an unexpected way.` and `The cluster holds more than 10,000 …, more than Pulse reads at once.`                                                                                                          |
 | Wait states         | At an event-based gateway Pulse names the message the instance waits for, not a signal or a timer beside it; a user task without `zeebe:userTask`, which runs as a job, waits as a user task, assigned and due as its job says                                                                 |
@@ -79,8 +109,8 @@ and when Pulse asks again. A client secret or token a cluster quotes in an error
 
 The conformance kit of the engine contract proves the adapter on a cluster in Testcontainers
 (`packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts`): its 81 read laws, its 2
-job laws and with tenants its 7 tenant laws, the recorded board's and screens' numbers over the
-kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
+job laws, its 2 retry laws, its 3 variable laws, its 4 cancel laws and with tenants its 8 tenant laws, the recorded board's and screens'
+numbers over the kit's world, the wait states and what each login reads. On 2026-11-29 every leg passed with the 57
 read laws of that day, one at a time (the time includes starting the containers). The twelve added
 since passed on 2026-12-01 on H2 on both versions, without security and with Basic and tenants, and
 so did the two tenant laws added that day with Basic and tenants (85 of 85); the nightly legs run
@@ -96,7 +126,13 @@ versions: 100 of 100 without security, 102 of 102 with Basic and 109 of 109 with
 of a task list without a part and the three checks of job-worker user tasks, last that day, passed
 on H2 on both versions: 104 of 104 without security, 106 of 106 with Basic and 113 of 113 with
 tenants. The law of a user task wait's task, held over job-worker user tasks too, after them,
-passed on H2 with Basic on both versions: 108 of 108. The last column says when CI runs a leg:
+passed on H2 with Basic on both versions: 108 of 108. The 2 retry laws of 2026-12-08, with a
+writer and a login that only reads refused, passed on H2 on both versions with Basic, 111 of 111,
+and without security, 108 of 108 (the reader's check skipped), and on 8.10.9 with tenants, 119 of
+119, and with OIDC, 114 of 114. The 3 variable laws of 2026-12-09, with a login that only reads
+refused, passed on H2 with Basic on both versions, 115 of 115, and the 4 cancel laws that day, a
+reader refused alike, 120 of 120. The last column says when CI runs a
+leg:
 
 | Camunda | Secondary storage | Security | Passed   | Time  | With tenants   | In CI                       |
 | ------- | ----------------- | -------- | -------- | ----- | -------------- | --------------------------- |

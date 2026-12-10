@@ -6,7 +6,8 @@ Pulse for Orca reads your engines as profiles in `.pulse.json`, the project file
 [Pulse CLI](../cli/configuration.md) reads too, with the same rules as
 [Pulse for VS Code](../vscode/configuration.md#engines): one profile format,
 `@miragon/pulse-profile`; `url`, `flavor` (`camunda8` for a [Camunda 8](../vscode/camunda8.md)
-cluster, read-only), `engine`, `auth.type`, `cockpitUrl` and `readOnly`, and a profile that names a
+cluster, read-only unless it says `"readOnly": false`), `engine`, `auth.type`, `cockpitUrl` and
+`readOnly`, and a profile that names a
 credential, sets `headers` or that the format refuses shows as a problem in the panel while the
 other profiles still list engines. A note on the file itself (a `defaultProfile` that names no
 profile, a key the format does not know) shows as a warning.

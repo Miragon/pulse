@@ -7,6 +7,7 @@ export function InstanceActionDialogs({ actions }: { actions: InstanceActions })
       <EngineActionDialog action={actions.cancel} />
       <EngineActionDialog action={actions.suspension} />
       <EngineActionDialog action={actions.recovery.resolve} />
+      <EngineActionDialog action={actions.recovery.incidentRetry} />
     </>
   )
 }

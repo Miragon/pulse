@@ -73,6 +73,19 @@ describe("the Camunda 8 scope of the hand-written texts", () => {
     assert.ok(SCOPE.tools.includes("engine_format_incident_issue"))
   })
 
+  it("reads the goldens of a cluster that writes too, its retry's description among them", () => {
+    const retry = goldenTexts().filter(({ at }) => at.endsWith(" engine_retry_incident"))
+    const files = [...new Set(retry.map(({ at }) => at.split(" ")[0]?.split("/").pop()))].sort()
+    assert.deepEqual(files, [
+      "tools-c8-writable-admin.json",
+      "tools-c8-writable-operations.json",
+      "tools-mixed-admin.json",
+      "tools-mixed-operations.json",
+      "tools-mixed-writable-admin.json",
+      "tools-mixed-writable-operations.json",
+    ])
+  })
+
   it("finds no sentence of the docs, the env examples, the module or the goldens that the marks no longer bear out", () => {
     const all = [...trackedTexts(), ...goldenTexts()]
     assert.ok(all.length > 10000, `${all.length} texts`)

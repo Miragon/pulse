@@ -2,7 +2,13 @@ export { C8Failures, type C8Words, type C8WordsOf } from "./c8-failures.js"
 export { C8Runtime, type C8RuntimeOptions } from "./c8-runtime.js"
 export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
+export type { ClusterProcesses } from "./model/cluster-processes.js"
 export type { JobFilter } from "./model/jobs.js"
+export type {
+  GoneVersionIncident,
+  ScannedIncident,
+  ScannedPage,
+} from "./model/scanned-incidents.js"
 export { PageCursors } from "./mapping/page-cursors.js"
 export type {
   CamundaAnsweredFailure,
@@ -13,7 +19,7 @@ export type {
   CamundaTransportFailure,
   CamundaTransportReason,
 } from "./port/camunda-failure.js"
-export type { CamundaTransport } from "./port/camunda-transport.js"
+export type { CamundaTransport, CamundaWriteMethod } from "./port/camunda-transport.js"
 export type { CurrentCall } from "./port/current-call.js"
 export { type CamundaClient, RestCamundaClient, UnexpectedAnswerError } from "./rest/index.js"
 export {
@@ -37,7 +43,15 @@ export {
 } from "./status/failed-jobs.js"
 export type { ClusterIncidentCounts } from "./status/incident-counts.js"
 export type { ClusterIncidentGroup } from "./status/incident-groups.js"
-export { type ClusterIncidentScan, IncidentScans } from "./status/incident-scans.js"
+export {
+  type ClusterIncidentScan,
+  type IncidentScanOptions,
+  IncidentScans,
+} from "./status/incident-scans.js"
 export type { ClusterFinding } from "./status/status-findings.js"
 export { StatusReads } from "./status/status-reads.js"
 export type { ClusterTasks, CountTasks } from "./status/status-tasks.js"
+export { C8Commands, type C8CommandsOptions } from "./writing/c8-commands.js"
+export { C8WriteError, type C8WriteErrorOptions } from "./writing/c8-write-error.js"
+export { C8WriteFailures, type C8WriteVerdict } from "./writing/c8-write-failures.js"
+export { type C8Write, C8Writes } from "./writing/c8-writes.js"

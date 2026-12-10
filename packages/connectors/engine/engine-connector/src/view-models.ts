@@ -197,9 +197,9 @@ export type CockpitView =
   | {
       section: "overview"
       /**
-       * The processes with incident in focus, which only a board's drill onto a Camunda 8 engine
-       * opens, at a place the web app's engine screen claims (`?scope=incident`): the cockpit's own
-       * overview shows every process.
+       * The processes with incident in focus, a place the web app's engine screen claims
+       * (`?scope=incident`), which a board's drill opens only onto an engine the cockpit's incidents
+       * do not read (`engineTargetOf`): the cockpit's own overview shows every process.
        */
       focus?: "incidents"
     }
@@ -381,10 +381,23 @@ export interface VariableValue {
    * value). Camunda 7's leaves it out.
    */
   truncated?: true
+  /**
+   * A cluster's value as the cluster holds it, where parsing it changes it (a number past 2^53,
+   * #842 S9), so its edit starts from every digit. Left out where `value` says it whole.
+   */
+  json?: string
 }
 
 /** c7-core's `incidentRecovery`; `none`: propagated from a called instance, cleared at its root cause. */
 export type { IncidentRecovery }
+
+/**
+ * A cluster incident's remedy (#842 S6): the engine contract's retry of the incident by its id,
+ * which sets its job's retries to 1 and then resolves it (`clusterRecovery`, c8-core's rule).
+ */
+export interface ContractRetryRecovery {
+  action: "retry-incident"
+}
 
 export interface IncidentInstance {
   id: string
@@ -401,8 +414,11 @@ export interface IncidentInstance {
    * incident page leaves it null: its group names the activity).
    */
   activityName: string | null
-  /** Null where the engine offers no remedy to read: a Camunda 8 cluster, which nothing here writes. */
-  recovery: IncidentRecovery | null
+  /**
+   * Null where the engine offers no remedy: a cluster's incident a retry does not take, or one in a
+   * called instance, whose own row offers it.
+   */
+  recovery: IncidentRecovery | ContractRetryRecovery | null
   /** Null without cockpitUrl or when scheme validation rejected it. */
   cockpitInstanceUrl: string | null
   /**
@@ -621,7 +637,11 @@ export interface IncidentsDashboardProcess {
   /** Its tenant, where it has one: the process is the key in it. */
   tenantId?: string
   processDefinitionName: string | null
-  latestVersion: number
+  /**
+   * Null where the list of processes lacks it and the incident scan holds only incidents of
+   * versions the engine no longer answers of it (a Camunda 8 cluster's): no version of it is known.
+   */
+  latestVersion: number | null
   /**
    * Null where the list of processes lacks it while the incident scan holds its incidents (a
    * Camunda 8 cluster's, its list lagging behind the scan). Camunda 7's always counts.

@@ -11,7 +11,7 @@ import { registerEngineTools } from "./tools/engines.js"
 import { registerWidgetTools } from "./widget-tools.js"
 import { ENGINE_FORMAT_INCIDENT_ISSUE } from "./tool-names.js"
 import type { BoardFiles } from "./board-files.js"
-import type { EngineEntry } from "./engine-provider.js"
+import { type EngineEntry, readOnlyByProfile } from "./engine-provider.js"
 import {
   createEngineRegistry,
   type EngineRegistry,
@@ -51,6 +51,11 @@ export interface EnginePluginConfig {
   }
   /** The boards of ENGINE_BOARDS_DIR, read at configuration: the board feed builds them. */
   boards?: BoardFiles
+  /**
+   * Whether the boot installed OAuth (`ModuleBoot`, never a variable): a cluster whose profile
+   * says `"readOnly": false` takes writes only then. Omitted means no.
+   */
+  authenticated?: boolean
 }
 
 /** The ids of the configured boards that name `engineId`, in the order of the board files. */
@@ -72,15 +77,17 @@ export function createConfiguredEngineRegistry(config: EnginePluginConfig): Engi
       // Each profile's own auth, never another's: one without auth sends no credentials.
       providerForEntry(e).createClient(e, e.auth ?? { type: "none" }, {
         timeoutMs: e.timeoutMs ?? config.requestTimeoutMs,
-        readOnly: e.readOnly === true,
+        readOnly: readOnlyByProfile(e),
       }),
     {
       defaultEngineId: config.defaultEngine,
       refused: config.refused,
       engineIds: config.engineIds,
       profileCount: config.profileCount,
-      contractRuntime: (e) => contractRuntimeOf(e, { timeoutMs: config.requestTimeoutMs }),
+      contractRuntime: (e, { readOnly }) =>
+        contractRuntimeOf(e, { timeoutMs: config.requestTimeoutMs, readOnly }),
       boardsNaming: (engineId) => boardsNaming(config.boards, engineId),
+      authenticated: config.authenticated === true,
     },
   )
 }
@@ -119,8 +126,9 @@ export function createPlugin(
         registrar(tool)
       }
       // A tool registers where its toolset holds it and a configured engine serves it (a write
-      // only where one is writable), its `engine` enum offers those, and a call to another fails
-      // before its handler runs.
+      // only where one is writable), its `engine` enum offers the engines of its dialects (a
+      // write's read-only ones too) and the refused profiles, and a call to an engine it does not
+      // serve fails before its handler runs, saying why.
       const register = withServedEngines(withToolsetFilter(recorded, toolset), registry)
       registerEngineTools(register, healthThresholds, config.boards)
       // Deployments are opt-in on top of `admin` (code execution in the JVM).

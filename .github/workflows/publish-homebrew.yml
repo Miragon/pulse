@@ -1,14 +1,17 @@
 name: Publish the CLI Homebrew formula
 
 # Publishes the Homebrew formula of the CLI to Miragon/homebrew-tap (`brew install
-# miragon/tap/pulse-cli`): the standalone executables of a Pulse release for macOS and Linux,
-# without dependencies, installed as pulse-cli with the command pulse linked to it. Called by
+# miragon/tap/pulse-cli`): the standalone executables of a Pulse release for Apple silicon and
+# Linux, without dependencies, installed as pulse-cli with the command pulse linked to it. Called by
 # release-please.yml after publish-cli.yml attached the binaries (not for a prerelease: the tap
 # has one formula, which follows the newest stable release); a manual run publishes an existing
 # release again after the release environment's approval, or checks it with dry-run. The formula
 # comes from apps/cli/scripts/homebrew-formula.sh of the commit this workflow runs from, not of the
 # release. It installs the licences of the archive, which an archive before 0.28.0 lacks: run it
 # for such a release from its tag (gh workflow run publish-homebrew.yml --ref v<version> ...).
+#
+# An Intel Mac gets no executable (owner decision 2026-12-09): Homebrew refuses the formula there,
+# which the verify job checks on an Intel runner.
 #
 # The first publish also renames the formula: it adds operate -> pulse-cli to the tap's
 # formula_renames.json and removes Formula/operate.rb in the same squash-merged pull request, so
@@ -69,9 +72,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Installs the formula from a local tap on each platform with a preinstalled Homebrew and runs
-  # its test, the audit of homebrew/core and the smoke test against the installed command pulse,
-  # then checks the version of its second name, pulse-cli.
+  # Installs the formula from a local tap on Apple silicon and Linux with a preinstalled Homebrew
+  # and runs its test, the audit of homebrew/core and the smoke test against the installed command
+  # pulse, then checks the version of its second name, pulse-cli. On an Intel Mac it checks that
+  # Homebrew refuses the install for the architecture the formula asks for on macOS.
   # Homebrew reads homebrew/core from its API: the Linux runner cannot clone it as a tap.
   verify:
     name: CLI formula on ${{ matrix.runner }}
@@ -83,7 +87,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-26-intel, ubuntu-latest]
+        include:
+          - { runner: macos-latest, installs: true }
+          - { runner: ubuntu-latest, installs: true }
+          - { runner: macos-26-intel, installs: false }
     env:
       EXPECTED_VERSION: ${{ inputs.version }}
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -101,15 +108,31 @@ jobs:
         if: runner.os == 'Linux'
         run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
 
-      - name: Install, test and audit the formula
+      - name: Put the formula into a local tap
         run: |
           brew tap-new --no-git miragon/verify
           cp "$RUNNER_TEMP/formula/pulse-cli.rb" "$(brew --repository miragon/verify)/Formula/pulse-cli.rb"
+
+      - name: Install, test and audit the formula
+        if: matrix.installs
+        run: |
           brew install miragon/verify/pulse-cli
           brew test miragon/verify/pulse-cli
           brew audit --strict --online miragon/verify/pulse-cli
 
+      - name: Homebrew refuses the formula on an Intel Mac
+        if: ${{ !matrix.installs }}
+        run: |
+          if brew install miragon/verify/pulse-cli > "$RUNNER_TEMP/install.log" 2>&1; then
+            cat "$RUNNER_TEMP/install.log"
+            echo "::error::Homebrew installed pulse-cli on an Intel Mac, which gets no executable"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/install.log"
+          grep -F "The arm64 architecture is required for this software." "$RUNNER_TEMP/install.log"
+
       - name: Smoke test the installed commands
+        if: matrix.installs
         working-directory: apps/cli
         run: |
           bash scripts/smoke-test.sh "$(brew --prefix)/bin/pulse"

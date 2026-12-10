@@ -136,10 +136,11 @@ const current = () =>
     .map((link) => link.textContent)
 
 describe("the page's navigation", () => {
-  it("lists the start page, the engines by environment with the open one's sections, the boards", async () => {
-    await start("/app/engines/prod-a/incidents", server(), PLACED)
+  it("lists the start page and the incidents across engines, the engines by environment with the open one's sections, the boards", async () => {
+    await start("/app/engines/prod-a/jobs", server(), PLACED)
     expect(links()).toEqual([
       ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
       ["prod-a", "/app/engines/prod-a"],
       ["Processes", "/app/engines/prod-a"],
       ["Incidents", "/app/engines/prod-a/incidents"],
@@ -149,7 +150,7 @@ describe("the page's navigation", () => {
       ["legacy, refused", "/app/engines/legacy"],
       ["Leasing operations", "/app/boards/leasing"],
     ])
-    expect(current()).toEqual(["Incidents"])
+    expect(current()).toEqual(["Jobs"])
     const engines = within(navigation()).getByRole("group", { name: "Engines" })
     expect(within(engines).getByRole("group", { name: "prod" })).toBeTruthy()
     expect(within(engines).getByRole("group", { name: "dev" })).toBeTruthy()
@@ -160,7 +161,7 @@ describe("the page's navigation", () => {
   })
 
   it("carries no counts: one read of the engine list for the page and its view, none per engine", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     await settled()
     expect(callsOf(env.fetch, "engine_list_engines")).toHaveLength(1)
     const tools = env.fetch.mock.calls
@@ -203,9 +204,12 @@ describe("the page's navigation", () => {
     expect(within(navigation()).queryByRole("group", { name: "Boards" })).toBeNull()
   })
 
-  it("lists the start page alone for an empty list", async () => {
+  it("lists the start page and the incidents across engines alone for an empty list", async () => {
     await start("/app", server({}), PLACED)
-    expect(links()).toEqual([["Start", "/app"]])
+    expect(links()).toEqual([
+      ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
+    ])
     expect(within(navigation()).queryByRole("group", { name: "Engines" })).toBeNull()
   })
 
@@ -229,10 +233,6 @@ describe("the page's navigation", () => {
     await stopPage()
     await start("/app/boards/leasing", server(), PLACED)
     expect(current()).toEqual(["Leasing operations"])
-    await stopPage()
-    // The cross-engine overview's old address is the start page's now.
-    await start("/app/fleet", server(), PLACED)
-    expect(current()).toEqual(["Start"])
   })
 
   it("says quietly where the engine list could not be read, and leaves an ended session to the notice", async () => {
@@ -250,7 +250,10 @@ describe("the page's navigation", () => {
     )
     const line = "The engines couldn't be loaded. Reload the page."
     expect(await within(side()).findByText(line)).toBeTruthy()
-    expect(links()).toEqual([["Start", "/app"]])
+    expect(links()).toEqual([
+      ["Start", "/app"],
+      ["Incidents", "/app/incidents"],
+    ])
     await stopPage()
     await start(
       "/app",
@@ -268,6 +271,7 @@ describe("the page's navigation", () => {
     await start("/app/engines/prod-a", server(), PLACED)
     expect(links().map(([name]) => name)).toEqual([
       "Start",
+      "Incidents",
       "prod-a",
       "Prozesse",
       "Incidents",
@@ -282,7 +286,7 @@ describe("the page's navigation", () => {
 
 describe("the page's moves through its navigation", () => {
   it("follows an entry in the page, a new entry of the history, the current one and the focus moving with it", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/instances", server(), PLACED)
     await act(async () => fireEvent.click(within(navigation()).getByRole("link", { name: "Jobs" })))
     await settled()
     expect(env.browser.writes.at(-1)).toMatchObject({
@@ -293,15 +297,18 @@ describe("the page's moves through its navigation", () => {
     const heading = await screen.findByRole("heading", { level: 1, name: "jobs prod-a" })
     await waitFor(() => expect(document.activeElement).toBe(heading))
     // Back: the entry it left, the current one and the focus with it, in the page.
-    await env.browser.back("/app/engines/prod-a/incidents")
-    expect(current()).toEqual(["Incidents"])
-    const back = await screen.findByRole("heading", { level: 1, name: "incidents prod-a" })
+    await env.browser.back("/app/engines/prod-a/instances")
+    expect(current()).toEqual([])
+    const back = await screen.findByRole("heading", {
+      level: 1,
+      name: "process-instances prod-a",
+    })
     await waitFor(() => expect(document.activeElement).toBe(back))
     expect(env.reload).not.toHaveBeenCalled()
   })
 
   it("takes no focus at the page's first view", async () => {
-    await start("/app/engines/prod-a/incidents", server(), PLACED)
+    await start("/app/engines/prod-a/jobs", server(), PLACED)
     expect(document.activeElement).toBe(document.body)
   })
 })
@@ -482,11 +489,11 @@ describe("the drawer under 64rem", () => {
 describe("the page's notice", () => {
   it("says it once, above the view's bar", async () => {
     await start(
-      "/app/engines/prod-a/incidents",
+      "/app/engines/prod-a/jobs",
       {
         call: ({ name }) =>
           name === "engine_open_cockpit"
-            ? server().call({ name, arguments: { view: "incidents", engine: "prod-a" } })
+            ? server().call({ name, arguments: { view: "jobs", engine: "prod-a" } })
             : Response.json({ code: "signed_out", message: "No session." }, { status: 401 }),
       },
       PLACED,
@@ -507,7 +514,7 @@ describe("the page's search across engines", () => {
     within(side()).getByRole<HTMLInputElement>("searchbox", { name: "Find an instance" })
 
   it("searches from the navigation's field in a new entry, the field keeping what it searched, the focus on its heading", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     const search = within(side()).getByRole("search", { name: "Find an instance" })
     expect(document.getElementById(field().getAttribute("aria-describedby")!)?.textContent).toBe(
       "ID or business key, exact",
@@ -525,7 +532,7 @@ describe("the page's search across engines", () => {
   })
 
   it("searches nothing for a field without text", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     const writes = env.browser.writes.length
     fireEvent.change(field(), { target: { value: "   " } })
     await act(async () => fireEvent.submit(within(side()).getByRole("search")))
@@ -537,13 +544,13 @@ describe("the page's search across engines", () => {
     const env = await start("/app/search?q=ORD-404", server(), PLACED)
     expect(field().value).toBe("ORD-404")
     expect(await screen.findByRole("heading", { level: 1, name: "ORD-404" })).toBeTruthy()
-    await env.browser.back("/app/engines/prod-a/incidents")
+    await env.browser.back("/app/engines/prod-a/jobs")
     await settled()
     await waitFor(() => expect(field().value).toBe(""))
   })
 
   it("gives the search's entry to the one instance it found, so Back leads to where the search started", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     fireEvent.change(field(), { target: { value: "ORD-7" } })
     await act(async () => fireEvent.submit(within(side()).getByRole("search")))
     await settled()
@@ -561,7 +568,7 @@ describe("the page's search across engines", () => {
   })
 
   it("keeps the search on an entry it decided on, where Back returns to it", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     await env.browser.back("/app/search?q=ORD-7", { "pulse:seen": true })
     await settled()
 
@@ -572,7 +579,7 @@ describe("the page's search across engines", () => {
   })
 
   it("says a text longer than an ID or a business key can be next to the field, and searches nothing", async () => {
-    const env = await start("/app/engines/prod-a/incidents", server(), PLACED)
+    const env = await start("/app/engines/prod-a/jobs", server(), PLACED)
     const writes = env.browser.writes.length
     fireEvent.change(field(), { target: { value: ` ${"x".repeat(256)} ` } })
     expect(field().getAttribute("aria-invalid")).toBeNull()

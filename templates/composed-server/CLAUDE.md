@@ -97,7 +97,11 @@ only in a real host, through a tunnel (the `setup-server` skill, Step 6).
    an unknown key through), so an unknown key is a tool error naming
    the valid keys, never a silently dropped filter
    (`server/test/strict-input.e2e.test.ts` probes every tool of every module
-   on every toolset it declares).
+   on every toolset it declares). A registrar write annotated
+   `destructiveHint: true`, or whose `audit.targets` name a list, answers its
+   first call with a plan and writes only on a second call with its
+   `planToken`, so it declares no `outputSchema` (its registration fails); the
+   boot signs the plans with `MCP_PLAN_KEYS`.
 3. **A view hangs off three links**: the show tool returns its view's data
    (`buildViewResult(data, summary)`), the module's view map
    (`src/widgets/index.ts`) renders it under the show tool's NAME, and the

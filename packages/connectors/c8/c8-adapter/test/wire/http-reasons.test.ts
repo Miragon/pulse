@@ -5,6 +5,8 @@ import { HttpReasons } from "../../src/wire/http-reasons.js"
 import { REST_URL } from "../support/fake-camunda-rest.js"
 
 const TARGET = "http://camunda.test/v2/topology"
+const MAY_HAVE_APPLIED =
+  "The cluster may have applied the change, so check its state before you try again."
 
 function failure(reason: FailureReason, details: Partial<FailureDetails> = {}): HttpFailure {
   return new HttpFailure(reason, {
@@ -119,6 +121,20 @@ describe("the reasons of a failed request", () => {
   ])("words %s %j", (reason, details, expected) => {
     expect(HttpReasons.of(failure(reason, details))).toMatchObject(expected)
   })
+
+  test.each<[FailureReason, Partial<FailureDetails>, string]>([
+    ["deadline", { limit: 60_000 }, `${TARGET} did not answer within 60000 ms`],
+    ["connection", { code: "ECONNRESET" }, `The connection to ${TARGET} failed (ECONNRESET)`],
+    ["too-large", { limit: 67_108_864 }, "the cluster answered with more than 67108864 bytes"],
+    ["invalid-answer", {}, "the cluster answered no JSON"],
+  ])(
+    "words a write that may have left, then failed by %s, as one that may have applied",
+    (reason, details, words) => {
+      const write = failure(reason, { method: "PATCH", mayHaveApplied: true, ...details })
+
+      expect(HttpReasons.of(write)).toMatchObject({ message: `${words}. ${MAY_HAVE_APPLIED}` })
+    },
+  )
 
   test.each([
     [

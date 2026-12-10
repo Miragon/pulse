@@ -1,15 +1,12 @@
-import {
-  FailingRuntime,
-  RuntimeError,
-  type ProcessCommands,
-  type ProcessRuntime,
-} from "@miragon/pulse-engine-core"
+import { FailingRuntime, RuntimeError, type ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { Dialect } from "@miragon/pulse-profile"
+import { WritePorts } from "../../core/index.js"
 import type {
   BpmnDialect,
   CliTarget,
   EngineAdapter,
   EngineCli,
+  EngineCommands,
   EngineConnection,
   EngineCredentials,
   EngineWebUi,
@@ -51,16 +48,19 @@ export class EngineRoot implements EngineFactories {
     return this.adapters[target.engine].runtime(this.connectionOf(target, credentials))
   }
 
-  commands(target: EngineTarget, credentials: Credentials): ProcessCommands | undefined {
+  commands(target: EngineTarget, credentials: Credentials): EngineCommands | undefined {
     return TargetPolicy.refusal(target, credentials) === undefined
-      ? this.adapters[target.engine].commands(this.connectionOf(target, credentials))
+      ? WritePorts.offered(
+          this.adapters[target.engine].commands(this.connectionOf(target, credentials)),
+        )
       : undefined
   }
 
   canWrite(target: EngineTarget): boolean {
-    return (
-      this.adapters[target.engine].commands(this.connectionOf(target, NO_CREDENTIALS)) !== undefined
+    const commands = this.adapters[target.engine].commands(
+      this.connectionOf(target, NO_CREDENTIALS),
     )
+    return WritePorts.offered(commands) !== undefined
   }
 
   plans(target: EngineTarget): boolean {
@@ -90,6 +90,7 @@ export class EngineRoot implements EngineFactories {
     return {
       endpoint: target.endpoint,
       credentials: this.engineCredentials(target, credentials),
+      readOnly: target.readOnly === true,
       ...(target.timeoutMs === undefined ? {} : { timeoutMs: target.timeoutMs }),
     }
   }

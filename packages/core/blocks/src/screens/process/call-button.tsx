@@ -24,7 +24,7 @@ export interface CallButtonProps {
 }
 
 /** Whether a click on a link is the browser's: another tab or window, a download, not the main button. */
-const isBrowsers = (event: MouseEvent<HTMLAnchorElement>): boolean =>
+export const isBrowsers = (event: MouseEvent<HTMLAnchorElement>): boolean =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
 
 function DrilldownArrow() {

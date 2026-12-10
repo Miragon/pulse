@@ -1,54 +1,50 @@
 import { expect, test, type Page } from "@playwright/test"
-import { CHAIN } from "../chain-engine.js"
 import { CHAIN_ENGINE } from "../engines.js"
-import { recordCalls, rendered, signIn } from "./web-sim.js"
+import { recordCalls, rendered, sectionEntry, signIn } from "./web-sim.js"
 
 /**
  * The cockpit's trail ahead of the page's own screens (#696 F141) on `trail`: a board over the
- * chain engine, whose count with incident opens the cockpit's incidents with the board in its
- * crumbs, a process there that opens the page's process screen, and an instance of it its instance
- * screen. Back to the incidents starts the cockpit there with the memo its entry kept: its crumbs
- * name the board and lead back to it, and the page reads that view once.
+ * chain engine, whose count with incident opens the engine's incidents, since #671 S7b the page's
+ * incident screen narrowed to the engine, which claims the cockpit's place, so no cockpit starts
+ * there. Back to the board starts the cockpit there with the memo its entry kept, and the page reads
+ * that view once; Forward shows the screen again without a view.
  */
 
 const BOARD = "/app/boards/shipping"
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 })
-const crumbs = (page: Page) => page.getByRole("navigation", { name: "Breadcrumb" })
+const viewCalls = (calls: readonly { name: string }[]) =>
+  calls.filter(({ name }) => name === "engine_open_cockpit").length
 
-test("Back from the page's screens to the cockpit keeps its crumbs and the way to the board", async ({
+test("a board's count with incident opens the incident screen, and Back starts the board anew from its entry", async ({
   page,
 }) => {
   test.setTimeout(60_000)
   const calls = recordCalls(page)
   await signIn(page, BOARD, { deployment: "trail" })
   await expect(heading(page)).toHaveText("Shipping desk", { timeout: 15_000 })
+  const count = page.getByRole("main").getByRole("button", { name: /^shop\s+3\s+with incident$/ })
+  await expect(count).toBeVisible()
+  const atBoard = viewCalls(calls)
 
-  await page
-    .getByRole("main")
-    .getByRole("button", { name: /^shop\s+3\s+with incident$/ })
-    .click()
+  await count.click()
   await expect(heading(page)).toHaveText(`${CHAIN_ENGINE} · Incidents`, { timeout: 15_000 })
-  await expect(crumbs(page).getByRole("button", { name: "Shipping desk" })).toBeVisible()
-  await page.getByRole("button", { name: "Open Print label" }).click()
-  await expect(heading(page)).toHaveText("Print label", { timeout: 15_000 })
-  await page.getByRole("table", { name: "Instances" }).locator("tbody > tr").first().click()
-  await expect(page).toHaveURL(new RegExp(`/instances/${CHAIN.label}`), { timeout: 15_000 })
+  await expect(page).toHaveURL(new RegExp(`/app/engines/${CHAIN_ENGINE}/incidents$`))
+  await expect(heading(page)).toBeFocused()
+  await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
   await rendered(page)
+  // The page took the cockpit's place over: no view started for it.
+  expect(viewCalls(calls)).toBe(atBoard)
 
   await page.goBack()
-  await expect(heading(page)).toHaveText("Print label", { timeout: 15_000 })
-  const before = calls.length
-  await page.goBack()
-  await expect(heading(page)).toHaveText(`${CHAIN_ENGINE} · Incidents`, { timeout: 15_000 })
-  await expect(crumbs(page).getByRole("button", { name: "Shipping desk" })).toBeVisible()
-  await expect(crumbs(page)).toContainText("Incidents")
-  await expect(page.getByRole("button", { name: "Open Print label" })).toBeVisible()
-  await rendered(page)
-  await page.waitForLoadState("networkidle")
-  expect(calls.slice(before).map(({ name }) => name)).toEqual(["engine_open_cockpit"])
-
-  await crumbs(page).getByRole("button", { name: "Shipping desk" }).click()
   await expect(heading(page)).toHaveText("Shipping desk", { timeout: 15_000 })
   await expect(page).toHaveURL(new RegExp(`${BOARD}$`))
+  await expect(count).toBeVisible({ timeout: 15_000 })
+  await rendered(page)
+  await page.waitForLoadState("networkidle")
+  expect(viewCalls(calls)).toBe(atBoard + 1)
+
+  await page.goForward()
+  await expect(heading(page)).toHaveText(`${CHAIN_ENGINE} · Incidents`, { timeout: 15_000 })
+  expect(viewCalls(calls)).toBe(atBoard + 1)
 })

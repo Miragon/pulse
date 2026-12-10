@@ -1,0 +1,37 @@
+{
+  "case": "write-read-only",
+  "defaultProfile": "c8",
+  "probes": [
+    {
+      "arguments": {
+        "incidentId": "2251799813685387"
+      },
+      "audit": "write engine_retry_incident refused ref=<ref> engine=\"c8\" caller=\"demo\" incidentId=\"2251799813685387\"",
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[ENGINE_READ_ONLY] Engine \"c8\" is read-only on this server: its profile is a Camunda 8 one, read-only unless it says \"readOnly\": false, so no tool writes to it. Nothing was sent."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [],
+      "tool": "engine_retry_incident"
+    }
+  ],
+  "profiles": {
+    "c8": {
+      "flavor": "camunda8",
+      "url": "http://127.0.0.1:<port>/v2"
+    },
+    "writable": {
+      "flavor": "camunda8",
+      "readOnly": false,
+      "url": "http://127.0.0.1:<port>/v2"
+    }
+  }
+}

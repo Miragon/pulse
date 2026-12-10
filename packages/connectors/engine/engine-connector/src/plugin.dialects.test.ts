@@ -46,6 +46,7 @@ import {
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_JOBS_DATA,
   ENGINE_SCREEN_TASKS_DATA,
+  ENGINE_SCREEN_CAUSES_DATA,
   ENGINE_SCREEN_INSTANCES_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_VARIABLE_NAMES_DATA,
@@ -142,6 +143,7 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INCIDENTS_DATA,
     ENGINE_SCREEN_JOBS_DATA,
     ENGINE_SCREEN_TASKS_DATA,
+    ENGINE_SCREEN_CAUSES_DATA,
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
     // The cockpit's overview and incidents (#767 C2), its process (C4), its instance list (C3), an
@@ -173,6 +175,21 @@ describe("createPlugin on an engine of another dialect", () => {
     "engine_format_incident_issue",
   ]
   const REFUSAL = '[ENGINE_DIALECT_NOT_SERVED] Engine "c8" is a Camunda 8 engine'
+  /**
+   * The writes that serve the dialect (#842 S5 and S9), with arguments each takes, which this
+   * cluster's profile keeps read-only.
+   */
+  const WRITING: Readonly<Record<string, Record<string, string>>> = {
+    engine_retry_incident: { incidentId: "2251799813685251" },
+    engine_change_variable: {
+      processInstanceId: "2251799813685250",
+      variableName: "amount",
+      valueJson: "43",
+    },
+    engine_cancel_process_instance: { processInstanceId: "2251799813685250", reason: "Withdrawn." },
+  }
+  const READ_ONLY = '[ENGINE_READ_ONLY] Engine "c8" is read-only on this server'
+  const unserved = (name: string) => !SERVING.includes(name) && !Object.hasOwn(WRITING, name)
 
   /** The `engine` values a registered tool offers; none without the parameter. */
   function offered(recording: RecordingModuleServer, name: string): string[] | undefined {
@@ -183,10 +200,14 @@ describe("createPlugin on an engine of another dialect", () => {
 
   it("offers it to no tool, feed or engine view that does not serve its dialect", async () => {
     const { recording } = await bootOverBoth()
-    const others = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
+    const others = [...recording.tools.keys()].filter(unserved)
     // Every other tool and feed, as dialect-refusal.e2e.test.ts counts those beside such an engine.
     expect(others).toHaveLength(43)
     for (const name of others) expect(offered(recording, name), name).toEqual(["a"])
+    // The writes that serve its dialect offer it, read-only as it is: a call naming it hears why.
+    for (const name of Object.keys(WRITING)) {
+      expect(offered(recording, name), name).toEqual(["a", "c8"])
+    }
     expect(offered(recording, ENGINE_BPMN_XML_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESSES_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_PROCESS_DATA)).toEqual(["a", "c8"])
@@ -228,11 +249,19 @@ describe("createPlugin on an engine of another dialect", () => {
 
   it("its call-time net refuses it as the default before building its runtime or sending anything", async () => {
     const { recording, runtime, shop, text } = await bootOverBoth(undefined, "c8")
-    const refused = [...recording.tools.keys()].filter((name) => !SERVING.includes(name))
+    const refused = [...recording.tools.keys()].filter(unserved)
     for (const name of refused) {
       expect(await text(name, {}), name).toMatch(new RegExp(`^${escape(REFUSAL)}`))
       // Named, as no enum lets a model: the same net.
       expect(await text(name, { engine: "c8" }), name).toMatch(new RegExp(`^${escape(REFUSAL)}`))
+    }
+    // The writes that serve the dialect refuse it as read-only, default or named in their enum.
+    for (const [name, args] of Object.entries(WRITING)) {
+      for (const named of [{}, { engine: "c8" }]) {
+        expect(await text(name, { ...args, ...named }), name).toMatch(
+          new RegExp(`^${escape(READ_ONLY)}`),
+        )
+      }
     }
     expect(runtime).not.toHaveBeenCalled()
     expect(shop.requests).toEqual([])

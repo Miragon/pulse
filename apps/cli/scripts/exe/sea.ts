@@ -13,13 +13,28 @@ import { posix, win32 } from "node:path"
 const ASSET_NAMES: Readonly<Record<string, string>> = {
   "linux-x64": "pulse-cli-linux-x64",
   "linux-arm64": "pulse-cli-linux-arm64",
-  "darwin-x64": "pulse-cli-macos-x64",
   "darwin-arm64": "pulse-cli-macos-arm64",
   "win32-x64": "pulse-cli-windows-x64.exe",
 }
 
 /** Every release target, `<process.platform>-<process.arch>`. */
 export const EXE_TARGETS: readonly string[] = Object.keys(ASSET_NAMES)
+
+/**
+ * Platforms with no executable, each with the sentence build:exe stops with. Node.js supports
+ * single executable applications on macOS arm64 only (its tests skip x64 macOS,
+ * nodejs/node#60250); on Node.js 24.24.0 the Intel Mac executable stopped in dyld before it
+ * answered (owner decision 2026-12-09).
+ */
+const NO_EXECUTABLE: Readonly<Record<string, string>> = {
+  "darwin-x64":
+    "Node.js supports single executable applications on macOS arm64 only, so Intel Macs get no standalone executable: install the npm package @miragon/pulse-cli or run the image ghcr.io/miragon/pulse-cli.",
+}
+
+/** Why a platform the release builds nothing for gets no executable, if it is one of those. */
+export function noExecutableReason(platform: string, arch: string): string | undefined {
+  return NO_EXECUTABLE[`${platform}-${arch}`]
+}
 
 /** Resource name, sentinel fuse and Mach-O segment that Node.js looks for at start-up. */
 export const SEA_RESOURCE = "NODE_SEA_BLOB"
@@ -41,7 +56,10 @@ export function exeTarget(platform: string, arch: string): ExeTarget {
   const key = `${platform}-${arch}`
   const fileName = ASSET_NAMES[key]
   if (fileName === undefined) {
-    throw new Error(`No standalone executable for ${key}; targets: ${EXE_TARGETS.join(", ")}`)
+    const reason = noExecutableReason(platform, arch)
+    throw new Error(
+      reason ?? `No standalone executable for ${key}; targets: ${EXE_TARGETS.join(", ")}`,
+    )
   }
   return { fileName, macho: platform === "darwin" }
 }

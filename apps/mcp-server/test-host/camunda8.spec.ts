@@ -26,8 +26,9 @@ import { C8_ENGINE, C8_UNBOARDED_ENGINE, HEALTHY_ENGINE } from "./engines.js"
  * and its Zeebe diagram; its tiles' counts of instances without an incident open nothing, since no
  * list shows only those, while its diagram's process and a count of a process open its process
  * (#767 C4), a row of its instances or its incidents opens that instance (C5,
- * camunda8-cockpit.spec.ts), and its chip opens its overview (C2). None of it calls a screen feed of
- * the web app's (`engine_screen_*`), which would show the engine whole. Dark, forced colours, axe.
+ * camunda8-cockpit.spec.ts), its count with incident its incidents (#671 S9) and its chip its
+ * overview (C2). None of it calls a screen feed of the web app's (`engine_screen_*`), which would
+ * show the engine whole. Dark, forced colours, axe.
  */
 
 test.describe.configure({ mode: "default" })
@@ -130,8 +131,8 @@ test.describe("Camunda 8 on a board", () => {
   // A count of a Camunda 8 engine's instances without an incident opens nothing, since no list
   // shows only those: no such count or summary row opens. Its count and diagram of a process open
   // its process (#767 C4), its chip its overview (C2), as the stub's do, and so does its count
-  // with incident, which names the engine's processes with one; a row of its instances or
-  // incidents opens that instance (C5).
+  // with incident, its incidents (below); a row of its instances or incidents opens that instance
+  // (C5).
   test("a Camunda 8 engine's tiles open its process, its count with incident and its rows' instances, its chip its overview", async ({
     page,
   }) => {
@@ -174,6 +175,29 @@ test.describe("Camunda 8 on a board", () => {
     await expect
       .poll(async () => (await callsForCamunda8(page)).map((call) => call.name))
       .toEqual(expect.arrayContaining(["engine_health_data", "engine_cockpit_overview_data"]))
+    expect(await screenCalls(page)).toEqual([])
+  })
+
+  // The cockpit's incidents read a cluster (#767 C2), so its count with incident opens them, as a
+  // Camunda 7 engine's does, never its overview (#671 S9).
+  test("a Camunda 8 engine's count with incident opens its incidents in the cockpit", async ({
+    page,
+  }) => {
+    const app = await openCockpit(page, { args: BOARD_ARGS })
+    await drawn(app)
+    await tile(app, "With incident on c8-orders")
+      .getByRole("button", { name: new RegExp(`^${C8_ENGINE} `) })
+      .click()
+    await expect(
+      app.getByRole("heading", { level: 1, name: `${C8_ENGINE} · Incidents` }),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(app.getByRole("button", { name: /^Order fulfillment/ }).first()).toBeVisible()
+    await expect(
+      app.getByRole("navigation", { name: "Breadcrumb" }).locator('[aria-current="page"]'),
+    ).toHaveText("Incidents")
+    await expect
+      .poll(async () => (await callsForCamunda8(page)).map((call) => call.name))
+      .toContain("engine_incidents_data")
     expect(await screenCalls(page)).toEqual([])
   })
 

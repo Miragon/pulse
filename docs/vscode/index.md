@@ -9,8 +9,9 @@ unless you turn them on.
 
 Pulse for VS Code shows what your process engine is running, right next to your BPMN models:
 definitions, instances, incidents and variables, with badges on the deployed diagram. It works
-with Operaton, CIB seven and Camunda 7, reads [Camunda 8](./camunda8.md) from 8.9 on without
-writing, and reads the same engine profiles as the [Pulse CLI](../cli/index.md).
+with Operaton, CIB seven and Camunda 7, reads [Camunda 8](./camunda8.md) from 8.9 on, retrying
+an incident and changing a variable where a profile allows it, and reads the same engine profiles as the
+[Pulse CLI](../cli/index.md).
 
 ![Pulse in VS Code: from the engine to an instance with an incident, the variable fixed and the retry that clears it](../assets/vscode/demo.gif)
 

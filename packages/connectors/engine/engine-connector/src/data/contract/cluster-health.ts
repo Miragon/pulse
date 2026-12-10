@@ -13,7 +13,9 @@
  *   as the list counts them;
  * - the causes (cluster-causes.ts), the affected activities and the last hour from the scan: the
  *   activities only where it holds every open incident, the last hour where it reaches back an
- *   hour (it reads the newest first);
+ *   hour (it reads the newest first); the incidents of a version the cluster no longer answers
+ *   count in each as in the judgement (owner decision 25 of #841, `scannedIncidents`), and the
+ *   processes that hold one are among the affected;
  * - `started24h` and `completed24h`: the contract's counts in the last 24 hours (B3: started, and
  *   ended, completed or terminated, as Camunda 7's history counts them), a lower bound where the
  *   cluster stopped counting; enrichment, null where a count failed;
@@ -21,18 +23,23 @@
  *   `historyRecorded` null, since no cluster is asked.
  *
  * It stands on a floor of 30 s for every caller (owner decision Q9, `screenFloor`), unless a part
- * is missing (a failed count or name), and is as old as its list of processes.
+ * is missing (a failed count or name), until a write tool answered on the cluster (`dropOnWrite`,
+ * as Camunda 7's health), and is as old as its list of processes.
  */
 
 import {
   type DefinitionSummary,
   type InstanceCount,
   IsoTimestamp,
-  type Incident,
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { criticalIncidentsRule, type VerdictThresholds } from "@miragon/pulse-c7-core"
-import { type ClusterJudgement, judgeCluster } from "../../lib/engine/cluster-judgement.js"
+import {
+  type ClusterJudgement,
+  judgeCluster,
+  type ScannedIncident,
+  scannedIncidents,
+} from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { EngineHealthData } from "../../view-models.health.js"
@@ -60,15 +67,19 @@ interface Built {
   readonly complete: boolean
 }
 
-const healthFloor = screenFloor<Built>({ keep: ({ complete }) => complete })
+const healthFloor = screenFloor<Built>({ keep: ({ complete }) => complete, dropOnWrite: true })
 
 /** The instant of an incident. */
-const at = (incident: Incident) => Date.parse(incident.createdAt)
+const at = (incident: ScannedIncident) => Date.parse(incident.createdAt)
 
-/** The incidents raised since `since`, where the scan reaches back so far; else unknown. */
-function raisedSince({ items, truncated }: ClusterIncidentScan, since: number): number | null {
-  const oldest = Math.min(...items.map(at))
-  return !truncated || oldest < since ? items.filter((item) => at(item) >= since).length : null
+/** The `incidents` raised since `since`, where their scan reaches back so far; else unknown. */
+function raisedSince(
+  incidents: readonly ScannedIncident[],
+  truncated: boolean,
+  since: number,
+): number | null {
+  const oldest = Math.min(...incidents.map(at))
+  return !truncated || oldest < since ? incidents.filter((item) => at(item) >= since).length : null
 }
 
 /** The count of `count`, or none where its read failed. */
@@ -116,31 +127,35 @@ function lowerBounds(
   return atLeast.length > 0 ? { atLeast } : {}
 }
 
-/** What a judged cluster's summary counts: its judgement, its scan, its processes and its day. */
+/**
+ * What a judged cluster's summary counts: its judgement, its scan and the scan's incidents, those of
+ * versions gone among them, its processes and its day.
+ */
 interface Judged {
   readonly judged: ClusterJudgement
   readonly scan: ClusterIncidentScan
+  readonly incidents: readonly ScannedIncident[]
   readonly definitions: readonly DefinitionSummary[]
   readonly day: Awaited<ReturnType<typeof dayCounts>>
 }
 
 /** The summary of a judged cluster at `nowMs`; `UNJUDGED` where it has no verdict. */
-function summaryOf({ judged, scan, definitions, day }: Judged, nowMs: number) {
+function summaryOf({ judged, scan, incidents, definitions, day }: Judged, nowMs: number) {
   if (judged.status === null) return UNJUDGED
   const affected = new Set(
     [
-      ...judged.inScope.filter(({ incidents }) => incidents > 0).map(({ latest }) => latest),
-      ...scan.items.map(({ definition }) => definition),
+      ...judged.inScope.filter(({ incidents: open }) => open > 0).map(({ latest }) => latest),
+      ...incidents.map(({ definition }) => definition),
     ].map((version) => processIdOf(processOfVersion(version))),
   )
   return {
     totalIncidents: judged.counts.openRootIncidents,
     ...lowerBounds(judged.counts.atLeast, day.started, day.ended),
     outsideAnyProcess: { count: 0, atLeast: false },
-    lastHourIncidents: raisedSince(scan, nowMs - HOUR_MS),
+    lastHourIncidents: raisedSince(incidents, scan.truncated, nowMs - HOUR_MS),
     affectedActivities: scan.truncated
       ? null
-      : new Set(scan.items.map(({ elementId }) => elementId)).size,
+      : new Set(incidents.map(({ elementId }) => elementId)).size,
     affectedDefinitions: affected.size,
     runningInstances: definitions.reduce((sum, { running }) => sum + running, 0),
     totalDefinitions: definitions.length,
@@ -166,17 +181,18 @@ async function build(
     readEngineProcesses(engine, { now, runtime }),
     scanClusterIncidents(engine, { runtime }),
   ])
-  const judged = judgeCluster({ definitions, keys: [], incidents: scan.items, thresholds })
+  const incidents = scannedIncidents(scan)
+  const judged = judgeCluster({ definitions, keys: [], incidents, thresholds })
   const clusters = await clusterCauses(
     engine,
     runtime,
-    { scanned: scan.items, whole: !scan.truncated, definitions },
+    { scanned: incidents, whole: !scan.truncated, definitions },
     missed,
   )
   const health: EngineHealthData = {
     status: judged.status,
     statusRule: clusterHealthRule(thresholds),
-    summary: summaryOf({ judged, scan, definitions, day }, nowMs),
+    summary: summaryOf({ judged, scan, incidents, definitions, day }, nowMs),
     clusters,
     fetchedAt: asOf.toISOString(),
     engineId: engine.engineId,

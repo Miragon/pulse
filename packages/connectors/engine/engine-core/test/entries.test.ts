@@ -29,17 +29,25 @@ describe("the @miragon/pulse-engine-core entries", () => {
 
   it("export exactly the conformance kit, the fake engine and its world from ./testing", () => {
     expect(Object.keys(testing).sort()).toEqual([
+      "BULK_CANCELLATION_CASE",
       "CASE",
       "COMMAND_CASE",
       "ConformanceKit",
       "FakeEngine",
       "FakeWorld",
+      "INCIDENT_RETRY_CASE",
+      "INSTANCE_CANCELLATION_CASE",
+      "INSTANCE_MIGRATION_CASE",
       "JOB_CASE",
+      "MIGRATION_STOP_CASE",
       "NEUTRAL_DIAGRAMS",
       "PatchedCommands",
       "PatchedRuntime",
       "TENANT_CASE",
+      "TOKEN_MOVE_CASE",
+      "VARIABLE_CHANGE_CASE",
       "WORLD_BULK_INSTANCES",
+      "WORLD_CANCEL_INSTANCES",
       "WORLD_COMMAND_INSTANCES",
       "WORLD_DEPLOYMENTS",
       "WORLD_ELEMENT",
@@ -49,12 +57,14 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_LOCAL_VARIABLE",
       "WORLD_MIGRATION_INSTANCES",
       "WORLD_PROCESS",
+      "WORLD_RETRY_INSTANCES",
       "WORLD_SECOND_TOKEN",
       "WORLD_TENANT",
       "WORLD_TENANT_CLAIM",
       "WORLD_TENANT_DEPLOYMENTS",
       "WORLD_TENANT_INSTANCES",
       "WORLD_TENANT_WAITING",
+      "WORLD_VARIABLE_INSTANCES",
     ])
   })
 })

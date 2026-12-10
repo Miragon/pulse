@@ -14,6 +14,7 @@ export function registerMessageSignalTools(register: EngineToolRegistrar) {
       "none without a message start event.",
     annotations: { destructiveHint: false, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: ["processInstanceId"] },
     inputSchema: { ...correlateMessageInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
       deliverMessage({
@@ -41,6 +42,8 @@ export function registerMessageSignalTools(register: EngineToolRegistrar) {
     // Engine-wide side effects (admin-only via ADMIN_ONLY_TOOLS).
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: { targets: [] },
+    plan: { requests: () => [{ method: "POST", path: "/signal" }] },
     inputSchema: { ...throwSignalInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await throwSignal({

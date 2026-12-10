@@ -1,5 +1,5 @@
-import type { ProcessCommands, ProcessRuntime } from "@miragon/pulse-engine-core"
-import type { CliTarget, EngineCli, EngineWebUi } from "../../ports/index.js"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import type { CliTarget, EngineCli, EngineCommands, EngineWebUi } from "../../ports/index.js"
 import type { DiagramCache, EngineLane, LiveSwitch, SharedDefinitions } from "../../core/index.js"
 import type { EngineBadge } from "../../core/protocol/index.js"
 import type { EngineTarget } from "./engine-target.js"
@@ -18,7 +18,7 @@ export interface Connection {
   readonly definitions: SharedDefinitions
   readonly lane: EngineLane
   readonly live: LiveSwitch
-  readonly commands?: ProcessCommands
+  readonly commands?: EngineCommands
   readonly identity?: string
   readonly webUi?: EngineWebUi
   readonly cli?: EngineCli
@@ -26,7 +26,7 @@ export interface Connection {
 
 export interface EngineFactories {
   runtime(target: EngineTarget, credentials: Credentials): ProcessRuntime
-  commands(target: EngineTarget, credentials: Credentials): ProcessCommands | undefined
+  commands(target: EngineTarget, credentials: Credentials): EngineCommands | undefined
   canWrite(target: EngineTarget): boolean
   webUi(target: EngineTarget): EngineWebUi | undefined
   cli(target: EngineTarget, cliTarget: CliTarget): EngineCli | undefined

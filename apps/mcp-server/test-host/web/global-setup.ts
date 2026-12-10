@@ -9,9 +9,13 @@ import {
   type FakeOidcOptions,
 } from "@miragon/pulse-widget-shell/testing/oidc"
 import { createApp } from "../../src/app.js"
+import { startMediumEngines } from "../../test/engine-goldens/medium-engines.js"
+import { mediumRoutes } from "../../test/engine-goldens/medium-routes.js"
+import { MediumWorld } from "../../test/engine-goldens/medium-world.js"
 import { NO_TASK_GRANT_CLIENT, startC8HostEngine } from "../c8-engine.js"
 import {
   BROKEN_ENGINE,
+  BUSY_ENGINE,
   C8_CONTROL_ENV,
   C8_ENGINE,
   CHAIN_ENGINE,
@@ -44,7 +48,7 @@ const BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "boards")
 /** test:host's Camunda 8 board files: a board over the stub engine and a Camunda 8 one. */
 const CAMUNDA8_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "camunda8-boards")
 
-/** The board file over the chain engine: its count with incident opens the cockpit's incidents. */
+/** The board file over the chain engine: its count with incident opens the incident screen. */
 const CHAIN_BOARDS_DIR = path.resolve(import.meta.dirname, "..", "fixtures", "chain-boards")
 
 interface WebDeployment {
@@ -160,6 +164,39 @@ async function startControl(idps: Record<Deployment, FakeOidc>) {
 }
 
 /**
+ * The incident screen across engines (#671 S7a): the request-count goldens' medium Camunda 7 world
+ * (medium-world.ts: thousands of open root incidents of two failures in 31 processes, answered by
+ * formula on a loopback engine of its own, since the stub engine's incident reads are empty), whose
+ * cause list's read stops at 2,000, beside test:host's Camunda 8 cluster (one incident, read whole,
+ * its Operate named), the stub's engine that answers every request with a 503 and a refused
+ * Camunda 8 profile.
+ */
+async function deployIncidents(
+  brokenBaseUrl: string,
+  c8: Awaited<ReturnType<typeof startC8HostEngine>>,
+) {
+  const medium = await startMediumEngines({
+    [BUSY_ENGINE]: mediumRoutes(new MediumWorld({ keys: 30 })),
+  })
+  const deployment = await deploy(
+    {
+      [BUSY_ENGINE]: { url: medium.urlOf(BUSY_ENGINE), flavor: "cibseven" },
+      [C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_C8", { cockpitUrl: C8_OPERATE }),
+      [BROKEN_ENGINE]: { url: brokenBaseUrl },
+      [REFUSED_C8_ENGINE]: c8.profile("ENGINE_SECRET_WEB_SIM_NEVER_SET"),
+    },
+    { env: { ENGINE_SECRET_WEB_SIM_C8: "web-sim-client-secret" } },
+  )
+  return {
+    ...deployment,
+    close: async () => {
+      await deployment.close()
+      await medium.close()
+    },
+  }
+}
+
+/**
  * Boots the system under test once per run: the REAL composition root (`createApp`) with the web
  * app on, serving the BUILT page of apps/web (`MCP_WEB_DIR` on `apps/web/dist`) and the built view
  * bundle, against test-host's stub engine, each deployment beside a fake identity provider of its
@@ -178,7 +215,8 @@ async function startControl(idps: Record<Deployment, FakeOidc>) {
  * `trail` one, in `WEB_SIM_TRAIL_URL`, the same engine with a board over it (the cockpit's trail).
  * The `search` deployment, in `WEB_SIM_SEARCH_URL`, reads the stub and the Camunda 8 cluster beside
  * a refused Camunda 8 profile (the search across engines); the `noHistory` one, in
- * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone.
+ * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone. The `incidents` one, in
+ * `WEB_SIM_INCIDENTS_URL`, reads the incidents across engines (`deployIncidents`).
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const engine = await startStubEngine()
@@ -237,7 +275,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // The instance screen's journey: the stub's chain engine alone, one engine and no board.
   const chain = await deploy({ [CHAIN_ENGINE]: { url: engine.chainBaseUrl } })
   // The cockpit's trail ahead of a page screen: a board over the chain engine, whose count with
-  // incident opens the cockpit's incidents, and a process there the page's process screen.
+  // incident opens the page's incident screen narrowed to the engine.
   const trail = await deploy(
     { [CHAIN_ENGINE]: { url: engine.chainBaseUrl } },
     { env: { ENGINE_BOARDS_DIR: CHAIN_BOARDS_DIR } },
@@ -254,6 +292,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   )
   // The search on a Camunda 7 engine at history level NONE: the stub's engine without a history.
   const noHistory = await deploy({ [NO_HISTORY_ENGINE]: { url: engine.noHistoryBaseUrl } })
+  const incidents = await deployIncidents(engine.brokenBaseUrl, c8)
   const control = await startControl({
     main: main.idp,
     short: short.idp,
@@ -265,6 +304,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     trail: trail.idp,
     search: search.idp,
     noHistory: noHistory.idp,
+    incidents: incidents.idp,
   })
   process.env[DEPLOYMENTS.main] = main.origin
   process.env[DEPLOYMENTS.short] = short.origin
@@ -276,6 +316,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[DEPLOYMENTS.trail] = trail.origin
   process.env[DEPLOYMENTS.search] = search.origin
   process.env[DEPLOYMENTS.noHistory] = noHistory.origin
+  process.env[DEPLOYMENTS.incidents] = incidents.origin
   process.env[CONTROL_ENV] = control.url
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
   process.env[C8_CONTROL_ENV] = c8.origin
@@ -292,6 +333,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await trail.close()
     await search.close()
     await noHistory.close()
+    await incidents.close()
     await engine.close()
     await c8.close()
   }

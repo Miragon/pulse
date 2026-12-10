@@ -6,15 +6,33 @@
 
 // The module port: what a module hands the boot, and the server its plugin registers on (the
 // official SDK's `registerTool`/`registerPrompt`/`registerResource`), the app the boot serves.
-export type { ComposableModule, ModuleEntry, ModulePlugin } from "./composition.js"
+export type { ComposableModule, ModuleBoot, ModuleEntry, ModulePlugin } from "./composition.js"
 export type { ModuleServer } from "./module-server.js"
 export type { McpHttpApp, ToolAnnotations } from "./mcp-server.js"
 export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
 
-// Tool authoring: the registrar, the view and feed bindings and results, the server i18n, the
-// BPMN-name readers, the per-caller request info and the tool call under way.
+// Tool authoring: the registrar and its write audit, the view and feed bindings and results, the
+// server i18n, the BPMN-name readers, the per-caller request info, the tool call under way and the
+// reference of a write under way.
 export { withToolErrors } from "./tool-errors.js"
-export { createToolRegistrar, type ToolConfig, type ToolRegistrar } from "./tool-registrar.js"
+export {
+  createToolRegistrar,
+  type ToolConfig,
+  type ToolRegistrar,
+  type ToolRegistrarOptions,
+} from "./tool-registrar.js"
+export type { WriteAudit } from "./write-audit.js"
+// Plan-then-confirm: which registrar writes plan first, what a plan names, the one argument that
+// carries its token back, the signer the boot hands each module and how long a token holds.
+export { needsPlan, type PlannedRequest, type PlanTarget, type WritePlan } from "./write-plan.js"
+export { PLAN_TOKEN } from "./protocol/write-plan.js"
+export {
+  createPlanSigner,
+  PLAN_LIFETIME_MINUTES,
+  PlanTokenError,
+  type PlanRefusal,
+  type PlanSigner,
+} from "./plan-token.js"
 export {
   appOnly,
   forViews,
@@ -47,6 +65,7 @@ export {
 export {
   callerCacheKey,
   currentMcpCall,
+  currentOperationReference,
   getMcpRequestInfo,
   runWithMcpRequestInfo,
   type McpRequestInfo,

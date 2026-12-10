@@ -15,6 +15,7 @@ import {
   readCountGolden,
   unanswered,
 } from "./request-count-goldens.js"
+import { C7_CAUSE_AFTER_FIRST, C7_CAUSE_CALLS } from "./request-counts-causes.js"
 import {
   C7_INCIDENT_FILTER_AFTER_FIRST,
   C7_INCIDENT_FILTER_CALLS,
@@ -88,6 +89,7 @@ const AFTER_FIRST: Readonly<Record<string, Record<string, unknown>>> = {
   "engine_get_screen:jobs-later": JOBS,
   ...C7_INCIDENT_FILTER_AFTER_FIRST,
   "engine_get_screen:tasks-later": TASKS,
+  ...C7_CAUSE_AFTER_FIRST,
 }
 
 /** Each call by its name in the golden: the tool, a variant after a colon where it has more. */
@@ -138,6 +140,8 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ],
   ["engine_get_screen:tasks-element", { ...TASKS, activityId: "review" }],
   ["engine_get_screen:tasks-instance", { ...TASKS, processInstanceId: REVIEW }],
+  // Open root incidents by process and cause (#671 S5), a cause's, its later page and the feed.
+  ...C7_CAUSE_CALLS,
   ["engine_get_task", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_form", { taskId: `task-${REVIEW}` }],
   ["engine_get_task_variables", { taskId: `task-${REVIEW}` }],
@@ -259,12 +263,15 @@ async function callOk(server: BootedServer, tool: string, args: Record<string, u
   expect(result.isError, `${tool} failed: ${textOf(result)}`).not.toBe(true)
 }
 
-/** The cursor the first page of `args` hands out on `server`. */
+/** The cursor the first page of `args` hands out on `server`: a list's, or a cause's rows'. */
 async function nextOf(server: BootedServer, args: Record<string, unknown>): Promise<string> {
   const result = await server.client.callTool({ name: "engine_get_screen", arguments: args })
-  const { data } = JSON.parse(textOf(result)) as { data: { next: string | null } }
-  if (data.next === null) throw new Error(`The first page of ${JSON.stringify(args)} is its last.`)
-  return data.next
+  const { data } = JSON.parse(textOf(result)) as {
+    data: { next?: string | null; cause?: { next: string | null } }
+  }
+  const next = data.cause?.next ?? data.next ?? null
+  if (next === null) throw new Error(`The first page of ${JSON.stringify(args)} is its last.`)
+  return next
 }
 
 const golden = readCountGolden(GOLDEN)

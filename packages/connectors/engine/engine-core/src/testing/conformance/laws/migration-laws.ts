@@ -1,8 +1,10 @@
 import type { BulkOperation } from "../../../model/bulk-operations.js"
 import type { BulkOperationId, DefinitionId, InstanceId } from "../../../model/ids.js"
 import type { MigrationPlan } from "../../../model/migrations.js"
+import type { BulkCancellations, InstanceMigrations } from "../../../ports/process-commands.js"
 import {
-  COMMAND_CASE,
+  INSTANCE_MIGRATION_CASE,
+  MIGRATION_STOP_CASE,
   type CommandConformanceCase,
   type CommandHarness,
 } from "../command-harness.js"
@@ -15,15 +17,15 @@ interface Footprint {
 }
 
 class MigrationSteps {
-  static source(harness: CommandHarness): DefinitionId {
+  static source(harness: CommandHarness<unknown>): DefinitionId {
     return harness.world.definitionIds[WORLD_MIGRATION.source]
   }
 
-  static target(harness: CommandHarness): DefinitionId {
+  static target(harness: CommandHarness<unknown>): DefinitionId {
     return harness.world.definitionIds[WORLD_MIGRATION.target]
   }
 
-  static proposal(harness: CommandHarness, law: string): Promise<MigrationPlan> {
+  static proposal(harness: CommandHarness<unknown>, law: string): Promise<MigrationPlan> {
     return Ensure.defined(
       harness.runtime.proposeMigration?.(
         MigrationSteps.source(harness),
@@ -34,8 +36,21 @@ class MigrationSteps {
     )
   }
 
+  static async withoutReview(
+    harness: CommandHarness<unknown>,
+    law: string,
+  ): Promise<MigrationPlan> {
+    const proposal = await MigrationSteps.proposal(harness, law)
+    return {
+      ...proposal,
+      mappings: proposal.mappings.filter(
+        (mapping) => mapping.sourceElementId !== WORLD_ELEMENT.reviewOrder,
+      ),
+    }
+  }
+
   static async workedOff(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     id: BulkOperationId,
     law: string,
   ): Promise<BulkOperation> {
@@ -65,7 +80,7 @@ class MigrationSteps {
   }
 
   static async count(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     definitionId: DefinitionId,
     instanceIds: readonly InstanceId[],
   ): Promise<number> {
@@ -78,7 +93,7 @@ class MigrationSteps {
   }
 
   static async footprints(
-    harness: CommandHarness,
+    harness: CommandHarness<unknown>,
     ids: readonly InstanceId[],
   ): Promise<ReadonlyMap<InstanceId, Footprint>> {
     const details = await Promise.all(ids.map((id) => harness.runtime.getInstanceDetail(id)))
@@ -100,8 +115,8 @@ class MigrationSteps {
   }
 }
 
-const migrationMovesExactly: CommandConformanceCase = {
-  name: COMMAND_CASE.migrationMovesExactly,
+const migrationMovesExactly: CommandConformanceCase<InstanceMigrations> = {
+  name: INSTANCE_MIGRATION_CASE.migrationMovesExactly,
   async run(harness) {
     const ids = harness.world.migrationInstanceIds.whole
     const before = await MigrationSteps.footprints(harness, ids)
@@ -125,16 +140,10 @@ const migrationMovesExactly: CommandConformanceCase = {
   },
 }
 
-const migrationReportsFailures: CommandConformanceCase = {
-  name: COMMAND_CASE.migrationReportsFailures,
+const migrationReportsFailures: CommandConformanceCase<InstanceMigrations> = {
+  name: INSTANCE_MIGRATION_CASE.migrationReportsFailures,
   async run(harness) {
-    const proposal = await MigrationSteps.proposal(harness, this.name)
-    const plan: MigrationPlan = {
-      ...proposal,
-      mappings: proposal.mappings.filter(
-        (mapping) => mapping.sourceElementId !== WORLD_ELEMENT.reviewOrder,
-      ),
-    }
+    const plan = await MigrationSteps.withoutReview(harness, this.name)
     const ids = harness.world.migrationInstanceIds.partial
     const id = await harness.commands.migrateInstances(plan, ids)
     await MigrationSteps.workedOff(harness, id, this.name)
@@ -158,12 +167,11 @@ const migrationReportsFailures: CommandConformanceCase = {
       this.name,
       `expected reasons naming only submitted instances, got ${Ensure.describe(failures)}`,
     )
-    await harness.commands.stopBulkOperation(id)
   },
 }
 
-const migrationSkipsEnded: CommandConformanceCase = {
-  name: COMMAND_CASE.migrationSkipsEnded,
+const migrationSkipsEnded: CommandConformanceCase<InstanceMigrations> = {
+  name: INSTANCE_MIGRATION_CASE.migrationSkipsEnded,
   async run(harness) {
     const plan = await MigrationSteps.proposal(harness, this.name)
     const ended = harness.world.instanceIds["CMD-ENDED"]
@@ -186,8 +194,33 @@ const migrationSkipsEnded: CommandConformanceCase = {
   },
 }
 
-export const MIGRATION_LAWS: readonly CommandConformanceCase[] = [
+const migrationStopHalts: CommandConformanceCase<InstanceMigrations & BulkCancellations> = {
+  name: MIGRATION_STOP_CASE.migrationStopHalts,
+  async run(harness) {
+    const keepingTheReviewOnTheSource = await MigrationSteps.withoutReview(harness, this.name)
+    const id = await harness.commands.migrateInstances(
+      keepingTheReviewOnTheSource,
+      harness.world.migrationInstanceIds.stay,
+    )
+    await MigrationSteps.workedOff(harness, id, this.name)
+    await harness.commands.stopBulkOperation(id)
+    await Ensure.eventually(async () => {
+      const operation = Ensure.defined(
+        await harness.runtime.getBulkOperation(id),
+        this.name,
+        `the operation ${id} is unknown after Stop`,
+      )
+      Ensure.that(operation.state !== "running", this.name, "the operation runs on after Stop")
+    }, harness.writeVisibility)
+  },
+}
+
+export const INSTANCE_MIGRATION_LAWS: readonly CommandConformanceCase<InstanceMigrations>[] = [
   migrationMovesExactly,
   migrationReportsFailures,
   migrationSkipsEnded,
 ]
+
+export const MIGRATION_STOP_LAWS: readonly CommandConformanceCase<
+  InstanceMigrations & BulkCancellations
+>[] = [migrationStopHalts]

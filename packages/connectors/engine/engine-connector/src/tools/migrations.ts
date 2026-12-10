@@ -58,6 +58,16 @@ export function registerMigrationTools(register: EngineToolRegistrar) {
       "follow it with engine_get_batch.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
+    audit: {
+      targets: ["sourceProcessDefinitionId", "targetProcessDefinitionId", "processInstanceIds"],
+    },
+    plan: {
+      // Without instructions it reads the generated mapping first (migrationInstructions).
+      requests: (args) => [
+        ...(args.instructions ? [] : [{ method: "POST", path: "/migration/generate" }]),
+        { method: "POST", path: "/migration/executeAsync" },
+      ],
+    },
     inputSchema: { ...migrateProcessInstancesAsyncInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       const batch = await executeMigrationPlanAsync({

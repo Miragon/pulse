@@ -27,7 +27,7 @@ export {
   turningTies,
   turnTies,
 } from "./fake-port.js"
-export { seedC7CommandWorld, seedC7World } from "./seed-world.js"
+export { seedC7CancelWorld, seedC7CommandWorld, seedC7World } from "./seed-world.js"
 export {
   type C7JobOutcome,
   type C7JobWorldPlan,

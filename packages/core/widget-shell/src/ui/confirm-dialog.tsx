@@ -1,4 +1,4 @@
-import { Fragment, useRef } from "react"
+import { Fragment, type ReactNode, useRef } from "react"
 import {
   Button,
   Dialog,
@@ -35,6 +35,8 @@ export interface ConfirmDialogProps {
   /** Failure of the confirmed write, shown in the dialog so it can't be missed. */
   error?: unknown
   onConfirm: () => void
+  /** What the person gives before confirming (a write's reason), under the target. */
+  children?: ReactNode
 }
 
 /** An `alertdialog` with verb + object buttons, so "Keep instance" is never mistaken for "Cancel instance"; undismissable while the write runs (its outcome would be hidden). The kit's dialog geometry: the question and its description in the header, the target and a failure in the body, the buttons under the footer's rule; the header keeps the close button's corner clear while the write hides the button, so the question never rewraps. Inline in a chat (#344 K45) it centres on its opener, since a frame as tall as its content can be far taller than the chat shows. */
@@ -51,6 +53,7 @@ export function ConfirmDialog({
   pending = false,
   error = null,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   const locale = useLocale()
   const described = error ? describeError(error, locale) : null
@@ -92,6 +95,7 @@ export function ConfirmDialog({
               </Fragment>
             ))}
           </dl>
+          {children}
           {described && (
             <ErrorState
               variant="inline"

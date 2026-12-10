@@ -28,12 +28,22 @@ export const writeFeedback = {
     success: t("feedback.externalTaskRetried", { instance }),
     failure: t("feedback.externalTaskRetryFailed", { instance }),
   }),
+  /** A cluster's retry: its lists show the change once the cluster has exported it. */
+  incidentRetry: (t: T, instance: string): WriteFeedback<unknown> => ({
+    success: t("feedback.incidentRetried", { instance }),
+    failure: t("feedback.incidentRetryFailed", { instance }),
+  }),
   resolve: (t: T, instance: string): WriteFeedback<unknown> => ({
     success: t("feedback.incidentResolved", { instance }),
     failure: t("feedback.incidentResolveFailed", { instance }),
   }),
   cancel: (t: T, instance: string): WriteFeedback<unknown> => ({
     success: t("feedback.instanceCancelled", { instance }),
+    failure: t("feedback.instanceCancelFailed", { instance }),
+  }),
+  /** A cluster's cancel (#842 S8): its lists show it once the cluster has exported it. */
+  clusterCancel: (t: T, instance: string): WriteFeedback<unknown> => ({
+    success: t("feedback.clusterInstanceCancelled", { instance }),
     failure: t("feedback.instanceCancelFailed", { instance }),
   }),
   suspension: (t: T, instance: string, suspend: boolean): WriteFeedback<unknown> =>
@@ -48,6 +58,11 @@ export const writeFeedback = {
         },
   variable: (t: T, name: string): WriteFeedback<unknown> => ({
     success: t("feedback.variableSaved", { name }),
+    failure: t("feedback.variableSaveFailed", { name }),
+  }),
+  /** A cluster's variable change (#842 S9): its lists show it once the cluster has exported it. */
+  clusterVariable: (t: T, name: string): WriteFeedback<unknown> => ({
+    success: t("feedback.clusterVariableSaved", { name }),
     failure: t("feedback.variableSaveFailed", { name }),
   }),
   /** A delegated task is resolved back to its owner, not completed; without one it is unassigned. */

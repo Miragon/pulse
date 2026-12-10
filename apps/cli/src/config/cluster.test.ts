@@ -1,7 +1,8 @@
 /**
  * What the CLI serves of each dialect (surface.ts) and a run that resolves a Camunda 8 cluster:
  * its default root `/v2`, none, Basic or a bearer token, and no process engine, which a flag, a
- * variable or a profile names in vain: CONFIG, never ignored.
+ * variable or a profile names in vain: CONFIG, never ignored; read-only where nothing says
+ * `false`, as the profile format's `isReadOnly` reads a cluster's profile.
  */
 
 import { describe, expect, it } from "vitest"
@@ -78,6 +79,19 @@ describe("a run on a cluster", () => {
     )
     const turned = failure(() => resolveConfig({ profile: "local", flavor: "camunda8" }, {}, file))
     expect(turned.message).toBe("A Camunda 8 cluster takes no oauth sign-in (from the profile)")
+  })
+
+  it("reads only unless a flag, a variable or the profile says otherwise, as the format's default", () => {
+    const readOnly = (flags: object, env: Record<string, string> = {}) => {
+      const { readOnly, sources } = resolveConfig(flags, env, undefined)
+      return [readOnly, sources.readOnly]
+    }
+    expect(readOnly({ flavor: "camunda8" })).toEqual([true, "default"])
+    expect(readOnly({ flavor: "camunda8" }, { PULSE_CLI_READ_ONLY: "false" })).toEqual([
+      false,
+      "env",
+    ])
+    expect(readOnly({})).toEqual([false, "default"])
   })
 
   it("leaves an engine of the Camunda 7 REST API its process engines", () => {

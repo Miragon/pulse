@@ -19,8 +19,9 @@ import {
  * a process's narrowed by its filters, joined, #841 M5), its job list to the job lists' (the whole
  * engine's, a process's and one version's, joined, #841 M6), its task list to the task lists' (the
  * whole engine's, a process's at an element, a version's at an element, one instance's and a
- * cluster's with a lower bound, a part and a row's due and follow-up dates, joined, #841 U6), and
- * its process screen to the tool's own golden, as before; a kind
+ * cluster's with a lower bound, a part and a row's due and follow-up dates, joined, #841 U6), its
+ * cause list to the cause lists' (the whole Camunda 7 engine's, a cause's and a cluster's, joined,
+ * #671 S5), and its process screen to the tool's own golden, as before; a kind
  * without a golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
  */
 
@@ -83,6 +84,17 @@ const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
         rows: [{ id: "t", dueAt: "d", followUpAt: "f" }],
         part: true,
       }),
+      "engine_get_screen-causes": form("causes", {
+        read: { complete: false },
+        groups: [{ key: "k", newest: { version: 1 } }],
+        unread: ["outsideAnyProcess"],
+      }),
+      "engine_get_screen-causes-cause": form("causes", {
+        cause: { atElement: { count: 2 }, rows: [{ id: "n", definition: { version: 1 } }] },
+      }),
+      "engine_get_screen-causes-c8": form("causes", {
+        processes: [{ bpmnProcessId: "p", incidents: 10_000, incidentsAtLeast: true }],
+      }),
     }),
   ),
   tools: new Map(),
@@ -126,6 +138,11 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
     assert.deepEqual(screen("instance"), [
       "engine_get_screen-instance",
       "engine_get_screen-instance-c8",
+    ])
+    assert.deepEqual(screen("causes"), [
+      "engine_get_screen-causes",
+      "engine_get_screen-causes-cause",
+      "engine_get_screen-causes-c8",
     ])
     assert.deepEqual(screen("engine"), ["engine_get_screen-engine"])
     assert.deepEqual(goldenNamesOf("engine_status", { screen: "find" }), ["engine_status"])
@@ -171,6 +188,9 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       `KIND_GOLDENS names engine_get_screen-tasks-c8, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance-c8, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-causes, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-causes-cause, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-causes-c8, which ${OUTPUT_GOLDENS} lacks`,
     ])
   })
 
@@ -266,5 +286,24 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
     const recorded = [{ file: FILE, calls: [call({ screen: "tasks" }, data)] }]
     assert.deepEqual(recordedFindings(recorded, SIDE), [])
     assert.deepEqual(recordedFindings(recorded, { ...repoSide(), dataMaps: {} }), [])
+  })
+
+  it("holds a cause list to the cause lists' goldens joined, a cause's rows and a cluster's lower bounds among them", () => {
+    const calls = [
+      call({ screen: "causes" }, { read: { complete: true }, unread: ["outsideAnyProcess"] }),
+      call(
+        { screen: "causes", activityId: "e", incidentType: "t", messageSignature: "s" },
+        { cause: { atElement: null, rows: [{ id: "n", definition: { version: 2 } }] } },
+      ),
+      call({ screen: "causes" }, { processes: [{ bpmnProcessId: "p", incidentsAtLeast: true }] }),
+      call({ screen: "causes" }, { groups: [{ key: "k", newest: { version: "1" } }] }),
+      call({ screen: "causes" }, { cause: { rows: [], total: 3 } }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], SIDE), [
+      `${FILE}: engine_get_screen's answer holds data.groups[].newest.version as string, where ` +
+        `the output golden holds number; ${remedy}`,
+      `${FILE}: engine_get_screen's answer holds data.cause.total, ${LACKS}; ${remedy}`,
+    ])
   })
 })
