@@ -152,6 +152,8 @@ export {
   type HostAction,
   type TestViewHostProps,
 } from "./test-view-host.js"
+// What a host reports, which a widget test hands `TestViewHost` as `host`.
+export type { ShellHost } from "./shell-host.js"
 // The served fonts (owner order: unchanged).
 export { declareServedFonts, SERVED_FONTS_STYLE_ID } from "./declare-served-fonts.js"
 export { SERVED_FONT_FILES, SERVED_FONT_PATH, servedFontBaseUrl } from "../protocol/served-fonts.js"

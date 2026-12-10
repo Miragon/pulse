@@ -19,12 +19,17 @@ import {
   type WritePlan,
 } from "./write-plan.js"
 
-type ZodRawShape = Record<string, z.ZodType>
+/**
+ * The input shape a registrar tool takes, the constraint of `ToolConfig`, `ToolArgs` and
+ * `ToolRegistrar`: a generic of a module's own over them takes `TShape extends ToolShape`. Zod's
+ * own `z.ZodRawShape` holds zod's core types and does not fit it.
+ */
+export type ToolShape = Record<string, z.ZodType>
 
 /** The validated args a handler receives, inferred from its input shape. */
-type ToolArgs<TShape extends ZodRawShape = ZodRawShape> = z.infer<z.ZodObject<TShape>>
+export type ToolArgs<TShape extends ToolShape = ToolShape> = z.infer<z.ZodObject<TShape>>
 
-export interface ToolConfig<TClient, TShape extends ZodRawShape = ZodRawShape> {
+export interface ToolConfig<TClient, TShape extends ToolShape = ToolShape> {
   name: string
   description: string
   /** The domain file the tool lives in (CLAUDE.md invariant 1). */
@@ -69,7 +74,7 @@ export interface ToolRegistrarOptions {
 }
 
 /** What `createToolRegistrar` returns: a module's tool files take it as `register`. */
-export type ToolRegistrar<TClient> = <TShape extends ZodRawShape = ZodRawShape>(
+export type ToolRegistrar<TClient> = <TShape extends ToolShape = ToolShape>(
   config: ToolConfig<TClient, TShape>,
 ) => void
 
@@ -126,7 +131,7 @@ export function registeringWith<T>(plans: PlanSigner, register: () => T): T {
 }
 
 /** `config`'s handler as the registrar runs it: audited, and behind its plan where it needs one. */
-function plannedHandler<TClient, TShape extends ZodRawShape>(
+function plannedHandler<TClient, TShape extends ToolShape>(
   config: ToolConfig<TClient, TShape>,
   plans: PlanSigner | undefined,
 ) {
@@ -155,7 +160,7 @@ export function createToolRegistrar<TClient>(
   client: TClient,
   options: ToolRegistrarOptions = {},
 ): ToolRegistrar<TClient> {
-  return <TShape extends ZodRawShape>(config: ToolConfig<TClient, TShape>) => {
+  return <TShape extends ToolShape>(config: ToolConfig<TClient, TShape>) => {
     const { handler, input } = plannedHandler(config, options.plans)
     server.registerTool(
       config.name,

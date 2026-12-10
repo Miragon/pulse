@@ -15,7 +15,8 @@ import { cn } from "../lib/utils.js"
 import { resolveTone, type ToneName, type ToneVariant } from "../tones/index.js"
 import { Skeleton } from "../primitives/skeleton.js"
 
-type TrendDirection = "up" | "down" | "flat"
+/** Which way a tile's trend points (`KpiCell.trendDirection`). */
+export type TrendDirection = "up" | "down" | "flat"
 
 /**
  * Direction → tone when no `trendTone` is set (incident-biased: up reads as

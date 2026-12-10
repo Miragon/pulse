@@ -40,7 +40,7 @@ import {
   type ViewBundle,
 } from "./view-resource.js"
 
-export type { ToolAnnotations } from "@modelcontextprotocol/server"
+export type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 export type { OAuthProvider } from "./oauth-providers.js"
 export type { ViewBundle, ViewsManifest } from "./view-resource.js"
 

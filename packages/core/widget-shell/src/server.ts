@@ -5,11 +5,18 @@
  */
 
 // The module port: what a module hands the boot, and the server its plugin registers on (the
-// official SDK's `registerTool`/`registerPrompt`/`registerResource`), the app the boot serves.
+// official SDK's `registerTool`/`registerPrompt`/`registerResource`), the app the boot serves,
+// the SDK's types a tool's config and handler name (`ServerContext` is also what `/testing`'s
+// `testServerContext` hands out), so a module needs no SDK dependency of its own to name them.
 export type { ComposableModule, ModuleBoot, ModuleEntry, ModulePlugin } from "./composition.js"
 export type { ModuleServer } from "./module-server.js"
-export type { McpHttpApp, ToolAnnotations } from "./mcp-server.js"
-export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
+export type { McpHttpApp, ServerContext, ToolAnnotations } from "./mcp-server.js"
+export {
+  createToolsetVocabulary,
+  type EffectiveSelection,
+  type ToolsetSource,
+  type ToolsetVocabulary,
+} from "./toolsets.js"
 
 // Tool authoring: the registrar and its write audit, the view and feed bindings and results, the
 // server i18n, the BPMN-name readers, the per-caller request info, the tool call under way and the
@@ -17,9 +24,11 @@ export { createToolsetVocabulary, type ToolsetVocabulary } from "./toolsets.js"
 export { withToolErrors } from "./tool-errors.js"
 export {
   createToolRegistrar,
+  type ToolArgs,
   type ToolConfig,
   type ToolRegistrar,
   type ToolRegistrarOptions,
+  type ToolShape,
 } from "./tool-registrar.js"
 export type { WriteAudit } from "./write-audit.js"
 // Plan-then-confirm: which registrar writes plan first, what a plan names, the one argument that
@@ -40,7 +49,7 @@ export {
   strictToolInput,
   type OwnViewBinding,
 } from "./widget-tool-bindings.js"
-export type { AppResourceCsp } from "./view-csp.js"
+export type { AppResourceCsp, WidgetCspMeta } from "./view-csp.js"
 export { buildDataFeedResult, buildViewResult, type ViewResult } from "./view-results.js"
 // The two protocol helpers both halves use are also on `/widgets`, with their types: server
 // summaries and widget strings call createTranslator at runtime, and the server's tool tests

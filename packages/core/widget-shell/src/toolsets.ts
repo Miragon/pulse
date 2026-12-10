@@ -16,7 +16,8 @@ export interface ToolsetVocabulary<T extends string> {
 /** Where an effective toolset came from: the reason the boot log names. */
 export type ToolsetSource = "suffix" | "default" | "fallback"
 
-interface EffectiveSelection<T extends string> {
+/** The toolset a module runs and where it came from (`ToolsetVocabulary.effective`). */
+export interface EffectiveSelection<T extends string> {
   toolset: T
   source: ToolsetSource
 }
