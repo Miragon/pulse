@@ -12,6 +12,7 @@
         "$TURBO_ROOT$/scripts/kit-surface-reader.mjs",
         "$TURBO_ROOT$/scripts/kit-surface-reader.d.mts",
         "$TURBO_ROOT$/scripts/kit-surface-declarations.mjs",
+        "$TURBO_ROOT$/scripts/kit-surface-symbols.mjs",
         "$TURBO_ROOT$/LICENSE"
       ]
     }

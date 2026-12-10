@@ -62,6 +62,8 @@ const FILES = {
   "src/shared.ts": "export interface Shared { readonly id: string }\nexport const shared = 1",
   "src/view/index.ts": 'export { shared as viewShared } from "../shared.js"',
   "dist/index.d.ts": "export declare const Stale: number;",
+  // Every entry's: the reader reads them all for the types a signature names.
+  "dist/view/index.d.ts": "export declare const StaleView: number;",
 }
 
 /** The planted package in a directory of its own. */

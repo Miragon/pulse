@@ -135,6 +135,95 @@ export const KIT_OUTSIDE = {
   },
 }
 
+const PART =
+  "A part of the exported type that names it, written as a literal or a function where that type is used, so a customer names it, where at all, as an indexed access of that type; no function of a customer's own computes it apart (as a page computes a `TrendDirection` from two counts)."
+const WHOLE =
+  "The props or options a component or hook takes as one object, written at its call; a customer names them, where at all, as `ComponentProps<typeof …>` or `Parameters<typeof …>[0]`."
+const BASE =
+  "The props the exported props types that extend it share; a page names its own component's type (`BarChartProps`, `LineChartProps`, `ViewBarSlotsProps`)."
+const BPMN_JS =
+  "bpmn-js's own objects as `./bpmn`'s viewer reads them, which a drawing of a page's own gets from the exported type that names them and never builds; `./bpmn` waits for the owner (KIT_OUTSIDE)."
+const BOOT_APP =
+  "A part of the boot's HTTP app (`McpHttpApp`), which `createComposedServer` builds and wires; a root serves that app and never builds a part of it."
+const READ_SHAPES =
+  "A type-level helper of `recordedRead` and `AnswerPath`: a page writes an answer's paths as strings, which the compiler checks through it."
+
+/**
+ * The types of its own a kit package's declarations name that no entry of the package exports, by
+ * package, each with why a customer needs not name it. Beyond the kit: every entry counts, the
+ * starter's and a module's (`./server`, the chat half of `./widgets`) as much as a page's. Each
+ * package's test/kit-surface.test.ts reads them (scripts/kit-surface-reader.mjs, `unexported`) and
+ * fails on such a type this list misses, and on a listed one an entry exports now or no signature
+ * names any more, so the next type a signature names is exported from the entry whose signature
+ * names it, or decided here, never silently out. The starter's exports audit of 2026-12-10 found
+ * six a customer's code had to name (`WidgetCspMeta`, `EffectiveSelection`, `ToolsetSource`,
+ * `ToolArgs`, `ShellHost`, `TrendDirection`), its review a seventh (`ToolShape`, the registrar's
+ * input shape, which a generic over `ToolConfig` names), each exported since. Listing is the
+ * reversible choice: a name exported from an entry the kit holds whole leaves only after a release
+ * whose golden marked it deprecated.
+ * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
+ */
+export const UNEXPORTED_TYPES = {
+  "@miragon/pulse-ui": {
+    BpmnBusinessObject: BPMN_JS,
+    BpmnElementRegistry: BPMN_JS,
+    BpmnEventBus: BPMN_JS,
+    BpmnWaypoint: BPMN_JS,
+    BpmnZoomControlsLabels: PART,
+    CartesianChartProps: BASE,
+    ColumnSizer:
+      "What `useColumnSizing`'s parts hand a sized head, which a page passes on as it gets it and never builds.",
+    FitRect: BPMN_JS,
+    ProductRule:
+      "A rule of Pulse's product glossary (`PRODUCT_GLOSSARY`), which a page's gate runs as it is; a rule of a page's own is a `GlossaryRule`.",
+    ProgressName: PART,
+    ViewBarSlotParts: BASE,
+  },
+  "@miragon/pulse-widget-shell": {
+    AnswerSite:
+      "Where an answer `AnswerShapeError` refuses came from, which only a page's reader builds.",
+    BoundaryState: "`ViewErrorBoundary`'s React state, which only React reads.",
+    BundleOutput:
+      "Rollup's output as `viewBundleWatchPlugin` reads it, which Vite hands the plugin; a config spreads the plugin as it is.",
+    ColumnBreakpoint: PART,
+    Covering: READ_SHAPES,
+    EffectiveTheme: PART,
+    ErrorKind: PART,
+    FeedResult:
+      "The result a feed's handler returns as it is: a type alias, which a module's declarations print whole.",
+    HandOffValue: PART,
+    HostStyleVariables: PART,
+    HttpHandler: BOOT_APP,
+    HttpMiddleware: BOOT_APP,
+    Locale: PART,
+    McpHttpAppConfig: BOOT_APP,
+    OAuthProvider:
+      "A test's stand-in for the provider `MCP_OAUTH_*` names (`ComposedServerOptions.oauth`), which production omits; a server's sign-in tests can run `startFakeOidc` (`./testing/oidc`) behind those variables.",
+    PagedViewOptions: WHOLE,
+    PathsAt: READ_SHAPES,
+    PlanBinding:
+      "What a plan's token binds, which the registrar hands its signer; a module hands the registrar a signer (`ToolRegistrarOptions.plans`) and signs no plan itself.",
+    PlannedTool:
+      "The part of a `ToolConfig` that `needsPlan` reads, which a `ToolConfig` fits as it is.",
+    RecordedTool: BOOT_APP,
+    RefusalHook: BOOT_APP,
+    RefusedRequest: BOOT_APP,
+    RequestMiddleware: BOOT_APP,
+    ResolvedBoot:
+      "What the boot resolved (`ComposedServer.boot`), which a server's tests read as it is and never build.",
+    SelectNext: PART,
+    StandardSchemaProps:
+      "The `~standard` member of `StandardSchemaV1`, which a schema library implements; a page hands its schema over as it is.",
+    ToolCallMiddleware: BOOT_APP,
+    ToolCallSite: PART,
+    UnexpectedAnswerError:
+      "The base class of `AnswerShapeError`, which a page tells apart by `AnswerShapeError` or words with `describePageFailure`.",
+    UntrustedText: PART,
+    ViewBundle: BOOT_APP,
+    WidgetShellProps: WHOLE,
+  },
+}
+
 /**
  * The names of `names` an entry neither holds nor names out: none of an entry the kit holds whole
  * or KIT_OUTSIDE names out whole, the unlisted ones of an entry the kit lists in part.

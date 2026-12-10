@@ -16,6 +16,10 @@
  * `reached` holds the package's own declarations the kit's types name that no kit name is (a props
  * type no entry exports, say), with their declared text, so a change to one shows in the golden
  * too; an entry the kit lists in part must list every name of it those types name (`unlisted`).
+ *
+ * Beyond the kit, over every entry the package exports: a type of the package's own that a
+ * declaration an entry exports names itself, which no entry exports and UNEXPORTED_TYPES does not
+ * list, is a name a customer reads in a signature and can import from nowhere (`unexported`).
  */
 /**
  * Its declarations, which the TypeScript of each package's golden test reads: knip resolves their
@@ -26,8 +30,19 @@
 import fs from "node:fs"
 import path from "node:path"
 import ts from "typescript"
-import { EVERY_NAME, KIT_SURFACE, KIT_SURFACE_GOLDEN } from "./kit-surface.mjs"
+import { EVERY_NAME, KIT_SURFACE, KIT_SURFACE_GOLDEN, UNEXPORTED_TYPES } from "./kit-surface.mjs"
 import { emitDeclarations, hostOver } from "./kit-surface-declarations.mjs"
+import {
+  byCode,
+  exportsOf,
+  isOwn,
+  namedSymbols,
+  packageNameOf,
+  resolveExport,
+  typedEntriesOf,
+  unexportedFindings,
+  unexportedTypesOf,
+} from "./kit-surface-symbols.mjs"
 
 export { KIT_SURFACE_GOLDEN }
 
@@ -45,27 +60,6 @@ const COMPILER_OPTIONS = {
 }
 
 const printer = ts.createPrinter({ removeComments: true, omitTrailingSemicolon: true })
-
-/** Code-unit order, the same on every machine. @param {string} a @param {string} b */
-const byCode = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
-
-/** The name of the package a file belongs to: the nearest package.json with a name. */
-function packageNameOf(file, cache = new Map()) {
-  let dir = path.dirname(file)
-  const seen = []
-  while (!cache.has(dir)) {
-    seen.push(dir)
-    const manifest = path.join(dir, "package.json")
-    const name = fs.existsSync(manifest)
-      ? JSON.parse(fs.readFileSync(manifest, "utf8")).name
-      : undefined
-    const up = path.dirname(dir)
-    if (typeof name === "string" || up === dir) cache.set(dir, typeof name === "string" ? name : "")
-    else dir = up
-  }
-  for (const each of seen) cache.set(each, cache.get(dir))
-  return cache.get(dir)
-}
 
 /**
  * A declaration's node with what the golden leaves out taken out (the module header says what).
@@ -162,81 +156,36 @@ function declarationText(declaration) {
   return `${flags & ts.NodeFlags.Const ? "const" : flags & ts.NodeFlags.Let ? "let" : "var"} ${line}`
 }
 
-/** The `@deprecated` text on a node, undefined without the tag. @param {ts.Node} node */
-function deprecatedText(node) {
-  const tag =
-    ts.getJSDocDeprecatedTag(node) ??
-    (ts.isExportSpecifier(node) ? ts.getJSDocDeprecatedTag(node.parent.parent) : undefined)
-  if (tag === undefined) return undefined
-  return (ts.getTextOfJSDocComment(tag.comment) ?? "").replace(/\s+/g, " ").trim()
-}
-
-/** The symbol an export names, its alias chain followed, and the deprecation on the way. */
-function resolveExport(checker, symbol) {
-  let current = symbol
-  let deprecated
-  for (;;) {
-    for (const declaration of current.declarations ?? []) deprecated ??= deprecatedText(declaration)
-    if (!(current.flags & ts.SymbolFlags.Alias)) return { target: current, deprecated }
-    current = checker.getImmediateAliasedSymbol(current) ?? checker.getAliasedSymbol(current)
-  }
-}
-
-/** The symbols the type nodes under `node` name, aliases followed. */
-function namedSymbols(checker, node) {
-  const found = new Set()
-  /** @param {ts.Node} child */
-  const visit = (child) => {
-    const name = referencedName(child)
-    let symbol = name && checker.getSymbolAtLocation(ts.isQualifiedName(name) ? name.right : name)
-    if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol)
-    if (symbol && !(symbol.flags & ts.SymbolFlags.TypeParameter)) found.add(symbol)
-    ts.forEachChild(child, visit)
-  }
-  ts.forEachChild(node, visit)
-  return found
-}
-
-/** The name a type node refers to, if it refers to one. @param {ts.Node} node */
-function referencedName(node) {
-  if (ts.isTypeReferenceNode(node)) return node.typeName
-  if (ts.isTypeQueryNode(node)) return node.exprName
-  if (ts.isImportTypeNode(node)) return node.qualifier
-  if (ts.isExpressionWithTypeArguments(node)) {
-    const { expression } = node
-    if (ts.isIdentifier(expression)) return expression
-    if (ts.isPropertyAccessExpression(expression)) return expression.name
-  }
-  return undefined
-}
-
 /**
  * The kit part of the package at `packageDir` as its golden holds it, read from its declarations
  * by what `surface` (KIT_SURFACE by default) lists for its name: the ones its build would write
  * now with `fromSource`, its dist/ on disk without.
- * Returns `{ surface, unlisted, missing }`: the golden's object, each `entry: name (named by …)`
- * an entry the kit lists in part exports and its kit names' types name without the list naming it,
- * and each listed name its entry lacks.
+ * Returns `{ surface, unlisted, missing, unexported }`: the golden's object, each
+ * `entry: name (named by …)` an entry the kit lists in part exports and its kit names' types name
+ * without the list naming it, each listed name its entry lacks, and what `unexportedFindings` says
+ * of the types the package's declarations name that no entry exports (`unexportedTypes` lists the
+ * ones that stay so, UNEXPORTED_TYPES by default).
  * @param {string} packageDir
- * @param {{ surface?: Readonly<Record<string, Readonly<Record<string, string | readonly string[]>>>>, fromSource?: boolean }} [options]
+ * @param {{ surface?: Readonly<Record<string, Readonly<Record<string, string | readonly string[]>>>>, fromSource?: boolean, unexportedTypes?: Readonly<Record<string, Readonly<Record<string, string>>>> }} [options]
  */
-export function readKitSurface(packageDir, { surface = KIT_SURFACE, fromSource = false } = {}) {
+export function readKitSurface(
+  packageDir,
+  { surface = KIT_SURFACE, fromSource = false, unexportedTypes = UNEXPORTED_TYPES } = {},
+) {
   const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"))
   const part = surface[manifest.name]
   if (part === undefined) throw new Error(`the kit surface lists no entry of ${manifest.name}`)
   const dist = path.resolve(packageDir, "dist")
+  const fileOf = (/** @type {string} */ entry) => path.resolve(packageDir, typesOf(manifest, entry))
   const entries = Object.keys(part)
     .sort(byCode)
-    .map((entry) => ({
-      entry,
-      file: path.resolve(packageDir, typesOf(manifest, entry)),
-      listed: part[entry],
-    }))
+    .map((entry) => ({ entry, file: fileOf(entry), listed: part[entry] }))
+  const typed = typedEntriesOf(manifest).map((entry) => ({ entry, file: fileOf(entry) }))
   const host = fromSource
     ? hostOver(COMPILER_OPTIONS, dist, emitDeclarations(packageDir, manifest))
     : undefined
   const program = ts.createProgram(
-    entries.map(({ file }) => file),
+    [...new Set([...entries, ...typed].map(({ file }) => file))],
     COMPILER_OPTIONS,
     host,
   )
@@ -259,6 +208,10 @@ export function readKitSurface(packageDir, { surface = KIT_SURFACE, fromSource =
     missing: read.flatMap(({ specifier, missing }) =>
       missing.map((name) => `${specifier}: ${name}`),
     ),
+    unexported: unexportedFindings(
+      unexportedTypesOf(context, program, typed),
+      unexportedTypes[manifest.name] ?? {},
+    ),
   }
 }
 
@@ -272,13 +225,7 @@ function typesOf(manifest, entry) {
 /** One entry: its kit names with their record, the names it exports that the kit leaves out. */
 function readEntry(context, program, { entry, file, listed }) {
   const { checker, own } = context
-  const source = program.getSourceFile(file)
-  if (source === undefined)
-    throw new Error(
-      `cannot read ${file}: ${context.fromSource ? "the package's build writes no such file" : "build the package first"}`,
-    )
-  const moduleSymbol = checker.getSymbolAtLocation(source)
-  const exported = moduleSymbol === undefined ? [] : checker.getExportsOfModule(moduleSymbol)
+  const exported = exportsOf(context, program, file)
   const all = exported.map((symbol) => ({ name: symbol.name, ...resolveExport(checker, symbol) }))
   const inKit =
     listed === EVERY_NAME ? () => true : (/** @type {string} */ name) => listed.includes(name)
@@ -325,13 +272,6 @@ function reachFrom(context, start, targets) {
     }
   }
   return reached
-}
-
-/** Whether the package itself declares `symbol` (not a module, not another package). */
-function isOwn(context, symbol) {
-  const declaration = symbol.declarations?.[0]
-  if (declaration === undefined || ts.isSourceFile(declaration)) return false
-  return packageNameOf(declaration.getSourceFile().fileName, context.packages) === context.own
 }
 
 /** The reached declarations by name (with their module where two share one), sorted. */
