@@ -89,7 +89,10 @@ interface Answer {
   readonly countsFailure?: CountsFailure
 }
 
-/** The floor under the answers: per configured engine and arguments, every caller's. */
+/**
+ * The floor under the answers: per configured engine and arguments, every caller's, gone after a
+ * write tool answered on the engine (`dropOnWrite`).
+ */
 const countsFloor = createOwnerCache<Answer>({
   maxEntries: COUNTS_PER_ENGINE,
   maxCallers: 1,
@@ -98,6 +101,7 @@ const countsFloor = createOwnerCache<Answer>({
   keep: ({ whole }) => whole,
   readAt: ({ readAt }) => readAt,
   shared: true,
+  dropOnWrite: true,
 })
 
 /**

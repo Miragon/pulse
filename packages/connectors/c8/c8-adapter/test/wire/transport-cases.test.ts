@@ -1,8 +1,14 @@
-import { UnexpectedAnswerError } from "@miragon/pulse-c8-core"
+import {
+  C8WriteError,
+  C8Writes,
+  type CamundaWriteMethod,
+  UnexpectedAnswerError,
+} from "@miragon/pulse-c8-core"
 import { CredentialError, HttpFailure } from "@miragon/pulse-http"
 import {
   type CaseCapability,
   type CaseConnection,
+  type CaseRequest,
   caseFindings,
   casesFor,
   type Observed,
@@ -13,6 +19,7 @@ import {
 import { startCaseEngine } from "@miragon/pulse-http/testing/loopback"
 import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import { describe, expect, test, vi } from "vitest"
+import { ErrorTranslation } from "../../src/errors/error-translation.js"
 import { CamundaHttp } from "../../src/rest/camunda-http.js"
 import { CamundaRequestError } from "../../src/rest/camunda-request-error.js"
 import { CamundaWire } from "../../src/wire/camunda-wire.js"
@@ -27,6 +34,7 @@ const CAP = "the adapter's cap is 64 MiB on every connection"
 const DECIDED_OTHERWISE: Readonly<Record<string, string>> = {
   "too-large-response": CAP,
   "too-large-announced": CAP,
+  "too-large-write": CAP,
 }
 
 const PLATFORM: WirePlatform = {
@@ -68,6 +76,10 @@ function outcomeOf(error: Error): Pick<Observed, "outcome" | "status"> {
 }
 
 function failed(error: unknown): Observed {
+  if (error instanceof C8WriteError && error.cause instanceof Error) {
+    const { message, hint, mayHaveApplied } = error
+    return { ...outcomeOf(error.cause), mayHaveApplied, text: [message, hint].join("\n") }
+  }
   if (!(error instanceof Error)) {
     throw error
   }
@@ -88,9 +100,24 @@ async function withCaseDeadline<T>(kase: TransportCase, attempt: () => Promise<T
   }
 }
 
+function writeMethod(request: CaseRequest): CamundaWriteMethod {
+  if (request.method === "GET") {
+    throw new Error("a write case never GETs")
+  }
+  return request.method
+}
+
 function called(kase: TransportCase, http: CamundaHttp): Promise<unknown> {
   const { request } = kase
   const path = pathOfCase(request, (value) => encodeURIComponent(value))
+  if (request.intent === "write") {
+    return new C8Writes(http, (error) => ErrorTranslation.wordsOf(error)).send({
+      method: writeMethod(request),
+      path,
+      ...(request.body === undefined ? {} : { bodyText: request.body }),
+      permission: "UPDATE_PROCESS_INSTANCE",
+    })
+  }
   if (request.body !== undefined) {
     return http.post(path, JSON.parse(request.body) as unknown)
   }
@@ -111,7 +138,8 @@ function httpOf(kase: TransportCase, origin: string, exchange: Exchange): Camund
     credentials: credentialsOf(kase.connection),
   }
   const sources = new ClientCredentialsSources(platform)
-  return new CamundaHttp(CamundaWire.of(connection, sources, platform))
+  const writes = kase.connection.readOnly !== true
+  return new CamundaHttp(CamundaWire.of(connection, sources, platform, writes))
 }
 
 async function observe(kase: TransportCase, origin: string): Promise<Observed> {
@@ -127,21 +155,22 @@ async function observe(kase: TransportCase, origin: string): Promise<Observed> {
 }
 
 describe("the C8 adapter's wiring of the transport", () => {
-  const expressed = casesFor(ADAPTER).filter(
-    (kase) => kase.request.intent === "read" && !Object.hasOwn(DECIDED_OTHERWISE, kase.name),
-  )
+  const expressed = casesFor(ADAPTER).filter((kase) => !Object.hasOwn(DECIDED_OTHERWISE, kase.name))
 
-  test("names the cases it leaves out: a write, a token, a caller's abort, its fixed cap", () => {
+  test("names the cases it leaves out: a renewed token, a caller's abort, its fixed cap", () => {
     const left = TRANSPORT_CASES.filter((kase) => !expressed.includes(kase))
-    expect(left.filter((kase) => kase.request.intent === "write").length).toBeGreaterThan(0)
-    expect(left.filter((kase) => kase.request.intent === "read").map((kase) => kase.name)).toEqual([
+    expect(expressed.filter((kase) => kase.request.intent === "write").length).toBeGreaterThan(5)
+    expect(left.map((kase) => kase.name)).toEqual([
       "cancelled-by-the-caller",
+      "cancel-of-a-write-ignored",
       "too-large-response",
       "too-large-announced",
+      "too-large-write",
       "unauthorized-bearer",
       "unauthorized-passthrough",
       "unauthorized-renewed",
       "unauthorized-after-the-one-retry",
+      "unauthorized-renewed-write",
       "engine-text-echoes-secret-bearer",
       "token-line-break-inside",
       "token-line-break-trailing",

@@ -13,7 +13,10 @@
  *   the cluster's scan of its key holds of it, then a lower bound (`countingScanned`), as the
  *   overview's and the incidents' rows that open it count it: never below them over the same
  *   floored reads. A process the list lacks yet (deployed since) counts the scan's incidents of
- *   it, exact where the scan holds every incident of its key.
+ *   it, exact where the scan holds every incident of its key. Those of a version the cluster no
+ *   longer answers count among them, as the overview's judgement counts them (owner decision 25 of
+ *   #841), while its activities, which its counts per element tell, take their facts from the
+ *   incidents of the versions those counts read.
  * - Its counts per element are summed over the versions that run something; a container the
  *   cluster left undivided holds its incidents together, its own and its called instances' split
  *   null (B1), never a false split. Each element's jobs without retries are among them (#841 J6),
@@ -62,7 +65,11 @@ import type {
 import type { DefinitionRefData } from "@miragon/pulse-screens"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnActivityIds } from "../../lib/bpmn/bpmn-parse.js"
-import { countingScanned } from "../../lib/engine/cluster-judgement.js"
+import {
+  countingScanned,
+  type ScannedIncident,
+  scannedIncidents,
+} from "../../lib/engine/cluster-judgement.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
@@ -93,9 +100,10 @@ import { failedJobsOfProcess } from "./job-counts.js"
 /**
  * An undivided container's own open incidents (`raisedCount`, a search and where it has more a
  * count), by its process, tenant and element: kept 30 s per engine for every caller (owner
- * decision Q9 of #767), so an open or a Refresh of the process within it reads none again.
+ * decision Q9 of #767), so an open or a Refresh of the process within it reads none again, until a
+ * write tool answered on the cluster (`dropOnWrite`).
  */
-const containerFloor = screenFloor<IncidentCount>()
+const containerFloor = screenFloor<IncidentCount>({ dropOnWrite: true })
 
 /**
  * The engine of a call and its one runtime, which each part of the view reads through where its
@@ -157,7 +165,7 @@ const counted = (incidents: number, atLeast: boolean): OpenIncidents =>
  */
 function incidentsOf(
   judged: DefinitionSummary | undefined,
-  scanned: readonly Incident[],
+  scanned: readonly ScannedIncident[],
   scan: ClusterIncidentScan | null,
 ): OpenIncidents {
   if (judged === undefined) return counted(scanned.length, scan?.truncated !== false)
@@ -359,6 +367,19 @@ function activitiesOf(
   return enrichment(clusterActivitiesOf(ownOf, rows, { read: scan, scanned }), { part: false })
 }
 
+/**
+ * The scan's incidents of `process`, newest first: every open one (`open`), those of versions the
+ * cluster no longer answers among them, which the view counts as the overview's judgement does,
+ * and those of the versions its counts per element read (`scanned`), its activities' facts.
+ */
+function scannedOf(scan: ClusterIncidentScan | null, process: Process) {
+  const ofProcess = ({ definition }: ScannedIncident) => isOf(process)(definition)
+  return {
+    open: (scan === null ? [] : scannedIncidents(scan)).filter(ofProcess),
+    scanned: (scan?.items ?? []).filter(ofProcess),
+  }
+}
+
 /** The cockpit's process view of `target` on the cluster `engine`, read through one runtime. */
 export async function buildClusterProcessData(
   engine: ResolvedContractEngine,
@@ -368,16 +389,16 @@ export async function buildClusterProcessData(
   const reads = await readsOf(call, target, { part: false })
   const { process, screen, listed, scan, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
-  const scanned = (scan?.items ?? []).filter(({ definition }) => isOf(process)(definition))
+  const { open, scanned } = scannedOf(scan, process)
   const row = listed.definitions.find(({ latest }) => isOf(process)(latest))
   // Its row at least the incidents the scan of its key holds of it, as the overview raises its
   // rows by the cluster's scan.
-  const [judged] = row === undefined ? [] : countingScanned([row], scanned)
+  const [judged] = row === undefined ? [] : countingScanned([row], open)
   const [activities, failed] = await Promise.all([
     activitiesOf(call, reads, elements, scanned),
     enrichment(failedJobsOfProcess(call, process, judged), { part: false }),
   ])
-  const incidents = incidentsOf(judged, scanned, scan)
+  const incidents = incidentsOf(judged, open, scan)
   const none = incidents.incidentCount === 0 && incidents.incidentCountAtLeast === undefined
   return {
     ...identityOf(reads),
@@ -386,7 +407,7 @@ export async function buildClusterProcessData(
     ...incidents,
     ...failedJobsOf(failed),
     ...activityScopeOf(xml, elements, activities),
-    latestIncident: scanned[0]?.createdAt ?? null,
+    latestIncident: open[0]?.createdAt ?? null,
     activities,
     elements,
     siblingsWithIncidents: none ? siblingsOf(listed.definitions, process) : null,

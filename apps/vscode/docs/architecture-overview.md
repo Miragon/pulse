@@ -19,7 +19,7 @@ flowchart TB
     subgraph adapters [Adapters: one per dialect family]
       direction LR
       c7[c7-adapter]
-      c8[c8-adapter: read-only]
+      c8[c8-adapter: reads, retry, variable change, cancel]
       next["adapter for the next engine"]
     end
   end
@@ -55,19 +55,19 @@ Thin lines are calls inside a process (the VS Code API or a port), thick lines a
 messages to another process, dotted lines leave the machine. The dashed box is where the
 next engine plugs in: one more adapter package and one entry in the composition root.
 
-| #   | Who → whom                      | About what                                                                                                                | How                                                                                                                                                                                       |
-| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | VS Code ⇄ extension             | engines and processes in the trees, commands, the status bar, the `.bpmn` file in the editor                              | VS Code API (`TreeDataProvider`, commands)                                                                                                                                                |
-| 2   | webview ⇄ extension             | intents out (`ready`, `filterInstances`, `openCall`, `retryIncident`, …); the complete panel state with a revision back   | `postMessage`, JSON, checked by `MessageGuards`; the webview drops stale revisions                                                                                                        |
-| 3   | extension ⇄ core                | the intent for a panel session; host actions back: open a panel, pick an instance, confirm a write, copy, open the web UI | method calls: `Panel.handle`, `PanelEffects`                                                                                                                                              |
-| 4   | core → adapter                  | engine questions and writes; read models back, or a `RuntimeError`                                                        | the ports `ProcessRuntime` and `ProcessCommands`, async                                                                                                                                   |
-| 5   | extension → adapter             | a configured target becomes a runtime, commands (wrapped in the audit) and web UI links                                   | `EngineAdapter`, only in `composition-root.ts`                                                                                                                                            |
-| 6   | c7-adapter → C7 family          | definitions, instances, incidents, variables; retries and variable changes                                                | HTTP(S) REST `/engine-rest` through `@miragon/pulse-http` over VS Code's `fetch`, basic auth; no redirects, the profile's `timeout` (else 60 s), 64 MiB                                   |
-| 6   | c8-adapter → Camunda 8          | definitions, instances, incidents, variables, wait states; no writes                                                      | HTTP(S) REST `/v2` through `@miragon/pulse-http`, read-only, basic auth or client credentials (`/oauth`); no redirects, the profile's `timeout` (else 60 s; a token at most 30 s), 64 MiB |
-| 7   | extension → your files          | the engines to show, the model to compare with a deployed version, stack frames to link to your sources                   | `.pulse.json` (watched), `.bpmn` files, `pulse.*` settings                                                                                                                                |
-| 8   | extension → SecretStorage       | user name and password, or a client's ID and secret, per target, bound to the origins of the endpoint and token endpoint  | VS Code `SecretStorage`                                                                                                                                                                   |
-| 9   | extension → output channel      | one audit line per confirmation and per write, without values                                                             | the "Pulse" output channel                                                                                                                                                                |
-| 10  | extension → the engine's web UI | the shown version or instance, or the engine's start page                                                                 | `vscode.env.openExternal` with a URL built from the target's `cockpitUrl`                                                                                                                 |
+| #   | Who → whom                      | About what                                                                                                                | How                                                                                                                                                                                        |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | VS Code ⇄ extension             | engines and processes in the trees, commands, the status bar, the `.bpmn` file in the editor                              | VS Code API (`TreeDataProvider`, commands)                                                                                                                                                 |
+| 2   | webview ⇄ extension             | intents out (`ready`, `filterInstances`, `openCall`, `retryIncident`, …); the complete panel state with a revision back   | `postMessage`, JSON, checked by `MessageGuards`; the webview drops stale revisions                                                                                                         |
+| 3   | extension ⇄ core                | the intent for a panel session; host actions back: open a panel, pick an instance, confirm a write, copy, open the web UI | method calls: `Panel.handle`, `PanelEffects`                                                                                                                                               |
+| 4   | core → adapter                  | engine questions and writes; read models back, or a `RuntimeError`                                                        | the port `ProcessRuntime` and the write ports the engine answers (`EngineCommands`), async                                                                                                 |
+| 5   | extension → adapter             | a configured target becomes a runtime, commands (wrapped in the audit) and web UI links                                   | `EngineAdapter`, only in `composition-root.ts`                                                                                                                                             |
+| 6   | c7-adapter → C7 family          | definitions, instances, incidents, variables; retries and variable changes                                                | HTTP(S) REST `/engine-rest` through `@miragon/pulse-http` over VS Code's `fetch`, basic auth; no redirects, the profile's `timeout` (else 60 s), 64 MiB                                    |
+| 6   | c8-adapter → Camunda 8          | definitions, instances, incidents, variables, wait states; an incident's retry, a variable's change                       | HTTP(S) REST `/v2` through `@miragon/pulse-http`, two writes, basic auth or client credentials (`/oauth`); no redirects, the profile's `timeout` (else 60 s; a token at most 30 s), 64 MiB |
+| 7   | extension → your files          | the engines to show, the model to compare with a deployed version, stack frames to link to your sources                   | `.pulse.json` (watched), `.bpmn` files, `pulse.*` settings                                                                                                                                 |
+| 8   | extension → SecretStorage       | user name and password, or a client's ID and secret, per target, bound to the origins of the endpoint and token endpoint  | VS Code `SecretStorage`                                                                                                                                                                    |
+| 9   | extension → output channel      | one audit line per confirmation and per write, without values                                                             | the "Pulse" output channel                                                                                                                                                                 |
+| 10  | extension → the engine's web UI | the shown version or instance, or the engine's start page                                                                 | `vscode.env.openExternal` with a URL built from the target's `cockpitUrl`                                                                                                                  |
 
 Pulse reads what an engine is running and shows it next to the models. Writes
 (retry an incident, change a variable) are guarded and audited
@@ -93,7 +93,7 @@ flowchart LR
     subgraph ports [ports: engine-core and the runtime view's ports]
       adapterPort{{EngineAdapter: connect}}
       runtime{{ProcessRuntime: read}}
-      commands{{ProcessCommands: write}}
+      commands{{write ports: EngineCommands}}
     end
   end
   subgraph driven [Driven side: classes that implement the ports]
@@ -103,7 +103,7 @@ flowchart LR
     fake[engine-core testing: FakeEngine]
     c7Runtime[c7-core: C7Runtime, in the C7 adapter]
     c8Adapter[c8-adapter: C8Adapter]
-    c8Runtime[c8-core: C8Runtime, in the C8 adapter, read-only]
+    c8Runtime[c8-core: C8Runtime and C8Commands, in the C8 adapter]
   end
 
   ui --> extension
@@ -125,7 +125,8 @@ flowchart LR
   (`packages/connectors/engine/engine-core/src/model`). The runtime view
   (`packages/core/runtime-view`) imports them directly; its `src/ports` holds `EngineAdapter` and
   the local ports. No engine word appears in them.
-- **Adapters:** a class per role (`C7ProcessCommands implements ProcessCommands`, …; the C7
+- **Adapters:** a class per role (`C7ProcessCommands implements ProcessCommands`, every write
+  port, …; the C7
   adapter's runtime is c7-core's `C7Runtime implements ProcessRuntime`, the C8 adapter's c8-core's
   `C8Runtime`), and each
   brings the BPMN vocabulary of its vendor (`BpmnDialect`) for the local model reader. The host
@@ -211,12 +212,12 @@ flowchart LR
   rest -- HTTP /engine-rest --> family
 ```
 
-| Question                             | Answer                                                                                                                                                                                                                 |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the C7 adapter cover all three? | Yes: all 81 read laws, 7 tenant laws, 2 job laws and 15 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                 |
-| Do we need an adapter per fork?      | No, only per API family                                                                                                                                                                                                |
-| What does a new dialect family need? | A package `packages/connectors/<family>/<family>-adapter` with an `EngineAdapter` and its `BpmnDialect`, its conformance test, one entry in each composition root                                                      |
-| Where does Camunda 8 stand?          | In the C8 adapter, read-only, from 8.9 on; the 51 read laws of 2026-11-17 pass on a local cluster (8.9 and 8.10, H2 and Elasticsearch, none, Basic and OIDC), all 55 on 8.10 with H2 and none; CI runs them since #531 |
+| Question                             | Answer                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the C7 adapter cover all three? | Yes: all 81 read laws, 8 tenant laws, 2 job laws and 16 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                                                     |
+| Do we need an adapter per fork?      | No, only per API family                                                                                                                                                                                                                                    |
+| What does a new dialect family need? | A package `packages/connectors/<family>/<family>-adapter` with an `EngineAdapter` and its `BpmnDialect`, its conformance test, one entry in each composition root                                                                                          |
+| Where does Camunda 8 stand?          | In the C8 adapter, from 8.9 on, the retry, the variable change and the cancel; the 51 read laws of 2026-11-17 pass on a local cluster (8.9 and 8.10, H2 and Elasticsearch, none, Basic and OIDC), all 55 on 8.10 with H2 and none; CI runs them since #531 |
 
 ## 5. Reading an instance
 
@@ -249,7 +250,7 @@ sequenceDiagram
   participant view as Webview
   participant panel as core: InstancePanel
   participant host as extension: write policy, dialog, audit
-  participant commands as ProcessCommands
+  participant commands as IncidentRetries
 
   user->>view: Retry
   view->>panel: intent retryIncident(incidentId)
@@ -271,7 +272,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 15 command laws]
+  kit[ConformanceKit: 81 read laws, 16 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> c8[C8Adapter on Camunda 8.9 and 8.10 in containers]

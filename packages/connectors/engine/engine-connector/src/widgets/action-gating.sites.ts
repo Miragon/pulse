@@ -16,6 +16,12 @@ export const GATING_SITES = [
     control: /^Edit /,
   },
   {
+    // A cluster instance's variable edit (#842 S9): the contract's variable change.
+    site: "cluster-variables.ts#engine_change_variable",
+    write: "engine_change_variable",
+    control: /^Edit /,
+  },
+  {
     site: "instance-detail/open-tasks.tsx#engine_complete_task",
     write: "engine_complete_task",
     control: /^Complete \(/,
@@ -26,8 +32,14 @@ export const GATING_SITES = [
     control: "Suspend",
   },
   {
-    site: "instance-detail/use-instance-actions.ts#engine_delete_process_instance",
+    site: "instance-detail/use-instance-cancel.ts#engine_delete_process_instance",
     write: "engine_delete_process_instance",
+    control: "Cancel instance",
+  },
+  {
+    // A cluster's root instance (#842 S8): the contract's cancel, under admin.
+    site: "instance-detail/use-instance-cancel.ts#engine_cancel_process_instance",
+    write: "engine_cancel_process_instance",
     control: "Cancel instance",
   },
   {
@@ -43,6 +55,11 @@ export const GATING_SITES = [
   {
     site: "process-incidents/use-incident-recovery.ts#engine_set_external_task_retries",
     write: "engine_set_external_task_retries",
+    control: /^Retry \(/,
+  },
+  {
+    site: "process-incidents/use-incident-recovery.ts#engine_retry_incident",
+    write: "engine_retry_incident",
     control: /^Retry \(/,
   },
 ] as const satisfies ReadonlyArray<{

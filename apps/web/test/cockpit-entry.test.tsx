@@ -16,10 +16,10 @@ import { engineList, start, stopPage } from "./page.test-support.js"
 
 afterEach(stopPage)
 
-const INCIDENTS = "/app/engines/prod-a/incidents"
+const JOBS = "/app/engines/prod-a/jobs"
 const INSTANCE = { view: "instance-detail", engine: "prod-a", processInstanceId: "fake-DSP-3001" }
 /** The cockpit's memo of a trail from a board, as it reports it with its place. */
-const MEMO = { place: "incidents", cockpit: { crumbs: ["Invoices", "Incidents"] } }
+const MEMO = { place: "jobs", cockpit: { crumbs: ["Invoices", "Jobs"] } }
 
 /**
  * The cockpit as the page starts it: its heading names the trail its start's memo holds, it reports
@@ -66,23 +66,19 @@ function server() {
 
 describe("the cockpit at an entry it left for a screen of the page's", () => {
   it("starts anew on Back with the trail the entry kept", async () => {
-    const env = await start(INCIDENTS, server(), VIEWS)
+    const env = await start(JOBS, server(), VIEWS)
     expect(await screen.findByRole("heading", { level: 1, name: "no trail" })).toBeTruthy()
     expect(env.browser.history.state).toEqual(MEMO)
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open instance" })))
     expect(await screen.findByRole("heading", { level: 1, name: "DSP-3001" })).toBeTruthy()
-    await env.browser.back(INCIDENTS, MEMO)
+    await env.browser.back(JOBS, MEMO)
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Invoices › Incidents" }),
-    ).toBeTruthy()
+    expect(await screen.findByRole("heading", { level: 1, name: "Invoices › Jobs" })).toBeTruthy()
   })
 
   it("starts with it after a reload of the entry", async () => {
-    await start(INCIDENTS, server(), { ...VIEWS, state: MEMO })
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Invoices › Incidents" }),
-    ).toBeTruthy()
+    await start(JOBS, server(), { ...VIEWS, state: MEMO })
+    expect(await screen.findByRole("heading", { level: 1, name: "Invoices › Jobs" })).toBeTruthy()
   })
 })

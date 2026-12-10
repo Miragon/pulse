@@ -1,5 +1,96 @@
 # Changelog
 
+## [0.39.0](https://github.com/Miragon/pulse/compare/v0.38.0...v0.39.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** Intel Macs no longer get a standalone executable (pulse-cli-macos-x64) or a Homebrew install of pulse-cli: brew install miragon/tap/pulse-cli refuses there. On an Intel Mac, install the npm package @miragon/pulse-cli on Node.js 22.12 or later, or run the image ghcr.io/miragon/pulse-cli.
+* **widget-shell,engine-connector:** a registrar tool annotated destructiveHint: true, or one whose audit targets name a list, answers its first call with a plan and writes only on a second call that carries planToken: a client that called such a tool once calls it twice. Such a tool that declares an outputSchema fails its registration, and with it the boot: a plan is no output of that schema.
+
+### Features
+
+* **c8-core,engine-connector:** a cluster's instance variable is set ([#905](https://github.com/Miragon/pulse/issues/905)) ([27ab13e](https://github.com/Miragon/pulse/commit/27ab13e2a68d5fa5961f6cff14fb4ef5397eaf1a))
+* **c8-core,engine-connector:** an admin cancels a cluster's instance ([#907](https://github.com/Miragon/pulse/issues/907)) ([2ca5cda](https://github.com/Miragon/pulse/commit/2ca5cda68bf3eb75a20e79b6630f9d0b9b2db44e))
+* **widget-shell,engine-connector:** a destructive write runs only on the plan it showed ([#904](https://github.com/Miragon/pulse/issues/904)) ([ecc1713](https://github.com/Miragon/pulse/commit/ecc17136107da2281618d05c5101fa096c70c34e))
+
+
+### Bug Fixes
+
+* **cli:** no standalone executable for Intel Macs ([#909](https://github.com/Miragon/pulse/issues/909)) ([f3d5bd1](https://github.com/Miragon/pulse/commit/f3d5bd1feb0ecd90aa2c13dc0e3875736a593264))
+* **widget-shell,engine-connector:** a write refused at its plan leaves its audit line, and a named read-only engine says why ([#910](https://github.com/Miragon/pulse/issues/910)) ([29b939c](https://github.com/Miragon/pulse/commit/29b939c33f21357ee51b283d9654181a5c13167c))
+
+## [0.38.0](https://github.com/Miragon/pulse/compare/v0.37.0...v0.38.0) (2026-12-09)
+
+
+### Features
+
+* **c8-core,c8-adapter:** a cluster retries an incident's job ([#898](https://github.com/Miragon/pulse/issues/898)) ([9deeae7](https://github.com/Miragon/pulse/commit/9deeae7ba7a4d335382829a79212cd2f418cf9a9))
+* **c8-core:** the newest incidents' walk takes a limit and a page size ([#884](https://github.com/Miragon/pulse/issues/884)) ([973906d](https://github.com/Miragon/pulse/commit/973906dd248d5ea6c9502c7a7bb9efbd17d2c706))
+* **engine-connector:** engine_retry_incident retries an incident on either dialect ([#900](https://github.com/Miragon/pulse/issues/900)) ([fe4013d](https://github.com/Miragon/pulse/commit/fe4013ddef830dde407abacc2855ab39c24bbd08))
+* **engine-connector:** the cockpit retries a cluster's incident ([#903](https://github.com/Miragon/pulse/issues/903)) ([ab8fd0d](https://github.com/Miragon/pulse/commit/ab8fd0d5b9df44ac263427b999d050738881f105))
+* **engine-core:** each write a port of its own, admitted by its own laws ([#896](https://github.com/Miragon/pulse/issues/896)) ([8aad37e](https://github.com/Miragon/pulse/commit/8aad37ea2ccc9440968412061abbb27dba207bdb))
+* **profile,c8-core,widget-shell,engine-connector,runtime-view,cli:** a cluster whose profile says "readOnly": false gets a wire that writes ([#887](https://github.com/Miragon/pulse/issues/887)) ([0626d03](https://github.com/Miragon/pulse/commit/0626d037e53f0c55c6648b05e1089ff44fccabea))
+* **screens,blocks:** open root incidents by process and cause, and a cause's incidents ([#897](https://github.com/Miragon/pulse/issues/897)) ([5d9062e](https://github.com/Miragon/pulse/commit/5d9062e5f4e5d354ddd5ca8c6aca520db9e2a28c))
+* **screens,engine-connector:** engine_get_screen lists an engine's incident causes, and their app-only feed ([#891](https://github.com/Miragon/pulse/issues/891)) ([9e90ecd](https://github.com/Miragon/pulse/commit/9e90ecd945da8796c9c0816b6400746d323b5a8e))
+* **screens:** an engine's open root incidents by process and cause, its builder and JSON form ([#889](https://github.com/Miragon/pulse/issues/889)) ([800914e](https://github.com/Miragon/pulse/commit/800914e5a6d3976b7eb9544cf63cf741d81337fc))
+* **ui,widget-shell:** a data table's rows in groups, each under a head of its own ([#892](https://github.com/Miragon/pulse/issues/892)) ([302d058](https://github.com/Miragon/pulse/commit/302d058139cff26c9c43d7928bcef63b03346807))
+* **web:** the engine's incidents and cause addresses open the new screen ([#901](https://github.com/Miragon/pulse/issues/901)) ([4966bf5](https://github.com/Miragon/pulse/commit/4966bf5fe167438f4e3eea09b070b315d0d3e475))
+* **web:** the open incidents across engines at /app/incidents ([#899](https://github.com/Miragon/pulse/issues/899)) ([78fdcfc](https://github.com/Miragon/pulse/commit/78fdcfc485c6274bcc4dd34a1bcaafd5f8144339))
+* **web:** the start page, the process screen and an incident lead to their open incidents ([#902](https://github.com/Miragon/pulse/issues/902)) ([ba5c77c](https://github.com/Miragon/pulse/commit/ba5c77ca2333d6400830ac79f5b1e44b71f4fc1f))
+* **widget-shell,engine-connector:** every write leaves an audit line naming its caller ([#895](https://github.com/Miragon/pulse/issues/895)) ([37f13a9](https://github.com/Miragon/pulse/commit/37f13a952f5755488c27698037b068ea09b53741))
+
+
+### Bug Fixes
+
+* **blocks:** the wide filter bar keeps its legend on the first row ([#893](https://github.com/Miragon/pulse/issues/893)) ([894c33c](https://github.com/Miragon/pulse/commit/894c33cb56db2cc37d467d276dd3b98bdf26b9fe))
+* **c8-core,engine-connector,cli:** a cluster's status groups an incident of a version gone, and reads named processes alone ([#890](https://github.com/Miragon/pulse/issues/890)) ([da05919](https://github.com/Miragon/pulse/commit/da0591951fb7987c21d8bdaab3b150a10fa25952))
+* **engine-connector:** a board's count with incident opens a cluster's incidents ([#885](https://github.com/Miragon/pulse/issues/885)) ([bb578df](https://github.com/Miragon/pulse/commit/bb578dfc54d814d923c2d1461a750a35c676cbaf))
+
+## [0.37.0](https://github.com/Miragon/pulse/compare/v0.36.1...v0.37.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **engine-core:** `ProcessRuntime` of @miragon/pulse-engine-core requires `searchOpenTasks` and `countOpenTasks`, so an implementation outside this repository answers both; the kit's tenant world deploys `pulse-claim` in `pulse-north` and waits there with `CLM-N-1` (`WORLD_TENANT_WAITING`), which a harness of the tenant laws seeds beside the failing labels.
+* **engine-core:** `ProcessRuntime` of @miragon/pulse-engine-core requires `getInstanceVariables`, so an implementation outside this repository answers it.
+* **engine-core:** `ProcessRuntime` of @miragon/pulse-engine-core requires `searchJobs` and `countJobs`, so an implementation outside this repository answers both.
+
+### Features
+
+* **c7-core,c8-core:** each dialect's runtime counts and lists its open user tasks ([#855](https://github.com/Miragon/pulse/issues/855)) ([6be491a](https://github.com/Miragon/pulse/commit/6be491a0af3d1c123deb675266198f11670520e6))
+* **c7-core:** Camunda 7's runtime searches and counts its jobs, those without retries apart ([#848](https://github.com/Miragon/pulse/issues/848)) ([4045df2](https://github.com/Miragon/pulse/commit/4045df22cbf077da931843d04381a59febf3c22b))
+* **c8-core,engine-connector:** engine_process_stats and engine_status count a cluster's open user tasks ([#875](https://github.com/Miragon/pulse/issues/875)) ([b07a4bf](https://github.com/Miragon/pulse/commit/b07a4bfe8391c879b65421bb1cd78ef09b09b39e))
+* **c8-core:** a cluster's jobs, searched and counted, those without retries apart ([#847](https://github.com/Miragon/pulse/issues/847)) ([bb3d946](https://github.com/Miragon/pulse/commit/bb3d9469109e5bf1d23b1db80958d7a6fa9b09cd))
+* **c8-core:** a job-worker user task counts and waits as a user task ([#866](https://github.com/Miragon/pulse/issues/866)) ([e1cb3a9](https://github.com/Miragon/pulse/commit/e1cb3a9f8ed09209eca212fc6f84b531194f047d))
+* **cli:** a camunda8 profile reaches its cluster, and pulse ping reads it ([#860](https://github.com/Miragon/pulse/issues/860)) ([6e08306](https://github.com/Miragon/pulse/commit/6e08306d7817de659d62490f78cdfa124fb660b5))
+* **cli:** a camunda8 profile signs in with client credentials ([#864](https://github.com/Miragon/pulse/issues/864)) ([f16c619](https://github.com/Miragon/pulse/commit/f16c619addd0f08c6d46e72c235f12c50ca5c3ea))
+* **cli:** pulse status reads a cluster ([#876](https://github.com/Miragon/pulse/issues/876)) ([0ee6225](https://github.com/Miragon/pulse/commit/0ee62253397cdaa8337fb579890fbd9bbf6c506a))
+* **engine-connector:** engine_activity_counts counts a cluster's jobs without retries per element ([#869](https://github.com/Miragon/pulse/issues/869)) ([cd170fc](https://github.com/Miragon/pulse/commit/cd170fcfbbd27e521b427fa881553d10ff76f9a1))
+* **engine-connector:** engine_format_incident_issue drafts a cluster's incident ([#868](https://github.com/Miragon/pulse/issues/868)) ([28a4b7d](https://github.com/Miragon/pulse/commit/28a4b7d50e91d37689ce20cd125ab5d1ff571484))
+* **engine-connector:** engine_get_process_instance_variables reads a cluster ([#867](https://github.com/Miragon/pulse/issues/867)) ([7a457e3](https://github.com/Miragon/pulse/commit/7a457e3c06346e4f9dfebee535f451d7b548bef9))
+* **engine-connector:** engine_inspect_process_instance reads a cluster ([#863](https://github.com/Miragon/pulse/issues/863)) ([a91e834](https://github.com/Miragon/pulse/commit/a91e8343f18e6de34e5096a66a65946dfe5af4b8))
+* **engine-core,engine-connector:** a cluster's instance names its user tasks' key, creation and priority ([#871](https://github.com/Miragon/pulse/issues/871)) ([ec3d8a0](https://github.com/Miragon/pulse/commit/ec3d8a00a22b5ab3bf080bde6af4ad1e1f4507ac))
+* **engine-core:** an instance's own variables, one of them whole ([#858](https://github.com/Miragon/pulse/issues/858)) ([25357ad](https://github.com/Miragon/pulse/commit/25357ade260e2b6694a2f01d6076ccf2a47f0b2e))
+* **engine-core:** jobs, those without retries among them, searched and counted by both dialects ([#853](https://github.com/Miragon/pulse/issues/853)) ([389307a](https://github.com/Miragon/pulse/commit/389307affd04fbd08e3c2cd9878c0ea7583f9ba0))
+* **engine-core:** open user tasks stand in the contract, counted and oldest first ([#862](https://github.com/Miragon/pulse/issues/862)) ([3a61f0e](https://github.com/Miragon/pulse/commit/3a61f0ef8204b9df3211d601b920427b5938fbb0))
+* **screens,engine-connector,web:** a cluster's jobs view, and the web app's jobs page with it ([#859](https://github.com/Miragon/pulse/issues/859)) ([9b16343](https://github.com/Miragon/pulse/commit/9b1634368da3dbe226df01e52f7e3c06769b9293))
+* **screens,engine-connector:** engine_get_screen lists jobs on both dialects ([#870](https://github.com/Miragon/pulse/issues/870)) ([9b85d11](https://github.com/Miragon/pulse/commit/9b85d119403b7c425ec35815bc1894fe8d779853))
+* **screens,engine-connector:** engine_get_screen lists open user tasks ([#874](https://github.com/Miragon/pulse/issues/874)) ([f288b36](https://github.com/Miragon/pulse/commit/f288b36907110fda09442ed5ac553289e8136c0b))
+* **screens,engine-connector:** engine_get_screen's incident list narrows by instance, element, type and time ([#873](https://github.com/Miragon/pulse/issues/873)) ([0c70d2a](https://github.com/Miragon/pulse/commit/0c70d2aa97f2549da28fa18ab2f5cceedf782a9f))
+* **ui,blocks,engine-connector:** the version picker waits for a choice, and rows of one name tell themselves apart ([#857](https://github.com/Miragon/pulse/issues/857)) ([1cd91d8](https://github.com/Miragon/pulse/commit/1cd91d894a0a60d96ad5704a605dd32fec11e6f8))
+* **ui,c8-core,engine-connector:** a cluster's jobs without retries in the overview, the process, engine_status and engine_process_stats ([#865](https://github.com/Miragon/pulse/issues/865)) ([0a12bf9](https://github.com/Miragon/pulse/commit/0a12bf97fc4486a2453c319266297ff0a1f64001))
+* **ui,engine-connector:** engine_activity_counts counts a cluster's open user tasks ([#872](https://github.com/Miragon/pulse/issues/872)) ([ed3a70f](https://github.com/Miragon/pulse/commit/ed3a70f758d6d796e6bfb76132069e8e15b1db4d))
+
+
+### Bug Fixes
+
+* bump the gradle-dependencies group ([#881](https://github.com/Miragon/pulse/issues/881)) ([7e03ad7](https://github.com/Miragon/pulse/commit/7e03ad717b2c8aebb30ea22fc14eb7d1bcdbc9bd))
+* **c7-core:** an element's filter finds the instances waiting only at its multi-instance body ([#843](https://github.com/Miragon/pulse/issues/843)) ([310a7d9](https://github.com/Miragon/pulse/commit/310a7d96064169e60a37f8c735904499e740a481))
+* **engine-connector:** a task form's enum offers its values, and an instance that ended reads as ended ([#844](https://github.com/Miragon/pulse/issues/844)) ([811ef72](https://github.com/Miragon/pulse/commit/811ef72937e9ad17e0cdb3753ff16ddb8df729c3))
+* **engine-connector:** the cockpit's forms write a Long beyond 2^53 with every digit ([#850](https://github.com/Miragon/pulse/issues/850)) ([d5de1d9](https://github.com/Miragon/pulse/commit/d5de1d930c071689a442c3fa883852438b3293c4))
+* **widget-shell:** a wrong REST root, a host without message, a run without arguments and a timed-out write each get the right state ([#849](https://github.com/Miragon/pulse/issues/849)) ([f09d27f](https://github.com/Miragon/pulse/commit/f09d27fb936e2ae437beaba46e24b37c425bc9a2))
+
 ## [0.36.1](https://github.com/Miragon/pulse/compare/v0.36.0...v0.36.1) (2026-12-06)
 
 

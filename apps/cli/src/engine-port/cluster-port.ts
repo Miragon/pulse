@@ -66,6 +66,8 @@ export interface ClusterStatusData {
   readonly status: core.EngineStatus | null
   readonly findings: readonly ClusterFinding[]
   readonly definitions: readonly ClusterDefinitionStatus[]
+  /** The processes past the cluster's cap of 10,000 rows were not read: a lower bound. */
+  readonly definitionsAtLeast?: true
   readonly incidents: readonly ClusterIncidentGroup[]
   readonly rootIncidentsTotal: number | null
   readonly rootIncidentsAtLeast?: true

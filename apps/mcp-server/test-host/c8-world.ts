@@ -35,7 +35,7 @@ const QUIET_ORDER_VARIABLES = 1001
 export const SPLIT_ORDER = "ORD-5001"
 export const INCIDENT_KEY = "4611686018427388207"
 /** The incident's job, at the failed order's "Charge payment". */
-const FAILED_JOB_KEY = "9007199254741016"
+export const FAILED_JOB_KEY = "9007199254741016"
 
 /** How many ended orders the cluster counts before it stops counting: a lower bound beyond. */
 export const COUNTED_ENDED = 10_000

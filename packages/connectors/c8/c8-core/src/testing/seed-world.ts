@@ -4,7 +4,6 @@ import {
   type C8SeededWorld,
   type C8WorldDeployment,
   type C8WorldPlan,
-  type C8WorldValue,
 } from "./c8-world.js"
 import { Tenants } from "../mapping/tenants.js"
 import { C8SeedCalls } from "./seed-calls.js"
@@ -69,16 +68,13 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
   ): Promise<Record<Instance, string>> {
     const instanceIds: Partial<Record<Instance, string>> = {}
     for (const instance of this.plan.instances) {
-      const variables = Object.entries(instance.variables).map(
-        ([name, value]) => [name, C8WorldSeed.plainValue(value)] as const,
-      )
       const started = await this.calls.post<{ readonly processInstanceKey: string }>(
         "/process-instances",
         {
           processDefinitionKey: definitionIds[instance.deployment],
           tenantId: DEFAULT_TENANT,
           businessId: instance.businessKey,
-          variables: Object.fromEntries(variables),
+          variables: C8SeedCalls.plainVariables(instance.variables),
         },
       )
       instanceIds[instance.businessKey] = started.processInstanceKey
@@ -160,10 +156,6 @@ export class C8WorldSeed<Deployment extends string, Instance extends string> {
       throw new Error(`the world has no diagram of ${process}`)
     }
     return diagram
-  }
-
-  private static plainValue(value: C8WorldValue): string | number | null {
-    return typeof value === "object" && value !== null ? value.date : value
   }
 
   private static countsFit(statistics: Items<DefinitionStatistics>): boolean {

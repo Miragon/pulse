@@ -69,6 +69,7 @@ export const EXPECTED_TOOLS_READ_ONLY: readonly string[] = [
   "engine_query_historic_process_instances",
   "engine_query_historic_task_instances",
   "engine_query_historic_variable_instances",
+  "engine_screen_causes_data",
   "engine_screen_find_data",
   "engine_screen_incident_text_data",
   "engine_screen_incidents_data",
@@ -85,10 +86,12 @@ export const EXPECTED_TOOLS_READ_ONLY: readonly string[] = [
 
 /** What `engine:operations` adds: the engine writes. */
 const OPERATIONS_ADDS: readonly string[] = [
+  "engine_change_variable",
   "engine_claim_task",
   "engine_complete_task",
   "engine_correlate_message",
   "engine_resolve_incident",
+  "engine_retry_incident",
   "engine_set_external_task_retries",
   "engine_set_job_retries",
   "engine_set_process_instance_variable",
@@ -99,6 +102,7 @@ const OPERATIONS_ADDS: readonly string[] = [
 
 /** What `engine:admin` (+ ENGINE_ALLOW_DEPLOYMENTS=true) adds, never implied. */
 const ADMIN_ADDS: readonly string[] = [
+  "engine_cancel_process_instance",
   "engine_complete_external_task",
   "engine_create_deployment",
   "engine_create_migration_plan",
@@ -136,7 +140,7 @@ export const EXPECTED_TOOLS_ADMIN: readonly string[] = [
  * and its open jobs, #841 M6, its open user tasks, U6, its verdict), the screens and
  * boards as JSON for the model (#666), a version's diagram XML, the triage, a process's counts per
  * element and its numbers (#767), an instance's inspection (#841 M1), its own variables (M3) and
- * an incident's ticket draft (#841 M4); no write, since none serves Camunda 8.
+ * an incident's ticket draft (#841 M4); no write, since its profile leaves `readOnly` out.
  */
 export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_activity_counts",
@@ -161,6 +165,7 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_process_incidents_data",
   "engine_process_instances_data",
   "engine_process_stats",
+  "engine_screen_causes_data",
   "engine_screen_find_data",
   "engine_screen_incident_text_data",
   "engine_screen_incidents_data",
@@ -174,3 +179,32 @@ export const EXPECTED_TOOLS_CAMUNDA_8: readonly string[] = [
   "engine_screen_verdict_data",
   "engine_status",
 ]
+
+/**
+ * A Camunda 8 engine alone whose profile says `"readOnly": false`, on a server with OAuth, in the
+ * toolsets that register writes: the reads above and the contract's writes that serve it, the
+ * retry of an incident (#842 S5) and the change of a variable (S9), and the cockpit's app-only gate
+ * of those writes (S6).
+ */
+export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE: readonly string[] = [
+  ...EXPECTED_TOOLS_CAMUNDA_8,
+  "engine_retry_incident",
+  "engine_change_variable",
+  "engine_widget_actions_data",
+].sort()
+
+/**
+ * The contract's writes a cluster takes where its profile says `"readOnly": false` on a server with
+ * OAuth (#842 S5, S9 and S8), the cancel under `engine:admin` alone.
+ */
+export const CAMUNDA_8_CONTRACT_WRITES: readonly string[] = [
+  "engine_retry_incident",
+  "engine_change_variable",
+  "engine_cancel_process_instance",
+]
+
+/** The same under `engine:admin`: the cancel of a root instance too, admin only (#842 S8). */
+export const EXPECTED_TOOLS_CAMUNDA_8_WRITABLE_ADMIN: readonly string[] = [
+  ...EXPECTED_TOOLS_CAMUNDA_8_WRITABLE,
+  "engine_cancel_process_instance",
+].sort()

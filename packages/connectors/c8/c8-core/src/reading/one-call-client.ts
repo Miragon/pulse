@@ -7,6 +7,7 @@ import {
   type InstanceView,
   type ProcessStatisticsView,
   RestCamundaClient,
+  type Rows,
   type SearchFilter,
   type SearchPage,
   type VersionStatisticsView,
@@ -61,8 +62,10 @@ export class OneCallClient extends RestCamundaClient {
       ?.then(({ answer }) => answer)
   }
 
-  override processStatistics(): Promise<readonly ProcessStatisticsView[]> {
-    return this.readOnce(this.shared.counts.processes, undefined, () => super.processStatistics())
+  override processStatisticsRows(): Promise<Rows<ProcessStatisticsView>> {
+    return this.readOnce(this.shared.counts.processes, undefined, () =>
+      super.processStatisticsRows(),
+    )
   }
 
   override versionStatistics(bpmnProcessId: string): Promise<readonly VersionStatisticsView[]> {

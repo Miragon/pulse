@@ -1,8 +1,8 @@
 {
   "name": "@miragon/pulse-orca",
   "private": true,
-  "version": "0.36.1",
-  "description": "Pulse for Orca: the runtime view of Pulse for VS Code as an Orca plugin, for Operaton, CIB seven and Camunda 7, and for Camunda 8 read-only.",
+  "version": "0.39.0",
+  "description": "Pulse for Orca: the runtime view of Pulse for VS Code as an Orca plugin, for Operaton, CIB seven and Camunda 7, and for Camunda 8, retrying an incident where a profile allows it.",
   "license": "MIT",
   "repository": {
     "type": "git",

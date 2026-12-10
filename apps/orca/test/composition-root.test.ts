@@ -72,7 +72,7 @@ describe("the composition root of the worker", () => {
     expect(CompositionRoot.create().engines.localTarget()).toEqual(LOCAL_TARGET)
   })
 
-  test("wires the C7 adapter and the C8 adapter, each for its dialect", () => {
+  test("wires the C7 adapter and the C8 adapter, each for its dialect, a cluster's retry where its profile writes", () => {
     const { engines } = CompositionRoot.create()
     const cockpit = {
       ...LOCAL_TARGET,
@@ -84,8 +84,16 @@ describe("the composition root of the worker", () => {
       "Cockpit",
       "Operate",
     ])
-    expect(engines.commands(CLUSTER, { kind: "none" })).toBeUndefined()
-    expect([engines.canWrite(LOCAL_TARGET), engines.canWrite(CLUSTER)]).toEqual([true, false])
+    const readOnly = { ...CLUSTER, readOnly: true } as const
+    expect(engines.commands(readOnly, { kind: "none" })).toBeUndefined()
+    expect(engines.commands(CLUSTER, { kind: "none" })).toHaveProperty("retryIncident")
+    expect(engines.commands(CLUSTER, { kind: "none" })).toHaveProperty("setVariable")
+    expect(engines.commands(CLUSTER, { kind: "none" })).not.toHaveProperty("moveToken")
+    expect([LOCAL_TARGET, readOnly, CLUSTER].map((target) => engines.canWrite(target))).toEqual([
+      true,
+      false,
+      true,
+    ])
   })
 
   test("reads Camunda 7, Camunda 8 and a model naming both with the adapters' BPMN dialects", async () => {

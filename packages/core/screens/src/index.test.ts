@@ -3,8 +3,10 @@ import * as screens from "./index.js"
 import * as testing from "./testing/index.js"
 
 describe("the @miragon/pulse-screens entries", () => {
-  it("export exactly the pure rules a surface applies to a screen's JSON form and the forms' version", () => {
+  it("export exactly the pure rules a surface applies to a screen's JSON form, the merge of the causes across engines and their scope among them, and the forms' version", () => {
     expect(Object.keys(screens).sort()).toStrictEqual([
+      "CauseLists",
+      "CauseScope",
       "DiagramDecorations",
       "FleetSums",
       "HistoryGaps",

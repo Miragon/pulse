@@ -3,11 +3,14 @@ import { createPageRouter, type RouterEnv } from "../src/router/router.js"
 import { urlOf, viewRouteOf } from "../src/router/routes.js"
 
 /**
- * A board's drills onto a Camunda 8 engine as the page takes them over (step 23 of #670): an
- * incident row opens the instance that holds it with the incident in focus, an engine's count with
- * incident the engine's processes with one. The board's side, which places it drills to, is the
- * engine module's `board-targets.test.ts`; a chat opens the instance in the cockpit's own instance
- * view (#767 C5) and the count the engine's overview (C2).
+ * Two places the page takes over from a board's drill (step 23 of #670). An incident row on a
+ * Camunda 8 engine, whose incidents the cockpit's incident view does not read, opens the instance
+ * that holds it with the incident in focus. The processes with incident in focus, at the engine's
+ * own address with `?scope=incident`, are where a board's count with incident leads only on an
+ * engine the cockpit's incidents do not read; they read every dialect today, so a cluster's count
+ * opens its incidents (#671 S9). The board's side, which places it drills to, is the engine
+ * module's `board-targets.test.ts`; a chat opens the instance in the cockpit's own instance view
+ * (#767 C5).
  */
 
 /** A browser at `url` as the router uses it, recording its pushes. */
@@ -45,22 +48,19 @@ const INCIDENT_IN_FOCUS = {
   incidentId: "2251799813690467",
 }
 
-const WITH_INCIDENT = { view: "overview", engine: "shop-c8", focus: "incidents" }
+const PROCESSES_WITH_INCIDENT = { view: "overview", engine: "orders", focus: "incidents" }
 
-describe("a board's drill onto a Camunda 8 engine on the page", () => {
-  it("claims an instance with an incident in focus and the processes with incident", () => {
+describe("a board's drill onto a Camunda 8 engine's incident on the page", () => {
+  it("claims the instance with an incident in focus", () => {
     const { claims } = routerAt("/app/boards/shop").router.state().shown.location
     expect(claims?.(INCIDENT_IN_FOCUS)).toBe(true)
-    expect(claims?.(WITH_INCIDENT)).toBe(true)
     expect(claims?.({ ...INCIDENT_IN_FOCUS, incidentId: ".." })).toBe(false)
-    expect(claims?.({ ...WITH_INCIDENT, focus: "jobs" })).toBe(false)
   })
 
-  it("writes them to the incident's address under its instance and the engine's with its scope", () => {
+  it("writes it to the incident's address under its instance", () => {
     expect(urlOf(INCIDENT_IN_FOCUS)).toBe(
       "/app/engines/shop-c8/instances/2251799813690412/incidents/2251799813690467",
     )
-    expect(urlOf(WITH_INCIDENT)).toBe("/app/engines/shop-c8?scope=incident")
   })
 
   it("opens the instance with the incident in focus in a new entry, the focus moving", () => {
@@ -82,26 +82,7 @@ describe("a board's drill onto a Camunda 8 engine on the page", () => {
     expect(router.state().moves).toBe(first.moves + 1)
   })
 
-  it("opens the engine's processes with incident, the address's scope its list's filter", () => {
-    const { router, here } = routerAt("/app/boards/shop")
-
-    router.state().shown.location.report({ args: WITH_INCIDENT }, "push")
-
-    expect(here()).toBe("/app/engines/shop-c8?scope=incident")
-    expect(router.state().shown.screen).toEqual({
-      kind: "engine",
-      engine: "shop-c8",
-      filter: { scope: "withIncident" },
-    })
-  })
-
-  it("reads those addresses back as the places they always named", () => {
-    expect(
-      viewRouteOf({ pathname: "/app/engines/shop-c8", search: "?scope=incident" }),
-    ).toMatchObject({
-      place: { view: "overview", engine: "shop-c8" },
-      url: "/app/engines/shop-c8?scope=incident",
-    })
+  it("reads that address back as the incident it always named", () => {
     const incident = viewRouteOf({
       pathname: "/app/engines/shop-c8/instances/2251799813690412/incidents/2251799813690467",
       search: "",
@@ -110,6 +91,40 @@ describe("a board's drill onto a Camunda 8 engine on the page", () => {
       view: "incident-detail",
       engine: "shop-c8",
       incidentId: "2251799813690467",
+    })
+  })
+})
+
+describe("an engine's processes with incident in focus on the page", () => {
+  it("claims the engine's overview with the incidents in focus, no other focus", () => {
+    const { claims } = routerAt("/app/boards/shop").router.state().shown.location
+    expect(claims?.(PROCESSES_WITH_INCIDENT)).toBe(true)
+    expect(claims?.({ ...PROCESSES_WITH_INCIDENT, focus: "jobs" })).toBe(false)
+  })
+
+  it("writes it to the engine's own address with its list's scope", () => {
+    expect(urlOf(PROCESSES_WITH_INCIDENT)).toBe("/app/engines/orders?scope=incident")
+  })
+
+  it("opens the engine's processes with incident, the address's scope its list's filter", () => {
+    const { router, here } = routerAt("/app/boards/shop")
+
+    router.state().shown.location.report({ args: PROCESSES_WITH_INCIDENT }, "push")
+
+    expect(here()).toBe("/app/engines/orders?scope=incident")
+    expect(router.state().shown.screen).toEqual({
+      kind: "engine",
+      engine: "orders",
+      filter: { scope: "withIncident" },
+    })
+  })
+
+  it("reads that address back as the overview it always named", () => {
+    expect(
+      viewRouteOf({ pathname: "/app/engines/orders", search: "?scope=incident" }),
+    ).toMatchObject({
+      place: { view: "overview", engine: "orders" },
+      url: "/app/engines/orders?scope=incident",
     })
   })
 })

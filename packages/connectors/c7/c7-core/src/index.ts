@@ -94,6 +94,7 @@ export {
   toEngineVariable,
   toEngineVariables,
 } from "./variable-writes.js"
+export { variableChangeBody } from "./variable-change.js"
 export { RAW_VARIABLES, RAW_VARIABLES_QUERY } from "./variables.js"
 export {
   BUILT_IN_INCIDENT_TYPES,
@@ -164,6 +165,7 @@ export {
 } from "./inspect.js"
 export { endedInHistory } from "./snapshot.js"
 export { activeTree, type InstanceTree } from "./tree.js"
+export { callingRoot } from "./calling-root.js"
 export { timelineOf } from "./timeline.js"
 export { waitId } from "./waits.js"
 export { byActivity, isAdvanceable, isSuspendedJob, itemStep } from "./next.js"

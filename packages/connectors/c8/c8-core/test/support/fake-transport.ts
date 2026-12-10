@@ -1,6 +1,6 @@
 import { onTestFinished } from "vitest"
 import type { CamundaFailure } from "../../src/port/camunda-failure.js"
-import type { CamundaTransport } from "../../src/port/camunda-transport.js"
+import type { CamundaTransport, CamundaWriteMethod } from "../../src/port/camunda-transport.js"
 import { type CamundaClient, RestCamundaClient } from "../../src/rest/index.js"
 
 export const TOPOLOGY = { route: "GET /topology", answer: { gatewayVersion: "8.10.8" } }
@@ -132,7 +132,7 @@ export class FakeCamundaRest implements CamundaTransport {
       .map((request) => JSON.parse(request.body) as unknown)
   }
 
-  private async answer(method: string, target: string, body: string): Promise<unknown> {
+  protected async answer(method: string, target: string, body: string): Promise<unknown> {
     const refused = FakeCamundaRest.pathValueProblem(target)
     if (refused !== undefined) {
       throw new FailedRequest({ kind: "transport", reason: "invalid-request", code: refused })
@@ -175,6 +175,16 @@ export class FakeCamundaRest implements CamundaTransport {
 
   private static json(answer: unknown): unknown {
     return JSON.parse(JSON.stringify(answer)) as unknown
+  }
+}
+
+export class WritingCamundaRest extends FakeCamundaRest {
+  write(method: CamundaWriteMethod, path: string, bodyText = ""): Promise<unknown> {
+    return this.answer(method, path, bodyText)
+  }
+
+  sentRoutes(): string[] {
+    return this.requests.map((request) => request.route)
   }
 }
 

@@ -17,7 +17,7 @@ import type { EngineDialect, EngineHealthCluster } from "../view-models.js"
 import { routeServes } from "../view-models.dialects.js"
 import type { NavIntent, OnNavigate } from "./navigation.js"
 import { remediationHandOff, UNKNOWN_KEY as UNKNOWN } from "./remediation.js"
-import { useActionAllowed } from "./lib/engine-action.js"
+import { useFixAllowed } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown } from "./lib/hand-off.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 import { useT } from "../messages/use-t.js"
@@ -90,8 +90,9 @@ function causeIntent(cluster: EngineHealthCluster, dialect: EngineDialect | unde
  * One cross-process incident cluster (#322 U12) as a table row: the row opens the cluster on a
  * click or Enter (`causeIntent`) and copies its activity's id (one row convention); its counts are
  * neutral numbers (the type's label alarms), and the hand-off sits at the row's end where the host
- * shows one: a plan of the fix only where the host may run the retry it plans (never on a
- * read-only engine, a Camunda 8 cluster among them), else the error's explanation.
+ * shows one: a plan of the fix only where the host may run the retry it plans (its dialect's,
+ * `useFixAllowed`: never on a read-only engine, a cluster that takes no write among them, nor on a
+ * cluster's cause of a type its retry does not take), else the error's explanation.
  */
 function ClusterRow({
   cluster,
@@ -108,7 +109,7 @@ function ClusterRow({
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  const canFix = useActionAllowed("engine_set_job_retries", engine)
+  const canFix = useFixAllowed(engine, dialect, [cluster.incidentType])
   const primaryKey = cluster.processDefinitionKeys.find((k) => k !== UNKNOWN)
   const drill = () => go(causeIntent(cluster, dialect))
 

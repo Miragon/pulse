@@ -38,10 +38,18 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   [what it reads](camunda8.md#what-a-server-offers)), `delete`, `modify`,
   `set_*_suspension`, `get_activity_instance_tree` (admin, the ids `modify` takes), variables
   (`get_process_instance_variables` reads Camunda 8 too, an ended instance's as well)
+- **The contract's variable change:** `change_variable` (every dialect) sets one variable in a
+  running instance's own scope, its value JSON text with every digit: Camunda 7 keeps the type the
+  variable has, a cluster whose profile takes writes keeps none
+- **The contract's cancel:** `cancel_process_instance` (every dialect, admin, plans first) cancels a
+  running root instance with the instances it called and takes a reason for the audit line; a
+  called instance is refused, naming its root, where `delete` cascades on Camunda 7
 - **User & external tasks:** `list/get/claim/unclaim/complete`, `list_external_tasks`,
   `set_external_task_retries`
 - **Incidents & jobs:** `list_incidents`, `resolve_incident` (custom incidents; the engine's
-  `failedJob`/`failedExternalTask` clear by a retry), `format_incident_issue` (every dialect, a
+  `failedJob`/`failedExternalTask` clear by a retry), `retry_incident` (every dialect: its job's or
+  external task's retries to 1, a copy's root cause; on a cluster whose profile takes writes its
+  job's retries, then its resolution), `format_incident_issue` (every dialect, a
   cluster's [stacktrace from its error text](camunda8.md#what-a-server-offers)), `list_jobs`,
   `get_job_stacktrace`, `set_job_retries`
 - **History, migrations & batches:** `query_historic_*` (ISO 8601 dates; incidents incl. resolved
@@ -79,9 +87,12 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   root incidents, narrowed by `processInstanceId`, `activityId`, `incidentType`,
   `incidentTimestampAfter` and `incidentTimestampBefore` as `engine_list_incidents` takes them,
   the processes' counts on the whole engine's unfiltered first page alone; `jobs`, open jobs
-  (`failedOnly`: those without retries) with both counts; and `tasks`, open user tasks, the oldest
+  (`failedOnly`: those without retries) with both counts; `tasks`, open user tasks, the oldest
   first, with their count, `activityId` and `processInstanceId` (`part`: the rows may miss some),
-  each with a version or a process as `instances` takes them and `after`) and
+  each with a version or a process as `instances` takes them and `after`; and `causes`, open root
+  incidents by process and cause from the newest 2,000 (a cluster's 1,000), lower bounds past
+  them, by `processDefinitionKey`, `tenantId`, `activityId`, `incidentType`,
+  `incidentTimestampBefore` and `messageSignature`, a cause's incidents by `after`) and
   `engine_get_board` return a web app screen's or a board's JSON form, `{ formatVersion, data }`,
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
   builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes,
@@ -106,6 +117,14 @@ DMN runs code inside the engine JVM (JUEL expressions, scripts). The full surfac
 `MCP_ACTIVE_MODULES=engine:admin` plus that flag, never on a server the network can reach without
 authentication. A gateway or reverse proxy that terminates auth in front of the server is invisible
 to it, so such a deployment runs read-only until it names its toolsets.
+
+A destructive write (`destructiveHint: true`) or a bulk one (a list of target IDs), today every
+admin write but suspension, answers a call without `planToken` with its plan (requests, IDs, engine,
+environment) and a token the server signs (`MCP_PLAN_KEYS`), sending nothing; the same arguments
+plus that token, from the same caller within 5 minutes, write. A token for another plan, engine or
+caller, an expired or an altered one is refused (`PLAN_TOKEN_*`). A client that declares form
+elicitation on a 2026-07-28 request is asked to run the plan within the call instead
+(`input_required`, the token its request state), and its retry with the person's yes writes.
 
 The widgets follow the toolset: an action button whose tool the toolset drops (retry, resolve
 incident, complete task, edit variable, suspend, cancel) is hidden, not disabled: the default
@@ -136,7 +155,7 @@ The most common variables. See [Operations](operations.md#environment-variables)
 ### Multi-engine
 
 The server can route to several engines: CIB seven, Operaton and Camunda 7 mixed in one fleet,
-Camunda 8 clusters read-only beside them. Describe them in one profile file, the format of the CLI
+Camunda 8 clusters beside them, which take the retry of an incident, the change of a variable and, under `admin`, the cancel of a root instance. Describe them in one profile file, the format of the CLI
 and the editors (`@miragon/pulse-profile`), inline in `ENGINES_JSON` or as a path in `ENGINES_FILE`
 (which wins). It replaces the single-engine variables, which the boot then names as ignored:
 
@@ -159,11 +178,13 @@ and the editors (`@miragon/pulse-profile`), inline in `ENGINES_JSON` or as a pat
 }
 ```
 
-A profile's name is its engine id: the per-call `engine` selector, an enum of the engines a tool
-serves, and the name the cockpit shows. `url` is the REST root; `flavor` (`cibseven` | `operaton` |
-`camunda7`, default `camunda7`) selects the cockpit-link routes and display name, and `camunda8`
-names a read-only cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
-`ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine) are optional. Each
+A profile's name is its engine id: the per-call `engine` selector, an enum of the engines of a
+tool's dialects, and the name the cockpit shows. `url` is the REST root; `flavor` (`cibseven` |
+`operaton` | `camunda7`, default `camunda7`) selects the cockpit-link routes and display name, and `camunda8`
+names a cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
+`ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine; a cluster's profile
+is read-only unless it says `false`, and a cluster writes only on a server with OAuth, with the
+grants of the server's [one client](camunda8.md#one-client-per-server)) are optional. Each
 profile signs in on its own (`none`, `basic`, `bearer`, `passthrough`; a cluster `none`, `basic` or
 `clientCredentials`), and a secret never sits in the file: `auth.passwordEnv`, `tokenEnv` or
 `clientSecretEnv` names the variable that holds it, and the server reads only names that start with

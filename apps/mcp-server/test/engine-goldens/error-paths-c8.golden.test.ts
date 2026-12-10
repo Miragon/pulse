@@ -58,6 +58,7 @@ import {
   UNKNOWN_INCIDENT_KEY,
   VERSION_GONE_INCIDENT_KEY,
 } from "./tool-cases-c8.js"
+import { WRITE_CASES } from "./write-cases-c8.js"
 
 /**
  * Error-path goldens of Camunda 8 (T0): what the server reports when a Camunda 8 cluster's call
@@ -70,8 +71,9 @@ import {
  * answers are error-cases-c8.ts's, a copy of the C8 adapter's; each probe names the adapter's
  * call whose failure it must equal (`matches`), which scripts/error-path-goldens.test.mjs holds
  * case by case. The cases a tool of the server's own makes stand apart (tool-cases-c8.ts), with
- * no call of the adapter's to match. `__golden__/error-paths-c8/README.md` says per case what is
- * pinned and why.
+ * no call of the adapter's to match; the write cases a cluster refuses run in
+ * error-paths-c8.writes.golden.test.ts (write-cases-c8.ts), and the README check here names them.
+ * `__golden__/error-paths-c8/README.md` says per case what is pinned and why.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -393,7 +395,7 @@ describe("what the server reports when a Camunda 8 cluster's call fails", () => 
   it("the README names every case, and exactly the pinned ones have a golden", () => {
     expectReadmeMatches(
       ERROR_PATH_C8_DIR,
-      PINNED.map((pinned) => pinned.name),
+      [...PINNED, ...WRITE_CASES].map((pinned) => pinned.name),
       [...ERROR_PATH_CASES, ...CAMUNDA_8_CASES, ...TOOL_CASES],
     )
   })

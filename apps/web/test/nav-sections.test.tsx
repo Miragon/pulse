@@ -18,19 +18,22 @@ import {
 } from "../src/frame/nav-sections.js"
 import { catalogs } from "../src/messages/index.js"
 import { ENGINE_VERDICT_FEED, hasVerdict } from "../src/screens/engine/verdict-feed.js"
+import { ALL_INCIDENTS_PLACE } from "../src/router/incidents-address.js"
 import { COCKPIT_VIEW } from "../src/router/routes.js"
 import { cockpitProperties, type EngineEntry, registeredTools } from "./cockpit-tool.js"
 
 /**
  * The sections the page's navigation opens under an engine, per dialect (src/frame/nav-sections.ts),
- * held to the engine module: the cockpit's sections the page embeds to the views its cockpit tool
- * offers a server of that dialect's engines alone (`view`'s enum follows ROUTE_DIALECTS), and the
- * page's own screens (an engine's processes, a process, an instance) to the screen feeds it
- * registers for them, both ways, so the navigation offers no section the server does not serve and
- * every dialect whose screens the server serves (Camunda 8's too) opens them; and to the sections
- * the cockpit's head shows an engine of that dialect, as the cockpit renders them in a chat, so no
- * section of the head, which a page with chrome of its own hides, goes missing from the navigation,
- * in the head's order and by the head's words, the overview's place the page's processes.
+ * held to the engine module: the cockpit's sections beyond the processes (its incidents, whose
+ * place the page's incident screen claims and whose view a refused profile's address starts, its
+ * jobs, which the page embeds) to the views its cockpit tool offers a server of that dialect's
+ * engines alone (`view`'s enum follows ROUTE_DIALECTS), and the page's own screens (an engine's
+ * processes, a process, an instance; its incidents, #671 S7b) to the screen feeds it registers for
+ * them, both ways, so the navigation offers no section the server does not serve and every dialect
+ * whose screens the server serves (Camunda 8's too) opens them; and to the sections the cockpit's
+ * head shows an engine of that dialect, as the cockpit renders them in a chat, so no section of the
+ * head, which a page with chrome of its own hides, goes missing from the navigation, in the head's
+ * order and by the head's words, the overview's place the page's processes.
  */
 
 afterEach(cleanup)
@@ -52,11 +55,14 @@ const SCREEN_FEEDS = [
   "engine_screen_instance_data",
 ] as const
 
+/** The incident screen's feed, which an engine's incidents section reads (#671 S7b). */
+const CAUSES_FEED = "engine_screen_causes_data"
+
 /** Whether the page shows an engine of `dialect` on its own screens (its processes section). */
 const hasScreens = (dialect: string | undefined): boolean =>
   sectionsOf(dialect).includes("processes")
 
-/** The sections the page embeds from the cockpit: all but its own processes. */
+/** The sections of the cockpit's head beyond its overview, the page's processes: its routes. */
 const embedded = (dialect: NavDialect): readonly NavSection[] =>
   NAV_SECTIONS[dialect].filter((section) => section !== "processes")
 
@@ -117,6 +123,8 @@ describe("the navigation's sections per dialect", () => {
       expect(SCREEN_FEEDS.map((feed) => feeds.includes(feed))).toEqual(
         SCREEN_FEEDS.map(() => hasScreens(dialect)),
       )
+      // Its incidents are the page's incident screen narrowed to the engine, on the same feed.
+      expect(feeds.includes(CAUSES_FEED)).toBe(sectionsOf(dialect).includes("incidents"))
       // The verdict the page shows is the server's: read exactly where the server decides one.
       expect(feeds.includes(ENGINE_VERDICT_FEED)).toBe(hasVerdict(dialect))
       // An incident the page knows by its id alone is found through the cockpit's incident view
@@ -174,6 +182,9 @@ describe("the section a place is the page of", () => {
   it.each([
     [{ view: "overview", engine: "prod" }, "processes"],
     [{ view: "incidents", engine: "prod" }, "incidents"],
+    // The incident screen across engines, whatever its filter, names no engine: the entry under
+    // Start marks it (allIncidentsAt), no engine's section.
+    [ALL_INCIDENTS_PLACE, "incidents"],
     [{ view: "jobs", engine: "prod" }, "jobs"],
     [{ view: "jobs", engine: "prod", failedOnly: true }, "jobs"],
     [{ view: "jobs", engine: "prod", processDefinitionKey: "invoice" }, undefined],

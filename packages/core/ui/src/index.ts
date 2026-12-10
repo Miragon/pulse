@@ -265,12 +265,15 @@ export {
   type EmptyVariant,
 } from "./kit/table.js"
 export { DataTable } from "./kit/data-table.js"
+export { GroupedDataTable } from "./kit/data-table-groups.js"
 export { DataTableRow } from "./kit/data-table-target.js"
 export type {
   DataTableColumn,
+  DataTableGroup,
   DataTableProps,
   DataTableRowProps,
   DataTableSelection,
+  GroupedDataTableProps,
   RowActivation,
   SelectionBoxProps,
 } from "./kit/data-table-types.js"

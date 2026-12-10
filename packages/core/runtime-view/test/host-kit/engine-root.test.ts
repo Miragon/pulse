@@ -28,13 +28,22 @@ const CLUSTER: EngineTarget = {
   endpoint: "http://localhost:8088/v2",
 }
 
+const UNCALLED = (): Promise<never> => Promise.reject(new Error("no write in this test"))
+
 class RecordingAdapter implements EngineAdapter {
   readonly connections: EngineConnection[] = []
   readonly webUiUrls: string[] = []
   readonly cliTargets: CliTarget[] = []
   readonly cliOfIt: EngineCli = { triggerCommand: () => undefined }
   readonly runtimeOfIt = {} as ProcessRuntime
-  readonly commandsOfIt = {} as ProcessCommands
+  readonly commandsOfIt: ProcessCommands = {
+    retryIncident: UNCALLED,
+    setVariable: UNCALLED,
+    moveToken: UNCALLED,
+    cancelInstances: UNCALLED,
+    migrateInstances: UNCALLED,
+    stopBulkOperation: UNCALLED,
+  }
   readonly bpmn: BpmnDialect
 
   constructor(
@@ -92,10 +101,12 @@ describe("the engine root both editor hosts build from their adapters", () => {
     expect(root.commands(SHOP, NO_LOGIN)).toBe(c7.commandsOfIt)
     expect(root.runtime(CLUSTER, NO_LOGIN)).toBe(c8.runtimeOfIt)
     expect(c7.connections).toEqual([
-      { endpoint: SHOP.endpoint, credentials: { kind: "none" } },
-      { endpoint: SHOP.endpoint, credentials: { kind: "none" } },
+      { endpoint: SHOP.endpoint, credentials: { kind: "none" }, readOnly: false },
+      { endpoint: SHOP.endpoint, credentials: { kind: "none" }, readOnly: false },
     ])
-    expect(c8.connections).toEqual([{ endpoint: CLUSTER.endpoint, credentials: { kind: "none" } }])
+    expect(c8.connections).toEqual([
+      { endpoint: CLUSTER.endpoint, credentials: { kind: "none" }, readOnly: false },
+    ])
   })
 
   test("passes the profile's timeout as the connection's deadline, and none without one", () => {

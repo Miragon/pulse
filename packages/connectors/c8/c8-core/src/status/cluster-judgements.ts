@@ -1,10 +1,11 @@
 import {
   type DefinitionSummary,
   type EngineVerdict,
-  type Incident,
+  type IncidentCount,
   Verdicts,
   type VerdictThresholds,
 } from "@miragon/pulse-engine-core"
+import type { ScannedIncident } from "../model/scanned-incidents.js"
 import { type ClusterIncidentCounts, IncidentCounts } from "./incident-counts.js"
 import { type ClusterIncidentGroup, IncidentGroups } from "./incident-groups.js"
 import { type ClusterFinding, StatusFindings } from "./status-findings.js"
@@ -12,8 +13,10 @@ import { type ClusterFinding, StatusFindings } from "./status-findings.js"
 export interface ClusterJudgementInput {
   readonly definitions: readonly DefinitionSummary[]
   readonly keys: readonly string[]
-  readonly incidents: readonly Incident[]
+  readonly incidents: readonly ScannedIncident[]
   readonly thresholds: VerdictThresholds
+  readonly listed?: boolean
+  readonly openIncidents?: IncidentCount | undefined
 }
 
 export interface ClusterJudgementOptions {
@@ -43,9 +46,9 @@ export class ClusterJudgements {
       incidents,
     )
     const unlisted = ClusterJudgements.unlistedIncidents(definitions, incidents)
-    const counts = IncidentCounts.of(inScope, incidents, unlisted.length)
+    const counts = IncidentCounts.of(inScope, incidents, unlisted.length, input.openIncidents)
     const groups = IncidentGroups.of(incidents, options.cutMessage)
-    if (definitions.length === 0) {
+    if (!(input.listed ?? definitions.length > 0)) {
       return { status: null, inScope, counts, groups, findings: [] }
     }
     const findings = StatusFindings.of({
@@ -61,7 +64,7 @@ export class ClusterJudgements {
 
   static countingScanned(
     definitions: readonly DefinitionSummary[],
-    incidents: readonly Incident[],
+    incidents: readonly ScannedIncident[],
   ): DefinitionSummary[] {
     const scanned = ClusterJudgements.scannedPerProcess(incidents)
     return definitions.map((process) =>
@@ -72,10 +75,10 @@ export class ClusterJudgements {
     )
   }
 
-  static unlistedIncidents(
+  static unlistedIncidents<Scanned extends ScannedIncident>(
     definitions: readonly DefinitionSummary[],
-    incidents: readonly Incident[],
-  ): Incident[] {
+    incidents: readonly Scanned[],
+  ): Scanned[] {
     const listed = new Set(definitions.map(({ latest }) => ClusterJudgements.processOf(latest)))
     return incidents.filter(
       ({ definition }) => !listed.has(ClusterJudgements.processOf(definition)),
@@ -86,7 +89,7 @@ export class ClusterJudgements {
     return JSON.stringify([ref.bpmnProcessId, ref.tenantId])
   }
 
-  private static scannedPerProcess(incidents: readonly Incident[]): Map<string, number> {
+  private static scannedPerProcess(incidents: readonly ScannedIncident[]): Map<string, number> {
     const scanned = new Map<string, number>()
     for (const { definition } of incidents) {
       const process = ClusterJudgements.processOf(definition)

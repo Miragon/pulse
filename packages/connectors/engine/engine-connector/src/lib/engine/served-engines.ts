@@ -12,12 +12,14 @@ import {
 } from "./resolve-engine.js"
 import { dropAfterWrite, engineClientKey } from "./per-engine.js"
 import { engineParamShape, engineParamShapeFor } from "./with-engine.js"
+import { auditedEngineId, maskRequestCredential, refusedBeforeSending } from "./write-audit.js"
 
 /**
  * What a tool, a feed or a cockpit route serves, its mark: the dialects whose engines it reads,
  * and whether it writes. Dialect is what Pulse can do (code), a profile which dialects a server
  * has and what its operator allows (`readOnly`): the boot registers it only where a configured
- * engine serves it, its `engine` enum offers only those, and a call to another is refused.
+ * engine serves it, its `engine` enum offers the engines of its dialects (`offeredEngineIds`), and
+ * a call to one it does not serve is refused, saying why.
  */
 export interface EngineMark {
   readonly dialects: readonly EngineDialect[]
@@ -38,14 +40,15 @@ export function servedEngineIds(registry: EngineRegistry, mark: EngineMark): str
 }
 
 /**
- * The `engine` values a call of `mark` offers, in the order of the profiles: the engines it
- * serves, and a refused profile of one of its dialects or of none the parser read, so a call to it
- * says why the profile is refused.
+ * The `engine` values a call of `mark` offers, in the order of the profiles: the engines of its
+ * dialects, under a write a read-only one too (owner decision 2026-12-09), and a refused profile of
+ * one of its dialects or of none the parser read, so a call to either is refused by the net and
+ * says why (ENGINE_READ_ONLY with its reason, ENGINE_PROFILE_REFUSED), never by its input.
  */
 export function offeredEngineIds(registry: EngineRegistry, mark: EngineMark): string[] {
   return registry.engineIds.filter((engineId) => {
     const backend = registry.backends.get(engineId)
-    if (backend !== undefined) return serves(backend, mark)
+    if (backend !== undefined) return mark.dialects.includes(backend.dialect)
     const dialect = registry.refused.get(engineId)?.dialect
     return (
       registry.refused.has(engineId) && (dialect === undefined || mark.dialects.includes(dialect))
@@ -55,8 +58,8 @@ export function offeredEngineIds(registry: EngineRegistry, mark: EngineMark): st
 
 /**
  * The engine a call of `mark` goes to (`backendFor`). Without one selected, ENGINE_NOT_SELECTED
- * names the engines `mark` serves, its enum's usable ones, never one its input refuses (another
- * dialect's, or a read-only one under a write).
+ * names the engines `mark` serves, never one the net refuses (another dialect's, or a read-only
+ * one under a write, which its enum offers so a call to it says why).
  */
 function selectedBackend(
   override: string | undefined,
@@ -76,9 +79,9 @@ function selectedBackend(
  * The call-time net of `mark`, before anything resolves a client or sends: the engine a call goes
  * to by invariant 2's precedence, never rerouted. A refused profile fails with
  * ENGINE_PROFILE_REFUSED, an engine of a dialect `mark` does not serve with
- * ENGINE_DIALECT_NOT_SERVED, a read-only one under a write with ENGINE_READ_ONLY. The enum keeps a
- * model from naming such an engine; this holds above all for a call without `engine`, whose
- * default no enum narrows.
+ * ENGINE_DIALECT_NOT_SERVED, a read-only one under a write with ENGINE_READ_ONLY, which a write's
+ * enum offers so a call naming one hears why. The enum keeps a model from naming another dialect's
+ * engine; the net holds above all for a call without `engine`, whose default no enum narrows.
  */
 export function engineServing(
   override: string | undefined,
@@ -89,8 +92,21 @@ export function engineServing(
   if (!mark.dialects.includes(backend.dialect)) {
     throw new EngineDialectNotServedError(engineId, backend, mark.dialects)
   }
-  if (mark.write === true && backend.readOnly) throw new EngineReadOnlyError(engineId)
+  if (mark.write === true && backend.readOnly) {
+    const reason = backend.dialect === "c7" ? undefined : backend.readOnlyReason
+    throw new EngineReadOnlyError(engineId, reason)
+  }
   return engineId
+}
+
+/**
+ * Where a write's plan goes (widget-shell's write-plan.ts): the engine `engineServing` picks, so a
+ * plan refuses what its write would, and the environment its profile states.
+ */
+function planTarget(override: string | undefined, registry: EngineRegistry, mark: EngineMark) {
+  const engine = engineServing(override, registry, mark)
+  const environment = registry.engines.find(({ id }) => id === engine)?.environment
+  return environment === undefined ? { engine } : { engine, environment }
 }
 
 /** The failures the cockpit's picker shows instead of an engine's view. */
@@ -143,12 +159,15 @@ function engineArg(args: unknown): string | undefined {
 /**
  * After a write that answered, on the engine it went to: the floors a write changes
  * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
- * incident list's first page among them) drop that engine's entries for every caller, so the views
- * the write invalidates count anew (`dropAfterWrite`).
+ * incident list's first page among them; on a cluster its incident scan, its health, its jobs,
+ * causes and counts too) drop that engine's entries for every caller, so the views the write
+ * invalidates count anew (`dropAfterWrite`): a Camunda 7 engine's by its client, a cluster's, which
+ * every caller shares, by its backend (`runtimeEngineKey`).
  */
 function afterWrite(registry: EngineRegistry, engineId: string): void {
   const backend = registry.backends.get(engineId)
-  if (backend?.dialect === "c7") dropAfterWrite(engineClientKey(backend.client))
+  if (backend === undefined) return
+  dropAfterWrite(backend.dialect === "c7" ? engineClientKey(backend.client) : backend)
 }
 
 /**
@@ -156,7 +175,11 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * only where one is writable), the `engine` placeholder's enum the engines it offers, and the
  * call-time net (`engineServing`) before the handler of every tool that goes to an engine, by an
  * `engine` field of any shape or as a write, so the net never hangs on the placeholder; after a
- * write that answered, its engine's floors that a write changes go (`afterWrite`). A read without
+ * write that answered, its engine's floors that a write changes go (`afterWrite`), its audit
+ * line names the engine the call goes to, calls the net's refusals refused and masks the request's
+ * credential where it is one, and a destructive or bulk write's plan names that engine and its
+ * environment, refusing as the net does with the audit line of a refused write, its token bound
+ * to it and not to `engine`. A read without
  * an `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its
  * own `engine` field keeps that field.
  */
@@ -181,6 +204,18 @@ export function withServedEngines(
     register({
       ...config,
       ...offered,
+      audit: {
+        ...config.audit,
+        engine: (args) => auditedEngineId(engineArg(args), registry),
+        refused: refusedBeforeSending,
+        mask: (text, args) =>
+          maskRequestCredential(text, auditedEngineId(engineArg(args), registry), registry),
+      },
+      plan: {
+        ...config.plan,
+        target: (args, reg) => planTarget(engineArg(args), reg, mark),
+        routedBy: "engine",
+      },
       handler: async (reg, args, ctx) => {
         const engineId = engineServing(engineArg(args), reg, mark)
         const result = await handler(reg, args, ctx)

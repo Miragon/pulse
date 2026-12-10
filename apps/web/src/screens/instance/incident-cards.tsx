@@ -17,8 +17,9 @@ import {
 } from "@miragon/pulse-widget-shell/widgets"
 import { ArrowRight } from "lucide-react"
 import { useT } from "../../messages/index.js"
+import { incidentsUrlOf } from "../../router/incidents-address.js"
 import { PageLink, type Navigate } from "../../router/page-link.js"
-import { screenUrlOf, urlOf } from "../../router/routes.js"
+import { screenUrlOf } from "../../router/routes.js"
 import {
   INCIDENT_TEXT_FEED,
   incidentTextKey,
@@ -117,6 +118,28 @@ function CardText({
   )
 }
 
+/**
+ * Every incident with a card's cause (#671 S8, the design's 2.2): the incident screen's cause,
+ * narrowed to the engine, at the incident's element as the contract names it (the card's, so a
+ * Camunda 7 multi-instance body's incident names the activity it repeats, the element the cause
+ * list's feed reads its body as, and the page never learns the body's suffix), its type, its
+ * message's signature, and the process and tenant that hold it, the root incident's, which may be
+ * a called instance's.
+ */
+function causeUrlOf(engine: string, card: IncidentCardData, cause: IncidentCause): string {
+  const { bpmnProcessId, tenantId } = card.rootIncident.definition
+  return incidentsUrlOf(
+    {
+      bpmnProcessId,
+      ...(tenantId === undefined ? {} : { tenantId }),
+      elementId: card.elementId,
+      type: card.type,
+      signature: cause.signature,
+    },
+    engine,
+  )
+}
+
 /** A card's way on: the incident in focus at its own address, or every incident with its cause. */
 function CardAction({
   href,
@@ -153,9 +176,10 @@ export interface IncidentCardsProps {
  * An instance's root incidents as the blocks' cards, its own and those of the instances it called
  * ("Located in"), never a copy at a call activity. Each card's text reads only when it opens; a card
  * leads to its incident in focus, at the address under the instance that holds it. The card in focus
- * opens its text from the start and scrolls into sight, and on either dialect leads to every incident with
- * its cause (the cockpit's cause view). No card offers a write: the page writes nothing. Two cards
- * that would read alike name their incident's short id too (`useIncidentCardNames`).
+ * opens its text from the start and scrolls into sight, and on either dialect leads to every incident
+ * with its cause in the process that holds it (the incident screen's cause, narrowed to the engine,
+ * `causeUrlOf`). No card offers a write: the page writes nothing. Two cards that would read alike
+ * name their incident's short id too (`useIncidentCardNames`).
  */
 export function IncidentCards(props: IncidentCardsProps) {
   const { engine, incidents, causes, focus, nameOf, navigate, slots } = props
@@ -183,13 +207,7 @@ export function IncidentCards(props: IncidentCardsProps) {
         const action = inFocus ? (
           cause && (
             <CardAction
-              href={urlOf({
-                view: "cluster-detail",
-                engine,
-                activityId: cause.activityId,
-                incidentType: cause.incidentType,
-                messageSignature: cause.signature,
-              })}
+              href={causeUrlOf(engine, card, cause)}
               label={t("incident.sameCause")}
               navigate={navigate}
             />

@@ -49,14 +49,16 @@ as pages of the server, a CLI and two editor hosts for the same engines.
 - `packages/connectors/engine/engine-core/`: `@miragon/pulse-engine-core`, the contract of the
   dialects (`ProcessRuntime`, `ProcessCommands`, ids, read models, `RuntimeError`, `RootCauses`,
   the incident cause and the live verdict's incident half),
-  whose reads and tenants both answer while the writes, bulk operations and migration plans
-  (Camunda 7's alone) stand ahead of its admission rule (its README's table), and its conformance
-  kit (`/testing`)
+  whose reads, tenants, incident retry, variable change and cancel of a root instance both answer
+  while the other writes, bulk operations and migration plans (Camunda 7's alone) stand ahead of
+  its admission rule (its README's table), and its conformance kit (`/testing`)
 - `packages/connectors/c7/`: the Camunda 7 REST family: `c7-client` (the generated SDK), `c7-core`
   (the pure rules, the one spec and its routes, the contract's reads in `./runtime`) and the
   editor hosts' private `c7-adapter`
 - `packages/connectors/c8/`: the Camunda 8 family: `c8-core` (`C8Runtime`, `C8Failures` over a
-  transport port) and the editor hosts' private, read-only `c8-adapter`
+  transport port, `C8Commands` with an incident's retry, a variable's change and a root instance's
+  cancel) and the editor hosts' private `c8-adapter`, which retries an incident and changes a
+  variable where a profile writes (its cancel no panel calls, only its tests) and reads the rest
 - `packages/core/ui/`: `@miragon/pulse-ui`, the design kit and theme (`theme.css`), the BPMN
   diagram for any page (`/bpmn`, bpmn-js its optional peer), framework-free `/format` and
   `/tones`, the brand gates in `/testing`, and its browser bundle for a page without a build
@@ -96,9 +98,13 @@ Three axes decide where code goes, and they stay apart:
   `EngineProvider` (invariant 8), never a package or an app.
 - **Dialect** (an engine API family): one package family under `packages/connectors/<dialect>/`
   whose core implements engine-core's contract: `c7` (the Camunda 7 REST API all three vendors
-  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only; the server offers it
-  where a mark names it: the engine list, the boards, the web app's screens and verdict, their
-  JSON, a process's counts per element and its numbers, a version's diagram XML,
+  serve) and `c8` (Camunda 8's Orchestration Cluster REST API, read-only but for the retry of an
+  incident and the change of a variable where a profile writes, in the editors and through
+  `engine_retry_incident` and `engine_change_variable` on a server with OAuth, there under admin
+  the cancel of a root instance too, `engine_cancel_process_instance`; the server offers it
+  where a mark names it: the
+  engine list, the boards, the web app's screens and verdict, their JSON, a process's counts per
+  element and its numbers, a version's diagram XML,
   `engine_status`, `engine_inspect_process_instance`, `engine_get_process_instance_variables` and
   `engine_format_incident_issue` for the model,
   of the chat's cockpit the overview, the incidents, a cause, the process, the instance list, an
@@ -320,9 +326,17 @@ for every workspace package.
    widget-path files; it is ONE rule, so a later flat-config block REPLACES its selectors, and a
    glob two gates share gets one block with the union (`scripts/eslint-gates.test.mjs`).
    - Annotations decide the toolset: a destructive or admin tool goes into `ADMIN_ONLY_TOOLS`
-     (`src/lib/mcp/toolsets.ts`), the read-only floor holds only `readOnlyHint` tools, and every
-     write states `destructiveHint`, since MCP reads an absent hint as `true`
-     (`src/lib/mcp/toolsets.test.ts`, `src/plugin.test.ts`). Fix the annotations, not the test.
+     (`src/lib/shared/admin-only-tools.ts`, browser code the Camunda 8 scope reads too), the
+     read-only floor holds only `readOnlyHint` tools, and every write states `destructiveHint`,
+     since MCP reads an absent hint as `true` (`src/lib/mcp/toolsets.test.ts`,
+     `src/plugin.test.ts`). Fix the annotations, not the test.
+   - A write whose annotations say `destructiveHint: true`, or whose audit names a list of target
+     ids, answers a call without `planToken` with its plan, sends nothing, and writes only with the
+     token the server signed for that plan, engine and caller (W7 of #842, `needsPlan` in
+     `packages/core/widget-shell/src/write-plan.ts`; the engine module's set in
+     `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
+     destructive half and the one name on the wire in
+     `apps/mcp-server/test/strict-input.e2e.test.ts`).
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
      and its standard toolset (`operations`) under OAuth; `admin` is never implied, an empty or
      unknown suffix falls back to the floor, nothing resolves to "everything".
@@ -337,7 +351,10 @@ for every workspace package.
      route (`ROUTE_DIALECTS`) names the dialects it serves; the boot registers it only where a
      configured engine serves it, a write only where such an engine is not read-only, and its
      `engine` enum offers those engines plus the refused profiles, so a call says why
-     (`withServedEngines`, `src/lib/engine/served-engines.ts`). The tools/list goldens pin each
+     (`withServedEngines`, `src/lib/engine/served-engines.ts`). A write's enum offers the
+     read-only engines of its dialects too, so a call naming one is refused with
+     `ENGINE_READ_ONLY` and its reason, never by its input schema (owner decision 2026-12-09,
+     `apps/mcp-server/test/read-only-engines.e2e.test.ts`). The tools/list goldens pin each
      configuration.
 
 2. **Never talk to an engine directly.** All engine access goes through
@@ -437,7 +454,7 @@ for every workspace package.
      next to the control it marks `aria-invalid` (`Field`), never clamps it silently.
    - **The view runtime is widget-shell's.** In a chat its host adapter (`ExtAppsViewHost`) is the
      ONE place that speaks to the host; a page mounts through `mountApp`, `PageView` and
-     `mountPage` over `BrowserViewHost` (the web app, `apps/web/CLAUDE.md`), a Claude artifact
+     `mountPage` over `BrowserViewHost` (the web app, `apps/web/docs/screens.md`), a Claude artifact
      through `mountClaudeArtifact`, all of which tree-shake out of the MCP bundle. Both mount the same host-agnostic contexts, as `TestViewHost` does in
      tests. Widgets reach the host only through `useViewHost`/`HostModelContext` and the query
      hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`) and never import
@@ -599,12 +616,18 @@ for every workspace package.
      builder in `src/data/` behind its feed and `engine_open_cockpit`'s start.
    - **Honest numbers** (`data/engine-reads.ts`): **primary rows and counts propagate errors;
      enrichment degrades to `null` (rendered "—"), never 0**; totals come from `/count` or
-     statistics, never a capped page or scan. The named exception is c7-core's
+     statistics, never a capped page or scan. The named exceptions are c7-core's
      `ElementStatisticsReader`, which reads the incidents at a version's call activities whole to
      tell root incidents from copies
-     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`). A
-     board's numbers degrade per engine and tile instead of failing the call
-     (`data/honest-numbers.degrade.test.ts`).
+     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), and the
+     screens' cause list (`CauseList`, D10's point 11 of `apps/vscode/docs/adr/ui-foundation.md`),
+     which groups each engine's newest open root incidents by process and cause, a group `≥ n`
+     where the read stopped; its process heads are the statistics' counts, raised to the read
+     where the list lags, and the read's own (`≥ n` where it stopped) in a view narrowed past
+     process and tenant, and a sum across engines is exact only where every engine's share is
+     (`packages/core/screens/test/builder/cause-bounds.test.ts`,
+     `packages/core/screens/test/format/cause-lists-bounds.test.ts`). A board's numbers degrade
+     per engine and tile instead of failing the call (`data/honest-numbers.degrade.test.ts`).
    - **Expensive reads have floors.** What loads the engine's database (the screen feeds, a
      board's build, the cockpit's element counts, the engine-wide definition statistics each view
      folds per call (`data/statistics-floor.ts`) with the chat's health on them, a process's numbers
@@ -620,8 +643,10 @@ for every workspace package.
      server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
      each answer of those counts reads anew the statistics of the versions its version list counts
      running, kept with it alone; the statistics, the health and `engine_process_stats` age from
-     their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; a
-     cluster takes none, so its answers go with their 30 s), and a view on the floored statistics
+     their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; on
+     a cluster its incident scan, health, jobs, causes and counts too, dropped by its backend,
+     `data/contract/cluster-floors.write.test.ts`; the process screen, the instance lists and the
+     verdict keep their 30 s on every engine), and a view on the floored statistics
      names that read's time in its bar (the older of its reads). A
      floor bounds each caller's answers apart and keeps its most recently active callers, a caller
      counted once it holds an answer (`createHeldCache`, `maxEntries` × `maxCallers` per engine), so
@@ -735,7 +760,11 @@ for every workspace package.
      name only its own tools (`scripts/tool-name-refs.test.mjs`).
    - **Writes.** A write registers only through the registrar, whose toolset filter decides it
      (`withToolsetFilter`), never an ad-hoc `toolset === …` compare; a profile's `readOnly` holds
-     there too, and its transport refuses a write. In a widget every write runs through ONE
+     there too, and its transport refuses a write. Each call of a write leaves the registrar's one
+     audit line, its caller, engine, target ids (`audit.targets`) and outcome, never a value
+     (`packages/core/widget-shell/src/write-audit.ts`; every engine write's in
+     `packages/connectors/engine/engine-connector/src/tools/write-audit.wire.test.ts`). In a
+     widget every write runs through ONE
      primitive, `useEngineAction`
      (`packages/connectors/engine/engine-connector/src/widgets/lib/engine-action.ts`): it checks
      the host's `writes`, `engine_widget_actions_data` and the target's state, confirms naming its
@@ -765,7 +794,8 @@ for every workspace package.
   **by name** (`*_show_*` and `engine_open_cockpit` carry the view `_meta`, every `*_data` feed is
   app-only), so the naming convention is load-bearing.
 - **The tools/list wire payload is a golden** per toolset and configuration (one Camunda 7 engine,
-  one beside a Camunda 8 one, a Camunda 8 one alone;
+  one beside a Camunda 8 one, a Camunda 8 one alone, and the last two with a cluster that writes,
+  signed in;
   `apps/mcp-server/test/tools-list.golden.test.ts`). The ONLY update path is
   `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`; never hand-edit a
   golden. `__golden__/char-budgets.json` pins what the model reads (tools/list plus the server

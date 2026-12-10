@@ -1,0 +1,211 @@
+/**
+ * `engine_status` on a Camunda 8 cluster past 10,000 processes with running instances (owner
+ * decision 26 of #841, after #876), over the server's own Camunda 8 wire against a loopback cluster
+ * that replays its answers: the status of the whole cluster lists the processes c8-core read of the
+ * statistics' 20 pages, a lower bound named in `truncated`, and counts and judges by the cluster's
+ * own count of its open incidents, while the engine screen still fails at the cap; that answer
+ * stands on its floor of 30 s, so a status within it reads none of the pages again; a status of a
+ * named process reads that process's versions and its statistics by version alone, and none of the
+ * 20 pages.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { type RecordedEngine, startRecordedEngine } from "@miragon/pulse-http/testing/loopback"
+import { c8StatusServer } from "../lib/core-adapter/c8-status.test-support.js"
+import { ENGINE_SCREEN_PROCESSES_DATA } from "../tool-names.js"
+
+const ENGINE = "c8-past-the-cap"
+const NAMED = "pulse-process-7"
+const STATISTICS = "/v2/process-definitions/statistics/process-instances"
+
+const VERSION = {
+  processDefinitionKey: "2251799813685330",
+  processDefinitionId: NAMED,
+  version: 1,
+  name: "Process 7",
+  tenantId: "<default>",
+}
+
+const OPEN_TASKS = ["CREATING", "CREATED", "ASSIGNING", "UPDATING", "COMPLETING", "CANCELING"]
+const OLDEST_FIRST = [{ field: "creationDate", order: "ASC" }]
+const WORKER_TASKS = {
+  endTime: { $exists: false },
+  state: { $neq: "ERROR_THROWN" },
+  type: "io.camunda.zeebe:userTask",
+  kind: "BPMN_ELEMENT",
+}
+const FEWEST_RETRIES_FIRST = [
+  { field: "retries", order: "ASC" },
+  { field: "jobKey", order: "ASC" },
+]
+
+const NEWEST_FIRST = [
+  { field: "creationTime", order: "DESC" },
+  { field: "incidentKey", order: "ASC" },
+]
+
+/** The `index`th page of 500 of statistics past 10,000 processes, each with one instance. */
+const statisticsPage = (index: number) => ({
+  method: "POST",
+  path: STATISTICS,
+  body: { page: { from: index * 500, limit: 500 } },
+  answer: {
+    items: Array.from({ length: 500 }, (_, row) => ({
+      processDefinitionId: `pulse-process-${String(index * 500 + row)}`,
+      tenantId: "<default>",
+      activeInstancesWithoutIncidentCount: 1,
+      activeInstancesWithIncidentCount: 0,
+    })),
+    page: { totalItems: 10_001, hasMoreTotalItems: false },
+  },
+})
+
+const search = (
+  path: string,
+  body: object,
+  items: readonly unknown[],
+  totalItems = items.length,
+) => ({
+  method: "POST",
+  path,
+  body,
+  answer: { items, page: { totalItems, hasMoreTotalItems: false } },
+})
+
+/** The cluster's count of its open incidents: a search of no row, `open` its total. */
+const openIncidents = (open: number) =>
+  search(
+    "/v2/incidents/search",
+    { filter: { state: "ACTIVE" }, sort: NEWEST_FIRST, page: { limit: 0 } },
+    [],
+    open,
+  )
+
+/** The cluster's answers, its count of open incidents `open`. */
+const answersOf = (open: number) => [
+  { method: "GET", path: "/v2/topology", answer: { gatewayVersion: "8.10.9" } },
+  openIncidents(open),
+  search(
+    "/v2/process-definitions/search",
+    { filter: { isLatestVersion: true }, page: { limit: 500 } },
+    [VERSION],
+  ),
+  ...Array.from({ length: 20 }, (_, index) => statisticsPage(index)),
+  search(
+    "/v2/process-definitions/search",
+    {
+      filter: { processDefinitionId: NAMED },
+      sort: [{ field: "version", order: "DESC" }],
+      page: { limit: 500 },
+    },
+    [VERSION],
+  ),
+  search(
+    "/v2/process-definitions/statistics/process-instances-by-version",
+    { filter: { processDefinitionId: NAMED }, page: { from: 0, limit: 500 } },
+    [
+      {
+        processDefinitionKey: VERSION.processDefinitionKey,
+        activeInstancesWithoutIncidentCount: 1,
+        activeInstancesWithIncidentCount: 0,
+      },
+    ],
+  ),
+  ...[{}, { processDefinitionId: NAMED }].flatMap((filter) => [
+    search(
+      "/v2/incidents/search",
+      { filter: { ...filter, state: "ACTIVE" }, sort: NEWEST_FIRST, page: { limit: 100 } },
+      [],
+    ),
+    search(
+      "/v2/user-tasks/search",
+      { filter: { ...filter, state: { $in: OPEN_TASKS } }, sort: OLDEST_FIRST, page: { limit: 0 } },
+      [],
+    ),
+    search(
+      "/v2/jobs/search",
+      { filter: { ...filter, ...WORKER_TASKS }, sort: FEWEST_RETRIES_FIRST, page: { limit: 0 } },
+      [],
+    ),
+  ]),
+]
+
+let cluster: RecordedEngine
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-08T12:00:00Z") })
+  cluster = await startRecordedEngine(answersOf(0))
+})
+
+afterEach(async () => {
+  vi.useRealTimers()
+  await cluster.close()
+})
+
+/** A cluster that counts `open` open incidents, in place of the one each test starts with. */
+async function countingCluster(open: number): Promise<void> {
+  await cluster.close()
+  cluster = await startRecordedEngine(answersOf(open))
+}
+
+const sentTo = (path: string) => cluster.seen.filter(({ target }) => target === path).length
+
+describe("engine_status on a cluster past 10,000 processes with running instances", () => {
+  it("lists the processes it read as a lower bound and judges by the incident search", async () => {
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    const status = await server.status()
+
+    expect(status).toMatchObject({
+      status: "ok",
+      definitions: [{ key: NAMED, name: "Process 7", instances: 1, incidents: 0 }],
+      definitionsAtLeast: true,
+      rootIncidentsTotal: 0,
+      tasks: { open: 0 },
+      truncated: ["definitions: those of the first 10,000 processes, more not read"],
+    })
+    expect(sentTo(STATISTICS)).toBe(20)
+    expect(cluster.unanswered).toEqual([])
+    await expect(server.read(ENGINE_SCREEN_PROCESSES_DATA, {})).rejects.toThrow(
+      /more than 10,000 processes with running instances/,
+    )
+  })
+
+  it("reads the processes past the cap once in its floor's 30 s, for every status of the cluster", async () => {
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    await server.status()
+    const sent = sentTo(STATISTICS)
+    const counted = sentTo("/v2/incidents/search")
+    const again = await server.status()
+
+    expect(again).toMatchObject({ definitionsAtLeast: true, rootIncidentsTotal: 0 })
+    expect(sentTo(STATISTICS)).toBe(sent)
+    expect(sentTo("/v2/incidents/search")).toBe(counted)
+  })
+
+  it("counts and judges by the cluster's count of its open incidents past the cap", async () => {
+    await countingCluster(60)
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    const status = await server.status()
+
+    expect(status).toMatchObject({ status: "critical", rootIncidentsTotal: 60 })
+    expect(status).not.toHaveProperty("rootIncidentsAtLeast")
+  })
+
+  it("reads a named process's versions and statistics alone, none of the 20 pages", async () => {
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    const status = await server.status([NAMED])
+
+    expect(status).toMatchObject({
+      status: "ok",
+      definitions: [{ key: NAMED, instances: 1 }],
+      rootIncidentsTotal: 0,
+    })
+    expect(status).not.toHaveProperty("definitionsAtLeast")
+    expect(sentTo(STATISTICS)).toBe(0)
+    expect(cluster.unanswered).toEqual([])
+  })
+})

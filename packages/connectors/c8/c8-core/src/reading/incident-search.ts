@@ -8,10 +8,17 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { Incidents } from "../mapping/incidents.js"
 import { Keys } from "../mapping/keys.js"
+import { PageCursors } from "../mapping/page-cursors.js"
+import type { GoneVersionIncident, ScannedPage } from "../model/scanned-incidents.js"
 import type { CamundaClient, IncidentView } from "../rest/index.js"
 import type { DefinitionRefsCache } from "./definition-refs-cache.js"
 import { IncidentFilters } from "../mapping/incident-filters.js"
 import { RefilledPages } from "./refilled-pages.js"
+
+interface Named {
+  readonly items: Incident[]
+  readonly gone: GoneVersionIncident[]
+}
 
 const SKIPPED = "open incidents of versions it no longer answers"
 
@@ -30,10 +37,23 @@ export class IncidentSearch {
       {
         skipped: SKIPPED,
         read: (window) => this.client.incidents(query, window),
-        named: (views: readonly IncidentView[]) => this.incidentsOf(views),
+        named: async (views: readonly IncidentView[]) => (await this.namedOf(views)).items,
       },
       page,
     )
+  }
+
+  async scan(filter: IncidentFilter, page: PageRequest): Promise<ScannedPage> {
+    const query = IncidentFilters.of(filter)
+    if (query === undefined) {
+      return { items: [], gone: [] }
+    }
+    const window = PageCursors.windowOf(page.limit, page.after)
+    const answer = await this.client.incidents(query, window)
+    const named = await this.namedOf(answer.items)
+    const seen = PageCursors.seenBefore(page.after) + answer.items.length
+    const after = RefilledPages.afterOf(answer, window, seen)
+    return after === undefined ? named : { ...named, next: PageCursors.next(seen, after) }
   }
 
   async count(filter: IncidentFilter): Promise<IncidentCount> {
@@ -54,13 +74,19 @@ export class IncidentSearch {
     return definition === undefined ? undefined : Incidents.of(view, definition)
   }
 
-  private async incidentsOf(views: readonly IncidentView[]): Promise<Incident[]> {
+  private async namedOf(views: readonly IncidentView[]): Promise<Named> {
     const definitions = await this.definitions.ofEach(
       views.map((view) => ({ key: view.definitionKey, bpmnProcessId: view.bpmnProcessId })),
     )
-    return views.flatMap((view) => {
+    const named: Named = { items: [], gone: [] }
+    for (const view of views) {
       const definition = definitions.get(view.definitionKey)
-      return definition === undefined ? [] : [Incidents.of(view, definition)]
-    })
+      if (definition === undefined) {
+        named.gone.push(Incidents.ofGoneVersion(view))
+      } else {
+        named.items.push(Incidents.of(view, definition))
+      }
+    }
+    return named
   }
 }

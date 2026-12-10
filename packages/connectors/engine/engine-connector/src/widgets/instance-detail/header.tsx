@@ -17,9 +17,9 @@ import {
 import { HandOffButton, IdText } from "@miragon/pulse-widget-shell/widgets"
 import { Ban, CornerLeftUp, Pause, Play, Workflow } from "lucide-react"
 
-import type { InstanceDetailData } from "../../view-models.js"
+import type { EngineDialect, InstanceDetailData } from "../../view-models.js"
 import { type T, useT } from "../../messages/use-t.js"
-import { useActionAllowed } from "../lib/engine-action.js"
+import { useFixAllowed } from "../lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 import { definitionVersionOf } from "../lib/identity.js"
 
@@ -56,8 +56,9 @@ export function instanceStatus(
 
 /**
  * A plan, never an execution; the business key is quoted. Where no fix can run on the engine
- * (`canFix` false: a read-only engine such as a Camunda 8 cluster, a deployment without writes, a
- * page), the diagnosis says so and drafts a ticket instead of a plan.
+ * (`canFix` false: a read-only engine, a Camunda 8 cluster whose retry takes none of the
+ * incidents, a deployment without writes, a page), the diagnosis says so and drafts a ticket
+ * instead of a plan.
  */
 function diagnoseInstanceHandOff({
   instance,
@@ -209,6 +210,10 @@ interface InstanceHeaderActions extends InstanceActionProps {
   instance: InstanceDetailData["instance"]
   callerInstanceId: string | null
   engineId?: string
+  /** The engine's dialect, whose retry decides whether a fix can run (`useFixAllowed`). */
+  dialect?: EngineDialect | undefined
+  /** Its open incidents' types: on a cluster a fix runs only where its retry takes one. */
+  incidentTypes: readonly string[]
   activeActivityIds: string[]
   incidentActivityIds: string[]
   isSuspended: boolean
@@ -219,21 +224,10 @@ interface InstanceHeaderActions extends InstanceActionProps {
  * The bar's one group: the ways to the caller and the process first (the meta line names the
  * process, facts only), then the writes on a live instance, then the chat.
  */
-function InstanceActions({
-  instance,
-  callerInstanceId,
-  engineId,
-  activeActivityIds,
-  incidentActivityIds,
-  isSuspended,
-  isActionable,
-  isMutatingInstance,
-  onOpenCaller,
-  onOpenProcess,
-  onRequestSuspendToggle,
-  onRequestCancel,
-}: InstanceHeaderActions) {
+function InstanceActions(props: InstanceHeaderActions) {
   const t = useT()
+  const { callerInstanceId, isSuspended, isActionable, isMutatingInstance } = props
+  const { onOpenCaller, onOpenProcess, onRequestSuspendToggle, onRequestCancel } = props
   return (
     <>
       {onOpenCaller && callerInstanceId && (
@@ -270,29 +264,29 @@ function InstanceActions({
           {t("instanceDetail.cancelInstance")}
         </Button>
       )}
-      <FindCauseButton
-        instance={instance}
-        engineId={engineId}
-        activeActivityIds={activeActivityIds}
-        incidentActivityIds={incidentActivityIds}
-      />
+      <FindCauseButton {...props} />
     </>
   )
 }
 
 /**
- * The chat's hand-off to find the cause: a plan where a fix can run on the engine (the retry's gate,
- * `useActionAllowed`, as the cause view's), else a diagnosis that drafts a ticket; none on an ended
- * instance, which is stuck nowhere.
+ * The chat's hand-off to find the cause: a plan where a fix can run on the engine (the retry of its
+ * dialect's gate, on a cluster one its incidents' types take, `useFixAllowed`, as the cause view's),
+ * else a diagnosis that drafts a ticket; none on an ended instance, which is stuck nowhere.
  */
 function FindCauseButton(
   props: Pick<
     InstanceHeaderActions,
-    "instance" | "engineId" | "activeActivityIds" | "incidentActivityIds"
+    | "instance"
+    | "engineId"
+    | "dialect"
+    | "incidentTypes"
+    | "activeActivityIds"
+    | "incidentActivityIds"
   >,
 ) {
   const { ask } = useHandOff()
-  const canFix = useActionAllowed("engine_set_job_retries", props.engineId)
+  const canFix = useFixAllowed(props.engineId, props.dialect, props.incidentTypes)
   if (props.instance.ended) return null
   return (
     <HandOffButton

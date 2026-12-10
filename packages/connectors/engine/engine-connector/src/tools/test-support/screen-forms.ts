@@ -54,7 +54,7 @@ export const ENGINE_SCREEN_FORM: z.ZodType<EngineScreenData> = z.strictObject({
 
 // What the process and the instance screen share.
 
-const definitionRef = z.strictObject({
+export const definitionRef = z.strictObject({
   id,
   bpmnProcessId: id,
   tenantId: id.optional(),
@@ -139,7 +139,7 @@ const headline = z.union([
   z.strictObject({ code: z.literal("ended"), state: z.enum(["completed", "terminated"]) }),
 ])
 
-const incidentJob = z.strictObject({ id, type: text.optional() })
+export const incidentJob = z.strictObject({ id, type: text.optional() })
 
 const incidentCard = z.strictObject({
   rootIncident: z.strictObject({ id, instanceId: id, definition: definitionRef }),

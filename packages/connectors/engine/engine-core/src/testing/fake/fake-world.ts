@@ -1,9 +1,10 @@
-import type { CommandWorld } from "../conformance/command-harness.js"
+import type { CommandWorld, InstanceCancelWorld } from "../conformance/command-harness.js"
 import type { SeededWorld } from "../conformance/harness.js"
 import type { SeededJobWorld } from "../conformance/job-harness.js"
 import type { SeededTenantWorld } from "../conformance/tenant-harness.js"
 import {
   WORLD_BULK_INSTANCES,
+  WORLD_CANCEL_INSTANCES,
   WORLD_COMMAND_INSTANCES,
   WORLD_DEPLOYMENTS,
   WORLD_INSTANCES,
@@ -34,6 +35,11 @@ export interface FakeJobWorldSeed extends FakeWorldSeed {
 export interface FakeCommandWorldSeed {
   readonly state: FakeEngineState
   readonly world: CommandWorld
+}
+
+export interface FakeCancelWorldSeed {
+  readonly state: FakeEngineState
+  readonly world: InstanceCancelWorld
 }
 
 const UNKNOWN = {
@@ -104,6 +110,16 @@ export class FakeWorld {
         migrationInstanceIds: FakeWorld.migrationIds(),
         definitionIds: FakeWorld.definitionIds(),
         unknown: UNKNOWN,
+      },
+    }
+  }
+
+  static seedForCancels(): FakeCancelWorldSeed {
+    return {
+      state: FakeWorld.stateOf([...WORLD_INSTANCES, ...WORLD_CANCEL_INSTANCES]),
+      world: {
+        instanceIds: FakeWorld.idsOf(WORLD_CANCEL_INSTANCES),
+        unknown: { instanceId: UNKNOWN.instanceId },
       },
     }
   }

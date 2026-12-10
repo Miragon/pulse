@@ -46,7 +46,10 @@ for (const { locale, colorScheme, width, menu } of CASES) {
       await expect(heading(page)).toBeVisible({ timeout: 15_000 })
       const jobs = await heading(page).textContent()
       await barMenu(page).click()
-      await drawer(page).getByRole("link", { name: "Incidents", exact: true }).click()
+      await drawer(page)
+        .getByRole("group", { name: "Engines" })
+        .getByRole("link", { name: "Incidents", exact: true })
+        .click()
       await expect(drawer(page)).toBeHidden()
       await expect(heading(page)).not.toHaveText(jobs ?? "", { timeout: 15_000 })
 

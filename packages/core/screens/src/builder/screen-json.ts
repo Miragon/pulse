@@ -1,4 +1,5 @@
 import type { EngineInfo } from "@miragon/pulse-engine-core"
+import type { CauseListData } from "../format/cause-list-data.js"
 import type { EngineInfoData, EngineScreenData } from "../format/engine-screen-data.js"
 import type { FindScreenData } from "../format/find-screen-data.js"
 import type { IncidentListData } from "../format/incident-list-data.js"
@@ -11,6 +12,8 @@ import type {
 import type { CallLinkData, InstanceScreenData } from "../format/instance-screen-data.js"
 import type { ProcessScreenData } from "../format/process-screen-data.js"
 import type { TaskListData } from "../format/task-list-data.js"
+import { CauseListJson } from "./cause-list-json.js"
+import type { CauseListModel } from "./cause-list-model.js"
 import type { EngineScreenModel } from "./engine-screen-model.js"
 import { FindJson } from "./find-json.js"
 import type { FindModel } from "./finder-model.js"
@@ -69,6 +72,10 @@ export class ScreenJson {
 
   static incidentList(model: IncidentListModel): IncidentListData {
     return IncidentListJson.of(model)
+  }
+
+  static causeList(model: CauseListModel): CauseListData {
+    return CauseListJson.of(model)
   }
 
   static jobList(model: JobListModel): JobListData {

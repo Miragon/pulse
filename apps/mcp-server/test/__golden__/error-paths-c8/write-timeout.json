@@ -1,0 +1,38 @@
+{
+  "case": "write-timeout",
+  "probes": [
+    {
+      "arguments": {
+        "engine": "c8",
+        "incidentId": "2251799813685387"
+      },
+      "audit": "write engine_retry_incident may-have-applied ref=<ref> engine=\"c8\" caller=\"demo\" incidentId=\"2251799813685387\"",
+      "failure": "engineFailure",
+      "matches": "retryIncident 2251799813685387",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[engineFailure] [504 DEADLINE_EXCEEDED] Expected to handle REST API request, but request timed out between gateway and broker (engine c8). The cluster may have applied the change, so check its state before you try again."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/incidents/2251799813685387",
+        "PATCH /v2/jobs/2251799813685388 {\"changeset\":{\"retries\":1},\"operationReference\":<ref>}"
+      ],
+      "tool": "engine_retry_incident"
+    }
+  ],
+  "profiles": {
+    "c8": {
+      "flavor": "camunda8",
+      "readOnly": false,
+      "url": "http://127.0.0.1:<port>/v2"
+    }
+  }
+}

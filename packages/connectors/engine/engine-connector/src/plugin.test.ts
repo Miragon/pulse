@@ -41,12 +41,16 @@ async function bootSurface(config: Partial<EnginePluginConfig>) {
       { definition: { name, ...config } as Definition, handler: call },
     ]),
   )
-  const feed = feedPayload<{ allowedActions: string[]; readOnlyEngines: string[] }>(
-    await byName.get(ENGINE_WIDGET_ACTIONS_DATA)!.handler({}),
-  )
-  // The feed answers which writes the widgets may offer, and on which engines none: its shape is
-  // the contract.
-  expect(Object.keys(feed)).toEqual(["allowedActions", "readOnlyEngines"])
+  const feed = feedPayload<{
+    allowedActions: string[]
+    readOnlyEngines: string[]
+    unservedEngines: Record<string, string[]>
+  }>(await byName.get(ENGINE_WIDGET_ACTIONS_DATA)!.handler({}))
+  // The feed answers which writes the widgets may offer, on which engines none, and on which a
+  // write's dialect is not served: its shape is the contract.
+  expect(Object.keys(feed)).toEqual(["allowedActions", "readOnlyEngines", "unservedEngines"])
+  // One Camunda 7 engine: every write serves it.
+  expect(feed.unservedEngines).toEqual({})
   return {
     names: [...byName.keys()],
     byName,

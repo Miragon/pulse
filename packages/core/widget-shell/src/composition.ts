@@ -22,6 +22,18 @@ export interface ModuleEntry {
 }
 
 /**
+ * What only the boot knows of itself, handed to each module's warnings and plugin: whether it
+ * installed OAuth, which a module reads here and never infers from `MCP_OAUTH_*` (a boot without
+ * the bearer gate would count as authenticated and fail open).
+ */
+export interface ModuleBoot {
+  readonly authenticated: boolean
+}
+
+/** A boot that names none of its facts: unauthenticated, so a module fails closed. */
+const UNAUTHENTICATED: ModuleBoot = { authenticated: false }
+
+/**
  * Composition-root machinery. Each root declares its own shared-resources type, module list and
  * cross-module wiring; modules conform STRUCTURALLY and never import this type.
  */
@@ -39,14 +51,20 @@ export interface ComposableModule<TShared> {
   referencedEnvVars?(env: NodeJS.ProcessEnv): readonly string[]
   /** Opts into the `module:toolset` suffix; absent = a suffix is ignored with a warning. */
   toolsets?: ToolsetVocabulary<string>
-  bootWarnings?(env: NodeJS.ProcessEnv): string[]
-  /** Model-facing usage notes joined into the server `instructions`, stated ONCE instead of per tool. */
-  instructions?(config: Record<string, unknown>): string | undefined
+  bootWarnings?(env: NodeJS.ProcessEnv, boot: ModuleBoot): string[]
+  /**
+   * Model-facing usage notes joined into the server `instructions`, stated ONCE instead of per
+   * tool; `boot` says what only the boot knows, so they name only what its plugin registers. The
+   * composition always hands it; a caller that reads them with the config alone (the starter's
+   * contract test) may leave it out, and a module then reads them as on a boot without OAuth.
+   */
+  instructions?(config: Record<string, unknown>, boot?: ModuleBoot): string | undefined
   /**
    * `config` is the very object the root's `shared` saw as this entry's `ModuleEntry.config`, so
-   * a module may key per-boot state on it (the engine module's one engine registry).
+   * a module may key per-boot state on it (the engine module's one engine registry). `boot` says
+   * what only the boot knows (`ModuleBoot`).
    */
-  createPlugin(config: Record<string, unknown>, shared: TShared): ModulePlugin
+  createPlugin(config: Record<string, unknown>, shared: TShared, boot: ModuleBoot): ModulePlugin
 }
 
 interface ActiveModuleRef {
@@ -95,9 +113,10 @@ export interface ModuleComposition<TShared> {
   activeModules: (env?: NodeJS.ProcessEnv) => ActiveModuleRef[]
   /** Call once per boot; derive the plugins and the boot log from the result. */
   resolveBoot: (env?: NodeJS.ProcessEnv, options?: ResolveBootOptions) => ResolvedBoot
-  pluginsFor: (entries: ModuleEntry[], shared: TShared) => ModulePlugin[]
+  /** `boot` defaults to an unauthenticated one, as `resolveBoot`'s does. */
+  pluginsFor: (entries: ModuleEntry[], shared: TShared, boot?: ModuleBoot) => ModulePlugin[]
   warnUnknownEnvVars: (env?: NodeJS.ProcessEnv) => string[]
-  emitBootWarnings: (env?: NodeJS.ProcessEnv) => string[]
+  emitBootWarnings: (env?: NodeJS.ProcessEnv, boot?: ModuleBoot) => string[]
   logEffectiveToolsets: (boot: ResolvedBoot) => string
   instructions: (boot: ResolvedBoot) => string | undefined
 }
@@ -251,10 +270,10 @@ export function composeModules<TShared>(options: {
     knownEnvVars,
     activeModules,
     resolveBoot,
-    pluginsFor(entries, shared) {
+    pluginsFor(entries, shared, boot = UNAUTHENTICATED) {
       return entries
         .filter((entry) => registry[entry.app])
-        .map((entry) => registry[entry.app].createPlugin(entry.config, shared))
+        .map((entry) => registry[entry.app].createPlugin(entry.config, shared, boot))
     },
     warnUnknownEnvVars(env = process.env) {
       // `<KNOWN_VAR>_*` (ENGINE_PASSWORD_FILE, …) addresses OTHER processes, never a typo.
@@ -277,10 +296,10 @@ export function composeModules<TShared>(options: {
       }
       return unknown
     },
-    emitBootWarnings(env = process.env) {
+    emitBootWarnings(env = process.env, boot = UNAUTHENTICATED) {
       // Separate from `configFromEnv`, which stays side-effect free.
       const warnings = activeModules(env).flatMap(
-        ({ name }) => registry[name].bootWarnings?.(env) ?? [],
+        ({ name }) => registry[name].bootWarnings?.(env, boot) ?? [],
       )
       for (const warning of warnings) {
         console.warn(`[${label}] ${warning}`)
@@ -308,7 +327,11 @@ export function composeModules<TShared>(options: {
     },
     instructions(boot) {
       const snippets = boot.entries
-        .map((entry) => registry[entry.app]?.instructions?.(entry.config)?.trim())
+        .map((entry) =>
+          registry[entry.app]
+            ?.instructions?.(entry.config, { authenticated: boot.authenticated })
+            ?.trim(),
+        )
         .filter((snippet): snippet is string => Boolean(snippet))
       return snippets.length > 0 ? snippets.join("\n\n") : undefined
     },

@@ -19,6 +19,10 @@ const registryOf = (dialect: "c7" | "c8") =>
     backends: new Map([["a", { dialect, readOnly: dialect === "c8" }]]),
   }) as unknown as EngineRegistry
 
+/** Engines by id, each its dialect and whether its profile takes writes. */
+const registryOver = (backends: Record<string, { dialect: "c7" | "c8"; readOnly: boolean }>) =>
+  ({ engines: [], backends: new Map(Object.entries(backends)) }) as unknown as EngineRegistry
+
 function recordFeed(
   toolset: EngineToolset,
   registered: ReadonlySet<string> = new Set(ENGINE_WIDGET_ACTIONS),
@@ -77,10 +81,50 @@ describe("engine_widget_actions_data", () => {
     expect(await allowedActionsFor("operations", new Set())).toEqual([])
   })
 
-  // Its mark: its writes are the Camunda 7 REST API's, so a server of Camunda 8 engines alone,
-  // whose views offer no write, does not register it.
-  it("is not registered without a Camunda 7 engine", () => {
+  // Its mark: a server of read-only clusters alone, whose views offer no write, registers it not.
+  it("is not registered beside read-only clusters alone", () => {
     expect(recordFeed("admin", undefined, registryOf("c8")).tools.size).toBe(0)
+  })
+
+  // #842 S6: a cluster that takes writes answers it, and only the contract's writes run there,
+  // the retry and the variable change (#842 S9).
+  it("answers beside a cluster that takes writes, its Camunda 7 writes unserved there", async () => {
+    const registry = registryOver({
+      prod: { dialect: "c7", readOnly: false },
+      orders: { dialect: "c8", readOnly: false },
+      billing: { dialect: "c8", readOnly: true },
+    })
+    const alone = registryOver({ orders: { dialect: "c8", readOnly: false } })
+    expect(recordFeed("admin", undefined, alone).tools.size).toBe(1)
+    const [feed] = recordFeed("operations", undefined, registry).tools.values()
+    const payload = feedPayload(await feed.call({}))
+    expect(payload.allowedActions).toContain("engine_retry_incident")
+    expect(payload.readOnlyEngines).toEqual(["billing"])
+    const unserved = payload.unservedEngines as Record<string, string[]>
+    expect(unserved).not.toHaveProperty("engine_retry_incident")
+    expect(unserved).not.toHaveProperty("engine_change_variable")
+    expect(unserved.engine_set_job_retries).toEqual(["orders"])
+    expect(unserved.engine_set_process_instance_variable).toEqual(["orders"])
+    expect(Object.keys(unserved)).toHaveLength((payload.allowedActions as string[]).length - 2)
+    // The incident types its retry takes, by c8-core's rule: a job's without retries alone.
+    expect(payload.clusterRetryTypes).toEqual([
+      "AD_HOC_SUB_PROCESS_NO_RETRIES",
+      "EXECUTION_LISTENER_NO_RETRIES",
+      "JOB_NO_RETRIES",
+      "TASK_LISTENER_NO_RETRIES",
+    ])
+  })
+
+  // Only beside a cluster the retry runs on: a Camunda 7 engine's and a read-only toolset's none.
+  it("names the types a cluster's retry takes only where it runs on one", async () => {
+    const cluster = registryOver({ orders: { dialect: "c8", readOnly: false } })
+    for (const [toolset, registry] of [
+      ["admin", registryOf("c7")],
+      ["read-only", cluster],
+    ] as const) {
+      const [feed] = recordFeed(toolset, undefined, registry).tools.values()
+      expect(feedPayload(await feed.call({}))).not.toHaveProperty("clusterRetryTypes")
+    }
   })
 
   it("keeps the admin-only suspend/cancel out of operations", async () => {

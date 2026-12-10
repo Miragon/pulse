@@ -4,8 +4,9 @@
  * chain. Without the middleware nothing is forwarded (passthrough fails with the engine's
  * 401) and every caller shares the "" cache partition, which is safe only because no
  * per-caller token reaches the engine. It also names the tool call under way
- * (`currentMcpCall`), on which what a call keeps for its own reads alone keys. `/server` only:
- * `node:async_hooks` must never reach the widget bundle.
+ * (`currentMcpCall`), on which what a call keeps for its own reads alone keys, and the reference
+ * of a write under way (`currentOperationReference`). `/server` only: `node:async_hooks` must
+ * never reach the widget bundle.
  */
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash } from "node:crypto"
@@ -16,11 +17,16 @@ export interface McpRequestInfo {
   authorization?: string
 }
 
-/** What the async work of a request reads: its caller's info, and the tool call under way. */
+/**
+ * What the async work of a request reads: its caller's info, the tool call under way, and the
+ * write it is, if it is one.
+ */
 interface McpScope {
   readonly info?: McpRequestInfo
   /** An object of its own per tool call; none outside one. */
   readonly call?: object
+  /** The write's `operationReference` (write-audit.ts); none in a read. */
+  readonly reference?: number
 }
 
 const storage = new AsyncLocalStorage<McpScope>()
@@ -42,6 +48,20 @@ export function currentMcpCall(): object | undefined {
 /** Runs `fn` as one tool call of its own, of the request under way: `mcp:tools/call`'s scope. */
 export function runAsMcpCall<T>(fn: () => T): T {
   return storage.run({ ...storage.getStore(), call: {} }, fn)
+}
+
+/**
+ * The `operationReference` the registrar minted for the write under way, the one its audit line
+ * names: a cluster write that takes one sends it, so the cluster's records carry it too. None
+ * outside a write.
+ */
+export function currentOperationReference(): number | undefined {
+  return storage.getStore()?.reference
+}
+
+/** Runs `fn` as the write `reference` names, in the tool call under way. */
+export function runAsWrite<T>(reference: number, fn: () => T): T {
+  return storage.run({ ...storage.getStore(), reference }, fn)
 }
 
 /**

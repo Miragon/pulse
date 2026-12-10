@@ -20,6 +20,7 @@ export {
   DEFAULT_FLAVOR,
   type Dialect,
   DIALECT_AUTH_TYPES,
+  DIALECT_READ_ONLY,
   type Flavor,
   FLAVORS,
   OAUTH_AUTH_KEYS,
@@ -40,7 +41,14 @@ export {
   VARIABLE_KEYS,
 } from "./types.js"
 export { defaultProfileOf, type ParseOptions, parseProfileFile, repeatedKey } from "./parse.js"
-export { authTypeOf, dialectOf, flavorsOf, refusalsOn, type Surface } from "./surface.js"
+export {
+  authTypeOf,
+  dialectOf,
+  flavorsOf,
+  isReadOnly,
+  refusalsOn,
+  type Surface,
+} from "./surface.js"
 export { describeProblem } from "./describe.js"
 export {
   credentialsInClearText,

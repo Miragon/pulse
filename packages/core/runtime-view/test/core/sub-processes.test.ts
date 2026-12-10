@@ -84,7 +84,6 @@ function markersOf(detail: InstanceDetail) {
     diagramXml: parcelReturnXml,
     calledProcesses: [],
     fullDetails: new Map(),
-    writable: false,
   }).build().markers
 }
 

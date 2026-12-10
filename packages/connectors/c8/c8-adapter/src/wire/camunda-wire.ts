@@ -10,6 +10,7 @@ import {
   joinUrl,
   MAX_ANSWER_BYTES,
 } from "@miragon/pulse-http"
+import type { CamundaWriteMethod } from "@miragon/pulse-c8-core"
 import { TokenFailure } from "@miragon/pulse-http/oauth"
 import type { EngineConnection } from "@miragon/pulse-runtime-view/ports"
 import { AnswerReasons } from "./answer-reasons.js"
@@ -22,7 +23,7 @@ import type { WirePlatform } from "./wire-platform.js"
 import type { AnsweredReason, WireReason } from "./wire-reason.js"
 
 export interface WireRequest {
-  readonly method: "GET" | "POST"
+  readonly method: "GET" | CamundaWriteMethod
   readonly path: string
   readonly accept: string
   readonly intent: Intent
@@ -57,9 +58,10 @@ export class CamundaWire {
     connection: EngineConnection,
     sources: ClientCredentialsSources,
     platform: WirePlatform,
+    writes = false,
   ): CamundaWire {
     const tokenEndpoint = WireCredentials.tokenEndpointOf(connection.credentials)
-    const http = CamundaWire.httpOf(connection, sources, platform)
+    const http = CamundaWire.httpOf(connection, sources, platform, writes)
     const mask = SecretMask.of(connection.credentials)
     return new CamundaWire(http, tokenEndpoint, mask, connection.credentials.kind !== "none")
   }
@@ -120,6 +122,7 @@ export class CamundaWire {
     connection: EngineConnection,
     sources: ClientCredentialsSources,
     platform: WirePlatform,
+    writes: boolean,
   ): Http | WireReason {
     const timeoutMs = connection.timeoutMs ?? TIMEOUT_MS
     try {
@@ -129,7 +132,7 @@ export class CamundaWire {
           credential: WireCredentials.of(connection, sources, timeoutMs),
           timeoutMs,
           maxAnswerBytes: MAX_ANSWER_BYTES,
-          readOnly: true,
+          readOnly: !writes,
         },
         { fetch: (input, init) => platform.send(input, init), now: () => platform.now() },
       )

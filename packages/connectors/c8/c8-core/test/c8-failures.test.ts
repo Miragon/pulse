@@ -8,6 +8,7 @@ import type {
   CamundaTransportReason,
 } from "../src/port/camunda-failure.js"
 import { BelowTheFloorError } from "../src/reading/below-the-floor-error.js"
+import { PastTheCapError } from "../src/rest/past-the-cap-error.js"
 import { FailedRequest, FakeCamundaRest } from "./support/fake-transport.js"
 
 const ROOT_HINT = "The profile's url must be the REST root of the cluster and end in /v2."
@@ -219,5 +220,20 @@ describe("the runtime error of a failure", () => {
       message: "the surface's words",
       hint: undefined,
     })
+  })
+})
+
+describe("a read past the cluster's cap", () => {
+  test("is told from every other failure, once the runtime worded it", () => {
+    const { failures } = failuresWith({ message: "the surface's words" })
+    const pastTheCap = failures.errorOf(new PastTheCapError("more than 10,000 rows"))
+
+    expect(C8Failures.pastTheCap(pastTheCap)).toBe(true)
+    expect(C8Failures.pastTheCap(errorOf(answered(404, "NOT_FOUND")))).toBe(false)
+    expect(C8Failures.pastTheCap(new PastTheCapError("not worded"))).toBe(false)
+    expect(C8Failures.pastTheCap(new Error("plain", { cause: new PastTheCapError("x") }))).toBe(
+      false,
+    )
+    expect(C8Failures.pastTheCap(undefined)).toBe(false)
   })
 })

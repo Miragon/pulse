@@ -9,8 +9,8 @@ reads a Camunda 8 cluster with its own client.
   shows, what runs where and the server's boards (with one engine and no board, that engine);
   `/app/boards/<id>` a board, as the chat shows it; `/app/engines/prod/jobs?failed=true` and every
   other view its own address, which a reload, Back and a copied link open again. An address of an
-  earlier release (`/app/cockpit?view=…`, `/app/fleet`) still opens its view and gives way to the
-  view's own.
+  earlier release (`/app/cockpit?view=…`) still opens its view and gives way to the view's own;
+  `/app/fleet` and a cause's old `…/incidents/cause`, whose transition ended, answer 404.
 - A side navigation beside the view (a drawer under 64rem) holds the start page, the engines with
   the open one's sections, the boards, who is signed in and the sign-out; a session that ends while
   a page is open shows a notice whose sign-in comes back to the page.
@@ -20,5 +20,5 @@ The server turns the web app on with `MCP_WEB_CLIENT_ID` beside its OAuth provid
 build (`pnpm --fail-if-no-match --filter @miragon/pulse-web build`, into `dist/`) from the folder
 `MCP_WEB_DIR` names; its routes, its session and its security headers are widget-shell's
 ([README](../../packages/core/widget-shell/README.md#the-web-app)). How to set up its sign-in and
-run it: the docs' [web app pages](../../docs/web/index.md). How the app is built and checked:
-[CLAUDE.md](CLAUDE.md).
+run it: the docs' [web app pages](../../docs/web/index.md). What each address and screen shows:
+[the screens record](docs/screens.md); how the app is built and checked: [CLAUDE.md](CLAUDE.md).

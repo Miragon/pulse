@@ -1,7 +1,11 @@
 import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
+  isDeclinedPlan,
   isPermanentError,
+  isUnansweredPlan,
+  PLAN_TOKEN,
+  planTokenOf,
   useActionFeedback,
   useQueryClient,
   useHostWrites,
@@ -9,8 +13,9 @@ import {
   type ConfirmTarget,
   type QueryClient,
 } from "@miragon/pulse-widget-shell/widgets"
-import type { EngineWidgetAction } from "../../tool-names.js"
-import { useCanRun } from "../widget-actions.js"
+import { ENGINE_CANCEL_PROCESS_INSTANCE, type EngineWidgetAction } from "../../tool-names.js"
+import type { EngineDialect } from "../../view-models.js"
+import { useCanRun, useClusterRetryTypes } from "../widget-actions.js"
 import { useWriteFocus } from "./write-focus.js"
 import { WRITE_POLICY } from "./write-policy.js"
 
@@ -25,6 +30,11 @@ export interface ActionConfirmation {
   confirmLabel: string
   keepLabel: string
   destructive?: boolean
+  /**
+   * A reason the person gives in the dialog, which the write takes as its `reason` argument (a
+   * contract cancel, W11 (a) of #842): its field's label, its hint, and the words of a blank one.
+   */
+  reason?: { label: string; hint: string; required: string }
 }
 
 /** U9: toasts that name the object, never a silent row change. */
@@ -77,7 +87,8 @@ export interface EngineAction<TArgs, TResult> {
    */
   errorSaid: (target?: string) => boolean
   readonly confirmation: { target: string; spec: ActionConfirmation } | null
-  confirm: () => void
+  /** Runs the asked write, with what the dialog adds to its arguments (its `reason`). */
+  confirm: (added?: Readonly<Record<string, unknown>>) => void
   dismiss: () => void
 }
 
@@ -139,6 +150,48 @@ export function useActionAllowed(tool: EngineWidgetAction, engine: string | unde
   return writes && canRun(tool, engine)
 }
 
+/**
+ * Whether the retry of `engine`'s dialect runs there: Camunda 7's job retries, a cluster's contract
+ * retry (#842 S6). Where it does not, a cluster's model context says Pulse reads it and never
+ * changes it; where it does, that Pulse retries an incident there and changes nothing else.
+ */
+export function useRetryRuns(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+): boolean {
+  const retry = dialect === "c8" ? "engine_retry_incident" : "engine_set_job_retries"
+  return useActionAllowed(retry, engine)
+}
+
+/**
+ * Whether the contract's cancel runs on the cluster `engine` (#842 S8): a writable cluster on a
+ * toolset with admin and a host that writes. Its model context then names the cancel among what
+ * Pulse changes there.
+ */
+export function useClusterCancelRuns(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+): boolean {
+  const runs = useActionAllowed(ENGINE_CANCEL_PROCESS_INSTANCE, engine)
+  return dialect === "c8" && runs
+}
+
+/**
+ * The gate of a plan-a-fix hand-off on incidents of `incidentTypes`: the retry runs on `engine`
+ * (`useRetryRuns`), and on a cluster it takes one of those types (the gate feed's
+ * `clusterRetryTypes`, c8-core's rule, which a row's Retry follows too), since nothing else Pulse
+ * writes reaches a cluster. Where none runs, a view hands off a diagnosis that drafts a ticket.
+ */
+export function useFixAllowed(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+  incidentTypes: readonly string[],
+): boolean {
+  const runs = useRetryRuns(engine, dialect)
+  const retried = useClusterRetryTypes(useHostWrites())
+  return runs && (dialect !== "c8" || incidentTypes.some((type) => retried.includes(type)))
+}
+
 /** The one in-widget write primitive (`src/widget-actions.test.ts`); fail-closed until the gate feed answered. */
 export function useEngineAction<TArgs extends Record<string, unknown>, TResult = unknown>({
   tool,
@@ -166,6 +219,22 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     ),
   )
 
+  // A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
+  // dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
+  // A chat app that elicits asks them again within the call; an ask it hands back sent nothing.
+  async function write(args: TArgs): Promise<TResult> {
+    const answer = await mutation.mutateAsync(args)
+    const token = planTokenOf(answer)
+    const result =
+      token === undefined ? answer : await mutation.mutateAsync({ ...args, [PLAN_TOKEN]: token })
+    if (isUnansweredPlan(result)) {
+      throw new Error(
+        "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
+      )
+    }
+    return result
+  }
+
   function execute(args: TArgs, runOptions: RunOptions<TResult>) {
     const key = target(args)
     const { feedback } = runOptions
@@ -174,14 +243,20 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
       pending: new Set(s.pending).add(key),
       errors: without(s.errors, key),
     }))
-    mutation.mutateAsync(args).then(
+    write(args).then(
       (result) => {
+        const declined = isDeclinedPlan(result)
         setState((s) => ({
           ...s,
           pending: withoutMember(s.pending, key),
-          done: withEntry(s.done, key, { args, result }),
+          done: declined ? s.done : withEntry(s.done, key, { args, result }),
           asked: s.asked && target(s.asked.args) === key ? null : s.asked,
         }))
+        if (declined) {
+          // The person said no where their chat app asked them: as a dismissed dialog, nothing said.
+          focus.settled(key, false)
+          return
+        }
         toasts.succeeded(
           typeof feedback.success === "function" ? feedback.success(result) : feedback.success,
         )
@@ -233,8 +308,8 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     error: (key = SINGLE) => state.errors.get(key)?.message ?? null,
     errorSaid: (key = SINGLE) => state.errors.get(key)?.said ?? false,
     confirmation: asked?.confirmation ?? null,
-    confirm: () => {
-      if (asked && askedIdle && allowed) execute(asked.args, asked.options)
+    confirm: (added) => {
+      if (asked && askedIdle && allowed) execute({ ...asked.args, ...added }, asked.options)
     },
     dismiss: () => {
       if (askedIdle) setState((s) => ({ ...s, asked: null }))

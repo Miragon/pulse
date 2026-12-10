@@ -177,19 +177,19 @@ describe("the fields the wire copies for the REST client", () => {
       "an answer above its cap",
       { send: answering(new Response("{}", { headers: { "Content-Length": ABOVE_THE_CAP } })) },
       "/topology",
-      { kind: "transport", reason: "too-large", code: undefined },
+      { kind: "transport", reason: "too-large", code: undefined, mayHaveApplied: false },
     ],
     [
       "a path value it refuses",
       { send: NOTHING },
       "/process-instances/.",
-      { kind: "transport", reason: "invalid-request", code: "dot-segment" },
+      { kind: "transport", reason: "invalid-request", code: "dot-segment", mayHaveApplied: false },
     ],
     [
       "a cluster it cannot reach",
       { send: () => Promise.reject(REFUSED) },
       "/topology",
-      { kind: "transport", reason: "unreachable", code: "ECONNREFUSED" },
+      { kind: "transport", reason: "unreachable", code: "ECONNREFUSED", mayHaveApplied: false },
     ],
     [
       "a login it cannot send",

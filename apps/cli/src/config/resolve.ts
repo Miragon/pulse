@@ -6,6 +6,7 @@
  */
 
 import {
+  DIALECT_READ_ONLY,
   isEngineName,
   isTimeout,
   MAX_TIMEOUT_MS,
@@ -19,7 +20,7 @@ import { refusalOf } from "./profile-file.js"
 import { defaultProfileError, refusedProfileError } from "./profile-problems.js"
 import { redactUrl } from "./redact.js"
 import { resolveHeaders } from "./headers.js"
-import { defaultUrlOf, refuseEngineOn, storedDialect } from "./surface.js"
+import { defaultUrlOf, dialectOfFlavor, refuseEngineOn, storedDialect } from "./surface.js"
 import { urlWithoutProfile, withoutProfile } from "./no-profile.js"
 import { type Env, nonEmpty, pick } from "./pick.js"
 import { originOf } from "./login-key.js"
@@ -328,7 +329,8 @@ export function resolveConfig(
     flavor: flavor.value,
     timeoutMs: timeout.value === undefined ? DEFAULT_TIMEOUT_MS : parseTimeout(timeout.value),
     headers: headers.value,
-    readOnly: readOnly.value ?? false,
+    // Unset, the dialect's default (the profile format's `isReadOnly`): a cluster reads only.
+    readOnly: readOnly.value ?? DIALECT_READ_ONLY[dialectOfFlavor(flavor.value)],
   }
   const auth = resolveAuth(flags, env, selected, { ...options, flavor: flavor.value })
   refuseEngineOn(flavor.value, values.engine, engine.source)

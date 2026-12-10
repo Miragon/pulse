@@ -17,4 +17,8 @@ export class CamundaTransports {
   of(connection: EngineConnection): CamundaTransport {
     return new CamundaHttp(CamundaWire.of(connection, this.sources, this.platform))
   }
+
+  writing(connection: EngineConnection): CamundaTransport {
+    return new CamundaHttp(CamundaWire.of(connection, this.sources, this.platform, true))
+  }
 }

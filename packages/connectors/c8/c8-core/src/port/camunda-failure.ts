@@ -42,6 +42,7 @@ export interface CamundaTransportFailure {
   readonly kind: "transport"
   readonly reason: CamundaTransportReason
   readonly code: string | undefined
+  readonly mayHaveApplied?: boolean
 }
 
 export interface CamundaTokenFailure {

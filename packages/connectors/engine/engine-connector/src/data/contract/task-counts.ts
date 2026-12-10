@@ -23,13 +23,17 @@ import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
  */
 const COUNTS_PER_ENGINE = 64
 
-/** One count of open user tasks, kept SCREEN_FLOOR_MS per engine and filter for every caller. */
+/**
+ * One count of open user tasks, kept SCREEN_FLOOR_MS per engine and filter for every caller, or
+ * until a write tool answered on the engine (`dropOnWrite`).
+ */
 const countFloor = createOwnerCache<TaskCount>({
   maxEntries: COUNTS_PER_ENGINE,
   maxCallers: 1,
   ttlMs: SCREEN_FLOOR_MS,
   now: () => Date.now(),
   shared: true,
+  dropOnWrite: true,
 })
 
 /** What a status's counts read through: the engine, and the call's one runtime. */

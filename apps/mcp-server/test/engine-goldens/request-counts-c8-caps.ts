@@ -7,7 +7,9 @@
  * of retries in its outage count past 10,000, so every call that counts a process's jobs without
  * retries shows that lower bound (#841 J5), and so does payment's charge counted per element (J6).
  * The default cluster's open user tasks count past 10,000 too, so its task list says so (U6), and
- * so does its status's count of them (U4).
+ * so does its status's count of them (U4). The cause list's walk stops at its 1,000 on every first
+ * page, so its groups and its heads are lower bounds; shipping's eu raised more in the last hour
+ * than that walk holds, and the outage's count at its element passes 10,000 (#671 S5).
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -71,6 +73,11 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_get_screen:incidents": ["incidentsAtLeast"],
   "engine_get_screen:instance:run": ["cut path, incidents, waits, variables", "truncated"],
   "engine_get_screen:process:tenant": ["undivided"],
+  "engine_get_screen:causes": ["countAtLeast", "incidentsAtLeast"],
+  "engine_get_screen:causes-process": ["countAtLeast", "incidentsAtLeast"],
+  "engine_get_screen:causes-tenant": ["countAtLeast", "incidentsAtLeast", "lastHourAtLeast"],
+  "engine_get_screen:causes-older": ["countAtLeast", "incidentsAtLeast"],
+  "engine_get_screen:causes-cause": ["atLeast", "countAtLeast", "incidentsAtLeast"],
   "engine_get_screen:tasks": ["openTasksAtLeast"],
   "engine_get_screen:tasks-later": ["openTasksAtLeast"],
   "engine_history_timeline_data:run": ["totalActivitiesAtLeast"],
@@ -108,6 +115,7 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   engine_screen_processes_data: ["incidentsAtLeast"],
   "engine_screen_processes_data:retired": ["incidentsAtLeast"],
   engine_screen_tasks_data: ["openTasksAtLeast"],
+  engine_screen_causes_data: ["countAtLeast", "incidentsAtLeast"],
   engine_status: [
     "failedJobsAtLeast",
     "incidentsAtLeast",

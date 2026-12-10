@@ -16,6 +16,7 @@ import {
   expectNoAxeFinding,
   idpRecord,
   navEntry,
+  sectionEntry,
   originOf,
   recordCalls,
   rendered,
@@ -103,19 +104,23 @@ test.describe("the cockpit as a page", () => {
     await expectNoAxeFinding(page)
   })
 
-  test("a section of the cockpit reads its feed through the page's caller", async ({ page }) => {
+  test("a section reads its feed through the page's caller", async ({ page }) => {
     const calls = recordCalls(page)
     await signIn(page, JOBS_PAGE)
     const jobs = page.getByRole("region", { name: "Jobs", exact: true })
     await expect(jobs.getByText("Card declined").first()).toBeVisible({ timeout: 15_000 })
-    // A section the cockpit goes to itself reads its feed through the page's caller.
-    await navEntry(page, "Incidents").click()
+    // The engine's incidents are the page's incident screen narrowed to it (#671 S7b), which reads
+    // the engine's cause list through the page's caller, and starts no cockpit.
+    await sectionEntry(page, "Incidents").click()
     await expect(
       page.getByRole("heading", { level: 1, name: `${HEALTHY_ENGINE} · Incidents` }),
     ).toBeVisible({ timeout: 15_000 })
-    expect(
-      calls.filter((call) => call.name === "engine_incidents_data").at(-1)?.arguments,
-    ).toMatchObject({ engine: HEALTHY_ENGINE })
+    await expect
+      .poll(
+        () => calls.filter((call) => call.name === "engine_screen_causes_data").at(-1)?.arguments,
+      )
+      .toMatchObject({ engine: HEALTHY_ENGINE })
+    expect(calls.filter((call) => call.name === "engine_open_cockpit")).toHaveLength(1)
     // The document's title follows the view the page moved on to.
     await expect(page).toHaveTitle(`${HEALTHY_ENGINE} · Incidents · Pulse`)
   })
@@ -266,8 +271,8 @@ test.describe("the cockpit as a page", () => {
  * browser's history; Back and Forward are the entries around it, the trail as it was left there and
  * no second call of the view tool; a reload and a sign-in show the view the address names; an old
  * address (`/app/cockpit?view=…`) gives way to the view's own in its entry; a section and an
- * engine of the page's navigation are each an entry, marked current through Back and Forward; the
- * cross-engine overview's old address, /app/fleet, gives way to the start page at /app; the
+ * engine of the page's navigation are each an entry, marked current through Back and Forward; an
+ * address that left the pages (/app/fleet, a cause's old one) is the server's 404; the
  * navigation's Start leads to /app in the page.
  */
 test.describe("the page's address", () => {
@@ -343,9 +348,9 @@ test.describe("the page's address", () => {
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
     const start = await entries(page)
-    await navEntry(page, "Incidents").click()
+    await sectionEntry(page, "Incidents").click()
     await expect(h1(page, `${HEALTHY_ENGINE} · Incidents`)).toBeVisible({ timeout: 15_000 })
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
     await expect(navEntry(page, "Processes")).not.toHaveAttribute("aria-current")
     expect(here(page)).toBe(INCIDENTS(HEALTHY_ENGINE))
     expect(await entries(page)).toBe(start + 1)
@@ -363,35 +368,30 @@ test.describe("the page's address", () => {
 
     await page.goBack()
     await expect(h1(page, `${HEALTHY_ENGINE} · Incidents`)).toBeVisible({ timeout: 15_000 })
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
-    await expect(navEntry(page, "Incidents")).toHaveAttribute("href", INCIDENTS(HEALTHY_ENGINE))
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("aria-current", "page")
+    await expect(sectionEntry(page, "Incidents")).toHaveAttribute("href", INCIDENTS(HEALTHY_ENGINE))
     await page.goForward()
     await expect(h1(page, BROKEN_ENGINE)).toBeVisible({ timeout: 15_000 })
     await expect(navEntry(page, "Processes")).toHaveAttribute("aria-current", "page")
-    // The engine's screen reads no view: the cockpit started for the incidents, twice.
-    expect(viewCalls(calls)).toBe(2)
+    // Neither the engine's screen nor its incidents read a view (#671 S7b).
+    expect(viewCalls(calls)).toBe(0)
   })
 
-  test("the cross-engine overview's old address gives way to the start page in its entry", async ({
+  test("an address that left the pages is the server's 404, signed in too (#671 S10)", async ({
     page,
   }) => {
-    const calls = recordCalls(page)
     await signIn(page, OVERVIEW)
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
-    const before = await entries(page)
-    await page.goto(`${originOf()}/app/fleet`)
-    await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe("/app")
-    expect(await entries(page)).toBe(before + 1)
-    await page.reload()
-    await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe("/app")
-    await page.goBack()
-    await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe(OVERVIEW)
-    // The navigation offers no view across engines beside its Start: the start page is it.
-    await expect(navEntry(page, "Cross-engine overview")).toHaveCount(0)
-    expect(viewCalls(calls)).toBe(0)
+    // The cross-engine overview's, which /app replaced, and a cause's, which the engine's incidents
+    // narrowed to it replaced, each one minor version after the release that replaced it.
+    for (const address of [
+      "/app/fleet",
+      `${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob&signature=declined`,
+    ]) {
+      const response = await page.goto(`${originOf()}${address}`)
+      expect(response?.status(), address).toBe(404)
+      expect(here(page), address).toBe(address)
+    }
   })
 
   test("a drill of the cockpit names the engine's processes in its trail by the navigation's word", async ({
@@ -414,8 +414,16 @@ test.describe("the page's address", () => {
     [`${OVERVIEW}/instances`, "Running instances"],
     // The page's instance screen and an incident under it: instance-screen.spec.ts on `chain`, whose
     // engine serves an instance whole (this stub serves the chat's reads of one, not its history).
+    // An engine's incidents and a cause: the incident screen narrowed to the engine (#671 S7b).
     [INCIDENTS(HEALTHY_ENGINE), `${HEALTHY_ENGINE} · Incidents`],
-    [`${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob`, "chargeCard"],
+    [
+      `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob`,
+      `${HEALTHY_ENGINE} · Incidents`,
+    ],
+    [
+      `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`,
+      "chargeCard",
+    ],
     [`${OVERVIEW}/jobs`, `${HEALTHY_ENGINE} · Jobs`],
     [`${OVERVIEW}/jobs?failed=true`, `${HEALTHY_ENGINE} · Jobs`],
   ]
@@ -442,8 +450,23 @@ test.describe("the page's address", () => {
     await signIn(page, "/app")
     await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
     const old = (query: string) => `/app/cockpit?${query}&engine=${HEALTHY_ENGINE}`
+    const cause = `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`
     for (const [address, canonical, heading] of [
       [old("view=overview"), OVERVIEW, HEALTHY_ENGINE],
+      // The cockpit's query of an engine's incidents and of a cause gives way to the incident
+      // screen's address (#671 S7b), which a reload keeps.
+      [
+        old("view=incidents&processDefinitionKey=invoice&incidentType=failedJob"),
+        `${INCIDENTS(HEALTHY_ENGINE)}?process=invoice&type=failedJob`,
+        `${HEALTHY_ENGINE} · Incidents`,
+      ],
+      [
+        old(
+          "view=cluster-detail&activityId=chargeCard&incidentType=failedJob&messageSignature=declined",
+        ),
+        cause,
+        "chargeCard",
+      ],
       [
         old("view=jobs&failedOnly=true"),
         `${OVERVIEW}/jobs?failed=true`,
@@ -458,6 +481,9 @@ test.describe("the page's address", () => {
       await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
       expect(here(page), address).toBe(canonical)
       expect(await entries(page), address).toBe(before + 1)
+      await page.reload()
+      await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
+      expect(here(page), address).toBe(canonical)
     }
     await page.goBack()
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })

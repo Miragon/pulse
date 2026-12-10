@@ -8,11 +8,14 @@
  *   GET /health/ready 200 1ms
  *
  * An MCP POST is named by its JSON-RPC request (method, tool, prompt or resource, client), read
- * off a clone. A failed exchange ends in `ERROR <text>`: the JSON-RPC error, a tool's `isError`
- * text, an OAuth refusal's description, else `(HTTP <status>)`; any other request refused in JSON
- * (the edge guard's 403, a `PUT /mcp`'s 405) names its error too, except the 405 a client's
- * `GET /mcp` (the standalone stream) or `DELETE /mcp` (a session's end) gets from a server without
- * either: that is the protocol at work. A streamed answer (SSE) is read off a clone once it
+ * off a clone. No line starts with a caller's text: a method MCP names (or, without one, an HTTP
+ * method Node names) starts it, any other is quoted, every other field a caller chose is cleaned
+ * (log-text.ts), and each line of the trace's dump starts with `[trace] `. A failed exchange ends in
+ * `ERROR <text>`: the JSON-RPC error, a tool's `isError` text, an OAuth refusal's description,
+ * else `(HTTP <status>)`; any other request refused in JSON (the edge guard's 403, a
+ * `PUT /mcp`'s 405) names its error too, except the 405 a client's `GET /mcp` (the standalone
+ * stream) or `DELETE /mcp` (a session's end) gets from a server without either: that is the
+ * protocol at work. A streamed answer (SSE) is read off a clone once it
  * ended, so the client gets every frame as it is written and the line follows the stream;
  * `subscriptions/listen` stays open, so its line comes at once, without an outcome. A call the web
  * app's page made, which the server forwards to `/mcp` itself, says `via=/app/api/call`: the forward
@@ -21,7 +24,8 @@
  * `MCP_LOG_LEVEL`: `info` (default) logs no payload; `debug` adds a tool's or prompt's arguments
  * and a tool's result, each cut at 80 characters; `trace` adds the whole request and response,
  * credential headers (the profile format's secret headers and the web app's CSRF token) redacted
- * and a redirect's target without its query. Both put process variables and business keys into the log, so the boot warns
+ * and a redirect's target without its query, the request's body as JSON whatever it holds (a
+ * string quoted). Both put process variables and business keys into the log, so the boot warns
  * (`requestLogLevelWarning`).
  */
 import { isSecretHeader } from "@miragon/pulse-profile"
@@ -32,6 +36,8 @@ import {
 } from "@modelcontextprotocol/server"
 import type { Hono } from "hono"
 import type { RefusedRequest } from "./http-edge.js"
+import { cut, logLines, sanitize } from "./log-text.js"
+import { loggedHttpMethod, loggedMethod } from "./logged-method.js"
 import { WEB_CSRF_HEADER, WEB_PATHS } from "./protocol/web.js"
 
 export const REQUEST_LOG_LEVEL_ENV_VAR = "MCP_LOG_LEVEL"
@@ -83,16 +89,10 @@ const isRecord = (value: unknown): value is Json =>
 
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined)
 
-// Control, format and line-separator characters would let a caller forge log lines or reorder them
-// on screen.
-const sanitize = (value: string) => value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "?")
-
 const ERROR_TEXT_MAX = 500
 const PATH_MAX = 200
 const INLINE_MAX = 80
 const DUMP_MAX = 10_000
-
-const cut = (value: string, max: number) => (value.length > max ? `${value.slice(0, max)}…` : value)
 
 /** Paths are the caller's: one line each, whatever they hold, and of a bounded length. */
 const loggedPath = (path: string) => cut(sanitize(path), PATH_MAX)
@@ -147,11 +147,11 @@ interface Described {
 function describe(httpMethod: string, body: unknown): Described {
   const requests = (Array.isArray(body) ? body : [body]).filter(isJSONRPCRequest)
   const [first] = requests
-  if (!first) return { label: httpMethod }
+  if (!first) return { label: loggedHttpMethod(httpMethod) }
   const label =
     requests.length === 1
-      ? sanitize(first.method)
-      : `batch(${requests.map(({ method }) => sanitize(method)).join(",")})`
+      ? loggedMethod(first.method)
+      : `batch(${requests.map(({ method }) => loggedMethod(method)).join(",")})`
   return { label, first }
 }
 
@@ -262,12 +262,6 @@ const shownValue = (name: string, value: string): string => {
 const headerDump = (headers: Headers): Json =>
   Object.fromEntries([...headers].map(([name, value]) => [name, shownValue(name, value)]))
 
-function dumpBody(body: unknown): string {
-  if (body === undefined) return "(none)"
-  const rendered = typeof body === "string" ? body : JSON.stringify(body, null, 2)
-  return cut(rendered, DUMP_MAX)
-}
-
 /** What the log reads off hono's context once the response is there. */
 interface Answered {
   req: { raw: Request }
@@ -312,13 +306,24 @@ function summaryLine(
   return parts.join(" ")
 }
 
+/**
+ * The request's and the response's headers and bodies, the request's body as the JSON it is (a
+ * string quoted, its line breaks escaped), the response's as its text (a stream's events a line
+ * each). Every line starts with `[trace] `, and none breaks but at the dump's own line feeds
+ * (`logLines`), whatever a caller put in a header or a body or the server answered with.
+ */
 function traceDump(c: Answered, exchange: Exchange, responseBody: string | undefined): string {
-  return [
-    `[trace] request headers ${JSON.stringify(headerDump(c.req.raw.headers), null, 2)}`,
-    `[trace] request body ${dumpBody(exchange.requestBody)}`,
-    `[trace] response headers ${JSON.stringify(headerDump(c.res.headers), null, 2)}`,
-    `[trace] response body ${responseBody === undefined ? "(not read)" : dumpBody(responseBody)}`,
+  const { requestBody } = exchange
+  const request = requestBody === undefined ? "(none)" : JSON.stringify(requestBody, null, 2)
+  const dump = [
+    `request headers ${JSON.stringify(headerDump(c.req.raw.headers), null, 2)}`,
+    `request body ${cut(request, DUMP_MAX)}`,
+    `response headers ${JSON.stringify(headerDump(c.res.headers), null, 2)}`,
+    `response body ${responseBody === undefined ? "(not read)" : cut(responseBody, DUMP_MAX)}`,
   ].join("\n")
+  return logLines(dump)
+    .map((line) => `[trace] ${line}`)
+    .join("\n")
 }
 
 const mediaType = (response: Response) =>
@@ -354,7 +359,7 @@ export function logRefusedRequest({ method, target, status, message }: RefusedRe
   const shown = ORIGIN_FORM.test(target)
     ? loggedPath(target.split(/[?#]/, 1)[0])
     : "(not origin-form)"
-  console.log(`${method} ${shown} ${status} 0ms ERROR ${message}`)
+  console.log(`${loggedHttpMethod(method)} ${shown} ${status} 0ms ERROR ${message}`)
 }
 
 export function installRequestLog(

@@ -1,8 +1,10 @@
+import { format } from "node:util"
 import { ProtocolError, ProtocolErrorCode, ResourceTemplate } from "@modelcontextprotocol/server"
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
 import { createComposedServer, type ComposedServer } from "./composed-server.js"
 import { moduleOf } from "./composed-server.test-support.js"
 import type { ModulePlugin } from "./composition.js"
+import { failureText } from "./log-text.js"
 import type { ModuleServer } from "./module-server.js"
 import {
   LIST_TIMEOUT_MS,
@@ -121,7 +123,7 @@ describe("a read callback", () => {
   it.each(throwers)("that throws %s gets an answer naming the module", async (_, thrown) => {
     const { error } = await read(await reading(() => rejecting(thrown as Error)))
     expect(error).toEqual({ code: -32603, message: `${SUBJECT} failed.` })
-    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed:`, thrown)
+    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed: ${failureText(thrown)}`)
   })
 
   it("that throws sends its message, no data and no code of its own, and logs its stack", async () => {
@@ -131,7 +133,7 @@ describe("a read callback", () => {
     })
     const { error } = await read(await reading(() => Promise.reject(failure)))
     expect(error).toEqual({ code: -32603, message: "read failed" })
-    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed:`, failure)
+    expect(failed).toHaveBeenCalledExactlyOnceWith(`${SUBJECT} failed: ${failureText(failure)}`)
   })
 
   it("keeps a module's deliberate protocol answer, its code and its data", async () => {
@@ -215,9 +217,16 @@ describe("a template's list callback", () => {
     expect(JSON.stringify(answer)).not.toContain("hunter2")
     expect(await urisOf(composed)).toEqual([VIEW, OTHER])
     expect(failed).toHaveBeenCalledWith(
-      `${SUBJECT}: resources/list goes without its entries, its list callback failed:`,
-      failure,
+      `${SUBJECT}: resources/list goes without its entries, its list callback failed: ${failureText(failure)}`,
     )
+  })
+
+  it("that throws a text of several lines keeps each of its lines indented", async () => {
+    const failure = new Error('db down\nwrite engine_x done ref=1 caller="alice"')
+    await call(await listing(() => Promise.reject(failure)), "resources/list")
+    const lines = failed.mock.calls.flatMap((logged) => format(...logged).split("\n"))
+    expect(lines.filter((line) => line.startsWith("write"))).toEqual([])
+    expect(lines).toContain('  write engine_x done ref=1 caller="alice"')
   })
 
   it.each([

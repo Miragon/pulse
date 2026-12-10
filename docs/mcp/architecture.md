@@ -15,7 +15,7 @@ flowchart LR
 
   Server --> EngineModule
 
-  EngineModule -->|REST| Engine[(Camunda 7 / CIB seven<br/>Camunda 8, read-only)]
+  EngineModule -->|REST| Engine[(Camunda 7 / CIB seven<br/>Camunda 8)]
 
   Server -. serves .-> Widgets[Widget bundle<br/>React + Tailwind]
 ```
@@ -119,10 +119,10 @@ lists what still differs. The decisions are in `apps/vscode/docs/adr/ui-foundati
 
 ## External systems
 
-| System                | Purpose                                                                  | Default endpoint                     |
-| --------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
-| Camunda 7 / CIB seven | The BPM engine itself: process definitions, instances, tasks, incidents. | `http://localhost:8410/engine-rest`  |
-| Camunda 8             | A cluster's REST API and its token endpoint, read-only.                  | the profile's `url`, ending in `/v2` |
+| System                | Purpose                                                                               | Default endpoint                     |
+| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------ |
+| Camunda 7 / CIB seven | The BPM engine itself: process definitions, instances, tasks, incidents.              | `http://localhost:8410/engine-rest`  |
+| Camunda 8             | A cluster's REST API and its token endpoint; it writes a retry, a variable, a cancel. | the profile's `url`, ending in `/v2` |
 
 ## Data flow
 

@@ -1,52 +1,15 @@
-import type { InstanceDetailData } from "../../view-models.js"
+import type { EngineDialect, InstanceDetailData } from "../../view-models.js"
 import { useT, type T } from "../../messages/use-t.js"
-import { useEngineAction, type ActionConfirmation, type TargetLine } from "../lib/engine-action.js"
-import { engineTargetLines, useEngineEnvironment } from "../lib/engine-context.js"
+import { useEngineAction, type ActionConfirmation } from "../lib/engine-action.js"
+import { useEngineEnvironment } from "../lib/engine-context.js"
 import { useIncidentRecovery } from "../process-incidents/use-incident-recovery.js"
-import { instanceName, instanceTargetLines, writeFeedback } from "../lib/write-feedback.js"
+import { instanceName, writeFeedback } from "../lib/write-feedback.js"
+import { instanceLines, useInstanceCancel, type WriteTarget } from "./use-instance-cancel.js"
 
 interface SuspensionArgs extends Record<string, unknown> {
   processInstanceId: string
   suspended: boolean
   engine?: string
-}
-
-interface CancelArgs extends Record<string, unknown> {
-  processInstanceId: string
-  engine?: string
-}
-
-/** Where a write lands: the engine and its environment (#322 U4). */
-interface WriteTarget {
-  engineId: string | undefined
-  environment: string | null
-}
-
-/** #322 U13: business key, then short id. */
-function instanceLines(
-  t: T,
-  instance: InstanceDetailData["instance"],
-  { engineId, environment }: WriteTarget,
-): [TargetLine, ...TargetLine[]] {
-  const lines = instanceTargetLines(t, instance.id, instance.businessKey)
-  lines.push([t("confirmDialog.definition"), instance.definitionId])
-  lines.push(...engineTargetLines(t, engineId, environment))
-  return lines
-}
-
-function cancelConfirmation(
-  t: T,
-  instance: InstanceDetailData["instance"],
-  where: WriteTarget,
-): ActionConfirmation {
-  return {
-    title: t("instanceDetail.confirmCancelTitle"),
-    description: t("instanceDetail.confirmCancelDescription"),
-    target: instanceLines(t, instance, where),
-    confirmLabel: t("instanceDetail.cancelInstance"),
-    keepLabel: t("instanceDetail.keepInstance"),
-    destructive: true,
-  }
 }
 
 function suspensionConfirmation(
@@ -76,27 +39,29 @@ function suspensionConfirmation(
 /**
  * Writes are offered for the current state only: never on an ended or cancelled instance, nor
  * while a failed refetch leaves it `unconfirmed` (completing the last task makes the runtime read 404).
+ * On a cluster (`dialect` c8) the cancel is the contract's (#842 S8), offered on a root instance
+ * alone, since a cluster refuses to cancel a called one.
  */
 export function useInstanceActions({
   engine: engineId,
   data,
   unconfirmed,
+  dialect,
 }: {
   engine: string
   data: InstanceDetailData | null
   unconfirmed: boolean
+  dialect?: EngineDialect | undefined
 }) {
   const t = useT()
   const instanceId = data?.instance.id ?? ""
   const current = !!data && !data.instance.ended && !unconfirmed
-  // No reset: the runtime read after a cancel could only answer 404.
-  const cancel = useEngineAction<CancelArgs>({
-    tool: "engine_delete_process_instance",
-    engine: engineId,
-    target: (args) => args.processInstanceId,
-    available: current,
+  const { cancel, cancelled, request } = useInstanceCancel({
+    engineId,
+    data,
+    current,
+    onCluster: dialect === "c8",
   })
-  const cancelled = cancel.done.has(instanceId)
   const isActionable = current && !cancelled
   const suspension = useEngineAction<SuspensionArgs>({
     tool: "engine_set_process_instance_suspension",
@@ -128,19 +93,7 @@ export function useInstanceActions({
     )
   }
 
-  function requestCancel() {
-    if (!data) return
-    cancel.run(
-      { processInstanceId: data.instance.id, engine: engineId },
-      {
-        confirm: cancelConfirmation(t, data.instance, where),
-        feedback: writeFeedback.cancel(
-          t,
-          instanceName(data.instance.id, data.instance.businessKey),
-        ),
-      },
-    )
-  }
+  const requestCancel = () => request(where)
 
   return {
     engineId,

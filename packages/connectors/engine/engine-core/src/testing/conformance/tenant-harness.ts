@@ -36,6 +36,8 @@ export const TENANT_CASE = {
     "tenants: a job filter with a tenant holds its processes' jobs alone, a process's across its versions, no tenant those of none, counted alike",
   tenantTasks:
     "tenants: a task filter with a tenant holds its processes' open tasks alone, no tenant those of none, counted alike",
+  tenantCauses:
+    "tenants: incidents of one failure share one cause at their element, across versions and tenants, apart from a failure at another element, and group by process and tenant, one group in each tenant",
 } as const
 
 export type TenantCaseName = (typeof TENANT_CASE)[keyof typeof TENANT_CASE]

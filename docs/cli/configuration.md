@@ -72,8 +72,9 @@ The CLI validates every value and writes the file with mode `0600`; you can also
 
 - Profile keys: `url`, `cockpitUrl` (for links only, never called), `engine`, `flavor`,
   `environment` (kept, not read), `auth` ([Authentication](authentication.md)), `output`,
-  `timeout`, `headers`, `readOnly`: the format of `@miragon/pulse-profile`, which the MCP server
-  reads too (its `auth.type` `passthrough` only the server serves).
+  `timeout`, `headers`, `readOnly` (left out, a `camunda8` profile reads only): the format of
+  `@miragon/pulse-profile`, which the MCP server reads too (its `auth.type` `passthrough` only the
+  server serves).
 - Profile names use letters, digits, `.`, `_` and `-` and start with a letter or digit.
 - A profile with a value the format refuses (a URL with credentials or a query, an unknown key, a
   key twice) fails when a command uses it, naming why, as `config list` does; the others work.

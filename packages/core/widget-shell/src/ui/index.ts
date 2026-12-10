@@ -15,6 +15,11 @@ export {
 // page without a start page; Pulse's own, which lead to its start page, stay inside.
 export { NEUTRAL_PAGE_HINTS, type PageHints } from "./page-hints.js"
 export { ListTable, type ListTableColumn, type ListTableGroup } from "./list-table.js"
+export {
+  GroupedListTable,
+  type GroupedListTableColumn,
+  type GroupedListTableProps,
+} from "./grouped-list-table.js"
 export { ListRow } from "./list-row.js"
 export { IdText, IdCell } from "./id-text.js"
 export { TextBlock, type TextBlockProps } from "./text-block.js"
@@ -125,6 +130,15 @@ export {
 // view runtime decodes `ViewHost.callTool`'s raw result as the server's tool tests do, and widget
 // strings and server summaries both translate.
 export { decodeToolResult, type ToolResult } from "../protocol/tool-result.js"
+// A view's write a person confirmed sends its plan's token back (the engine module's
+// `useEngineAction`), and sent nothing where the person's client asked them and they said no or
+// it handed the ask back; the argument's name is also on `/server`.
+export {
+  isDeclinedPlan,
+  isUnansweredPlan,
+  PLAN_TOKEN,
+  planTokenOf,
+} from "../protocol/write-plan.js"
 export {
   createTranslator,
   type Catalogs,

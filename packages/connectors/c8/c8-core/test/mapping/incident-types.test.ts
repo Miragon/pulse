@@ -68,3 +68,27 @@ describe("the incident types a cluster of a version names", () => {
     },
   )
 })
+
+const RETRIED = [
+  "AD_HOC_SUB_PROCESS_NO_RETRIES",
+  "EXECUTION_LISTENER_NO_RETRIES",
+  "JOB_NO_RETRIES",
+  "TASK_LISTENER_NO_RETRIES",
+]
+
+describe("the incident types a retry takes", () => {
+  test.each(RETRIED)("take %s, whose job ran out of retries", (type) => {
+    expect(IncidentTypes.retried(type)).toBe(true)
+  })
+
+  test.each(OF_8_10_9.filter((type) => !RETRIED.includes(type)))(
+    "leave %s to its cause and Operate",
+    (type) => {
+      expect(IncidentTypes.retried(type)).toBe(false)
+    },
+  )
+
+  test.each(["failedJob", "job_no_retries", " JOB_NO_RETRIES", ""])("refuse %j", (type) => {
+    expect(IncidentTypes.retried(type)).toBe(false)
+  })
+})

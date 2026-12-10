@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { C8BpmnDialect } from "../src/c8-bpmn-dialect.js"
 import { C8Adapter } from "../src/index.js"
-import { REST_URL, runtimeWith, TOPOLOGY } from "./support/fake-camunda-rest.js"
+import { NONE, REST_URL, runtimeWith, TOPOLOGY } from "./support/fake-camunda-rest.js"
 
 describe("the plug of the C8 adapter", () => {
   test("builds a runtime per connection that reads the cluster over the adapter's wire", async () => {
@@ -26,11 +26,13 @@ describe("the plug of the C8 adapter", () => {
     })
   })
 
-  test("offers no writes and no command line for a cluster", () => {
+  test("offers no command line for a cluster, and no writes where its connection does not say it writes", () => {
     const adapter = new C8Adapter()
+    const connection = { endpoint: REST_URL, credentials: NONE }
 
-    expect(adapter.commands()).toBeUndefined()
     expect(adapter.cli()).toBeUndefined()
+    expect(adapter.commands(connection)).toBeUndefined()
+    expect(adapter.commands({ ...connection, readOnly: true })).toBeUndefined()
   })
 
   test("links into Operate, never into the cluster's REST root", () => {

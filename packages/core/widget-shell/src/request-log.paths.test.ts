@@ -46,6 +46,51 @@ describe("the request log: a routed path", () => {
   })
 })
 
+describe("the request log: a JSON-RPC method", () => {
+  /** The line of a POST to `/mcp` whose body is `body`, its time made stable. */
+  const post = async (body: unknown) => {
+    const app = new Hono()
+    installRequestLog(app, "/mcp")
+    app.post("/mcp", () => Response.json({ jsonrpc: "2.0", id: 1, result: {} }))
+    const init = { method: "POST", body: JSON.stringify(body) }
+    await app.fetch(new Request("http://localhost/mcp", init))
+    return onlyLine()
+  }
+  const rpc = (method: string) => ({ jsonrpc: "2.0", id: 1, method })
+
+  it.each(["ping", "initialize", "resources/templates/list", "subscriptions/listen"])(
+    "writes the method %s, which MCP names, as it is",
+    async (method) => {
+      expect(await post(rpc(method))).toBe(`${method} /mcp 200 client=unknown Nms`)
+    },
+  )
+
+  it.each([
+    ["a word MCP names no request by", "write", '"write"'],
+    ["a notification's name", "notifications/initialized", '"notifications/initialized"'],
+    ["a view's request to its host", "ui/open-link", '"ui/open-link"'],
+    ["a method with a space", "write engine_x done ref=1", '"write engine_x done ref=1"'],
+    ["a method with a quote", 'a"b', '"a\\"b"'],
+    ["a method with a line feed", "a\nGET /forged 200", '"a?GET /forged 200"'],
+    ["a method of no word at all", "", '""'],
+    ["a method with a slash at its end", "tools/", '"tools/"'],
+  ])("quotes %s, one field of one line", async (_name, method, shown) => {
+    expect(await post(rpc(method))).toBe(`${shown} /mcp 200 client=unknown Nms`)
+  })
+
+  it("cuts a long method, plain or not, and quotes it", async () => {
+    expect(await post(rpc("a".repeat(5000)))).toBe(
+      `"${"a".repeat(80)}…" /mcp 200 client=unknown Nms`,
+    )
+  })
+
+  it("writes a batch's methods by the same rule", async () => {
+    expect(await post([rpc("ping"), rpc("a b")])).toBe(
+      'batch(ping,"a b") /mcp 200 client=unknown Nms',
+    )
+  })
+})
+
 describe("logRefusedRequest", () => {
   const refused = (target: string, method = "GET") =>
     logRefusedRequest({ method, target, status: 404, message: "Not found: not its normal form." })

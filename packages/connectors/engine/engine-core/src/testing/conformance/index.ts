@@ -1,5 +1,22 @@
-export { COMMAND_CASE } from "./command-harness.js"
-export type { CommandCaseName, CommandHarness, CommandWorld } from "./command-harness.js"
+export {
+  BULK_CANCELLATION_CASE,
+  COMMAND_CASE,
+  INCIDENT_RETRY_CASE,
+  INSTANCE_CANCELLATION_CASE,
+  INSTANCE_MIGRATION_CASE,
+  MIGRATION_STOP_CASE,
+  TOKEN_MOVE_CASE,
+  VARIABLE_CHANGE_CASE,
+} from "./command-harness.js"
+export type {
+  CommandCaseName,
+  CommandConformanceCase,
+  CommandHarness,
+  CommandWorld,
+  IncidentRetryWorld,
+  InstanceCancelWorld,
+  VariableChangeWorld,
+} from "./command-harness.js"
 export { CASE } from "./conformance-case.js"
 export type { CaseName } from "./conformance-case.js"
 export { ConformanceKit } from "./conformance-kit.js"
@@ -35,6 +52,7 @@ export type {
 export {
   NEUTRAL_DIAGRAMS,
   WORLD_BULK_INSTANCES,
+  WORLD_CANCEL_INSTANCES,
   WORLD_DEPLOYMENTS,
   WORLD_ELEMENT,
   WORLD_COMMAND_INSTANCES,
@@ -42,13 +60,18 @@ export {
   WORLD_LOCAL_VARIABLE,
   WORLD_MIGRATION_INSTANCES,
   WORLD_PROCESS,
+  WORLD_RETRY_INSTANCES,
   WORLD_SECOND_TOKEN,
+  WORLD_VARIABLE_INSTANCES,
 } from "./world/world.js"
 export type {
   CommandInstanceAlias,
   DeploymentAlias,
+  IncidentRetryAlias,
   InstanceAlias,
+  InstanceCancelAlias,
   MigrationSet,
+  VariableChangeAlias,
   WorldDeployment,
   WorldInstance,
   WorldValue,

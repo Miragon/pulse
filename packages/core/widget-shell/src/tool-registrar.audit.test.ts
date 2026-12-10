@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
+import { z } from "zod"
+import { currentOperationReference, runWithMcpRequestInfo } from "./request-context.js"
+import { recordingModuleServer } from "./testing/module-server.js"
+import { createToolRegistrar, type ToolConfig } from "./tool-registrar.js"
+
+/**
+ * The write audit line (W6 of #842): the registrar logs one line per call of a write, whatever it
+ * answered, and none for a read.
+ */
+
+let log: MockInstance<(line: string) => void>
+
+beforeEach(() => {
+  log = vi.spyOn(console, "log").mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const lines = () => log.mock.calls.map(([line]) => String(line))
+
+/** The lines with each reference as `ref=N`. */
+const stableLines = () => lines().map((line) => line.replace(/ ref=\d+ /, " ref=N "))
+
+const shape = { incidentId: z.string(), engine: z.string().optional() }
+const WRITE = { destructiveHint: false }
+
+/** `tool` registered alone and called with `args` as alice, with her bearer token. */
+async function callAsAlice(
+  tool: Partial<ToolConfig<object, typeof shape>>,
+  args: Record<string, unknown> = { incidentId: "i-1", engine: "prod-a" },
+) {
+  const recording = recordingModuleServer()
+  createToolRegistrar(
+    recording.server,
+    {},
+  )({
+    name: "engine_resolve_incident",
+    description: "",
+    inputSchema: shape,
+    annotations: WRITE,
+    audit: { targets: ["incidentId"], engine: (call) => call.engine },
+    handler: () => Promise.resolve({ success: true }),
+    ...tool,
+  })
+  const info = { authUserId: "alice", authorization: "Bearer alice-token-1234" }
+  return runWithMcpRequestInfo(info, () => recording.tool("engine_resolve_incident").call(args))
+}
+
+/** A failure the transport gave as the cause of the engine module's error. */
+function transportCaused(mayHaveApplied: boolean): Error {
+  const failure = Object.assign(new Error("connection failed"), { mayHaveApplied })
+  return new Error("connection to engine prod-a failed", { cause: failure })
+}
+
+describe("the write audit line of a registrar tool", () => {
+  it("logs a write once it answered: tool, outcome, reference, engine, caller and target", async () => {
+    const result = await callAsAlice({})
+    expect(result.isError).toBeUndefined()
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident done ref=N engine="prod-a" caller="alice" incidentId="i-1"',
+    ])
+  })
+
+  it("logs no read, and a write without an audit config by its tool, outcome and reference", async () => {
+    await callAsAlice({ annotations: { readOnlyHint: true } })
+    expect(lines()).toEqual([])
+    await callAsAlice({ annotations: undefined, audit: undefined })
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident done ref=N engine=- caller="alice"',
+    ])
+  })
+
+  it("logs a refused write as refused, by the tool's own rule", async () => {
+    const refusal = Object.assign(new Error("Engine prod-a is read-only."), {
+      code: "ENGINE_READ_ONLY",
+    })
+    const result = await callAsAlice({
+      audit: { targets: ["incidentId"], refused: (error) => error === refusal },
+      handler: () => Promise.reject(refusal),
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toBe("[ENGINE_READ_ONLY] Engine prod-a is read-only.")
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident refused ref=N engine=- caller="alice" incidentId="i-1"',
+    ])
+  })
+
+  it("logs a failed write as failed, and one the transport says may have applied as such", async () => {
+    const refused = () => true
+    await callAsAlice({ handler: () => Promise.reject(new Error("[500] boom")) })
+    await callAsAlice({ handler: () => Promise.reject(transportCaused(false)) })
+    await callAsAlice({
+      audit: { refused },
+      handler: () => Promise.reject(transportCaused(true)),
+    })
+    await callAsAlice({
+      handler: () => Promise.reject(Object.assign(new Error("504"), { mayHaveApplied: true })),
+    })
+    expect(stableLines().map((line) => line.split(" ").slice(0, 3).join(" "))).toEqual([
+      "write engine_resolve_incident failed",
+      "write engine_resolve_incident failed",
+      "write engine_resolve_incident may-have-applied",
+      "write engine_resolve_incident may-have-applied",
+    ])
+  })
+
+  it("looks for the transport's word through a bounded chain of causes", async () => {
+    const looped: Error & { cause?: unknown } = new Error("loop")
+    looped.cause = looped
+    await callAsAlice({ handler: () => Promise.reject(looped) })
+    await callAsAlice({ handler: () => Promise.reject(new Error("no cause", { cause: null })) })
+    expect(stableLines().map((line) => line.split(" ")[2])).toEqual(["failed", "failed"])
+  })
+
+  it("mints a reference per write, which the handler reads and its line names", async () => {
+    const seen: (number | undefined)[] = []
+    const handler = () => {
+      seen.push(currentOperationReference())
+      return Promise.resolve({})
+    }
+    await callAsAlice({ handler })
+    await callAsAlice({ handler })
+    await callAsAlice({ handler, annotations: { readOnlyHint: true } })
+    const [first, second, read] = seen
+    expect(lines().map((line) => Number(/ ref=(\d+) /.exec(line)?.[1]))).toEqual([first, second])
+    expect(first).not.toBe(second)
+    for (const reference of [first, second]) {
+      expect(Number.isSafeInteger(reference) && Number(reference) >= 1).toBe(true)
+    }
+    expect(read).toBeUndefined()
+    expect(currentOperationReference()).toBeUndefined()
+  })
+
+  it("names no caller without the server's OAuth, and never hands the SDK its config", async () => {
+    const recording = recordingModuleServer()
+    createToolRegistrar(
+      recording.server,
+      {},
+    )({
+      name: "notes_add_note",
+      description: "",
+      audit: { targets: [] },
+      handler: () => Promise.resolve(null),
+    })
+    await recording.tool("notes_add_note").call({})
+    expect(stableLines()).toEqual(["write notes_add_note done ref=N engine=- caller=-"])
+    expect(recording.tool("notes_add_note").config).not.toHaveProperty("audit")
+  })
+})
+
+describe("a write audit hook that throws", () => {
+  const thrower = () => {
+    throw new TypeError("Cannot read properties of undefined")
+  }
+
+  it("never fails a write that applied: its line names no engine", async () => {
+    const applied: string[] = []
+    const result = await callAsAlice({
+      audit: { targets: ["incidentId"], engine: thrower },
+      handler: (_client, args) => {
+        applied.push(args.incidentId)
+        return Promise.resolve({ success: true })
+      },
+    })
+    expect(applied).toEqual(["i-1"])
+    expect(result.isError).toBeUndefined()
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident done ref=N engine=- caller="alice" incidentId="i-1"',
+    ])
+  })
+
+  it("withholds each text its mask cannot mask, whole", async () => {
+    const result = await callAsAlice({
+      audit: { targets: ["incidentId"], engine: (call) => call.engine, mask: thrower },
+    })
+    expect(result.isError).toBeUndefined()
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident done ref=N engine="***" caller="***" incidentId="***"',
+    ])
+  })
+
+  it("logs a failure its rule cannot class as failed, and answers the handler's error", async () => {
+    const result = await callAsAlice({
+      audit: { refused: thrower },
+      handler: () => Promise.reject(new Error("Engine prod-a answered 500.")),
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toBe("Engine prod-a answered 500.")
+    expect(stableLines()).toEqual([
+      'write engine_resolve_incident failed ref=N engine=- caller="alice"',
+    ])
+  })
+})

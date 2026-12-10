@@ -9,6 +9,8 @@ import {
   DEFINITION,
   ELEMENTS,
   elementsFor,
+  FAILED_JOB_KEY,
+  FAILED_ORDER_KEY,
   INCIDENT,
   INCIDENT_KEY,
   incidentsFor,
@@ -30,6 +32,7 @@ import { tasksFor } from "./c8-tasks.js"
 
 export {
   COUNTED_ENDED,
+  FAILED_JOB_KEY,
   FAILED_ORDER_KEY,
   INCIDENT_KEY,
   LONG_ORDER_KEY,
@@ -48,7 +51,9 @@ export {
  * task (c8-tasks.ts), message subscription and variable searches, an instance and an incident by
  * their keys. Its token endpoint names the client in the token it grants: the cluster grants the
  * client `NO_TASK_GRANT_CLIENT` no READ_USER_TASK, so its task search lists none, as 8.10 filters
- * silently. Every request is recorded, so a scenario counts what the server asked for:
+ * silently. It takes the two writes of a retry of its incident (#842 S6), its job's retries and the
+ * incident's resolution, and reads them as before, as a cluster's search shows a write late. Every
+ * request is recorded, so a scenario counts what the server asked for:
  * `GET /__control/requests` answers them as `METHOD target`, `DELETE` forgets them. Kept free of
  * the server graph, so the spec's workers never load it.
  */
@@ -64,6 +69,12 @@ export const NO_TASK_GRANT_CLIENT = "pulse-host-sim-no-tasks"
 const NO_TASK_GRANT_TOKEN = "c8-host-sim-token-no-tasks"
 
 const json = (body: unknown): EngineReply => ({ body })
+
+/** A request as `METHOD target`, a variable's write (#842 S9) and a cancel (S8) with its body as sent. */
+const lineOf = ({ method, target, body }: SentRequest) =>
+  method === "PUT" || target.endsWith("/cancellation")
+    ? `${method} ${target} ${body ?? ""}`
+    : `${method} ${target}`
 
 /** The client a token request names, in its form (`client_id`) or its Basic credentials. */
 function clientOf({ authorization, body }: SentRequest): string | null {
@@ -125,9 +136,22 @@ function readOf(target: string): EngineReply {
   return RESOURCE.test(target) ? missing(target) : notFound(target)
 }
 
+/**
+ * The writes the cluster takes: a retry of the world's incident, the job's retries then its
+ * resolution (#842 S6), a variable of its failed order (#842 S9) and that order's cancel (S8),
+ * which it keeps as before, as a cluster's search shows a write late.
+ */
+const WRITES: ReadonlySet<string> = new Set([
+  `PATCH /v2/jobs/${FAILED_JOB_KEY}`,
+  `POST /v2/incidents/${INCIDENT_KEY}/resolution`,
+  `PUT /v2/element-instances/${FAILED_ORDER_KEY}/variables`,
+  `POST /v2/process-instances/${FAILED_ORDER_KEY}/cancellation`,
+])
+
 /** The cluster's answer to `request`, the token endpoint's to a token request. */
 const clusterAnswer: EngineAnswer = (request) => {
   if (request.target === C8_TOKEN_PATH) return tokenOf(request)
+  if (WRITES.has(`${request.method} ${request.target}`)) return { status: 204, raw: "" }
   const search = SEARCHES[request.target]
   if (request.method === "POST" && search !== undefined) {
     return search(JSON.parse(request.body ?? "{}") as Search, request)
@@ -149,8 +173,6 @@ export interface C8Engine {
   ): Record<string, unknown>
   close(): Promise<void>
 }
-
-const lineOf = ({ method, target }: SentRequest) => `${method} ${target}`
 
 /** Starts the cluster; its control answers and forgets what it was asked. */
 export async function startC8HostEngine(): Promise<C8Engine> {

@@ -10,7 +10,7 @@ import {
   type TokenMove,
   type VariableChange,
 } from "@miragon/pulse-engine-core"
-import type { EnginePort } from "@miragon/pulse-c7-core"
+import { type EnginePort, variableChangeBody } from "@miragon/pulse-c7-core"
 import {
   findActivityTree,
   findHistoricBatch,
@@ -24,7 +24,6 @@ import { MigrationBody } from "./writing/migration-body.js"
 import { MoveBody } from "./writing/move-body.js"
 import { Redaction } from "./writing/redaction.js"
 import { SourceToken } from "./writing/source-token.js"
-import { VariableBody } from "./writing/variable-body.js"
 
 const NOT_STARTED_WHEN: ReadonlySet<RuntimeFailure> = new Set<RuntimeFailure>([
   "unreachable",
@@ -44,7 +43,12 @@ export class C7ProcessCommands implements ProcessCommands {
 
   setVariable(instanceId: InstanceId, change: VariableChange): Promise<void> {
     return ErrorTranslation.commanded(
-      () => this.writer.setVariable(instanceId, change.name, VariableBody.of(change)),
+      () =>
+        this.writer.setVariable(
+          instanceId,
+          change.name,
+          JSON.stringify(variableChangeBody(change)),
+        ),
       Redaction.ofValue(change.valueJson),
     )
   }

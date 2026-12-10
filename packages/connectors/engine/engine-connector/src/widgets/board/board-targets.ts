@@ -1,12 +1,15 @@
 import type { BoardTarget } from "@miragon/pulse-blocks"
 import type { BoardStartData } from "../../view-models.board.js"
-import type { CockpitView } from "../../view-models.js"
+import type { CockpitSection, CockpitView } from "../../view-models.js"
 
 /** Where a tile's click goes: a route of the cockpit on one of the board's engines. */
 export interface EngineTarget {
   readonly engine: string
   readonly view: CockpitView
 }
+
+/** Whether the cockpit's route of `section` reads the target's engine (`routeServes`). */
+type Serves = (section: CockpitSection) => boolean
 
 type Tile = BoardStartData["rows"][number][number]
 type Instance = NonNullable<
@@ -88,10 +91,10 @@ function processLabel(
 function instanceView(
   target: Extract<BoardTarget, { kind: "instance" }>,
   data: BoardStartData,
-  incidents: boolean,
+  serves: Serves,
 ): CockpitView {
   const { engine, instanceId, incidentId } = target
-  if (incidentId !== undefined && incidents) {
+  if (incidentId !== undefined && serves("incident-detail")) {
     return { section: "incident-detail", incidentId, ...incidentLabel(data, engine, incidentId) }
   }
   const instances = listed(data, engine, instanceId)
@@ -107,19 +110,24 @@ function instanceView(
   }
 }
 
-/** An engine's count: its overview; with incident its incidents, else its processes with one. */
-function engineView(withIncident: boolean, incidentsRead: boolean): CockpitView {
+/**
+ * An engine's count: its overview; with incident its incidents where their route reads the engine,
+ * else its processes with one.
+ */
+function engineView(withIncident: boolean, serves: Serves): CockpitView {
   if (!withIncident) return { section: "overview" }
-  return incidentsRead ? { section: "incidents" } : { section: "overview", focus: "incidents" }
+  return serves("incidents")
+    ? { section: "incidents" }
+    : { section: "overview", focus: "incidents" }
 }
 
 function instancesView(
   target: Extract<BoardTarget, { kind: "instances" }>,
   data: BoardStartData,
-  incidentsRead: boolean,
+  serves: Serves,
 ): CockpitView {
   const incidents = target.filter.scope === "withIncident"
-  if (target.bpmnProcessId === undefined) return engineView(incidents, incidentsRead)
+  if (target.bpmnProcessId === undefined) return engineView(incidents, serves)
   return {
     section: "process-detail",
     processDefinitionKey: target.bpmnProcessId,
@@ -136,24 +144,24 @@ function instancesView(
  * or, ended, its history; the instances of a process open the process, with incident on its
  * incidents; an engine's count opens its overview, with incident its incidents. A drill carries
  * the name the board's tiles give for its crumb, as the cockpit's own drills do: an instance's
- * business key, a process's name, an incident's element. Where the cockpit's incident view does
- * not read the engine (`incidents` false: Camunda 8, whose incidents the web app's instance screen
- * shows), an incident opens the instance that holds it with the incident in focus, which a Camunda
- * 8 cluster never copies, and an engine's count with incident its processes with one (the web
- * app's engine screen at `?scope=incident`). In a chat the instance opens the cockpit's instance
- * view, which reads a cluster (#767 C5), and the engine's count its overview, which shows every
- * process (`useOpens` of board-view.tsx).
+ * business key, a process's name, an incident's element. Each drill keys on the mark of the route
+ * it opens (`serves`): where the cockpit's incident view does not read the engine (Camunda 8, whose
+ * incidents the web app's instance screen shows), an incident opens the instance that holds it with
+ * the incident in focus, which a Camunda 8 cluster never copies, in a chat the cockpit's instance
+ * view (#767 C5); the cockpit's incidents read either dialect (C2), so an engine's count with
+ * incident opens them on a cluster too, and its processes with one (the web app's engine screen at
+ * `?scope=incident`) only where they do not read the engine.
  */
 export function engineTargetOf(
   target: BoardTarget,
   data: BoardStartData,
-  incidents = true,
+  serves: Serves,
 ): EngineTarget {
   return {
     engine: target.engine,
     view:
       target.kind === "instance"
-        ? instanceView(target, data, incidents)
-        : instancesView(target, data, incidents),
+        ? instanceView(target, data, serves)
+        : instancesView(target, data, serves),
   }
 }

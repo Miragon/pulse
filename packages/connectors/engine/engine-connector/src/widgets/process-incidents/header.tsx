@@ -15,6 +15,7 @@ import {
 import { CircleDot } from "lucide-react"
 import type { ProcessIncidentsData } from "../../view-models.js"
 import { useNav } from "../navigation.js"
+import { useActionAllowed } from "../lib/engine-action.js"
 import { useHandOff, type HandOff } from "../lib/hand-off.js"
 import { useT } from "../../messages/use-t.js"
 import { diagramActivityFraction } from "./activity-scope.js"
@@ -31,11 +32,13 @@ function problemActivitiesOf({ activities, elements }: ProcessIncidentsData): st
 
 /**
  * The definition's name is the deployer's text: quoted. A Camunda 8 cluster (`elements` set) is
- * read-only, which the facts say beside its counts, a lower bound where so flagged.
+ * read-only unless the retry runs on it here (`writable`, #842 S6), which the facts say beside its
+ * counts, a lower bound where so flagged.
  */
 export function triageProcessHandOff(
   data: ProcessIncidentsData,
   engine: string | undefined,
+  writable = false,
 ): HandOff {
   const fraction = diagramActivityFraction(data)
   return {
@@ -50,7 +53,7 @@ export function triageProcessHandOff(
       failedJobs: data.failedJobs,
       failedJobsAtLeast: data.failedJobsAtLeast,
       runningInstances: data.runningInstances,
-      readOnly: data.elements === undefined ? undefined : true,
+      readOnly: data.elements === undefined ? undefined : !writable,
       problemActivities: problemActivitiesOf(data),
       affectedDiagramActivities: fraction?.affected,
       diagramActivities: fraction?.total,
@@ -92,6 +95,22 @@ function HeaderSub({ data }: { data: ProcessIncidentsData }) {
 }
 
 /**
+ * The chat's hand-off to assess the process; on a cluster's process (`elements` set) its facts say
+ * whether the retry runs on it here (#842 S6).
+ */
+function TriageButton({ data, engine }: { data: ProcessIncidentsData; engine: string }) {
+  const { ask } = useHandOff()
+  const clusterWrites = useActionAllowed("engine_retry_incident", engine)
+  return (
+    <HandOffButton
+      action="assess"
+      variant="toolbar"
+      prompt={ask(triageProcessHandOff(data, engine, clusterWrites))}
+    />
+  )
+}
+
+/**
  * The view's single action home: deterministic first, then the web app, then the chat. Loading or
  * failed, it keeps the route's `title` (the process's name where the route had it, else its key).
  */
@@ -101,7 +120,6 @@ export function ProcessDetailHeader({
 }: DefinitionScope & { title?: string }) {
   const t = useT()
   const go = useNav()
-  const { ask } = useHandOff()
   const { data, loading, error, refetch } = useDefinitionData(scope)
 
   if (!data) {
@@ -147,11 +165,7 @@ export function ProcessDetailHeader({
                   variant="toolbar"
                 />
               )}
-              <HandOffButton
-                action="assess"
-                variant="toolbar"
-                prompt={ask(triageProcessHandOff(data, scope.engine))}
-              />
+              <TriageButton data={data} engine={scope.engine} />
             </>
           }
         />

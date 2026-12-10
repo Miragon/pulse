@@ -10,15 +10,16 @@ and Camunda 8 hold the same runtime data, named, numbered and paged differently.
 fixes the questions Pulse asks a process engine and the words of the answers, in Pulse's own
 vocabulary: process, version, instance and element ids, read models, queries, bulk operations,
 migration plans and one error. Both dialects answer the reads with an implementation of their own,
-and the conformance kit proves that they mean the same thing, the tenants of a process too; the
-writes, the bulk operations and the migration plans, answered by Camunda 7 alone, stand here ahead
-of that rule, as [the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version
+and the conformance kit proves that they mean the same thing, the tenants of a process too, and so
+do both answer the retry of an incident, the change of a variable and the cancel of a root instance; the other writes, the bulk operations and the migration
+plans, answered by Camunda 7 alone, stand here ahead of that rule, as [the admission rule](#the-admission-rule) lists. Below 1.0: pin the exact version
 and update all `@miragon/pulse-*` packages together.
 
 The engine family is the neutral layer above the dialects: its module, the MCP server's engine
 module, serves every dialect, and this package is its core. A dialect (Camunda 7 REST, and
-Camunda 8's REST API, read-only) is a family of its own whose core or adapter implements this
-contract, Camunda 8's its reads.
+Camunda 8's REST API) is a family of its own whose core or adapter implements this contract,
+Camunda 8's its reads, the retry of an incident, the change of a variable and the cancel of a root
+instance.
 
 ## Install
 
@@ -67,7 +68,8 @@ laws read the tenant world beside the read world: the world's keys deployed in t
 (`WORLD_TENANT_DEPLOYMENTS`) beside a process of its own in `pulse-north`, `pulse-claim`, whose
 one user task checks a claim (`WORLD_TENANT_CLAIM`), a label failing on each of their label
 versions (`WORLD_TENANT_INSTANCES`: one in `pulse-north`, one on each version in `pulse-south`,
-each with its open incident) and a claim waiting at its check (`WORLD_TENANT_WAITING`), which your
+each with its open incident, all three failed at the label's task with one text) and a claim
+waiting at its check (`WORLD_TENANT_WAITING`), which your
 harness seeds after the read laws ran or into an engine of its own, since the read laws that read
 every incident, job without retries or open task of the engine and the read world's other readers
 (a recorded board, the screens) count them. The job laws read the job
@@ -75,15 +77,42 @@ world beside the read world: one version of `pulse-invoice` whose one task runs 
 (`WORLD_JOB`) and an instance per outcome of it (`WORLD_JOB_INSTANCES`): a job failed with retries
 left, a completed job, and a job run out of retries whose instance was canceled then, which your
 harness seeds after the read laws ran and, where it runs the command laws too, before them, whose
-writes fail and retry jobs of their own. The kit proves itself: 216 saboteurs, each the fake with
-one flaw, fail exactly their laws (the package's `test/`).
+writes fail and retry jobs of their own. `registerCommandLaws` registers the laws of every write
+port; an implementation that answers some ports registers each port's laws alone, over the commands
+of that port (`registerIncidentRetryLaws`, `registerVariableChangeLaws`, `registerTokenMoveLaws`,
+`registerBulkCancellationLaws`, `registerInstanceMigrationLaws`), sharing one prepared harness if
+it likes, and where it answers the migration and the bulk port both, the law they hold together,
+that the bulk Stop halts a migration operation (`registerMigrationStopLaws`). The cancel of one
+root instance, `InstanceCancellations` (#842 S8), stands beside those ports and outside
+`ProcessCommands`: `registerInstanceCancellationLaws` registers its laws alone, over a world of its
+own (`InstanceCancelWorld`: `CMD-CANCEL`, which fails at its charge, `CMD-CALLER` and
+`CMD-CHAIN`, which each wait in the label they called, and `CMD-DONE`, which ended at once, of
+`WORLD_CANCEL_INSTANCES`, and an unknown instance), and `registerCommandLaws` leaves them out. A
+cancelled root reads terminated with its open incidents closed, the instances it called terminated
+with it, a called instance is refused with its root's id in the words, and
+an unknown or ended instance or a blank reason is rejected; the reason is required on every
+dialect, though a cluster keeps it nowhere (W11 (a)). The retry laws read
+the command world's retry part alone (`IncidentRetryWorld`: `CMD-RETRY`, `CMD-TWICE` and `CMD-KEEP`
+of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), and the variable
+laws its variable part alone (`VariableChangeWorld`: `CMD-EDIT`, which waits, and `CMD-ENDED` of
+`WORLD_VARIABLE_INSTANCES`, and an unknown instance), so a harness that answers only one of those
+ports seeds only its part, after the read laws ran. `registerVariableChangeLaws` takes a subset of
+its laws as a second argument, as `registerRuntimeLaws` does; a subset admits nothing by the
+admission rule, which counts a set only where a dialect registers it whole. The kit proves itself:
+244 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
+its port's and those it holds with another port (the package's `test/`).
 
 ## What it provides
 
-- **`.`:** the ports `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
-  three of them optional) and `ProcessCommands` (6 writes: retry an incident, set a variable, move a
-  token, cancel and migrate instances in bulk, stop a bulk operation; Camunda 7's alone, as the
-  admission rule's table lists); the branded ids
+- **`.`:** the read port `ProcessRuntime` (24 methods, from `describeEngine` to `checkMigration?`,
+  three of them optional); a write port per meaning, each admitted by laws of its own (#842 S2):
+  `IncidentRetries` (retry an incident) and `VariableChanges` (set a variable), which both
+  dialects answer since #842 S4 and S9, `InstanceCancellations` (cancel a root instance, with a
+  reason), which both answer since S8 and no `ProcessCommands` holds, and `TokenMoves` (move a
+  token), `BulkCancellations` (cancel
+  instances in bulk, stop a bulk operation) and `InstanceMigrations` (migrate instances in bulk),
+  Camunda 7's alone, as the admission rule's table lists; and `ProcessCommands`, their intersection, the six writes of an engine that answers
+  every port; the branded ids
   (`InstanceId("…")`, `DefinitionId`, `BpmnProcessId`, `TenantId`, `ElementId` and more); the
   read models, every one that names a version or a process key with its tenant (`tenantId`, null
   for none, never `""` or a default id: a process is a key in one tenant, owner decision of
@@ -122,8 +151,11 @@ one flaw, fail exactly their laws (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 15 command laws,
-  7 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
+- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 16 command laws, a
+  set per write port, 2 incident retry, 3 variable change, 3 token move, 4 bulk cancellation and 3
+  instance migration laws, and 1 migration stop law the migration and the bulk port hold together,
+  4 instance cancellation laws beside them over `WORLD_CANCEL_INSTANCES`,
+  8 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
   `NEUTRAL_DIAGRAMS` with fixed element ids), its tenant world (`WORLD_TENANT`,
   `WORLD_TENANT_DEPLOYMENTS`, `WORLD_TENANT_INSTANCES`, `WORLD_TENANT_WAITING`), its job world (`WORLD_JOB`,
   `WORLD_JOB_INSTANCES`) and
@@ -414,8 +446,10 @@ never with a flag that can disagree with what the engine does:
   every other condition answers correctly.
 - **Migration planning is optional, as a pair.** An engine without `proposeMigration?` and
   `checkMigration?` plans no migration, and a surface offers none; an engine with one of them
-  only fails the plan laws. An engine that migrates (`ProcessCommands.migrateInstances`) plans
-  too: the migration command laws take their plan from `proposeMigration` and fail without it.
+  only fails the plan laws. An engine that migrates (`InstanceMigrations`) plans too: the
+  instance migration laws take their plan from `proposeMigration` and fail without it. They stop
+  no operation; the migration stop law (`migration stops:`) holds the Stop of `BulkCancellations`
+  to a migration operation, since the editors stop a migration's run through it.
 - **An instance's lists each say whether they were cut.** `InstanceDetail.truncated` holds a flag
   per list (`path`, `incidents`, `waitStates`, `variables`), set where the engine stopped reading
   that list: Camunda 7 cuts the tree of called instances at depth 10 or 100 instances (its wait
@@ -491,8 +525,11 @@ the same meaning, proven by a law of the conformance kit that both run. The read
 Camunda 7 (Operaton and CIB seven over the C7 adapter's and the MCP server's wires) and on
 Camunda 8 (a cluster over the C8 adapter's and the MCP server's wires), the tenant laws on both
 too (Camunda 7's on both images over the same wires, Camunda 8's on a cluster with multi-tenancy
-over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; the
-command laws run on Camunda 7 alone. What
+over the C8 adapter's and the MCP server's wires), and so do the job laws, all of them in CI; of
+the laws of the write ports, each port's a set of its own, the retry port's and the variable port's
+run on both (a cluster over the C8 adapter's wire since #842 S4 and S9), and so do the cancel laws
+(since S8: Camunda 7 over the MCP server's wire through `engine_cancel_process_instance`, a cluster
+over the C8 adapter's and the MCP server's), the others' on Camunda 7 alone. What
 stands here ahead of that, the table lists, each with why and the laws that admit it once both
 dialects run them; a further entry ahead of the rule is the owner's decision in review, as a row
 of the table. A rule only one dialect's surfaces apply (durations, the findings of a verdict
@@ -504,11 +541,26 @@ the kit names its laws by (`definitions:`, `incidents:` …), or by the prefix a
 share where others share their topic (`variables: an instance's own`): a proof by laws one dialect
 runs alone fails, and so does a row whose laws both run.
 
-| Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `ProcessCommands`, `VariableChange`, `TokenMove`, `CancelOptions`, `MoveReasons`                                                            | Camunda 7; Camunda 8 is read-only in Pulse               | The writes of Pulse for VS Code and Pulse for Orca: their runtime view writes through one port for every dialect, and `MoveReasons` is its rule of a token move's reason                               | `commands:`                                       |
-| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                              | `bulk:`                                           |
-| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out        | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break | `migration:`, on a runtime that declares the pair |
+| Admitted ahead                                                                                                                              | Answered by                                              | Why it stands here                                                                                                                                                                                     | Admitted once both run                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `TokenMoves`, `TokenMove`, `MoveReasons`                                                                                                    | Camunda 7; no Camunda 8 adapter answers it               | The token move of the editors, `MoveReasons` its rule of a move's reason; a cluster's modification takes no reason                                                                                     | `token moves:`                                                                                                              |
+| `BulkCancellations`, `CancelOptions`                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The bulk cancel of the editors and its Stop; a cluster's batch cancels its active root instances alone                                                                                                 | `bulk cancellations:`                                                                                                       |
+| `InstanceMigrations`                                                                                                                        | Camunda 7; no Camunda 8 adapter answers it               | The migration of the editors, offered beside `BulkCancellations` alone, whose Stop ends its run (`migration stops:`, the row below); a cluster proposes no plan                                        | `instance migrations:`                                                                                                      |
+| `ProcessCommands`                                                                                                                           | Camunda 7; no Camunda 8 adapter answers it               | The intersection of the five write ports, which an implementation that answers each of them implements, and the Stop of a migration the editors need of two of them                                    | `incident retries:`, `variable changes:`, `token moves:`, `bulk cancellations:`, `instance migrations:`, `migration stops:` |
+| `BulkOperation`, `BulkFailure`, `BulkOperationKind`, `BulkOperationId`, `ProcessRuntime.getBulkOperation`, `ProcessRuntime.getBulkFailures` | Camunda 7; Camunda 8 answers no operation and no failure | The progress of the bulk writes above, which the runtime view reads through the read port                                                                                                              | `bulk cancellations:`                                                                                                       |
+| `MigrationPlan`, `MigrationCheck`, `MigrationProblem`, `ElementMapping`, `ProcessRuntime.proposeMigration`, `ProcessRuntime.checkMigration` | Camunda 7; Camunda 8 leaves the optional pair out        | The plan the editors check before a migration; the pair entered as optional before the first release, on the evidence of the Camunda 8 adapter's branch (#543), so that adapter landed without a break | `migration:`, on a runtime that declares the pair                                                                           |
+
+The writes stood in one row, `ProcessCommands`, until 2026-12-08 (S2 of #842, the owner's answer
+W8 (a)): a dialect that answers one write could prove nothing. Each write is now a port of its own,
+admitted alone once both dialects run its laws, and `ProcessCommands` stays their intersection for
+the runtime view, whose adapters say which ports they answer. The split breaks no implementation
+outside this repository: `ProcessCommands` has its six members, `CommandHarness` its shape (the
+type of its commands a parameter, `ProcessCommands` by default, and the type of its world a
+second, `CommandWorld` by default, #842 S4) and `registerCommandLaws` registers
+every port's laws as before, while the laws took their port's topic (`incident retries:` for
+`commands:`, `bulk cancellations:` for `bulk:`, `instance migrations:` for the migration laws).
+The Stop that ended a migration law, which held the bulk Stop to a migration operation in passing,
+is a law of its own, `migration stops:`, which `registerCommandLaws` registers too.
 
 Entered by the rule: the open root incidents of a process and a version (`incidents`) on
 2026-11-21, their laws passing on the fake, on Operaton and CIB seven and on a local Camunda 8
@@ -552,7 +604,26 @@ task wait's task (`taskId`, `createdAt` and `priority` of `WaitState`) on 2026-1
 #841), optional fields, so no breaking change, its read law passing on the fake, on Operaton and
 CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster on H2 with Basic, 8.9.28 and
 8.10.9 over the C8 adapter's wire, there over an instance at two job-worker user tasks too, and
-8.10.9 over the MCP server's. Three answers Camunda 8 needs entered ahead before the first release
+8.10.9 over the MCP server's; and the incident retry (`IncidentRetries`) on 2026-12-08 (S4 of
+#842, the owner's answers W2 (a) and W12 (a) of that day), the first write port both dialects
+answer, a port of its own since S2, so no breaking change, its two laws passing on the fake, on
+Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster over the C8
+adapter's, 8.9.28 and 8.10.9 on H2 with Basic and a writer grant (`UPDATE_PROCESS_INSTANCE`),
+where a login that only reads is refused as `forbidden`, and on both over the MCP server's
+wire through `engine_retry_incident` on 2026-12-09 (S5); and the variable change
+(`VariableChanges`, `VariableChange`) on 2026-12-09 (S9 of #842, the owner's answers W1 (b) and
+W8 (a)), a port of its own since S2, so no breaking change, its three laws passing on the fake, on
+Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster, 8.9.28 and
+8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire and the MCP server's through
+`engine_change_variable`, which passes two of them on Operaton and CIB seven too (the server's
+Camunda 7 read gives a Long past 2^53 as text): one variable in the instance's own scope, its
+value's text as written, and a type refused, since a cluster keeps none; and the cancel of a root
+instance (`InstanceCancellations`) on 2026-12-09 (S8 of #842, the owner's answers W8 (a), W10 (a)
+and W11 (a)), a new port outside `ProcessCommands`, so no breaking change, its four laws passing
+on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over the MCP server's wire through
+`engine_cancel_process_instance` (the C7 adapter answers no single cancel) and on a local Camunda 8
+cluster, 8.9.28 and 8.10.9 on H2 with Basic and the writer's `CANCEL_PROCESS_INSTANCE`, over the
+C8 adapter's wire and the MCP server's. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
@@ -571,9 +642,17 @@ incidents, which every harness fails the same way, to one and the same type, so 
 carries a value that differs from incident to incident, such as its id or key, fails it. They
 passed on the fake, on Operaton and CIB seven and on a local Camunda 8 cluster (8.9.28 and 8.10.9
 on H2) over the wires above. No law holds the word a dialect names the type by or that the message
-reaches the cause: each dialect's own tests pin both. The world holds one instance per failure,
-so no law holds two incidents of one failure to one cause: each harness fails the world with a
-text of its own, and the mask's grouping is held by the package's tests and its mutation testing.
+reaches the cause: each dialect's own tests pin both. The read world holds one instance per
+failure, so a `tenants:` law holds two incidents of one failure to one cause over the tenant world
+(2026-12-08, S1 of #671): its three labels, on three versions in two tenants, which every harness
+fails at the label's task with one text of its own, share one cause at that element, apart from
+the read world's failure at the charge, and group by process and tenant as one in `pulse-north` and
+two in `pulse-south`. A message that carries a value of its instance the signature keeps fails it,
+and so does a cause key without its element where the charge fails with the label's text, as on
+the fake and on Camunda 8. It passed on the fake, on Operaton and CIB seven over the C7 adapter's
+wire and the MCP server's, and on a local Camunda 8 cluster (8.10.9 on H2 with Basic and
+multi-tenancy) over the C8 adapter's and the MCP server's wires. What the mask hides (ids, quoted
+values, numbers) is held by the package's tests and its mutation testing.
 
 It is imported where a dialect is implemented (the `src` of a dialect's core, its main entry alone
 and never from the core's `./testing`: c7-core applies `RootCauses`, `IncidentCauses` and

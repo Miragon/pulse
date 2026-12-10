@@ -21,7 +21,9 @@ import { ENGINE_CONTROL_ENV } from "../engines.js"
  * alone (`chain-engine.ts`: an instance that waits for the root incident of the instance it called),
  * without boards; `trail` over the same engine with a board over it (`fixtures/chain-boards`);
  * `search` over the stub engine, the Camunda 8 cluster and a refused Camunda 8
- * profile, which the search across engines asks each.
+ * profile, which the search across engines asks each; `incidents` over the medium Camunda 7 world
+ * of the request-count goldens (its cause list's read stops), the Camunda 8 cluster, the broken
+ * engine and a refused Camunda 8 profile, which the incident screen reads each of.
  */
 export const DEPLOYMENTS = {
   main: "WEB_SIM_URL",
@@ -34,6 +36,7 @@ export const DEPLOYMENTS = {
   trail: "WEB_SIM_TRAIL_URL",
   search: "WEB_SIM_SEARCH_URL",
   noHistory: "WEB_SIM_NO_HISTORY_URL",
+  incidents: "WEB_SIM_INCIDENTS_URL",
 } as const
 export type Deployment = keyof typeof DEPLOYMENTS
 
@@ -171,6 +174,13 @@ export const navigation = (page: Page) =>
 /** An entry of the page's navigation by its whole name ("Incidents", "Jobs", an engine's id). */
 export const navEntry = (page: Page, name: string) =>
   navigation(page).getByRole("link", { name, exact: true })
+
+/**
+ * A section of the open engine in the page's navigation by its whole name ("Incidents", "Jobs"):
+ * the entry Incidents under Start, the incident screen over every engine, shares its name.
+ */
+export const sectionEntry = (page: Page, name: string) =>
+  navigation(page).getByRole("group", { name: "Engines" }).getByRole("link", { name, exact: true })
 
 /** A tool call the page posted to the API. */
 export interface PageCall {

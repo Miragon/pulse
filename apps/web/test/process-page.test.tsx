@@ -5,7 +5,9 @@ import { useHostLocation, type ViewComponent } from "@miragon/pulse-widget-shell
 import { WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import {
   callsOf,
+  ENGINE_SCREEN_FEED,
   engineList,
+  engineScreen,
   INSTANCES_FEED,
   PROCESS_SCREEN_FEED,
   settled,
@@ -63,6 +65,9 @@ function server() {
           )
         case INSTANCES_FEED:
           return result(WORLD_SCREENS.instanceList)
+        case ENGINE_SCREEN_FEED:
+          // The bar's count of the process's open root incidents (#671 S8).
+          return Response.json(engineScreen(args?.engine))
         case "engine_bpmn_xml_data":
           return result({ processDefinitionId: args?.processDefinitionId, bpmnXml: null })
         default:

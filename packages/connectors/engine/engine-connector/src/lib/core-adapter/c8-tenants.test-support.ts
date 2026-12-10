@@ -1,8 +1,8 @@
 /**
  * The kit's tenant world on the connector's Camunda 8 cluster (c8-runtime.engine.test.ts), where a
  * leg runs it with multi-tenancy (`PULSE_C8_TENANCY=multi`, c8-cluster.test-support.ts): its two
- * tenants opened before the read world is seeded, the seeding and the reading login members of
- * them and of the default tenant, then after every other case the tenant world seeded by c8-core
+ * tenants opened before the read world is seeded, the seeding, the reading and the writing login
+ * members of them and of the default tenant, then after every other case the tenant world seeded by c8-core
  * (`C8TenantSeed`) with its instances, one failing label in pulse-north and one on each version in
  * pulse-south, and a claim waiting at its check in pulse-north, so the kit's tenant laws read the
  * instance, incident, job and task filters by tenant over the MCP server's own wire, as the
@@ -41,11 +41,11 @@ function worldDiagram(process: string): string {
   return fs.readFileSync(file, "utf8")
 }
 
-/** Opens the tenant world's tenants, the seeding and the reading login members of each. */
+/** Opens the tenant world's tenants, the seeding, the reading and the writing login members of each. */
 export async function openC8Tenants(cluster: RunningC8Cluster): Promise<void> {
   await C8TenantSeed.open(seedEngineOf(cluster.url, cluster.seed), {
     tenants: Object.values(WORLD_TENANT),
-    members: [cluster.seed, cluster.reader].flatMap(memberOf),
+    members: [cluster.seed, cluster.reader, cluster.writer].flatMap(memberOf),
   })
 }
 

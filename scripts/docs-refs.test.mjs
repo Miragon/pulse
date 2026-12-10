@@ -637,8 +637,9 @@ const DOCS_BUDGETS = {
   // The index on GitHub: a row per client, and the UI kit's (#768).
   "README.md": 160,
   // What the clients share (raised for the CLI's ping of a Camunda 8 cluster, #841 L2; its status
-  // there, #841 L4, fits the budget).
-  "overview.md": 360,
+  // there, #841 L4, fits the budget; 370 since the editors retry a cluster's incident, #842 S4;
+  // 380 since they change its variables too, #842 S9, and the chat writes to it, #842 S5).
+  "overview.md": 380,
   // The product glossary, generated from @miragon/pulse-ui/glossary by pulse-ui's page test: each
   // language's terms with the words they replace, the strict pause rule, the count words.
   // 670 since the count words name the incidents an engine left undivided (#767, B1); 720 since
@@ -650,16 +651,25 @@ const DOCS_BUDGETS = {
   "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
   "mcp/developer.md": 800,
-  "mcp/operations.md": 3200,
+  // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
+  // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
+  // a cluster takes in operations and the reference its records carry (#842 S5), for the keys
+  // that sign a destructive write's plan and what its plan's call logs (#842 S7), for the
+  // variable change a cluster takes beside the retry (#842 S9), and for its cancel in admin (#842
+  // S8).
+  "mcp/operations.md": 3500,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
   "mcp/identity-providers.md": 4110,
   // The chat's use, its tools in their families (raised for a cluster's status beside Camunda 7's
   // live verdict, #767 B6, for an ended instance's view and an enum's form values, #574, and for
-  // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, and for a cluster's
-  // jobs without retries in its status, #841 J5).
-  "mcp/usage.md": 1770,
+  // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, for a cluster's
+  // jobs without retries in its status, #841 J5, and for the retry of an incident by its id on
+  // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
+  // that may ask within the first, #842 S7, and for the three writes a cluster takes, where and
+  // under whose rights, which #842 S9 and S8 left unsaid there).
+  "mcp/usage.md": 1930,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -727,8 +737,24 @@ const DOCS_BUDGETS = {
   // Camunda user task runs and the cluster lists none, the cluster's in its status, counting only
   // the tasks it lists without null, and what its leg proves, #841 U4; raised for the CLI's
   // pulse status, which gives a cluster's status by the same rules, #841 L4; raised for the CLI's
-  // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5).
-  "mcp/camunda8.md": 2910,
+  // suite on a cluster, what it reads and refuses, its legs and the day they passed, #841 L5;
+  // raised for a cluster's profile, read-only unless it says false, and a server without OAuth,
+  // which keeps every cluster read-only, #842 S1; raised for a status's incident of a version gone
+  // under its process and its processes past 10,000, a lower bound, a named one's alone,
+  // decisions 25 and 26 of #841; raised for the model's cause list, #671 S5: the row of its feed,
+  // what it counts of a version gone and of a cluster that lists no process, and the cause list
+  // among the model's reads; raised for the retry of a cluster's incident, #842 S5: the one write
+  // in the intro and the table, where a server offers it, what a profile's false turns on, the
+  // grant it needs, how its failures read and the retry laws its leg proves; raised for the
+  // cockpit's retry of a cluster's incident, #842 S6: where it shows, what it asks and says, its
+  // row's mark until the lists show it, the plan a cause hands the chat, the instance's remedy and
+  // the gate feed a writable cluster's server lists; raised for a cluster's variable change, #842
+  // S9: the second write in the intro and the table, the cockpit's edit, what it asks, how it
+  // reads a value and holds the saved one, its grant, its refusals and the laws its legs prove;
+  // raised for a cluster's cancel, #842 S8: the third write in the intro and the table, its plan,
+  // its reason the audit line keeps, a called instance refused naming its root, the cockpit's
+  // Cancel, its grant, its read first and the laws its legs prove).
+  "mcp/camunda8.md": 3840,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -741,9 +767,15 @@ const DOCS_BUDGETS = {
   // for an instance's variables on Camunda 8, an ended one's too, #841 M3, for the job list's
   // kind, its arguments and the jobs a write drops from the floor, #841 M6, for the incident
   // list's filters in engine_list_incidents' names and the processes' counts a filtered page
-  // leaves out, #841 M5, and for the task list's kind, its arguments, its part and the tasks a
-  // write drops, #841 U6) and the common settings.
-  "mcp/reference.md": 2020,
+  // leaves out, #841 M5, for the task list's kind, its arguments, its part and the tasks a write
+  // drops, #841 U6, for a cluster's readOnly default, #842 S1, for the cause list's kind, its
+  // depth, its lower bounds and its arguments, #671 S5, for the retry of an incident on every
+  // dialect, #842 S5, for the plan a destructive or bulk write answers first or asks to run within
+  // its call, #842 S7, for the contract's variable change on every dialect, #842 S9, and for its
+  // cancel of a root instance with a reason, #842 S8, and for the three writes a cluster takes
+  // and that it writes only on a server with OAuth, with its one client's grants, which the
+  // multi-engine section left unsaid after #842 S9 and S8) and the common settings.
+  "mcp/reference.md": 2310,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -754,33 +786,40 @@ const DOCS_BUDGETS = {
   // (#767 B2), for those numbers on a cluster, what they leave null there and why a cluster still
   // takes the process screen until their cost is measured (#767 B4), for its pointer to the UI
   // kit's pages (#768), for the recorder's sign-in by a bearer token or a header, against a
-  // test engine (#768, slice 7), for the jobs a page lists on every engine (#841 M6), and for the
-  // open user tasks it lists there too (#841 U6).
+  // test engine (#768, slice 7), for the jobs a page lists on every engine (#841 M6), for the
+  // open user tasks it lists there too (#841 U6), and for its open incidents by process and cause
+  // (#671 S5), within the room the budget left.
   "mcp/claude-artifacts.md": 710,
   // The web app's pages (docs/web/): what it shows and for whom, its navigation, its start page
   // (every engine's figures, what runs where, an engine it could not read), its engine screen
   // and its instance screen, the sign-in an operator sets up (variables, the provider's side,
   // sessions and their check at the provider, a proxy and HTTP/2 at it, local), how it is built,
   // what its screens read and that it reads one call per engine at a time (raised for a Camunda 8
-  // cluster's incidents page, #767 C2, and for how the version picker takes a key, #838).
-  "web/index.md": 1390,
+  // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, for the
+  // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a, for
+  // an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671 S7b,
+  // which raised the architecture's too, and for the ways into it from the start page's bar, a
+  // process's bar and an incident's cause in its process, #671 S8).
+  "web/index.md": 1550,
   "web/sign-in.md": 2160,
-  "web/architecture.md": 1600,
+  "web/architecture.md": 1640,
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
   "cli/installation.md": 760,
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
-  // bounds and nulls, --fail-on without a status, and its options there (#841 L4).
-  "cli/workflow-commands.md": 640,
+  // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
+  // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841).
+  "cli/workflow-commands.md": 650,
   "cli/commands.md": 700,
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
   // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;
   // and for how a failed read of a Camunda 8 cluster exits, #841 L2, and a refused token request of
   // its client credentials, #841 L3; and for pulse status on a cluster, whose --fail-on fails where
-  // the cluster lists no process, #841 L4).
-  "cli/output-and-errors.md": 740,
+  // the cluster lists no process, #841 L4, and which lists the processes it read past 10,000 rows
+  // instead of failing, decision 26 of #841).
+  "cli/output-and-errors.md": 750,
   "cli/safety.md": 350,
   // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), and
   // for the client credentials pulse config stores (#841 L3).
@@ -808,7 +847,8 @@ const DOCS_BUDGETS = {
   // pulse status on a cluster, the server's status builder (#841 L4).
   "cli/adr/002-camunda-8-is-a-separate-api.md": 450,
   // The VS Code extension's pages (docs/vscode/).
-  "vscode/index.md": 340,
+  // Raised for the variable change a cluster takes beside the retry (#842 S9).
+  "vscode/index.md": 350,
   "vscode/installation.md": 240,
   // Raised for the CLI releases that read a camunda8 profile's cluster with pulse ping and
   // pulse status (#841 L4).
@@ -824,14 +864,24 @@ const DOCS_BUDGETS = {
   // task laws and the tenant law of the open tasks, #841 U1, for the wait states' row that says a
   // job-worker user task waits as a user task, #841 U2, for the legs that ran the law of a task
   // list without a part and the checks of job-worker user tasks, #841 U2, and for the legs that ran
-  // the law of a user task wait's task, over job-worker user tasks too, #841 U5).
-  "vscode/camunda8.md": 1590,
-  // Raised for how the definition panel's version picker takes a key (#838).
+  // the law of a user task wait's task, over job-worker user tasks too, #841 U5, and for the retry of
+  // an incident on a cluster whose profile writes: the grant it needs, what it sends and refuses, a
+  // retried incident that reads open until the export catches up, what the problem says of a
+  // resolution past the export or a write that may have applied, and the legs that ran its laws,
+  // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
+  // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9, and for the
+  // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
+  // ran its laws, #842 S8).
+  "vscode/camunda8.md": 2010,
+  // Raised for how the definition panel's version picker takes a key (#838), and for the variable
+  // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,
   "vscode/boards.md": 520,
   // A plan file of pulse plan-migration: writing it, editing it, what that counts and refuses.
   "vscode/migration-plans.md": 720,
-  "vscode/architecture.md": 530,
+  // Raised for the C8 adapter's retry of an incident where a profile writes (#842 S4), and for its
+  // variable change there and its cancel no panel offers (#842 S9 and S8).
+  "vscode/architecture.md": 560,
   // Every difference between the MCP cockpit and the webview, a row each: it grows with a
   // feature built on one side and shrinks with one that closes a row; a section a screen of the web
   // app takes says so above its rows (the engine overview, an instance and what is inside it).
@@ -848,10 +898,19 @@ const DOCS_BUDGETS = {
   // J4), 5870 since a cluster's job-worker user task waits as a user task on every surface (#841,
   // U2), 5880 since a cluster's process counts its jobs without retries per activity (#841, J6),
   // 5930 since the web app's instance names a user task's key, creation and priority on both
-  // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5).
-  "vscode/parity.md": 5930,
+  // dialects and the chat's instance of a cluster its key and priority in its waits (#841, U5), 5960
+  // since the extension retries a cluster's incident where its profile writes (#842, S4), 6020
+  // since the web app's incident screen spans engines and shows an engine's incidents and a cause
+  // (#671, S7b), 6070 since the chat's cockpit retries a cluster's incident too and both offer it
+  // on an incident of a job without retries alone, by c8-core's one rule, the extension also on a
+  // called instance's incident where its caller lists it (#842, S6), 6170 since both change an
+  // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
+  // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
+  // the cancel while the extension offers none there (#842, S8).
+  "vscode/parity.md": 6220,
   // The Orca plugin's pages (docs/orca/).
-  "orca/index.md": 300,
+  // Raised for the variable change a cluster takes beside the retry (#842 S9).
+  "orca/index.md": 310,
   "orca/installation.md": 270,
   "orca/configuration.md": 550,
   "orca/usage.md": 430,
@@ -895,7 +954,8 @@ const DOCS_BUDGETS = {
   // connector page holds the English fallback its words described, 1210 since its kit surface
   // holds what a view of your own server mounts and reads with (#768, slice 18), 1270 since a
   // page names its own alarm on a count, a badge, a state and a chart, there always red and never
-  // a tone (#768, slice 6, K3).
+  // a tone (#768, slice 6, K3), 1320 since it names the tables of rows in groups, each head and
+  // foot a row that opens nothing and takes no focus (#671, slice S3).
   // A page of your own server's data (#768, slice 8): before you start, each precondition with
   // its source, the supported audience among them, the nine steps from the clone to the `mcp`
   // declaration with the read's schema, and a pointer to when Claude Data fits better; 610 since
@@ -903,7 +963,7 @@ const DOCS_BUDGETS = {
   // beside the skill that builds such a page (slice 9); 630 since the tests hold each recorded
   // call to its recorded tool list and `pnpm record -- --check` to the server's now, whose
   // read-only mark nothing verifies (slice 11).
-  "kit/index.md": 1270,
+  "kit/index.md": 1320,
   "kit/charts.md": 2740,
   "kit/connectors.md": 630,
   // A view of your own server in the chat (#768, slice 18): on the starter's bundle, or as a finished

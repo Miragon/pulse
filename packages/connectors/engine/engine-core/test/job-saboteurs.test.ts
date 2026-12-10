@@ -248,5 +248,10 @@ describe("the job laws", () => {
   test("name the job world's process apart from the read world's and register as their own set", () => {
     expect(Object.values(WORLD_PROCESS)).not.toContain(WORLD_JOB.process)
     expect(ConformanceKit.jobLaws().map(({ name }) => name)).toEqual(Object.values(JOB_CASE))
+    const registered: string[] = []
+    new ConformanceKit((name) => registered.push(name)).registerJobLaws(() =>
+      Promise.reject(new Error("not run")),
+    )
+    expect(registered).toEqual(Object.values(JOB_CASE).map((name) => `conformance: ${name}`))
   })
 })

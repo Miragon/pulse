@@ -19,9 +19,8 @@
  * a Camunda 8 cluster's per configured engine for every caller (`shared`, owner decision Q9 of
  * #767), since every caller reads it through the server's one client, its builds in their turn per
  * engine as well (data/contract/process-stats.ts reads them). A failed build is not kept, nor one
- * that misses a part (`withPartsWatched`; a cluster's diagram), and a write to a Camunda 7 engine
- * drops every caller's answers of it (`dropOnWrite`); a cluster takes no write, so its answers go
- * with their 30 s alone.
+ * that misses a part (`withPartsWatched`; a cluster's diagram), and a write tool's answer on the
+ * engine drops every caller's answers of it (`dropOnWrite`), on a cluster too.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"

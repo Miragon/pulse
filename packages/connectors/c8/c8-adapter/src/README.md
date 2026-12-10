@@ -1,6 +1,8 @@
 # The C8 adapter
 
-The adapter that reads Camunda 8 for Pulse's questions, on SaaS and Self-Managed, from 8.9 on.
+The adapter that reads Camunda 8 for Pulse's questions, on SaaS and Self-Managed, from 8.9 on,
+and, where a profile writes, retries an incident and changes a variable. It answers the cancel of
+a root instance too, which no panel offers.
 
 ## Why
 
@@ -54,14 +56,14 @@ flowchart LR
 3. The reader (c8-core) asks the REST client for what it needs, e.g. "the open incidents of instance X".
 4. The REST client turns that into requests to the transport port, which `CamundaHttp` implements over the wire: a GET, a search as a reading POST, or a diagram's XML.
 5. With client credentials the wire gets a token from the connection's token source, one per cluster and client.
-6. It sends the request on a read-only connection, never follows a redirect, stops after the profile's `timeout` (60 s without one; a token request at most 30 s) or 64 MiB.
+6. It sends the request on a read-only connection (the commands' connection writes), never follows a redirect, stops after the profile's `timeout` (60 s without one; a token request at most 30 s) or 64 MiB.
 7. It answers with the text or with a reason, data that names no type of the transport; `CamundaHttp` reads JSON losslessly or throws a `CamundaRequestError`, whose fields (`CamundaFailure`) the port hands c8-core, which reads a missing resource from them.
 8. The REST client checks each field it reads.
 9. The reader maps the views onto engine-core's read models. A failure becomes a `RuntimeError`, which the runtime throws: `C8Failures` decides its kind from the port's fields and adds what holds on every surface (the `/v2` hint, no secondary storage), and the adapter's `errors` give its message and its way out.
 
 ## Where things are
 
-- `packages/connectors/c8/c8-adapter/src`: `C8Adapter`, the plug of the ports, which builds c8-core's `C8Runtime`; `CamundaTransports`, which builds the transport of a connection and holds the token sources; `C8BpmnDialect`, the vocabulary of Camunda 8's BPMN files (the one file that imports `zeebe-bpmn-moddle`'s descriptor)
+- `packages/connectors/c8/c8-adapter/src`: `C8Adapter`, the plug of the ports, which builds c8-core's `C8Runtime` and, where the connection writes, its `C8Commands`; `CamundaTransports`, which builds the transport of a connection, one that writes for the commands, and holds the token sources; `src/commands`: `OperationReferences`, a retry's reference; `C8BpmnDialect`, the vocabulary of Camunda 8's BPMN files (the one file that imports `zeebe-bpmn-moddle`'s descriptor)
 - `packages/connectors/c8/c8-adapter/src/web-ui`: `OperateWebUi`, the links into Operate
 - `packages/connectors/c8/c8-adapter/src/wire`: `CamundaWire` over the transport, the token sources and the reasons of each failure
 - `packages/connectors/c8/c8-adapter/src/rest`: `CamundaHttp`, c8-core's `CamundaTransport` over the wire, and `CamundaRequestError`, the wire's error with its words and the fields the port copies

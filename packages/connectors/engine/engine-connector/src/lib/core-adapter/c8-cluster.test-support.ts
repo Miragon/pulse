@@ -6,7 +6,8 @@
  * (`PULSE_C8_TENANCY`, `single` by default, multi only with a security), in Testcontainers, over the stack of
  * c8-stack.test-support.ts. A trimmed copy of the C8 adapter's container start
  * (packages/connectors/c8/c8-adapter/test/support/engine-container.ts), since no package shares a
- * Node test helper with another: one login that seeds the world and one that reads it. Thomas
+ * Node test helper with another: one login that seeds the world, one that reads it and one that
+ * writes it. Thomas
  * Heinrichs wrote the original for the C8 adapter in #543.
  */
 
@@ -61,11 +62,12 @@ export type C8Login =
       readonly audience: string
     }
 
-/** A started cluster: its REST root (`…/v2`), the login that seeds and the one that reads. */
+/** A started cluster: its REST root (`…/v2`), the logins that seed, read and write (#842 S5). */
 export interface RunningC8Cluster {
   readonly url: string
   readonly seed: C8Login
   readonly reader: C8Login
+  readonly writer: C8Login
   stop(): Promise<void>
 }
 
@@ -178,7 +180,7 @@ function loginsOf(keycloak: StartedTestContainer | undefined) {
       clientSecret: `${name}-secret`,
       audience: C8_AUDIENCE,
     })
-    return { seed: client("seed"), reader: client("reader") }
+    return { seed: client("seed"), reader: client("reader"), writer: client("writer") }
   }
   if (C8_SECURITY === "basic") {
     const user = (name: string): C8Login => ({
@@ -186,10 +188,10 @@ function loginsOf(keycloak: StartedTestContainer | undefined) {
       username: name,
       password: `${name}-password`,
     })
-    return { seed: user("seed"), reader: user("reader") }
+    return { seed: user("seed"), reader: user("reader"), writer: user("writer") }
   }
   const none: C8Login = { type: "none" }
-  return { seed: none, reader: none }
+  return { seed: none, reader: none, writer: none }
 }
 
 /** Keycloak for OIDC, Elasticsearch as secondary storage: each only where the leg needs it. */

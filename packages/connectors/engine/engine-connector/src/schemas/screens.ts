@@ -12,6 +12,7 @@ const SCREEN_KINDS = [
   "incidents",
   "jobs",
   "tasks",
+  "causes",
 ] as const
 
 export type ScreenKind = (typeof SCREEN_KINDS)[number]
@@ -40,7 +41,10 @@ export const findText = z.string().trim().min(1).max(256)
  * cursor, as the incident list's feed takes them; a job list alike, every open job or those without
  * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by); a task list alike, at
  * an element (`activityId`) or of an instance (`processInstanceId`), the names the model's other
- * tools give them.
+ * tools give them; the open root incidents by process and cause (#671), narrowed by a process in its
+ * tenant, an element, a type and a time they were raised before as the incident list takes them, and
+ * by a message's signature (`messageSignature`, the name the cockpit's cause takes it by), a cause's
+ * later page by its cursor.
  * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
  * flat shape.
  */
@@ -50,8 +54,12 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("process (required), instances, incidents, jobs, tasks."),
-  tenantId: z.string().min(1).optional().describe("process, instances, incidents, jobs, tasks."),
+    .describe("process (required), instances, incidents, jobs, tasks, causes."),
+  tenantId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("process, instances, incidents, jobs, tasks, causes."),
   version: z
     .number()
     .int()
@@ -79,17 +87,20 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("instances: active at this element; incidents: raised at it; tasks: waiting at it."),
+    .describe(
+      "instances: active at this element; incidents, causes: raised at it; tasks: waiting at it.",
+    ),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
-  incidentType: z.string().min(1).optional().describe("incidents."),
+  incidentType: z.string().min(1).optional().describe("incidents, causes."),
   incidentTimestampAfter: engineDateParam("incidents."),
-  incidentTimestampBefore: engineDateParam("incidents."),
+  incidentTimestampBefore: engineDateParam("incidents, causes."),
+  messageSignature: z.string().min(1).optional().describe("causes: a group's signature."),
   failedOnly: z.boolean().optional().describe("jobs: only jobs without retries."),
   after: z
     .string()
     .min(1)
     .optional()
-    .describe("instances, incidents, jobs, tasks: the next of the page before."),
+    .describe("instances, incidents, jobs, tasks, causes: the next of the page before."),
   text: findText.optional().describe("find (required): an instance's id or exact business key."),
 })
 

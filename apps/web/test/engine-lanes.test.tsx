@@ -5,6 +5,7 @@ import { WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import type { ToolCaller, ToolResult } from "@miragon/pulse-widget-shell/widgets"
 import { ACROSS_ENGINES, engineLanes } from "../src/engine-lanes.js"
 import { ENGINE_VERDICT_FEED } from "../src/screens/engine/verdict-feed.js"
+import { CAUSES_FEED } from "../src/screens/incidents/incident-reads.js"
 import { FIND_FEED } from "../src/screens/search/search-reads.js"
 import {
   callsOf,
@@ -118,7 +119,7 @@ describe("an engine's lane", () => {
       [FIND_FEED, "hung"],
       [ENGINE_SCREEN_FEED, "hung"],
     ])
-    expect([...ACROSS_ENGINES].sort()).toEqual([FIND_FEED, ENGINE_SCREEN_FEED])
+    expect([...ACROSS_ENGINES].sort()).toEqual([CAUSES_FEED, FIND_FEED, ENGINE_SCREEN_FEED])
   })
 })
 

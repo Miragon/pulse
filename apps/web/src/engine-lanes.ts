@@ -1,14 +1,20 @@
 import type { ToolCaller, ToolCallOptions } from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_SCREEN_FEED } from "./screens/engine/engine-feed.js"
+import { CAUSES_FEED } from "./screens/incidents/incident-reads.js"
 import { FIND_FEED } from "./screens/search/search-reads.js"
 
 /**
- * The reads the page makes of every engine at once: the start page's (each engine's engine screen)
- * and the search's (what each engine finds). A Camunda 7 engine's verdict is none of them: the
- * start page starts its read only once its engine's screen answered, never beside the screen's
- * read, and an engine's own screen reads it beside its figures.
+ * The reads the page makes of every engine at once: the start page's (each engine's engine screen),
+ * the search's (what each engine finds) and the incident screen's (each engine's open root
+ * incidents by process and cause, a cause's later pages too). A Camunda 7 engine's verdict is none
+ * of them: the start page and the incident screen start its read only once the engine's own read
+ * answered, never beside it, and an engine's own screen reads it beside its figures.
  */
-export const ACROSS_ENGINES: ReadonlySet<string> = new Set([ENGINE_SCREEN_FEED, FIND_FEED])
+export const ACROSS_ENGINES: ReadonlySet<string> = new Set([
+  ENGINE_SCREEN_FEED,
+  FIND_FEED,
+  CAUSES_FEED,
+])
 
 type Answer = ReturnType<ToolCaller>
 

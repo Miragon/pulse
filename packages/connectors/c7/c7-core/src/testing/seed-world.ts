@@ -14,11 +14,20 @@ import type {
   C7WorldInstance,
   C7WorldPlan,
 } from "./c7-world.js"
-import { addLocalVariable, addSecondToken, deploy, start, waitForIncidents } from "./seed-calls.js"
+import {
+  addLocalVariable,
+  addSecondToken,
+  deploy,
+  start,
+  waitForCalled,
+  waitForIncidents,
+  waitForRootIncidentsOf,
+} from "./seed-calls.js"
 
 const DEPLOYMENT_ORDER = ["label@1", "order@1", "order@2", "dispatch@1"]
 const EXPECTED_ROOT_INCIDENTS = 2
 const FAILING_ROUTE = "charge"
+const CALLING = "dispatch@"
 
 const UNKNOWN_IDS: C7UnknownIds = {
   definitionId: "pulse-unknown:1:00000000-0000-4000-8000-000000000001",
@@ -142,4 +151,28 @@ export async function seedC7CommandWorld<
     definitionIds: world.definitionIds,
     unknown: UNKNOWN_IDS,
   }
+}
+
+/**
+ * Seeds the world of the instance cancellations (#842 S8) on a seeded read world: starts its
+ * instances one by one, then waits until each one on the failing route holds its root incident
+ * and each caller (a dispatch) the instance it called.
+ */
+export async function seedC7CancelWorld<Deployment extends string, Instance extends string>(
+  engine: C7SeedEngine,
+  instances: readonly C7WorldInstance<Instance, Deployment>[],
+  world: { readonly definitionIds: Readonly<Record<Deployment, string>> },
+): Promise<{ readonly instanceIds: Readonly<Record<Instance, string>> }> {
+  const instanceIds = await startEach(engine, instances, world.definitionIds)
+  const idsOf = (pick: (instance: C7WorldInstance<Instance, Deployment>) => boolean) =>
+    instances.filter(pick).map(({ businessKey }) => instanceIds[businessKey])
+  await waitForRootIncidentsOf(
+    engine,
+    idsOf(({ variables }) => variables.route === FAILING_ROUTE),
+  )
+  await waitForCalled(
+    engine,
+    idsOf(({ deployment }) => deployment.startsWith(CALLING)),
+  )
+  return { instanceIds }
 }

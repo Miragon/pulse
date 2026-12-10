@@ -13,9 +13,10 @@
  * where the cluster stopped counting (`totalCountAtLeast`), and where that count lags behind the
  * page (no greater than its rows), the rows and one more as a lower bound; a later page counts
  * none, since a list's total is its first page's. A row
- * shows its instance by its business key where the cluster gives one (enrichment); it offers no
- * remedy (`recovery` null) and links into no engine's web app, since nothing writes to a cluster
- * and the server knows no address of its own of one. A process the cluster has no version of is
+ * shows its instance by its business key where the cluster gives one (enrichment); its remedy is
+ * the contract's retry where the retry takes the incident (`clusterRecovery`, #842 S6), else none,
+ * and it links into no engine's web app, since the server knows no address of its own of one. A
+ * process the cluster has no version of is
  * refused with the screens' code (`UNKNOWN_PROCESS`), never a page of zeros.
  */
 
@@ -28,6 +29,7 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import type { ActivityIncidentsPageArgs } from "../../feed-contracts.js"
+import { clusterRecovery } from "../../lib/engine/cluster-recovery.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { ActivityIncidentsData, IncidentInstance } from "../../view-models.js"
@@ -66,7 +68,7 @@ async function businessKeysOf(
   )
 }
 
-/** A row of the group: the incident as the cockpit's incident row, with no remedy and no link. */
+/** A row of the group: the incident as the cockpit's incident row, with its remedy and no link. */
 function rowOf(incident: Incident, keys: ReadonlyMap<string, string>): IncidentInstance {
   return {
     id: incident.id,
@@ -78,7 +80,7 @@ function rowOf(incident: Incident, keys: ReadonlyMap<string, string>): IncidentI
     activityId: incident.elementId,
     // The group names the activity.
     activityName: null,
-    recovery: null,
+    recovery: clusterRecovery(incident),
     cockpitInstanceUrl: null,
   }
 }

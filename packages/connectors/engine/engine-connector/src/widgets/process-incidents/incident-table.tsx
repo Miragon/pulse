@@ -68,6 +68,12 @@ function draftIncidentTicketHandOff(
   }
 }
 
+/** What a Retry does, in its title: a cluster's retry resolves the incident too (#842 S6). */
+const retryHint = (t: T, incident: IncidentInstance) =>
+  incident.recovery?.action === "retry-incident"
+    ? t("procIncTable.retryIncidentHint")
+    : t("procIncTable.retryHint")
+
 /** A row's remedy, named by its row: the action's own words first, then the incident (F112). */
 function RecoveryButton({
   incident,
@@ -87,7 +93,7 @@ function RecoveryButton({
       variant="outline"
       size="xs"
       disabled={recovery.isPending(incident)}
-      title={action === "retry" ? t("procIncTable.retryHint") : undefined}
+      title={action === "retry" ? retryHint(t, incident) : undefined}
       aria-label={t("rowAction.of", { action: words, row })}
       onClick={() => recovery.act(incident)}
     >

@@ -10,6 +10,10 @@ import {
   C8_ENGINE,
   C8_OPERATE,
   C8_UNBOARDED_ENGINE,
+  C8_WRITABLE_ENGINE,
+  C8_WRITES_ADMIN_HOST_ENV,
+  C8_WRITES_CONTROL_ENV,
+  C8_WRITES_HOST_ENV,
   CAMUNDA8_HOST_ENV,
   ENGINE_CONTROL_ENV,
   HEALTHY_ENGINE,
@@ -32,6 +36,10 @@ import { kitViewServer } from "./kit-view-server.js"
 import { ownViewModule } from "./own-view-module.js"
 import { connectPlainServer } from "./plain-server.js"
 import { startStubEngine } from "./stub-engine.js"
+import { startRealm } from "../test/realm.js"
+
+/** The public URL of the signed-in deployment: its tokens' audience is its `/mcp`. */
+const SIGNED_IN_URL = "http://localhost"
 
 interface Deployment {
   host: HostBackend
@@ -40,14 +48,22 @@ interface Deployment {
 
 /**
  * One composition root (`createApp`, i.e. what `src/index.ts` runs) on
- * `env`, with the host's server side in front of it.
+ * `env`, with the host's server side in front of it, its client signed in where `authorization`
+ * names a bearer token.
  */
-async function deploy(env: Record<string, string>, deps?: AppDeps): Promise<Deployment> {
+async function deploy(
+  env: Record<string, string>,
+  deps?: AppDeps,
+  authorization?: string,
+): Promise<Deployment> {
   const composed = await createApp(env, deps)
   const running = await composed.listen({ port: 0, host: "127.0.0.1", drainTimeoutMs: 1000 })
   const client = new Client({ name: "host-sim", version: "1.0.0" })
+  const requestInit = authorization === undefined ? {} : { headers: { authorization } }
   await client.connect(
-    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${running.port}/mcp`)),
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${running.port}/mcp`), {
+      requestInit,
+    }),
   )
   const host = await startHostBackend(client)
   return {
@@ -68,8 +84,8 @@ async function deploy(env: Record<string, string>, deps?: AppDeps): Promise<Depl
  * it. Everything listens on ephemeral loopback ports: parallel runs in other
  * checkouts can never collide or be reused by accident. The workers find the
  * host page via `HOST_SIM_URL`, the write-capable deployment via
- * `HOST_SIM_OPERATIONS_URL`, the realistic engine's deployment via
- * `HOST_SIM_REALISTIC_URL`, the one with a refused profile and refused logins via
+ * `HOST_SIM_OPERATIONS_URL`, the admin one via `HOST_SIM_ADMIN_URL`, the realistic engine's
+ * deployment via `HOST_SIM_REALISTIC_URL`, the one with a refused profile and refused logins via
  * `HOST_SIM_REFUSED_URL`, the two with a refused profile of the other dialect via
  * `HOST_SIM_REFUSED_C8_URL` and `HOST_SIM_C8_ALONE_REFUSED_URL`, the
  * one with a module's own view via
@@ -98,6 +114,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // A gateway-fronted deployment naming its toolset: the widget writes are
   // offered (write-refresh.spec.ts, form-writes.spec.ts).
   const operations = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:operations" })
+  // The admin surface (destructive-writes.spec.ts, #842 S7): the cockpit's cancel answers its
+  // plan first, and the view sends the plan's token once the person confirmed.
+  const admin = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:admin" })
   // Real-sized data on its own deployment (inline-fit.spec.ts), so the other
   // scenarios keep their engine landscape.
   const realistic = await deploy({
@@ -201,8 +220,37 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ENGINE_SECRET_HOST_SIM_C8: "host-sim-client-secret",
     ENGINE_BOARDS_DIR: path.join(import.meta.dirname, "fixtures", "camunda8-boards"),
   })
+  // A cluster of its own under OAuth, its profile saying "readOnly": false
+  // (camunda8-writes.spec.ts, #842 S6): the server offers its retry, the cockpit's under the
+  // operations toolset OAuth gives, the host's client signed in to a loopback realm as `demo`; the
+  // same cluster under the admin toolset offers its cancel too (#842 S8).
+  const c8Written = await startC8HostEngine()
+  const realm = await startRealm()
+  const writableOn = (toolset: Record<string, string> = {}) =>
+    deploy(
+      {
+        ENGINES_JSON: JSON.stringify({
+          profiles: {
+            [C8_WRITABLE_ENGINE]: {
+              ...c8Written.profile("ENGINE_SECRET_HOST_SIM_C8"),
+              readOnly: false,
+            },
+          },
+        }),
+        ENGINE_SECRET_HOST_SIM_C8: "host-sim-client-secret",
+        MCP_URL: SIGNED_IN_URL,
+        MCP_OAUTH_KEYCLOAK_SERVER_URL: realm.url,
+        MCP_OAUTH_KEYCLOAK_REALM: "platform",
+        ...toolset,
+      },
+      undefined,
+      `Bearer ${realm.sign({ aud: `${SIGNED_IN_URL}/mcp`, sub: "demo" })}`,
+    )
+  const c8Writes = await writableOn()
+  const c8WritesAdmin = await writableOn({ MCP_ACTIVE_MODULES: "engine:admin" })
   process.env.HOST_SIM_URL = readOnly.host.url
   process.env.HOST_SIM_OPERATIONS_URL = operations.host.url
+  process.env.HOST_SIM_ADMIN_URL = admin.host.url
   process.env[REALISTIC_HOST_ENV] = realistic.host.url
   process.env[REFUSED_HOST_ENV] = refused.host.url
   process.env[REFUSED_C8_HOST_ENV] = refusedC8.host.url
@@ -214,10 +262,14 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
   process.env[CAMUNDA8_HOST_ENV] = camunda8.host.url
   process.env[C8_CONTROL_ENV] = c8.origin
+  process.env[C8_WRITES_HOST_ENV] = c8Writes.host.url
+  process.env[C8_WRITES_ADMIN_HOST_ENV] = c8WritesAdmin.host.url
+  process.env[C8_WRITES_CONTROL_ENV] = c8Written.origin
 
   return async () => {
     await readOnly.close()
     await operations.close()
+    await admin.close()
     await realistic.close()
     await refused.close()
     await refusedC8.close()
@@ -228,6 +280,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await boards.close()
     await oneEngineBoards.close()
     await camunda8.close()
+    await c8Writes.close()
+    await c8WritesAdmin.close()
+    await realm.close()
+    await c8Written.close()
     await engine.close()
     await c8.close()
   }

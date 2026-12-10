@@ -73,7 +73,14 @@ export const deSweep: MessageCatalog = {
     "Die Engine schließt den Incident. Die Ursache bleibt, wenn du sie nicht vorher behebst.",
   "confirmDialog.resolveKeep": "Offen lassen",
   "confirmDialog.resolveTitle": "Incident als gelöst markieren?",
+  "confirmDialog.retryConfirm": "Neu versuchen",
+  "confirmDialog.retryDescription":
+    "Pulse setzt die Versuche des Jobs auf 1 und markiert den Incident als gelöst, damit ein Worker den Job neu ausführt.",
+  "confirmDialog.retryKeep": "Offen lassen",
+  "confirmDialog.retryTitle": "Diesen Incident neu versuchen?",
   "confirmDialog.working": "Wird ausgeführt…",
+  "confirmDialog.variable": "Variable",
+  "confirmDialog.newValue": "Neuer Wert",
   "engineHealth.clusterRowLabel": "Fehler bei {activity}",
   "engineHealth.clustersHeading": "Häufigste Fehler, nach Ursache gruppiert",
   "engineHealth.colActions": "Aktionen",
@@ -224,6 +231,10 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.activate": "Aktivieren",
   "instanceDetail.assignee": "zugewiesen an {name}",
   "instanceDetail.cancelInstance": "Instanz abbrechen",
+  "instanceDetail.cancelReason": "Grund",
+  "instanceDetail.cancelReasonHint":
+    "Pulse schreibt ihn in sein Audit-Log. Der Cluster speichert keinen Grund.",
+  "instanceDetail.cancelReasonRequired": "Gib einen Grund für den Abbruch an.",
   "instanceDetail.close": "Schließen",
   "instanceDetail.complete": "Abschließen",
   "instanceDetail.confirmActivate": "Instanz aktivieren",
@@ -233,6 +244,8 @@ export const deSweep: MessageCatalog = {
   "instanceDetail.confirmCancelDescription":
     "Die Engine löscht die laufende Instanz und alle ihre Token, auch die Instanzen, die ihre Call Activities gestartet haben. Das lässt sich nicht rückgängig machen.",
   "instanceDetail.confirmCancelTitle": "Diese Prozessinstanz abbrechen?",
+  "instanceDetail.confirmClusterCancelDescription":
+    "Der Cluster beendet die Instanz und die Instanzen, die sie aufgerufen hat, und schließt ihre offenen Incidents. Das lässt sich nicht rückgängig machen.",
   "instanceDetail.confirmSuspend": "Instanz aussetzen",
   "instanceDetail.confirmSuspendDescription":
     "Die Instanz bleibt stehen, bis du sie wieder aktivierst.",
@@ -277,6 +290,12 @@ export const deSweep: MessageCatalog = {
   "instanceSections.beyondLong":
     "Außerhalb des Wertebereichs von Long, {min} bis {max}. Gib eine Zahl aus diesem Bereich ein und speichere noch mal.",
   "instanceSections.noVariables": "Keine Variablen",
+  // Die Änderung einer Variablen auf einem Cluster fragt zuerst (#842 S9).
+  "instanceSections.confirmChangeTitle": "Variable {name} ändern?",
+  "instanceSections.confirmChangeDescription":
+    "Die Instanz arbeitet sofort mit dem neuen Wert weiter. Der Cluster speichert keinen Typ und übernimmt den Wert so, wie du ihn schreibst.",
+  "instanceSections.confirmChange": "Variable ändern",
+  "instanceSections.keepValue": "Wert behalten",
   "instanceSections.save": "Speichern",
   // Die Bedienelemente einer Variablenzeile nennen ihre Variable (F112).
   "instanceSections.editOf": "{name} bearbeiten",
@@ -426,6 +445,8 @@ export const deSweep: MessageCatalog = {
   "procIncTable.retry": "Neu versuchen",
   "procIncTable.retryHint":
     "Setzt die Versuche auf 1. Incidents dieses Typs verschwinden mit einem neuen Versuch, nicht durch „Als gelöst markieren“.",
+  "procIncTable.retryIncidentHint":
+    "Setzt die Versuche des Jobs auf 1 und markiert den Incident als gelöst, damit ein Worker den Job neu ausführt.",
   "procIncTable.tableLabel": "Incidents in dieser Aktivität",
   "procIncTable.tableLabelInstance": "Incidents dieser Instanz",
   "taskForm.addVariable": "Variable hinzufügen",

@@ -1,13 +1,15 @@
 import { expect } from "vitest"
 import { type Data, type Form, type List, sentOnce } from "./facts.js"
 import { businessKeyOf, FAILED_CHARGE, LATEST, PREVIOUS, PROCESS } from "./camunda7-reads.js"
-import type { OperatorTask, Step } from "./replay.js"
+import { onItsPlan, type OperatorTask, type Step } from "./replay.js"
 
 /**
  * The operator tasks that write to Camunda 7 engines (the engines of camunda7-reads.ts): the
  * operations toolset retries a job and an external task, starts an order and hands over a review;
  * the admin toolset retries a process's failed jobs in one batch and migrates a version's running
- * instances. Each write's step names what reached the engine, its body as CIB seven reads it.
+ * instances, each on its plan (`onItsPlan`, W7 (c) of #842): the first call sends nothing, the
+ * second carries the plan's token. Each write's step names what reached the engine, its body as
+ * CIB seven reads it.
  */
 
 const IN_REVIEW = businessKeyOf(3)
@@ -67,18 +69,21 @@ const retryAllFailedJobs: OperatorTask = {
         return { ids: items.map(({ id }) => id) }
       },
     },
-    {
-      tool: "engine_set_job_retries_batch",
-      args: ({ ids }) => ({ engine: "prod-2", jobIds: ids, retries: 1 }),
-      answers: ({ json, sent }, { ids }) => {
-        expect(json).toMatchObject({ status: "queued", jobCount: (ids as string[]).length })
-        expect(sentOnce(sent, "POST /job/retries")).toMatchObject({
-          engine: "prod-2",
-          body: { jobIds: ids, retries: 1 },
-        })
-        return { batchId: (json as Data).batchId }
+    ...onItsPlan(
+      {
+        tool: "engine_set_job_retries_batch",
+        args: ({ ids }) => ({ engine: "prod-2", jobIds: ids, retries: 1 }),
+        answers: ({ json, sent }, { ids }) => {
+          expect(json).toMatchObject({ status: "queued", jobCount: (ids as string[]).length })
+          expect(sentOnce(sent, "POST /job/retries")).toMatchObject({
+            engine: "prod-2",
+            body: { jobIds: ids, retries: 1 },
+          })
+          return { batchId: (json as Data).batchId }
+        },
       },
-    },
+      ["POST /job/retries"],
+    ),
     batchDone("prod-2"),
   ],
 }
@@ -109,30 +114,34 @@ const migrateVersion: OperatorTask = {
         return { ids: rows.map(({ id }) => id) }
       },
     },
-    {
-      tool: "engine_migrate_process_instances_async",
-      args: ({ ids, instructions }) => ({
-        sourceProcessDefinitionId: PREVIOUS.id,
-        targetProcessDefinitionId: LATEST.id,
-        processInstanceIds: ids,
-        instructions,
-      }),
-      answers: ({ json, sent }, { ids, instructions }) => {
-        expect(json).toMatchObject({ status: "queued", instanceCount: (ids as string[]).length })
-        // The plan the model passed on is the one the engine migrates by, from the version asked
-        // to the one asked: none generated anew, none turned around.
-        expect(sent.map(({ operation }) => operation)).toEqual(["POST /migration/executeAsync"])
-        expect(sent[0].body).toMatchObject({
-          migrationPlan: {
-            sourceProcessDefinitionId: PREVIOUS.id,
-            targetProcessDefinitionId: LATEST.id,
-            instructions,
-          },
+    ...onItsPlan(
+      {
+        tool: "engine_migrate_process_instances_async",
+        args: ({ ids, instructions }) => ({
+          sourceProcessDefinitionId: PREVIOUS.id,
+          targetProcessDefinitionId: LATEST.id,
           processInstanceIds: ids,
-        })
-        return { batchId: (json as Data).batchId }
+          instructions,
+        }),
+        answers: ({ json, sent }, { ids, instructions }) => {
+          expect(json).toMatchObject({ status: "queued", instanceCount: (ids as string[]).length })
+          // The plan the model passed on is the one the engine migrates by, from the version asked
+          // to the one asked: none generated anew, none turned around.
+          expect(sent.map(({ operation }) => operation)).toEqual(["POST /migration/executeAsync"])
+          expect(sent[0].body).toMatchObject({
+            migrationPlan: {
+              sourceProcessDefinitionId: PREVIOUS.id,
+              targetProcessDefinitionId: LATEST.id,
+              instructions,
+            },
+            processInstanceIds: ids,
+          })
+          return { batchId: (json as Data).batchId }
+        },
       },
-    },
+      // The mapping is given, so the write generates none first.
+      ["POST /migration/executeAsync"],
+    ),
     batchDone(),
   ],
 }

@@ -224,6 +224,44 @@
       "idempotentHint": true,
       "openWorldHint": true
     },
+    "description": "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps no type. Never write back a value read with truncated: true. It is incomplete; read it whole first (variableName).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "default",
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "valueJson": {
+          "description": "The new value as JSON text: 42, \"text\", {\"a\":1}",
+          "type": "string"
+        },
+        "variableName": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId",
+        "variableName",
+        "valueJson"
+      ],
+      "type": "object"
+    },
+    "name": "engine_change_variable"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
     "description": "Claim a user task for a specific user.",
     "inputSchema": {
       "additionalProperties": false,
@@ -656,17 +694,17 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page) or tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some). Check formatVersion.",
+    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page), tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some) or causes (open root incidents by process and cause from the newest, lower bounds where read.complete is false; a cause named: its incidents, 50 a page). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "activityId": {
-          "description": "instances: active at this element; incidents: raised at it; tasks: waiting at it.",
+          "description": "instances: active at this element; incidents, causes: raised at it; tasks: waiting at it.",
           "minLength": 1,
           "type": "string"
         },
         "after": {
-          "description": "instances, incidents, jobs, tasks: the next of the page before.",
+          "description": "instances, incidents, jobs, tasks, causes: the next of the page before.",
           "minLength": 1,
           "type": "string"
         },
@@ -691,11 +729,16 @@
           "type": "string"
         },
         "incidentTimestampBefore": {
-          "description": "incidents.",
+          "description": "incidents, causes.",
           "type": "string"
         },
         "incidentType": {
-          "description": "incidents.",
+          "description": "incidents, causes.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "causes: a group's signature.",
           "minLength": 1,
           "type": "string"
         },
@@ -705,7 +748,7 @@
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process (required), instances, incidents, jobs, tasks.",
+          "description": "process (required), instances, incidents, jobs, tasks, causes.",
           "minLength": 1,
           "type": "string"
         },
@@ -733,12 +776,13 @@
             "find",
             "incidents",
             "jobs",
-            "tasks"
+            "tasks",
+            "causes"
           ],
           "type": "string"
         },
         "tenantId": {
-          "description": "process, instances, incidents, jobs, tasks.",
+          "description": "process, instances, incidents, jobs, tasks, causes.",
           "minLength": 1,
           "type": "string"
         },
@@ -2748,6 +2792,104 @@
       "type": "object"
     },
     "name": "engine_resolve_incident"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true
+    },
+    "description": "Retry an open incident: its failed job runs again and the incident closes. Camunda 7 sets the retries of its job or external task to 1 (a copy in a calling instance retries its root cause) and refuses a custom incident. A Camunda 8 cluster sets its job's retries to 1, then resolves it, and takes only an incident of a job without retries (*_NO_RETRIES).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "default",
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "incidentId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_retry_incident"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's incidents by cause: an engine's open root incidents by process and cause, grouped from its newest, a lower bound where that read stopped, and a cause's incidents 50 a page.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "The element they were raised at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "after": {
+          "description": "The cursor of a cause's page before, its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "default",
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentTimestampBefore": {
+          "description": "Raised before it.",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "Their type, the engine's word.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "Their message's signature.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "process": {
+          "description": "A process's BPMN process ID.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "q": {
+          "description": "Text the causes or a cause's rows hold; no count changes.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; every one without it.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_causes_data",
+    "title": "Cause list data (internal)"
   },
   {
     "_meta": {

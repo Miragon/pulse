@@ -1,0 +1,26 @@
+{
+  "case": "write-forbidden",
+  "connection": {
+    "credentials": {
+      "kind": "none"
+    },
+    "endpoint": "http://127.0.0.1:<port>/v2",
+    "readOnly": false
+  },
+  "probes": [
+    {
+      "call": "retryIncident 2251799813685387",
+      "outcome": {
+        "failure": "forbidden",
+        "hint": "This change needs the permission UPDATE_PROCESS_INSTANCE on the cluster: grant it to the user or client Pulse signs in with.",
+        "mayHaveApplied": false,
+        "message": "HTTP 403 Forbidden: Insufficient permissions to perform operation 'UPDATE_PROCESS_INSTANCE' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/incidents/2251799813685387",
+        "PATCH /v2/jobs/2251799813685388"
+      ]
+    }
+  ]
+}

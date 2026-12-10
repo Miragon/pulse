@@ -14,12 +14,22 @@ import {
 } from "./test-support/fake-engine.js"
 import { RUNTIME_WRITE_CASES, type WireRequest } from "./test-support/write-cases.js"
 import { OPERATIONS_WRITE_CASES } from "./test-support/write-cases-operations.js"
+import { INCIDENT_WRITE_CASES } from "./test-support/write-cases-incidents.js"
+import { VARIABLE_WRITE_CASES } from "./test-support/write-cases-variables.js"
+import { CANCEL_WRITE_CASES } from "./test-support/write-cases-cancels.js"
 import { FORM_BPMN, TASK, TASK_WRITE_CASES, taskRoutes } from "./test-support/write-cases-tasks.js"
 
 /** #328: before this, no write tool had a handler test and the REST contract broke silently. */
 
 const tools = captureTools((register) => registerTools(register, { allowDeployments: true }))
-const CASES = [...RUNTIME_WRITE_CASES, ...TASK_WRITE_CASES, ...OPERATIONS_WRITE_CASES]
+const CASES = [
+  ...RUNTIME_WRITE_CASES,
+  ...TASK_WRITE_CASES,
+  ...OPERATIONS_WRITE_CASES,
+  ...INCIDENT_WRITE_CASES,
+  ...VARIABLE_WRITE_CASES,
+  ...CANCEL_WRITE_CASES,
+]
 
 const engines: FakeEngine[] = []
 afterEach(async () => {
@@ -257,7 +267,13 @@ describe("a variable whose number is not finite is refused before any request", 
       .strictObject(toolConfig(toolName).inputSchema ?? {})
       .parse(JSON.parse(argsJson)) as Record<string, unknown>
 
-    const result = await recording.tool(toolName).call(args)
+    // A destructive write refuses on the call that carries its plan's token: its plan sends nothing.
+    const planned = await recording.tool(toolName).call(args)
+    const { planToken } = planned.structuredContent ?? {}
+    const result =
+      planToken === undefined
+        ? planned
+        : await recording.tool(toolName).call({ ...args, planToken })
 
     expect(result.isError).toBe(true)
     expect(result.content.map((part) => part.text)).toEqual([refusal])

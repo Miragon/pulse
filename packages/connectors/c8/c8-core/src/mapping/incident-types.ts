@@ -19,6 +19,13 @@ const OF_EVERY_VERSION = [
 
 const FROM_8_10 = ["SECRET_RESOLUTION_ERROR"]
 
+const OUT_OF_RETRIES: ReadonlySet<string> = new Set([
+  "JOB_NO_RETRIES",
+  "EXECUTION_LISTENER_NO_RETRIES",
+  "TASK_LISTENER_NO_RETRIES",
+  "AD_HOC_SUB_PROCESS_NO_RETRIES",
+])
+
 const VERSION = /^(\d+)\.(\d+)/
 
 export class IncidentTypes {
@@ -29,6 +36,10 @@ export class IncidentTypes {
   private static readonly BEFORE_8_10: readonly string[] = IncidentTypes.WORDS.filter(
     (word) => !FROM_8_10.includes(word),
   )
+
+  static retried(type: string): boolean {
+    return OUT_OF_RETRIES.has(type)
+  }
 
   static holds(type: string): boolean {
     return IncidentTypes.WORDS.includes(type)

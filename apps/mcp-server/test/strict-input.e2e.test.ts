@@ -18,6 +18,7 @@ interface WireTool {
   name: string
   inputSchema: { properties?: Record<string, unknown>; additionalProperties?: unknown }
   _meta?: { ui?: { visibility?: unknown } } & Record<string, unknown>
+  annotations?: { destructiveHint?: boolean; readOnlyHint?: boolean }
 }
 
 const PROBE_KEY = "__strictInputProbe"
@@ -87,6 +88,39 @@ describe("strict tool inputs on the wire (full surface)", () => {
         .map((param) => `${tool.name}.${param} → ${RETIRED[param]}`),
     )
     expect(offenders).toEqual([])
+  })
+
+  // A plan's token has one name on every tool that answers a plan first (W7 (c) of #842). The wire
+  // shows the destructive half of the rule; which writes are bulk only their registrations say, so
+  // the engine module's set is held by `needsPlan` over them (write-plans.wire.test.ts).
+  it("takes a plan's token as planToken on every destructive write, on writes alone", () => {
+    const names = (list: WireTool[]) => list.map(({ name }) => name).sort()
+    const taking = tools.filter((tool) => "planToken" in (tool.inputSchema.properties ?? {}))
+    const destructive = tools.filter((tool) => tool.annotations?.destructiveHint === true)
+    expect(destructive.length).toBeGreaterThan(0)
+    expect(names(taking)).toEqual(expect.arrayContaining(names(destructive)))
+    expect(names(taking.filter((tool) => tool.annotations?.readOnlyHint === true))).toEqual([])
+    const offenders = tools.flatMap((tool) =>
+      Object.keys(tool.inputSchema.properties ?? {}).filter(
+        (param) => /token/i.test(param) && param !== "planToken",
+      ),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  // The cancel's reason is required (W11 (a) of #842): its input refuses a blank one, so the call
+  // answers no plan, and nobody confirms a call its handler would refuse.
+  it("refuses a blank reason for the cancel by its input, before any plan", async () => {
+    for (const reason of ["", "   "]) {
+      const result = await server.client.callTool({
+        name: "engine_cancel_process_instance",
+        arguments: { processInstanceId: "pi-1", reason },
+      })
+      expect(result.isError).toBe(true)
+      expect(errorText(result)).toContain("reason")
+      expect(errorText(result)).not.toContain("planToken")
+      expect(result.structuredContent).toBeUndefined()
+    }
   })
 
   it("every tool refuses an unknown key with a tool error naming the valid keys", async () => {

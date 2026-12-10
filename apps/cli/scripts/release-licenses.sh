@@ -5,7 +5,7 @@
 # embed). The archive of a macOS or Linux executable holds the same files
 # (scripts/pack-binary.sh); the Windows executable and the raw ones carry them this way.
 #
-# The release attaches one Node.js licence, which the five executables share: <node licences>
+# The release attaches one Node.js licence, which the four executables share: <node licences>
 # holds the LICENSE build:exe kept on each target's runner (build/node-license/<executable>), one
 # per executable of the release, and the script fails when one is missing, one belongs to no
 # executable or their texts differ, naming the executables of each text. It compares texts, not
@@ -32,7 +32,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 licences="$1"
 out="$2"
 # The executables of a release: ASSET_NAMES in scripts/exe/sea.ts, the matrix of publish-cli.yml.
-executables=(pulse-cli-linux-x64 pulse-cli-linux-arm64 pulse-cli-macos-x64 pulse-cli-macos-arm64
+executables=(pulse-cli-linux-x64 pulse-cli-linux-arm64 pulse-cli-macos-arm64
   pulse-cli-windows-x64.exe)
 
 for file in "$root/LICENSE" "$root/THIRD_PARTY_LICENSES.txt"; do

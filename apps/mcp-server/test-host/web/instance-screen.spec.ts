@@ -122,11 +122,12 @@ test.describe("the instance screen", () => {
       "aria-pressed",
       "true",
     )
-    // Every incident with its cause, the cockpit's cause view of Camunda 7.
+    // Every incident with its cause, the incident screen narrowed to the engine (#671 S7b), in the
+    // process that holds it (#671 S8).
     const sameCause = page.getByRole("link", { name: "All with this cause" })
     await expect(sameCause).toHaveAttribute(
       "href",
-      /\/incidents\/cause\?activity=Activity_RenderLabel&type=failedJob&signature=/,
+      /\/incidents\?process=pulse-label&element=Activity_RenderLabel&type=failedJob&signature=/,
     )
     // Its element is selected on the diagram.
     await expect(page.locator(".djs-shape.pulse-selected")).toHaveAttribute(

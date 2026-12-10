@@ -46,6 +46,25 @@
       ]
     },
     {
+      "clientId": "pulse-writer",
+      "secret": "writer-secret",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "aud",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "camunda",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "pulse-nobody",
       "secret": "nobody-secret",
       "enabled": true,

@@ -15,6 +15,7 @@ import type {
   ProcessIncidentsData,
 } from "../../view-models.js"
 import { BpmnDiagram } from "../bpmn-diagram.js"
+import { useRetryRuns } from "../lib/engine-action.js"
 import { useHandOff, type ViewContext } from "../lib/hand-off.js"
 import { ActivityValues, type ValueColumn } from "./activity-values.js"
 
@@ -30,6 +31,12 @@ import { ActivityValues, type ValueColumn } from "./activity-values.js"
 
 /** How many elements the model context names: the ones with the most running. */
 const MODEL_CONTEXT_TOP = 3
+
+/** What the model hears of the cluster: read-only, or one that takes the retry (#842 S6). */
+const RUNNING_READ_ONLY =
+  "The operator is viewing what runs at each activity of a process on a Camunda 8 cluster, which Pulse reads and never changes, summed over the versions that run something."
+const RUNNING_RETRIES =
+  "The operator is viewing what runs at each activity of a process on a Camunda 8 cluster, where Pulse retries an incident of a job without retries and changes nothing else, summed over the versions that run something."
 
 /** The badges "Incidents" draws: an element's root incidents, a container's undivided ones. */
 function incidentDecorations(elements: ProcessElementCounts): DiagramDecoration[] {
@@ -55,10 +62,15 @@ function ownIncidentsOf(row: ProcessElementRow): Count {
   return row.ownIncidentsAtLeast === undefined ? null : { atLeast: row.ownIncidentsAtLeast }
 }
 
-/** What the model reads off the cluster's running view: typed counts and ids, names fenced. */
+/**
+ * What the model reads off the cluster's running view: typed counts and ids, names fenced; the
+ * cluster read-only unless the retry runs on it here (`writable`, the retry's gate), as the
+ * cockpit's own context says it.
+ */
 function describeClusterRunning(
   data: ProcessIncidentsData,
   elements: ProcessElementCounts,
+  writable: boolean,
 ): ViewContext {
   const top = elements.activities.filter((row) => row.running > 0).slice(0, MODEL_CONTEXT_TOP)
   const topFacts: Record<string, string | number> = {}
@@ -67,8 +79,7 @@ function describeClusterRunning(
     topFacts[`top${index + 1}Running`] = row.running
   })
   return {
-    summary:
-      "The operator is viewing what runs at each activity of a process on a Camunda 8 cluster, which Pulse reads and never changes, summed over the versions that run something.",
+    summary: writable ? RUNNING_RETRIES : RUNNING_READ_ONLY,
     ids: {
       engine: data.engineId,
       processDefinitionKey: data.processDefinitionKey,
@@ -210,6 +221,7 @@ export function ClusterRunningFlow({
 }) {
   const t = useT()
   const { context } = useHandOff()
+  const writable = useRetryRuns(engine, "c8")
   const { elements = null } = data
   if (elements === null) {
     return (
@@ -221,7 +233,7 @@ export function ClusterRunningFlow({
   }
   return (
     <>
-      <HostModelContext content={context(describeClusterRunning(data, elements))}>
+      <HostModelContext content={context(describeClusterRunning(data, elements, writable))}>
         {null}
       </HostModelContext>
       {toolbar(

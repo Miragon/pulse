@@ -425,6 +425,10 @@
     "targets": ["local", "staging"],
     "problems": []
   },
+  "read-only-by-dialect": {
+    "targets": ["c7", "c7-read-only", "c7-writable", "c8", "c8-read-only", "c8-writable"],
+    "problems": []
+  },
   "read-only-not-boolean": {
     "targets": [],
     "problems": ["profile \"local\": readOnly must be true or false."]

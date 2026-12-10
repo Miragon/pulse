@@ -107,8 +107,23 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   oldest first, and on every page their count (its first page on a floor of its own, dropped by a
   write), a version's or an instance's id or a cursor its dialect cannot hold refused before any
   read; the model's list takes a process in its tenant too, and a cluster's pages say they hold a
-  part where the scope holds a job-worker user task, which its task search cannot list. Beside
-  them,
+  part where the scope holds a job-worker user task, which its task search cannot list;
+  `engine_screen_causes_data`, which no page reads yet and the model's `engine_get_screen` does, an
+  engine's open root incidents by process and cause, grouped from its newest (2,000 in pages of 500
+  on Camunda 7, 1,000 in pages of 100 on a cluster, c8-core's walk on either), a lower bound where
+  that read stopped, under the engine screen's processes, narrowed by a process in its tenant, an
+  element (a Camunda 7 multi-instance body's id read as its element), a type, a time they were
+  raised before and a message's signature, and where an element, a type and a signature name a
+  cause its incidents 50 a page with its count at its element and type (the walk's where it read
+  them all, else the engine's, `null` where that failed); the answer is built per call over floors
+  dropped by a write: Camunda 7's walk 30 s per caller and filter, 2 a caller and 16 callers an
+  engine, each incident kept with its message cut at 300 and its root cause line, a later page
+  from it only where it holds that page whole, a cluster's scan per filter for every caller, the
+  whole cluster's, a process's and a cause's the very scans the verdict, the status and the
+  cockpit's cause read, an incident of a version the cluster no longer answers among them; a
+  Camunda 7 answer that names no process and no element says it does not read the incidents
+  outside any process, and a cluster that lists no process and holds none says its incidents are
+  unknown, never 0 (`unread`). Beside them,
   `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
   incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
@@ -121,9 +136,11 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the
   engine id, a secret only the name of an `ENGINE_SECRET_*` variable, and `readOnly` blocks every
-  write to that engine: no write offers it, and one registers only beside an engine that takes it. A
-  profile the server cannot use is refused on its own: the boot warns, `engine_list_engines` lists
-  it under `refused`, a call to it fails with `ENGINE_PROFILE_REFUSED`.
+  write to that engine: a write registers only beside an engine that takes it, and its `engine`
+  enum offers the read-only engines of its dialects too, so a call naming one fails with
+  `ENGINE_READ_ONLY`, saying why. A profile the server cannot use is refused on its own: the boot
+  warns, `engine_list_engines` lists it under `refused`, a call to it fails with
+  `ENGINE_PROFILE_REFUSED`.
 - **Several engines, several vendors.** Every tool takes an optional `engine`, else routes to
   `ENGINE_DEFAULT`, else to the file's `defaultProfile` (each must name a profile, else the boot
   fails), else the only profile, else `ENGINE_NOT_SELECTED` lists the engines the tool serves; a
@@ -150,16 +167,35 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_cluster_detail_data`, `engine_process_incidents_data`, `engine_activity_incidents_data`,
   `engine_process_instances_data`, `engine_instance_detail_data` and
   `engine_history_timeline_data` read them), `engine_list_engines` lists it with `dialect` `c8`,
-  and no other tool, feed or cockpit view offers it: each names the dialects it serves, registers
-  only where a configured engine serves it and refuses another engine, a default without `engine`
-  above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A server of Camunda 8
-  engines alone lists exactly those: the engine list, the cockpit (its overview, incidents, a
-  cause, process, instance list, an instance, an incident at its instance, its history, board and
-  landing), the two JSON tools, the XML tool, the triage, the counts per element, a process's
-  numbers, an instance's inspection and its variables, an incident's ticket draft and its prompt
-  `draft_incident_ticket`, and the feeds of the board, the XML, the screens and those seven views. The
-  instructions, the refusal
-  and the boot's warning name what reads it, the cockpit's model context the views that show it,
+  `engine_retry_incident` retries one of its incidents of a job without retries where its profile
+  says `"readOnly": false` on a server with OAuth and the toolset writes (the job's retries set to
+  1, then the incident resolved, both requests with the call's `operationReference`,
+  `src/lib/core-adapter/incident-retry.ts`; a cluster kept read-only it refuses with
+  `ENGINE_READ_ONLY`), and so does the cockpit's _Retry_ on an incident the retry takes, which asks
+  first (`src/lib/engine/cluster-recovery.ts`, c8-core's `IncidentTypes.retried`; its gate
+  `engine_widget_actions_data` names each Camunda 7 write unserved there and the incident types the
+  retry takes, which a plan-a-fix hand-off follows), `engine_change_variable` sets one variable in
+  an instance's own scope there alike, its value JSON text with every digit
+  (`src/lib/core-adapter/variable-change.ts`, on Camunda 7 in the type the variable has, by
+  c7-core's `variableChangeBody`), and so does the cockpit's _Edit_ of an instance's own variable,
+  which asks first and holds the saved value while the cluster's lists lag
+  (`src/widgets/cluster-variables.ts`), under admin `engine_cancel_process_instance` cancels a root
+  instance there, its plan first, the reason in the audit line, a called instance refused naming
+  its root (`src/lib/core-adapter/instance-cancel.ts`, on Camunda 7 by c7-core's `callingRoot` and
+  the delete `engine_delete_process_instance` sends), and so does the cockpit's _Cancel instance_,
+  which asks for the reason and holds the cancelled state while the cluster's read lags
+  (`src/widgets/instance-detail/use-instance-cancel.ts`), and no other tool, feed or cockpit view
+  offers it: each names the dialects
+  it serves, registers only where a configured engine serves it and refuses another engine, a
+  default without `engine` above all, with `ENGINE_DIALECT_NOT_SERVED` before anything is sent. A
+  server of Camunda 8 engines alone lists exactly those: the engine list, the cockpit (its
+  overview, incidents, a cause, process, instance list, an instance, an incident at its instance,
+  its history, board and landing), the two JSON tools, the XML tool, the triage, the counts per
+  element, a process's numbers, an instance's inspection and its variables, an incident's ticket
+  draft and its prompt `draft_incident_ticket`, the retry and the cockpit's gate of it where a
+  cluster takes writes, and the feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
+  and the boot's warning name what reads it (the instructions also what writes it), the cockpit's
+  model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
   `src/camunda8-scope.test.ts`
   ([Camunda 8](https://miragon.github.io/pulse/mcp/camunda8): the profile, the client, the tests).
@@ -168,7 +204,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   client that call resolves: c7-core's `C7Runtime` over the module's own client, which a board
   reads through. For Camunda 8 it brings c8-core's `C8Runtime`
   ([`@miragon/pulse-c8-core`](https://www.npmjs.com/package/@miragon/pulse-c8-core)) over a wire
-  of its own on `@miragon/pulse-http`: read-only, signed in with none, Basic or the client
+  of its own on `@miragon/pulse-http`: read-only unless the profile says `"readOnly": false` on a
+  server with OAuth, signed in with none, Basic or the client
   credentials grant (a token request under the engine's deadline, at most 30 s), its failures in
   its own words, which name the profile's keys and never a secret's variable, the token endpoint's
   URL or the cluster's url: a redirect to either host says whose host it is, and a cluster's text

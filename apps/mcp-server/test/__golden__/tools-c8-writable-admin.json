@@ -1,0 +1,1782 @@
+[
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Per activity, over every version: running tokens, open user tasks (and the oldest), open root incidents, incidents of called instances, jobs without retries, each kind's latest incident; plus the diagram's decorations. null is unknown, on Camunda 8: a called instance's latest. definitionId names the diagram counted on (XML: engine_get_process_definition_xml).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "description": "One version on its own diagram; default: every version on the latest",
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "processDefinitionKey"
+      ],
+      "type": "object"
+    },
+    "name": "engine_activity_counts"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for one activity's incident rows, cursor-paged. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "Activity id whose incidents to page",
+          "type": "string"
+        },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; omitted: none, else the key's first tenant by id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey",
+        "activityId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_activity_incidents_data",
+    "title": "Activity incidents data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for one board of the server's board files (ENGINE_BOARDS_DIR), by its id: each engine's state and each tile's numbers, read from the engines the board names, kept for 30 seconds per caller.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "board": {
+          "description": "The board's id: its file's name without .board.json.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board"
+      ],
+      "type": "object"
+    },
+    "name": "engine_board_data",
+    "title": "Board data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI): one deployed process definition's BPMN 2.0 XML, by id, which every diagram in the views draws.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionId": {
+          "description": "The deployed version's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_bpmn_xml_data",
+    "title": "BPMN XML data (internal)"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true
+    },
+    "description": "Cancel a running root process instance: it ends with the instances it called, and its open incidents close. Irreversible. A called instance is refused, naming its root. The reason goes into Pulse's audit line; the engine keeps none.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "planToken": {
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it is cancelled; the audit line keeps it",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "engine_cancel_process_instance"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "description": "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps no type. Never write back a value read with truncated: true. It is incomplete; read it whole first (variableName).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "valueJson": {
+          "description": "The new value as JSON text: 42, \"text\", {\"a\":1}",
+          "type": "string"
+        },
+        "variableName": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId",
+        "variableName",
+        "valueJson"
+      ],
+      "type": "object"
+    },
+    "name": "engine_change_variable"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for one failure cluster's detail. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "Activity id of the failure cluster.",
+          "type": "string"
+        },
+        "businessKeyLike": {
+          "description": "Narrow the incident list by business key or id (substring; % wildcards allowed).",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "incidentType": {
+          "description": "Incident type of the cluster, e.g. \"failedJob\".",
+          "type": "string"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "messageSignature": {
+          "description": "Normalized failure-message signature (as produced by the engine-health clusters). Omitted → all messages for this activity + type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "activityId",
+        "incidentType"
+      ],
+      "type": "object"
+    },
+    "name": "engine_cluster_detail_data",
+    "title": "Cluster detail data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the cockpit overview: per-definition stats. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_cockpit_overview_data",
+    "title": "Cockpit overview data (internal)"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes (their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "incidentId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_format_incident_issue"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "A board as JSON data, no UI, in the form @miragon/pulse-blocks renders, read from the engines it names as engine_open_cockpit shows it. Check formatVersion.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "board": {
+          "description": "Its id, as engine_list_engines lists the boards.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_board"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as engine_get_screen names it. Returns the raw BPMN XML string.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_process_definition_xml"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Get all variables of a running process instance (Json/Xml/Object: serialized string + valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        },
+        "variableName": {
+          "description": "Return only this variable, whole (never cut)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_process_instance_variables"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page), tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some) or causes (open root incidents by process and cause from the newest, lower bounds where read.complete is false; a cause named: its incidents, 50 a page). Check formatVersion.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "instances: active at this element; incidents, causes: raised at it; tasks: waiting at it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "after": {
+          "description": "instances, incidents, jobs, tasks, causes: the next of the page before.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "businessKey": {
+          "description": "instances: the exact business key.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "failedOnly": {
+          "description": "jobs: only jobs without retries.",
+          "type": "boolean"
+        },
+        "incidentTimestampAfter": {
+          "description": "incidents.",
+          "type": "string"
+        },
+        "incidentTimestampBefore": {
+          "description": "incidents, causes.",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "incidents, causes.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "causes: a group's signature.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "processDefinitionId": {
+          "description": "instances, incidents, jobs, tasks: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it or a key.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "description": "process (required), instances, incidents, jobs, tasks, causes.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "instance (required), incidents, tasks.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "scope": {
+          "description": "instances (required); withIncident: running with an open incident.",
+          "enum": [
+            "running",
+            "withIncident",
+            "ended",
+            "all"
+          ],
+          "type": "string"
+        },
+        "screen": {
+          "enum": [
+            "engine",
+            "process",
+            "instance",
+            "instances",
+            "find",
+            "incidents",
+            "jobs",
+            "tasks",
+            "causes"
+          ],
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "process, instances, incidents, jobs, tasks, causes.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "text": {
+          "description": "find (required): an instance's id or exact business key.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "description": "process: the version's number; the latest without it.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "screen"
+      ],
+      "type": "object"
+    },
+    "name": "engine_get_screen"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the engine health verdict + incident clusters. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_health_data",
+    "title": "Engine health data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for one process instance's activity history, ended instances included. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "The process instance ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_history_timeline_data",
+    "title": "History timeline data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the incidents dashboard: open incidents grouped by process. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentType": {
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_incidents_data",
+    "title": "Incidents dashboard data (internal)"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Where one process instance waits and why, running or ended: root-cause incidents, called instances. Select by processInstanceId, businessKey or processDefinitionKey.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "businessKey": {
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "includeHistory": {
+          "type": "boolean"
+        },
+        "includeStacktraces": {
+          "type": "boolean"
+        },
+        "includeVariables": {
+          "type": "boolean"
+        },
+        "latest": {
+          "type": "boolean"
+        },
+        "processDefinitionKey": {
+          "type": "string"
+        },
+        "processInstanceId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_inspect_process_instance"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a single process instance. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "The process instance ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processInstanceId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_instance_detail_data",
+    "title": "Instance detail data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for jobs. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "failedOnly": {
+          "description": "Show only failed jobs (no retries left)",
+          "type": "boolean"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "onlyTenant": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside processDefinitionKey: the runs in this tenant, null: in none."
+        },
+        "processDefinitionKey": {
+          "description": "Filter by process definition key",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_jobs_data",
+    "title": "Jobs data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "model",
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List the configured engines, grouped by environment (`environments` maps each to its engine ids), plus the default engine (`defaultEngineId`, null when none) and the server's boards, if it has any (`boards`).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "engine_list_engines"
+  },
+  {
+    "_meta": {
+      "openai/outputTemplate": "ui://views/engine_open_cockpit.html",
+      "openai/resultCanProduceWidget": true,
+      "openai/toolInvocation/invoked": "Open Cockpit ready",
+      "openai/toolInvocation/invoking": "Loading Open Cockpit…",
+      "openai/widgetAccessible": true,
+      "openai/widgetCSP": {
+        "resource_domains": [
+          "http://localhost"
+        ]
+      },
+      "ui": {
+        "resourceUri": "ui://views/engine_open_cockpit.html"
+      },
+      "ui/resourceUri": "ui://views/engine_open_cockpit.html"
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail shows a running or ended instance; history shows its newest activities; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "cluster-detail (required): the failing activity id.",
+          "type": "string"
+        },
+        "board": {
+          "description": "board (required): its id, as engine_list_engines lists the boards.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "failedOnly": {
+          "description": "jobs: only jobs without retries.",
+          "type": "boolean"
+        },
+        "focus": {
+          "description": "process-detail: focus on its incidents; if none, list processes that have some.",
+          "enum": [
+            "incidents"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "description": "incident-detail (required).",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "cluster-detail (required).",
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "cluster-detail: a failure message signature (the overview's topCluster); omitted: all.",
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "description": "process-detail (required), process-instances, jobs.",
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "instance-detail, history (required).",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "process-detail.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "view": {
+          "enum": [
+            "overview",
+            "incidents",
+            "cluster-detail",
+            "process-detail",
+            "process-instances",
+            "instance-detail",
+            "incident-detail",
+            "jobs",
+            "history",
+            "board",
+            "landing"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_open_cockpit",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": {},
+      "properties": {},
+      "type": "object"
+    },
+    "title": "Open Cockpit"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the unified definition view of one process, a key in one tenant: header, KPIs, BPMN overlays. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key to drill into",
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; omitted: none, else the key's first tenant by id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey"
+      ],
+      "type": "object"
+    },
+    "name": "engine_process_incidents_data",
+    "title": "Process incidents data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a definition's running instances. Prefer engine_open_cockpit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "description": "true = only running (non-suspended) instances, false = only suspended.",
+          "type": "boolean"
+        },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "businessKeyLike": {
+          "description": "Filter by business key (substring; % wildcards allowed).",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "firstResult": {
+          "description": "Offset for pagination (0-based).",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxResults": {
+          "description": "Page size.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+        },
+        "onlyTenant": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside processDefinitionKey: the runs in this tenant, null: in none."
+        },
+        "processDefinitionKey": {
+          "description": "Process definition key whose instances to list. Omit for ALL running instances engine-wide.",
+          "type": "string"
+        },
+        "search": {
+          "description": "Search box: business key (substring) or whole process instance id. Replaces businessKeyLike.",
+          "type": "string"
+        },
+        "suspended": {
+          "description": "true = only suspended instances, false = only running.",
+          "type": "boolean"
+        },
+        "withIncidents": {
+          "description": "true = only instances that currently have an open incident.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_process_instances_data",
+    "title": "Process instances data (internal)"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (e.g. history.recorded false: no history written). On Camunda 8 null, named in unread: per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "hour"
+          ],
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "description": "Default: 14 days or 24 hours of whole buckets up to to",
+          "type": "string"
+        },
+        "processDefinitionKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "timeZone": {
+          "description": "IANA zone of the buckets' days and hours and of a bare date; default UTC",
+          "type": "string"
+        },
+        "to": {
+          "description": "Default and at most: now",
+          "type": "string"
+        }
+      },
+      "required": [
+        "processDefinitionKey",
+        "bucket"
+      ],
+      "type": "object"
+    },
+    "name": "engine_process_stats"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true
+    },
+    "description": "Retry an open incident: its failed job runs again and the incident closes. Camunda 7 sets the retries of its job or external task to 1 (a copy in a calling instance retries its root cause) and refuses a custom incident. A Camunda 8 cluster sets its job's retries to 1, then resolves it, and takes only an incident of a job without retries (*_NO_RETRIES).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "incidentId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_retry_incident"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's incidents by cause: an engine's open root incidents by process and cause, grouped from its newest, a lower bound where that read stopped, and a cause's incidents 50 a page.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "The element they were raised at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "after": {
+          "description": "The cursor of a cause's page before, its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentTimestampBefore": {
+          "description": "Raised before it.",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "Their type, the engine's word.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "messageSignature": {
+          "description": "Their message's signature.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "process": {
+          "description": "A process's BPMN process ID.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "q": {
+          "description": "Text the causes or a cause's rows hold; no count changes.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant; every one without it.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_causes_data",
+    "title": "Cause list data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's search: the process instance with this id and up to 20 with this exact business key, running and ended, on one engine.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "description": "An instance's id or its exact business key.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_find_data",
+    "title": "Find data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's instance screen: a root incident's stack trace or error message, with the line its root cause stands on.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incident": {
+          "description": "The root incident's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_incident_text_data",
+    "title": "Incident text data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's incident list: a page of 50 open root incidents of one engine or one version, newest first, by instance, element, type and time, and on the engine's unfiltered first page the processes that hold them with their counts.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "activityId": {
+          "description": "The element they were raised at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "definitionId": {
+          "description": "One version's id; the whole engine without it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "incidentTimestampAfter": {
+          "description": "Raised after it.",
+          "type": "string"
+        },
+        "incidentTimestampBefore": {
+          "description": "Raised before it.",
+          "type": "string"
+        },
+        "incidentType": {
+          "description": "Their type.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "processInstanceId": {
+          "description": "One instance's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_incidents_data",
+    "title": "Incident list data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's instance screen: one process instance, running or ended, with its root incidents and those of the instances it called, where it waits, its path, its variables and its diagram's markers.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "instance": {
+          "description": "The process instance's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "instance"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_instance_data",
+    "title": "Instance screen data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's process screen: a page of 50 instances of one version by its filter, and on the first page the counts of its scopes.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "businessKey": {
+          "description": "The exact business key.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "definitionId": {
+          "description": "The version's id.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "element": {
+          "description": "An element the instances are active at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "description": "Which instances: running, running with an open incident, ended, or all.",
+          "enum": [
+            "running",
+            "withIncident",
+            "ended",
+            "all"
+          ],
+          "type": "string"
+        },
+        "variables": {
+          "description": "Variable conditions, all of which hold.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "description": "The type the value compares as; by the value and the operator without it.",
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "null"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "description": "The variable's name, case sensitive.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "operator": {
+                "description": "How the variable compares with the value; like takes * as a wildcard.",
+                "enum": [
+                  "equals",
+                  "notEquals",
+                  "like",
+                  "greaterThan",
+                  "lessThan"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "description": "The value, as text; a date an instant with its offset.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "type": "array"
+        }
+      },
+      "required": [
+        "definitionId",
+        "scope"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_instances_data",
+    "title": "Instance list data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, those without retries first, and on every page the count of every open job and of those without retries.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "definitionId": {
+          "description": "One version's id; the whole engine without it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "failedOnly": {
+          "description": "Only the jobs without retries.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_jobs_data",
+    "title": "Job list data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's process screen: a process in one version with every version's counts, the counts on the version's diagram, its call targets and the notice that older versions still run.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "process": {
+          "description": "The process's BPMN process ID.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenantId": {
+          "description": "The process's tenant, if it has one.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "description": "The number of the version to show; the latest without it.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "process"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_process_data",
+    "title": "Process screen data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's engine screen: the engine's product and each process's latest version, running instances and instances with incident over every version.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_processes_data",
+    "title": "Engine screen data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for a page's task list: a page of 50 open user tasks of one engine or one version, at one element or of one instance, the oldest first, and on every page their count.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "The cursor of the page before, from its next.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "definitionId": {
+          "description": "One version's id; the whole engine without it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "element": {
+          "description": "An element the tasks wait at.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "instance": {
+          "description": "A process instance's id.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_tasks_data",
+    "title": "Task list data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's process screen: the names of a version's variables and the kinds of condition the engine refuses.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "definitionId": {
+          "description": "The version's id.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "definitionId"
+      ],
+      "type": "object"
+    },
+    "name": "engine_screen_variable_names_data",
+    "title": "Variable names data (internal)"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI) for the web app's engine screen and start page: an engine's live verdict, ok, warning or critical, over its open root incidents; a cluster's as exported, null where it lists no process.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_screen_verdict_data",
+    "title": "Engine verdict data (internal)"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Triage of one engine: findings by severity, overall status and counts.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "c8"
+          ],
+          "type": "string"
+        },
+        "processDefinitionKeyIn": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "engine_status"
+  },
+  {
+    "_meta": {
+      "openai/widgetAccessible": true,
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Internal JSON feed (no UI): which engine write actions the widgets may offer in this deployment.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "engine_widget_actions_data",
+    "title": "Widget actions (internal)"
+  }
+]

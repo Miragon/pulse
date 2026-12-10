@@ -1,8 +1,23 @@
-import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
+import {
+  isInputRequiredResult,
+  type ServerContext,
+  type ToolAnnotations,
+} from "@modelcontextprotocol/server"
 import type { z } from "zod"
 import type { ModuleServer } from "./module-server.js"
+import { createPlanSigner, type PlanSigner } from "./plan-token.js"
 import { withToolErrors } from "./tool-errors.js"
 import { forViews, strictToolInput } from "./widget-tool-bindings.js"
+import { type WriteAudit, withPlanAudit, withWriteAudit } from "./write-audit.js"
+import {
+  checkPlannedTool,
+  confirmedWrite,
+  needsPlan,
+  plannedFirst,
+  plannedInput,
+  planStep,
+  type WritePlan,
+} from "./write-plan.js"
 
 type ZodRawShape = Record<string, z.ZodType>
 
@@ -30,6 +45,27 @@ export interface ToolConfig<TClient, TShape extends ZodRawShape = ZodRawShape> {
    * info (`callerCacheKey`), never from `ctx`.
    */
   handler: (client: TClient, args: ToolArgs<TShape>, ctx?: ServerContext) => Promise<unknown>
+  /**
+   * What a write's audit line names (write-audit.ts): the arguments that hold its target ids and
+   * its reason, the engine it goes to, which failures refused it and what its texts mask. Every
+   * write logs its line, with or without this; a read logs none.
+   */
+  audit?: WriteAudit<ToolArgs<TShape>>
+  /**
+   * What the plan of a destructive or bulk write shows (write-plan.ts): the requests it sends and
+   * the engine it goes to. Such a write answers a call without `planToken` with its plan, with or
+   * without this; any other tool ignores it.
+   */
+  plan?: WritePlan<TClient, ToolArgs<TShape>>
+}
+
+/** What a registrar takes besides its server and client. */
+export interface ToolRegistrarOptions {
+  /**
+   * A signer of plans of its own (a test's). Without it, the boot's (`MCP_PLAN_KEYS`) while the
+   * boot registers its modules (`registeringWith`), else one of this process alone.
+   */
+  plans?: PlanSigner
 }
 
 /** What `createToolRegistrar` returns: a module's tool files take it as `register`. */
@@ -48,8 +84,12 @@ const objectResult = (data: Record<string, unknown>) => ({
   _meta: { mimeType: "application/json" },
 })
 
-/** A scalar under a declared outputSchema would be an opaque protocol error: name it instead. */
+/**
+ * A scalar under a declared outputSchema would be an opaque protocol error: name it instead. A
+ * plan the client asks the person to run (plan-elicitation.ts) goes as it is.
+ */
 function toResult(result: unknown, config: { name: string; outputSchema?: unknown }) {
+  if (isInputRequiredResult(result)) return result
   if (Array.isArray(result)) return objectResult({ data: result })
   if (result !== null && typeof result === "object") {
     return objectResult(result as Record<string, unknown>)
@@ -65,22 +105,63 @@ function toResult(result: unknown, config: { name: string; outputSchema?: unknow
   return textResult("Success (no content returned)")
 }
 
+/** The signer of the boot whose modules register now, whichever registrar they build. */
+let bootPlans: PlanSigner | undefined
+
+/** The signer of a registrar outside any boot (a test's): this process's own, made once. */
+let processPlans: PlanSigner | undefined
+
+/**
+ * Runs `register` with `plans` as the signer of every tool that plans registered within it, by a
+ * registrar however its module built it: the boot's keys reach every module, none passes them on.
+ */
+export function registeringWith<T>(plans: PlanSigner, register: () => T): T {
+  const outer = bootPlans
+  bootPlans = plans
+  try {
+    return register()
+  } finally {
+    bootPlans = outer
+  }
+}
+
+/** `config`'s handler as the registrar runs it: audited, and behind its plan where it needs one. */
+function plannedHandler<TClient, TShape extends ZodRawShape>(
+  config: ToolConfig<TClient, TShape>,
+  plans: PlanSigner | undefined,
+) {
+  if (!needsPlan(config as never)) {
+    return { handler: withWriteAudit(config, config.handler), input: config.inputSchema ?? {} }
+  }
+  checkPlannedTool(config as never)
+  const signer = plans ?? bootPlans ?? (processPlans ??= createPlanSigner())
+  const write = withWriteAudit(config, confirmedWrite(config, signer, config.handler))
+  const step = withPlanAudit(config, planStep(config, signer))
+  return {
+    handler: plannedFirst(config, signer, write, step),
+    input: plannedInput(config.inputSchema),
+  }
+}
+
 /**
  * Every operations tool registers here (CLAUDE.md invariant 1), through the SDK's `registerTool`:
  * strict input (an unknown key is a tool error naming the valid keys), a throw as
- * `[code] message`, the result mirrored into `structuredContent`. The handler gets
- * `(client, args, ctx)`.
+ * `[code] message`, the result mirrored into `structuredContent`, one audit line per call of a
+ * write (write-audit.ts), and a destructive or bulk write behind its plan (write-plan.ts). The
+ * handler gets `(client, args, ctx)`.
  */
 export function createToolRegistrar<TClient>(
   server: ModuleServer,
   client: TClient,
+  options: ToolRegistrarOptions = {},
 ): ToolRegistrar<TClient> {
   return <TShape extends ZodRawShape>(config: ToolConfig<TClient, TShape>) => {
+    const { handler, input } = plannedHandler(config, options.plans)
     server.registerTool(
       config.name,
       {
         description: config.description,
-        inputSchema: strictToolInput(config.inputSchema ?? {}),
+        inputSchema: strictToolInput(input),
         ...(config.outputSchema !== undefined && { outputSchema: config.outputSchema }),
         ...(config.annotations !== undefined && { annotations: config.annotations }),
         ...(config.forViews === true && forViews),
@@ -88,7 +169,7 @@ export function createToolRegistrar<TClient>(
       // The SDK validates the args against the schema above before the callback runs; the
       // callback sees the erased `ToolArgs`, the handler its own shape.
       withToolErrors(async (args: ToolArgs, ctx: ServerContext) =>
-        toResult(await config.handler(client, args as ToolArgs<TShape>, ctx), config),
+        toResult(await handler(client, args as ToolArgs<TShape>, ctx), config),
       ),
     )
   }

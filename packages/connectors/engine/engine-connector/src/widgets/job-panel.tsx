@@ -198,9 +198,9 @@ function JobsFooter({ paged, data }: { paged: PagedViewData<unknown>; data: JobP
 
 /**
  * The jobs' route: its bar, its scope and the list. A Camunda 8 cluster's (`dialect`) pages by the
- * cursor its page names and writes nothing, so its retry is hidden (the cluster's profile is
- * read-only). Its triage hands off as Camunda 7's does, a row's hand-offs not
- * (`useJobHandOffs`).
+ * cursor its page names and writes nothing, so its retry is hidden (`engine_set_job_retries`
+ * serves no cluster, even one that retries an incident). Its triage hands off as Camunda 7's does,
+ * a row's hand-offs not (`useJobHandOffs`).
  */
 export function JobPanelWidget({
   data: initialData = null,

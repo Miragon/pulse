@@ -73,7 +73,14 @@ export const enSweep: MessageCatalog = {
     "The engine closes the incident. The cause stays unless you fix it first.",
   "confirmDialog.resolveKeep": "Keep open",
   "confirmDialog.resolveTitle": "Mark this incident as resolved?",
+  "confirmDialog.retryConfirm": "Retry",
+  "confirmDialog.retryDescription":
+    "Pulse sets the job's retries to 1 and marks the incident as resolved, so a worker runs the job again.",
+  "confirmDialog.retryKeep": "Keep open",
+  "confirmDialog.retryTitle": "Retry this incident?",
   "confirmDialog.working": "Working…",
+  "confirmDialog.variable": "Variable",
+  "confirmDialog.newValue": "New value",
   "engineHealth.clusterRowLabel": "Failures at {activity}",
   "engineHealth.clustersHeading": "Top failures, grouped by cause",
   "engineHealth.colActions": "Actions",
@@ -222,6 +229,10 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.activate": "Activate",
   "instanceDetail.assignee": "assigned to {name}",
   "instanceDetail.cancelInstance": "Cancel instance",
+  "instanceDetail.cancelReason": "Reason",
+  "instanceDetail.cancelReasonHint":
+    "Pulse writes it to its audit log. The cluster keeps no reason.",
+  "instanceDetail.cancelReasonRequired": "Give a reason for the cancel.",
   "instanceDetail.close": "Close",
   "instanceDetail.complete": "Complete",
   "instanceDetail.confirmActivate": "Activate instance",
@@ -231,6 +242,8 @@ export const enSweep: MessageCatalog = {
   "instanceDetail.confirmCancelDescription":
     "The engine deletes the running instance and all its tokens, including the instances its call activities started. You cannot undo this.",
   "instanceDetail.confirmCancelTitle": "Cancel this process instance?",
+  "instanceDetail.confirmClusterCancelDescription":
+    "The cluster ends the instance and the instances it called, and its open incidents close. You cannot undo this.",
   "instanceDetail.confirmSuspend": "Suspend instance",
   "instanceDetail.confirmSuspendDescription": "The instance stops until you activate it again.",
   "instanceDetail.confirmSuspendTitle": "Suspend this process instance?",
@@ -272,6 +285,12 @@ export const enSweep: MessageCatalog = {
   "instanceSections.beyondLong":
     "Outside the range of a Long, {min} to {max}. Enter a number in that range and save again.",
   "instanceSections.noVariables": "No variables",
+  // A cluster's variable change asks first (#842 S9).
+  "instanceSections.confirmChangeTitle": "Change variable {name}?",
+  "instanceSections.confirmChangeDescription":
+    "The instance goes on with the new value at once. The cluster keeps no type, so it takes the value as you wrote it.",
+  "instanceSections.confirmChange": "Change variable",
+  "instanceSections.keepValue": "Keep value",
   "instanceSections.save": "Save",
   // A variable row's controls name its variable (F112).
   "instanceSections.editOf": "Edit {name}",
@@ -420,6 +439,8 @@ export const enSweep: MessageCatalog = {
   "procIncTable.retry": "Retry",
   "procIncTable.retryHint":
     "Sets retries to 1. Incidents of this type clear with a retry, not by marking them resolved.",
+  "procIncTable.retryIncidentHint":
+    "Sets the job's retries to 1 and marks the incident as resolved, so a worker runs the job again.",
   "procIncTable.tableLabel": "Incidents in this activity",
   "procIncTable.tableLabelInstance": "Incidents of this instance",
   "taskForm.addVariable": "Add variable",

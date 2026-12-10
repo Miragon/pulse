@@ -9,8 +9,10 @@ Text, die Tabellen Wartet an, Verlauf und Variablen, das Menü der aufgerufenen 
 Legende der Marker, und die Texte der Bausteine eines Prozesses (`process-en.ts`,
 `process-de.ts`): Versionsauswahl, Hinweis auf ältere Versionen, die Filterleiste seiner
 Instanzliste mit dem Dialog der Variablenbedingungen, die Instanztabelle, die Zähler und
-Aufrufknöpfe am Diagramm und ihre Legende, und die Texte der Tabellen über alle Engines
-(`engines-en.ts`, `engines-de.ts`): eine Zeile je Engine und was wo läuft. Jeder Katalog steht für
+Aufrufknöpfe am Diagramm und ihre Legende, die Texte der Tabellen über alle Engines
+(`engines-en.ts`, `engines-de.ts`): eine Zeile je Engine und was wo läuft, und die Texte der offenen
+Incidents nach Prozess und Ursache (`causes-en.ts`, `causes-de.ts`): Kopf je Prozess, Zeile je
+Ursache, Fuß, Zusammenfassung und die Incidents einer Ursache. Jeder Katalog steht für
 sich, damit eine Oberfläche nur die Wörter der Bausteine bündelt, die sie zeigt. `glossary.test.ts`
 prüft die verbotenen Synonyme (jede Regel mit einer Probe, die sie fangen muss), die Regeln aus
 brand-tone (du, AI, „CIB seven“, kein Gedankenstrich als Verbinder, Plural nach der Zahl), dass
@@ -128,3 +130,25 @@ laufende Instanz (die Glossarregel oben).
 | Die Prozesse je Engine                          | Was wo läuft, Prozesse je Engine                   | What runs where, Processes by engine           |
 | Ein Prozess, den eine Engine nicht hat          | auf … nicht bereitgestellt (für den Screenreader)  | not deployed on … (for the screen reader)      |
 | Warum die Ansicht keine Raten zeigt             | Engines führen verschiedene Prozesse, … nie Raten. | Engines run different processes, … never rates |
+
+## Begriffe der Incidents nach Ursache
+
+| Sache                                           | Deutsch                                               | Englisch                                      |
+| ----------------------------------------------- | ----------------------------------------------------- | --------------------------------------------- |
+| Der Bildschirm und seine Tabelle                | Incidents, Incidents nach Ursache (nie „Posteingang“) | Incidents, Incidents by cause (never "inbox") |
+| Element, Typ und Meldung, die Incidents teilen  | Ursache, weitere Ursachen                             | cause, more causes                            |
+| Die Incidents der letzten Stunde                | Letzte Stunde, in der letzten Stunde                  | Last hour, in the last hour                   |
+| Wann der neueste Incident einer Ursache auftrat | Neuester, aufgetreten                                 | Newest, raised                                |
+| Ein Lesen, das an seiner Grenze stoppte         | Nur die neuesten n sind hier gruppiert                | Only the newest n are grouped here            |
+| Der Weg dorthin                                 | Zeig nur diesen Prozess, Zeig ältere Incidents        | Show this process alone, Show older incidents |
+| Eine Engine, die noch antwortet                 | Pulse liest noch …                                    | Still reading …                               |
+| Ein Cluster, der Pulse keinen Prozess zeigt     | Pulse sieht auf … keinen Prozess                      | Pulse sees no process on …                    |
+| Eine Zahl, die eine Engine nicht nennen konnte  | Unbekannt (Gedankenstrich, nie 0)                     | Unknown (a dash, never 0)                     |
+| Eine Version, die die Engine nicht mehr hat     | unbekannt                                             | unknown                                       |
+| Was Strg oder Cmd+C an einer Ursache kopiert    | Incident-Meldung                                      | incident message                              |
+| Eine Meldung, die die Liste gekürzt haben kann  | Anfang der Incident-Meldung, `…` am Ende              | start of the incident message, `…` at its end |
+| Die Engines, auf denen eine Ursache gezählt ist | Gezählt auf n von m Engines                           | Counted on n of m engines                     |
+
+Die Typen eines Incidents heißen wie auf der Karte einer Instanz (`INCIDENT_TYPES` in
+`instance-de.ts`), jeder andere in den Worten der Engine. Incident ist maskulin: der Incident, ein
+offener Incident, der neueste; `glossary.test.ts` fängt das Neutrum.

@@ -14,7 +14,7 @@ import type {
   PanelEffects,
 } from "../../../src/core/panels/panel-context.js"
 import type { EngineBadge, PanelState } from "../../../src/core/protocol/index.js"
-import type { EngineCli } from "../../../src/ports/index.js"
+import type { EngineCli, EngineCommands } from "../../../src/ports/index.js"
 
 const ENGINE: EngineBadge = { name: "local", environment: "local", host: "localhost" }
 const NOW = new Date("2026-10-21T09:00:00Z")
@@ -86,7 +86,7 @@ export interface PanelFixture {
 export interface FixtureOptions {
   readonly writable?: boolean
   readonly engine?: EngineBadge
-  readonly adaptCommands?: (commands: ProcessCommands) => ProcessCommands
+  readonly adaptCommands?: (commands: ProcessCommands) => EngineCommands
   readonly cli?: EngineCli
   readonly sources?: LocalSources
   readonly live?: LiveSetting
@@ -95,7 +95,7 @@ export interface FixtureOptions {
 
 function optionalPorts(
   options: FixtureOptions,
-  commands: ProcessCommands,
+  commands: EngineCommands,
   live: LiveContext | undefined,
 ): Pick<PanelContext, "commands" | "cli" | "sources" | "live"> {
   return {
@@ -113,7 +113,7 @@ export function panelFixture(
   const { state, world } = FakeWorld.seed()
   const engine = new FakeEngine(state)
   const { runtime, calls } = counting(adapt(engine))
-  const commands = (options.adaptCommands ?? ((given) => given))(engine)
+  const commands = (options.adaptCommands ?? ((given: ProcessCommands) => given))(engine)
   const states: PanelState[] = []
   const effects = {
     openInstance: vi.fn<PanelEffects["openInstance"]>(),

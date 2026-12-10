@@ -8,7 +8,9 @@
  *
  * - Its rows are the cluster's scan of the element's incidents of the type (`scanClusterCause`, C6's
  *   filters), newest first, the newest 1,000 at most, on the floor of 30 s per engine every caller
- *   shares (owner decision Q9); those of the message signature where it names one.
+ *   shares (owner decision Q9); those of the message signature where it names one. An incident of
+ *   a version the cluster no longer answers is a row as any other (owner decision 25 of #841, as
+ *   the overview's causes count it), its process by its id where no version names it.
  * - Its count is the scan's where the scan holds the whole cause, else the contract's count of the
  *   element's incidents of the type (`countIncidents`), a lower bound where the cluster stopped
  *   counting (`incidentCountAtLeast`); a count no greater than the cut scan's rows lags behind it
@@ -27,13 +29,13 @@
 
 import {
   ElementId,
-  type Incident,
   type IncidentCount,
   IncidentCauses,
   InstanceId,
   IsoTimestamp,
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
+import { type ScannedIncident, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import {
@@ -59,7 +61,10 @@ import { pastRows } from "./cluster-activities.js"
 import { processOfVersion } from "./cluster-causes.js"
 import { enrichment, type Missed } from "./enrichment.js"
 
-/** What the view reads of a cause, kept 30 s per engine: its scan and the counts past it. */
+/**
+ * What the view reads of a cause, kept 30 s per engine until a write tool answered on the cluster
+ * (`dropOnWrite`): its scan and the counts past it.
+ */
 interface CauseRead {
   readonly scan: ClusterIncidentScan
   /** The element's incidents of the type, counted where the scan does not hold them all. */
@@ -70,11 +75,11 @@ interface CauseRead {
   readonly readAt: string
 }
 
-const causeFloor = screenFloor<CauseRead>()
+const causeFloor = screenFloor<CauseRead>({ dropOnWrite: true })
 
 /** Whether `scan` holds every incident raised since `sinceMs`: whole, or its oldest older. */
 function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {
-  const oldest = scan.items.at(-1)
+  const oldest = scannedIncidents(scan).at(-1)
   return !scan.truncated || (oldest !== undefined && Date.parse(oldest.createdAt) < sinceMs)
 }
 
@@ -116,7 +121,7 @@ function countedAs<K extends string>(
 /** The cause's members: its scan's incidents, those of the message signature where one is named. */
 interface Members {
   readonly read: CauseRead
-  readonly matching: readonly Incident[]
+  readonly matching: readonly ScannedIncident[]
   /** The view filters by a message signature, which no engine counts by. */
   readonly bySignature: boolean
 }
@@ -129,7 +134,7 @@ interface Members {
 function totalOf({ read, matching, bySignature }: Members) {
   if (!read.scan.truncated) return { incidentCount: matching.length }
   if (read.total === null || bySignature) return { incidentCount: null }
-  const total = pastRows(read.scan.items.length, read.total)
+  const total = pastRows(scannedIncidents(read.scan).length, read.total)
   const { value, flags } = countedAs(total, "incidentCountAtLeast")
   return { incidentCount: value, ...flags }
 }
@@ -148,7 +153,7 @@ function lastHourOf({ read, matching, bySignature }: Members) {
 }
 
 /** The processes `incidents` lie in, each a key in one tenant, the most affected first. */
-function tallyOf(incidents: readonly Incident[]): ProcessTally {
+function tallyOf(incidents: readonly ScannedIncident[]): ProcessTally {
   const tally = new ProcessTally()
   for (const incident of incidents) tally.add(processOfVersion(incident.definition))
   return tally
@@ -160,7 +165,10 @@ function oneOf(processes: readonly ClusterProcess[]): ClusterProcess | null {
 }
 
 /** The rows of the search: those whose instance's or own id holds the term; every row without. */
-function searched(matching: readonly Incident[], term: string | undefined): readonly Incident[] {
+function searched(
+  matching: readonly ScannedIncident[],
+  term: string | undefined,
+): readonly ScannedIncident[] {
   if (!term) return matching
   const inId = idMatcher(term)
   return matching.filter(({ id, instanceId }) => inId(instanceId) || inId(id))
@@ -187,7 +195,7 @@ async function businessKeysOf(
 
 /** A row of the cause's list: its instance by its business key, its process by its name. */
 function rowOf(
-  incident: Incident,
+  incident: ScannedIncident,
   names: NamesByDefinition,
   keys: ReadonlyMap<string, string>,
 ): ClusterIncidentRow {
@@ -204,14 +212,17 @@ function rowOf(
 }
 
 /** The page of `listed` the paging asks for, as Camunda 7's view pages its scan. */
-function pageOf(listed: readonly Incident[], args: ClusterDetailArgs): readonly Incident[] {
+function pageOf(
+  listed: readonly ScannedIncident[],
+  args: ClusterDetailArgs,
+): readonly ScannedIncident[] {
   const first = Math.max(0, args.firstResult ?? 0)
   return listed.slice(first, first + (args.maxResults ?? LIST_PAGE_SIZE))
 }
 
 /** The cause's members of `read`: those of the message signature `signature`; every one without. */
 function membersOf(read: CauseRead, signature: string | undefined): Members {
-  const matching = read.scan.items.filter(
+  const matching = scannedIncidents(read.scan).filter(
     ({ message }) => signature === undefined || IncidentCauses.signature(message) === signature,
   )
   return { read, matching, bySignature: signature !== undefined }
@@ -236,8 +247,8 @@ function factsOf({ read, matching }: Members) {
 async function enrichmentsOf(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
-  newest: Incident | undefined,
-  page: readonly Incident[],
+  newest: ScannedIncident | undefined,
+  page: readonly ScannedIncident[],
 ) {
   const missed: Missed = { part: false }
   const versions = [newest?.definition.id, ...page.map(({ definition }) => definition.id)]
