@@ -1,7 +1,11 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-08 (each write a port of its own: `ProcessCommands` split into
+- Last reviewed: 2026-12-09 (`EngineCommands` holds the cancel of one root instance too,
+  engine-core's `InstanceCancellations`, a port outside `ProcessCommands` the C7 adapter does not
+  answer; the C8 adapter answers it and the variable port beside the retry where the connection says
+  the profile writes, #842 S9 and S8);
+  2026-12-08 (each write a port of its own: `ProcessCommands` split into
   `IncidentRetries`, `VariableChanges`, `TokenMoves`, `BulkCancellations` and
   `InstanceMigrations`, their intersection kept, each port's laws a set registered on its own, and
   `EngineAdapter.commands` says by its methods which ports a dialect answers, and the Stop of a
@@ -149,8 +153,9 @@ plug every dialect family provides:
 given an `EngineConnection` (endpoint, credentials, the profile's `timeout`, where it names one, and
 whether the profile is read-only) it returns a `ProcessRuntime` and,
 when the family can write, the commands of the ports it answers (`EngineCommands`: each port
-whole or not at all, so the methods it has say which ports; the C7 adapter answers all five, the
-C8 adapter the retry where the connection says the profile writes, #842 S4). The panels hide the actions of a port the engine does not answer. `webUi(webUiUrl)` takes the configured URL
+whole or not at all, so the methods it has say which ports; the C7 adapter answers all but the
+cancel of one root instance, the C8 adapter the retry, the variable change and that cancel where
+the connection says the profile writes, #842 S4, S9 and S8, a cancel no panel offers). The panels hide the actions of a port the engine does not answer. `webUi(webUiUrl)` takes the configured URL
 of the engine's web UI and, when it fits the family's web UI, returns an `EngineWebUi`:
 its `name` ("Cockpit", "Operate") and the routes into it: `overviewUrl()` (its start page,
 for the engine overview), `instanceUrl(InstanceSummary)` and

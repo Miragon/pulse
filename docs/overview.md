@@ -21,8 +21,9 @@ yet: until then you [load it from the source](./orca/installation.md#from-the-so
 
 - **The engines.** Operaton, CIB seven and Camunda 7 over their REST API (`/engine-rest`); the
   extension and the Orca plugin also read [Camunda 8](./vscode/camunda8.md) from 8.9 on and retry
-  its incidents where its profile writes, the web app and [the chat](./mcp/camunda8.md) read it
-  too, and the CLI [pings a cluster and reads its status](./cli/engines.md#camunda-8). The CLI,
+  its incidents and change its variables where its profile writes, the web app and
+  [the chat](./mcp/camunda8.md) read it too, the chat writing to it as well, and the CLI
+  [pings a cluster and reads its status](./cli/engines.md#camunda-8). The CLI,
   the extension and the Orca plugin read the same project file, `.pulse.json`.
 - **Read first.** The server boots read-only, the web app only reads, the CLI previews and asks
   before a write, the extension and the Orca plugin write only on local engines unless you allow

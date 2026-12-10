@@ -155,7 +155,7 @@ The most common variables. See [Operations](operations.md#environment-variables)
 ### Multi-engine
 
 The server can route to several engines: CIB seven, Operaton and Camunda 7 mixed in one fleet,
-Camunda 8 clusters beside them, which take no write but the retry of an incident. Describe them in one profile file, the format of the CLI
+Camunda 8 clusters beside them, which take the retry of an incident, the change of a variable and, under `admin`, the cancel of a root instance. Describe them in one profile file, the format of the CLI
 and the editors (`@miragon/pulse-profile`), inline in `ENGINES_JSON` or as a path in `ENGINES_FILE`
 (which wins). It replaces the single-engine variables, which the boot then names as ignored:
 
@@ -183,7 +183,8 @@ tool's dialects, and the name the cockpit shows. `url` is the REST root; `flavor
 `operaton` | `camunda7`, default `camunda7`) selects the cockpit-link routes and display name, and `camunda8`
 names a cluster ([Camunda 8](camunda8.md)). `cockpitUrl`, `timeout` (it beats
 `ENGINE_REQUEST_TIMEOUT_MS`) and `readOnly` (no tool writes to that engine; a cluster's profile
-is read-only unless it says `false`) are optional. Each
+is read-only unless it says `false`, and a cluster writes only on a server with OAuth, with the
+grants of the server's [one client](camunda8.md#one-client-per-server)) are optional. Each
 profile signs in on its own (`none`, `basic`, `bearer`, `passthrough`; a cluster `none`, `basic` or
 `clientCredentials`), and a secret never sits in the file: `auth.passwordEnv`, `tokenEnv` or
 `clientSecretEnv` names the variable that holds it, and the server reads only names that start with
