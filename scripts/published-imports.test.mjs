@@ -30,6 +30,9 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * and its declared dependencies (a workspace package left external fails), and the
  * bundle stays within its size budget and close to it. `pnpm build` runs first (CI's
  * TypeScript job and the minimum bar build before `pnpm test`).
+ *
+ * What a library's emitted declarations import, which its source need not (an inferred type), is
+ * scripts/published-imports.declarations.test.mjs's.
  */
 
 /**

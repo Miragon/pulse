@@ -5,7 +5,8 @@ set -euo pipefail
 # templates/claude-artifact: builds the published libraries from THIS
 # workspace, packs them into tarballs (pnpm pack rewrites workspace:* to real
 # versions), points a throwaway copy of each template at the tarballs via pnpm
-# overrides, and runs the template's full bar. Catches "the template no longer
+# overrides, and runs the template's full bar, then type-checks the server's
+# UI program under two stricter compiler flags. Catches "the template no longer
 # compiles against the packages we are about to release" before the release
 # train publishes to npm, and a file the bar writes that the template's own
 # .gitignore misses. Runs a prebuilt module with its own HTML view through the
@@ -100,6 +101,13 @@ pnpm install --no-frozen-lockfile
 pnpm build
 pnpm typecheck
 pnpm test
+
+# A customer's stricter compiler flags check the customer's code alone: the server's UI program
+# reads the engine module's ./widgets through the declarations its `types` names, never through
+# the source its bundler compiles, which no flag of the starter's tsconfig may reach (a .ts file
+# is no lib file, so skipLibCheck cannot skip it). Two common stricter flags, which the starter's
+# own widgets hold too.
+(cd server && pnpm exec tsc -p tsconfig.ui.json --noUncheckedIndexedAccess --exactOptionalPropertyTypes)
 
 # The starter's own format check, after the bar so its output is in place: the
 # copy lies outside the monorepo, so only the starter's .prettierrc.json and the

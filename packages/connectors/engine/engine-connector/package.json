@@ -48,15 +48,18 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./widgets": "./src/widgets/index.ts"
+    "./widgets": {
+      "types": "./dist/widgets-types/widgets/index.d.ts",
+      "default": "./src/widgets/index.ts"
+    }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p tsconfig.widgets-types.json --noEmit false --emitDeclarationOnly",
     "test": "vitest run",
     "test:engines": "vitest run --config vitest.engines.config.ts",
     "record:status-world": "RECORD_STATUS_WORLD=1 vitest run src/lib/core-adapter/status-world.record.test.ts --coverage.enabled=false",
     "record:c8-status": "RECORD_C8_STATUS=1 PULSE_C8_STORAGE=h2 PULSE_C8_SECURITY=none vitest run src/lib/core-adapter/c8-status.record.test.ts --coverage.enabled=false",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.widgets.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.widgets.json && tsc -p tsconfig.widgets-types.json",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix"
   },

@@ -1,0 +1,16 @@
+{
+  // The declarations `./widgets` names as its `types`, so a consumer's type checker reads them and
+  // its bundler the source: the consumer's compiler flags never check this code. `build` emits
+  // them (`--noEmit false --emitDeclarationOnly`) into a tree of their own, since a module the
+  // server program holds too keeps the server's declaration in dist/, whose types name the server
+  // entries. Only the entry's graph, what a bundler compiles from it: no widget test, nor a server
+  // module only a test imports. `typecheck` runs it too and fails a type they cannot name.
+  "extends": "./tsconfig.widgets.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "dist/widgets-types"
+  },
+  "files": ["src/widgets/index.ts"],
+  "include": []
+}

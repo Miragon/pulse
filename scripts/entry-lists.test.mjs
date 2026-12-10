@@ -566,7 +566,7 @@ describe("the guard on planted packages", () => {
   const EXPORTS = {
     ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
     "./testing": { types: "./dist/testing/index.d.ts", import: "./dist/testing/index.js" },
-    "./widgets": "./src/widgets/index.ts",
+    "./widgets": { types: "./dist/widgets/index.d.ts", default: "./src/widgets/index.ts" },
     "./theme.css": "./src/theme.css",
     "./themes/*.css": "./src/themes/*.css",
     "./internal/*": null,
