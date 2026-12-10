@@ -205,7 +205,7 @@
   },
   "scripts/pack-contents.mjs": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-statements": {
       "count": 1

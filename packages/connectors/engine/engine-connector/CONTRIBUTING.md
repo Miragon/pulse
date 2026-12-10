@@ -85,7 +85,8 @@ start view), never a second view tool (invariant 3).
 declarations of `./widgets` cannot name (via `tsconfig.widgets-types.json`). `pnpm build` emits
 those declarations, the entry's graph without its tests, into `dist/widgets-types`, which
 `./widgets` names as its `types` ahead of the source a bundler compiles, so a consumer's compiler
-flags never reach this code. Widgets render only manually through the MCP Inspector `pnpm dev` starts; see the [developer guide](../../../../docs/mcp/developer.md).
+flags never reach this code; the template test (`scripts/test-template.sh`) holds that with two
+stricter flags. Widgets render only manually through the MCP Inspector `pnpm dev` starts; see the [developer guide](../../../../docs/mcp/developer.md).
 
 `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` needs Docker, and
 `pnpm test` leaves it out: it starts a real engine (`PULSE_ENGINE_IMAGE`, Operaton 2.1.5 without

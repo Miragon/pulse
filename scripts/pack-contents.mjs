@@ -11,7 +11,9 @@
  *   connector's, widget-shell's src/ui), and a host's Vite reads the nearest tsconfig.json of
  *   every source file it compiles outside node_modules (a linked or `file:` package), so it
  *   would fail on the `extends` target the tarball lacks;
- * - every `exports` target, `main` and `types` is in the tarball;
+ * - every `exports` target, `main` and `types` is in the tarball, and no entry hands a type
+ *   checker TypeScript source: a `types` condition naming declarations stands ahead of a source
+ *   target a bundler compiles (sourceEntryFindings; a connector's `./widgets`);
  * - every relative import of a shipped module (JS, TS, declarations) resolves inside the
  *   tarball, so a `files` list never leaves behind a module a widget imports (a host's Vite
  *   compiles `./widgets` from that source) or a declaration a declaration names. The one
@@ -23,7 +25,8 @@
  *   warns "points to missing source files" once per module otherwise, and an editor's
  *   go-to-definition follows a declaration map to its source.
  *
- * What a shipped module imports from OTHER packages is scripts/published-imports.test.mjs's.
+ * What a shipped module imports from OTHER packages is scripts/published-imports.test.mjs's (its
+ * source) and scripts/published-imports.declarations.test.mjs's (its declarations).
  *
  *   node scripts/pack-contents.mjs <package.tgz>...
  */
@@ -43,8 +46,11 @@ export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:\.[^/]+)?\.json$/
 /** Modules whose relative imports must resolve: JS, TS and declarations, never maps. */
 const MODULE = /\.(?:[cm]?[jt]sx?)$/
 
-/** Every relative module specifier of `source` (TypeScript AST: comments and strings are none). */
-export function relativeSpecifiers(file, source) {
+/**
+ * Every module specifier of `source` a string literal names (TypeScript AST: comments and strings
+ * are none): imports, exports, `import()` and `import("…")` types.
+ */
+export function moduleSpecifiers(file, source) {
   const specifiers = []
   const visit = (node) => {
     let spec
@@ -55,14 +61,16 @@ export function relativeSpecifiers(file, source) {
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       spec = node.argument.literal
     }
-    if (spec !== undefined && ts.isStringLiteralLike(spec) && spec.text.startsWith(".")) {
-      specifiers.push(spec.text)
-    }
+    if (spec !== undefined && ts.isStringLiteralLike(spec)) specifiers.push(spec.text)
     ts.forEachChild(node, visit)
   }
   visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true))
   return specifiers
 }
+
+/** Every relative module specifier of `source` (moduleSpecifiers). */
+export const relativeSpecifiers = (file, source) =>
+  moduleSpecifiers(file, source).filter((spec) => spec.startsWith("."))
 
 const DECLARATION = /\.d\.[cm]?ts$/
 
@@ -70,7 +78,7 @@ const DECLARATION = /\.d\.[cm]?ts$/
  * The files a relative specifier may name: as written, by its TS source, or as a directory. A
  * declaration's import needs a declaration: the JS beside it gives a consumer no types.
  */
-function candidates(from, spec) {
+export function candidates(from, spec) {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec))
   const stem = base.replace(/\.[cm]?jsx?$/, "")
   if (DECLARATION.test(from)) {
@@ -157,6 +165,58 @@ function exportTargets(value, key = ".") {
   return Object.entries(value).flatMap(([k, v]) => exportTargets(v, k.startsWith(".") ? k : key))
 }
 
+/** TypeScript a type checker compiles: a module's source, never a declaration. */
+const TS_SOURCE = /(?<!\.d)\.[cm]?tsx?$/
+
+/**
+ * The targets of an exports value a type checker reads as TypeScript source: TypeScript takes the
+ * first condition it knows in the map's order, so a source target counts unless a `types`
+ * condition ahead of it names a declaration (`typed`). A `types` condition naming source counts.
+ */
+function sourceTargets(value, typed = false) {
+  if (typeof value === "string") return !typed && TS_SOURCE.test(value) ? [value] : []
+  if (Array.isArray(value)) return value.flatMap((fallback) => sourceTargets(fallback, typed))
+  if (value === null || typeof value !== "object") return []
+  return conditionSources(value, typed)
+}
+
+/** The source targets of a conditions object, in its order (sourceTargets). */
+function conditionSources(conditions, typed) {
+  const found = []
+  let ahead = typed
+  for (const [condition, target] of Object.entries(conditions)) {
+    found.push(...sourceTargets(target, ahead))
+    ahead ||= condition === "types" && typeof target === "string" && DECLARATION.test(target)
+  }
+  return found
+}
+
+/**
+ * Each entry of a manifest whose types a consumer's type checker would read from TypeScript
+ * source: it checks that source under the consumer's compiler flags, and skipLibCheck skips
+ * declarations alone, so a flag the package's own build leaves off fails inside the package (the
+ * engine module's `./widgets` did, finding 5 of the starter audit of 2026-12-10). A source entry
+ * a bundler compiles names its emitted declarations in a `types` condition ahead of the source.
+ * Without an exports map the entry is `types`, then `main`.
+ */
+export function sourceEntryFindings(manifest) {
+  const exports = manifest.exports ?? { types: manifest.types, default: manifest.main }
+  const subpaths =
+    exports !== null &&
+    typeof exports === "object" &&
+    Object.keys(exports).some((key) => key.startsWith("."))
+      ? Object.entries(exports)
+      : [[".", exports]]
+  return subpaths.flatMap(([key, value]) =>
+    sourceTargets(value).map(
+      (target) =>
+        `exports ${key}: a type checker reads ${target}, TypeScript source, under the ` +
+        `consumer's flags, which skipLibCheck cannot skip: emit its declarations and name them ` +
+        `in a "types" condition ahead of it`,
+    ),
+  )
+}
+
 /**
  * The findings for one tarball: its `manifest`, its `files` (paths relative to the package
  * root), `read(file)` for a module's text and the `siblings` packed in the same run (each
@@ -183,6 +243,7 @@ export function packFindings({ manifest, files, read, siblings = new Map() }) {
     const file = path.posix.normalize(target)
     if (!shipped.has(file)) findings.push(`${entry}: ${target} is not in the tarball`)
   }
+  findings.push(...sourceEntryFindings(manifest))
   for (const file of files) {
     if (!MODULE.test(file) || TEST_FILE.test(file)) continue
     for (const spec of new Set(relativeSpecifiers(file, read(file)))) {

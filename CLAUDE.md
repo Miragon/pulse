@@ -784,7 +784,9 @@ for every workspace package.
   (`save-exact=true`); consumer-shared libraries are RANGED `peerDependencies` (React, zod,
   bpmn-js, the official MCP SDK where a module types against it, the Pulse libraries as
   `workspace:^`), each also an exact devDependency. A published package imports only what it
-  declares (`scripts/published-imports.test.mjs`) and ships no test (`scripts/pack-contents.mjs`).
+  declares, in its source and in the declarations its entries reach
+  (`scripts/published-imports.test.mjs`, `scripts/published-imports.declarations.test.mjs`), ships
+  no test and hands a type checker no TypeScript source (`scripts/pack-contents.mjs`).
   Each template pins what it lists as the workspace does (`scripts/template-pins.mjs`): a bump that
   reaches one directory only goes into the others in the same PR. A bump of a package an artifact
   bundles needs `pnpm third-party-licenses` (after `pnpm build`) in the same PR.
