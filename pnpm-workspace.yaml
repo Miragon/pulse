@@ -5,14 +5,23 @@ packages:
   - "docs"
 
 # Transitive packages carrying open advisories that their dependents have not
-# caught up with yet. All of them sit in the build/test toolchain only (none of
-# them ships in the server image), but pinning the patched line here is what
-# closes the Dependabot alert. Keep every entry caret-ranged (the docs pin at
-# the end is the one exception): an override replaces the dependent's own range
-# outright, so a bare `>=` would happily resolve the next major (js-yaml 5,
-# fast-uri 4) into a dependent that never asked for it. Drop an entry once its
-# dependent resolves the patched version on its own.
+# caught up with yet. All of them but cross-spawn sit in the build/test
+# toolchain only (none of them ships in the server image), but pinning the
+# patched line here is what closes the Dependabot alert. Keep every entry
+# caret-ranged (the docs pin at the end is the one exception): an override
+# replaces the dependent's own range outright, so a bare `>=` would happily
+# resolve the next major (js-yaml 5, fast-uri 4) into a dependent that never
+# asked for it. Drop an entry once its dependent resolves the patched version on
+# its own.
 overrides:
+  # via @hey-api/shared (the c7 SDK's codegen), which pins 7.0.6 exactly: command and argument
+  # injection on Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+  # dotenv-cli, cross-env, ESLint, execa (Stryker), foreground-child (c8) and
+  # @modelcontextprotocol/client admit the fix in their own ranges. The client (<- MCP Apps <-
+  # widget-shell) carries it into the server image unused: only the client's stdio transport
+  # spawns, and the image runs on Linux. 7.1.2, not 7.1.1, which broke a batch file found in PATH
+  # that looks for its own files, such as Gradle's.
+  cross-spawn: "^7.1.2"
   # via the Stryker toolchain: qs.stringify DoS + array-limit bypass
   qs: "^6.16.0"
   # via @hey-api/json-schema-ref-parser (SDK codegen): quadratic CPU in !!omap
@@ -39,10 +48,16 @@ overrides:
   # removed (minimatch's makeRe, regexp and AST, glob's isRegExp and walk sets); the ESLint
   # config of every file stays the same.
   # glob: AbortSignal cancellation bypass allows filesystem traversal after the timeout
-  # (GHSA-3g3m-2fjr-6pw4)
-  glob: "^14.0.2"
-  # minimatch: denial of service through globparts amplification (GHSA-g3hv-75wg-m249)
-  minimatch: "^11.0.1"
+  # (GHSA-3g3m-2fjr-6pw4); `ignore` patterns escape the brace expansion limit, and an absolute
+  # one is bypassed under a root or cwd holding braces or a backslash (GHSA-qxr8-q827-836c,
+  # GHSA-c6wh-w8c3-cv3g, GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v)
+  glob: "^14.0.9"
+  # minimatch: denial of service through globparts amplification (GHSA-g3hv-75wg-m249) and
+  # quadratic compile time for long wildcard patterns (GHSA-cf2h-pxjq-68xw), escape() output that
+  # matches more or less than its input (GHSA-c859-jr93-m5j4), memory exhaustion through the
+  # shared pattern cache (GHSA-hqmv-qgp3-jx75), and options that poison that cache under another
+  # caller's key (GHSA-3924-r96c-gp9w, GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8)
+  minimatch: "^11.0.12"
   # The docs site (docs/): VitePress 1.6.4 asks for vite ^5.4.14, below the fix
   # for the server.fs.deny bypass. An exact pin, not a range: it is the vite the
   # Miragon docs kit (@miragon/docs-starter) is built and tested with, and it
