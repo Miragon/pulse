@@ -1,6 +1,6 @@
 {
   "name": "@miragon/pulse-engine-core",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "description": "The neutral core of the engine family of Pulse: the contract of its dialects (the read port ProcessRuntime, whose reads both dialects answer, a write port per meaning with ProcessCommands their intersection, their ids, read models, queries and failure kinds, RootCauses, the root-cause rule of every dialect, and IncidentCauses and Verdicts, the cause of an incident and the live verdict over open root incidents; the writes, bulk operations and migration plans, answered by Camunda 7 alone, stand ahead of the admission rule, as the README lists), and in ./testing the conformance kit with its laws, its fixed world and an in-memory fake engine. No runtime dependency.",
   "license": "MIT",
   "keywords": [

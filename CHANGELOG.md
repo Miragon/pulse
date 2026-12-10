@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.40.0](https://github.com/Miragon/pulse/compare/v0.39.0...v0.40.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **widget-shell,ui:** the `args` of CursorViewDataOptions, and of the options usePagedViewData, usePagedListView and useDetailView take, is `object` now instead of `Record<string, unknown>`: code that reads a key of it narrows it first. Every call that compiled compiles as before.
+* **web:** /app/fleet and /app/engines/<engine>/incidents/cause?… are no pages of the web app any more and answer 404. /app replaces /app/fleet; /app/engines/<engine>/incidents, with element, type and signature in its query (the old activity is the element), replaces a cause's old address.
+
+### Features
+
+* **widget-shell:** a widget's confirmed write sends its plan's token, and the starter's skill shows it ([#918](https://github.com/Miragon/pulse/issues/918)) ([3220c34](https://github.com/Miragon/pulse/commit/3220c3457fee29af3d098f3d045d31ea4af3df8b))
+
+
+### Bug Fixes
+
+* bump actions/setup-node ([#880](https://github.com/Miragon/pulse/issues/880)) ([0e33fa2](https://github.com/Miragon/pulse/commit/0e33fa28a407683a5d0bd05642e873c9745d6f6c))
+* bump distroless/nodejs24-debian13 in /apps/cli ([#879](https://github.com/Miragon/pulse/issues/879)) ([a92c684](https://github.com/Miragon/pulse/commit/a92c68423d7c309f2154c0c253ec679c9e44ca85))
+* **deps:** the lockfile resolves cross-spawn, ws, DOMPurify, glob and minimatch past their advisories ([#914](https://github.com/Miragon/pulse/issues/914)) ([2951d95](https://github.com/Miragon/pulse/commit/2951d956c2e10b0bad668ad773b7d294007e3d22))
+* **engine-connector:** ./widgets ships declarations, so a customer's stricter tsconfig never checks its sources ([#917](https://github.com/Miragon/pulse/issues/917)) ([98f866c](https://github.com/Miragon/pulse/commit/98f866c482abc28c77765cab4c4b79020c9971b1))
+* **widget-shell,ui:** the types a public signature names are exported, and a feed or paged view takes any object ([#916](https://github.com/Miragon/pulse/issues/916)) ([1c73c07](https://github.com/Miragon/pulse/commit/1c73c076cbc4790a8261d229ce6ad206f4786916))
+
+
+### Code Refactoring
+
+* **web:** the old cause address and /app/fleet leave the page ([#912](https://github.com/Miragon/pulse/issues/912)) ([6db99c2](https://github.com/Miragon/pulse/commit/6db99c250ac55c1be5602eded9da4f4de8d6a4b1))
+
 ## [0.39.0](https://github.com/Miragon/pulse/compare/v0.38.0...v0.39.0) (2026-12-10)
 
 
