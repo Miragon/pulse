@@ -26,6 +26,6 @@ type FeedResult = { content: { type: "text"; text: string }[] }
  * of reaching the in-widget `callTool()`. Text only: hosts may strip
  * `structuredContent`, and sending both doubled every feed.
  */
-export const buildDataFeedResult = (data: Record<string, unknown>): FeedResult => ({
+export const buildDataFeedResult = (data: object): FeedResult => ({
   content: [{ type: "text", text: JSON.stringify(data) }],
 })

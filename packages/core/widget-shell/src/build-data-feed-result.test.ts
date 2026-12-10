@@ -22,4 +22,17 @@ describe("buildDataFeedResult", () => {
   it("stays a plain JSON envelope for an empty payload", () => {
     expect(buildDataFeedResult({}).content).toEqual([{ type: "text", text: "{}" }])
   })
+
+  it("takes the show tool's data typed as an interface, as buildViewResult does", () => {
+    // A module types its view data as an interface (the starter's notes module does), and its
+    // feed hands the same builder's answer on: no index signature, no spread to make one.
+    const notes: NotesListData = { title: "Team notes", notes: ["Renew the signing key"] }
+    expect(decodeToolResult(buildDataFeedResult(notes))).toEqual(notes)
+  })
 })
+
+/** A module's view data, typed as an interface. */
+interface NotesListData {
+  title: string
+  notes: readonly string[]
+}

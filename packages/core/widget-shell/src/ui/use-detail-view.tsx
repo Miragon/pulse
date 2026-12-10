@@ -22,7 +22,7 @@ export function useDetailView<TData>(opts: {
   /** Stable cache-key (e.g. ["engine:instance-detail", engine, id]). */
   key: ReadonlyArray<unknown>
   tool: string
-  args: Record<string, unknown>
+  args: object
   ready: boolean
   emptyText: string
   loadingText?: string
