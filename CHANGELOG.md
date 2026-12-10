@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.39.0](https://github.com/Miragon/pulse/compare/v0.38.0...v0.39.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** Intel Macs no longer get a standalone executable (pulse-cli-macos-x64) or a Homebrew install of pulse-cli: brew install miragon/tap/pulse-cli refuses there. On an Intel Mac, install the npm package @miragon/pulse-cli on Node.js 22.12 or later, or run the image ghcr.io/miragon/pulse-cli.
+* **widget-shell,engine-connector:** a registrar tool annotated destructiveHint: true, or one whose audit targets name a list, answers its first call with a plan and writes only on a second call that carries planToken: a client that called such a tool once calls it twice. Such a tool that declares an outputSchema fails its registration, and with it the boot: a plan is no output of that schema.
+
+### Features
+
+* **c8-core,engine-connector:** a cluster's instance variable is set ([#905](https://github.com/Miragon/pulse/issues/905)) ([27ab13e](https://github.com/Miragon/pulse/commit/27ab13e2a68d5fa5961f6cff14fb4ef5397eaf1a))
+* **c8-core,engine-connector:** an admin cancels a cluster's instance ([#907](https://github.com/Miragon/pulse/issues/907)) ([2ca5cda](https://github.com/Miragon/pulse/commit/2ca5cda68bf3eb75a20e79b6630f9d0b9b2db44e))
+* **widget-shell,engine-connector:** a destructive write runs only on the plan it showed ([#904](https://github.com/Miragon/pulse/issues/904)) ([ecc1713](https://github.com/Miragon/pulse/commit/ecc17136107da2281618d05c5101fa096c70c34e))
+
+
+### Bug Fixes
+
+* **cli:** no standalone executable for Intel Macs ([#909](https://github.com/Miragon/pulse/issues/909)) ([f3d5bd1](https://github.com/Miragon/pulse/commit/f3d5bd1feb0ecd90aa2c13dc0e3875736a593264))
+* **widget-shell,engine-connector:** a write refused at its plan leaves its audit line, and a named read-only engine says why ([#910](https://github.com/Miragon/pulse/issues/910)) ([29b939c](https://github.com/Miragon/pulse/commit/29b939c33f21357ee51b283d9654181a5c13167c))
+
 ## [0.38.0](https://github.com/Miragon/pulse/compare/v0.37.0...v0.38.0) (2026-12-09)
 
 

@@ -27,10 +27,10 @@ same release, never `main`:
 
 <!-- x-release-please-start-version -->
 
-The template of this release: https://github.com/Miragon/pulse/tree/v0.38.0/templates/claude-artifact
+The template of this release: https://github.com/Miragon/pulse/tree/v0.39.0/templates/claude-artifact
 
 ```sh
-git clone --depth 1 --branch v0.38.0 https://github.com/Miragon/pulse
+git clone --depth 1 --branch v0.39.0 https://github.com/Miragon/pulse
 cp -r pulse/templates/claude-artifact my-dashboard && cd my-dashboard
 pnpm install
 pnpm dev        # the example dashboard on the recorded fixtures, no server needed
