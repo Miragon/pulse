@@ -5,7 +5,6 @@ import {
   type IncidentsFilter,
   incidentsFilterOf,
   incidentsUrlOf,
-  oldCauseFilterOf,
 } from "./incidents-address.js"
 import type { PageScreen } from "./page-screen.js"
 import { isSegment, paramsOn } from "./paths.js"
@@ -79,26 +78,15 @@ function engineIncidentsPlace(engine: string, filter: IncidentsFilter): OwnPlace
 }
 
 /**
- * The paths of an engine's incidents, each reading its filter from its query: the screen's own
- * address, and the old one of a cause (`incidents/cause?activity=…&type=…&signature=…`), read as
- * the screen's place and replaced by its address in its entry (2.12; until S10).
- */
-const OF_ENGINE: readonly (readonly [string, (search: string) => IncidentsFilter])[] = [
-  [PAGES.incidents, incidentsFilterOf],
-  [PAGES.cause, oldCauseFilterOf],
-]
-
-/**
- * The incident screen of an engine an address names: its own path or a cause's old one, where the
- * engine can be a segment; the cockpit's query (`/app/cockpit?view=incidents|cluster-detail…`, the
- * address of every view before the page's own) where it names exactly a place the screen shows
- * (`engineIncidentsOf`), every other argument left to the cockpit, which refuses it and says why.
+ * The incident screen of an engine an address names: its own path, where the engine can be a
+ * segment, its filter from its query; the cockpit's query
+ * (`/app/cockpit?view=incidents|cluster-detail…`, the address of every view before the page's own)
+ * where it names exactly a place the screen shows (`engineIncidentsOf`), every other argument left
+ * to the cockpit, which refuses it and says why.
  */
 function engineIncidentsAt({ pathname, search }: Location): OwnPlace | undefined {
-  for (const [page, filterOf] of OF_ENGINE) {
-    const engine = paramsOn(page, pathname)?.engine
-    if (isSegment(engine)) return engineIncidentsPlace(engine, filterOf(search))
-  }
+  const engine = paramsOn(PAGES.incidents, pathname)?.engine
+  if (isSegment(engine)) return engineIncidentsPlace(engine, incidentsFilterOf(search))
   if (pathname !== PAGES.cockpit) return undefined
   const shown = engineIncidentsOf(Object.fromEntries(new URLSearchParams(search)))
   return shown === undefined ? undefined : engineIncidentsPlace(shown.engine, shown.filter)

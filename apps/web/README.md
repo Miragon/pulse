@@ -9,8 +9,8 @@ reads a Camunda 8 cluster with its own client.
   shows, what runs where and the server's boards (with one engine and no board, that engine);
   `/app/boards/<id>` a board, as the chat shows it; `/app/engines/prod/jobs?failed=true` and every
   other view its own address, which a reload, Back and a copied link open again. An address of an
-  earlier release (`/app/cockpit?view=…`, `/app/fleet`) still opens its view and gives way to the
-  view's own.
+  earlier release (`/app/cockpit?view=…`) still opens its view and gives way to the view's own;
+  `/app/fleet` and a cause's old `…/incidents/cause`, whose transition ended, answer 404.
 - A side navigation beside the view (a drawer under 64rem) holds the start page, the engines with
   the open one's sections, the boards, who is signed in and the sign-out; a session that ends while
   a page is open shows a notice whose sign-in comes back to the page.

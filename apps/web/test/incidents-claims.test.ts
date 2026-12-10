@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { allIncidentsAt, sectionAt } from "../src/frame/nav-sections.js"
 import { PAGE_PATTERNS } from "../src/pages.js"
-import { incidentsUrlOf, oldCauseFilterOf } from "../src/router/incidents-address.js"
+import { incidentsUrlOf } from "../src/router/incidents-address.js"
 import {
   COCKPIT_VIEW,
   routeOf,
@@ -16,8 +16,9 @@ import { routerAt } from "./router.test-support.js"
  * An engine's incidents and a cause on the page since #671 S7b (the design's 2.1 and 2.12): the
  * engine's incidents are the incident screen narrowed to the engine, with the screen's query; the
  * page claims the cockpit's places of an engine's incidents and of a cause, which lead to the
- * screen's address; the old address of a cause and the cockpit's query of either are read as the
- * screen's place and replaced by its address in their entry, on a start and on Back and Forward.
+ * screen's address; the cockpit's query of either is read as the screen's place and replaced by its
+ * address in its entry, on a start and on Back and Forward. A cause's old address left the pages
+ * one minor version after the release that replaced it (#671 S10).
  */
 
 /** The view route a URL opens. */
@@ -146,50 +147,18 @@ describe("the places the page claims", () => {
   })
 })
 
-describe("the old address of a cause", () => {
-  it.each([
-    [
-      "/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob&signature=Card+declined%3A+%3Cn%3E",
-      CAUSE_URL,
-      CAUSE,
-    ],
-    // Without a signature: the element and the type, which may hold several causes.
-    [
-      "/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob&utm_source=mail&q=x",
-      "/app/engines/prod-a/incidents?element=charge&type=failedJob",
-      { elementId: "charge", type: "failedJob" },
-    ],
-    // A Camunda 7 multi-instance body as it is: the cause list's feed reads it as its element.
-    [
-      "/app/engines/prod-a/incidents/cause?activity=charge%23multiInstanceBody&type=failedJob",
-      "/app/engines/prod-a/incidents?element=charge%23multiInstanceBody&type=failedJob",
-      { elementId: "charge#multiInstanceBody", type: "failedJob" },
-    ],
-  ])("reads %s as the screen's place, named anew %s", (old, url, filter) => {
-    const route = viewAt(old)
-    expect(route.url).toBe(url)
-    expect(route.place).toEqual(SECTION)
-    expect(route.screen).toEqual(onProdA(filter))
+describe("a cause's old address, which left the pages (#671 S10)", () => {
+  const OLD = "/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob&signature=x"
+
+  it("is no page the server serves", () => {
+    expect(PAGE_PATTERNS).not.toContain("/app/engines/:engine/incidents/cause")
   })
 
-  it("stays a page the server serves for the transition", () => {
-    expect(PAGE_PATTERNS).toContain("/app/engines/:engine/incidents/cause")
-    expect(oldCauseFilterOf("?signature=&activity=charge")).toEqual({ elementId: "charge" })
-  })
-
-  it("is replaced in its entry on Back and Forward too, the screen staying", () => {
-    const { router, back, replace, here } = routerAt("/app/engines/prod-a/incidents")
-    const { generation } = router.state().shown
-    back("/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob", { trail: 1 })
-
-    const url = "/app/engines/prod-a/incidents?element=charge&type=failedJob"
-    expect(replace).toHaveBeenLastCalledWith({ trail: 1 }, "", url)
-    expect(here()).toBe(url)
-    expect(router.state().shown).toMatchObject({
-      generation,
-      screen: onProdA({ elementId: "charge", type: "failedJob" }),
-    })
-    expect(router.state().moves).toBe(1)
+  it("reads as any address that names no page: the start page, no place of the incident screen", () => {
+    const route = viewAt(OLD)
+    expect(route.screen).toEqual({ kind: "start" })
+    expect(route.url).toBe("/app")
+    expect(sectionAt(route.place)).toBeUndefined()
   })
 })
 
@@ -288,29 +257,18 @@ describe("an argument a place leaves empty or out", () => {
     // A cause whose incidents have no message: its signature empty, its element and type alone.
     [
       "activityId=charge&incidentType=failedJob&messageSignature=",
-      "activity=charge&type=failedJob&signature=",
       "/app/engines/prod-a/incidents?element=charge&type=failedJob",
       { elementId: "charge", type: "failedJob" },
     ],
     // Without its type: the element alone, which may hold several causes.
-    [
-      "activityId=charge",
-      "activity=charge",
-      "/app/engines/prod-a/incidents?element=charge",
-      { elementId: "charge" },
-    ],
+    ["activityId=charge", "/app/engines/prod-a/incidents?element=charge", { elementId: "charge" }],
   ])(
-    "narrows nothing: the cockpit's query %s reads as the cause's old address does",
-    (cockpit, old, url, filter) => {
-      for (const at of [
-        `/app/cockpit?view=cluster-detail&engine=prod-a&${cockpit}`,
-        `/app/engines/prod-a/incidents/cause?${old}`,
-      ]) {
-        const route = viewAt(at)
-        expect(route.url).toBe(url)
-        expect(route.screen).toEqual(onProdA(filter))
-        expect(sectionAt(route.place)).toBe("incidents")
-      }
+    "narrows nothing: the cockpit's query %s reads as the cause the rest names",
+    (cockpit, url, filter) => {
+      const route = viewAt(`/app/cockpit?view=cluster-detail&engine=prod-a&${cockpit}`)
+      expect(route.url).toBe(url)
+      expect(route.screen).toEqual(onProdA(filter))
+      expect(sectionAt(route.place)).toBe("incidents")
       const place = {
         view: "cluster-detail",
         engine: "prod-a",

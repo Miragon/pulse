@@ -48,8 +48,7 @@ const LANDING: Place = { view: "landing" }
 
 /**
  * The cockpit's place of the cross-engine overview (its `view: "fleet"`), which the start page
- * replaces: its old address, `/app/fleet`, reads as the start page's and gives way to `/app`, and
- * the page claims the place where the cockpit reports it.
+ * replaces: the page claims the place where the cockpit reports it, and its address is `/app`.
  */
 const FLEET = "fleet"
 
@@ -207,8 +206,6 @@ const CAUSE = incidentsQueryOf("cluster-detail")
  */
 const ADDRESSES: readonly Address[] = [
   { page: PAGES.app, view: "landing", params: {}, query: [] },
-  // The cross-engine overview's old address: the start page's now, which gives way to /app.
-  { page: PAGES.fleet, view: "landing", params: {}, query: [] },
   { page: PAGES.board, view: "board", params: { id: "board" }, query: [] },
   { page: PAGES.engine, view: "overview", params: ENGINE, query: [] },
   { page: PAGES.engine, view: "overview", params: ENGINE, query: [INCIDENTS_IN_FOCUS] },

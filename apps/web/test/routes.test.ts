@@ -414,9 +414,7 @@ describe("the start page, which replaced the cross-engine overview", () => {
     expect(urlOf({ view: "fleet" })).toBe("/app")
   })
 
-  it("reads the cross-engine overview's old address as its own, and gives way to /app", () => {
-    expect(viewAt("/app/fleet")).toEqual(START)
-    expect(viewAt("/app/fleet?x=1")).toEqual(START)
+  it("reads the cockpit's query of the cross-engine overview as its own, and gives way to /app", () => {
     expect(viewAt("/app/cockpit?view=fleet")).toEqual(START)
     expect(viewAt("/app/cockpit")).toMatchObject({ url: "/app", screen: { kind: "start" } })
   })
