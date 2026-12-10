@@ -943,6 +943,12 @@ changes from outside. Its name, placeholder and clear button come from the kit's
 
 How to build, test and change Pulse is in [CONTRIBUTING.md](https://github.com/Miragon/pulse/blob/main/CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [shadcn/ui](https://github.com/shadcn-ui/ui) and [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH. The primitives build on the components of

@@ -11,6 +11,10 @@
     "bpmn",
     "workflow"
   ],
+  "author": {
+    "name": "Miragon GmbH",
+    "url": "https://miragon.io/"
+  },
   "homepage": "https://github.com/Miragon/pulse/tree/main/packages/connectors/c7/c7-core#readme",
   "bugs": "https://github.com/Miragon/pulse/issues",
   "engines": {

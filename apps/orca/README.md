@@ -83,6 +83,12 @@ Profiles, credentials, production engines and writes: [Configuration](https://mi
 
 How the plugin is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH. The plugin folder ships `LICENSE` and

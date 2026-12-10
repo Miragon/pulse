@@ -160,3 +160,13 @@ accept, so a surviving mutant is a wrong rule in all three. StrykerJS mutates no
 `as`, so the `as const` tables of `types.ts` (the keys, auth types, flavors and problem codes) are
 held by the tests alone. Locally:
 `pnpm --fail-if-no-match --filter @miragon/pulse-profile exec stryker run`.
+
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
+## License
+
+[MIT](LICENSE) © Miragon GmbH

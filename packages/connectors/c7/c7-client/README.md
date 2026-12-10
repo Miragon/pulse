@@ -106,6 +106,12 @@ which you apply.
 
 How the client is generated from the c7 family's one spec is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It is generated with [openapi-ts](https://github.com/hey-api/openapi-ts) by [Hey API](https://heyapi.dev/) from the REST API description of [Operaton](https://operaton.org/).
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 [MIT](LICENSE) © Miragon GmbH. The generated SDK holds works of others, each under its own licence:

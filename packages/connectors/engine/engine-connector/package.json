@@ -12,6 +12,10 @@
     "bpmn",
     "widgets"
   ],
+  "author": {
+    "name": "Miragon GmbH",
+    "url": "https://miragon.io/"
+  },
   "homepage": "https://github.com/Miragon/pulse/tree/main/packages/connectors/engine/engine-connector#readme",
   "bugs": "https://github.com/Miragon/pulse/issues",
   "engines": {

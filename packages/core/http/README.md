@@ -135,6 +135,12 @@ unit tests without sockets, `recordingFetch(script)` records each request and an
 script's next entry: a `Response`, a function of the request, `{ fail: "ECONNREFUSED" }` or
 `{ hang: "headers" }`.
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [Miragon AI](https://miragon.ai/) for our other AI tools, or [all our tools](https://miragon.io/tools/).
+
 ## License
 
 MIT
