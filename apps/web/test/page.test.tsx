@@ -337,13 +337,6 @@ describe("the page's address follows the view (N1)", () => {
     expect(env.reload).not.toHaveBeenCalled()
   })
 
-  it("gives the cross-engine overview's old address to the start page, before it reads its session", async () => {
-    const env = await start("/app/fleet", { call: twoEngines }, MOVER)
-    expect(env.browser.writes[0]).toEqual({ entry: "replace", url: "/app", state: null })
-    expect(screen.getByRole("heading", { level: 1, name: "All engines" })).toBeTruthy()
-    expect(viewArgs(env.fetch)).toBeUndefined()
-  })
-
   it("starts an engine's own address on the landing, the view told the engine", async () => {
     // An engine the cockpit shows without sections has this address too; a server of Camunda 8
     // clusters alone takes no `engine`, so the page never hands the tool one here.

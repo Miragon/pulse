@@ -1,7 +1,9 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-09, last (executed, D10's point 5 for a Camunda 8 cluster's writes, #842
+- Last reviewed: 2026-12-10 (executed, D10's point 6 for the page's old addresses, #671 S10:
+  `/app/fleet` and a cause's old address leave the web app's pages, the server's 404 there);
+  2026-12-09, last (executed, D10's point 5 for a Camunda 8 cluster's writes, #842
   S6, S9 and S8: where a cluster's profile says `"readOnly": false` on a server with OAuth, the
   chat's cockpit retries a cluster's incident of a job without retries, edits an instance's own
   variable and, under `admin`, cancels a root instance with a reason after its plan, in place of
@@ -715,7 +717,10 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      entry and Back returns to the incidents it was opened from; its element, incident type and
      message signature are then the cause's address, not filters. Today's address of a cause
      (`/app/engines/<engine>/incidents/cause?…`) gives way to the incident screen's by the same
-     rule, readable one minor version beyond the step that replaces it.
+     rule, readable one minor version beyond the step that replaces it. Executed for the end of
+     both transitions on 2026-12-10 (#671 S10): `/app/fleet` and a cause's old address leave the
+     page's routes, so the server answers them with 404 as any address that names no page, while
+     `/app/cockpit` stays for the places no other address names.
   7. **The diagram follows the theme**, in the web app and in the chat's widgets, as the webview's
      canvas does in the editors (dark, high contrast), instead of light paper in every theme. The
      labels stay bpmn-js's Arial (D9's point 6), and the badges and markers keep their contrast on

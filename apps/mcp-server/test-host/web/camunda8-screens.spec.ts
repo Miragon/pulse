@@ -20,9 +20,10 @@ import {
  * navigation offers its processes, its incidents (#767 C2) and its jobs (#841 J4, their page
  * camunda8-jobs.spec.ts); its incidents are the page's incident screen narrowed to the cluster
  * (#671 S7b), whose row opens its cause in the same scope, whose row opens the instance with the
- * incident in focus, whose card leads back to the cause, a cause's old address giving way to its
- * own, which a reload keeps; an incident the page knows by its id alone leads to its instance too,
- * through the cockpit's start of it (C7). Its process screen draws the Zeebe diagram with its counts and lists the
+ * incident in focus, whose card leads back to the cause; the address that replaced a cause's old
+ * one opens the cause on a fresh load, which a reload keeps (#671 S10); an incident the page knows
+ * by its id alone leads to its instance too, through the cockpit's start of it (C7). Its process
+ * screen draws the Zeebe diagram with its counts and lists the
  * running orders; the cluster stops counting at 10,000 ended orders, so Ended and All read as a
  * lower bound ("10k+", "≥ 10,000" and "≥ 10,003" in their titles). The instance screen of ORD-7001 shows its
  * incident, its card's text read in place; that of ORD-7003, past the 1,000 variables the cluster's
@@ -140,21 +141,18 @@ test.describe("the screens of a Camunda 8 engine", () => {
     await page.getByRole("link", { name: /^All with this cause/ }).click()
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
     expect(here(page)).toBe(cause)
-    // The cause's old address gives way to its own in its entry, and a reload keeps it.
-    const old = new URLSearchParams([
-      ["activity", searchParams.get("element") ?? ""],
-      ["type", searchParams.get("type") ?? ""],
-      ["signature", searchParams.get("signature") ?? ""],
-    ])
-    const element = new URLSearchParams(
-      [...old].map(([key, value]) => [key === "activity" ? "element" : key, value]),
+    // A fresh load of the address that replaced a cause's old one (#671 S10): its element, type
+    // and signature open the cause, its element named from the Zeebe diagram, and a reload keeps it.
+    const replaced = new URLSearchParams(
+      ["element", "type", "signature"].map((key) => [key, searchParams.get(key) ?? ""]),
     )
-    await page.goto(new URL(`${ENGINE}/incidents/cause?${old.toString()}`, page.url()).toString())
+    const narrowed = `${ENGINE}/incidents?${replaced.toString()}`
+    await page.goto(new URL(narrowed, page.url()).toString())
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
-    expect(here(page)).toBe(`${ENGINE}/incidents?${element.toString()}`)
+    expect(here(page)).toBe(narrowed)
     await page.reload()
     await expect(heading(page)).toContainText("Charge payment", { timeout: 15_000 })
-    expect(here(page)).toBe(`${ENGINE}/incidents?${element.toString()}`)
+    expect(here(page)).toBe(narrowed)
     expect(cause.startsWith(`${ENGINE}/incidents?process=`)).toBe(true)
     expect(errors).toEqual([])
   })

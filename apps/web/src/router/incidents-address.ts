@@ -29,7 +29,7 @@ type Field = Exclude<keyof IncidentsFilter, "tenantId">
 /**
  * The query parameters of the screen's address and the filter's field each carries, in the
  * address's order: the words the process screen and the jobs use for a process and an element,
- * today's cause address's for a type and a signature, the engine screen's search.
+ * the former cause address's for a type and a signature, the engine screen's search.
  */
 const PARAMS: readonly (readonly [string, Field])[] = [
   ["process", "bpmnProcessId"],
@@ -129,34 +129,6 @@ export function incidentsUrlOf(filter: IncidentsFilter, engine?: string): string
   return withQuery(path, query)
 }
 
-/**
- * The old address of a cause's incidents (`/app/engines/<engine>/incidents/cause`, the cockpit's
- * cause view until #671 S7b) by the screen's parameters: its `activity` the element, its type and
- * its message's signature as they were (2.12). Read until one minor version after the release that
- * ships the screen in its place (S10).
- */
-const OLD_CAUSE: readonly (readonly [string, string])[] = [
-  ["activity", "element"],
-  ["type", "type"],
-  ["signature", "signature"],
-]
-
-/**
- * The filter the old cause address's query names: its element, type and signature, the cause the
- * screen shows (without a signature the element and type, which may hold several causes); any
- * other parameter is left out, as the screen's own address drops one.
- */
-export function oldCauseFilterOf(search: string): IncidentsFilter {
-  const old = new URLSearchParams(search)
-  const query = new URLSearchParams(
-    OLD_CAUSE.flatMap(([from, to]) => {
-      const value = old.get(from)
-      return value === null ? [] : [[to, value]]
-    }),
-  )
-  return incidentsFilterOf(`?${query.toString()}`)
-}
-
 /** A place of the cockpit, as routes.ts's `Place` names it. */
 type Place = Readonly<Record<string, unknown>>
 
@@ -243,11 +215,10 @@ function filterOfIds(ids: Place, fields: ReadonlyMap<string, Field>): IncidentsF
  * (#671 S7b, 2.12): the engine's incidents (`{ view: "incidents", engine }`, an old address's
  * process and type too) and a cause (`{ view: "cluster-detail", engine, activityId, incidentType,
  * messageSignature }`), which the page claims, so the cockpit embedded elsewhere (a board's tile,
- * its drill) renders nothing there. An argument that is empty or left out narrows nothing, as on
- * the old address of a cause (`oldCauseFilterOf`): a cause without its message's signature is its
- * element and type, which may hold several causes. None for another place, an engine that can be
- * no segment, an argument the screen does not carry or one that is no text, so the cockpit refuses
- * it and says why.
+ * its drill) renders nothing there. An argument that is empty or left out narrows nothing: a cause
+ * without its message's signature is its element and type, which may hold several causes. None
+ * for another place, an engine that can be no segment, an argument the screen does not carry or
+ * one that is no text, so the cockpit refuses it and says why.
  */
 export function engineIncidentsOf(place: Place): EngineIncidents | undefined {
   const { view, engine, ...ids } = place

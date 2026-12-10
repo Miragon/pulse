@@ -60,7 +60,7 @@ page and the image holds it, `docs/web/architecture.md`.
   reads back, ids as path segments and the query a view's state alone without its defaults:
   `test/routes.test.ts` fails on a view or an id of `engine_open_cockpit` without one. A screen
   of the page's own that no engine's view decides alone (the search, the incident screen across
-  engines or narrowed to one, a cause's old address) reads and writes its address in
+  engines or narrowed to one) reads and writes its address in
   `src/router/own-addresses.ts`, never in a branch of `routes.ts`, which has used up its ESLint
   suppressions (`test/incidents-address.test.ts`, `test/incidents-claims.test.ts`).
 - Every route the server serves the page under is a pattern of `src/pages.ts`, which the build
@@ -68,10 +68,11 @@ page and the image holds it, `docs/web/architecture.md`.
   server over the build to hold both to each other).
 - An address is public and stable from the first release that ships it (owner decision of
   2026-11-19): a change keeps the old one readable and replaces it by the new one in its entry
-  for the transition (`test/routes.test.ts`, `test/router.test.ts`), `/app/cockpit?view=…` and
-  `/app/fleet` until one minor version after 2026-11-21, a cause's `incidents/cause` until one
-  minor version after the release that replaced it (#671 S10), and `/app/cockpit` leaves
-  `src/pages.ts` only once the places it still names have another address.
+  for the transition (`test/routes.test.ts`, `test/router.test.ts`). `/app/fleet` and a cause's
+  `incidents/cause` left `src/pages.ts` one minor version after the release that replaced them
+  (#671 S10), and the server answers them with 404 as any address no page names
+  (`test/pages-manifest.test.ts`); `/app/cockpit` leaves `src/pages.ts` only once the places it
+  still names have another address.
 - A link of the page is a real `<a href>` through `src/router/page-link.tsx`, so Ctrl or Cmd,
   Shift, Alt and the middle button stay the browser's, and the page moves by its router, never by
   a reload (D10's point 6; `test/page.test.tsx`, `test/router.test.ts`).

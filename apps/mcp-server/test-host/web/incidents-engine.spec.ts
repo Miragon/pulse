@@ -17,8 +17,8 @@ import {
  * opens the incident screen narrowed to the engine, which reads that engine alone and is current
  * there, its bar naming the engine's own web app; the Engine filter moves the address between the
  * engine's and `/app/incidents` in a new entry, the focus kept at the select, Back marking the
- * engine's section again; a cause's old address gives way to the screen's own in its entry, which
- * a reload keeps, and a cause opened there stays at the engine's address. In German, dark, at
+ * engine's section again; the engine's address narrowed to an element and a type keeps its query
+ * through a reload, and a cause opened there stays at the engine's address. In German, dark, at
  * 320 px the page never scrolls sideways, and axe finds nothing, on Camunda 7 and on Camunda 8.
  * Camunda 8's own journey from its incidents to an instance and back: camunda8-screens.spec.ts.
  */
@@ -88,13 +88,11 @@ test.describe("an engine's incidents", () => {
     expect(errors.filter((error) => !/503|Failed to load resource/.test(error))).toEqual([])
   })
 
-  test("a cause's old address gives way to the screen's own, which a reload keeps, and a cause opened there stays on the engine", async ({
+  test("narrowed to an element and a type, a reload keeps the address, and a cause opened there stays on the engine", async ({
     page,
   }) => {
     const narrowed = `${INCIDENTS}?element=charge&type=failedJob`
-    await signIn(page, `${INCIDENTS}/cause?activity=charge&type=failedJob`, {
-      deployment: "incidents",
-    })
+    await signIn(page, narrowed, { deployment: "incidents" })
     await expect(heading(page)).toHaveText(`${BUSY_ENGINE} · Incidents`, { timeout: 15_000 })
     expect(here(page)).toBe(narrowed)
     const row = causes(page)

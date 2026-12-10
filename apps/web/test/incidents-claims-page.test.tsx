@@ -10,10 +10,9 @@ import { cause, head, incident, list } from "./incidents.test-support.js"
 /**
  * An engine's incidents and a cause on the page (#671 S7b, the design's 2.1, 2.2, 2.5 and 2.12): the
  * incident screen narrowed to the engine where the cockpit's incidents and cause were embedded, the
- * old cause address replaced in its entry before the session is read, the engine's section
- * Incidents current there and the entry under Start across engines, the Engine filter moving the
- * address, a refused profile's one state the cockpit's, a drill of the embedded cockpit onto either
- * place the screen's.
+ * engine's section Incidents current there and the entry under Start across engines, the Engine
+ * filter moving the address, a refused profile's one state the cockpit's, a drill of the embedded
+ * cockpit onto either place the screen's.
  */
 
 afterEach(stopPage)
@@ -80,37 +79,6 @@ const current = () =>
     .getAllByRole("link")
     .filter((link) => link.getAttribute("aria-current") === "page")
     .map((link) => link.getAttribute("href"))
-
-describe("the old address of a cause", () => {
-  it("gives way to the screen's address in its entry before the page reads its session, and shows the cause", async () => {
-    const env = await start(
-      "/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob&signature=charge+failed",
-      server(),
-    )
-    expect(env.browser.writes[0]).toEqual({ entry: "replace", url: CAUSE_URL, state: null })
-    expect(await screen.findByRole("heading", { level: 1, name: "charge" })).toBeTruthy()
-    expect(await screen.findByRole("table", { name: "Incidents with this cause" })).toBeTruthy()
-    expect(callsOf(env.fetch, CAUSES_FEED)).toEqual([
-      {
-        engine: "prod-a",
-        activityId: "charge",
-        incidentType: "failedJob",
-        messageSignature: "charge failed",
-      },
-    ])
-    expect(callsOf(env.fetch, COCKPIT_VIEW)).toEqual([])
-    expect(current()).toEqual(["/app/engines/prod-a/incidents"])
-  })
-
-  it("is replaced where the session ended, so the sign-in comes back to the screen's address", async () => {
-    await start("/app/engines/prod-a/incidents/cause?activity=charge&type=failedJob", {
-      session: () => Response.json({ code: "signed_out", message: "No session." }, { status: 401 }),
-    })
-    expect(screen.getByRole("link", { name: "Sign in again" }).getAttribute("href")).toBe(
-      `/app/auth/login?return=${encodeURIComponent("/app/engines/prod-a/incidents?element=charge&type=failedJob")}`,
-    )
-  })
-})
 
 describe("an engine's incidents", () => {
   it("mark the engine's section current, and the Engine filter moves the address in a new entry, the focus at the select", async () => {

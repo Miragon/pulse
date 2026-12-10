@@ -271,8 +271,8 @@ test.describe("the cockpit as a page", () => {
  * browser's history; Back and Forward are the entries around it, the trail as it was left there and
  * no second call of the view tool; a reload and a sign-in show the view the address names; an old
  * address (`/app/cockpit?view=…`) gives way to the view's own in its entry; a section and an
- * engine of the page's navigation are each an entry, marked current through Back and Forward; the
- * cross-engine overview's old address, /app/fleet, gives way to the start page at /app; the
+ * engine of the page's navigation are each an entry, marked current through Back and Forward; an
+ * address that left the pages (/app/fleet, a cause's old one) is the server's 404; the
  * navigation's Start leads to /app in the page.
  */
 test.describe("the page's address", () => {
@@ -377,26 +377,21 @@ test.describe("the page's address", () => {
     expect(viewCalls(calls)).toBe(0)
   })
 
-  test("the cross-engine overview's old address gives way to the start page in its entry", async ({
+  test("an address that left the pages is the server's 404, signed in too (#671 S10)", async ({
     page,
   }) => {
-    const calls = recordCalls(page)
     await signIn(page, OVERVIEW)
     await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
-    const before = await entries(page)
-    await page.goto(`${originOf()}/app/fleet`)
-    await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe("/app")
-    expect(await entries(page)).toBe(before + 1)
-    await page.reload()
-    await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe("/app")
-    await page.goBack()
-    await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe(OVERVIEW)
-    // The navigation offers no view across engines beside its Start: the start page is it.
-    await expect(navEntry(page, "Cross-engine overview")).toHaveCount(0)
-    expect(viewCalls(calls)).toBe(0)
+    // The cross-engine overview's, which /app replaced, and a cause's, which the engine's incidents
+    // narrowed to it replaced, each one minor version after the release that replaced it.
+    for (const address of [
+      "/app/fleet",
+      `${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob&signature=declined`,
+    ]) {
+      const response = await page.goto(`${originOf()}${address}`)
+      expect(response?.status(), address).toBe(404)
+      expect(here(page), address).toBe(address)
+    }
   })
 
   test("a drill of the cockpit names the engine's processes in its trail by the navigation's word", async ({
@@ -458,13 +453,8 @@ test.describe("the page's address", () => {
     const cause = `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`
     for (const [address, canonical, heading] of [
       [old("view=overview"), OVERVIEW, HEALTHY_ENGINE],
-      // A cause's old address and the cockpit's query of an engine's incidents and of a cause give
-      // way to the incident screen's address (#671 S7b), which a reload keeps.
-      [
-        `${OVERVIEW}/incidents/cause?activity=chargeCard&type=failedJob&signature=declined`,
-        cause,
-        "chargeCard",
-      ],
+      // The cockpit's query of an engine's incidents and of a cause gives way to the incident
+      // screen's address (#671 S7b), which a reload keeps.
       [
         old("view=incidents&processDefinitionKey=invoice&incidentType=failedJob"),
         `${INCIDENTS(HEALTHY_ENGINE)}?process=invoice&type=failedJob`,

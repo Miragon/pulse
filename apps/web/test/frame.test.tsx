@@ -233,10 +233,6 @@ describe("the page's navigation", () => {
     await stopPage()
     await start("/app/boards/leasing", server(), PLACED)
     expect(current()).toEqual(["Leasing operations"])
-    await stopPage()
-    // The cross-engine overview's old address is the start page's now.
-    await start("/app/fleet", server(), PLACED)
-    expect(current()).toEqual(["Start"])
   })
 
   it("says quietly where the engine list could not be read, and leaves an ended session to the notice", async () => {

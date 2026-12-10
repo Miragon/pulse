@@ -72,7 +72,7 @@ describe("the view's moves on the page's address", () => {
   })
 
   it("tells the view where the address put it beyond its arguments", () => {
-    expect(routerAt("/app/fleet").router.state().shown.location).not.toHaveProperty("start")
+    expect(routerAt("/app").router.state().shown.location).not.toHaveProperty("start")
     expect(routerAt("/app/engines/c8").router.state().shown.location.start).toEqual({
       args: { view: "overview", engine: "c8" },
     })
@@ -159,16 +159,6 @@ describe("a link of the page", () => {
       "/app/engines/prod-a/jobs",
     ])
     expect(router.state().shown.start.args).toEqual({ view: "jobs", engine: "prod-a" })
-  })
-
-  it("leads the cross-engine overview's old address to the start page, which takes its entry", () => {
-    const { router, push, replace, here } = routerAt("/app/engines/prod-a/jobs")
-    router.navigate("/app/fleet")
-    expect(push).toHaveBeenLastCalledWith(null, "", "/app/fleet")
-    expect(replace).toHaveBeenLastCalledWith(null, "", "/app")
-    expect(here()).toBe("/app")
-    expect(router.state().shown.screen).toEqual({ kind: "start" })
-    expect(router.state().route.place).toEqual({ view: "landing" })
   })
 })
 

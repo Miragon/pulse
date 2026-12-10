@@ -802,7 +802,7 @@ const DOCS_BUDGETS = {
   // process's bar and an incident's cause in its process, #671 S8).
   "web/index.md": 1550,
   "web/sign-in.md": 2160,
-  "web/architecture.md": 1650,
+  "web/architecture.md": 1640,
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,

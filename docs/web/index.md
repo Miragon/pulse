@@ -21,10 +21,10 @@ chat's toolset, engine routing and numbers. It only reads: no write control, no 
 
 Each view you open (an entry, a row, the trail) has its own URL, stable from the release that ships
 it: Back returns to the view before, a reload or a copied link (**Copy link** in a screen's bar)
-shows it again, and the page never loads anew. An earlier release's URL (`/app/cockpit?view=…`,
-`/app/fleet`, a cause's `…/incidents/cause?activity=…`) gives way to the view's own (an incident's
-to the instance that holds it), which an
-id no path holds (`.`, `..`) keeps; `/app/` is a 404. The page speaks the browser's German or
+shows it again, and the page never loads anew. An earlier release's URL (`/app/cockpit?view=…`)
+gives way to the view's own (an incident's to the instance that holds it), which an id no path
+holds (`.`, `..`) keeps; `/app/fleet`, a cause's `…/incidents/cause?activity=…` and `/app/` are
+a 404. The page speaks the browser's German or
 English, follows the system's light or dark theme (its diagrams too), compact, comfortable on touch.
 
 ## Navigation

@@ -108,8 +108,7 @@ engine's causes name incidents outside any process (`apps/web/src/engine-lanes.t
 that hangs holds one of the browser's six connections over HTTP/1.1 (two only while a verdict
 reads, its retries included, when its screen is read again; a read the reader leaves, for a new search say, is aborted and frees it at once, while the screen a drill or Back leads to takes over a read of the same and the engine is read once), and a proxy that serves the page over HTTP/2 lifts that cap ([Behind a proxy](sign-in.md#behind-a-proxy)). Its router gives each view its address and leads Back, Forward and its links to the
 view, which goes there itself or starts anew there, never loading the page; it replaces an old
-`/app/cockpit?view=…` by the view's own address, `/app/fleet` by `/app`, a cause's
-`…/incidents/cause` by its engine's incidents narrowed to it. It reads its session with `readWebSession()` and calls tools through
+`/app/cockpit?view=…` by the view's own address. It reads its session with `readWebSession()` and calls tools through
 `webToolCaller(session)`, which posts each call with the CSRF token, renewed after another tab's sign-in under the same name, and rejects a refusal as a
 `WebApiError`. The build holds `index.html`, `pages.json` (the addresses' router patterns under
 `/app`, such as `/app/engines/:engine/jobs`, never a route of the server's own) and `assets/`.
