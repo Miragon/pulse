@@ -25,6 +25,7 @@ import {
   HEALTHY_ENGINE,
   NO_HISTORY_ENGINE,
   REFUSED_C8_ENGINE,
+  TENANT_ENGINE,
 } from "../engines.js"
 import { startStubEngine } from "../stub-engine.js"
 import {
@@ -216,7 +217,8 @@ async function deployIncidents(
  * The `search` deployment, in `WEB_SIM_SEARCH_URL`, reads the stub and the Camunda 8 cluster beside
  * a refused Camunda 8 profile (the search across engines); the `noHistory` one, in
  * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone. The `incidents` one, in
- * `WEB_SIM_INCIDENTS_URL`, reads the incidents across engines (`deployIncidents`).
+ * `WEB_SIM_INCIDENTS_URL`, reads the incidents across engines (`deployIncidents`), the `tenants`
+ * one, in `WEB_SIM_TENANTS_URL`, the stub's tenant engine alone (a process's jobs in a tenant).
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const engine = await startStubEngine()
@@ -293,6 +295,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // The search on a Camunda 7 engine at history level NONE: the stub's engine without a history.
   const noHistory = await deploy({ [NO_HISTORY_ENGINE]: { url: engine.noHistoryBaseUrl } })
   const incidents = await deployIncidents(engine.brokenBaseUrl, c8)
+  // A process's jobs in one tenant or in none: the stub's tenant engine alone, one engine and no
+  // board.
+  const tenants = await deploy({ [TENANT_ENGINE]: { url: engine.tenantBaseUrl } })
   const control = await startControl({
     main: main.idp,
     short: short.idp,
@@ -305,6 +310,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     search: search.idp,
     noHistory: noHistory.idp,
     incidents: incidents.idp,
+    tenants: tenants.idp,
   })
   process.env[DEPLOYMENTS.main] = main.origin
   process.env[DEPLOYMENTS.short] = short.origin
@@ -317,6 +323,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[DEPLOYMENTS.search] = search.origin
   process.env[DEPLOYMENTS.noHistory] = noHistory.origin
   process.env[DEPLOYMENTS.incidents] = incidents.origin
+  process.env[DEPLOYMENTS.tenants] = tenants.origin
   process.env[CONTROL_ENV] = control.url
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
   process.env[C8_CONTROL_ENV] = c8.origin
@@ -334,6 +341,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await search.close()
     await noHistory.close()
     await incidents.close()
+    await tenants.close()
     await engine.close()
     await c8.close()
   }

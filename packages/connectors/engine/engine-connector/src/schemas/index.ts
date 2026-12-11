@@ -1,4 +1,4 @@
-export { MAX_PAGE_SIZE, pagingShape } from "./shared.js"
+export { listTenantParam, MAX_PAGE_SIZE, pagingShape } from "./shared.js"
 export { listProcessDefinitionsInput, getProcessDefinitionXmlInput } from "./process-definitions.js"
 export {
   startProcessInstanceInput,

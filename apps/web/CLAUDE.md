@@ -74,7 +74,9 @@ page and the image holds it, `docs/web/architecture.md`.
   (`/app/fleet`, a cause's `incidents/cause`, #671 S10; `test/pages-manifest.test.ts`); an old
   query under a page that stays is no longer read: the cockpit's query of a place with an address
   of its own names no page, and `instances?process=…` is the engine's instances
-  (`test/addresses-left.test.ts`). `/app/cockpit` leaves `src/pages.ts` only once the places it
+  (`test/addresses-left.test.ts`), but for a place whose address a release brought, until one
+  minor version after it (`src/router/transition.ts`: the jobs of a key in a tenant, until 0.42.0;
+  `test/jobs-tenant-address.test.ts`). `/app/cockpit` leaves `src/pages.ts` only once the places it
   still names (an id no segment takes, an argument no address carries, an incident by its id
   alone) have another address.
 - A link of the page is a real `<a href>` through `src/router/page-link.tsx`, so Ctrl or Cmd,

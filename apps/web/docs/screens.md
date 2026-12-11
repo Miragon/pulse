@@ -78,7 +78,12 @@ address of a view (`src/pages.ts`):
 "cluster-detail", engine, activityId, incidentType, messageSignature }`, both written to this
     address (`urlOf`, the `activityId` the element as it is, which the cause list's feed reads as
     its element where it names a Camunda 7 multi-instance body);
-  - `jobs` (`?process=<key>&failed=true`).
+  - `jobs` (`?process=<key>&tenant=<id>&failed=true`): the cockpit's jobs, a process's where
+    `process` names its key, in the tenant `tenant` names beside it (the cockpit's `onlyTenant`,
+    which a process whose key is in other tenants too narrows its jobs to; `tenant=` the jobs in
+    none, since an empty id is no tenant's; read beside a process alone, as the incident screen
+    reads a tenant, `src/router/query-params.ts`), so the list reopens as it was on a load and a
+    reload (owner decision of 2026-12-11); `failed=true` those without retries.
 - The server's own `/app/signed-out?reason=…`.
 
 Ids are path segments (`encodeURIComponent`), the query carries a view's state alone, its
@@ -97,7 +102,8 @@ cockpit's drill to them still wrote the old address until 0.40.0.
 A place no address names whole keeps the cockpit's query under `/app/cockpit` (one argument of
 `engine_open_cockpit` per parameter, so the tool refuses one it does not take and the page shows
 why): an id that can be no segment (empty, `.`, `..`) for good, an argument no address carries
-(one without a value, null, is left out, so the place is named without it), and an incident the
+(one without a value, null, that its address does not carry, as the jobs' carries their tenant in
+none, is left out, so the place is named without it), and an incident the
 cockpit names without its instance, which the page then leads on to the instance that holds its root, the entry
 named anew (`src/screens/instance/incident-resolve.tsx`: through `engine_incident_detail_data`,
 Camunda 7's, a copy at a call activity to its root in the instance it called; a Camunda 8
@@ -106,8 +112,12 @@ holds it, `INCIDENT_AT_INSTANCE`). The page reads `/app/cockpit`'s query only wh
 place's own address (`readCockpit`): a query of a place with an address of its own, every view's
 address before the page's own (0.30.0), names no page, so the
 page reads it as the start page at `/app`, in its entry before the session is read and on Back
-and Forward. `/app/cockpit` leaves `src/pages.ts` only once the places it still names have
-another address.
+and Forward. The one in transition is the jobs of a key in a tenant: their address came in 0.41.0
+(owner decision of 2026-12-11), so the cockpit's query the page wrote for them from 0.35.0 to
+0.40.0 (`view=jobs&…&processDefinitionKey=<key>&onlyTenant=<id>`, which the tool refused then)
+names them, replaced by their address in its entry, until it leaves in 0.42.0
+(`src/router/transition.ts`, `test/jobs-tenant-address.test.ts`). `/app/cockpit` leaves
+`src/pages.ts` only once the places it still names have another address.
 
 `src/router/routes.ts` reads a route and writes a place's address (`urlOf`);
 `test/routes.test.ts` leads every place of the cockpit's routes through its address and back. The

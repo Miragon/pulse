@@ -72,10 +72,13 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   overview (default; a row per process, a key in two tenants two), the landing (`landing`, without
   `engine`: engines and boards, the [web app](../web/index.md)'s `/app`), the incidents (a card per
   process), a failure cluster, a process (a key in one tenant: `tenantId` as on the screens), its
-  instances, an instance, an incident, the jobs or a history, its facts as compact JSON. A process
-  reads its versions in its tenant, and lists its runs there (`onlyTenant`) where its key is in other
-  tenants too: **Running** what runs at each element now, every version summed onto its latest
-  diagram, **Throughput · 30 days** what its instances started in 30 days passed, from the history
+  instances, an instance, an incident, the jobs (a key's in every tenant; `onlyTenant` one tenant's
+  by its id, null those in none) or a history, its facts as compact JSON; `tenantId` names a process
+  instead, as on the screens (their jobs too). A process reads its versions in its tenant, and lists
+  its runs there where its key is in other tenants too (its feeds' `onlyTenant`, which the tool
+  takes on the jobs alone): **Running** what runs at each element now, every version summed onto its
+  latest diagram, **Throughput · 30 days** what its instances started in 30 days passed, from the
+  history
 - **Boards:** with `ENGINE_BOARDS_DIR`, `list_engines` names them, `open_cockpit` (`view` `board`,
   its id) shows one, built by `engine_board_data` ([Boards](boards.md), [Camunda 8](camunda8.md))
 - **Screens and boards as JSON** (`screens`): `engine_get_screen` (`screen` `engine`; `process` with

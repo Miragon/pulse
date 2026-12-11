@@ -7,8 +7,9 @@ import {
   type WebProvider,
 } from "@miragon/pulse-widget-shell/widgets"
 import { PAGES } from "../pages.js"
-import { isSegment, nonEmpty, paramsOn, withQuery } from "./paths.js"
+import { isSegment, paramsOn, withQuery } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
+import { flag, listTenant, type QueryParam, tenant, text, word } from "./query-params.js"
 import {
   engineScreenOf,
   instanceScreenOf,
@@ -17,6 +18,7 @@ import {
 } from "./place-screens.js"
 import { engineIncidentsScreenOf, incidentsQueryOf } from "./incidents-address.js"
 import { ownPlaceAt, ownUrlOf, type OwnPlace } from "./own-addresses.js"
+import { inTransition } from "./transition.js"
 import {
   filterOf,
   filterQueryOf,
@@ -109,48 +111,6 @@ export interface PageLocation {
 }
 
 /**
- * How an id of a place rides in an address's query: its name there and its value both ways. `write`
- * gives the value's text, null where the address leaves it out (the default), undefined for a value
- * the address does not carry; `read` gives the value of a text, undefined for one it does not read.
- */
-interface QueryParam {
-  readonly id: string
-  readonly name: string
-  readonly write: (value: unknown) => string | null | undefined
-  readonly read: (text: string) => unknown
-}
-
-/** An id that is a text in the address too. */
-const text = (id: string, name: string): QueryParam => ({
-  id,
-  name,
-  write: (value) => (typeof value === "string" ? value : undefined),
-  read: (value) => value,
-})
-
-/** A flag: `true` in the address where it is set, left out where it is not (its default). */
-const flag = (id: string, name: string): QueryParam => ({
-  id,
-  name,
-  write: (value) => (value === true ? "true" : value === false ? null : undefined),
-  read: (value) => (value === "true" ? true : undefined),
-})
-
-/**
- * A process's tenant (`tenant`): its id in the address, an empty one none, as the process screen
- * reads a key without a tenant: the key's process without one where it has one.
- */
-const tenant = (id: string, name: string): QueryParam => ({ ...text(id, name), read: nonEmpty })
-
-/** One value of an id, which the address spells as a word of its own. */
-const word = (id: string, name: string, value: string, spelled: string): QueryParam => ({
-  id,
-  name,
-  write: (given) => (given === value ? spelled : undefined),
-  read: (given) => (given === spelled ? value : undefined),
-})
-
-/**
  * A view's canonical address: the page (a pattern of `PAGES`) it lies on, the id of the place each
  * of its `:params` holds (null for one the address keeps beyond the place), the ids its query
  * carries, and a parameter that tells it from another view on the same page.
@@ -182,6 +142,13 @@ const FOCUSED = { ...INSTANCE, incident: "incidentId" } as const
 
 /** A cause, in the incident screen's words of its filter, an empty one left out (#671 S7b, 2.12). */
 const CAUSE = incidentsQueryOf("cluster-detail")
+
+/**
+ * The jobs' process, by its key, and the tenant a process narrowed them to beside it (`tenant=<id>`,
+ * `tenant=` for none), so a list of a key in other tenants too reopens as it was.
+ */
+const JOBS_PROCESS = text("processDefinitionKey", "process")
+const JOBS_TENANT = listTenant("onlyTenant", "tenant", JOBS_PROCESS)
 
 /**
  * Every view's address, as the plan's address scheme names it: the query carries the view's state
@@ -217,7 +184,7 @@ const ADDRESSES: readonly Address[] = [
     page: PAGES.jobs,
     view: "jobs",
     params: ENGINE,
-    query: [text("processDefinitionKey", "process"), flag("failedOnly", "failed")],
+    query: [JOBS_PROCESS, JOBS_TENANT, flag("failedOnly", "failed")],
   },
 ]
 
@@ -236,7 +203,7 @@ function queryOf(address: Address, place: Place): string | undefined {
   const query = new URLSearchParams(address.mark === undefined ? [] : [[...address.mark]])
   for (const param of address.query) {
     if (!Object.hasOwn(place, param.id)) continue
-    const value = param.write(place[param.id])
+    const value = param.write(place[param.id], place)
     if (value === undefined) return undefined
     if (value !== null) query.set(param.name, value)
   }
@@ -277,13 +244,12 @@ function cockpitUrlOf(place: Place): string {
 
 /**
  * The place without what it leaves unset, as the address names it: the cross-engine overview the
- * start page's, which replaced it. An argument without a value (null: the jobs of a key in no
- * tenant, `onlyTenant`) no address and no query carries, so the place is named without it, as
- * the cockpit's query read it back before, never by a query that names no page.
+ * start page's, which replaced it. An argument without a value (null) stays where `nulls` keeps it,
+ * as the address that carries one writes it (the jobs of a key in no tenant, `onlyTenant`).
  */
-function canonicalOf(place: Place): Place {
+function canonicalOf(place: Place, nulls: boolean): Place {
   const set = Object.fromEntries(
-    Object.entries(place).filter(([, value]) => value !== undefined && value !== null),
+    Object.entries(place).filter(([, value]) => value !== undefined && (nulls || value !== null)),
   )
   const keys = Object.keys(set)
   if (keys.length === 0 || (keys.join() === "view" && set.view === FLEET)) return LANDING
@@ -298,23 +264,33 @@ function listedProcessOf(place: Place): PageScreen | undefined {
   return screen?.kind === "process" ? screen : undefined
 }
 
-/**
- * The address of a place of the cockpit, which `routeOf` reads back to it: the view's canonical
- * address (`ADDRESSES`), each id a segment of its path or a parameter of its query; the list of a
- * process's instances the process's own, whose screen shows it (read back as the process's view).
- * A place no address names whole keeps the cockpit's query under `/app/cockpit`, one parameter per
- * argument: an id that can be no segment (empty, `.` or `..`), an argument no address carries, and
- * an incident, which the cockpit names without its instance.
- */
-export function urlOf(place: Place): string {
-  const target = canonicalOf(place)
+/** The address of a canonical place (`canonicalOf`), or undefined where none names it whole. */
+function addressOf(target: Place): string | undefined {
   const listed = listedProcessOf(target)
   if (listed !== undefined) return screenUrlOf(listed)
   for (const address of ADDRESSES) {
     const url = written(address, target)
     if (url !== undefined) return url
   }
-  return cockpitUrlOf(place)
+  return undefined
+}
+
+/**
+ * The address of a place of the cockpit, which `routeOf` reads back to it: the view's canonical
+ * address (`ADDRESSES`), each id a segment of its path or a parameter of its query; the list of a
+ * process's instances the process's own, whose screen shows it (read back as the process's view).
+ * An argument without a value (null) that no address carries is left out, so the place is named
+ * without it, never by a query that names no page. A place no address names whole keeps the
+ * cockpit's query under `/app/cockpit`, one parameter per argument: an id that can be no segment
+ * (empty, `.` or `..`), an argument no address carries, and an incident, which the cockpit names
+ * without its instance.
+ */
+export function urlOf(place: Place): string {
+  return (
+    addressOf(canonicalOf(place, true)) ??
+    addressOf(canonicalOf(place, false)) ??
+    cockpitUrlOf(place)
+  )
 }
 
 /** One text per place, whatever the order of its arguments and whether the address typed them. */
@@ -351,7 +327,7 @@ function readOn(address: Address, { pathname, search }: PageLocation): Read | un
   }
   for (const param of address.query) {
     const given = query.get(param.name)
-    const value = given === null ? undefined : param.read(given)
+    const value = given === null ? undefined : param.read(given, query)
     if (value !== undefined) place[param.id] = value
   }
   const keeps = Object.values(address.params).includes(null)
@@ -386,12 +362,13 @@ const NOWHERE: Read = { place: LANDING, url: PAGES.app }
  * The place the cockpit's query names where the query is the place's own address (`urlOf`: a
  * place no other address names whole); any other query names no page. Every view's address before
  * the page's own (0.30.0) was such a query, and those that name a place with an address of its own
- * left the page in 0.41.0 (owner decision of 2026-12-10).
+ * left the page in 0.41.0 (owner decision of 2026-12-10), but for a place whose address came in
+ * 0.41.0 (`inTransition`): its query names it, replaced by its address in its entry, until 0.42.0.
  */
 function readCockpit(search: string): Read {
   const place = cockpitArgs(search)
   const url = urlOf(place)
-  return url.startsWith(PAGES.cockpit) ? { place, url } : NOWHERE
+  return url.startsWith(PAGES.cockpit) || inTransition(place) ? { place, url } : NOWHERE
 }
 
 /**

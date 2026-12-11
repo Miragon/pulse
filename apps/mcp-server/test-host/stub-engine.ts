@@ -5,6 +5,7 @@ import path from "node:path"
 import { CHAIN_PREFIX, chainRoute } from "./chain-engine.js"
 import { createOrderInstance } from "./order-instance.js"
 import { REALISTIC_PREFIX, realisticRoute } from "./realistic-engine.js"
+import { TENANT_PREFIX, tenantRoute } from "./tenant-engine.js"
 
 export interface StubEngine {
   /** `baseUrl` of the healthy engine (`…/engine-rest`). */
@@ -27,6 +28,11 @@ export interface StubEngine {
    * of the instance it called, as an engine recorded it, and an ended one.
    */
   chainBaseUrl: string
+  /**
+   * `baseUrl` of the tenant engine (`tenant-engine.ts`): a key deployed without a tenant and in
+   * one, with jobs in each.
+   */
+  tenantBaseUrl: string
   /** Origin of the scenario control routes (see {@link startStubEngine}). */
   controlUrl: string
   close(): Promise<void>
@@ -650,6 +656,7 @@ export async function startStubEngine(): Promise<StubEngine> {
           (noHistory ? noHistoryRoute(method, url) : null) ??
           order.route(method, url, text) ??
           chainRoute(method, url, requestBody) ??
+          tenantRoute(method, url, requestBody) ??
           realisticRoute(method, url, requestBody) ??
           jobRoute(method, url, requestBody, jobs) ??
           searchRoute(method, url, requestBody) ??
@@ -669,6 +676,7 @@ export async function startStubEngine(): Promise<StubEngine> {
     accessDeniedBaseUrl: `${origin}/access-denied/engine-rest`,
     realisticBaseUrl: `${origin}${REALISTIC_PREFIX}/engine-rest`,
     chainBaseUrl: `${origin}${CHAIN_PREFIX}/engine-rest`,
+    tenantBaseUrl: `${origin}${TENANT_PREFIX}/engine-rest`,
     noHistoryBaseUrl: `${origin}${NO_HISTORY_PREFIX}/engine-rest`,
     controlUrl: origin,
     close: () =>

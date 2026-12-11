@@ -371,6 +371,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
       "incidentId",
       "incidentType",
       "messageSignature",
+      "onlyTenant",
       "processDefinitionKey",
       "processInstanceId",
       "tenantId",

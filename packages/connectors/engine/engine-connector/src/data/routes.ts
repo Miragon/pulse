@@ -5,6 +5,7 @@ import {
   type CockpitStartData,
   type CockpitView,
   type InstancesCount,
+  type ListTenant,
   type ProcessInstancesData,
 } from "../view-models.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
@@ -42,14 +43,8 @@ import {
 
 type ViewOf<S extends CockpitSection> = Extract<CockpitView, { section: S }>
 
-/**
- * A start param of one route: a field of its view, besides its section, its display label and a
- * list's narrowing to a tenant (`onlyTenant`), which only a process's drill opens.
- */
-type ParamOf<S extends CockpitSection> = Exclude<
-  keyof ViewOf<S>,
-  "section" | "label" | "onlyTenant"
->
+/** A start param of one route: a field of its view, besides its section and its display label. */
+type ParamOf<S extends CockpitSection> = Exclude<keyof ViewOf<S>, "section" | "label">
 
 /**
  * The ids a start view may carry, besides `view` itself: every route's params, read off
@@ -129,11 +124,12 @@ function instancesAtLeast(data: ProcessInstancesData, count: InstancesCount): Fa
 }
 
 /**
- * The tenant the instance list read, where its answer names one (a cluster's list of a key in
- * several tenants reads one), as the cockpit's model context names a list's: `onlyTenant`, the
- * runs in none `withoutTenantId`, since a null fact reads as unknown. A Camunda 7 start names none.
+ * The tenant a list read, where its answer names one (the jobs a start narrowed to it, a cluster's
+ * instance list of a key in several tenants), as the cockpit's model context names a list's:
+ * `onlyTenant`, the runs in none `withoutTenantId`, since a null fact reads as unknown. A Camunda
+ * 7 instance list's start names none.
  */
-function instancesTenant({ onlyTenant }: ProcessInstancesData): Facts {
+function listTenant(onlyTenant: ListTenant | undefined): Facts {
   if (onlyTenant === undefined) return {}
   return onlyTenant === null ? { withoutTenantId: true } : { onlyTenant }
 }
@@ -275,7 +271,7 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     // A cluster's count it stopped at is a lower bound, a fact of its own; its suspension null.
     facts: (_, data) => ({
       processDefinitionKey: data.processDefinitionKey,
-      ...instancesTenant(data),
+      ...listTenant(data.onlyTenant),
       totalCount: data.totalCount,
       ...instancesAtLeast(data, "totalCount"),
       withIncidentCount: data.withIncidentCount,
@@ -322,19 +318,18 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
       incidentMessage: clip(data.incidentMessage, 160),
     }),
   },
+  // A key's jobs span its every tenant, or the one `onlyTenant` names (null: none), beside the
+  // key alone, as the tool checks.
   jobs: {
     scope: "engine",
     needs: [],
-    takes: ["processDefinitionKey", "failedOnly"],
-    start: (view, engine, ctx) =>
-      jobsFeed.read(
-        { processDefinitionKey: view.processDefinitionKey, failedOnly: view.failedOnly, ...PAGE_0 },
-        engine,
-        ctx,
-      ),
+    takes: ["processDefinitionKey", "onlyTenant", "failedOnly"],
+    start: ({ processDefinitionKey, onlyTenant, failedOnly }, engine, ctx) =>
+      jobsFeed.read({ processDefinitionKey, onlyTenant, failedOnly, ...PAGE_0 }, engine, ctx),
     // A count a Camunda 8 cluster stopped at says so beside it, as the instance list's does.
     facts: (view, data) => ({
       processDefinitionKey: view.processDefinitionKey,
+      ...listTenant(data.filters.onlyTenant),
       failedOnly: view.failedOnly === true ? true : undefined,
       totalCount: data.totalCount,
       ...flagFact(data.totalCountAtLeast, "totalCountAtLeast"),
