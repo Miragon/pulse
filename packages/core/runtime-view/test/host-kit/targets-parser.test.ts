@@ -6,9 +6,11 @@ import { TargetsParser } from "../../src/host-kit/connections/targets-parser.js"
 
 const FILE = "/work/.pulse.json"
 const URL = "http://localhost:8080/engine-rest"
-const SET_TYPE = "Set auth.type to none or basic"
+const SET_TYPE = "Set auth.type to none, basic, or clientCredentials"
+const KEEP_FOR_THE_CLI =
+  "Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client."
 const AUTH_KEYS_WAY_OUT =
-  "This client connects with auth.type none, basic, or clientCredentials on camunda8: use one of them."
+  "This client connects with auth.type none, basic, or clientCredentials: use one of them."
 const HEADERS =
   "This client does not apply headers, so it refuses the profile rather than ignore it."
 const REMOVE_HEADERS = "Remove headers from this profile, or use one without them."
@@ -22,12 +24,12 @@ const UNKNOWN_TYPE =
 const C8 = { url: "https://c8.example.com/v2", flavor: "camunda8" }
 const GRANT = { type: "clientCredentials", tokenEndpoint: "https://login.example.com/token" }
 const NOT_IN_DIALECT =
-  "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, passthrough; camunda8: none, basic, bearer, clientCredentials)."
+  "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, clientCredentials, passthrough; camunda8: none, basic, bearer, clientCredentials)."
 const READER_CODES = PROBLEM_CODES.slice(PROBLEM_CODES.indexOf("auth-type-not-served"))
 const REFUSED_BY_THIS_CLIENT: Record<string, readonly [Record<string, unknown>, string]> = {
   "auth-type-not-served": [
     { url: URL, auth: { type: "bearer" } },
-    `${NOT_SERVED} ${SET_TYPE}, or keep this profile for the CLI.`,
+    `${NOT_SERVED} ${KEEP_FOR_THE_CLI}`,
   ],
   "url-missing": [
     {},
@@ -119,10 +121,7 @@ describe("a project file the extension reads", () => {
     ).toEqual({
       targets: [],
       problems: [
-        [
-          `profile "token": ${NOT_SERVED} ${SET_TYPE}, or keep this profile for the CLI.`,
-          undefined,
-        ],
+        [`profile "token": ${NOT_SERVED} ${KEEP_FOR_THE_CLI}`, undefined],
         [`profile "kerberos": ${UNKNOWN_TYPE} ${AUTH_KEYS_WAY_OUT}`, undefined],
         [
           `profile "numbered": auth.type must be a string, one of none, basic, bearer, oauth, clientCredentials, passthrough. ${AUTH_KEYS_WAY_OUT}`,
@@ -135,33 +134,32 @@ describe("a project file the extension reads", () => {
   })
 
   test("names only the auth types a target of it then connects with, on reading and on connecting", () => {
-    const connecting = AUTH_TYPES.filter((type) => refusalOnConnecting({ type }) === undefined)
+    const grantOr = (type: string) => (type === "clientCredentials" ? GRANT : { type })
+    const connecting = AUTH_TYPES.filter((type) => refusalOnConnecting(grantOr(type)) === undefined)
     const onCamunda8 = AUTH_TYPES.filter(
-      (type) =>
-        refusalOnConnecting(type === "clientCredentials" ? GRANT : { type }, C8) === undefined,
+      (type) => refusalOnConnecting(grantOr(type), C8) === undefined,
     )
-    expect(connecting).toEqual(["none", "basic"])
-    expect(onCamunda8).toEqual(["none", "basic", "clientCredentials"])
-    expect(problemsOf({ p: { url: URL, auth: { type: "bearer" } } }).problems[0]?.[0]).toContain(
-      `Set auth.type to ${connecting.join(" or ")},`,
-    )
-    expect(problemsOf({ p: { ...C8, auth: { type: "bearer" } } }).problems[0]?.[0]).toContain(
-      "Set auth.type to none, basic, or clientCredentials.",
-    )
+    expect(connecting).toEqual(["none", "basic", "clientCredentials"])
+    expect(onCamunda8).toEqual(connecting)
+    const listed = new Intl.ListFormat("en", { type: "disjunction" }).format(connecting)
+    for (const profile of [{ url: URL }, C8]) {
+      expect(
+        problemsOf({ p: { ...profile, auth: { type: "bearer" } } }).problems[0]?.[0],
+      ).toContain(`add a profile with auth.type ${listed} for this client.`)
+    }
     expect(problemsOf({ p: { url: URL, auth: { type: "kerberos" } } }).problems[0]?.[0]).toContain(
-      "connects with auth.type none, basic, or clientCredentials on camunda8:",
+      `connects with auth.type ${listed}:`,
     )
     expect(problemsOf({ p: { url: URL, auth: { type: "oauth" } } })).toEqual({
       targets: ["p"],
       problems: [],
     })
-    const onConnect = refusalOnConnecting({ type: "oauth" }) ?? ""
-    expect([...onConnect.matchAll(/\bto (\w+)/g)].map(([, type]) => type)).toEqual(connecting)
+    expect(refusalOnConnecting({ type: "oauth" })).toContain(`auth.type ${listed} for this client.`)
   })
 
-  test("refuses an oauth profile on connecting with ways out that each connect, OAuth keys and all", () => {
+  test("refuses an oauth profile on connecting and keeps it for the CLI, OAuth keys and all", () => {
     expect(refusalOnConnecting({ type: "oauth", ...OAUTH_KEYS })).toBe(
-      'Profile "p" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+      `Profile "p" uses auth.type oauth, which this client cannot sign in with. ${KEEP_FOR_THE_CLI}`,
     )
     expect(refusalOnConnecting({ type: "none", ...OAUTH_KEYS })).toBeUndefined()
     expect(refusalOnConnecting({ type: "basic" })).toBeUndefined()
@@ -311,15 +309,14 @@ describe("a project file the extension reads", () => {
         "c7-grant": { url: URL, auth: GRANT },
         "c8-oauth": { ...C8, auth: { type: "oauth" } },
         "c8-token": { ...C8, auth: { type: "bearer" } },
-      }).problems,
-    ).toEqual([
-      [`profile "c7-grant": ${NOT_IN_DIALECT} ${AUTH_KEYS_WAY_OUT}`, undefined],
-      [`profile "c8-oauth": ${NOT_IN_DIALECT} ${AUTH_KEYS_WAY_OUT}`, undefined],
-      [
-        `profile "c8-token": ${NOT_SERVED} Set auth.type to none, basic, or clientCredentials.`,
-        undefined,
+      }),
+    ).toEqual({
+      targets: ["c7-grant"],
+      problems: [
+        [`profile "c8-oauth": ${NOT_IN_DIALECT} ${AUTH_KEYS_WAY_OUT}`, undefined],
+        [`profile "c8-token": ${NOT_SERVED} ${KEEP_FOR_THE_CLI}`, undefined],
       ],
-    ])
+    })
   })
 
   test("says the ways out after every sentence of the format, each once", () => {
@@ -329,10 +326,7 @@ describe("a project file the extension reads", () => {
         twice: { url: URL, auth: { type: "kerberos", username: "demo", clientId: "pulse" } },
       }).problems,
     ).toEqual([
-      [
-        `profile "both": ${NOT_SERVED} ${HEADERS} ${SET_TYPE}, or keep this profile for the CLI. ${REMOVE_HEADERS}`,
-        undefined,
-      ],
+      [`profile "both": ${NOT_SERVED} ${HEADERS} ${KEEP_FOR_THE_CLI} ${REMOVE_HEADERS}`, undefined],
       [`profile "twice": ${UNKNOWN_TYPE} ${MIXED} ${AUTH_KEYS_WAY_OUT}`, undefined],
     ])
   })
@@ -430,7 +424,7 @@ describe("the CLI's user config the editors read", () => {
       problems: [
         `CLI config: profile "tenant": ${HEADERS} Keep this profile for the CLI, and add a profile without headers for this client.`,
         `CLI config: profile "gateway": ${NOT_SERVED} ${SET_TYPE}.`,
-        `CLI config: profile "token": ${NOT_SERVED} ${SET_TYPE}, or keep this profile for the CLI.`,
+        `CLI config: profile "token": ${NOT_SERVED} ${KEEP_FOR_THE_CLI}`,
       ],
     })
   })

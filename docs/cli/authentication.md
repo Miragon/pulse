@@ -3,8 +3,8 @@
 `pulse` supports [Basic auth](#basic-auth), [OAuth 2.0](#oauth) (authorization code flow with
 PKCE, for Keycloak, Microsoft Entra ID, Auth0 or another OpenID Connect provider),
 [bearer tokens](#bearer-tokens) you get elsewhere, [token commands](#token-commands) that fetch
-one, a Camunda 8 cluster's [client credentials](#camunda-8), and [headers](#other-headers) for
-other schemes. Every option: `pulse auth <command> --help`.
+one, a client's own token by [client credentials](#client-credentials), and
+[headers](#other-headers) for other schemes. Every option: `pulse auth <command> --help`.
 
 - The type comes from `--auth none|basic|oauth|bearer|clientCredentials`, `PULSE_CLI_AUTH` or the
   profile. Without one, a username selects `basic` and a token selects `bearer`. OAuth and client
@@ -48,8 +48,8 @@ pulse config set staging --url https://staging.example.com/engine-rest --auth ba
 
 A person logs in once with `pulse auth login` in a terminal; other commands use and refresh the
 cached tokens. Without a usable login they fail with `LOGIN_REQUIRED` (exit 4) and name the command
-to run, so agents never wait for a browser. The device flow is not supported; client credentials
-serve a [Camunda 8 cluster](#camunda-8).
+to run, so agents never wait for a browser. The device flow is not supported; a client without a
+person signs in with [client credentials](#client-credentials).
 
 ```sh
 pulse config set sso --url https://camunda.example.com/engine-rest --auth oauth --oauth-issuer https://login.example.com/realms/camunda --oauth-client-id pulse-cli --oauth-audience engine-rest
@@ -181,11 +181,11 @@ export PULSE_CLI_HEADERS='X-API-Key: k-7f3a...'
 pulse config set prod --url https://camunda.example.com/engine-rest --header 'X-Tenant-Id: acme'
 ```
 
-## Camunda 8
+## Client credentials
 
-A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth, a bearer token from
-`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say),
-and the client credentials of an API client. `--auth oauth` on a cluster is a configuration error.
+An engine of the Camunda 7 REST API that accepts only bearer tokens (CIB seven, Operaton or
+Camunda 7 as an OAuth2 resource server behind Microsoft Entra ID, say) and a
+[Camunda 8 cluster](#camunda-8) take the token of an API client, the client credentials grant.
 
 | Value            | Environment                                          | Profile (`auth` object)                             |
 | ---------------- | ---------------------------------------------------- | --------------------------------------------------- |
@@ -196,6 +196,7 @@ and the client credentials of an API client. `--auth oauth` on a cluster is a co
 | audience, scopes | `PULSE_CLI_OAUTH_AUDIENCE`, `PULSE_CLI_OAUTH_SCOPES` | `audience`, `scopes` (none by default)              |
 
 ```text
+pulse config set seven --url https://seven.example.com/engine-rest --flavor cibseven --auth clientCredentials --oauth-token-endpoint https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token --oauth-client-id <client-id> --oauth-client-secret-env SEVEN_CLIENT_SECRET --oauth-scopes api://<app>/.default
 pulse config set saas --url https://bru-2.api.camunda.io/<cluster-id>/v2 --flavor camunda8 --auth clientCredentials --oauth-token-endpoint https://login.cloud.camunda.io/oauth/token --oauth-client-id <client-id> --oauth-client-secret-env CAMUNDA_CLIENT_SECRET --oauth-audience zeebe.camunda.io
 pulse ping --profile saas
 ```
@@ -213,7 +214,15 @@ pulse ping --profile saas
   (`RETRY_LATER`), a 5xx 7, no answer 8.
 - `pulse auth status` shows the client, the stored token's expiry and a hold, never the token, and
   exits as the next run would; `pulse auth logout` removes token and hold. `pulse auth login` is
-  Camunda 7's.
+  a person's.
 - `--dry-run` shows the token request, the secret masked; `--verbose` traces it, the secret never
   shown, also with `--show-secrets`.
-- Pulse's MCP server refuses a token over plain http beyond loopback; the CLI warns, as on Camunda 7.
+- Pulse's MCP server refuses a token over plain http beyond loopback; the CLI warns. The server
+  takes client credentials on a cluster alone; Pulse for VS Code and Pulse for Orca on both.
+
+## Camunda 8
+
+A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth, a bearer token from
+`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say),
+and [client credentials](#client-credentials). `--auth oauth` on a cluster is a configuration
+error.

@@ -67,7 +67,7 @@ transport's too, `@miragon/pulse-http/oauth`: discovery, PKCE, the callback's ch
 revocation requests on the same wire (the client's own credentials read `Basic ***` in a trace,
 also with `--show-secrets`), and the renewal of a login (`refreshingTokens` over the token cache,
 which `apps/cli/src/auth/oauth/store.ts` maps onto the package's `TokenStore`), of a token
-command's token (`commandTokens`) and of a cluster's client credentials (`clientCredentialsTokens`
+command's token (`commandTokens`) and of client credentials (`clientCredentialsTokens`
 with the client's secret in the form, over the client's file of the token directory,
 `apps/cli/src/auth/oauth/client-store.ts`, which also keeps the hold of a failed token request
 for every run, decision 17 of #841), all by the shared policy `EXPIRY`; whether a cached token or a

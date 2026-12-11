@@ -1,8 +1,9 @@
 /**
  * What the CLI serves of an engine of each API dialect, as the MCP server's `surfaceOf`: on the
- * Camunda 7 REST API none, Basic, an OAuth login of a person and a bearer token, and any process
- * engine; on a Camunda 8 cluster none, Basic, a bearer token from elsewhere and the client
- * credentials grant, and the cluster alone, which names no process engine. A profile is judged by
+ * Camunda 7 REST API none, Basic, an OAuth login of a person, a bearer token and the client
+ * credentials grant (#929), and any process engine; on a Camunda 8 cluster none, Basic, a bearer
+ * token from elsewhere and the client credentials grant, and the cluster alone, which names no
+ * process engine. A profile is judged by
  * its own dialect when the file is read (profile-file.ts); a run by the dialect of the flavor it
  * resolved, so a flag or a variable that names what its engine cannot take fails (CONFIG), never
  * ignored.
@@ -31,7 +32,7 @@ import {
 
 /** The auth types the CLI signs in with, by the dialect of the engine. */
 export const SERVED_AUTH_TYPES: Readonly<Record<Dialect, readonly AuthType[]>> = {
-  c7: ["none", "basic", "oauth", "bearer"],
+  c7: ["none", "basic", "oauth", "bearer", "clientCredentials"],
   c8: ["none", "basic", "bearer", "clientCredentials"],
 }
 
@@ -75,7 +76,7 @@ function sourceOf(source: Source, variable: string, flag: string): string {
 
 /**
  * Refuses (CONFIG) an auth type the CLI does not sign in to an engine of `dialect` with (an OAuth
- * login on a cluster, client credentials on Camunda 7), before its settings are read, so no
+ * login on a cluster), before its settings are read, so no
  * message sends the run to settings the engine then refuses. A profile of the engine's own flavor
  * is refused when the file is read; this holds the flags, the variables and a profile of another
  * flavor whose run `--flavor` turned to another dialect.

@@ -145,22 +145,16 @@ describe("pulse auth logout", () => {
     }
   })
 
-  it("removes the login while client credentials are selected, which Camunda 7 never takes", async () => {
+  it("fails as a run does where selected client credentials do not resolve, on Camunda 7 too (#929)", async () => {
     const { cli, idp, runtime } = setup({
       runtime: { env: { PULSE_CLI_AUTH: "clientCredentials" } },
       files: { [TOKEN_FILE]: cacheText(cachedLogin(T0)) },
     })
     const result = await cli(["auth", "logout"])
-    expect(result.code).toBe(0)
-    expect(JSON.parse(result.stdout)).toEqual({
-      profile: "p",
-      profiles: ["p"],
-      tokenCache: TOKEN_FILE,
-      removed: true,
-      revoked: true,
-    })
-    expect(idp.revoked).toEqual(["cached-refresh"])
-    expect(runtime.files.has(TOKEN_FILE)).toBe(false)
+    expect(result.code).toBe(3)
+    expect(result.stderr).toContain("Client credentials are selected but")
+    expect(idp.revoked).toEqual([])
+    expect(runtime.files.has(TOKEN_FILE)).toBe(true)
   })
 
   it("skips the revocation with a warning when the client secret does not resolve", async () => {

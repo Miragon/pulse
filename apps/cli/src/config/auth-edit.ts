@@ -113,10 +113,7 @@ function outsideDialect(profile: Profile | undefined): FlavorAuth | undefined {
   return taken.includes(type) ? undefined : { flavor, type }
 }
 
-/**
- * Client credentials a profile holds on a flavor whose API does not take them (Camunda 7's, or one
- * no client knows): the CLI serves them on a cluster alone.
- */
+/** Client credentials a profile holds on a flavor the CLI serves none on: one no client knows. */
 function clientOffCluster(profile: Profile | undefined): boolean {
   const auth: unknown = profile?.auth
   if (!isRecord(auth) || auth.type !== "clientCredentials") return false
@@ -126,9 +123,10 @@ function clientOffCluster(profile: Profile | undefined): boolean {
 }
 
 /**
- * Refuses to edit one auth setting of client credentials that the profile's flavor does not take,
- * as before the CLI served them: it edits a cluster's alone. `config unset <profile> auth` still
- * removes the whole object, and `config set <profile> --flavor camunda8` makes them a cluster's.
+ * Refuses to edit one auth setting of client credentials that the profile's flavor does not take:
+ * the CLI edits those of a cluster and of an engine of the Camunda 7 REST API. `config unset
+ * <profile> auth` still removes the whole object, and `config set <profile> --flavor <flavor>`
+ * moves them to a flavor that takes them.
  */
 export function checkClientOffCluster(profile: Profile | undefined, name: string): void {
   if (!clientOffCluster(profile)) return
@@ -140,10 +138,10 @@ export function checkClientOffCluster(profile: Profile | undefined, name: string
 
 /**
  * Refuses an edit that gives a profile an auth type the API of its flavor does not take (an OAuth
- * login on camunda8, client credentials on a Camunda 7 flavor), which every Pulse client would
- * refuse. A profile the file already holds that way stays editable, so an edit can repair it, but
- * for the auth options of client credentials on Camunda 7 (`checkClientOffCluster`). The hint
- * names the types `--auth` gives a profile of the flavor, which the CLI signs in with.
+ * login on camunda8), which every Pulse client would refuse. A profile the file already holds that
+ * way stays editable, so an edit can repair it, but for the auth options of client credentials on
+ * a flavor that takes none (`checkClientOffCluster`). The hint names the types `--auth` gives a
+ * profile of the flavor, which the CLI signs in with.
  */
 export function checkDialect(before: Profile | undefined, after: Profile, name: string): void {
   const outside = outsideDialect(after)

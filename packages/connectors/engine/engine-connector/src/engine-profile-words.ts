@@ -7,7 +7,7 @@
  * settings by the variable that sets each. No sentence repeats a value.
  */
 
-import type { Dialect, ProblemCode } from "@miragon/pulse-profile"
+import type { AuthType, Dialect, ProblemCode } from "@miragon/pulse-profile"
 import type { CredentialProblem } from "./lib/engine/credentials.js"
 
 /** How the server signs in to an engine of each dialect, as a refusal of another auth.type says. */
@@ -15,6 +15,14 @@ const SIGNS_IN: Readonly<Record<Dialect, string>> = {
   c7: "This server cannot sign in with this auth.type: it signs in with none, basic, bearer or passthrough, and an OAuth login needs a person.",
   c8: "This server cannot sign in to a Camunda 8 engine with this auth.type: it signs in with none, basic or clientCredentials, whose tokens it gets itself.",
 }
+
+/**
+ * Client credentials on the Camunda 7 REST API: the editors and the CLI take them, this server
+ * does not (owner decision 2026-12-11 on #929, operators configure the server and it may follow
+ * on demand), so the refusal names why and who does.
+ */
+const C7_CLIENT_CREDENTIALS =
+  "This server cannot sign in to an engine of the Camunda 7 REST API with clientCredentials, which Pulse for VS Code, Pulse for Orca and the CLI take: it signs in there with none, basic, bearer or passthrough."
 
 /** The REST root of each dialect, as a missing `url` names it. */
 const REST_ROOTS: Readonly<Record<Dialect, string>> = {
@@ -26,12 +34,13 @@ const REST_ROOTS: Readonly<Record<Dialect, string>> = {
  * What this server cannot serve, in its own words, by the format's problem code (the codes of
  * `refusalsOn` but the dialect's, since the server reads every dialect of the format): the
  * format's sentences speak of "this client", which the model would read as its own MCP client.
- * `key` is the key the problem is about, `dialect` the profile's.
+ * `key` is the key the problem is about, `dialect` and `type` the profile's.
  */
 export const NOT_SERVED: Readonly<
-  Record<string, (key: string | undefined, dialect: Dialect) => string>
+  Record<string, (key: string | undefined, dialect: Dialect, type?: AuthType) => string>
 > = {
-  "auth-type-not-served": (_key, dialect) => SIGNS_IN[dialect],
+  "auth-type-not-served": (_key, dialect, type) =>
+    dialect === "c7" && type === "clientCredentials" ? C7_CLIENT_CREDENTIALS : SIGNS_IN[dialect],
   "url-missing": (_key, dialect) =>
     `url is missing: this server needs the REST API root, a URL such as ${REST_ROOTS[dialect]}.`,
   "process-engine-not-served": () =>

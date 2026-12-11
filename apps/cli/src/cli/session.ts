@@ -12,6 +12,7 @@ import { plainHttpHost } from "../config/oauth.js"
 import { profileNotice } from "../config/no-profile.js"
 import { resolveConfig } from "../config/resolve.js"
 import { unusedTokenNote } from "../config/resolve-bearer.js"
+import { dialectOfFlavor } from "../config/surface.js"
 import {
   type ConfigFlags,
   ENV,
@@ -149,6 +150,7 @@ export function sessionAuthDeps(session: Session, runtime: Runtime): AuthDeps {
     ...sessionOAuthDeps(session, runtime),
     runCommand: (command, options) => runtime.runCommand(command, options),
     scope: tokenScope(session.projectPath, runtime),
+    dialect: dialectOfFlavor(session.config.flavor),
   }
 }
 

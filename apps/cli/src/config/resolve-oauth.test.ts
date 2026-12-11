@@ -340,7 +340,7 @@ describe("resolveAuth with OAuth", () => {
       resolveAuth({}, { PULSE_CLI_OAUTH_AUDIENCE: "x", PULSE_CLI_OAUTH_CLIENT_ID: "c" }, {}).auth,
     ).toEqual({
       type: "none",
-      off: "OAuth settings are set (from PULSE_CLI_OAUTH_CLIENT_ID), but no auth type selects OAuth; set PULSE_CLI_AUTH=oauth or --auth oauth",
+      off: "OAuth settings are set (from PULSE_CLI_OAUTH_CLIENT_ID), but no auth type selects OAuth or client credentials; set PULSE_CLI_AUTH=oauth or PULSE_CLI_AUTH=clientCredentials, or --auth with one of them",
     })
     expect(resolveAuth({ auth: "none" }, { PULSE_CLI_OAUTH_CLIENT_ID: "c" }, {}).auth).toEqual({
       type: "none",

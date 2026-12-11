@@ -179,11 +179,11 @@ describe("Set Credentials on a target that sends no stored credentials", () => {
     { target: C8_OPEN, why: C8_OPEN_WITHOUT_LOGIN },
     {
       target: LOCAL_TARGET,
-      why: "local has no profile, so Pulse sends no login. Add a profile with auth.type basic to .pulse.json or your CLI config.",
+      why: "local has no profile, so Pulse sends no login. Add a profile with auth.type basic or clientCredentials to .pulse.json or your CLI config.",
     },
     {
       target: SHOP_SSO,
-      why: 'Profile "shop-sso" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+      why: 'Profile "shop-sso" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     },
     {
       target: SHOP_TEST,

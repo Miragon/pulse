@@ -6,7 +6,7 @@ import { TargetHosts } from "./target-hosts.js"
 export class TargetPolicy {
   static refusal(target: EngineTarget, credentials: Credentials): string | undefined {
     if (!EditorAuth.connectsWith(target.auth)) {
-      return `Profile "${target.name}" uses auth.type oauth, which this client cannot authenticate with. ${EditorAuth.oauthWayOut(target.engine)}`
+      return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target.engine)}`
     }
     if (EditorAuth.loginOf(target.auth) === undefined) {
       return undefined

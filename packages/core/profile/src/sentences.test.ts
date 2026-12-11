@@ -74,7 +74,7 @@ const SENTENCES: readonly (readonly [Problem, string])[] = [
   ],
   [
     { code: "auth-type-not-in-dialect", key: "auth.type" },
-    "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, passthrough; camunda8: none, basic, bearer, clientCredentials).",
+    "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, clientCredentials, passthrough; camunda8: none, basic, bearer, clientCredentials).",
   ],
   [
     { code: "secret-twice", key: "auth.clientSecret" },

@@ -99,7 +99,7 @@
       },
       "allOf": [
         {
-          "description": "The auth types a flavor's API takes, client credentials only on camunda8, an OAuth login and passthrough only on the others, and what readOnly means when left out: a camunda8 profile reads only.",
+          "description": "The auth types a flavor's API takes, client credentials on every flavor, an OAuth login and passthrough only on the Camunda 7 flavors, and what readOnly means when left out: a camunda8 profile reads only.",
           "if": {
             "type": "object",
             "properties": {
@@ -132,7 +132,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "enum": ["none", "basic", "bearer", "oauth", "passthrough"]
+                    "enum": ["none", "basic", "bearer", "oauth", "clientCredentials", "passthrough"]
                   }
                 }
               },
@@ -155,7 +155,7 @@
       "additionalProperties": false,
       "properties": {
         "type": {
-          "description": "none, basic, bearer, oauth (a person's login), clientCredentials (the client's own token from tokenEndpoint, camunda8 only) or passthrough (an MCP server forwards its caller's token). none switches the other keys off.",
+          "description": "none, basic, bearer, oauth (a person's login), clientCredentials (the client's own token from tokenEndpoint) or passthrough (an MCP server forwards its caller's token). none switches the other keys off.",
           "enum": ["none", "basic", "bearer", "oauth", "clientCredentials", "passthrough"]
         },
         "username": {

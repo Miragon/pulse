@@ -491,8 +491,7 @@ run test:engines`, two cases of its own on a bulk operation, which no read law r
 - A call costs its HTTP round trip, no process start. Certificates and proxies come from
   VS Code's settings, no longer from environment variables such as `NODE_EXTRA_CA_CERTS`.
 - OAuth2 targets are refused when they connect (the host kit's `TargetPolicy`), with a message
-  that names the way out: auth.type none, or basic without the OAuth keys, or the profile kept
-  for the CLI.
+  that keeps the profile for the CLI and names the auth types to add one with (#929).
 - Known limits: a page of root incidents or of instances without an incident
   (`withIncident: false`) drops rows of the engine's answer and fills from further
   windows, at most 10 in all (c7-core's README), so only a page where nearly every row

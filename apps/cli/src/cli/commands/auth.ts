@@ -1,8 +1,8 @@
 /**
  * `pulse auth login|status|logout`: the OAuth login of a person in a terminal,
  * the state of the token cache, and the logout (auth-logout.ts); `auth status` also shows a bearer
- * token from elsewhere (auth-bearer.ts) and, with `auth logout`, the token of a Camunda 8 cluster's
- * client credentials (auth-client.ts). This is the only module that imports the interactive login
+ * token from elsewhere (auth-bearer.ts) and, with `auth logout`, the token of client credentials
+ * (auth-client.ts). This is the only module that imports the interactive login
  * (src/auth/oauth/login.ts): no other command can start a loopback server or a browser, so agents
  * never end up in an interactive login.
  */
@@ -45,7 +45,7 @@ const DESCRIPTION = [
   "",
   'A bearer token from elsewhere (--auth bearer, PULSE_CLI_TOKEN) needs no login: "pulse auth status" shows where it comes from and, for a JWT, its subject, issuer, audience and expiry.',
   "",
-  'A Camunda 8 cluster\'s client credentials need no login either: "pulse auth status" shows the stored token\'s expiry and a held token request, "pulse auth logout" removes both.',
+  'Client credentials (--auth clientCredentials) need no login either: "pulse auth status" shows the stored token\'s expiry and a held token request, "pulse auth logout" removes both.',
 ].join("\n")
 
 /** `--login-timeout <ms>`: a positive whole number up to the largest timer delay. */
@@ -177,7 +177,7 @@ function registerStatus(auth: Command, context: CliContext): void {
   const command = authSubcommand(
     auth,
     "status",
-    "Show the cached OAuth login without network access: user, scopes and the expiry of the access and refresh token. Exit 0 when commands can run without a new login, else LOGIN_REQUIRED (exit 4). With a bearer token: its source (PULSE_CLI_TOKEN_COMMAND runs, unless its token is cached) and, for a JWT, subject, issuer, audience and expiry; an expired JWT given as such exits with TOKEN_EXPIRED (exit 4). With the client credentials of a Camunda 8 cluster: the client, the stored token's expiry and a held token request, which fails as the next command would. Never prints a token.",
+    "Show the cached OAuth login without network access: user, scopes and the expiry of the access and refresh token. Exit 0 when commands can run without a new login, else LOGIN_REQUIRED (exit 4). With a bearer token: its source (PULSE_CLI_TOKEN_COMMAND runs, unless its token is cached) and, for a JWT, subject, issuer, audience and expiry; an expired JWT given as such exits with TOKEN_EXPIRED (exit 4). With client credentials: the client, the stored token's expiry and a held token request, which fails as the next command would. Never prints a token.",
   )
   addGlobalOptions(command, STATUS_OPTIONS, OPTIONS_GROUP)
   command.action(() => runStatus(command, context))
@@ -187,7 +187,7 @@ function registerLogout(auth: Command, context: CliContext): void {
   const command = authSubcommand(
     auth,
     "logout",
-    "Revoke the refresh token at the authorization server (when it supports revocation) and remove the cached login, for every profile that shares it. Works for a profile whose OAuth settings no longer resolve. With the client credentials of a Camunda 8 cluster it removes the stored token and a held token request.",
+    "Revoke the refresh token at the authorization server (when it supports revocation) and remove the cached login, for every profile that shares it. Works for a profile whose OAuth settings no longer resolve. With client credentials it removes the stored token and a held token request.",
   )
   addGlobalOptions(command, LOGIN_OPTIONS, OPTIONS_GROUP)
   command.action(() => runLogout(command, context))

@@ -240,7 +240,7 @@ describe("a connection the host kit builds", () => {
       writable: false,
       note: `Read-only. ${String(TargetPolicy.refusal(LOCAL_OAUTH, NO_LOGIN))}`,
     })
-    expect(oauth.badge.access?.note).toContain("Set auth.type to none")
+    expect(oauth.badge.access?.note).toContain("Keep this profile for the CLI")
     expect(plainHttp.identity).toBe("demo")
   })
 })

@@ -159,11 +159,13 @@ others share names neither a secret nor the variable that holds one) and maps ea
 target or a problem, `refusalsOn` with the extension's `Surface` for what it cannot serve (the
 auth types bearer and passthrough, a named process engine, a missing `url`, `headers`), and
 `describeProblem` for the wording, behind which `TargetsParser` puts the way out the format leaves
-to each reader: after an auth type it refuses or the format does not take, the auth types a target
-then connects with in each dialect (those `EditorAuth.connectsWith` lets connect, so not `oauth`,
-whose profile lists its engine and is refused on connect by `TargetPolicy.refusal`, which names
-`none`, or `basic` without the OAuth keys, since `basic` does not take them; `clientCredentials` on
-`camunda8` alone); after `headers`, to remove them. The URL rules of the token endpoint, which the
+to each reader: after an auth type the format does not take, the auth types a target then connects
+with (those `EditorAuth.connectsWith` lets connect: `none`, `basic` and `clientCredentials` in
+both dialects, so not `oauth`, whose profile lists its engine and is refused on connect by
+`TargetPolicy.refusal`); after a type the CLI signs in with (`bearer`, and `oauth` on connect), to
+keep the profile for the CLI and add one this client connects with, never a change that breaks it
+for the CLI (#929); after `passthrough`, the types it connects with, or to keep the profile for the
+MCP server; after `headers`, to remove them. The URL rules of the token endpoint, which the
 format keeps as written, are the parser's, since the client secret goes there: an http or https
 URL without credentials and fragment, trimmed, a query kept. `EditorAuth` (`packages/core/runtime-view/src/host-kit/connections/editor-auth.ts`) words
 every way out, on reading and on connecting, once, next to the auth kinds and

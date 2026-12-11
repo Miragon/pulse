@@ -2479,25 +2479,101 @@
     }
   },
   {
-    "name": "auth-type-not-in-dialect",
-    "about": "An auth type the flavor's API does not take: client credentials only on camunda8, an OAuth login and passthrough only on the Camunda 7 flavors; a flavor the format does not know says only that.",
+    "name": "camunda7-client-credentials",
+    "about": "Client credentials on the Camunda 7 flavors, as on camunda8: an engine behind Microsoft Entra ID with the scope of its app, one behind a local mock issuer, and one that names the variable of its client secret, which a file others share never names.",
     "file": {
       "profiles": {
-        "c7-client-credentials": {
-          "url": "http://localhost:8080/engine-rest",
+        "c7-entra": {
+          "url": "https://engine.example.com/engine-rest",
           "auth": {
             "type": "clientCredentials",
-            "tokenEndpoint": "https://login.example.com/oauth/token"
+            "tokenEndpoint": "https://login.microsoftonline.com/7d4e5f60-1a2b-4c3d-8e9f-0a1b2c3d4e5f/oauth2/v2.0/token",
+            "clientId": "pulse",
+            "scopes": ["api://engine-rest/.default"]
           }
         },
-        "seven-client-credentials": {
+        "seven-mock": {
           "url": "http://localhost:8080/engine-rest",
           "flavor": "cibseven",
           "auth": {
             "type": "clientCredentials",
-            "tokenEndpoint": "https://login.example.com/oauth/token"
+            "tokenEndpoint": "http://localhost:8099/default/token",
+            "clientId": "pulse",
+            "audience": "engine-rest"
           }
         },
+        "operaton-service": {
+          "url": "https://operaton.example.com/engine-rest",
+          "flavor": "operaton",
+          "auth": {
+            "type": "clientCredentials",
+            "tokenEndpoint": "https://login.example.com/oauth/token",
+            "clientId": "pulse",
+            "clientSecretEnv": "ENGINE_SECRET_OPERATON_CLIENT"
+          }
+        }
+      }
+    },
+    "schema": true,
+    "outcomes": {
+      "none": {
+        "profiles": [
+          {
+            "name": "c7-entra"
+          },
+          {
+            "name": "seven-mock"
+          },
+          {
+            "name": "operaton-service",
+            "problems": ["credential-in-shared-file auth.clientSecretEnv"]
+          }
+        ]
+      },
+      "env": {
+        "profiles": [
+          {
+            "name": "c7-entra"
+          },
+          {
+            "name": "seven-mock"
+          },
+          {
+            "name": "operaton-service"
+          }
+        ]
+      },
+      "env-or-literal": {
+        "profiles": [
+          {
+            "name": "c7-entra"
+          },
+          {
+            "name": "seven-mock"
+          },
+          {
+            "name": "operaton-service"
+          }
+        ]
+      }
+    },
+    "usable": {
+      "c7-entra": {
+        "url": "https://engine.example.com/engine-rest",
+        "auth": {
+          "type": "clientCredentials",
+          "tokenEndpoint": "https://login.microsoftonline.com/7d4e5f60-1a2b-4c3d-8e9f-0a1b2c3d4e5f/oauth2/v2.0/token",
+          "clientId": "pulse",
+          "scopes": ["api://engine-rest/.default"]
+        }
+      }
+    }
+  },
+  {
+    "name": "auth-type-not-in-dialect",
+    "about": "An auth type the flavor's API does not take: an OAuth login and passthrough only on the Camunda 7 flavors; a flavor the format does not know says only that.",
+    "file": {
+      "profiles": {
         "c8-oauth": {
           "url": "https://c8.example.com/v2",
           "flavor": "camunda8",
@@ -2542,14 +2618,6 @@
     "schema": false,
     "outcome": {
       "profiles": [
-        {
-          "name": "c7-client-credentials",
-          "problems": ["auth-type-not-in-dialect auth.type"]
-        },
-        {
-          "name": "seven-client-credentials",
-          "problems": ["auth-type-not-in-dialect auth.type"]
-        },
         {
           "name": "c8-oauth",
           "problems": ["auth-type-not-in-dialect auth.type"]

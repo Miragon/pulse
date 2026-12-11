@@ -1,11 +1,12 @@
 /**
- * `pulse auth status|logout` with the client credentials grant of a Camunda 8 cluster. `auth
+ * `pulse auth status|logout` with the client credentials grant of a Camunda 8 cluster or an engine
+ * of the Camunda 7 REST API. `auth
  * status` shows the client's file without network access: the client, the token's receipt and
  * expiry (never the token) and the hold of a failed token request, then fails as the next run
  * would while that hold lasts, by the one rule of a run (`heldRun`): a run that still sends the
  * stored token exits 0. `auth logout` removes the file, its token and its hold, so the next run
- * asks the token endpoint at once; the token stays valid at the cluster until it expires. `auth
- * login` stays Camunda 7's: a client needs no person.
+ * asks the token endpoint at once; the token stays valid at the engine until it expires. `auth
+ * login` stays a person's login: a client needs no person.
  */
 
 import { clientTokenError } from "../../auth/oauth/client-errors.js"

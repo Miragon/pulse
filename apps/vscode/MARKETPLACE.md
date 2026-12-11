@@ -91,8 +91,9 @@ deployed diagram across engines, so your team shares one view of its processes.
 
 - Needs VS Code 1.101 or later, or an editor built on it such as Cursor or VSCodium (from
   [Open VSX](https://open-vsx.org/extension/miragon-gmbh/pulse-cockpit)).
-- Works with Operaton, CIB seven and Camunda 7, engines without a login or with Basic auth.
-- Reads Camunda 8 from 8.9 on, without a login, with Basic auth or with client credentials, and
+- Works with Operaton, CIB seven and Camunda 7, with `auth.type` `none`, `basic` or
+  `clientCredentials`.
+- Reads Camunda 8 from 8.9 on, with `auth.type` `none`, `basic` or `clientCredentials`, and
   retries an incident or changes a variable only where its profile says `"readOnly": false`.
 - Calls go through your editor's proxy and certificate settings.
 - Pulse also answers in your AI chat and your terminal: [Pulse](https://github.com/Miragon/pulse#readme).

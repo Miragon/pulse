@@ -25,17 +25,17 @@ and the CLI see the same engines. They live in two files:
 
 Pulse reads `url`, `flavor` (`camunda7`, `cibseven` or `operaton`, `camunda7` when absent, or
 [`camunda8`](./camunda8.md)), `engine` (the default engine only), `auth.type` (`none`, `basic`,
-`oauth` on the Camunda 7 flavors, `clientCredentials` on `camunda8`; without a type a `username`
-means `basic`), `cockpitUrl` and `readOnly` (no writes from Pulse either), by the rules of the CLI
+`clientCredentials`, and `oauth` on the Camunda 7 flavors; without a type a `username` means
+`basic`), `cockpitUrl` and `readOnly` (no writes from Pulse either), by the rules of the CLI
 and the MCP server: one profile format, `@miragon/pulse-profile`. URLs lose trailing slashes, and a
 profile with a value the format refuses never becomes an engine. Pulse reads profile by profile: a
 profile that sets `headers`, uses a key the format does not know, the auth type `bearer` or
 `passthrough`, lacks its `url` (Pulse reads no `PULSE_CLI_*` variable but `PULSE_CLI_CONFIG`) or,
 in a project file, names a credential (a password, a token or the variable that holds one) shows
-up as a problem in the Engines view instead of connecting, and the problem says what to change; the
-other profiles of the file still list engines. A profile with `oauth` lists its engine, but Pulse
-does not connect to it and says to set `auth.type` to `none`, or to `basic` without the OAuth keys,
-or to keep the profile for the CLI. Pulse applies `timeout` to each call and reads `environment`
+up as a problem in the Engines view instead of connecting, and the problem says what to change,
+never a change that breaks a profile the CLI signs in with; the other profiles of the file still
+list engines. A profile with `oauth` lists its engine, but Pulse does not connect to it and says to
+keep the profile for the CLI and add one Pulse connects with. Pulse applies `timeout` to each call and reads `environment`
 (below), not `output`, yet a value of `output` the format refuses is a problem too.
 
 Your CLI config sits where the CLI looks for it (`$XDG_CONFIG_HOME/pulse-cli/` for an absolute

@@ -32,8 +32,6 @@ const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
 
 const CONNECTING: readonly AuthType[] = ["none", "basic", "clientCredentials"]
 const SIGNING_IN: readonly AuthType[] = ["basic", "clientCredentials"]
-const TAKING_OAUTH_KEYS: ReadonlySet<AuthType> = new Set(["oauth", "clientCredentials"])
-const SWITCHING_OAUTH_KEYS_OFF = "none"
 const CLI_DIALECT: Dialect = FLAVORS[DEFAULT_FLAVOR]
 const BASIC_LOGIN: LoginFields = { identity: "Username", secret: "Password" }
 const CLIENT_LOGIN: LoginFields = { identity: "Client ID", secret: "Client secret" }
@@ -89,14 +87,13 @@ export class EditorAuth {
 
   static authTypeWayOut(profile: Profile, source: ProfileSource): string {
     const dialect = dialectOf(profile)
-    const setType = `Set auth.type to ${EditorAuth.anyOf(EditorAuth.connectingIn(dialect))}`
-    if (dialect !== CLI_DIALECT) {
-      return `${setType}.`
-    }
     if (authTypeOf(profile) !== "passthrough") {
-      return `${setType}, ${EditorAuth.keepFor("CLI")}`
+      return EditorAuth.keepForTheCli(dialect)
     }
-    return source.isUserConfig() ? `${setType}.` : `${setType}, ${EditorAuth.keepFor("MCP server")}`
+    const setType = `Set auth.type to ${EditorAuth.anyOf(EditorAuth.connectingIn(dialect))}`
+    return source.isUserConfig()
+      ? `${setType}.`
+      : `${setType}, or keep this profile for the MCP server.`
   }
 
   static headersWayOut(profile: Profile, source: ProfileSource): string {
@@ -105,12 +102,9 @@ export class EditorAuth {
       : "Remove headers from this profile, or use one without them."
   }
 
-  static oauthWayOut(dialect: Dialect): string {
-    const withoutKeys = EditorAuth.connectingIn(dialect).filter(
-      (type) => type !== SWITCHING_OAUTH_KEYS_OFF && !TAKING_OAUTH_KEYS.has(type),
-    )
-    const keep = dialect === CLI_DIALECT ? `, ${EditorAuth.keepFor("CLI")}` : "."
-    return `Set auth.type to ${SWITCHING_OAUTH_KEYS_OFF}, or to ${EditorAuth.anyOf(withoutKeys)} without the OAuth keys${keep}`
+  static keepForTheCli(dialect: Dialect): string {
+    const types = EditorAuth.anyOf(EditorAuth.connectingIn(dialect))
+    return `Keep this profile for the CLI, and add a profile with auth.type ${types} for this client.`
   }
 
   private static clientCredentials(auth: ProfileAuth): TargetAuth | Refused {
@@ -139,9 +133,5 @@ export class EditorAuth {
 
   private static anyOf(types: readonly string[]): string {
     return new Intl.ListFormat("en", { type: "disjunction" }).format(types)
-  }
-
-  private static keepFor(surface: string): string {
-    return `or keep this profile for the ${surface}.`
   }
 }

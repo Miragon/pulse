@@ -16,7 +16,7 @@ import {
   type TokenEndpointUrlProblemCode,
 } from "@miragon/pulse-profile"
 import type { EngineAuth } from "./engine-provider.js"
-import type { ClearTextProblem, SecretProblem } from "./engine-profile-words.js"
+import { type ClearTextProblem, NOT_SERVED, type SecretProblem } from "./engine-profile-words.js"
 
 /** A token endpoint the client credentials grant cannot use, about the key that names it. */
 interface TokenEndpointProblem {
@@ -33,6 +33,17 @@ interface TokenEndpointProblem {
 const SERVED_AUTH_TYPES: Readonly<Record<Dialect, readonly AuthType[]>> = {
   c7: ["none", "basic", "bearer", "passthrough"],
   c8: ["none", "basic", "clientCredentials"],
+}
+
+/**
+ * Why the single engine's ENGINE_AUTH_TYPE names a sign-in the server does not serve on the
+ * Camunda 7 REST API its variables describe: client credentials, which the format takes there
+ * but the server does not (#929); undefined for any other value.
+ */
+export function singleAuthRefusal(env: NodeJS.ProcessEnv): string | undefined {
+  const type = env.ENGINE_AUTH_TYPE?.trim()
+  if (type !== "clientCredentials" || SERVED_AUTH_TYPES.c7.includes(type)) return undefined
+  return `ENGINE_AUTH_TYPE: ${NOT_SERVED["auth-type-not-served"]("auth.type", "c7", type)}`
 }
 
 /**

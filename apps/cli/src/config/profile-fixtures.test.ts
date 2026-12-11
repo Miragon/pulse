@@ -66,8 +66,14 @@ function refusedLabels(file: ConfigFile) {
   })
 }
 
-/** The auth types the CLI signs in with: a login on Camunda 7, client credentials on a cluster. */
-const ENGINE_AUTH_TYPES: readonly unknown[] = ["none", "basic", "oauth", "bearer"]
+/** The auth types the CLI signs in with: a login on Camunda 7 alone, client credentials on both. */
+const ENGINE_AUTH_TYPES: readonly unknown[] = [
+  "none",
+  "basic",
+  "oauth",
+  "bearer",
+  "clientCredentials",
+]
 const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer", "clientCredentials"]
 
 /**

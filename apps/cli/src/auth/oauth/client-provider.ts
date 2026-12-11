@@ -1,5 +1,6 @@
 /**
- * The AuthProvider of the client credentials grant on a Camunda 8 cluster: Bearer tokens from
+ * The AuthProvider of the client credentials grant on a Camunda 8 cluster or an engine of the
+ * Camunda 7 REST API (#929): Bearer tokens from
  * @miragon/pulse-http/oauth's `clientCredentialsTokens`, asked with the client's id and secret in
  * the form (`post`, as the MCP server asks), renewed by the shared policy and after a 401 to a
  * token old enough, and kept in the client's file of the token directory (client-store.ts), so
@@ -55,6 +56,7 @@ class ClientCredentialsProvider implements AuthProvider {
   constructor(
     private readonly config: ClientCredentialsConfig,
     private readonly deps: OAuthDeps,
+    private readonly engine: Engine,
   ) {
     this.principal = {
       user: config.clientId,
@@ -131,13 +133,18 @@ class ClientCredentialsProvider implements AuthProvider {
 
   rejectedHint(status: number): string | undefined {
     if (status !== 401) return undefined
-    return `The cluster rejected the access token of client ${this.config.clientId} from ${shownUrl(this.config.tokenEndpoint)}. pulse asks for a new token after a 401 only to a token at least 30 s old: check that the cluster trusts the issuer of that endpoint and the audience the token is for (auth.audience, PULSE_CLI_OAUTH_AUDIENCE).`
+    const engine = this.engine
+    return `The ${engine} rejected the access token of client ${this.config.clientId} from ${shownUrl(this.config.tokenEndpoint)}. pulse asks for a new token after a 401 only to a token at least 30 s old: check that the ${engine} trusts the issuer of that endpoint and the audience the token is for (auth.audience, PULSE_CLI_OAUTH_AUDIENCE).`
   }
 }
+
+/** What a 401's hint calls the server that refused the client's token. */
+export type Engine = "cluster" | "engine"
 
 export function clientCredentialsAuth(
   config: ClientCredentialsConfig,
   deps: OAuthDeps,
+  engine: Engine = "cluster",
 ): AuthProvider {
-  return new ClientCredentialsProvider(config, deps)
+  return new ClientCredentialsProvider(config, deps, engine)
 }

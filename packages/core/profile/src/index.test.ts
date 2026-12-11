@@ -91,7 +91,7 @@ describe("the @miragon/pulse-profile entries", () => {
       "passthrough",
     ])
     expect(profile.DIALECT_AUTH_TYPES).toEqual({
-      c7: ["none", "basic", "bearer", "oauth", "passthrough"],
+      c7: ["none", "basic", "bearer", "oauth", "clientCredentials", "passthrough"],
       c8: ["none", "basic", "bearer", "clientCredentials"],
     })
     expect(profile.CLIENT_CREDENTIALS_AUTH_KEYS).toEqual([

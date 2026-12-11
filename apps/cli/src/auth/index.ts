@@ -1,7 +1,7 @@
 /** Creates the authentication provider for the resolved auth configuration. */
 
 import { validateAuthType } from "../config/auth.js"
-import type { AuthConfig } from "../config/types.js"
+import type { AuthConfig, Dialect } from "../config/types.js"
 import { basicAuth } from "./basic.js"
 import { bearerAuth } from "./bearer.js"
 import { commandBearerAuth } from "./command-provider.js"
@@ -21,6 +21,8 @@ export interface AuthDeps extends OAuthDeps {
    * file's directory, else the working directory (`tokenScope` of src/cli/session.ts).
    */
   readonly scope: string
+  /** The dialect of the engine the run reads: a client's refused token names a cluster or an engine. */
+  readonly dialect?: Dialect
 }
 
 /**
@@ -38,7 +40,7 @@ export function createAuthProvider(config: AuthConfig, deps: AuthDeps): AuthProv
     case "oauth":
       return oauthAuth(config, deps)
     case "clientCredentials":
-      return clientCredentialsAuth(config, deps)
+      return clientCredentialsAuth(config, deps, deps.dialect === "c7" ? "engine" : "cluster")
     case "bearer":
       return config.command === undefined
         ? bearerAuth(config, deps.now)

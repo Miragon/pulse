@@ -194,7 +194,7 @@ describe("the engine root both editor hosts build from their adapters", () => {
     await expect(root.runtime(oauth, NO_LOGIN).listDefinitions()).rejects.toMatchObject({
       failure: "misconfigured",
       message:
-        'Profile "shop" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+        'Profile "shop" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     })
     expect(root.commands(oauth, NO_LOGIN)).toBeUndefined()
     expect(c7.connections).toEqual([])
