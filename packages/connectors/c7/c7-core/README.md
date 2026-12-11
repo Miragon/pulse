@@ -496,7 +496,9 @@ package.
   port, against the conformance kit's read laws on real engines; no tool runs the runtime. On that
   wire an integer beyond 2^53 arrives as a string of its exact digits, which `InstanceDetailReader`
   writes as the same number the adapter's wire gives, the variable laws `variableLossless` and
-  `variableEndedLossless` reading such a Long on a running and on an ended instance.
+  `variableEndedLossless` reading such a Long on a running and on an ended instance, and
+  `plainVariables` keeps such a whole number as `{ type, value }`, so the model's
+  `engine_inspect_process_instance` tells it from a String.
 - Pulse for VS Code and Pulse for Orca bundle it in their C7 adapter: its `C7Runtime` answers
   every read of the engine contract over the adapter's wire, whose failures the adapter words (an
   instance's panel through `loadInstance`), its commands read what they check before a write

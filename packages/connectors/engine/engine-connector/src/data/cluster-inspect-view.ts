@@ -236,11 +236,11 @@ function childrenOf(detail: InstanceDetail) {
 /**
  * A variable's value for the model (`clusterValueOf`): its JSON, cut as every variable read; one
  * the cluster cut off its start, marked, since its whole length is unknown, a string its own
- * characters.
+ * characters; one whose parse changed it with the cluster's JSON text beside it (#919).
  */
 function valueOf(variable: Variable): unknown {
   const read = clusterValueOf(variable)
-  return read.truncated === true ? read : read.value
+  return read.truncated === true || read.valueJson !== undefined ? read : read.value
 }
 
 /** The first `MAX_VARIABLES` variables of its own scope, by name. */

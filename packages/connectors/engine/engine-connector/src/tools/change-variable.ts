@@ -25,7 +25,8 @@ export function registerChangeVariableTool(register: EngineToolRegistrar): void 
     description:
       "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 " +
       "keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps " +
-      `no type. ${CUT_VALUE_WRITE_RULE}`,
+      "no type. Write a value back in the form it was read: a read's valueJson unchanged, a " +
+      `Long's digit string unquoted. ${CUT_VALUE_WRITE_RULE}`,
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: EVERY_DIALECT,
     audit: { targets: ["processInstanceId"] },

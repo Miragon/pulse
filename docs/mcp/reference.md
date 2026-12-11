@@ -40,7 +40,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   (`get_process_instance_variables` reads Camunda 8 too, an ended instance's as well)
 - **The contract's variable change:** `change_variable` (every dialect) sets one variable in a
   running instance's own scope, its value JSON text with every digit: Camunda 7 keeps the type the
-  variable has, a cluster whose profile takes writes keeps none
+  variable has, a cluster whose profile takes writes keeps none. A value goes back in the form it
+  was read: a read's `valueJson` unchanged, a Long's digit string without quotes
 - **The contract's cancel:** `cancel_process_instance` (every dialect, admin, plans first) cancels a
   running root instance with the instances it called and takes a reason for the audit line; a
   called instance is refused, naming its root, where `delete` cascades on Camunda 7
