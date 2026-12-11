@@ -54,7 +54,7 @@ const hereOf = ({ pathname, search }: PageLocation): string => `${pathname}${sea
 
 /**
  * Starts the page at its location: the signed-out page needs no session; any other page names its
- * view canonically first (an old address gives way to the view's own, in the same entry of the
+ * view canonically first (another spelling gives way to the view's own, in the same entry of the
  * browser's history), reads the session and shows its view in the frame, its calls posted with the
  * session's CSRF token (renewed by the caller after a sign-in in another tab under the same name,
  * which withdraws a notice of an ended or changed session, else the notice offers a reload), the

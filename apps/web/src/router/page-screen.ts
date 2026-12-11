@@ -13,8 +13,8 @@ import type { InstanceTab } from "./screen-queries.js"
  * - `instance`: an instance at its own address, the place of the cockpit's instance view and its
  *   history; its tab (`tab`, none where the screen picks it by the instance's state) and, at the
  *   address of an incident under its instance, the root incident in focus (`incident`).
- * - `incident`: an incident the page knows by its id alone (the cockpit's drill to one, an old
- *   address of one), which the page leads on to the instance that holds its root.
+ * - `incident`: an incident the page knows by its id alone (the cockpit's drill to one, its
+ *   address in the cockpit's query), which the page leads on to the instance that holds its root.
  * - `process`: a process, a key in one tenant, in one version at the process's own address, the
  *   place of the cockpit's process view and of its list of a process's instances; its tenant
  *   (`tenantId`, `tenant` in the address, none for the process without a tenant), the version by

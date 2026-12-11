@@ -16,9 +16,8 @@ import { routerAt } from "./router.test-support.js"
  * An engine's incidents and a cause on the page since #671 S7b (the design's 2.1 and 2.12): the
  * engine's incidents are the incident screen narrowed to the engine, with the screen's query; the
  * page claims the cockpit's places of an engine's incidents and of a cause, which lead to the
- * screen's address; the cockpit's query of either is read as the screen's place and replaced by its
- * address in its entry, on a start and on Back and Forward. A cause's old address left the pages
- * one minor version after the release that replaced it (#671 S10).
+ * screen's address. A cause's old address left the pages one minor version after the release that
+ * replaced it (#671 S10), and the cockpit's query of either in 0.41.0 (test/addresses-left.test.ts).
  */
 
 /** The view route a URL opens. */
@@ -98,11 +97,9 @@ describe("an engine's incidents", () => {
     }
   })
 
-  it("keep an engine of dots in the cockpit's query, which the screen never reads", () => {
+  it("keep an engine of dots in the cockpit's query, which reads neither the screen nor its filter", () => {
     const route = routeOf({ pathname: "/app/engines/%2E/incidents", search: "?type=failedJob" })
-    expect(route).toMatchObject({
-      url: "/app/cockpit?view=incidents&engine=.&incidentType=failedJob",
-    })
+    expect(route).toMatchObject({ url: "/app/cockpit?view=incidents&engine=." })
     expect(route).not.toHaveProperty("screen")
   })
 })
@@ -162,27 +159,7 @@ describe("a cause's old address, which left the pages (#671 S10)", () => {
   })
 })
 
-describe("the cockpit's query of an engine's incidents and of a cause", () => {
-  it.each([
-    ["view=incidents&engine=prod-a", "/app/engines/prod-a/incidents", {}],
-    [
-      "view=incidents&engine=prod-a&processDefinitionKey=order&incidentType=failedJob",
-      "/app/engines/prod-a/incidents?process=order&type=failedJob",
-      { bpmnProcessId: "order", type: "failedJob" },
-    ],
-    [
-      "view=cluster-detail&engine=prod-a&activityId=charge&incidentType=failedJob&messageSignature=Card+declined%3A+%3Cn%3E",
-      CAUSE_URL,
-      CAUSE,
-    ],
-  ])("reads %s as the screen's address %s", (query, url, filter) => {
-    const route = viewAt(`/app/cockpit?${query}`)
-    expect(route.url).toBe(url)
-    expect(route.place).toEqual(SECTION)
-    expect(route.screen).toEqual(onProdA(filter))
-    expect(route.start).toEqual({ view: COCKPIT_VIEW, args: SECTION })
-  })
-
+describe("the cockpit's query of an engine's incidents", () => {
   it("leaves a place the screen does not show to the cockpit, which refuses what it does not take", () => {
     const url = "/app/cockpit?view=incidents&engine=prod-a&utm_source=mail"
     expect(viewAt(url)).toMatchObject({
@@ -190,14 +167,6 @@ describe("the cockpit's query of an engine's incidents and of a cause", () => {
       start: { view: COCKPIT_VIEW, args: { ...SECTION, utm_source: "mail" } },
     })
     expect(viewAt(url)).not.toHaveProperty("screen")
-  })
-
-  it("is replaced in its entry on Back too", () => {
-    const { back, replace, here } = routerAt("/app")
-    back("/app/cockpit?view=cluster-detail&engine=prod-a&activityId=charge&incidentType=failedJob")
-    const url = "/app/engines/prod-a/incidents?element=charge&type=failedJob"
-    expect(replace).toHaveBeenLastCalledWith(null, "", url)
-    expect(here()).toBe(url)
   })
 })
 
@@ -263,19 +232,18 @@ describe("an argument a place leaves empty or out", () => {
     // Without its type: the element alone, which may hold several causes.
     ["activityId=charge", "/app/engines/prod-a/incidents?element=charge", { elementId: "charge" }],
   ])(
-    "narrows nothing: the cockpit's query %s reads as the cause the rest names",
-    (cockpit, url, filter) => {
-      const route = viewAt(`/app/cockpit?view=cluster-detail&engine=prod-a&${cockpit}`)
-      expect(route.url).toBe(url)
-      expect(route.screen).toEqual(onProdA(filter))
-      expect(sectionAt(route.place)).toBe("incidents")
+    "narrows nothing: a cause of %s is the cause the rest names, at its address",
+    (ids, url, filter) => {
       const place = {
         view: "cluster-detail",
         engine: "prod-a",
-        ...Object.fromEntries(new URLSearchParams(cockpit)),
+        ...Object.fromEntries(new URLSearchParams(ids)),
       }
       expect(screenOf(place)).toEqual(onProdA(filter))
       expect(urlOf(place)).toBe(url)
+      const route = viewAt(url)
+      expect(route.screen).toEqual(onProdA(filter))
+      expect(sectionAt(route.place)).toBe("incidents")
     },
   )
 
@@ -289,35 +257,17 @@ describe("an argument a place leaves empty or out", () => {
     expect(push).toHaveBeenLastCalledWith(null, "", url)
     expect(router.state().shown.screen).toEqual(onProdA({ elementId: "charge", type: "failedJob" }))
     expect(sectionAt(router.state().route.place)).toBe("incidents")
-    expect(urlOf({ ...SECTION, processDefinitionKey: "", incidentType: "" })).toBe(
-      "/app/engines/prod-a/incidents",
-    )
-  })
-
-  it("is dropped from an address whose engine can be no segment, which keeps the cockpit's query", () => {
-    expect(
-      routeOf({ pathname: "/app/engines/%2E/incidents", search: "?type=&process=order" }),
-    ).toMatchObject({
-      url: "/app/cockpit?view=incidents&engine=.&processDefinitionKey=order",
-    })
   })
 })
 
-describe("the engine's incidents narrowed to a process", () => {
+describe("the engine's incidents with a process, which their route never took", () => {
   const place = { ...SECTION, processDefinitionKey: "order" }
 
-  it("are claimed, as the address the router writes for them reads them", () => {
-    expect(screenOf(place)).toEqual(onProdA({ bpmnProcessId: "order" }))
-    expect(urlOf(place)).toBe("/app/engines/prod-a/incidents?process=order")
-    expect(viewAt(urlOf(place)).screen).toEqual(screenOf(place))
-    const { router, push } = routerAt("/app/boards/ops")
-    expect(router.state().shown.location.claims?.(place)).toBe(true)
-    router.state().shown.location.report({ args: place }, "push")
-    expect(push).toHaveBeenLastCalledWith(null, "", "/app/engines/prod-a/incidents?process=order")
-    expect(router.state().shown.screen).toEqual(onProdA({ bpmnProcessId: "order" }))
-  })
-
-  it("leave a tenant, which the cockpit's incidents never took, to the cockpit, the process's places the process screen's", () => {
+  it("are the cockpit's, in a tenant too, at its query, the process's places the process screen's", () => {
+    expect(screenOf(place)).toBeUndefined()
+    expect(urlOf(place)).toBe(
+      "/app/cockpit?view=incidents&engine=prod-a&processDefinitionKey=order",
+    )
     const inTenant = { ...place, tenantId: "north" }
     expect(screenOf(inTenant)).toBeUndefined()
     expect(urlOf(inTenant)).toBe(

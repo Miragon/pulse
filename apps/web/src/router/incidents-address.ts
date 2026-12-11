@@ -1,7 +1,7 @@
 import type { CauseFilterData } from "@miragon/pulse-screens"
 import { PAGES } from "../pages.js"
 import type { PageScreen } from "./page-screen.js"
-import { isSegment, withQuery } from "./paths.js"
+import { isSegment, nonEmpty, withQuery } from "./paths.js"
 
 /**
  * The incident screen's filter (#671, D10's point 11): a process by its key in a tenant (every
@@ -136,15 +136,12 @@ type Place = Readonly<Record<string, unknown>>
 type ClaimedView = "incidents" | "cluster-detail"
 
 /**
- * The filter's field each argument of those views carries: an engine's incidents (`incidents`,
- * which an old address of the cockpit's query narrowed by a process and a type) and a cause
- * (`cluster-detail`: an element, a type and a message's signature).
+ * The filter's field each argument of those views carries: none of an engine's incidents
+ * (`incidents`, whose route takes no argument) and a cause's (`cluster-detail`: an element, a type
+ * and a message's signature).
  */
 const PLACE_FIELDS: Readonly<Record<ClaimedView, ReadonlyMap<string, Field>>> = {
-  incidents: new Map<string, Field>([
-    ["processDefinitionKey", "bpmnProcessId"],
-    ["incidentType", "type"],
-  ]),
+  incidents: new Map<string, Field>(),
   "cluster-detail": new Map<string, Field>([
     ["activityId", "elementId"],
     ["incidentType", "type"],
@@ -174,23 +171,23 @@ export interface IncidentsParam {
 }
 
 /**
- * The query of the incident screen's address for the cockpit's `view` (routes.ts's addresses of an
- * engine's incidents and of a cause, #671 S7b): each argument in the screen's word for its field,
- * its text, an empty one left out as the screen reads it (`engineIncidentsOf`), so a place the page
- * claims has the screen's canonical address; a value that is no text the address does not carry,
- * which keeps the cockpit's query.
+ * The query of the incident screen's address for the cockpit's `view` (routes.ts's address of a
+ * cause, #671 S7b): each argument in the screen's word for its field, its text, an empty one left
+ * out as the screen reads it (`engineIncidentsOf`), so a place the page claims has the screen's
+ * canonical address; a value that is no text the address does not carry, which keeps the
+ * cockpit's query.
  */
 export function incidentsQueryOf(view: ClaimedView): readonly IncidentsParam[] {
   return [...PLACE_FIELDS[view]].map(([id, field]) => ({
     id,
     name: NAMES[field],
     write: (value) => (typeof value !== "string" ? undefined : value === "" ? null : value),
-    read: (text) => (text === "" ? undefined : text),
+    read: nonEmpty,
   }))
 }
 
 /** An engine's incidents the incident screen shows: the engine and what it is narrowed to. */
-export interface EngineIncidents {
+interface EngineIncidents {
   readonly engine: string
   readonly filter: IncidentsFilter
 }
@@ -212,15 +209,15 @@ function filterOfIds(ids: Place, fields: ReadonlyMap<string, Field>): IncidentsF
 
 /**
  * The incident screen narrowed to an engine at a place of the cockpit's that it replaces on the page
- * (#671 S7b, 2.12): the engine's incidents (`{ view: "incidents", engine }`, an old address's
- * process and type too) and a cause (`{ view: "cluster-detail", engine, activityId, incidentType,
- * messageSignature }`), which the page claims, so the cockpit embedded elsewhere (a board's tile,
- * its drill) renders nothing there. An argument that is empty or left out narrows nothing: a cause
- * without its message's signature is its element and type, which may hold several causes. None
- * for another place, an engine that can be no segment, an argument the screen does not carry or
- * one that is no text, so the cockpit refuses it and says why.
+ * (#671 S7b, 2.12): the engine's incidents (`{ view: "incidents", engine }`) and a cause
+ * (`{ view: "cluster-detail", engine, activityId, incidentType, messageSignature }`), which the page
+ * claims, so the cockpit embedded elsewhere (a board's tile, its drill) renders nothing there. An
+ * argument that is empty or left out narrows nothing: a cause without its message's signature is
+ * its element and type, which may hold several causes. None for another place, an engine that can
+ * be no segment, an argument the screen does not carry or one that is no text, so the cockpit
+ * refuses it and says why.
  */
-export function engineIncidentsOf(place: Place): EngineIncidents | undefined {
+function engineIncidentsOf(place: Place): EngineIncidents | undefined {
   const { view, engine, ...ids } = place
   if (!isClaimedView(view) || !isSegment(engine)) return undefined
   const filter = filterOfIds(ids, PLACE_FIELDS[view])

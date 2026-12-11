@@ -1,7 +1,6 @@
 import { PAGES } from "../pages.js"
 import {
   ALL_INCIDENTS_PLACE,
-  engineIncidentsOf,
   type IncidentsFilter,
   incidentsFilterOf,
   incidentsUrlOf,
@@ -79,17 +78,14 @@ function engineIncidentsPlace(engine: string, filter: IncidentsFilter): OwnPlace
 
 /**
  * The incident screen of an engine an address names: its own path, where the engine can be a
- * segment, its filter from its query; the cockpit's query
- * (`/app/cockpit?view=incidents|cluster-detail…`, the address of every view before the page's own)
- * where it names exactly a place the screen shows (`engineIncidentsOf`), every other argument left
- * to the cockpit, which refuses it and says why.
+ * segment, its filter from its query. The cockpit's query of an engine's incidents or of a cause
+ * (`/app/cockpit?view=incidents|cluster-detail…`), which gave way to the page's own address since
+ * 0.30.0 (a cause's to this one since 0.38.0), left the page in 0.41.0 and names no page
+ * (routes.ts's `readCockpit`).
  */
 function engineIncidentsAt({ pathname, search }: Location): OwnPlace | undefined {
   const engine = paramsOn(PAGES.incidents, pathname)?.engine
-  if (isSegment(engine)) return engineIncidentsPlace(engine, incidentsFilterOf(search))
-  if (pathname !== PAGES.cockpit) return undefined
-  const shown = engineIncidentsOf(Object.fromEntries(new URLSearchParams(search)))
-  return shown === undefined ? undefined : engineIncidentsPlace(shown.engine, shown.filter)
+  return isSegment(engine) ? engineIncidentsPlace(engine, incidentsFilterOf(search)) : undefined
 }
 
 /**

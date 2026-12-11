@@ -119,9 +119,9 @@ describe("Back and Forward", () => {
     expect(env.reload).not.toHaveBeenCalled()
   })
 
-  it("replace an entry's old address by its canonical one", () => {
+  it("replace another spelling of an entry's address by its canonical one", () => {
     const { back, replace, here } = routerAt("/app")
-    back("/app/cockpit?view=jobs&engine=prod-a", { trail: 2 })
+    back("/app/engines/prod-a/jobs?failed=yes&utm_source=mail", { trail: 2 })
     expect(replace).toHaveBeenLastCalledWith({ trail: 2 }, "", "/app/engines/prod-a/jobs")
     expect(here()).toBe("/app/engines/prod-a/jobs")
   })
@@ -410,7 +410,7 @@ describe("the page's process screen", () => {
       { args: { view: "process-instances", engine: "prod-a", processDefinitionKey: "invoice" } },
       "push",
     )
-    expect(push).toHaveBeenLastCalledWith(null, "", "/app/engines/prod-a/instances?process=invoice")
+    expect(push).toHaveBeenLastCalledWith(null, "", "/app/engines/prod-a/processes/invoice")
     expect(router.state().shown.screen).toEqual(process())
     expect(router.state().moves).toBe(first.moves + 1)
   })

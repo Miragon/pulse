@@ -7,7 +7,7 @@ import {
   type WebProvider,
 } from "@miragon/pulse-widget-shell/widgets"
 import { PAGES } from "../pages.js"
-import { isSegment, paramsOn, withQuery } from "./paths.js"
+import { isSegment, nonEmpty, paramsOn, withQuery } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
 import {
   engineScreenOf,
@@ -78,8 +78,8 @@ export interface PageStart {
 
 /**
  * Where a page's location leads: a view, or the signed-out page. A view's route names its place,
- * its canonical address (`url`: the one the address bar shows, where an old address or another
- * spelling of it is replaced), the start the page opens it at and its document title; where the
+ * its canonical address (`url`: the one the address bar shows, where another spelling of it is
+ * replaced), the start the page opens it at and its document title; where the
  * page shows the place with a screen of its own, that screen (`screen`), the start then the
  * cockpit's for an engine the screen does not serve (a refused profile, one the server does not
  * configure, an incident by its id alone on a Camunda 8 engine).
@@ -137,16 +137,10 @@ const flag = (id: string, name: string): QueryParam => ({
 })
 
 /**
- * A process's tenant (`tenant`): its id in the address, the process without one (a list a process
- * opened in none, `onlyTenant: null`) left out, as the process screen reads a key without a
- * tenant: the key's process without one where it has one.
+ * A process's tenant (`tenant`): its id in the address, an empty one none, as the process screen
+ * reads a key without a tenant: the key's process without one where it has one.
  */
-const tenant = (id: string, name: string): QueryParam => ({
-  id,
-  name,
-  write: (value) => (typeof value === "string" ? value : value === null ? null : undefined),
-  read: (value) => (value === "" ? undefined : value),
-})
+const tenant = (id: string, name: string): QueryParam => ({ ...text(id, name), read: nonEmpty })
 
 /** One value of an id, which the address spells as a word of its own. */
 const word = (id: string, name: string, value: string, spelled: string): QueryParam => ({
@@ -186,11 +180,7 @@ const INCIDENTS_IN_FOCUS = word("focus", "scope", "incidents", "incident")
 /** An instance with a root incident in focus (a board's drill onto a Camunda 8 engine). */
 const FOCUSED = { ...INSTANCE, incident: "incidentId" } as const
 
-/**
- * An engine's incidents (an old address of the cockpit's narrowed them by a process and a type) and
- * a cause, in the incident screen's words of its filter, an empty one left out (#671 S7b, 2.12).
- */
-const ENGINE_INCIDENTS = incidentsQueryOf("incidents")
+/** A cause, in the incident screen's words of its filter, an empty one left out (#671 S7b, 2.12). */
 const CAUSE = incidentsQueryOf("cluster-detail")
 
 /**
@@ -202,7 +192,8 @@ const CAUSE = incidentsQueryOf("cluster-detail")
  * a Camunda 8 engine's incident, in focus beside its instance, to the incident's address under it,
  * each read back as the place of the address before it (`readAddress` takes the first). An
  * engine's incidents and a cause go to the incident screen's address narrowed to the engine, in its
- * words (#671 S7b, 2.12), which the page's own addresses read (`ownPlaceAt`).
+ * words (#671 S7b, 2.12), which the page's own addresses read (`ownPlaceAt`). The engine's instances
+ * name no process: the list of a process's instances is the process screen's (`urlOf`).
  */
 const ADDRESSES: readonly Address[] = [
   { page: PAGES.app, view: "landing", params: {}, query: [] },
@@ -215,17 +206,12 @@ const ADDRESSES: readonly Address[] = [
     params: { ...ENGINE, process: "processDefinitionKey" },
     query: [tenant("tenantId", "tenant"), INCIDENTS_IN_FOCUS],
   },
-  {
-    page: PAGES.instances,
-    view: "process-instances",
-    params: ENGINE,
-    query: [text("processDefinitionKey", "process"), tenant("onlyTenant", "tenant")],
-  },
+  { page: PAGES.instances, view: "process-instances", params: ENGINE, query: [] },
   { page: PAGES.instance, view: "history", params: INSTANCE, query: [], mark: ["tab", "history"] },
   { page: PAGES.instance, view: "instance-detail", params: INSTANCE, query: [] },
   INCIDENT_ADDRESS,
   { page: PAGES.incident, view: "instance-detail", params: FOCUSED, query: [] },
-  { page: PAGES.incidents, view: "incidents", params: ENGINE, query: ENGINE_INCIDENTS },
+  { page: PAGES.incidents, view: "incidents", params: ENGINE, query: [] },
   { page: PAGES.incidents, view: "cluster-detail", params: ENGINE, query: CAUSE },
   {
     page: PAGES.jobs,
@@ -291,25 +277,39 @@ function cockpitUrlOf(place: Place): string {
 
 /**
  * The place without what it leaves unset, as the address names it: the cross-engine overview the
- * start page's, which replaced it.
+ * start page's, which replaced it. An argument without a value (null: the jobs of a key in no
+ * tenant, `onlyTenant`) no address and no query carries, so the place is named without it, as
+ * the cockpit's query read it back before, never by a query that names no page.
  */
 function canonicalOf(place: Place): Place {
-  const set = Object.fromEntries(Object.entries(place).filter(([, value]) => value !== undefined))
+  const set = Object.fromEntries(
+    Object.entries(place).filter(([, value]) => value !== undefined && value !== null),
+  )
   const keys = Object.keys(set)
   if (keys.length === 0 || (keys.join() === "view" && set.view === FLEET)) return LANDING
   // An engine named alone (one without sections): its address is the engine's own.
   return keys.join() === "engine" ? { view: "overview", ...set } : set
 }
 
+/** The process screen at the list of a process's instances, which it shows; none at another place. */
+function listedProcessOf(place: Place): PageScreen | undefined {
+  if (place.view !== "process-instances") return undefined
+  const screen = screenOf(place)
+  return screen?.kind === "process" ? screen : undefined
+}
+
 /**
  * The address of a place of the cockpit, which `routeOf` reads back to it: the view's canonical
- * address (`ADDRESSES`), each id a segment of its path or a parameter of its query. A place no
- * address names whole keeps the cockpit's query under `/app/cockpit`, one parameter per argument:
- * an id that can be no segment (empty, `.` or `..`), an argument no address carries, and an
- * incident, which the cockpit names without its instance.
+ * address (`ADDRESSES`), each id a segment of its path or a parameter of its query; the list of a
+ * process's instances the process's own, whose screen shows it (read back as the process's view).
+ * A place no address names whole keeps the cockpit's query under `/app/cockpit`, one parameter per
+ * argument: an id that can be no segment (empty, `.` or `..`), an argument no address carries, and
+ * an incident, which the cockpit names without its instance.
  */
 export function urlOf(place: Place): string {
   const target = canonicalOf(place)
+  const listed = listedProcessOf(target)
+  if (listed !== undefined) return screenUrlOf(listed)
   for (const address of ADDRESSES) {
     const url = written(address, target)
     if (url !== undefined) return url
@@ -377,25 +377,33 @@ function cockpitArgs(search: string): Record<string, unknown> {
 }
 
 /**
- * The place the cockpit's query names, and its canonical address, which replaces it: the
- * cross-engine overview's the start page's.
+ * An address that names no page: the server answers one with 404, and the page reads one as the
+ * landing's, the start page at `/app`.
+ */
+const NOWHERE: Read = { place: LANDING, url: PAGES.app }
+
+/**
+ * The place the cockpit's query names where the query is the place's own address (`urlOf`: a
+ * place no other address names whole); any other query names no page. Every view's address before
+ * the page's own (0.30.0) was such a query, and those that name a place with an address of its own
+ * left the page in 0.41.0 (owner decision of 2026-12-10).
  */
 function readCockpit(search: string): Read {
-  const args = cockpitArgs(search)
-  const place = shapeOf(args) === "view" && args.view === FLEET ? LANDING : args
-  return { place, url: urlOf(place) }
+  const place = cockpitArgs(search)
+  const url = urlOf(place)
+  return url.startsWith(PAGES.cockpit) ? { place, url } : NOWHERE
 }
 
 /**
- * The place a canonical address names, else the landing: the server serves the page at the
- * patterns of `PAGES` alone.
+ * The place a canonical address names, else none: the server serves the page at the patterns of
+ * `PAGES` alone.
  */
 function readAddress(location: PageLocation): Read {
   for (const address of ADDRESSES) {
     const read = readOn(address, location)
     if (read !== undefined) return read
   }
-  return { place: LANDING, url: PAGES.app }
+  return NOWHERE
 }
 
 /**
@@ -410,7 +418,7 @@ function readAddress(location: PageLocation): Read {
  */
 function startOf(place: Place): PageStart {
   const shape = shapeOf(place)
-  if (shape === "" || (shape === "view" && place.view === LANDING.view)) {
+  if (shape === "view" && place.view === LANDING.view) {
     return { view: COCKPIT_VIEW, args: LANDING }
   }
   const onLanding = shape === "engine" || (shape === "engine,view" && place.view === "overview")
@@ -428,7 +436,7 @@ function startOf(place: Place): PageStart {
  * which it shows as the instance screen (the history its tab); an incident by its id, which it
  * leads on to the instance that holds its root; an engine's incidents and a cause, which it shows
  * as the incident screen narrowed to the engine (`engineIncidentsScreenOf`, through the engine
- * screen's and the process screen's shapes and every shape no other screen takes). An engine named
+ * screen's shape and every shape no other screen takes). An engine named
  * alone (one without sections, as the cockpit reports it) is no such place: the cockpit shows its
  * one state; nor is a place with an id that can be no segment, which keeps the cockpit's query.
  */
@@ -470,10 +478,8 @@ function screenAt(location: PageLocation, place: Place): PageScreen | undefined 
     case "engine":
       return { ...found, filter: filterOf(location.search) }
     case "process":
-      // The process's own address carries the screen's state; an old list of its instances none.
-      return paramsOn(PAGES.process, location.pathname) === undefined
-        ? found
-        : { ...found, ...processStateOf(location.search, found.filter.scope) }
+      // The process's own address, the screen's only one, carries its state.
+      return { ...found, ...processStateOf(location.search, found.filter.scope) }
     case "instance": {
       const tab = found.tab ?? tabOf(location.search)
       return tab === undefined ? found : { ...found, tab }
@@ -566,19 +572,19 @@ function titleOf(place: Place): PageTitle {
 
 /**
  * The view a location of a page with a view opens. An address of the page's own screens across
- * engines opens its screen (`ownRouteOf`: the search, the incident screen). A canonical address names its view (`ADDRESSES`); the cockpit's query under `/app/cockpit`, the address of every view before this
- * scheme, names it as the tool's arguments, and the route's `url` is its canonical address, which
- * replaces it. Where the page shows the place with a screen of its own (`screenOf`), the route
- * names it beside the cockpit's start, with the screen's state from the query, which its canonical
- * address keeps (`screenUrlOf`).
+ * engines opens its screen (`ownRouteOf`: the search, the incident screen). A canonical address
+ * names its view (`ADDRESSES`), and the cockpit's query under `/app/cockpit` a place no other
+ * address names whole, as the tool's arguments (`readCockpit`); any other address names no page,
+ * and the page opens its start page at `/app`. Where the page shows the place with a screen of its
+ * own (`screenOf`), the route names it beside the cockpit's start, with the screen's state from the
+ * query, which its canonical address keeps (`screenUrlOf`).
  */
 export function viewRouteOf(location: PageLocation): ViewRoute {
   const own = ownPlaceAt(location)
   if (own !== undefined) return ownRouteOf(own)
   const { place, url } =
     location.pathname === PAGES.cockpit ? readCockpit(location.search) : readAddress(location)
-  // An engine named alone is its address's place too: the page's screen, or the cockpit's one state.
-  const screen = screenAt(location, canonicalOf(place))
+  const screen = screenAt(location, place)
   return {
     kind: "view",
     place,

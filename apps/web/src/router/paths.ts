@@ -38,6 +38,9 @@ export function paramsOn(page: string, pathname: string): Record<string, string>
   return params
 }
 
+/** A query parameter's text as an id of a place: none for an empty one. */
+export const nonEmpty = (text: string): string | undefined => (text === "" ? undefined : text)
+
 /** `path` with `query`, without a `?` where the query is empty. */
 export function withQuery(path: string, query: URLSearchParams): string {
   const written = query.toString()

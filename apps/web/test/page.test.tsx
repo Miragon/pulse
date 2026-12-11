@@ -400,9 +400,9 @@ describe("the page's address follows the view (N1)", () => {
   })
 })
 
-describe("an old address", () => {
+describe("another spelling of an address", () => {
   it("gives way to the view's own in its entry, before the page reads its session", async () => {
-    const env = await start("/app/cockpit?view=jobs&engine=prod&failedOnly=true")
+    const env = await start("/app/engines/prod/jobs?failed=true&utm_source=mail")
     expect(env.browser.writes[0]).toEqual({
       entry: "replace",
       url: "/app/engines/prod/jobs?failed=true",
@@ -412,7 +412,7 @@ describe("an old address", () => {
   })
 
   it("is replaced by the view's own where the session ended, so the sign-in comes back there", async () => {
-    await start("/app/cockpit?view=instance-detail&engine=prod&processInstanceId=pi-1", {
+    await start("/app/engines/prod/instances/pi-1?utm_source=mail", {
       session: () => Response.json({ code: "signed_out", message: "No session." }, { status: 401 }),
     })
     expect(screen.getByRole("link", { name: "Sign in again" }).getAttribute("href")).toBe(
@@ -420,13 +420,11 @@ describe("an old address", () => {
     )
   })
 
-  it("of an engine the server does not configure leads to its own address, refused there", async () => {
-    const env = await start("/app/cockpit?engine=no-such", { call: landingNaming("prod") }, START)
-    expect(env.browser.writes).toEqual([
-      { entry: "replace", url: "/app/engines/no-such", state: null },
-    ])
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Engine no-such isn't on this server",
+  it("is none in the cockpit's query of a view with an address of its own, which left in 0.41.0: the start page", async () => {
+    const env = await start("/app/cockpit?view=jobs&engine=prod&failedOnly=true")
+    expect(env.browser.writes[0]).toEqual({ entry: "replace", url: "/app", state: null })
+    expect(callsOf(env.fetch, "engine_open_cockpit")).not.toContainEqual(
+      expect.objectContaining({ view: "jobs" }),
     )
   })
 

@@ -17,8 +17,8 @@ import { onEveryClock } from "./time-zones.test-support.js"
 
 /**
  * The page's addresses (the plan's address scheme): every place of the cockpit has its canonical
- * address, which reads back to it, and the cockpit's query of every view before it, which the page
- * reads and replaces by the view's own address.
+ * address, which reads back to it; the cockpit's query is the address of a place no other address
+ * names whole. The addresses that left the page are test/addresses-left.test.ts's.
  */
 
 const at = (url: string) => {
@@ -74,9 +74,10 @@ const PLACES: readonly (readonly [Place, string])[] = [
     "/app/engines/prod-a/processes/invoice?tenant=north",
   ],
   [{ view: "process-instances", engine: E }, "/app/engines/prod-a/instances"],
+  // The list of a process's instances: the process screen shows it, at the process's own address.
   [
     { view: "process-instances", engine: E, processDefinitionKey: "invoice" },
-    "/app/engines/prod-a/instances?process=invoice",
+    "/app/engines/prod-a/processes/invoice",
   ],
   [
     { view: "instance-detail", engine: E, processInstanceId: "pi-1" },
@@ -99,22 +100,16 @@ const PLACES: readonly (readonly [Place, string])[] = [
 ]
 
 /**
- * The address the page keeps for `place`, which `urlOf` names at `url`: its own, but for the list of
- * a process's instances, which the page shows as the process screen at the process's own address,
- * the old one replaced in its entry.
- */
-function keptUrl(place: Place, url: string): string {
-  const screen = screenOf(place)
-  return place.view === "process-instances" && screen !== undefined ? screenUrlOf(screen) : url
-}
-
-/**
  * The place the page reads back from the address `urlOf` names for `place`: its own, but for a
  * cause, which the page shows as the incident screen narrowed to its engine, at the place of the
- * engine's section Incidents (#671 S7b), the cause in the screen's filter.
+ * engine's section Incidents (#671 S7b), the cause in the screen's filter, and for the list of a
+ * process's instances, which it shows as the process screen, at the place of the process's view.
  */
-const keptPlace = (place: Place): Place =>
-  place.view === "cluster-detail" ? { view: "incidents", engine: place.engine } : place
+function keptPlace(place: Place): Place {
+  if (place.view === "cluster-detail") return { view: "incidents", engine: place.engine }
+  const listed = place.view === "process-instances" && screenOf(place) !== undefined
+  return listed ? { ...place, view: "process-detail" } : place
+}
 
 /** The ids of a place, the texts an address must carry as they are. */
 const IDS = new Set([
@@ -142,15 +137,15 @@ describe("every place of the cockpit at its address and back", () => {
     expect(urlOf(place)).toBe(url)
     const route = viewAt(url)
     expect(route.place).toEqual(keptPlace(place))
-    // A canonical address is the one the page keeps: nothing replaces it, but the process screen's.
-    expect(route.url).toBe(keptUrl(place, url))
+    // A canonical address is the one the page keeps: nothing replaces it.
+    expect(route.url).toBe(url)
   })
 
   it.each(PLACES)("%o round-trips with ids no path takes as they are", (place) => {
     const encoded = withIds(place, (id) => `${id} a/ü?#%&=+.`)
     const url = urlOf(encoded)
     expect(viewAt(url).place).toEqual(keptPlace(encoded))
-    expect(viewAt(url).url).toBe(keptUrl(encoded, url))
+    expect(viewAt(url).url).toBe(url)
   })
 
   it.each(PLACES)("%o round-trips with ids of dots, which no path takes at all", (place) => {
@@ -235,7 +230,8 @@ describe("the start of each place", () => {
       ...LANDING,
       place: { view: "overview", engine: "c8" },
     })
-    expect(viewAt("/app/cockpit?engine=c8").start).toEqual({ ...LANDING, place: { engine: "c8" } })
+    // An engine named alone, as the cockpit's query keeps one whose id can be no segment.
+    expect(viewAt("/app/cockpit?engine=.").start).toEqual({ ...LANDING, place: { engine: "." } })
   })
 
   it("starts every other place at its arguments, the tool's own", () => {
@@ -322,30 +318,14 @@ describe("reading an address", () => {
   })
 })
 
-describe("the cockpit's query, the address before the page's own", () => {
-  it("reads every place the old page named and replaces it by its canonical address", () => {
-    for (const [place, url] of PLACES.slice(2)) {
-      const old = `/app/cockpit?${new URLSearchParams(
-        Object.entries(place).map(([key, value]) => [key, String(value)]),
-      ).toString()}`
-      const route = viewAt(old)
-      expect(route.place, old).toEqual(keptPlace(place))
-      expect(route.url, old).toBe(keptUrl(place, url))
-    }
-  })
-
-  it("names an engine named alone by the engine's address, and starts it on the landing", () => {
-    const route = viewAt("/app/cockpit?engine=orders-c8")
-    expect(route.place).toEqual({ engine: "orders-c8" })
-    expect(route.url).toBe("/app/engines/orders-c8")
-  })
-
-  it("opens the landing for a query that names nothing", () => {
-    expect(viewAt("/app/cockpit")).toMatchObject({
-      place: {},
-      url: "/app",
-      start: { view: COCKPIT_VIEW, args: { view: "landing" } },
+describe("the cockpit's query, the address of a place no other address names whole", () => {
+  it("reads the place it names as it is, the address kept", () => {
+    const url = "/app/cockpit?view=incident-detail&engine=prod-a&incidentId=inc-1"
+    expect(viewAt(url)).toMatchObject({
+      place: { view: "incident-detail", engine: E, incidentId: "inc-1" },
+      url,
     })
+    expect(viewAt("/app/cockpit?engine=.")).toMatchObject({ place: { engine: "." } })
   })
 
   it("passes a parameter the cockpit does not take on, for the tool to refuse it", () => {
@@ -362,7 +342,7 @@ describe("the cockpit's query, the address before the page's own", () => {
     expect(place("view=jobs&failedOnly=true")).toEqual({ view: "jobs", failedOnly: true })
     expect(place("view=jobs&failedOnly=false")).toEqual({ view: "jobs", failedOnly: false })
     expect(place("view=jobs&failedOnly=yes")).toEqual({ view: "jobs", failedOnly: "yes" })
-    expect(place("view=jobs&engine=true")).toEqual({ view: "jobs", engine: "true" })
+    expect(place("view=nowhere&engine=true")).toEqual({ view: "nowhere", engine: "true" })
   })
 
   it("keeps a parameter named like an object's own key as a plain argument", () => {
@@ -414,9 +394,9 @@ describe("the start page, which replaced the cross-engine overview", () => {
     expect(urlOf({ view: "fleet" })).toBe("/app")
   })
 
-  it("reads the cockpit's query of the cross-engine overview as its own, and gives way to /app", () => {
-    expect(viewAt("/app/cockpit?view=fleet")).toEqual(START)
-    expect(viewAt("/app/cockpit")).toMatchObject({ url: "/app", screen: { kind: "start" } })
+  it("is the page's start page at an address that names no page, the cockpit's empty query too", () => {
+    expect(viewAt("/app/nothing")).toEqual(START)
+    expect(viewAt("/app/cockpit")).toEqual(START)
   })
 
   it("is none where the landing or the overview carries more arguments", () => {
@@ -430,16 +410,9 @@ describe("the page's own screen at a place", () => {
   /** The engine screen of `engine`, its list unfiltered. */
   const unfiltered = (engine: string) => ({ kind: "engine", engine, filter: { scope: "all" } })
 
-  it("is the engine screen at an engine's overview, its own address or the old query", () => {
+  it("is the engine screen at an engine's overview, at its own address", () => {
     expect(screenOf({ view: "overview", engine: "prod-a" })).toEqual(unfiltered("prod-a"))
     expect(viewRouteOf({ pathname: "/app/engines/prod-a", search: "" }).screen).toEqual(
-      unfiltered("prod-a"),
-    )
-    expect(
-      viewRouteOf({ pathname: "/app/cockpit", search: "?view=overview&engine=prod-a" }).screen,
-    ).toEqual(unfiltered("prod-a"))
-    // The old query that names an engine alone leads to its address, so to its screen too.
-    expect(viewRouteOf({ pathname: "/app/cockpit", search: "?engine=prod-a" }).screen).toEqual(
       unfiltered("prod-a"),
     )
   })
@@ -641,7 +614,7 @@ describe("the page's process screen at a place", () => {
       )
     })
 
-    it("carries a date as the instant it names here and reads it on this browser's clock, an old wall clock replaced", () => {
+    it("carries a date as the instant it names here and reads it on this browser's clock, a wall clock without its offset replaced", () => {
       const path = "/app/engines/prod-a/processes/invoice"
       const due = (value: string) =>
         `${path}?${new URLSearchParams([["var", `due~lessThan.date~${value}`]]).toString()}`
@@ -651,7 +624,7 @@ describe("the page's process screen at a place", () => {
       }
       const instant = new Date("2026-03-15T10:00:30").toISOString()
 
-      // An old address's wall clock: read as it is, its entry named by the instant.
+      // A wall clock without its offset, the dialog's form: read as it is, named by its instant.
       expect(dueOf(due("2026-03-15T10:00:30"))).toBe("2026-03-15T10:00:30")
       expect(route(due("2026-03-15T10:00:30")).url).toBe(due(instant))
       // An instant with its offset: on this browser's clock, its seconds where it has some.
@@ -700,24 +673,6 @@ describe("the page's process screen at a place", () => {
     const shown = route(`/app/engines/prod-a/processes/invoice?${search}`).screen
     if (shown?.kind !== "process") throw new Error("no process screen")
     expect(shown.filter.variables).toHaveLength(5)
-  })
-
-  it("replaces the address of a process's instances, and the old one of its view, by its own", () => {
-    expect(route("/app/engines/prod-a/instances?process=invoice").url).toBe(
-      "/app/engines/prod-a/processes/invoice",
-    )
-    expect(
-      route(
-        "/app/cockpit?view=process-detail&engine=prod-a&processDefinitionKey=invoice&focus=incidents",
-      ).url,
-    ).toBe("/app/engines/prod-a/processes/invoice?scope=incident")
-    // The list of a process's instances takes no screen state from its own query.
-    expect(route("/app/engines/prod-a/instances?process=invoice&version=7").screen).toEqual({
-      kind: "process",
-      engine: E,
-      process: "invoice",
-      filter: RUNNING,
-    })
   })
 
   it("keeps the cockpit's process view for an engine no segment takes, without the screen's state", () => {

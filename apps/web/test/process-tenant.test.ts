@@ -118,10 +118,10 @@ describe("the cockpit's drill to a process in a tenant, the place the page claim
     const instances = { view: "process-instances", engine: E, processDefinitionKey: "invoice" }
     const south = { ...instances, onlyTenant: "south" }
     expect(screenOf(south)).toMatchObject({ tenantId: "south" })
-    expect(urlOf(south)).toBe("/app/engines/prod-a/instances?process=invoice&tenant=south")
+    expect(urlOf(south)).toBe("/app/engines/prod-a/processes/invoice?tenant=south")
     const none = { ...instances, onlyTenant: null }
     expect(screenOf(none)).not.toHaveProperty("tenantId")
-    expect(urlOf(none)).toBe("/app/engines/prod-a/instances?process=invoice")
+    expect(urlOf(none)).toBe("/app/engines/prod-a/processes/invoice")
     expect(urlOf(place)).toBe("/app/engines/prod-a/processes/invoice")
     // A tenant that is no text is no address's: the cockpit's query, for the tool to refuse.
     expect(urlOf({ ...place, tenantId: 7 })).toBe(
