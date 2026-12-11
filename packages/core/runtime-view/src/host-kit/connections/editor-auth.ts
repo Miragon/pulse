@@ -7,11 +7,10 @@ import {
   describeProblem,
   dialectOf,
   FLAVORS,
-  flavorsOf,
   type Profile,
   type ProfileAuth,
 } from "@miragon/pulse-profile"
-import type { TargetAuth } from "./engine-target.js"
+import type { OAuthLogin, TargetAuth } from "./engine-target.js"
 import type { ProfileSource } from "./profile-source.js"
 import { TokenEndpoint } from "./token-endpoint.js"
 
@@ -27,7 +26,6 @@ export interface Refused {
 const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
   none: { kind: "none" },
   basic: { kind: "basic" },
-  oauth: { kind: "oauth2" },
 }
 
 const CONNECTING: readonly AuthType[] = ["none", "basic", "clientCredentials"]
@@ -44,18 +42,18 @@ export class EditorAuth {
 
   static of(profile: Profile): TargetAuth | Refused {
     const type = authTypeOf(profile)
+    const auth = profile.auth ?? {}
     if (type === "clientCredentials") {
-      return EditorAuth.clientCredentials(profile.auth ?? {})
+      return EditorAuth.clientCredentials(auth)
+    }
+    if (type === "oauth") {
+      return { kind: "oauth2", login: EditorAuth.oauthLogin(auth) }
     }
     return (
       KINDS[type] ?? {
         refused: describeProblem({ code: "auth-type-not-served", key: "auth.type" }),
       }
     )
-  }
-
-  static connectsWith(auth: TargetAuth): boolean {
-    return auth.kind !== "oauth2"
   }
 
   static loginOf(auth: TargetAuth): LoginFields | undefined {
@@ -73,16 +71,10 @@ export class EditorAuth {
   }
 
   static authKeysWayOut(): string {
-    const shared = CONNECTING.filter((type) =>
+    const everywhere = CONNECTING.filter((type) =>
       EditorAuth.DIALECTS.every((dialect) => EditorAuth.takes(dialect, type)),
     )
-    const own = EditorAuth.DIALECTS.flatMap((dialect) => {
-      const types = EditorAuth.connectingIn(dialect).filter((type) => !shared.includes(type))
-      return types.length === 0
-        ? []
-        : [`${EditorAuth.anyOf(types)} on ${flavorsOf(dialect).join(", ")}`]
-    })
-    return `This client connects with auth.type ${EditorAuth.anyOf([...shared, ...own])}: use one of them.`
+    return `This client connects with auth.type ${EditorAuth.anyOf(everywhere)}: use one of them.`
   }
 
   static authTypeWayOut(profile: Profile, source: ProfileSource): string {
@@ -119,6 +111,19 @@ export class EditorAuth {
       ...(clientId === undefined ? {} : { clientId }),
       ...(audience === undefined ? {} : { audience }),
       ...(scopes === undefined ? {} : { scopes }),
+    }
+  }
+
+  private static oauthLogin(auth: ProfileAuth): OAuthLogin {
+    const { issuer, authorizationEndpoint, tokenEndpoint, clientId } = auth
+    const { scopes, audience, redirectPort, clientSecret, clientSecretEnv } = auth
+    const set = { issuer, authorizationEndpoint, tokenEndpoint, clientId, audience, redirectPort }
+    return {
+      ...(Object.fromEntries(
+        Object.entries(set).filter(([, value]) => value !== undefined),
+      ) as Partial<OAuthLogin>),
+      ...(scopes === undefined ? {} : { scopes }),
+      namesClientSecret: clientSecret !== undefined || clientSecretEnv !== undefined,
     }
   }
 

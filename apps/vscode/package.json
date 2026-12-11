@@ -120,6 +120,18 @@
         "icon": "$(key)"
       },
       {
+        "command": "pulse.signIn",
+        "title": "Sign In…",
+        "category": "Pulse",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "pulse.signOut",
+        "title": "Sign Out…",
+        "category": "Pulse",
+        "icon": "$(sign-out)"
+      },
+      {
         "command": "pulse.openTargetsFile",
         "title": "Configure Engines",
         "category": "Pulse",
@@ -218,8 +230,13 @@
       "view/item/context": [
         {
           "command": "pulse.setCredentials",
-          "when": "view == pulse.engines && viewItem == pulse.engine",
+          "when": "view == pulse.engines && viewItem =~ /^pulse\\.engine(\\.signIn)?$/",
           "group": "inline"
+        },
+        {
+          "command": "pulse.signOut",
+          "when": "view == pulse.engines && viewItem == pulse.engine.signIn",
+          "group": "pulse@1"
         }
       ],
       "explorer/context": [

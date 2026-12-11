@@ -8,7 +8,7 @@ import type { ConnectionPicker } from "../../src/host/commands/connection-picker
 import type { OpenTargetsFileCommand } from "../../src/host/commands/open-targets-file-command.js"
 import type { ConnectionRegistry } from "../../src/host/connections/connection-registry.js"
 import type { PanelHost, PanelNavigator } from "../../src/host/panels/vscode-panel-effects.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 
 interface InputOptions {
   readonly title: string
@@ -23,7 +23,11 @@ const window = vi.hoisted(() => ({
   showQuickPick: vi.fn<(items: readonly { readonly label: string }[]) => Promise<unknown>>(),
 }))
 
-vi.mock("vscode", () => ({ window }))
+const commands = vi.hoisted(() => ({
+  executeCommand: vi.fn<(command: string, ...args: unknown[]) => Promise<unknown>>(),
+}))
+
+vi.mock("vscode", () => ({ window, commands }))
 
 const { SetCredentialsCommand } = await import("../../src/host/commands/set-credentials-command.js")
 const { ConnectionEditor } = await import("../../src/host/commands/connection-editor.js")
@@ -68,7 +72,11 @@ const SHOP: EngineTarget = {
 }
 
 const C8_OPEN: EngineTarget = { ...SAAS, name: "c8-open", auth: { kind: "none" } }
-const SHOP_SSO: EngineTarget = { ...SHOP, name: "shop-sso", auth: { kind: "oauth2" } }
+const SHOP_SSO: EngineTarget = {
+  ...SHOP,
+  name: "shop-sso",
+  auth: { kind: "oauth2", login: OAUTH_LOGIN },
+}
 const SHOP_TEST: EngineTarget = {
   ...SHOP,
   name: "shop-test",
@@ -107,6 +115,7 @@ async function setCredentialsOf(target: EngineTarget) {
 }
 
 beforeEach(() => {
+  commands.executeCommand.mockReset()
   window.showInputBox.mockReset()
   window.showInformationMessage.mockReset()
   window.showQuickPick.mockReset()
@@ -174,16 +183,25 @@ describe("Set Credentials", () => {
   })
 })
 
+describe("Set Credentials on a profile a person signs in with", () => {
+  test("hands it to Sign In, which opens the login page, and asks for nothing", async () => {
+    const connection = { target: SHOP_SSO } as unknown as Connection
+    const { command, write } = setCredentials()
+
+    await command.run({ connection })
+
+    expect(commands.executeCommand).toHaveBeenCalledExactlyOnceWith("pulse.signIn", { connection })
+    expect(window.showInputBox).not.toHaveBeenCalled()
+    expect(write).not.toHaveBeenCalled()
+  })
+})
+
 describe("Set Credentials on a target that sends no stored credentials", () => {
   test.each([
     { target: C8_OPEN, why: C8_OPEN_WITHOUT_LOGIN },
     {
       target: LOCAL_TARGET,
       why: "local has no profile, so Pulse sends no login. Add a profile with auth.type basic or clientCredentials to .pulse.json or your CLI config.",
-    },
-    {
-      target: SHOP_SSO,
-      why: 'Profile "shop-sso" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     },
     {
       target: SHOP_TEST,
@@ -204,7 +222,6 @@ describe("Set Credentials on a target that sends no stored credentials", () => {
 
   test.each([
     { target: C8_OPEN, choice: OPEN_FILE, file: FILE },
-    { target: SHOP_SSO, choice: OPEN_FILE, file: FILE },
     { target: LOCAL_TARGET, choice: "Configure Engines…", file: undefined },
   ])("opens the file of $target.name on request", async ({ target, choice, file }) => {
     window.showInformationMessage.mockResolvedValueOnce(choice)

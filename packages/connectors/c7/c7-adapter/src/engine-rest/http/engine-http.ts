@@ -1,4 +1,5 @@
 import { decodeText, type Http, type HttpAnswer, type Intent, joinUrl } from "@miragon/pulse-http"
+import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import { TokenFailure } from "@miragon/pulse-http/oauth"
 import { LosslessJson } from "../views/lossless-json.js"
 import { UnexpectedAnswerError } from "../views/unexpected-answer-error.js"
@@ -35,10 +36,12 @@ export class EngineHttp {
     this.wire = EngineWire.of(options)
     this.secrets = SecretTexts.of(credentials)
     this.tokenEndpoint =
-      credentials.kind === "clientCredentials" ? credentials.tokenEndpoint : undefined
+      credentials.kind === "clientCredentials" || credentials.kind === "signedIn"
+        ? credentials.tokenEndpoint
+        : undefined
     this.context = {
       loginSent: credentials.kind !== "none",
-      tokenSent: this.tokenEndpoint !== undefined,
+      ...EngineHttp.tokenOf(credentials),
       secrets: this.secrets,
     }
   }
@@ -124,7 +127,7 @@ export class EngineHttp {
       return HttpFailures.errorOf(error, this.context)
     }
     if (error instanceof TokenFailure) {
-      return TokenFailures.errorOf(error, tokenEndpoint, this.secrets)
+      return TokenFailures.errorOf(error, tokenEndpoint, this.secrets, this.context.tokenSent)
     }
     if (error instanceof RangeError) {
       return EngineRequestError.unusable(
@@ -135,6 +138,13 @@ export class EngineHttp {
       )
     }
     return HttpFailures.errorOf(error, this.context)
+  }
+
+  private static tokenOf(credentials: EngineCredentials): Pick<AnswerContext, "tokenSent"> {
+    if (credentials.kind === "clientCredentials") {
+      return { tokenSent: "client" }
+    }
+    return credentials.kind === "signedIn" ? { tokenSent: "signIn" } : {}
   }
 
   private static headersOf(request: EngineRequest): Record<string, string> {

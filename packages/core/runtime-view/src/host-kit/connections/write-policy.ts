@@ -45,7 +45,7 @@ export class WritePolicy {
         `Writes are on for engines on this machine (localhost) only. ${wording.enableOnRemote} to allow them on ${target.name}.`,
       )
     }
-    if (!loopback && !(target.auth.kind === "basic" && credentials.kind === "basic")) {
+    if (!loopback && !WritePolicy.namesAPerson(target, credentials)) {
       return WritePolicy.denied(
         `${target.name} needs a login before Pulse writes, so that the engine records who changed what.`,
       )
@@ -61,6 +61,14 @@ export class WritePolicy {
           writable: true,
           note: `Pulse may ${WritePolicy.listed(writes)} on ${target.name}. Turn this off with ${wording.setting}.`,
         }
+  }
+
+  private static namesAPerson(target: EngineTarget, credentials: Credentials): boolean {
+    const { kind } = target.auth
+    return (
+      (kind === "basic" && credentials.kind === "basic") ||
+      (kind === "oauth2" && credentials.kind === "signedIn")
+    )
   }
 
   private static writesOf(offers: WriteOffers): string[] {

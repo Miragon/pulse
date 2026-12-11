@@ -100,6 +100,10 @@ export class EngineRoot implements EngineFactories {
     if (auth.kind === "basic" && credentials.kind === "basic") {
       return credentials
     }
+    if (auth.kind === "oauth2" && credentials.kind === "signedIn") {
+      const { tokens, tokenEndpoint } = credentials
+      return { kind: "signedIn", tokens, tokenEndpoint }
+    }
     if (auth.kind !== "clientCredentials" || credentials.kind !== "clientCredentials") {
       return NO_CREDENTIALS
     }

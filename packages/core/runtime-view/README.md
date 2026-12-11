@@ -166,7 +166,17 @@ commands too, and else says that Pulse only reads such an engine
 credentials of a Camunda 8 profile have theirs too: a client secret bound to the origins of the
 cluster and the token endpoint, never sent over plain HTTP beyond this machine, and the login a
 target asks for (`TargetLogin`: the client ID and secret, or the secret alone), or why it asks
-for none (`test/host-kit/client-credentials.test.ts`). This
+for none (`test/host-kit/client-credentials.test.ts`). A person's sign-in to an engine (an
+`oauth` profile, #929) is the host kit's `src/host-kit/connections/sign-in`, the one file tree of
+the runtime view that sends (the transport's `./oauth`): PKCE against the profile's issuer or
+endpoints as a public client, the answer on `http://127.0.0.1:<port>/callback` with its state
+checked, the tokens in the host's secret storage per profile and file, kept only for the issuer,
+client, scopes and audience they were got for and handed only to the engine origin they were got
+at (`savedForAnotherEndpoint`, as a stored login), renewed before they expire, a profile the
+sign-in cannot serve named with its reason (`signInRefused`), and a sign-out that revokes the
+stored refresh token where the login service names an endpoint for it, even after the profile
+changed (`test/host-kit/sign-in/`, against a login service on loopback); a host without it (Pulse
+for Orca) keeps such a profile for the CLI. This
 machine is the profile format's three loopback hosts for writes, the LOCAL badge and the clear-text
 check alike (`test/host-kit/this-machine.test.ts`). The confirmation and audit rules of a write are
 `WriteConfirmations`, each host bringing only its dialogs (`test/host-kit/write-confirmations.test.ts`,

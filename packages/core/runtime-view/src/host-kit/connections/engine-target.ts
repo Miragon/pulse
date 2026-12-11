@@ -9,10 +9,21 @@ interface ClientCredentialsAuth {
   readonly scopes?: readonly string[]
 }
 
+export interface OAuthLogin {
+  readonly issuer?: string
+  readonly authorizationEndpoint?: string
+  readonly tokenEndpoint?: string
+  readonly clientId?: string
+  readonly scopes?: readonly string[]
+  readonly audience?: string
+  readonly redirectPort?: number
+  readonly namesClientSecret: boolean
+}
+
 export type TargetAuth =
   | { readonly kind: "none" }
   | { readonly kind: "basic" }
-  | { readonly kind: "oauth2" }
+  | { readonly kind: "oauth2"; readonly login: OAuthLogin }
   | ClientCredentialsAuth
 
 type TargetSource =

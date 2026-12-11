@@ -863,9 +863,10 @@ const DOCS_BUDGETS = {
   "vscode/index.md": 350,
   "vscode/installation.md": 240,
   // Raised for the CLI releases that read a camunda8 profile's cluster with pulse ping and
-  // pulse status (#841 L4), and for client credentials on the Camunda 7 flavors and a refusal
-  // that keeps a profile the CLI signs in with (#929).
-  "vscode/configuration.md": 900,
+  // pulse status (#841 L4), and for client credentials on the Camunda 7 flavors, a refusal that
+  // keeps a profile the CLI signs in with and a person's sign-in with an oauth profile, which
+  // holds for the engine it was made for (#929).
+  "vscode/configuration.md": 990,
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
   // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts
@@ -925,7 +926,8 @@ const DOCS_BUDGETS = {
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "orca/index.md": 310,
   "orca/installation.md": 270,
-  "orca/configuration.md": 550,
+  // Raised for an oauth profile, which Pulse for Orca keeps for the CLI (#929).
+  "orca/configuration.md": 590,
   "orca/usage.md": 430,
   "orca/architecture.md": 390,
   // The UI kit's pages (docs/kit/, a group and no client, K10 of #768): the packages a page of

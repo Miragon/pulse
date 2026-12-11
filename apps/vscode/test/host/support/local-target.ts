@@ -1,4 +1,10 @@
-import type { EngineTarget } from "@miragon/pulse-runtime-view/host-kit"
+import type { EngineTarget, OAuthLogin } from "@miragon/pulse-runtime-view/host-kit"
+
+export const OAUTH_LOGIN: OAuthLogin = {
+  issuer: "https://login.example.com/realms/ops",
+  clientId: "pulse",
+  namesClientSecret: false,
+}
 
 export const LOCAL_TARGET: EngineTarget = {
   name: "local",

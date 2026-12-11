@@ -21,10 +21,14 @@ export class WireCredentials {
         return basicCredential(credentials.username, credentials.password)
       case "clientCredentials":
         return bearerCredential(sources.of(connection.endpoint, credentials, deadlineMs))
+      case "signedIn":
+        return bearerCredential(credentials.tokens)
     }
   }
 
   static tokenEndpointOf(credentials: EngineCredentials): string | undefined {
-    return credentials.kind === "clientCredentials" ? credentials.tokenEndpoint : undefined
+    return credentials.kind === "clientCredentials" || credentials.kind === "signedIn"
+      ? credentials.tokenEndpoint
+      : undefined
   }
 }

@@ -8,9 +8,12 @@ interface Words {
   readonly failure: TokenRequestFailure | "unexpected"
   readonly message: string
   readonly hint?: string
+  readonly signIn?: true
 }
 
 type Wording = (failure: TokenFailure, endpoint: string) => Words
+
+export type TokenSender = "client" | "signIn"
 
 const MIB = 1024 * 1024
 
@@ -21,6 +24,9 @@ const GRANT_HINT =
   "Check that the login service lets this client get a token for the audience and the scopes in the profile."
 const CLIENT_HINT =
   "Check the client ID and the secret you entered for this engine with Set credentials."
+
+const SIGN_IN_AGAIN = "Sign in again with Set credentials."
+const SIGN_IN_ENDS: ReadonlySet<TokenFailureKind> = new Set(["client", "grant", "scope", "expired"])
 
 const ANSWER_PROBLEMS: Readonly<Record<AnswerProblem, string>> = {
   "not-json": "The token endpoint answered without a token.",
@@ -73,18 +79,34 @@ export class TokenFailures {
     }),
   }
 
-  static errorOf(failure: TokenFailure, tokenEndpoint: string, secrets: SecretTexts): Error {
-    const words = TokenFailures.WORDING[failure.kind](failure, TokenFailures.shown(tokenEndpoint))
+  static errorOf(
+    failure: TokenFailure,
+    tokenEndpoint: string,
+    secrets: SecretTexts,
+    sender: TokenSender = "client",
+  ): Error {
+    const shown = TokenFailures.shown(tokenEndpoint)
+    const words =
+      TokenFailures.signInEnded(failure, sender) ??
+      TokenFailures.WORDING[failure.kind](failure, shown)
     const message = secrets.masked(words.message)
     if (words.failure === "unexpected") {
       return new UnexpectedAnswerError(message, { cause: failure })
     }
-    const hint =
-      words.hint === undefined ? undefined : `${words.hint} ${TokenFailures.again(failure)}`
+    const hint = words.signIn === true ? SIGN_IN_AGAIN : TokenFailures.hintOf(words, failure)
     return EngineRequestError.token(words.failure, message, {
       ...(hint === undefined ? {} : { hint }),
       cause: failure,
     })
+  }
+
+  private static signInEnded(failure: TokenFailure, sender: TokenSender): Words | undefined {
+    if (sender !== "signIn" || !SIGN_IN_ENDS.has(failure.kind)) {
+      return undefined
+    }
+    const why =
+      failure.kind === "expired" ? "expired" : `ended (${TokenFailures.why(failure, 400)})`
+    return { failure: "tokenRefused", message: `Your sign-in to this engine ${why}.`, signIn: true }
   }
 
   private static refusedRequest(failure: TokenFailure): Words {
@@ -104,6 +126,10 @@ export class TokenFailures {
       message: `The token endpoint ${endpoint} answered with HTTP ${String(failure.status ?? 0)}.`,
       hint: ENDPOINT_HINT,
     }
+  }
+
+  private static hintOf(words: Words, failure: TokenFailure): string | undefined {
+    return words.hint === undefined ? undefined : `${words.hint} ${TokenFailures.again(failure)}`
   }
 
   private static why(failure: TokenFailure, status: number): string {

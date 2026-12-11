@@ -12,7 +12,7 @@ import {
 } from "../../src/host-kit/connections/connection-builder.js"
 import type { Credentials, EngineFactories } from "../../src/host-kit/connections/connection.js"
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 import { TargetPolicy } from "../../src/host-kit/connections/target-policy.js"
 import { WriteAudit } from "../../src/host-kit/connections/write-audit.js"
 
@@ -38,7 +38,7 @@ const COCKPIT: EngineWebUi = {
 
 const LOCAL: EngineTarget = { ...LOCAL_TARGET, name: "shop-dev" }
 const LOCAL_BASIC: EngineTarget = { ...LOCAL, auth: { kind: "basic" } }
-const LOCAL_OAUTH: EngineTarget = { ...LOCAL, auth: { kind: "oauth2" } }
+const LOCAL_OAUTH: EngineTarget = { ...LOCAL, auth: { kind: "oauth2", login: OAUTH_LOGIN } }
 const REMOTE_C8: EngineTarget = {
   ...LOCAL,
   name: "c8-saas",

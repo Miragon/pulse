@@ -61,6 +61,8 @@ export class EngineWire {
         const tokens = options.tokens ?? new ClientTokens(options.send)
         return bearerCredential(tokens.of(options.url, credentials, timeoutMs))
       }
+      case "signedIn":
+        return bearerCredential(credentials.tokens)
     }
   }
 

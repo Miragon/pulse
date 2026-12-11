@@ -43,6 +43,8 @@ const MODEL_LIBRARIES =
   "(^|/)node_modules/(bpmn-moddle|@miragon/bpmn-modeler[^/]*)/|^(bpmn-moddle|@miragon/bpmn-modeler[^/]*)(/|$)"
 const MODDLE_DESCRIPTORS = "(^|/)node_modules/[^/]+-bpmn-moddle/|^[^/]+-bpmn-moddle(/|$)"
 const MODEL_TESTS = `${PACKAGE}test/model/`
+const SIGN_IN = `${PACKAGE}src/host-kit/connections/sign-in/`
+const HTTP_ENTRIES = "(^|/)node_modules/@miragon/pulse-http/dist/(oauth/)?index[.]d[.]ts$"
 
 module.exports = {
   allowedSeverity: "error",
@@ -140,6 +142,12 @@ module.exports = {
       to: { path: MIGRATION_PLAN_ENTRY },
     },
     {
+      comment:
+        "The host kit's sign-in (src/host-kit/connections/sign-in: a person's OAuth sign-in with PKCE on a loopback redirect, its tokens in the editor's secret storage and their renewal, #929) runs the OAuth client protocol of the transport (@miragon/pulse-http/oauth, and its main entry's types), which the editor hosts bundle with esbuild. No other file of the runtime view sends: an engine request goes through an adapter's wire.",
+      from: { path: SIGN_IN },
+      to: { path: HTTP_ENTRIES },
+    },
+    {
       comment: "The host kit runs in a host's Node and may use Node built-ins.",
       from: { path: `${PACKAGE}src/host-kit/` },
       to: { dependencyTypes: ["core"] },
@@ -150,7 +158,7 @@ module.exports = {
       name: "not-in-allowed",
       severity: "error",
       comment:
-        "No entry of `allowed` in packages/core/runtime-view/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/CLAUDE.md). A layer uses its own modules and another layer only through its index.ts: the ports, the core, the model adapter and the host kit speak the main entry of @miragon/pulse-engine-core, the engine family's neutral core (never ./testing), the core and the model adapter reach the ports, the model adapter also bpmn-moddle (never a vendor's descriptor, which its family's adapter brings), core and webview @miragon/pulse-ui/tones and their label helpers (core/views/labels.ts, webview/format/) @miragon/pulse-ui/format, the webview protocol types, its rendering libraries, for shared building blocks @miragon/pulse-ui's root and @miragon/pulse-ui/theme.css and the board's tiles and the process list of @miragon/pulse-blocks' main entry, the host kit core, protocol, ports and Node built-ins, its connections also @miragon/pulse-profile's main entry, and the core @miragon/pulse-board's main entry and ./builder, @miragon/pulse-screens' main entry and ./builder and @miragon/pulse-migration-plan's main entry. The runtime view knows no editor host and no dialect.",
+        "No entry of `allowed` in packages/core/runtime-view/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/CLAUDE.md). A layer uses its own modules and another layer only through its index.ts: the ports, the core, the model adapter and the host kit speak the main entry of @miragon/pulse-engine-core, the engine family's neutral core (never ./testing), the core and the model adapter reach the ports, the model adapter also bpmn-moddle (never a vendor's descriptor, which its family's adapter brings), core and webview @miragon/pulse-ui/tones and their label helpers (core/views/labels.ts, webview/format/) @miragon/pulse-ui/format, the webview protocol types, its rendering libraries, for shared building blocks @miragon/pulse-ui's root and @miragon/pulse-ui/theme.css and the board's tiles and the process list of @miragon/pulse-blocks' main entry, the host kit core, protocol, ports and Node built-ins, its connections also @miragon/pulse-profile's main entry, its sign-in (host-kit/connections/sign-in) also @miragon/pulse-http's main entry and ./oauth, and the core @miragon/pulse-board's main entry and ./builder, @miragon/pulse-screens' main entry and ./builder and @miragon/pulse-migration-plan's main entry. The runtime view knows no editor host and no dialect.",
       from: {},
       to: { path: "^$" },
     },

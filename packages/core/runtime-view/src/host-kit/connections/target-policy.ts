@@ -5,8 +5,8 @@ import { TargetHosts } from "./target-hosts.js"
 
 export class TargetPolicy {
   static refusal(target: EngineTarget, credentials: Credentials): string | undefined {
-    if (!EditorAuth.connectsWith(target.auth)) {
-      return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target.engine)}`
+    if (target.auth.kind === "oauth2") {
+      return TargetPolicy.signInRefusal(target, credentials)
     }
     if (EditorAuth.loginOf(target.auth) === undefined) {
       return undefined
@@ -15,6 +15,23 @@ export class TargetPolicy {
       return `The endpoint of ${target.name} moved from ${credentials.savedFor} to ${TargetHosts.credentialOrigins(target)} since you saved its credentials. Check the change, then set the credentials again.`
     }
     return TargetPolicy.clearText(target)
+  }
+
+  private static signInRefusal(target: EngineTarget, credentials: Credentials): string | undefined {
+    switch (credentials.kind) {
+      case "signedIn":
+        return TargetHosts.inClearText(target.endpoint)
+          ? `${target.name} would send its tokens over plain HTTP. Use an https endpoint.`
+          : undefined
+      case "signedOut":
+        return `Sign in to ${target.name} first: Set credentials opens its login page in your browser.`
+      case "signInRefused":
+        return credentials.reason
+      case "savedForAnotherEndpoint":
+        return `The endpoint of ${target.name} moved from ${credentials.savedFor} to ${TargetHosts.credentialOrigins(target)} since you signed in. Check the change, then sign in again with Set credentials.`
+      default:
+        return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target.engine)}`
+    }
   }
 
   private static clearText(target: EngineTarget): string | undefined {

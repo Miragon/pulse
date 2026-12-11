@@ -501,7 +501,9 @@ const HTTP_LOOPBACK = `^${escapeRegExp(HTTP.tree)}/src/testing/loopback/`
  * inherits it), and in widget-shell the MCP server's web sign-in (src/web) and the one discovery
  * of the server's own identity provider (src/oauth-discovery.ts), which run the OAuth client
  * protocol of ./oauth against that provider (widget-shell-oauth-by-the-oauth-entry narrows both to
- * that entry). Not a connector's tools, data builders or widgets: a transport built there would
+ * that entry), and the runtime view's sign-in (src/host-kit/connections/sign-in, #929), where Pulse
+ * for VS Code signs a person in to an engine and renews the token (its closed world narrows it to
+ * the main entry and ./oauth). Not a connector's tools, data builders or widgets: a transport built there would
  * bypass the routing and the credential of invariant 2. Never the MCP server app's shipped code: it
  * composes connectors. Tests import it anywhere, as they do the profile format.
  */
@@ -513,6 +515,7 @@ const HTTP_USERS = [
   "^apps/cli/src/(?:http|auth|operation|api/camunda8-rest)/",
   "^packages/connectors/[^/]+/[^/]+-adapter/src/",
   "^packages/connectors/[^/]+/[^/]+-connector/src/lib/engine/",
+  "^packages/core/runtime-view/src/host-kit/connections/sign-in/",
   ...SHELL_OAUTH,
 ]
 
@@ -1673,8 +1676,9 @@ module.exports = {
         "bundle), a connector's src/lib/engine, where it builds " +
         "each engine's transport behind resolveEngine/withEngine, and in widget-shell src/web, " +
         "the web app's sign-in through the server's own provider, and src/oauth-discovery.ts, " +
-        "that provider's one discovery (widget-shell-oauth-by-the-oauth-entry), and by tests " +
-        "anywhere. Not a " +
+        "that provider's one discovery (widget-shell-oauth-by-the-oauth-entry), the runtime " +
+        "view's sign-in (src/host-kit/connections/sign-in, a person's sign-in to an engine in " +
+        "Pulse for VS Code), and by tests anywhere. Not a " +
         "connector's tools, data builders or widgets (they would bypass that routing), not the " +
         "MCP server app's shipped code (it composes connectors, which send), no other file of " +
         "widget-shell (its gate verifies tokens with jose, and what any of it needs of the " +

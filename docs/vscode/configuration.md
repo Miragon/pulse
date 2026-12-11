@@ -34,8 +34,14 @@ profile that sets `headers`, uses a key the format does not know, the auth type 
 in a project file, names a credential (a password, a token or the variable that holds one) shows
 up as a problem in the Engines view instead of connecting, and the problem says what to change,
 never a change that breaks a profile the CLI signs in with; the other profiles of the file still
-list engines. A profile with `oauth` lists its engine, but Pulse does not connect to it and says to
-keep the profile for the CLI and add one Pulse connects with. Pulse applies `timeout` to each call and reads `environment`
+list engines. A profile with `oauth` (an `issuer`, or both endpoints, and a `clientId`) signs you
+in from Pulse: _Pulse: Sign In…_, or _Set Credentials…_ on such an engine, opens the login page in
+your browser and takes its answer on `http://127.0.0.1:<port>/callback`, the port of
+`redirectPort` or any free one, as the CLI's `pulse auth login` does. Pulse signs in as a public
+client with PKCE, keeps the tokens in VS Code's secret storage apart from the CLI's, renews them
+before they expire, and _Pulse: Sign Out…_ ends the sign-in. A sign-in holds for the engine it
+was made for: once `url` names another host, Pulse asks you to check the change and sign in again.
+A signed-in person may write beyond this machine, as with Basic auth. Pulse applies `timeout` to each call and reads `environment`
 (below), not `output`, yet a value of `output` the format refuses is a problem too.
 
 Your CLI config sits where the CLI looks for it (`$XDG_CONFIG_HOME/pulse-cli/` for an absolute

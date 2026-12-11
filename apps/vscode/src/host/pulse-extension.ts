@@ -12,6 +12,8 @@ import { OpenInstanceCommand } from "./commands/open-instance-command.js"
 import { OpenTargetsFileCommand } from "./commands/open-targets-file-command.js"
 import { RefreshCommand } from "./commands/refresh-command.js"
 import { SetCredentialsCommand } from "./commands/set-credentials-command.js"
+import { SignInCommand } from "./commands/sign-in-command.js"
+import { SignOutCommand } from "./commands/sign-out-command.js"
 import { ShowRuntimeDataCommand } from "./commands/show-runtime-data-command.js"
 import { SwitchEngineCommand } from "./commands/switch-engine-command.js"
 import { VsCodePrompts } from "./commands/vscode-prompts.js"
@@ -24,6 +26,9 @@ import { CompositionRoot } from "./composition-root.js"
 import {
   ConnectionBuilder,
   CredentialStore,
+  EngineSignIn,
+  SignInEntries,
+  SignIns,
   WriteAudit,
   WriteConfirmations,
 } from "@miragon/pulse-runtime-view/host-kit"
@@ -48,13 +53,20 @@ import { MigrationPlanEditors } from "./plans/migration-plan-editors.js"
 import { PlanEngines } from "./plans/plan-engines.js"
 import { VsCodeWorkspaceFiles } from "./workspace/vscode-workspace-files.js"
 
+interface Logins {
+  readonly credentials: CredentialStore
+  readonly signIn: EngineSignIn
+  readonly signIns: SignIns
+}
+
 export class PulseExtension {
   constructor(private readonly context: vscode.ExtensionContext) {}
 
   async activate(): Promise<void> {
     const log = vscode.window.createOutputChannel("Pulse", { log: true })
     const audit = new WriteAudit(log)
-    const credentials = new CredentialStore(this.context.secrets)
+    const logins = this.logins()
+    const { credentials } = logins
     const root = CompositionRoot.create()
     const registry = this.registry(root, credentials, audit, log)
     const picker = new ConnectionPicker(registry)
@@ -95,6 +107,8 @@ export class PulseExtension {
         new RefreshCommand(registry),
         new SwitchEngineCommand(registry, picker),
         setCredentials,
+        new SignInCommand(registry, logins.signIn, picker),
+        new SignOutCommand(registry, logins.signIns, picker),
         openTargetsFile,
         new AddEngineCommand(registry, credentials, openTargetsFile, new VsCodePrompts()),
         new OpenEngineOverviewCommand(registry, picker, panels),
@@ -105,6 +119,24 @@ export class PulseExtension {
     this.context.subscriptions.push(
       ...this.plans(new PlanEngines(registry, picker, root.engines), panels),
     )
+  }
+
+  private logins(): Logins {
+    const secrets = this.context.secrets
+    const entries = new SignInEntries(secrets)
+    const platform = {
+      fetch: (...request: Parameters<typeof fetch>) => fetch(...request),
+      now: () => Date.now(),
+    }
+    const signIns = new SignIns(entries, platform)
+    const browser = {
+      open: async (url: string) => vscode.env.openExternal(vscode.Uri.parse(url)),
+    }
+    return {
+      credentials: new CredentialStore(secrets, signIns),
+      signIn: new EngineSignIn(entries, platform, browser),
+      signIns,
+    }
   }
 
   private registry(

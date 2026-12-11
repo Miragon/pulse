@@ -1,10 +1,11 @@
 import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
+import type { ClientCredentials } from "../../src/engine-rest/http/client-tokens.js"
 import { C7Adapter } from "../../src/index.js"
 import { jsonAnswer, REST_URL } from "./fake-engine-rest.js"
 
 export const TOKEN_URL = "https://login.test/oauth/token"
 export const SECRET = "s3cret-of-the-client"
-export const CREDENTIALS: EngineCredentials = {
+export const CREDENTIALS: ClientCredentials = {
   kind: "clientCredentials",
   tokenEndpoint: TOKEN_URL,
   clientId: "pulse",
