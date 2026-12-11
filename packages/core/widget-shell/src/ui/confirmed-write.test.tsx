@@ -118,7 +118,8 @@ describe("useConfirmedWrite: a write that plans first", () => {
     expect(sent()).toEqual([{ noteId: "n-1" }, { noteId: "n-1", planToken: TOKEN }])
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["notes:list"] })
     expect(toastWith("Note deleted")?.getAttribute("data-tone")).toBe("success")
-    expect(write().plan).toBeNull()
+    // onSuccess runs in the tick that resets the state, which may render a moment later.
+    await waitFor(() => expect(write().plan).toBeNull())
     expect(write().error).toBeNull()
   })
 

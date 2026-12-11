@@ -88,7 +88,8 @@ describe("useConfirmedWrite: a write's own answer", () => {
     await waitFor(() =>
       expect(onSuccess).toHaveBeenCalledWith(DECLINED_REQUEST, { requestId: "r-1" }),
     )
-    expect(write().plan).toBeNull()
+    // onSuccess runs in the tick that resets the state, which may render a moment later.
+    await waitFor(() => expect(write().plan).toBeNull())
     expect(write().error).toBeNull()
     expect(toastWith("Request declined")).toBeTruthy()
     act(() => write().confirm())
