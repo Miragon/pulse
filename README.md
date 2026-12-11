@@ -92,6 +92,10 @@ from your BPMN models and profiles and checks them as Pulse does.
 
 Pull requests are welcome. How to build, test and release Pulse is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Sponsor
+
+We keep Pulse open source and maintain it between client projects. If it shows you why an instance is stuck, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk).
