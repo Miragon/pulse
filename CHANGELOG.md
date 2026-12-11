@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.41.0](https://github.com/Miragon/pulse/compare/v0.40.0...v0.41.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web:** the web app no longer reads these old addresses, each a query under a page the server still serves, so none answers 404: the page shows another place.
+    - /app/cockpit?view=… or ?engine=<engine> naming a place with an address of its own opens the
+      start page at /app; that place's address is /app/engines/<engine>, its processes/<key>,
+      instances, instances/<id> (?tab=history for a history), incidents (with element, type and
+      signature for a cause) or jobs, or /app/boards/<id>.
+    - /app/cockpit?view=incidents&engine=<engine>&processDefinitionKey=<key>&incidentType=<type>
+      opens the cockpit's refusal, since its incidents take no process and no type; its address is
+      /app/engines/<engine>/incidents?process=<key>&type=<type>.
+    - /app/engines/<engine>/instances?process=<key>&tenant=<id> lists the engine's instances; its
+      address is /app/engines/<engine>/processes/<key>?tenant=<id>.
+* **widget-shell:** useToolMutation rejects where a write answers with its plan, or where the person's chat app answers its ask with their no (declined with the plan) or hands it back (input_required), instead of resolving with that answer, and ERROR_KINDS gains planUnconfirmed. A widget that wrote a planning tool through it gets onError instead of onSuccess; run such a write through useConfirmedWrite.
+
+### Features
+
+* **web,engine-connector:** a jobs list narrowed to a tenant has an address that reopens it ([#930](https://github.com/Miragon/pulse/issues/930)) ([1491cd4](https://github.com/Miragon/pulse/commit/1491cd47fb0404c07f9fb85b5fc1e1c6298eb69b))
+
+
+### Bug Fixes
+
+* **engine-connector,template:** the engine module's entries and the starter's code meet the stricter checks ([#922](https://github.com/Miragon/pulse/issues/922)) ([0f549f2](https://github.com/Miragon/pulse/commit/0f549f21c3299c001339c699d077d44218282ee9))
+* **engine-connector:** the cockpit changes a cluster's variable without a confirm, as on Camunda 7 ([#921](https://github.com/Miragon/pulse/issues/921)) ([aa1246b](https://github.com/Miragon/pulse/commit/aa1246b1effdb1cc536cc3c064620e848fdc9307))
+* **widget-shell:** useToolMutation reports a planned write as not sent, and useConfirmedWrite stays silent on a no ([#923](https://github.com/Miragon/pulse/issues/923)) ([c1c3a1b](https://github.com/Miragon/pulse/commit/c1c3a1bd670f720e1a1f554fbf13a324d70ef0e1))
+
+
+### Code Refactoring
+
+* **web:** the web app's remaining old addresses leave the page ([#925](https://github.com/Miragon/pulse/issues/925)) ([45f3e31](https://github.com/Miragon/pulse/commit/45f3e316bf1ddb13113c8155bb0270e2c7cd476d))
+
 ## [0.40.0](https://github.com/Miragon/pulse/compare/v0.39.0...v0.40.0) (2026-12-10)
 
 
