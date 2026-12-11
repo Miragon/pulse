@@ -6,26 +6,21 @@
  * waits in `plan` for the person's yes in the widget's `ConfirmDialog` (which may show what it
  * says), and `confirm` sends the second, whose answer is the write's outcome. A write that plans
  * nothing runs on `run`, as `useToolMutation` runs it. Where the person's chat app asks them within
- * the call, their yes writes on `run` and their no, or an ask it hands back unanswered, sent
- * nothing; only the first call's answer is read so, in the server's shapes alone, since a call
- * with the token never asks. A token the server refuses (one expires after five minutes) drops its
- * plan, so the person starts the change again for a new one. The engine module's
- * `useEngineAction` asks before the plan's call instead, in the dialog its policy asks for, and
- * keeps its own step.
+ * the call, their yes writes on `run`; their no sent nothing and says nothing, as a dismissed
+ * dialog, which is how the cockpit takes it (the toast's rule, `useActionFeedback`); and an ask it
+ * hands back unanswered sent nothing and says so, since they saw no question. Only the first
+ * call's answer is read so, in the server's shapes alone, since a call with the token never asks.
+ * A token the server refuses (one expires after five minutes) drops its plan, so the person starts
+ * the change again for a new one. The engine module's `useEngineAction` asks before the plan's
+ * call instead, in the dialog its policy asks for, and keeps its own step.
  */
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { decodeToolResult } from "../protocol/tool-result.js"
-import {
-  isDeclinedPlan,
-  isUnansweredPlan,
-  PLAN_TOKEN,
-  planFactsOf,
-  planTokenOf,
-  type PlanFacts,
-} from "../protocol/write-plan.js"
+import { PLAN_TOKEN, planFactsOf, planTokenOf, type PlanFacts } from "../protocol/write-plan.js"
 import { useActionFeedback } from "./action-feedback.js"
-import { classifyError, PLAN_DECLINED_CODE, PLAN_UNANSWERED_CODE } from "./describe-error.js"
+import { classifyError } from "./describe-error.js"
+import { askNotRun } from "./plan-not-run.js"
 import { useViewHost } from "./view-host.js"
 
 export interface ConfirmedWriteOptions<TArgs, TResult> {
@@ -34,10 +29,10 @@ export interface ConfirmedWriteOptions<TArgs, TResult> {
     /** Once the write ran ("Note deleted"); never after a plan. */
     success: string | ((result: TResult, args: TArgs) => string)
     /**
-     * The title of a failure while no plan waits for the person (its first call: a refusal, their
-     * no where their chat app asked them, an ask it handed back) and of a plan's token the server
-     * refused, whose line says why in `describeError`'s words; any other failure after their yes
-     * is the plan's dialog's (`error`).
+     * The title of a failure while no plan waits for the person (its first call: a refusal, an
+     * ask their chat app handed back) and of a plan's token the server refused, whose line says
+     * why in `describeError`'s words; any other failure after their yes is the plan's dialog's
+     * (`error`). Their no where their chat app asked them shows no toast.
      */
     failure: string
   }
@@ -69,34 +64,6 @@ export interface ConfirmedWrite<TArgs> {
   readonly pending: boolean
   /** Why the plan's write failed after the person's yes, for its dialog (`ConfirmDialog`'s `error`). */
   readonly error: Error | null
-}
-
-/** A plan's answer that ran nothing: the person's no, or an ask their chat app handed back. */
-class PlanNotRunError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-    this.name = "PlanNotRunError"
-  }
-}
-
-/** The answer as the failure it is where it ran nothing; undefined for any other. */
-function notRun(answer: unknown): PlanNotRunError | undefined {
-  if (isDeclinedPlan(answer)) {
-    return new PlanNotRunError(
-      PLAN_DECLINED_CODE,
-      "The person said no where their chat app asked them to run the plan (declined): nothing was sent.",
-    )
-  }
-  if (isUnansweredPlan(answer)) {
-    return new PlanNotRunError(
-      PLAN_UNANSWERED_CODE,
-      "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
-    )
-  }
-  return undefined
 }
 
 interface Waiting<TArgs> {
@@ -167,10 +134,11 @@ export function useConfirmedWrite<
   function settle(answer: unknown, args: TArgs, step: Step) {
     // Only the first call plans or asks; the token's call answers the write.
     const waiting = step === "run" ? waitingOf(answer, args) : undefined
-    const nothing = step === "run" ? notRun(answer) : undefined
+    const nothing = step === "run" ? askNotRun(answer) : undefined
     if (waiting) {
       setState({ waiting, pending: false, error: null })
     } else if (nothing) {
+      // The person's no closes as a dismissed dialog: its toast says nothing (`useActionFeedback`).
       failed(nothing, step)
     } else {
       setState(IDLE)

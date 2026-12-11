@@ -6,12 +6,14 @@ import {
   isPermanentError,
   PLAN_DECLINED_CODE,
   PLAN_UNANSWERED_CODE,
+  PLAN_UNCONFIRMED_CODE,
 } from "./describe-error.js"
 
 /**
  * A write's plan that ran nothing (W7 (c) of #842) says so first, in the kit's words: the
- * server's refusal of a plan's token by its code, and the person's no or an ask their chat app
- * handed back by the code `useConfirmedWrite` sets, which no text carries.
+ * server's refusal of a plan's token by its code, the person's no or an ask their chat app handed
+ * back by the code the write hooks set, and a plan `useToolMutation` met by its own; no text
+ * carries any of the hooks' codes.
  */
 
 const REFUSALS = [
@@ -101,5 +103,14 @@ describe("a plan the person's chat app asked them to run", () => {
     for (const error of [coded(PLAN_DECLINED_CODE), new Error(REFUSALS[0])]) {
       expect(isPermanentError(error)).toBe(false)
     }
+  })
+})
+
+describe("a plan useToolMutation met", () => {
+  it("is known by the code useToolMutation sets, which no text carries, and no retry changes it", () => {
+    expect(classifyError(coded(PLAN_UNCONFIRMED_CODE)).kind).toBe("planUnconfirmed")
+    expect(classifyError(new Error(PLAN_UNCONFIRMED_CODE)).kind).toBe("unknown")
+    // The same call answers the same plan again: the view offers no Try again.
+    expect(isPermanentError(coded(PLAN_UNCONFIRMED_CODE))).toBe(true)
   })
 })

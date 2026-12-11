@@ -4,6 +4,7 @@ import { act, cleanup, renderHook, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { LocaleProvider, ToastProvider } from "@miragon/pulse-ui"
 import { failureLine, useActionFeedback, type ActionFeedback } from "./action-feedback.js"
+import { PLAN_DECLINED_CODE, PLAN_UNANSWERED_CODE } from "./describe-error.js"
 
 afterEach(cleanup)
 
@@ -61,6 +62,18 @@ describe("useActionFeedback (U9: a write is never silent)", () => {
     const toast = toastOf("Couldn't retry the job for LEA-1")
     expect(toast?.textContent).toContain("“Job is already finished”")
     expect(toast?.textContent).not.toContain("Details")
+  })
+
+  // The person's no where their chat app asked them to run a write's plan (W7 (c) of #842) sent
+  // nothing by their own choice: it closes as a dismissed dialog, as the cockpit takes it.
+  it("says nothing for the person's no in their chat app's ask, and still an ask it handed back", () => {
+    const coded = (code: string) => Object.assign(new Error("nothing was sent"), { code })
+    const feedback = renderIn("en")
+    act(() => feedback.failed("Couldn't delete the note", coded(PLAN_DECLINED_CODE)))
+    expect(document.querySelector('[data-slot="toast"]')).toBeNull()
+
+    act(() => feedback.failed("Couldn't delete the note", coded(PLAN_UNANSWERED_CODE)))
+    expect(toastOf("Couldn't delete the note")?.getAttribute("data-tone")).toBe("danger")
   })
 
   it("announces through pulse-ui's polite live region", () => {

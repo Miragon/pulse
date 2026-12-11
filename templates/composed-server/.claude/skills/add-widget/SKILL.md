@@ -104,20 +104,22 @@ with `useConfirmedWrite(tool, { feedback, invalidateKeys })`. A write
 annotated `destructiveHint: true`, or whose `audit.targets` name a list,
 answers its first call with a plan (`{ status: "planned", plan, planToken }`)
 and sends nothing (the `create-module` skill, Step 4); `useToolMutation`
-would read that plan as the write's answer and say it was done. The hook
-does the plan's step: `run(args)` sends the first call, the plan waits in
+fails on that plan, with no `onSuccess`, and the console names this hook,
+which does the plan's step: `run(args)` sends the first call, the plan waits in
 `plan` for the person's yes in a `ConfirmDialog`, which may show what it
 says (`plan.targets`, `plan.environment`), and `confirm` sends the same
 arguments with the plan's `planToken`; that call's answer is the outcome,
 even one that says `declined`. It says the outcome once: a toast after the
-write, after a first call that failed or ran nothing, and after a plan the
-server no longer takes (it expires after five minutes), whose dialog closes
-so the person starts the change again; the dialog's `error` after any other
-failure of the yes. Where the person's chat app asks them within the call,
-their yes writes on `run`; their no, an ask it hands back and an expired
-plan each say that nothing was sent. A write that plans nothing runs on
-`run`, as `useToolMutation` runs it, so ask first with a `ConfirmDialog` of
-your own where it needs a yes.
+write, after a first call that failed or whose ask the person's chat app
+handed back, and after a plan the server no longer takes (it expires after
+five minutes), whose dialog closes so the person starts the change again;
+the dialog's `error` after any other failure of the yes. Where the person's
+chat app asks them within the call, their yes writes on `run`, and their no
+sends nothing and says nothing, as a dialog they dismissed (no toast, no
+`onSuccess`); an ask it hands back and an expired plan each say that nothing
+was sent. A write that plans nothing runs on `run`, as `useToolMutation`
+runs it, so ask first with a `ConfirmDialog` of your own where it needs a
+yes.
 
 ```tsx
 const remove = useConfirmedWrite<{ noteId: string }>(NOTES_DELETE_NOTE, {
