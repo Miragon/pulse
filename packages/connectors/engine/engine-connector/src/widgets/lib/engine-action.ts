@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
+  decodeToolResult,
   isDeclinedPlan,
   isPermanentError,
   isUnansweredPlan,
@@ -9,9 +10,10 @@ import {
   useActionFeedback,
   useQueryClient,
   useHostWrites,
-  useToolMutation,
+  useViewHost,
   type ConfirmTarget,
   type QueryClient,
+  type ViewHost,
 } from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_CANCEL_PROCESS_INSTANCE, type EngineWidgetAction } from "../../tool-names.js"
 import type { EngineDialect } from "../../view-models.js"
@@ -131,6 +133,33 @@ function withoutMember<K>(set: ReadonlySet<K>, key: K): Set<K> {
   return next
 }
 
+/**
+ * A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
+ * dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
+ * A chat app that elicits asks them again within the call; an ask it hands back sent nothing.
+ * A customer's widget runs this step through widget-shell's `useConfirmedWrite`, which sends the
+ * plan's call first and asks on its plan; the cockpit asks before any call (test-host's
+ * destructive-writes.spec.ts) and takes a declined plan as a dismissed dialog, so it keeps its
+ * own step and calls the host itself: `useToolMutation` suits only a write that never plans.
+ * Neither call takes a signal, since a write sent is never cancelled; an `isError` answer throws.
+ */
+async function writeThrough<TResult>(
+  callTool: ViewHost["callTool"],
+  tool: EngineWidgetAction,
+  args: Record<string, unknown>,
+): Promise<TResult> {
+  const send = async (sent: object) => decodeToolResult<unknown>(await callTool(tool, sent))
+  const answer = await send(args)
+  const token = planTokenOf(answer)
+  const result = token === undefined ? answer : await send({ ...args, [PLAN_TOKEN]: token })
+  if (isUnansweredPlan(result)) {
+    throw new Error(
+      "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
+    )
+  }
+  return result as TResult
+}
+
 /** By key namespace across every engine: a cheap over-approximation. */
 function invalidateAfter(client: QueryClient, tool: EngineWidgetAction): void {
   for (const namespace of WRITE_POLICY[tool].invalidates) {
@@ -201,7 +230,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
   available = true,
 }: EngineActionOptions<TArgs>): EngineAction<TArgs, TResult> {
   const allowed = useActionAllowed(tool, engine) && available
-  const mutation = useToolMutation<TResult>(tool)
+  const { callTool } = useViewHost()
   const client = useQueryClient()
   const toasts = useActionFeedback()
   const focus = useWriteFocus()
@@ -219,26 +248,6 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     ),
   )
 
-  // A destructive write answers its plan first (W7 (c) of #842): the person confirmed it in the
-  // dialog its policy asks for (`widget-actions.plans.test.ts`), so its token goes back at once.
-  // A chat app that elicits asks them again within the call; an ask it hands back sent nothing.
-  // A customer's widget runs this step through widget-shell's `useConfirmedWrite`, which sends
-  // the plan's call first and asks on its plan; the cockpit asks before any call (test-host's
-  // destructive-writes.spec.ts) and takes a declined plan as a dismissed dialog, so it keeps
-  // its own.
-  async function write(args: TArgs): Promise<TResult> {
-    const answer = await mutation.mutateAsync(args)
-    const token = planTokenOf(answer)
-    const result =
-      token === undefined ? answer : await mutation.mutateAsync({ ...args, [PLAN_TOKEN]: token })
-    if (isUnansweredPlan(result)) {
-      throw new Error(
-        "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
-      )
-    }
-    return result
-  }
-
   function execute(args: TArgs, runOptions: RunOptions<TResult>) {
     const key = target(args)
     const { feedback } = runOptions
@@ -247,7 +256,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
       pending: new Set(s.pending).add(key),
       errors: without(s.errors, key),
     }))
-    write(args).then(
+    writeThrough<TResult>(callTool, tool, args).then(
       (result) => {
         const declined = isDeclinedPlan(result)
         setState((s) => ({

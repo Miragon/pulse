@@ -14,16 +14,19 @@ import {
   type WidgetScan,
 } from "./widget-scan.test-support.js"
 
-/** THE in-widget write primitive: the one file allowed to hold a raw mutation and the gate. */
+/** THE in-widget write primitive: the one file allowed to hold a raw tool caller and the gate. */
 const PRIMITIVE = "lib/engine-action.ts"
 
 /**
  * The files that may obtain a raw tool caller at all. Calls through one are
  * tracked by name (aliases and renames included), but a caller handed on as a
  * value (a parameter, a prop) leaves that reach, so every new holder is a
- * reviewed decision. None today: navigation stays inside the cockpit.
+ * reviewed decision. Navigation stays inside the cockpit.
  */
-const RAW_CALLER_HOLDERS: Record<string, string> = {}
+const RAW_CALLER_HOLDERS: Record<string, string> = {
+  [PRIMITIVE]:
+    "sends a write and its plan's token itself: widget-shell's useToolMutation suits only a write that never plans",
+}
 
 /** Every tool the plugin registers on the widest toolset, with its read/write nature. */
 function registeredTools(): Map<string, { readOnly: boolean }> {
@@ -61,8 +64,8 @@ describe("every in-widget write goes through useEngineAction", () => {
     expect(registered.get("engine_jobs_data")?.readOnly).toBe(true)
   })
 
-  it("only the primitive holds the raw mutation and the deployment gate", () => {
-    expect(scan.mutationImports).toEqual([PRIMITIVE])
+  it("no widget holds the raw mutation, and only the primitive the deployment gate", () => {
+    expect(scan.mutationImports).toEqual([])
     expect(scan.canRunCalls).toEqual([PRIMITIVE])
   })
 
