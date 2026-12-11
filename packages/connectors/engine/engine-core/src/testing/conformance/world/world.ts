@@ -67,7 +67,13 @@ interface WorldDate {
   readonly date: string
 }
 
-export type WorldValue = string | number | null | WorldDate
+interface WorldLong {
+  readonly long: string
+}
+
+export type WorldValue = string | number | null | WorldDate | WorldLong
+
+export const WORLD_BEYOND_DOUBLE = "9007199254740993"
 
 export interface WorldInstance<Alias extends string = InstanceAlias> {
   readonly businessKey: Alias
@@ -110,7 +116,11 @@ export const WORLD_VARIABLE_INSTANCES: readonly WorldInstance<VariableChangeAlia
     deployment: "order@2",
     variables: { route: "review", amount: 42, note: "first" },
   },
-  { businessKey: "CMD-ENDED", deployment: "order@2", variables: { route: "express" } },
+  {
+    businessKey: "CMD-ENDED",
+    deployment: "order@2",
+    variables: { route: "express", ledger: { long: WORLD_BEYOND_DOUBLE } },
+  },
 ]
 
 export const WORLD_CANCEL_INSTANCES: readonly WorldInstance<InstanceCancelAlias>[] = [

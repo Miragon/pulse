@@ -214,7 +214,7 @@ flowchart LR
 
 | Question                             | Answer                                                                                                                                                                                                                                                     |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the C7 adapter cover all three? | Yes: all 81 read laws, 8 tenant laws, 2 job laws and 16 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                                                     |
+| Does the C7 adapter cover all three? | Yes: all 81 read laws, 8 tenant laws, 2 job laws and 17 command laws pass on Operaton 2.1.5 and CIB seven 3.0.0; Camunda 7.24.0 passed until its image left Docker Hub                                                                                     |
 | Do we need an adapter per fork?      | No, only per API family                                                                                                                                                                                                                                    |
 | What does a new dialect family need? | A package `packages/connectors/<family>/<family>-adapter` with an `EngineAdapter` and its `BpmnDialect`, its conformance test, one entry in each composition root                                                                                          |
 | Where does Camunda 8 stand?          | In the C8 adapter, from 8.9 on, the retry, the variable change and the cancel; the 51 read laws of 2026-11-17 pass on a local cluster (8.9 and 8.10, H2 and Elasticsearch, none, Basic and OIDC), all 55 on 8.10 with H2 and none; CI runs them since #531 |
@@ -272,7 +272,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 16 command laws in a set per write port]
+  kit[ConformanceKit: 81 read laws, 17 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> c8[C8Adapter on Camunda 8.9 and 8.10 in containers]

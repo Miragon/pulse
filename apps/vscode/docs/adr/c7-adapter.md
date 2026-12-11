@@ -439,10 +439,11 @@ routes and so run every class above.
   SDK through the engine connector's port, as the connector's runtime (`runtimeOf`, its failures
   read by `runtimeErrorOf`; `PULSE_ENGINE_IMAGE=… pnpm --filter @miragon/pulse-engine-connector
 run test:engines`, two cases of its own on a bulk operation, which no read law reads), on the
-  same two images in CI: the reads are one implementation, proven on both C7 wires. The two wires
-  differ where the kit does not look: an integer beyond 2^53 arrives over the SDK as a string of
-  its digits, and only this adapter's transport reads a refused id and a 500 `NullValueException`
-  as a 404.
+  same two images in CI: the reads are one implementation, proven on both C7 wires. An integer
+  beyond 2^53 arrives over the SDK as a string of its digits, which the runtime writes as the same
+  number this adapter's raw JSON gives, as the variable laws read on both wires (#919). The two
+  wires differ where the kit does not look: only this adapter's transport reads a refused id and a
+  500 `NullValueException` as a 404.
   The engines under test (`test:engines`, `engine:up`) run without their bundled invoice
   example: it sets the engine's global clock back by days while it seeds itself, after the
   REST API already answers, so instances seeded in that window got timestamps from the

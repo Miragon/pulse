@@ -120,7 +120,9 @@ function runVersionsOf(view: Omit<InspectView, "versions" | "tasks">): Definitio
 
 /**
  * A reader whose inspection gives the recorded view `inspection` with the runtime's `versions` of
- * its tree (by default the run's, `runVersionsOf`), its port the `routes`.
+ * its tree (by default the run's, `runVersionsOf`), its port the `routes`. The recordings keep the
+ * view's flattened map alone, which stands in for the map the inspection carries (`variableMap`):
+ * a plain value of it reads without a type.
  */
 function readerOver(
   inspection: string,
@@ -133,6 +135,7 @@ function readerOver(
     ...shown,
     versions: versions ?? runVersionsOf(shown),
     tasks: new Map(),
+    ...(shown.variables === undefined ? {} : { variableMap: shown.variables }),
   }
   return { port, reader: new InstanceDetailReader(port, { inspect: () => Promise.resolve(view) }) }
 }

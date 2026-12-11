@@ -214,6 +214,11 @@ describe("InstanceInspection over the instance view's rounds", () => {
       { name: "doc", valueJson: '"{}"', type: "Json" },
       { name: "total", valueJson: "9007199254740993" },
     ])
+    // The detail reads the map as the engine answered it: a Long keeps its type (#919).
+    expect(inspectedVariablesOf(view.variableMap)).toEqual([
+      { name: "total", valueJson: "9007199254740993", type: "Long" },
+      { name: "doc", valueJson: '"{}"', type: "Json" },
+    ])
   })
 
   it("reads the path once, in parallel, whole and in the history's one order, and no historic incident", async () => {

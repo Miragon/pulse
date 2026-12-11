@@ -17,6 +17,10 @@ interface JobRows {
   readonly items: readonly { readonly elementId?: string | null }[]
 }
 
+interface JsonWithRawJsonOfNode22 {
+  rawJSON(text: string): unknown
+}
+
 export class C8SeedCalls {
   private static readonly BOUNDARY = "pulse-c8-world"
 
@@ -24,12 +28,9 @@ export class C8SeedCalls {
 
   static plainVariables(
     variables: Readonly<Record<string, C8WorldValue>>,
-  ): Record<string, string | number | null> {
+  ): Record<string, unknown> {
     return Object.fromEntries(
-      Object.entries(variables).map(([name, value]) => [
-        name,
-        typeof value === "object" && value !== null ? value.date : value,
-      ]),
+      Object.entries(variables).map(([name, value]) => [name, C8SeedCalls.clusterValueOf(value)]),
     )
   }
 
@@ -134,5 +135,14 @@ export class C8SeedCalls {
       headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
       body,
     }
+  }
+
+  private static clusterValueOf(value: C8WorldValue): unknown {
+    if (typeof value !== "object" || value === null) {
+      return value
+    }
+    return "long" in value
+      ? (JSON as unknown as JsonWithRawJsonOfNode22).rawJSON(value.long)
+      : value.date
   }
 }

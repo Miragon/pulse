@@ -585,7 +585,7 @@ contract's reads, through the Orchestration Cluster REST API from 8.9 on, and tw
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 16 command laws in a set per write port]
+  kit[ConformanceKit: 81 read laws, 17 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -593,7 +593,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 81 read laws and 16 command laws as executable cases, beside the tenant and job laws,
+holds 81 read laws and 17 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 (every write port's laws, or one port's alone through `.registerIncidentRetryLaws(prepare)` to
@@ -606,7 +606,8 @@ request to the history, so its chunked reads meet them. Command laws run on
 their own instances (`CMD-*`, seeded after the read laws) so that writes never change
 what the read laws see: a retry closes exactly that incident; an unknown or already
 closed incident is rejected; a changed variable reads back with its value, kind and
-type; integers beyond 2^53 and JSON survive; an unknown or ended instance is rejected; a
+type; integers beyond 2^53 and JSON survive; an unknown or ended instance is rejected, and the
+ended one's Long beyond 2^53 reads with every digit, as an integer; a
 moved token waits at its target with its source and incident gone and the instance
 running (skip from a failed async task); a token moved onto its own element runs it
 again with the old run canceled (re-run); a move in an unknown or ended instance, without
@@ -735,10 +736,11 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   connector's port
   (`packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-runtime.engine.test.ts`).
   The laws prove the answers, not equal bytes: an integer beyond 2^53 reaches the runtime over
-  the SDK as a string of its digits, and no read law reads a bulk operation, which that suite
-  reads in two cases of its own. At history level NONE, where the read laws do not hold, a suite
-  of the C7 adapter pins on both images what the instance search, its count and the other reads
-  answer (`packages/connectors/c7/c7-adapter/test/c7-history-none.engine.test.ts`). The C8 adapter's
+  the SDK as a string of its digits, which it writes as the number the adapter's wire gives, and
+  no read law reads a bulk operation, which that suite reads in two cases of its own. At history
+  level NONE, where the read laws do not hold, a suite of the C7 adapter pins on both images what
+  the instance search, its count and the other reads answer
+  (`packages/connectors/c7/c7-adapter/test/c7-history-none.engine.test.ts`). The C8 adapter's
   engine test runs on a Camunda 8 cluster in Testcontainers, in CI since the owner settled the
   licence question of #531 (`Engines (Camunda 8)`, [c8-adapter.md](c8-adapter.md)).
 - The contract holds beyond the C7 family. During the spike a Camunda 8 adapter on the REST API
@@ -751,7 +753,7 @@ the instances it called there too, where Camunda 7 finds the caller alone.
   an optional field admitted by the rule on 2026-11-30.
 - Every change to the contract is a change to a published package: a new port, read model or
   law lands in `packages/connectors/engine/engine-core` with its saboteur, and the kit's
-  self-tests run there (`packages/connectors/engine/engine-core/test`, 237 saboteurs, a write
+  self-tests run there (`packages/connectors/engine/engine-core/test`, 249 saboteurs, a write
   port's failing its port's laws alone and those it holds with another port). Below 1.0
   the package makes no stability promise; its laws and its fake follow the extension.
 - Panel loads have fixed engine-call budgets (definition ≤ 7, three of them the scope

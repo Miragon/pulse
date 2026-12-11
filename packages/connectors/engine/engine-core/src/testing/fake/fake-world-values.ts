@@ -9,7 +9,9 @@ export class FakeWorldValues {
       return { valueJson: "null", type: "Null", kind: "null" }
     }
     if (typeof value === "object") {
-      return { valueJson: JSON.stringify(value.date), type: "Date", kind: "date" }
+      return "long" in value
+        ? { valueJson: value.long, type: "Long", kind: "integer" }
+        : { valueJson: JSON.stringify(value.date), type: "Date", kind: "date" }
     }
     return typeof value === "number"
       ? { valueJson: JSON.stringify(value), type: "Integer", kind: "integer" }

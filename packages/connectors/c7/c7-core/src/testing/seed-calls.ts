@@ -1,5 +1,6 @@
 /** The requests of the Camunda 7 world's seed, each sent through the engine it is handed. */
 
+import { rawJson } from "../raw-json.js"
 import { isRootIncident } from "../root-incident.js"
 import type {
   C7SeedEngine,
@@ -132,7 +133,10 @@ function typedValue(value: C7WorldValue) {
     return { value, type: "Null" }
   }
   if (typeof value === "object") {
-    return { value: value.date.replace("Z", "+0000"), type: "Date" }
+    // A Long's digits go as raw JSON, so the request body holds the number whole.
+    return "long" in value
+      ? { value: rawJson(value.long), type: "Long" }
+      : { value: value.date.replace("Z", "+0000"), type: "Date" }
   }
   return { value, type: typeof value === "number" ? "Integer" : "String" }
 }

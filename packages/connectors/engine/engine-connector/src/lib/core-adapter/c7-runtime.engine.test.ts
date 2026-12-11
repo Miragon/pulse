@@ -35,8 +35,8 @@
  * instance its last task ends reading as ended (task-form-end.test-support.ts). The retry laws
  * hold last through `engine_retry_incident` on the kit's command world (#842 S5,
  * c7-retries.test-support.ts), and the variable laws through `engine_change_variable` on it (S9),
- * but that of a number past 2^53, which the server's read gives as its digits in a string; then
- * the cancel laws through `engine_cancel_process_instance` on the kit's cancel world (S8).
+ * a number past 2^53 read with every digit on a running and an ended instance (#919); then the
+ * cancel laws through `engine_cancel_process_instance` on the kit's cancel world (S8).
  *
  * `pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector test:engines` (Docker); its
  * own container start, since no package shares a Node test helper with another.
@@ -90,7 +90,6 @@ import { HISTORY_ORDER_CASES } from "./history-order.test-support.js"
 import { INCIDENT_COPY_CASES } from "./incident-copies.test-support.js"
 import { seedC7JobWorldAt } from "./c7-job-world.test-support.js"
 import {
-  C7_TOOL_VARIABLE_LAWS,
   c7CommandWorldOf,
   c7CancelHarnessOf,
   c7RetryHarnessOf,
@@ -467,10 +466,7 @@ describe.skipIf(ENGINE_IMAGE.dialect !== "c7")(
       return [engine, harness, seeded] as const
     }
     new ConformanceKit(test).registerIncidentRetryLaws(() => c7RetryHarnessOf(...written()))
-    new ConformanceKit(test).registerVariableChangeLaws(
-      () => c7VariableHarnessOf(...written()),
-      C7_TOOL_VARIABLE_LAWS,
-    )
+    new ConformanceKit(test).registerVariableChangeLaws(() => c7VariableHarnessOf(...written()))
     let cancels: ReturnType<typeof c7CancelHarnessOf> | undefined
     new ConformanceKit(test).registerInstanceCancellationLaws(
       () => (cancels ??= c7CancelHarnessOf(written()[0], prepared().harness)),

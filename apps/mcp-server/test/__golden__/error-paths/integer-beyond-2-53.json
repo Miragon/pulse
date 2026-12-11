@@ -134,6 +134,249 @@
         "GET /engine-rest/task?processInstanceIdIn=pi-1&firstResult=0&maxResults=500"
       ],
       "tool": "engine_inspect_process_instance"
+    },
+    {
+      "arguments": {
+        "processInstanceId": "pi-1",
+        "screen": "instance"
+      },
+      "result": {
+        "_meta": {
+          "mimeType": "application/json"
+        },
+        "content": [
+          {
+            "textLines": [
+              "{",
+              "  \"screen\": \"instance\",",
+              "  \"formatVersion\": 2,",
+              "  \"data\": {",
+              "    \"engine\": \"default\",",
+              "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+              "    \"instance\": {",
+              "      \"id\": \"pi-1\",",
+              "      \"definition\": {",
+              "        \"id\": \"order:2:6f1e8a\",",
+              "        \"bpmnProcessId\": \"order\",",
+              "        \"version\": 2,",
+              "        \"name\": \"Order\"",
+              "      },",
+              "      \"state\": \"running\",",
+              "      \"hasIncident\": true,",
+              "      \"businessKey\": \"B-7\",",
+              "      \"startedAt\": \"2026-10-09T13:38:15.430Z\"",
+              "    },",
+              "    \"caller\": null,",
+              "    \"headline\": {",
+              "      \"code\": \"incident\",",
+              "      \"incidentId\": \"inc-1\",",
+              "      \"elementId\": \"charge\",",
+              "      \"since\": \"2026-10-09T13:40:02.112Z\",",
+              "      \"suspended\": false",
+              "    },",
+              "    \"markers\": [",
+              "      {",
+              "        \"elementId\": \"charge\",",
+              "        \"kind\": \"incident\"",
+              "      },",
+              "      {",
+              "        \"elementId\": \"approve\",",
+              "        \"kind\": \"waiting\"",
+              "      }",
+              "    ],",
+              "    \"calls\": [],",
+              "    \"incidents\": [",
+              "      {",
+              "        \"rootIncident\": {",
+              "          \"id\": \"inc-1\",",
+              "          \"instanceId\": \"pi-1\",",
+              "          \"definition\": {",
+              "            \"id\": \"order:2:6f1e8a\",",
+              "            \"bpmnProcessId\": \"order\",",
+              "            \"version\": 2,",
+              "            \"name\": \"Order\"",
+              "          }",
+              "        },",
+              "        \"liesIn\": null,",
+              "        \"elementId\": \"charge\",",
+              "        \"type\": \"failedJob\",",
+              "        \"message\": \"Card declined: insufficient funds (order B-7)\",",
+              "        \"createdAt\": \"2026-10-09T13:40:02.112Z\",",
+              "        \"retriesLeft\": 0,",
+              "        \"job\": {",
+              "          \"id\": \"job-1\"",
+              "        },",
+              "        \"text\": \"stacktrace\",",
+              "        \"rootCauseLine\": \"PaymentRefusedException: insufficient funds\",",
+              "        \"causeSource\": \"stacktrace\"",
+              "      }",
+              "    ],",
+              "    \"waits\": [",
+              "      {",
+              "        \"elementId\": \"approve\",",
+              "        \"kind\": \"userTask\",",
+              "        \"elementName\": \"Approve order\",",
+              "        \"since\": \"2026-10-09T13:38:15.498Z\",",
+              "        \"assignee\": \"demo\",",
+              "        \"taskId\": \"task-1\",",
+              "        \"createdAt\": \"2026-10-09T13:38:15.498Z\",",
+              "        \"liesIn\": null",
+              "      },",
+              "      {",
+              "        \"elementId\": \"charge\",",
+              "        \"kind\": \"asyncContinuation\",",
+              "        \"elementName\": \"Charge card\",",
+              "        \"since\": \"2026-10-09T13:38:15.512Z\",",
+              "        \"incidentId\": \"inc-1\",",
+              "        \"retriesLeft\": 0,",
+              "        \"liesIn\": null",
+              "      }",
+              "    ],",
+              "    \"path\": [],",
+              "    \"variables\": [",
+              "      {",
+              "        \"name\": \"big\",",
+              "        \"valueJson\": \"9223372036854775807\",",
+              "        \"truncated\": false,",
+              "        \"type\": \"Long\",",
+              "        \"kind\": \"integer\"",
+              "      }",
+              "    ],",
+              "    \"truncated\": false,",
+              "    \"unread\": [",
+              "      \"diagram\",",
+              "      \"calledProcesses\"",
+              "    ]",
+              "  }",
+              "}"
+            ],
+            "type": "text"
+          }
+        ],
+        "structuredContent": {
+          "data": {
+            "asOf": "2026-10-09T14:00:00.000Z",
+            "caller": null,
+            "calls": [],
+            "engine": "default",
+            "headline": {
+              "code": "incident",
+              "elementId": "charge",
+              "incidentId": "inc-1",
+              "since": "2026-10-09T13:40:02.112Z",
+              "suspended": false
+            },
+            "incidents": [
+              {
+                "causeSource": "stacktrace",
+                "createdAt": "2026-10-09T13:40:02.112Z",
+                "elementId": "charge",
+                "job": {
+                  "id": "job-1"
+                },
+                "liesIn": null,
+                "message": "Card declined: insufficient funds (order B-7)",
+                "retriesLeft": 0,
+                "rootCauseLine": "PaymentRefusedException: insufficient funds",
+                "rootIncident": {
+                  "definition": {
+                    "bpmnProcessId": "order",
+                    "id": "order:2:6f1e8a",
+                    "name": "Order",
+                    "version": 2
+                  },
+                  "id": "inc-1",
+                  "instanceId": "pi-1"
+                },
+                "text": "stacktrace",
+                "type": "failedJob"
+              }
+            ],
+            "instance": {
+              "businessKey": "B-7",
+              "definition": {
+                "bpmnProcessId": "order",
+                "id": "order:2:6f1e8a",
+                "name": "Order",
+                "version": 2
+              },
+              "hasIncident": true,
+              "id": "pi-1",
+              "startedAt": "2026-10-09T13:38:15.430Z",
+              "state": "running"
+            },
+            "markers": [
+              {
+                "elementId": "charge",
+                "kind": "incident"
+              },
+              {
+                "elementId": "approve",
+                "kind": "waiting"
+              }
+            ],
+            "path": [],
+            "truncated": false,
+            "unread": [
+              "diagram",
+              "calledProcesses"
+            ],
+            "variables": [
+              {
+                "kind": "integer",
+                "name": "big",
+                "truncated": false,
+                "type": "Long",
+                "valueJson": "9223372036854775807"
+              }
+            ],
+            "waits": [
+              {
+                "assignee": "demo",
+                "createdAt": "2026-10-09T13:38:15.498Z",
+                "elementId": "approve",
+                "elementName": "Approve order",
+                "kind": "userTask",
+                "liesIn": null,
+                "since": "2026-10-09T13:38:15.498Z",
+                "taskId": "task-1"
+              },
+              {
+                "elementId": "charge",
+                "elementName": "Charge card",
+                "incidentId": "inc-1",
+                "kind": "asyncContinuation",
+                "liesIn": null,
+                "retriesLeft": 0,
+                "since": "2026-10-09T13:38:15.512Z"
+              }
+            ]
+          },
+          "formatVersion": 2,
+          "screen": "instance"
+        }
+      },
+      "sent": [
+        "GET /engine-rest/event-subscription?processInstanceId=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/external-task?processInstanceIdIn=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/history/process-instance/pi-1",
+        "GET /engine-rest/incident?processInstanceId=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/job-definition?processDefinitionId=order%3A2%3A6f1e8a&firstResult=0&maxResults=500",
+        "GET /engine-rest/job/job-1/stacktrace",
+        "GET /engine-rest/job?processInstanceIds=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/job?timers=true&processInstanceIds=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/process-definition/order%3A2%3A6f1e8a/xml",
+        "GET /engine-rest/process-definition/order%3A2%3A6f1e8a/xml",
+        "GET /engine-rest/process-definition?processDefinitionIdIn=order%3A2%3A6f1e8a&firstResult=0&maxResults=500",
+        "GET /engine-rest/process-instance/pi-1",
+        "GET /engine-rest/process-instance/pi-1/activity-instances",
+        "GET /engine-rest/process-instance/pi-1/variables?deserializeValues=false",
+        "GET /engine-rest/process-instance?superProcessInstance=pi-1&firstResult=0&maxResults=101",
+        "GET /engine-rest/task?processInstanceIdIn=pi-1&firstResult=0&maxResults=500",
+        "GET /engine-rest/variable-instance?processInstanceIdIn=pi-1&deserializeValues=false&maxResults=500",
+        "POST /engine-rest/history/activity-instance?firstResult=0&maxResults=500"
+      ],
+      "tool": "engine_get_screen"
     }
   ]
 }

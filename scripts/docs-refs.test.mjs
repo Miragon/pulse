@@ -879,8 +879,8 @@ const DOCS_BUDGETS = {
   // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
   // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9, and for the
   // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
-  // ran its laws, #842 S8).
-  "vscode/camunda8.md": 2010,
+  // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919).
+  "vscode/camunda8.md": 2030,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,
