@@ -179,7 +179,7 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   an instance's own scope there alike, its value JSON text with every digit
   (`src/lib/core-adapter/variable-change.ts`, on Camunda 7 in the type the variable has, by
   c7-core's `variableChangeBody`), and so does the cockpit's _Edit_ of an instance's own variable,
-  which asks first and holds the saved value while the cluster's lists lag
+  which asks nothing, as Camunda 7's, and holds the saved value while the cluster's lists lag
   (`src/widgets/cluster-variables.ts`), under admin `engine_cancel_process_instance` cancels a root
   instance there, its plan first, the reason in the audit line, a called instance refused naming
   its root (`src/lib/core-adapter/instance-cancel.ts`, on Camunda 7 by c7-core's `callingRoot` and

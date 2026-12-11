@@ -79,8 +79,6 @@ export const enSweep: MessageCatalog = {
   "confirmDialog.retryKeep": "Keep open",
   "confirmDialog.retryTitle": "Retry this incident?",
   "confirmDialog.working": "Working…",
-  "confirmDialog.variable": "Variable",
-  "confirmDialog.newValue": "New value",
   "engineHealth.clusterRowLabel": "Failures at {activity}",
   "engineHealth.clustersHeading": "Top failures, grouped by cause",
   "engineHealth.colActions": "Actions",
@@ -285,12 +283,6 @@ export const enSweep: MessageCatalog = {
   "instanceSections.beyondLong":
     "Outside the range of a Long, {min} to {max}. Enter a number in that range and save again.",
   "instanceSections.noVariables": "No variables",
-  // A cluster's variable change asks first (#842 S9).
-  "instanceSections.confirmChangeTitle": "Change variable {name}?",
-  "instanceSections.confirmChangeDescription":
-    "The instance goes on with the new value at once. The cluster keeps no type, so it takes the value as you wrote it.",
-  "instanceSections.confirmChange": "Change variable",
-  "instanceSections.keepValue": "Keep value",
   "instanceSections.save": "Save",
   // A variable row's controls name its variable (F112).
   "instanceSections.editOf": "Edit {name}",

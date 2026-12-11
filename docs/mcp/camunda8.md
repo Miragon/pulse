@@ -153,8 +153,8 @@ reference.
 
 There `engine_change_variable` sets one variable of a running instance in the instance's own scope,
 never in one around it, as JSON text, so a number past 2^53 keeps every digit; a cluster keeps no
-type, so a type is refused. The cockpit's _Edit_ of an instance's own variable asks first, naming
-the variable, its new value, the instance, the engine and its environment: a text value stays
+type, so a type is refused. The cockpit's _Edit_ of an instance's own variable saves without a
+dialog, as on Camunda 7, and its toast names the variable and the instance: a text value stays
 text, any other takes JSON, a value the cluster cut offers no edit, and the row shows the saved
 value until the cluster's lists show the change, or a later one.
 

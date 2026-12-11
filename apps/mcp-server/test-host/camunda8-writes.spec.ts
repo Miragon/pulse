@@ -19,10 +19,11 @@ import {
  * search shows a write late: the row read again keeps the retry scheduled and offers no second one.
  * The same instance on the read-only profile of the other deployment offers none.
  *
- * Its variables' edit there (#842 S9) asks first, naming the variable and its new value, then runs
+ * Its variables' edit there (#842 S9) saves as Camunda 7's does, asking nothing, and runs
  * `engine_change_variable`: the cluster takes the variable in the instance's own scope with every
- * digit of a number past 2^53, and the row keeps the saved value while the cluster still reads
- * the old one. The read-only profile offers no edit.
+ * digit of a number past 2^53, the toast names the variable and the instance, the edit ends on its
+ * row's Edit button, and the row keeps the saved value while the cluster still reads the old one.
+ * The read-only profile offers no edit.
  *
  * Its cancel (#842 S8), on the same cluster's deployment under `engine:admin`, asks first with a
  * reason, then sends `engine_cancel_process_instance`'s plan and the call with its token: the
@@ -139,7 +140,7 @@ test.describe("the retry of a cluster's incident in the chat's cockpit", () => {
 })
 
 test.describe("a variable's edit of a cluster's instance in the chat's cockpit", () => {
-  test("asks first, then the cluster takes the variable in the instance's own scope, every digit kept", async ({
+  test("saves without asking, as on Camunda 7, and the cluster takes the variable in the instance's own scope, every digit kept", async ({
     page,
   }) => {
     const app = await writableInstance(page)
@@ -151,18 +152,14 @@ test.describe("a variable's edit of a cluster's instance in the chat's cockpit",
     await row.getByRole("button", { name: "Edit amount" }).click()
     await app.getByRole("textbox", { name: "Value of amount" }).fill(BEYOND_2_53)
     await app.getByRole("button", { name: "Save amount" }).click()
-    const dialog = app.getByRole("alertdialog")
-    await expect(dialog.getByText("Change variable amount?")).toBeVisible()
-    for (const line of ["Variableamount", `New value${BEYOND_2_53}`, "Enginec8-writable"]) {
-      await expect(dialog).toContainText(line)
-    }
-    await expectAxeClean(page, `a variable's confirmation on ${C8_WRITABLE_ENGINE}`)
-    await dialog.getByRole("button", { name: "Change variable" }).click()
 
     await expect(app.locator('[data-slot="toast-viewport"]')).toContainText(
-      "Variable amount saved. The cluster's lists show it a few seconds later.",
+      "Variable amount saved in instance ORD-7001. The cluster's lists show it a few seconds later.",
     )
-    await expect(dialog).toHaveCount(0)
+    await expect(app.getByRole("alertdialog")).toHaveCount(0)
+    // The edit ends where it began: its row's Edit button holds the focus again.
+    await expect(row.getByRole("button", { name: "Edit amount" })).toBeFocused()
+    await expectAxeClean(page, `a variable's saved edit on ${C8_WRITABLE_ENGINE}`)
     const put = (await asked()).filter((line) => line.startsWith("PUT "))
     expect(put).toHaveLength(1)
     expect(put[0]).toMatch(
@@ -184,7 +181,6 @@ test.describe("a variable's edit of a cluster's instance in the chat's cockpit",
     ])
     // The cluster still reads 1250 after the write: the row keeps the saved value.
     await expect(row).toContainText(BEYOND_2_53)
-    await expect(app.locator(":focus")).toHaveCount(1)
   })
 })
 

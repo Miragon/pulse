@@ -6,7 +6,12 @@ export interface WritePolicy {
    * left out on purpose: its refetch could only answer "not found".
    */
   invalidates: readonly string[]
-  /** `useEngineAction` refuses to run these without a confirmation naming the target. */
+  /**
+   * `useEngineAction` refuses to run these without a confirmation naming the target. A confirm
+   * follows the tool's destructive marker (owner decision 2026-12-10): a write whose tool says
+   * `destructiveHint` asks first, as the plan step plans it (W7 of #842), and any other asks
+   * nothing unless its entry states why it does (`widget-actions.plans.test.ts`).
+   */
   confirm: boolean
 }
 
@@ -41,9 +46,11 @@ function views(...namespaces: string[]): readonly string[] {
 export const WRITE_POLICY: Record<EngineWidgetAction, WritePolicy> = {
   engine_set_job_retries: { invalidates: INCIDENT_VIEWS, confirm: false },
   engine_set_external_task_retries: { invalidates: INCIDENT_VIEWS, confirm: false },
+  // Asks first though not destructive: the incident closes, its cause stays unless fixed first.
   engine_resolve_incident: { invalidates: INCIDENT_VIEWS, confirm: true },
-  // A cluster's retry (W7 of #842) asks first, unlike a job's retries: it sends two writes, the
-  // job's retries and the incident's resolution, and a worker runs the job again.
+  // A cluster's retry (W7 of #842) asks first though not destructive, unlike a job's retries: it
+  // sends two writes, the job's retries and the incident's resolution, and a worker runs the job
+  // again.
   engine_retry_incident: { invalidates: INCIDENT_VIEWS, confirm: true },
   // Includes the jobs the next activities create and, after the last task, every running count.
   engine_complete_task: {
@@ -59,11 +66,10 @@ export const WRITE_POLICY: Record<EngineWidgetAction, WritePolicy> = {
     ),
     confirm: false,
   },
+  // A variable's change asks nothing on either dialect, since neither tool is destructive.
   engine_set_process_instance_variable: { invalidates: VARIABLE_VIEWS, confirm: false },
-  // A cluster's variable change (#842 S9) asks first, unlike Camunda 7's typed write: a cluster
-  // keeps no type that would refuse a value of another kind, and its audit log keeps no client's
-  // change by default, so the dialog names the variable, its new value and the instance.
-  engine_change_variable: { invalidates: VARIABLE_VIEWS, confirm: true },
+  engine_change_variable: { invalidates: VARIABLE_VIEWS, confirm: false },
+  // Asks first though not destructive: the instance stops until someone activates it again.
   engine_set_process_instance_suspension: {
     invalidates: views("engine:instance-detail", "engine:jobs", ...INSTANCE_LISTS),
     confirm: true,

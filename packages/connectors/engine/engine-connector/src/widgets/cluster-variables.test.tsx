@@ -16,11 +16,12 @@ import { NavProvider } from "./navigation.js"
 
 /**
  * A cluster instance's variable edit in the cockpit (#842 S9), under the gate feed's real answer:
- * shown where the cluster takes writes, asking first with the variable, its new value, the
- * instance and the engine named, then `engine_change_variable` with the value's JSON text, every
- * digit as typed; its outcome said once by its toast, focus kept in the list (write-focus.ts),
- * the saved value held while the cluster's lists lag. Hidden on a read-only cluster, on a host that writes
- * nothing and on a value the cluster cut.
+ * shown where the cluster takes writes, it saves as Camunda 7's does, asking nothing (the owner's
+ * decision of 2026-12-10: a confirm follows the destructive marker, which the change has not),
+ * through `engine_change_variable` with the value's JSON text, every digit as typed; its outcome
+ * said once by its toast, which names the variable and the instance, the edit ended on its row's
+ * Edit button (write-focus.ts), the saved value held while the cluster's lists lag. Hidden on a
+ * read-only cluster, on a host that writes nothing and on a value the cluster cut.
  */
 
 afterEach(cleanup)
@@ -71,7 +72,7 @@ function renderOn({ gate, tools = {}, client, writes, locale = "en" }: Place) {
   )
 }
 
-/** Opens the edit of `name`, enters `entry` and saves: the dialog, if the save asks first. */
+/** Opens the edit of `name`, enters `entry` and saves. */
 async function saved(name: string, entry: string, save = /^Save /) {
   fireEvent.click(
     await screen.findByRole("button", { name: new RegExp(`^Edit ${name}$|^${name} bearbeiten$`) }),
@@ -106,10 +107,11 @@ function held<T>() {
 const valueCell = (name: string) =>
   within(screen.getByRole("row", { name: new RegExp(`^${name} `) })).getAllByRole("cell")[2]
 
-const SAVED = "Variable orderId saved. The cluster's lists show it a few seconds later."
+const SAVED =
+  "Variable orderId saved in instance DSP-3001. The cluster's lists show it a few seconds later."
 
 describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
-  it("asks first, naming the variable, its new value, the instance and the engine, then writes its text as JSON, says it once and keeps focus in the list", async () => {
+  it("saves without asking, as Camunda 7's edit does: writes its text as JSON, names the variable and the instance once, and ends on the row's Edit button", async () => {
     const written: unknown[] = []
     renderOn({
       gate: await gateWhere(true),
@@ -122,33 +124,20 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
       },
     })
     const { before } = await saved("orderId", "ORD-2002")
-
-    const dialog = await screen.findByRole("alertdialog")
     expect(before).toBe("ORD-1001")
-    expect(written).toEqual([])
-    for (const words of [
-      "Change variable orderId?",
-      "The cluster keeps no type, so it takes the value as you wrote it.",
-      'New value"ORD-2002"',
-      "Business keyDSP-3001",
-      "Enginec8",
-    ]) {
-      expect(dialog.textContent).toContain(words)
-    }
-    fireEvent.click(within(dialog).getByRole("button", { name: "Change variable" }))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
 
     await waitFor(() => expect(saying(SAVED)).toHaveLength(1))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
     expect(saying(SAVED)[0].dataset.slot).toBe("toast-viewport")
     expect(written).toEqual([
       { processInstanceId: ID, variableName: "orderId", valueJson: '"ORD-2002"', engine: "c8" },
     ])
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
     expect(valueCell("orderId")?.textContent).toBe("ORD-2002")
-    // The row opens nothing and its editor gave way: its table's own tab stop takes focus.
+    // The editor gave way to the row's Edit button again: the edit ends where it began.
     await waitFor(() =>
-      expect(document.activeElement?.getAttribute("aria-label")).toBe("Process instance variables"),
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit orderId" })),
     )
-    expect(document.activeElement?.closest('[role="tabpanel"]')).not.toBeNull()
     expect(saying("Variable orderId saved")).toHaveLength(1)
   })
 
@@ -178,11 +167,6 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
 
     const { before } = await saved("ledger", "9007199254740995")
     expect(before).toBe("9007199254740993")
-    fireEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Change variable",
-      }),
-    )
     await waitFor(() => expect(written).toHaveLength(1))
     expect(written[0]?.valueJson).toBe("9007199254740995")
     await waitFor(() => expect(valueCell("ledger")?.textContent).toBe("9007199254740995"))
@@ -201,11 +185,6 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
       },
     })
     await saved("orderId", "ORD-2002")
-    fireEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Change variable",
-      }),
-    )
     await waitFor(() => expect(valueCell("orderId")?.textContent).toBe("ORD-2002"))
 
     // The export lags: a fresh read still holds the value it was saved over.
@@ -235,11 +214,6 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
       },
     })
     await saved("orderId", "ORD-2002")
-    fireEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Change variable",
-      }),
-    )
     await waitFor(() => expect(read).toBe(1))
 
     // The export caught up: the fresh read holds the saved value.
@@ -286,11 +260,6 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
     )
     const { rerender } = render(on(INSTANCE))
     await saved("orderId", "ORD-2002")
-    fireEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Change variable",
-      }),
-    )
     await waitFor(() => expect(valueCell("orderId")?.textContent).toBe("ORD-2002"))
 
     // Open caller, or any other instance: the view stays mounted, the instance changes.
@@ -299,7 +268,7 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
     expect(valueCell("orderId")?.textContent).toBe("ORD-1001")
   })
 
-  it("words a refusal in its dialog, the cluster's reason under Details", async () => {
+  it("says a refusal once by its toast, naming the variable and the instance, and words it at the entry it keeps", async () => {
     const refusal = `[rejected] Instance ${ID} is not running on this cluster, so Pulse changed nothing.`
     renderOn({
       gate: await gateWhere(true),
@@ -311,23 +280,34 @@ describe("a cluster instance's variable edit in the cockpit", RENDER, () => {
         [ENGINE_INSTANCE_DETAIL_DATA]: () => new Promise(() => undefined),
       },
     })
-    await saved("amount", "43")
-    const dialog = await screen.findByRole("alertdialog")
-    fireEvent.click(within(dialog).getByRole("button", { name: "Change variable" }))
+    const { input } = await saved("amount", "43")
 
-    await waitFor(() => expect(dialog.textContent).toContain("The change was refused"))
-    expect(dialog.textContent).not.toContain("Something went wrong")
+    const failed = "Couldn't save variable amount in instance DSP-3001"
+    await waitFor(() => expect(saying(failed)).toHaveLength(1))
+    expect(saying(failed)[0].dataset.slot).toBe("toast-viewport")
+    // The entry's line shows it, no second live region; the cluster's reason under Details.
+    const line = screen.getByText("The change was refused").closest('[data-slot="error-state"]')
+    expect(line?.hasAttribute("role")).toBe(false)
+    expect(line?.querySelector("details")?.textContent).toContain("is not running on this cluster")
+    expect((input as HTMLInputElement).value).toBe("43")
+    expect(screen.queryByRole("alertdialog")).toBeNull()
   })
 
-  it("asks in German, by brand-tone, where the host speaks it", async () => {
-    renderOn({ gate: await gateWhere(true), locale: "de" })
+  it("says it in German, by brand-tone, where the host speaks it", async () => {
+    renderOn({
+      gate: await gateWhere(true),
+      locale: "de",
+      tools: {
+        engine_change_variable: () => ({ success: true }),
+        [ENGINE_INSTANCE_DETAIL_DATA]: () => new Promise(() => undefined),
+      },
+    })
     await saved("amount", "43", /speichern$/)
 
-    const dialog = await screen.findByRole("alertdialog")
-    expect(dialog.textContent).toContain("Variable amount ändern?")
-    expect(dialog.textContent).toContain("Der Cluster speichert keinen Typ")
-    expect(within(dialog).getByRole("button", { name: "Variable ändern" })).toBeTruthy()
-    expect(within(dialog).getByRole("button", { name: "Wert behalten" })).toBeTruthy()
+    const said =
+      "Variable amount in Instanz DSP-3001 gespeichert. Die Listen des Clusters zeigen das ein paar Sekunden später."
+    await waitFor(() => expect(saying(said)).toHaveLength(1))
+    expect(screen.queryByRole("alertdialog")).toBeNull()
   })
 
   it("offers no edit on a read-only cluster, on a host that writes nothing, or of a value the cluster cut", async () => {

@@ -76,6 +76,21 @@ describe("writeFeedback: every write names its object (U9)", () => {
     expect(writeFeedback.variable(de, "amount").success).toBe("Variable amount gespeichert")
   })
 
+  // A cluster's variable change asks nothing (owner decision 2026-12-10): its toast names the
+  // instance, which a dialog named before.
+  it("a cluster's variable, in its instance", () => {
+    expect(writeFeedback.clusterVariable(en, "amount", "ORD-1001")).toEqual({
+      success:
+        "Variable amount saved in instance ORD-1001. The cluster's lists show it a few seconds later.",
+      failure: "Couldn't save variable amount in instance ORD-1001",
+    })
+    expect(writeFeedback.clusterVariable(de, "amount", "ORD-1001")).toEqual({
+      success:
+        "Variable amount in Instanz ORD-1001 gespeichert. Die Listen des Clusters zeigen das ein paar Sekunden später.",
+      failure: "Variable amount in Instanz ORD-1001 konnte nicht gespeichert werden",
+    })
+  })
+
   it("a task: completed, or handed back to its owner when it was delegated", () => {
     const feedback = writeFeedback.completeTask(de, "Rechnung prüfen")
     const success = feedback.success as (result: object) => string

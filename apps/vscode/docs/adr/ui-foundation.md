@@ -1,7 +1,10 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-10 (executed, D10's point 6 for the page's old addresses, #671 S10:
+- Last reviewed: 2026-12-11 (amended and executed, D10's point 5 by the owner's decision of
+  2026-12-10: a confirm follows the destructive marker, so the chat's cockpit saves a cluster's
+  variable without asking first, as on Camunda 7; Retry and Cancel still ask first); 2026-12-10
+  (executed, D10's point 6 for the page's old addresses, #671 S10:
   `/app/fleet` and a cause's old address leave the web app's pages, the server's 404 there);
   2026-12-09, last (executed, D10's point 5 for a Camunda 8 cluster's writes, #842
   S6, S9 and S8: where a cluster's profile says `"readOnly": false` on a server with OAuth, the
@@ -694,8 +697,11 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      in an instance and in a process's incidents by activity, a cause or an instance the plan-a-fix
      hand-off where the retry takes its incidents, an instance's own variable its edit and, under
      `admin`, a root instance Cancel with a reason after its plan, each through `useEngineAction`,
-     asking first; the jobs keep no write, and the web app's screens write nothing. Executed on
-     2026-11-21: the page's
+     asking first; the jobs keep no write, and the web app's screens write nothing. Amended by the
+     owner's decision of 2026-12-10, executed on 2026-12-11: a confirm follows the destructive
+     marker, so the variable's edit asks nothing, as on Camunda 7, since `engine_change_variable`
+     is not destructive; Retry, for the reason its `WRITE_POLICY` entry states, and Cancel still
+     ask first. Executed on 2026-11-21: the page's
      navigation opens a Camunda 8 engine's processes (its engine, process and instance screens, an
      incident at its instance) and no incidents or jobs; where the page shows its place itself the
      cockpit names the place whole, so a board's tiles and chip and the landing's row open the

@@ -1,31 +1,27 @@
 import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 
-import { useT, type T } from "../messages/use-t.js"
+import { useT } from "../messages/use-t.js"
 import { ENGINE_CHANGE_VARIABLE } from "../tool-names.js"
 import type { VariableValue } from "../view-models.js"
-import { type ActionConfirmation, type EngineAction, useEngineAction } from "./lib/engine-action.js"
-import { engineTargetLines, useEngineEnvironment } from "./lib/engine-context.js"
-import { instanceTargetLines, writeFeedback } from "./lib/write-feedback.js"
+import { useEngineAction } from "./lib/engine-action.js"
+import { instanceName, writeFeedback } from "./lib/write-feedback.js"
 import { editText, type VariableWriter } from "./variable-editor.js"
 
 /** What the contract's variable change sends (#842 S9): its value as JSON text, every digit kept. */
-export interface ChangeVariableArgs extends Record<string, unknown> {
+interface ChangeVariableArgs extends Record<string, unknown> {
   processInstanceId: string
   variableName: string
   valueJson: string
   engine?: string
 }
 
-/** The instance a change lands in, as its confirmation names it. */
-export interface ChangeTarget {
+/** The instance a change lands in, as its toast names it. */
+interface ChangeTarget {
   instanceId: string
   businessKey?: string | null
   engine: string | undefined
 }
-
-/** A new value's text as the dialog shows it: whole up to a line's worth, else its start. */
-const SHOWN_CHARS = 120
 
 /** A value as the cluster holds it, so a fresh read compares with the one a save began from. */
 const heldAs = (variable: VariableValue | undefined): string | undefined =>
@@ -80,36 +76,15 @@ function savedValue(original: VariableValue, valueJson: string): VariableValue {
   return JSON.stringify(value) === valueJson ? shown : { ...shown, json: valueJson }
 }
 
-/** The dialog of a change: the variable, its new value, the instance, the engine. */
-function confirmationOf(
-  t: T,
-  { instanceId, businessKey, engine }: ChangeTarget,
-  environment: string | null,
-  { name, valueJson }: { name: string; valueJson: string },
-): ActionConfirmation {
-  const value = valueJson.length > SHOWN_CHARS ? `${valueJson.slice(0, SHOWN_CHARS)}…` : valueJson
-  return {
-    title: t("instanceSections.confirmChangeTitle", { name }),
-    description: t("instanceSections.confirmChangeDescription"),
-    target: [
-      [t("confirmDialog.variable"), name],
-      [t("confirmDialog.newValue"), value],
-      ...instanceTargetLines(t, instanceId, businessKey),
-      ...engineTargetLines(t, engine, environment),
-    ],
-    confirmLabel: t("instanceSections.confirmChange"),
-    keepLabel: t("instanceSections.keepValue"),
-  }
-}
-
 /**
  * The variable edit of a cluster's instance (#842 S9): the contract's `engine_change_variable`,
- * which asks first (`WRITE_POLICY`). A cluster keeps no type, so a text value is edited as text
- * and any other as JSON, its digits sent as typed. A saved value holds while the cluster's lists,
- * a few seconds behind its writes, still show the value it was saved over, and gives way for good
- * to any other a fresh read shows: the new one once exported, or one the process set since. It
- * holds on its own instance of its own engine alone: the view stays mounted as it opens another
- * (Open caller), and nothing of one instance's writes shows on another.
+ * which saves as Camunda 7's write does, asking nothing (`WRITE_POLICY`), its toast naming the
+ * variable and the instance. A cluster keeps no type, so a text value is edited as text and any
+ * other as JSON, its digits sent as typed. A saved value holds while the cluster's lists, a few
+ * seconds behind its writes, still show the value it was saved over, and gives way for good to any
+ * other a fresh read shows: the new one once exported, or one the process set since. It holds on
+ * its own instance of its own engine alone: the view stays mounted as it opens another (Open
+ * caller), and nothing of one instance's writes shows on another.
  */
 export function useClusterVariableWriter({
   variables,
@@ -119,9 +94,8 @@ export function useClusterVariableWriter({
   variables: Record<string, VariableValue>
   target: ChangeTarget
   available: boolean
-}): { writer: VariableWriter; action: EngineAction<ChangeVariableArgs, unknown> } {
+}): VariableWriter {
   const t = useT()
-  const environment = useEngineEnvironment(target.engine)
   const placed = (name: string) => placeOf(target.engine, target.instanceId, name)
   const instance = placed("")
   const action = useEngineAction<ChangeVariableArgs>({
@@ -134,9 +108,9 @@ export function useClusterVariableWriter({
   const [holds, setHolds] = useState<ReadonlyMap<string, Hold>>(new Map())
   useResetOnChange(instance, () => setHolds(new Map()))
   useResetOnChange(variables, () => setHolds((current) => heldThrough(current, variables, placed)))
-  const writer: VariableWriter = {
+  const shownInstance = instanceName(target.instanceId, target.businessKey)
+  return {
     allowed: action.allowed,
-    asksFirst: true,
     entryOf: (variable) =>
       variable.json ?? (variable.value === null ? "null" : editText(variable.value)),
     save(name, entry, variable, onSuccess) {
@@ -147,8 +121,7 @@ export function useClusterVariableWriter({
       action.run(
         { ...args, engine: target.engine },
         {
-          confirm: confirmationOf(t, target, environment, { name, valueJson }),
-          feedback: writeFeedback.clusterVariable(t, name),
+          feedback: writeFeedback.clusterVariable(t, name, shownInstance),
           onSuccess: () => {
             setHolds((current) => new Map(current).set(placed(name), hold))
             onSuccess()
@@ -166,5 +139,4 @@ export function useClusterVariableWriter({
     error: (name) => action.error(placed(name)),
     errorSaid: (name) => action.errorSaid(placed(name)),
   }
-  return { writer, action }
 }
