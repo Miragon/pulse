@@ -58,6 +58,12 @@ describe("shell completion", () => {
   it("completes the commands of a group after global options typed before it", async () => {
     expect(await names(["--profile", "dev", "-o", "json", "task", "cl"])).toEqual(["claim"])
   })
+
+  it("completes them after a global option with its value attached", async () => {
+    expect(await names(["--profile=dev", "task", "cl"])).toEqual(["claim"])
+    expect(await names(["--output=json", "-ojson", "task", "cl"])).toEqual(["claim"])
+    expect(await names(["-ojson", "task", "claim", "--user"])).toEqual(["--user-id"])
+  })
 })
 
 describe("shell completion scripts", () => {

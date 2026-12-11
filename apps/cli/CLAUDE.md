@@ -235,7 +235,9 @@ skip.
 `@bomb.sh/tab` reads the program as `createProgram` builds it for the run
 (`apps/cli/src/cli/completion.ts`): `pulse completion <shell>` prints the script of a shell for
 `pulse`, and the script asks the hidden `pulse complete -- <words>`, whose words name the group to
-register as a run's do (`addressedCommand`). Both read no engine and name both dialects. tab lists
+register as a run's do (`addressedCommand`). tab takes the word after an option it does not know
+for its value, `--profile=dev` among them, so `completionWords` detaches a global option's value
+before tab reads the words. Both read no engine and name both dialects. tab lists
 a command's `description()`, so `useSummaryAsDescription` makes that the one-line summary while
 the help keeps the full text, and an option with a fixed set of values carries them through
 `offerValues` (`apps/cli/src/cli/help.ts`), never commander's `.choices()`, which would refuse a

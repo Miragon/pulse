@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   addressedCommand,
+  completionWords,
   globalFromArgv,
   globalOptionLength,
   normalizeArgv,
@@ -89,6 +90,29 @@ describe("addressedCommand", () => {
       "task",
     )
     expect(addressedCommand(["complete", "--", "--profile", ""])).toBeUndefined()
+  })
+})
+
+describe("completionWords", () => {
+  it("detaches the value of a global option from it", () => {
+    expect(completionWords(["--profile=dev", "-ojson", "--url=", "task", "cl"])).toEqual([
+      "--profile",
+      "dev",
+      "-o",
+      "json",
+      "--url",
+      "",
+      "task",
+      "cl",
+    ])
+  })
+
+  it("keeps every other word and the word being completed as typed", () => {
+    expect(
+      completionWords(["task", "list", "--sort-order=desc", "-y", "--verbose=x", "-o"]),
+    ).toEqual(["task", "list", "--sort-order=desc", "-y", "--verbose=x", "-o"])
+    expect(completionWords(["task", "--output="])).toEqual(["task", "--output="])
+    expect(completionWords([])).toEqual([])
   })
 })
 

@@ -87,6 +87,28 @@ export function normalizeArgv(
   return [...argv.slice(index, pathEnd), ...argv.slice(0, index), ...argv.slice(pathEnd)]
 }
 
+/** A global option with its value attached, as two words (`--profile dev`, `-o json`); else one. */
+function detachedValue(token: string): string[] {
+  if (token.startsWith("--")) {
+    const [name = "", value] = token.slice(2).split(/=(.*)/s)
+    const takesValue = value !== undefined && byLong(name)?.value !== undefined
+    return takesValue ? [`--${name}`, value] : [token]
+  }
+  const spec = /^-[A-Za-z]./s.test(token) ? byShort(token.charAt(1)) : undefined
+  return spec?.value === undefined ? [token] : [token.slice(0, 2), token.slice(2)]
+}
+
+/**
+ * The words of a completion request as @bomb.sh/tab reads them: a global option's value attached
+ * to it (`--profile=dev`, `-ojson`) is detached into a word of its own. tab knows `--profile` but
+ * not `--profile=dev`, and takes the word after an option it does not know for its value, so it
+ * lost the group of `pulse --profile=dev task cl<Tab>`. The last word, the one being completed,
+ * stays as typed: tab completes the values after `--output=` itself.
+ */
+export function completionWords(words: readonly string[]): string[] {
+  return [...words.slice(0, -1).flatMap(detachedValue), ...words.slice(-1)]
+}
+
 /**
  * The group named by a normalized argument list (`task list`, `help task`), if any. A completion
  * request (`complete -- --profile dev task cl`) names it after the global options typed before it.
