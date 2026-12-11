@@ -5,7 +5,12 @@ import os from "node:os"
 import path from "node:path"
 import { after, describe, it } from "node:test"
 import { EVERY_NAME } from "./kit-surface.mjs"
-import { kitSurfaceDrift, readKitSurface, renderKitSurface } from "./kit-surface-reader.mjs"
+import {
+  kitSurfaceDrift,
+  readKitSurface,
+  readUnexportedTypes,
+  renderKitSurface,
+} from "./kit-surface-reader.mjs"
 
 /**
  * The reader of the kit surface over a planted package: its built declarations as tsc writes them,
@@ -245,6 +250,15 @@ describe("the types a signature names that no entry exports", () => {
     assert.deepEqual(found, [
       "Shared is listed in UNEXPORTED_TYPES (scripts/kit-surface.mjs), but an entry exports it now or no signature names it: take it off the list",
     ])
+  })
+
+  it("reads them alone of a package the kit lists no entry of, as the kit's reader does", () => {
+    // The engine module's way (scripts/unexported-types.test.mjs): no surface names its entries.
+    const listed = { Hidden: "a reason", Shared: "a reason" }
+    const alone = readUnexportedTypes(dir, { unexportedTypes: { "@fixture/types": listed } })
+    assert.deepEqual(alone, readWith(listed))
+    assert.match(alone[0] ?? "", /^Inlined \(named by @fixture\/types: show\): no entry exports/)
+    assert.match(alone[1] ?? "", /^Shared is listed in UNEXPORTED_TYPES/)
   })
 })
 

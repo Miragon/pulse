@@ -158,12 +158,19 @@ const READ_SHAPES =
  * names it, or decided here, never silently out. The starter's exports audit of 2026-12-10 found
  * six a customer's code had to name (`WidgetCspMeta`, `EffectiveSelection`, `ToolsetSource`,
  * `ToolArgs`, `ShellHost`, `TrendDirection`), its review a seventh (`ToolShape`, the registrar's
- * input shape, which a generic over `ToolConfig` names), each exported since. Listing is the
- * reversible choice: a name exported from an entry the kit holds whole leaves only after a release
- * whose golden marked it deprecated.
+ * input shape, which a generic over `ToolConfig` names), each exported since. The engine module,
+ * the starter's third library and no kit package, is held alike over its entries by
+ * scripts/unexported-types.test.mjs (owner decision 2026-12-10), which found `HealthFailure`
+ * (exported from `./widgets` since) and `CockpitAppData`. Listing is the reversible choice: a name
+ * exported from an entry the kit holds whole leaves only after a release whose golden marked it
+ * deprecated.
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
  */
 export const UNEXPORTED_TYPES = {
+  "@miragon/pulse-engine-connector": {
+    CockpitAppData:
+      "The cockpit's start data, which `cockpitAfterFailedStart` answers and a page hands on as it is through `PageView`'s `failedStart` (widget-shell's `FailedStart`, which answers any object), never building or reading it; exported, it would bring the cockpit's view models, which change with its routes, into `./widgets`.",
+  },
   "@miragon/pulse-ui": {
     BpmnBusinessObject: BPMN_JS,
     BpmnElementRegistry: BPMN_JS,
