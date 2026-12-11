@@ -27,8 +27,9 @@ import type { FollowUp } from "./view-host.js"
  * never a missing entry, `rejected` a write the engine contract refused in its target's state
  * (`[rejected]`: an incident a retry does not take or no longer open, a cluster's 404 or 409), and
  * four ways a write's plan ran nothing (W7 (c) of #842): `planDeclined` the person's no where
- * their chat app asked them to run it and `planUnanswered` an ask it handed back unanswered
- * (the write hooks' codes, {@link PLAN_DECLINED_CODE}), `planRefused` a token the server refused
+ * their chat app asked them to run it (a write's failure toast does not say it, as a dismissed
+ * dialog, `useActionFeedback`) and `planUnanswered` an ask it handed back unanswered (the write
+ * hooks' codes, {@link PLAN_DECLINED_CODE}), `planRefused` a token the server refused
  * (`[PLAN_TOKEN_EXPIRED]` and its siblings: expired, another plan's, engine's or caller's, or not
  * signed by a key it holds), and `planUnconfirmed` a plan `useToolMutation` met, which only
  * `useConfirmedWrite` runs ({@link PLAN_UNCONFIRMED_CODE}).

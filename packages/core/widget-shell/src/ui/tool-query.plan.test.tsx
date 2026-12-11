@@ -137,31 +137,33 @@ describe("useToolMutation where the person's chat app asked them", () => {
   })
 
   it.each([
-    [
-      "said no",
-      DECLINED,
-      "planDeclined",
-      "Nothing was sent because you said no. Start the change again if you want it after all.",
-    ],
-    [
-      "had the ask handed back",
-      UNANSWERED,
-      "planUnanswered",
-      "Nothing was sent because your chat app didn't ask you. Try again. If it happens again, make the change another way.",
-    ],
+    ["said no", DECLINED, "planDeclined"],
+    ["had the ask handed back", UNANSWERED, "planUnanswered"],
   ])(
     "fails the call where they %s, as useConfirmedWrite's first call does",
-    async (_case, answer, kind, line) => {
+    async (_case, answer, kind) => {
       const invalidate = vi.spyOn(client, "invalidateQueries")
       const { onSuccess, error } = await runDelete(answer)
 
       expect(onSuccess).not.toHaveBeenCalled()
       expect(invalidate).not.toHaveBeenCalled()
       expect(describeError(error, "en").kind).toBe(kind)
-      expect(toastWith("Couldn't delete the note")?.textContent).toContain(line)
       expect(sent()).toEqual([{ noteId: "n-1" }])
       // useConfirmedWrite meets the same answer in that chat app, so the console names no hook.
       expect(warn).not.toHaveBeenCalled()
     },
   )
+
+  it("toasts an ask handed back: the person saw no question", async () => {
+    await runDelete(UNANSWERED)
+    expect(toastWith("Couldn't delete the note")?.textContent).toContain(
+      "Nothing was sent because your chat app didn't ask you. Try again. If it happens again, make the change another way.",
+    )
+  })
+
+  // On 0.40.0's useConfirmedWrite their no raised a red toast; the cockpit closes silently.
+  it("says nothing on their no: the kit's failure toast takes it as a dismissed dialog", async () => {
+    await runDelete(DECLINED)
+    expect(document.querySelector('[data-slot="toast"]')).toBeNull()
+  })
 })

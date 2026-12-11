@@ -96,15 +96,18 @@ A widget's write through a registrar tool that plans first (a destructive or bul
 `plan` for the person's yes in a `ConfirmDialog`, which may show what it says (`plan.targets`,
 `plan.environment`), and `confirm()` sends the same arguments with its `planToken`, whose answer
 is the write's outcome. The hook says the outcome once: a toast after the write, after a first
-call that failed or ran nothing, and after a token the server refused (one expires after five
-minutes), which ends the plan, so the person starts the change again; the dialog's `error` after
-any other failure of the yes. The person's no where their chat app asked them, an ask it handed
-back and a refused token each say that nothing was sent (`describeError`). Only the first call's
-answer is read so, in the server's own shapes (its no names the plan declined), so a write's own
-answer that says `declined` stays its outcome. A write that plans nothing runs on `run`, as
-`useToolMutation` runs it, which suits only a write that never plans: a plan fails its call with
-no `onSuccess`, says that nothing was sent, and names `useConfirmedWrite` on the console and under
-Details; the person's no and an ask handed back fail it as this hook's first call.
+call that failed or whose ask the person's chat app handed back, and after a token the server
+refused (one expires after five minutes), which ends the plan, so the person starts the change
+again; the dialog's `error` after any other failure of the yes. The ask handed back and the refused
+token each say that nothing was sent (`describeError`). The person's no where their chat app asked
+them sends nothing and says nothing, as a dismissed dialog, the way the cockpit takes it:
+`useActionFeedback`'s failure toast shows nothing for it. Only the first call's answer is read so,
+in the server's own shapes (its no names the plan declined), so a write's own answer that says
+`declined` stays its outcome. A write that plans nothing runs on `run`, as `useToolMutation` runs
+it, which suits only a write that never plans: a plan fails its call with no `onSuccess`, says
+that nothing was sent, and names `useConfirmedWrite` on the console and under Details; the
+person's no and an ask handed back fail it as this hook's first call, so its toast says nothing
+on the no as well.
 
 Views render in German for a host locale whose language is `de` and in English otherwise; the
 design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`, and so do the

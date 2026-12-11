@@ -6,8 +6,9 @@ import type { Locale } from "./host-context.js"
  * said no where their chat app asked them to run it, their chat app handed the ask back
  * unanswered, the server refused the plan's token (expired, or no longer valid for this call or
  * this server, as Details says), or the view wrote through a hook that runs no plan
- * (`useToolMutation`; Details names the one that does). Part of `ERROR_LABELS`, so
- * `kit-words.test.ts` checks them with the rest.
+ * (`useToolMutation`; Details names the one that does). The person's no shows only where a widget
+ * words a write's error itself: a write's failure toast says nothing for it (`useActionFeedback`).
+ * Part of `ERROR_LABELS`, so `kit-words.test.ts` checks them with the rest.
  */
 export interface PlanErrorLabels {
   planDeclined: ErrorKindLabels

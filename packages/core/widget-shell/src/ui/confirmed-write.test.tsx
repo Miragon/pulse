@@ -192,40 +192,30 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     expect(sent()).toEqual([{ noteId: "n-1" }, { noteId: "n-1", planToken: TOKEN }])
   })
 
-  // A chat app whose client elicits asks the person within the plan's call (W7 (c) of #842).
-  it.each([
-    [
-      "said no",
-      { structuredContent: DECLINED },
-      "Nothing was sent because you said no. Start the change again if you want it after all.",
-    ],
-    [
-      "had the ask handed back unanswered",
-      { resultType: "input_required", requestState: TOKEN },
-      "Nothing was sent because your chat app didn't ask you. Try again. If it happens again, make the change another way.",
-    ],
-  ])(
-    "reports no write where the person's chat app asked and they %s: a toast says nothing was sent",
-    async (_case, answer, line) => {
-      const onSuccess = vi.fn()
-      const { result } = renderWrite(() => answer, { onSuccess })
-      const write = await ready(result)
-      act(() => write().run({ noteId: "n-1" }))
-      await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
+  // A chat app whose client elicits asks the person within the plan's call (W7 (c) of #842). An
+  // ask it hands back reached no one: the person clicked and saw no question, so a toast says so.
+  it("reports no write where the person's chat app handed its ask back: a toast says nothing was sent", async () => {
+    const onSuccess = vi.fn()
+    const unanswered = { resultType: "input_required", requestState: TOKEN }
+    const { result } = renderWrite(() => unanswered, { onSuccess })
+    const write = await ready(result)
+    act(() => write().run({ noteId: "n-1" }))
+    await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
 
-      const toast = toastWith("Couldn't delete the note")
-      expect(toast?.getAttribute("data-tone")).toBe("danger")
-      expect(toast?.textContent).toContain(line)
-      expect(onSuccess).not.toHaveBeenCalled()
-      expect(write().plan).toBeNull()
-      expect(write().error).toBeNull()
-      expect(sent()).toEqual([{ noteId: "n-1" }])
-    },
-  )
+    const toast = toastWith("Couldn't delete the note")
+    expect(toast?.getAttribute("data-tone")).toBe("danger")
+    expect(toast?.textContent).toContain(
+      "Nothing was sent because your chat app didn't ask you. Try again. If it happens again, make the change another way.",
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(write().plan).toBeNull()
+    expect(write().error).toBeNull()
+    expect(sent()).toEqual([{ noteId: "n-1" }])
+  })
 
   it("says it in German where the view speaks German", async () => {
     const { result } = renderWrite(
-      () => ({ structuredContent: DECLINED }),
+      () => ({ resultType: "input_required", requestState: TOKEN }),
       { feedback: { success: "Notiz gelöscht", failure: "Notiz konnte nicht gelöscht werden" } },
       "de",
     )
@@ -233,8 +223,32 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     act(() => write().run({ noteId: "n-1" }))
     await waitFor(() => expect(toastWith("Notiz konnte nicht gelöscht werden")).toBeTruthy())
     expect(toastWith("Notiz konnte nicht gelöscht werden")?.textContent).toContain(
-      "Es wurde nichts gesendet, weil du Nein gesagt hast. Starte die Änderung noch mal, wenn du sie doch willst.",
+      "Es wurde nichts gesendet, weil deine Chat-App dich nicht gefragt hat. Versuch es noch mal.",
     )
+  })
+
+  // On 0.40.0 their no raised a red toast; the cockpit closes as on a dismissed dialog instead.
+  it("says nothing where the person said no in their chat app's ask, as a dismissed dialog", async () => {
+    const onSuccess = vi.fn()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    const { result } = renderWrite(() => ({ structuredContent: DECLINED }), {
+      onSuccess,
+      invalidateKeys: [["notes:list"]],
+    })
+    const write = await ready(result)
+    act(() => write().run({ noteId: "n-1" }))
+    await waitFor(() => expect(write().pending).toBe(false))
+    // Give a toast the time it would take to show.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(toastWith("Couldn't delete the note")).toBeFalsy()
+    expect(toastWith("Note deleted")).toBeFalsy()
+    expect(document.querySelector('[data-slot="toast"]')).toBeNull()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(write().plan).toBeNull()
+    expect(write().error).toBeNull()
+    expect(sent()).toEqual([{ noteId: "n-1" }])
   })
 
   it("toasts a refusal of the plan's own call, with no plan left waiting", async () => {

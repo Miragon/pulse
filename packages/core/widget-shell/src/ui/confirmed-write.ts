@@ -6,12 +6,13 @@
  * waits in `plan` for the person's yes in the widget's `ConfirmDialog` (which may show what it
  * says), and `confirm` sends the second, whose answer is the write's outcome. A write that plans
  * nothing runs on `run`, as `useToolMutation` runs it. Where the person's chat app asks them within
- * the call, their yes writes on `run` and their no, or an ask it hands back unanswered, sent
- * nothing; only the first call's answer is read so, in the server's shapes alone, since a call
- * with the token never asks. A token the server refuses (one expires after five minutes) drops its
- * plan, so the person starts the change again for a new one. The engine module's
- * `useEngineAction` asks before the plan's call instead, in the dialog its policy asks for, and
- * keeps its own step.
+ * the call, their yes writes on `run`; their no sent nothing and says nothing, as a dismissed
+ * dialog, which is how the cockpit takes it (the toast's rule, `useActionFeedback`); and an ask it
+ * hands back unanswered sent nothing and says so, since they saw no question. Only the first
+ * call's answer is read so, in the server's shapes alone, since a call with the token never asks.
+ * A token the server refuses (one expires after five minutes) drops its plan, so the person starts
+ * the change again for a new one. The engine module's `useEngineAction` asks before the plan's
+ * call instead, in the dialog its policy asks for, and keeps its own step.
  */
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
@@ -28,10 +29,10 @@ export interface ConfirmedWriteOptions<TArgs, TResult> {
     /** Once the write ran ("Note deleted"); never after a plan. */
     success: string | ((result: TResult, args: TArgs) => string)
     /**
-     * The title of a failure while no plan waits for the person (its first call: a refusal, their
-     * no where their chat app asked them, an ask it handed back) and of a plan's token the server
-     * refused, whose line says why in `describeError`'s words; any other failure after their yes
-     * is the plan's dialog's (`error`).
+     * The title of a failure while no plan waits for the person (its first call: a refusal, an
+     * ask their chat app handed back) and of a plan's token the server refused, whose line says
+     * why in `describeError`'s words; any other failure after their yes is the plan's dialog's
+     * (`error`). Their no where their chat app asked them shows no toast.
      */
     failure: string
   }
@@ -137,6 +138,7 @@ export function useConfirmedWrite<
     if (waiting) {
       setState({ waiting, pending: false, error: null })
     } else if (nothing) {
+      // The person's no closes as a dismissed dialog: its toast says nothing (`useActionFeedback`).
       failed(nothing, step)
     } else {
       setState(IDLE)
