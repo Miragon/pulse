@@ -3,6 +3,7 @@
   "version": "0.40.0",
   "description": "Pulse's design kit for MCP App views and your own React UIs: shadcn-based primitives, components, the tone model and type scale, locale, toasts and formatters, the BPMN diagram with Pulse's markers and badges (./bpmn), and the Miragon theme over the vendored corporate-design tokens.",
   "license": "MIT",
+  "funding": "https://github.com/sponsors/Miragon",
   "keywords": [
     "react",
     "ui",
