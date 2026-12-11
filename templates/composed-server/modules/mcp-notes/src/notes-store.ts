@@ -24,7 +24,11 @@ export interface NotesListData {
 }
 
 export interface NotesStore {
-  list(filter?: { query?: string }): Note[]
+  /**
+   * `string | undefined`, as zod infers an optional argument (`z.string().optional()`), so a
+   * tool hands its arguments over as they are, with `exactOptionalPropertyTypes` on too.
+   */
+  list(filter?: { query?: string | undefined }): Note[]
 }
 
 const SEED: Note[] = [

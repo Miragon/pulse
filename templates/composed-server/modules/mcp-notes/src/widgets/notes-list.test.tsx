@@ -37,6 +37,7 @@ describe("the notes view", () => {
     const actions: HostAction[] = []
     const contexts: string[] = []
     const View = notesViews[NOTES_SHOW_NOTES]
+    if (View === undefined) throw new Error(`notesViews holds no view for ${NOTES_SHOW_NOTES}`)
     render(
       <TestViewHost
         locale="en"

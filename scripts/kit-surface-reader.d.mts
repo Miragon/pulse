@@ -54,6 +54,15 @@ export declare function readKitSurface(
   options?: ReadKitSurfaceOptions,
 ): KitSurfaceRead
 
+/**
+ * `unexported` alone, of a published library the kit lists no entry of (the engine module), its
+ * dist built unless `fromSource`.
+ */
+export declare function readUnexportedTypes(
+  packageDir: string,
+  options?: Omit<ReadKitSurfaceOptions, "surface">,
+): string[]
+
 /** The golden's text for `surface`, as golden:update writes it. */
 export declare function renderKitSurface(surface: KitSurface): string
 

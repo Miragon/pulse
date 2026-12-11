@@ -20,6 +20,7 @@
  * Beyond the kit, over every entry the package exports: a type of the package's own that a
  * declaration an entry exports names itself, which no entry exports and UNEXPORTED_TYPES does not
  * list, is a name a customer reads in a signature and can import from nowhere (`unexported`).
+ * `readUnexportedTypes` reads that alone, of a published library the kit lists no entry of.
  */
 /**
  * Its declarations, which the TypeScript of each package's golden test reads: knip resolves their
@@ -172,25 +173,14 @@ export function readKitSurface(
   packageDir,
   { surface = KIT_SURFACE, fromSource = false, unexportedTypes = UNEXPORTED_TYPES } = {},
 ) {
-  const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"))
+  const { manifest, fileOf, typed } = packageAt(packageDir)
   const part = surface[manifest.name]
   if (part === undefined) throw new Error(`the kit surface lists no entry of ${manifest.name}`)
-  const dist = path.resolve(packageDir, "dist")
-  const fileOf = (/** @type {string} */ entry) => path.resolve(packageDir, typesOf(manifest, entry))
   const entries = Object.keys(part)
     .sort(byCode)
     .map((entry) => ({ entry, file: fileOf(entry), listed: part[entry] }))
-  const typed = typedEntriesOf(manifest).map((entry) => ({ entry, file: fileOf(entry) }))
-  const host = fromSource
-    ? hostOver(COMPILER_OPTIONS, dist, emitDeclarations(packageDir, manifest))
-    : undefined
-  const program = ts.createProgram(
-    [...new Set([...entries, ...typed].map(({ file }) => file))],
-    COMPILER_OPTIONS,
-    host,
-  )
-  const checker = program.getTypeChecker()
-  const context = { checker, own: manifest.name, packages: new Map(), dist, fromSource }
+  const files = [...entries, ...typed].map(({ file }) => file)
+  const { program, context } = programOver(packageDir, manifest, files, fromSource)
   const read = entries.map((entry) => readEntry(context, program, entry))
   const targets = new Set(read.flatMap(({ kept }) => kept.map(({ target }) => target)))
   const reach = reachFrom(
@@ -208,11 +198,67 @@ export function readKitSurface(
     missing: read.flatMap(({ specifier, missing }) =>
       missing.map((name) => `${specifier}: ${name}`),
     ),
-    unexported: unexportedFindings(
-      unexportedTypesOf(context, program, typed),
-      unexportedTypes[manifest.name] ?? {},
-    ),
+    unexported: unexportedOf(program, context, typed, unexportedTypes),
   }
+}
+
+/**
+ * readKitSurface's `unexported` alone, for a published library the kit lists no entry of (the
+ * engine module, whose `./widgets` the starter imports beside the kit's packages): over every
+ * entry of the package at `packageDir`, what `unexportedFindings` says by the package's part of
+ * `unexportedTypes` (UNEXPORTED_TYPES by default), read from the declarations its build would
+ * write now with `fromSource`, its dist/ on disk without.
+ * @param {string} packageDir
+ * @param {{ fromSource?: boolean, unexportedTypes?: Readonly<Record<string, Readonly<Record<string, string>>>> }} [options]
+ */
+export function readUnexportedTypes(
+  packageDir,
+  { fromSource = false, unexportedTypes = UNEXPORTED_TYPES } = {},
+) {
+  const { manifest, typed } = packageAt(packageDir)
+  const files = typed.map(({ file }) => file)
+  const { program, context } = programOver(packageDir, manifest, files, fromSource)
+  return unexportedOf(program, context, typed, unexportedTypes)
+}
+
+/**
+ * The package at `packageDir`: its manifest, the declaration file of an entry, and its typed
+ * entries (every one that declares types) with their files.
+ * @param {string} packageDir
+ */
+function packageAt(packageDir) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"))
+  const fileOf = (/** @type {string} */ entry) => path.resolve(packageDir, typesOf(manifest, entry))
+  const typed = typedEntriesOf(manifest).map((entry) => ({ entry, file: fileOf(entry) }))
+  return { manifest, fileOf, typed }
+}
+
+/**
+ * A program over the declaration files `files` of the package at `packageDir`, with the context
+ * the symbol reading takes: the declarations its build would write now with `fromSource`, its
+ * dist/ on disk without.
+ * @param {string} packageDir
+ * @param {{ name: string, scripts?: Record<string, string> }} manifest
+ * @param {readonly string[]} files
+ * @param {boolean} fromSource
+ */
+function programOver(packageDir, manifest, files, fromSource) {
+  const dist = path.resolve(packageDir, "dist")
+  const host = fromSource
+    ? hostOver(COMPILER_OPTIONS, dist, emitDeclarations(packageDir, manifest))
+    : undefined
+  const program = ts.createProgram([...new Set(files)], COMPILER_OPTIONS, host)
+  const checker = program.getTypeChecker()
+  return {
+    program,
+    context: { checker, own: manifest.name, packages: new Map(), dist, fromSource },
+  }
+}
+
+/** What `unexportedFindings` says of the typed entries, by the package's part of the list. */
+function unexportedOf(program, context, typed, unexportedTypes) {
+  const found = unexportedTypesOf(context, program, typed)
+  return unexportedFindings(found, unexportedTypes[context.own] ?? {})
 }
 
 /** The declaration file of `entry` (its exports' `types`). */
