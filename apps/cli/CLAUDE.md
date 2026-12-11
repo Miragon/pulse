@@ -238,8 +238,9 @@ skip.
 register as a run's do (`addressedCommand`). tab takes the word after an option it does not know
 for its value, `--profile=dev` among them, so `completionWords` detaches a global option's value
 before tab reads the words. Both read no engine and name both dialects. tab lists
-a command's `description()`, so `useSummaryAsDescription` makes that the one-line summary while
-the help keeps the full text, and an option with a fixed set of values carries them through
+a command's `description()`, so `useSummaryAsDescription` makes that its summary, or the first
+clause of its description where it has none (the commands of `config` and `auth`), while the help
+keeps the full text, and an option with a fixed set of values carries them through
 `offerValues` (`apps/cli/src/cli/help.ts`), never commander's `.choices()`, which would refuse a
 value before the CLI's own USAGE error and list the values twice in the help.
 `apps/cli/src/cli/completion.test.ts` holds what it completes. tab ends every answer with "no

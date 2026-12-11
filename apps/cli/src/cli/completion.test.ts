@@ -35,6 +35,12 @@ describe("shell completion", () => {
     expect(lines.every((line) => /^[a-z][\w-]*\t/.test(line))).toBe(true)
   })
 
+  it("lists the commands of config and auth by the first clause of their description", async () => {
+    expect(await candidates(["config", "se"])).toEqual(["set\tCreate or update a profile"])
+    const lines = [...(await candidates(["config", ""])), ...(await candidates(["auth", ""]))]
+    expect(lines.filter((line) => /[.:;]\s/.test(line.split("\t")[1] ?? ""))).toEqual([])
+  })
+
   it("completes the options of an operation", async () => {
     expect(await names(["process-instance", "list", "--business-key"])).toEqual([
       "--business-key",

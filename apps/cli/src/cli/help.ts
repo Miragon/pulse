@@ -32,16 +32,24 @@ export function offerValues(option: Option, values: readonly string[]): void {
   VALUES_IN_DESCRIPTION.add(option)
 }
 
+/** The first clause of a description: the text before its first `: `, `; ` or `. `. */
+function firstClause(description: string): string {
+  return description.split(/[.:;]\s/, 1)[0] ?? description
+}
+
 /**
- * Makes `description()` the one-line summary (what shell completion lists) on every command that
- * has one; the command's own help still shows the full text.
+ * Makes `description()` one line, what shell completion lists: the summary of a command, or the
+ * first clause of its description where it has none (the commands of `config` and `auth`). The
+ * help still shows the full text, in the command's own help and in its group's.
  */
 export function useSummaryAsDescription(parent: Command): void {
   for (const command of parent.commands) {
+    const description = command.description()
     const summary = command.summary()
-    if (summary !== "") {
-      FULL_DESCRIPTIONS.set(command, command.description())
-      command.description(summary)
+    const line = summary === "" ? firstClause(description) : summary
+    if (line !== description) {
+      FULL_DESCRIPTIONS.set(command, description)
+      command.description(line)
     }
     useSummaryAsDescription(command)
   }
@@ -71,6 +79,9 @@ export function helpConfiguration(): HelpConfiguration {
     optionDescription: (option) =>
       VALUES_IN_DESCRIPTION.has(option) ? option.description : new Help().optionDescription(option),
     commandDescription: (command) => FULL_DESCRIPTIONS.get(command) ?? command.description(),
+    // commander lists a command by its summary, else its description, which is the full text
+    subcommandDescription: (command) =>
+      command.summary() || (FULL_DESCRIPTIONS.get(command) ?? command.description()),
     // the usage line shows the command name only; aliases are listed in the description
     commandUsage: (command) => [commandPath(command), command.usage()].join(" ").trimEnd(),
     // command lists show `claim <id>`: no aliases and no "[options]" (commander adds both, which
