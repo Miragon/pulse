@@ -7,7 +7,6 @@ import { useT } from "../messages/use-t.js"
 import { useClusterVariableWriter } from "./cluster-variables.js"
 import { isEditableVariable } from "./lib/coerce-value.js"
 import { useEngineAction } from "./lib/engine-action.js"
-import { EngineActionDialog } from "./lib/engine-action-dialog.js"
 import {
   type SetVariableArgs,
   typedVariableWriter,
@@ -113,8 +112,8 @@ function VariableRow(props: VariableEditProps) {
 
 /**
  * An instance's own variables, each editable where its engine takes the write: Camunda 7's typed
- * write, or on a Camunda 8 cluster (`dialect` c8) the contract's variable change, which asks first
- * (#842 S9). `businessKey` names the instance in that confirmation.
+ * write, or on a Camunda 8 cluster (`dialect` c8) the contract's variable change (#842 S9), both
+ * asking nothing. `businessKey` names the instance in the cluster's toast.
  */
 export function VariablesTable({
   variables,
@@ -141,13 +140,13 @@ export function VariablesTable({
     resetOn: variables,
     available: !readOnly && !cluster,
   })
-  const clusterWrite = useClusterVariableWriter({
+  const clusterWriter = useClusterVariableWriter({
     variables,
     target: { instanceId, businessKey, engine },
     available: !readOnly && cluster,
   })
   const writer = cluster
-    ? clusterWrite.writer
+    ? clusterWriter
     : typedVariableWriter(t, setVariable, { instanceId, engine })
   // No edit column at all: an empty trailing column would read as missing data.
   const entries = Object.entries(variables)
@@ -156,12 +155,7 @@ export function VariablesTable({
     return <TableEmptyState>{t("instanceSections.noVariables")}</TableEmptyState>
   }
 
-  return (
-    <>
-      <VariablesList entries={entries} writer={writer} />
-      {cluster && <EngineActionDialog action={clusterWrite.action} />}
-    </>
-  )
+  return <VariablesList entries={entries} writer={writer} />
 }
 
 /** The variables' table: an edit column only where the write runs. */

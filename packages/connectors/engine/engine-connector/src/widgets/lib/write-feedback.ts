@@ -60,10 +60,13 @@ export const writeFeedback = {
     success: t("feedback.variableSaved", { name }),
     failure: t("feedback.variableSaveFailed", { name }),
   }),
-  /** A cluster's variable change (#842 S9): its lists show it once the cluster has exported it. */
-  clusterVariable: (t: T, name: string): WriteFeedback<unknown> => ({
-    success: t("feedback.clusterVariableSaved", { name }),
-    failure: t("feedback.variableSaveFailed", { name }),
+  /**
+   * A cluster's variable change (#842 S9), which asks nothing: its toast names the instance too,
+   * and its lists show the change once the cluster has exported it.
+   */
+  clusterVariable: (t: T, name: string, instance: string): WriteFeedback<unknown> => ({
+    success: t("feedback.clusterVariableSaved", { name, instance }),
+    failure: t("feedback.clusterVariableSaveFailed", { name, instance }),
   }),
   /** A delegated task is resolved back to its owner, not completed; without one it is unassigned. */
   completeTask: (t: T, name: string): WriteFeedback<TaskCompletion> => ({

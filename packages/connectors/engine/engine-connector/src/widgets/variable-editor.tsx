@@ -45,12 +45,6 @@ function parsedEntry(entry: string, type: string | undefined): unknown {
 export interface VariableWriter {
   /** The write runs here: the table shows its edit column only then. */
   readonly allowed: boolean
-  /**
-   * The write asks first: its dialog, once closed, hands focus on by the one rule of every write
-   * (`write-focus.ts`: a row that opens nothing gives it to its table's tab stop), so the edit ends
-   * without taking it back itself, which the open dialog would refuse.
-   */
-  readonly asksFirst: boolean
   /** The text an edit of `variable` starts from. */
   entryOf(variable: VariableValue): string
   /**
@@ -73,7 +67,6 @@ export function typedVariableWriter(
 ): VariableWriter {
   return {
     allowed: action.allowed,
-    asksFirst: false,
     entryOf: (variable) => editText(variable.value),
     save(name, entry, variable, onSuccess) {
       const value = parsedEntry(entry, variable.type)
@@ -151,8 +144,7 @@ export function useVariableEdit(
     setEditing(false)
   }
   const save = () => {
-    const ended = writer.asksFirst ? () => setEditing(false) : stop
-    const invalid = writer.save(name, entry, variable, ended)
+    const invalid = writer.save(name, entry, variable, stop)
     setError(invalid)
     if (invalid === null) setAttempted(true)
   }

@@ -79,8 +79,6 @@ export const deSweep: MessageCatalog = {
   "confirmDialog.retryKeep": "Offen lassen",
   "confirmDialog.retryTitle": "Diesen Incident neu versuchen?",
   "confirmDialog.working": "Wird ausgeführt…",
-  "confirmDialog.variable": "Variable",
-  "confirmDialog.newValue": "Neuer Wert",
   "engineHealth.clusterRowLabel": "Fehler bei {activity}",
   "engineHealth.clustersHeading": "Häufigste Fehler, nach Ursache gruppiert",
   "engineHealth.colActions": "Aktionen",
@@ -290,12 +288,6 @@ export const deSweep: MessageCatalog = {
   "instanceSections.beyondLong":
     "Außerhalb des Wertebereichs von Long, {min} bis {max}. Gib eine Zahl aus diesem Bereich ein und speichere noch mal.",
   "instanceSections.noVariables": "Keine Variablen",
-  // Die Änderung einer Variablen auf einem Cluster fragt zuerst (#842 S9).
-  "instanceSections.confirmChangeTitle": "Variable {name} ändern?",
-  "instanceSections.confirmChangeDescription":
-    "Die Instanz arbeitet sofort mit dem neuen Wert weiter. Der Cluster speichert keinen Typ und übernimmt den Wert so, wie du ihn schreibst.",
-  "instanceSections.confirmChange": "Variable ändern",
-  "instanceSections.keepValue": "Wert behalten",
   "instanceSections.save": "Speichern",
   // Die Bedienelemente einer Variablenzeile nennen ihre Variable (F112).
   "instanceSections.editOf": "{name} bearbeiten",
