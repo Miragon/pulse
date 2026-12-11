@@ -113,7 +113,7 @@ function VariableRow(props: VariableEditProps) {
 /**
  * An instance's own variables, each editable where its engine takes the write: Camunda 7's typed
  * write, or on a Camunda 8 cluster (`dialect` c8) the contract's variable change (#842 S9), both
- * asking nothing. `businessKey` names the instance in the cluster's toast.
+ * asking nothing. `businessKey` names the instance in a save's toast on either dialect.
  */
 export function VariablesTable({
   variables,
@@ -147,7 +147,7 @@ export function VariablesTable({
   })
   const writer = cluster
     ? clusterWriter
-    : typedVariableWriter(t, setVariable, { instanceId, engine })
+    : typedVariableWriter(t, setVariable, { instanceId, businessKey, engine })
   // No edit column at all: an empty trailing column would read as missing data.
   const entries = Object.entries(variables)
 

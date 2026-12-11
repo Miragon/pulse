@@ -96,6 +96,7 @@ describe("focus after a write outside a row (F110)", RENDER, () => {
           variables={{ amount: { value: 42, type: "Integer" } }}
           instanceId="pi-1"
           engine="prod"
+          businessKey="ORD-1001"
         />
       </TestViewHost>,
     )
@@ -104,7 +105,8 @@ describe("focus after a write outside a row (F110)", RENDER, () => {
     fireEvent.change(entry, { target: { value: "43" } })
     fireEvent.keyDown(entry, { key: "Enter" })
 
-    await waitFor(() => expect(spoken()).toContain("Variable amount saved"))
+    // Its toast names the instance, as a cluster's does.
+    await waitFor(() => expect(spoken()).toContain("Variable amount saved in instance ORD-1001"))
     const edit = screen.getByRole("button", { name: /^Edit/ })
     expect(document.activeElement).toBe(edit)
 

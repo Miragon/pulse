@@ -21,11 +21,10 @@ export const deFeedback: MessageCatalog = {
   "feedback.instanceSuspendFailed": "Instanz {instance} konnte nicht ausgesetzt werden",
   "feedback.instanceActivated": "Instanz {instance} aktiviert",
   "feedback.instanceActivateFailed": "Instanz {instance} konnte nicht aktiviert werden",
-  "feedback.variableSaved": "Variable {name} gespeichert",
+  "feedback.variableSaved": "Variable {name} in Instanz {instance} gespeichert",
   "feedback.clusterVariableSaved":
     "Variable {name} in Instanz {instance} gespeichert. Die Listen des Clusters zeigen das ein paar Sekunden später.",
-  "feedback.variableSaveFailed": "Variable {name} konnte nicht gespeichert werden",
-  "feedback.clusterVariableSaveFailed":
+  "feedback.variableSaveFailed":
     "Variable {name} in Instanz {instance} konnte nicht gespeichert werden",
   "feedback.taskCompleted": "Aufgabe {name} abgeschlossen",
   "feedback.taskReturned": "Aufgabe {name} an {owner} zurückgegeben",
