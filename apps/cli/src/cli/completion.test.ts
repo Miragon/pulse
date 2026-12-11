@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { execute, fakeRuntime } from "../../test/support/fake-runtime.js"
-import { FLAVORS } from "../config/types.js"
+import { AUTH_TYPES, FLAVORS, OUTPUT_FORMATS } from "../config/types.js"
 import { run } from "./run.js"
 
 async function candidates(words: readonly string[], runtime = fakeRuntime()): Promise<string[]> {
@@ -46,6 +46,13 @@ describe("shell completion", () => {
     expect(await names(["process-instance", "list", "--sort-order", ""])).toEqual(["asc", "desc"])
     expect(await names(["process-instance", "list", "--output", ""])).toEqual(["json", "table"])
     expect(await names(["ping", "--flavor", ""])).toEqual([...FLAVORS])
+  })
+
+  it("offers the auth types and the values a profile stores", async () => {
+    expect(await names(["ping", "--auth", ""])).toEqual([...AUTH_TYPES])
+    expect(await names(["config", "set", "prod", "--auth", "c"])).toEqual(["clientCredentials"])
+    expect(await names(["config", "set", "prod", "--flavor", ""])).toEqual([...FLAVORS])
+    expect(await names(["config", "set", "prod", "--output", ""])).toEqual([...OUTPUT_FORMATS])
   })
 
   it("completes the commands of a group after global options typed before it", async () => {

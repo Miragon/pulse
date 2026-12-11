@@ -4,7 +4,7 @@
  * with mode 0600, with `--project` the project file, config-project.ts) and prints.
  */
 
-import type { Command } from "commander"
+import { type Command, Option } from "commander"
 import { BEARER_UNSET_KEYS } from "../../config/bearer-edit.js"
 import {
   deleteProfile,
@@ -17,7 +17,13 @@ import { settledTwice, writtenFile } from "../../config/file.js"
 import { OAUTH_UNSET_KEYS } from "../../config/oauth-edit.js"
 import { settledTwiceError } from "../../config/profile-problems.js"
 import { findProfile } from "../../config/resolve.js"
-import { type ConfigFile, FLAVORS, PROFILE_KEYS } from "../../config/types.js"
+import {
+  AUTH_TYPES,
+  type ConfigFile,
+  FLAVORS,
+  OUTPUT_FORMATS,
+  PROFILE_KEYS,
+} from "../../config/types.js"
 import { checkVariableNames } from "../../config/variable.js"
 import { renderValue } from "../../output/render.js"
 import { compact } from "../../util.js"
@@ -25,6 +31,7 @@ import { commandGroup, subcommand } from "../command.js"
 import type { CliContext } from "../context.js"
 import { type DisplayFlags, displayOf } from "../display.js"
 import { addGlobalOptions } from "../globals.js"
+import { offerValues } from "../help.js"
 import { collect } from "../options.js"
 import { addBearerOptions, bearerChanges } from "./config-bearer.js"
 import { editedLogins } from "./config-login.js"
@@ -194,6 +201,13 @@ async function removeProfile(name: string, command: Command, context: CliContext
   await editedLogins({ name, before, after: file, target }, context.runtime, false)
 }
 
+/** An option of a profile value whose allowed values shell completion offers; `set` checks them. */
+function profileValueOption(flags: string, description: string, values: readonly string[]): Option {
+  const option = new Option(flags, description)
+  offerValues(option, values)
+  return option
+}
+
 function registerSet(config: Command, context: CliContext): void {
   const set = subcommand(config, "set", CONFIG_DIALECTS)
     .description(
@@ -202,8 +216,16 @@ function registerSet(config: Command, context: CliContext): void {
     .argument("<profile>", "Profile name, e.g. local or prod-eu")
     .option("--url <url>", "REST API root, e.g. http://localhost:8080/engine-rest")
     .option("--engine <name>", "Named process engine")
-    .option("--flavor <name>", `Engine product: ${FLAVORS.join(", ")}`)
-    .option("--auth <type>", "Authentication: none, basic, oauth, bearer or clientCredentials")
+    .addOption(
+      profileValueOption("--flavor <name>", `Engine product: ${FLAVORS.join(", ")}`, FLAVORS),
+    )
+    .addOption(
+      profileValueOption(
+        "--auth <type>",
+        "Authentication: none, basic, oauth, bearer or clientCredentials",
+        AUTH_TYPES,
+      ),
+    )
     .option("--auth-user <name>", "Username for Basic auth")
     .option(
       "--auth-password-env <VAR>",
@@ -214,7 +236,13 @@ function registerSet(config: Command, context: CliContext): void {
       "Store the password read from the first line of stdin (plain text in the file; discouraged)",
     )
   addBearerOptions(addOAuthOptions(set))
-    .option("--output <format>", "Output format to store in the profile: json or table")
+    .addOption(
+      profileValueOption(
+        "--output <format>",
+        "Output format to store in the profile: json or table",
+        OUTPUT_FORMATS,
+      ),
+    )
     .option("--timeout <ms>", "Request timeout in milliseconds")
     .option(
       "-H, --header <header>",

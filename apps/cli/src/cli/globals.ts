@@ -5,7 +5,13 @@
  */
 
 import { type Command, Option } from "commander"
-import { type ConfigFlags, DEFAULT_FLAVOR, FLAVORS, OUTPUT_FORMATS } from "../config/types.js"
+import {
+  AUTH_TYPES,
+  type ConfigFlags,
+  DEFAULT_FLAVOR,
+  FLAVORS,
+  OUTPUT_FORMATS,
+} from "../config/types.js"
 import { compact } from "../util.js"
 import { offerValues } from "./help.js"
 import { collect } from "./options.js"
@@ -84,6 +90,7 @@ export const GLOBAL_OPTIONS: readonly GlobalOptionSpec[] = [
   {
     long: "auth",
     value: "<type>",
+    values: AUTH_TYPES,
     description:
       "Authentication: none, basic, oauth, bearer or clientCredentials; a username alone selects basic, a token bearer (env PULSE_CLI_AUTH)",
   },
