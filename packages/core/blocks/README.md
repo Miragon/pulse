@@ -629,10 +629,12 @@ release.
   badge and its canvas, its selection and bulk actions in the instance table's write slot.
 - The Pulse MCP server: the cockpit's board route (`@miragon/pulse-engine-connector`) renders them
   with widget-shell's table (row activation, the copy keys, the inline fit), its copyable id and its
-  BPMN canvas, and the server's web app its engine screen's process list with widget-shell's table,
-  its rows links to the process they open (`linkOf`), and its named id, its instance screen's
-  blocks with its plain table, links and copy, and its process screen's blocks with that table,
-  its badge on its BPMN canvas and Load more under its rows, every write slot empty.
+  BPMN canvas, its instance and incident views lay out a Json or Object variable with `JsonText`
+  (no screen block, so the chat's bundle still holds none of the screens), and the server's web
+  app its engine screen's process list with widget-shell's table, its rows links to the process
+  they open (`linkOf`), and its named id, its instance screen's blocks with its plain table, links
+  and copy, and its process screen's blocks with that table, its badge on its BPMN canvas and Load
+  more under its rows, every write slot empty.
 
 No surface renders the open incidents by cause and a cause's incidents yet, so no bundle holds
 them or their words.

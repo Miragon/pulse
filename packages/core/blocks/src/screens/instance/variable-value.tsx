@@ -11,7 +11,7 @@ import {
 import type { VariableRowData } from "@miragon/pulse-screens"
 import { useInstanceWords } from "../../messages/instance-words.js"
 import type { InstanceSlots } from "../slots.js"
-import { JsonText } from "./json-text.js"
+import { JsonText } from "../../format/json-text.js"
 
 /** A value longer than this opens on a line of its own, as an object or a list does. */
 const INLINE_LENGTH = 48
