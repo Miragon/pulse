@@ -33,7 +33,6 @@ import type {
 } from "../feed-contracts.js"
 import {
   definitionKeyInId,
-  definitionVersionFromId,
   elementNameIn,
   fetchNamesByDefinition,
   foldStatsByProcess,
@@ -239,7 +238,7 @@ export async function buildProcessInstancesData(
     processDefinitionKey: i.definitionId ? keyOf(i.definitionId) : null,
     ...tenantField(rowsSay.tenantOf(i)),
     processDefinitionName: i.definitionId ? rowsSay.nameOf(i.definitionId) : null,
-    version: definitionVersionFromId(i.definitionId),
+    version: rowsSay.versionOf(i),
     suspended: i.suspended ?? false,
     hasIncident: flagged.has(i.id),
     startTime: startOf.get(i.id) ?? null,

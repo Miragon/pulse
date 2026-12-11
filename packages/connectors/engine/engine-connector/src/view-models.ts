@@ -459,8 +459,9 @@ export interface InstanceDetailData {
    */
   tenantId?: string
   /**
-   * The version it runs on, where its id names none: a Camunda 8 cluster's bare key (#767 C5).
-   * Camunda 7's leaves it out, as its id names it (`definitionVersionOf`).
+   * The number of the version it runs on: a Camunda 8 cluster's from its definition (#767 C5),
+   * Camunda 7's as its id names it or, for a bare generated id, its read by id (#348). Absent
+   * where neither names one (that read failed).
    */
   definitionVersion?: number
   /** Null unread, and on a Camunda 8 cluster, which keeps no activity instances (`waits` instead). */

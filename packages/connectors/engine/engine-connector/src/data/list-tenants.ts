@@ -14,6 +14,7 @@ import { readCockpitProcess } from "./cockpit-process.js"
 import {
   type DefinitionById,
   type DefinitionInfo,
+  definitionVersionFromId,
   fetchDefinitionsById,
   fetchLatestDefinition,
   nameUnnamedDefinitions,
@@ -48,23 +49,36 @@ export function latestOfList(
   return readCockpitProcess(client, key, tenant).then(({ latest }) => latest)
 }
 
-/** What the rows of a page say of the version each runs on: its process's name and its tenant. */
+/**
+ * What the rows of a page say of the version each runs on: its process's name, its tenant and its
+ * number.
+ */
 interface RowDefinitions {
   nameOf: (definitionId: string) => string | null
   /** The version's tenant; none where it has none or it is unread. */
   tenantOf: (row: RawInstance) => string | undefined
+  /**
+   * The version's number as its read by id names it (#348), else as its id names it
+   * (`<key>:<version>:<deploymentId>`); null for a bare generated id whose read failed.
+   */
+  versionOf: (row: RawInstance) => number | null
 }
+
+/** Whether a row's version has a bare generated id (a long key's), which names no number. */
+const namesNoVersion = (row: RawInstance) =>
+  !!row.definitionId && definitionVersionFromId(row.definitionId) === null
 
 /**
  * The rows whose versions a page reads by id: every row of a list of every process (its names);
  * of a list of one key, those whose instance names a tenant (an instance of none runs a version of
- * none), so a list of the runs in none reads none.
+ * none) and those whose version's id names no number (#348), so a list of the runs in none whose
+ * ids name their versions reads none.
  */
 function rowsToRead(
   page: readonly RawInstance[],
   scoped: DefinitionInfo | null,
 ): readonly RawInstance[] {
-  return scoped === null ? page : page.filter((row) => row.tenantId)
+  return scoped === null ? page : page.filter((row) => row.tenantId || namesNoVersion(row))
 }
 
 /** The versions of `rows` by their ids; none read for no row. */
@@ -87,10 +101,11 @@ function tenantIn(versions: ReadonlyMap<string, DefinitionById> | null, row: Raw
 }
 
 /**
- * ENRICHMENT: a failed read leaves the names null, the rows then show their keys, and the tenants
- * unread, a row's drill then names the key alone. A list of one key names its process; its rows'
- * tenants are their versions' (`rowsToRead`), read by id only where an instance names one, so an
- * engine without tenants is asked nothing more.
+ * ENRICHMENT: a failed read leaves the names null, the rows then show their keys, the tenants
+ * unread, a row's drill then names the key alone, and the numbers those the ids name. A list of
+ * one key names its process; its rows' tenants and numbers are their versions' (`rowsToRead`),
+ * read by id only where an instance names a tenant or a version's id names no number, so an
+ * engine without tenants and long keys is asked nothing more.
  */
 export async function rowDefinitions(
   client: Client,
@@ -106,5 +121,8 @@ export async function rowDefinitions(
   return {
     nameOf: scoped ? () => scoped.name : nameOf,
     tenantOf: (row) => tenantIn(versions, row),
+    versionOf: (row) =>
+      (row.definitionId && versions?.get(row.definitionId)?.version) ||
+      definitionVersionFromId(row.definitionId),
   }
 }
