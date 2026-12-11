@@ -127,6 +127,10 @@ Code, the plugin makes Claude use the CLI whenever a task touches an engine:
 ·
 [Source and contributing](https://github.com/Miragon/pulse/blob/main/docs/cli/development.md)
 
+## Sponsor
+
+We keep Pulse CLI open source and maintain it between client projects. If you or your agent run your engine from the shell with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.

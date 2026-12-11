@@ -107,6 +107,10 @@ deployed diagram across engines, so your team shares one view of its processes.
 ·
 [Source and contributing](https://github.com/Miragon/pulse/blob/main/apps/vscode/CONTRIBUTING.md)
 
+## Sponsor
+
+We keep Pulse for VS Code open source and maintain it between client projects. If it puts the root cause of an incident next to your code, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/).
