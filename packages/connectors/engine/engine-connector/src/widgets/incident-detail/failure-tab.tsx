@@ -63,7 +63,7 @@ export interface RemedyProps {
   onRetry?: () => void
   retrying: boolean
   retried: boolean
-  retryError?: string | null
+  retryError?: Error | null
   /** The retry's toast said its failure aloud already (`errorSaid`). */
   retryErrorSaid?: boolean
 }

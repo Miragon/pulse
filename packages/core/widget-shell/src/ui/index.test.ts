@@ -51,6 +51,7 @@ describe("the /widgets entry", () => {
       "WebApiError",
       "WidgetShell",
       "askAiPrompt",
+      "askNotRun",
       "createPageReader",
       "createTestQueryClient",
       "createTranslator",

@@ -84,7 +84,7 @@ export function useIncidentRecovery(
       const found = remedy(incident)
       return found !== null && found.action.pending(found.target)
     },
-    errorOf(incident: RecoverableIncident): string | null {
+    errorOf(incident: RecoverableIncident): Error | null {
       const found = remedy(incident)
       return found ? found.action.error(found.target) : null
     },

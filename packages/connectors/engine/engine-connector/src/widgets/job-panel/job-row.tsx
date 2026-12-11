@@ -247,7 +247,7 @@ export function JobRetryError({
   said,
   columns,
 }: {
-  error: string | null
+  error: Error | null
   said: boolean
   columns: number
 }) {

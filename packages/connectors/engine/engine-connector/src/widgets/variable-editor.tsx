@@ -55,7 +55,8 @@ export interface VariableWriter {
   /** What `name` shows: the value a write saved until fresh data replaces it. */
   shown(name: string, original: VariableValue): VariableValue
   pending(name: string): boolean
-  error(name: string): string | null
+  /** The failure of the write to `name`, its code kept (`EngineAction.error`). */
+  error(name: string): Error | null
   errorSaid(name: string): boolean
 }
 
@@ -105,7 +106,7 @@ export interface VariableEdit {
   readonly editing: boolean
   readonly entry: string
   readonly error: string | null
-  readonly serverError: string | null
+  readonly serverError: Error | null
   /** The save's toast said its failure aloud already (`errorSaid`). */
   readonly serverErrorSaid: boolean
   readonly saving: boolean

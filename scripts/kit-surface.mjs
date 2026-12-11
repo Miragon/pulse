@@ -210,6 +210,8 @@ export const UNEXPORTED_TYPES = {
     PathsAt: READ_SHAPES,
     PlanBinding:
       "What a plan's token binds, which the registrar hands its signer; a module hands the registrar a signer (`ToolRegistrarOptions.plans`) and signs no plan itself.",
+    PlanNotRunError:
+      "The failure `askNotRun` answers for a write whose plan ran nothing, which a view throws as it gets it and `describeError` words by its code; a view never builds one.",
     PlannedTool:
       "The part of a `ToolConfig` that `needsPlan` reads, which a `ToolConfig` fits as it is.",
     RecordedTool: BOOT_APP,
