@@ -60,6 +60,7 @@ calls hang, use a named tunnel). Anyone with that URL reaches the server, so kee
 To debug, press F5 in VS Code (`.vscode/launch.json`) or run any command in a JavaScript Debug Terminal.
 
 Mutation testing runs nightly, never on a pull request, over the packages `MUTATED_PACKAGES` names (the list and why: the repository's [`CLAUDE.md`](https://github.com/Miragon/pulse/blob/main/CLAUDE.md#verification-what-each-check-actually-covers)); locally `pnpm --fail-if-no-match --filter <package> exec stryker run`.
+The dependency audit runs nightly too: `pnpm audit --audit-level high` over the lockfile, dev dependencies included, fails on a high or critical advisory and keeps one issue open until a night finds none.
 
 Editors read only `tsconfig.json`: each widget, host-bundle and test tree has a nested one extending the `tsconfig.<x>.json` that checks it (`pnpm lint:package-scripts`); `.vscode/` pins TypeScript.
 

@@ -960,3 +960,15 @@ calls and a Claude artifact's caller, c8-core's rules, and a chart's data helper
 `./format` (owner decision 2026-11-30), each package's files in its `stryker.config.json`. A package joins only by an owner decision, as an entry in
 `MUTATED_PACKAGES` (`scripts/check-package-scripts.mjs`). Locally:
 `pnpm --fail-if-no-match --filter <package> exec stryker run`.
+
+**The dependency audit** runs nightly too (`.github/workflows/audit-nightly.yml`, owner decision
+2026-12-10, never on a pull request, so it blocks none): `pnpm audit --audit-level high` over the
+lockfile, dev dependencies included, since the artifacts bundle some and the toolchain builds
+them all. A high or critical advisory fails the run and keeps one issue open, labelled
+`dependency-audit`, which a clean night closes; only the main branch's runs write it, a dispatch
+on another branch is a dry run (`scripts/audit-nightly.mjs`). `pnpm lint:github` pins its
+triggers, its audit step line by line and its permissions, and refuses the plain ways to narrow
+it (an `npm_config_*` or `pnpm_config_*` env key, a plain key in `.npmrc` or
+`pnpm-workspace.yaml`, `continue-on-error`); it holds the workflow against a careless edit, review
+against a deliberate one (`scripts/check-github-config-audit.mjs`). Locally:
+`pnpm audit --audit-level high`.
