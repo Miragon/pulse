@@ -63,7 +63,13 @@
  *   (check-github-config-scripts-tests.mjs);
  * - no CLI binary matrix (publish-cli.yml, ci.yml) builds on an Intel Mac runner, where Node.js
  *   supports no single executable, and each names its runners as labels the check reads
- *   (check-github-config-cli-binaries.mjs).
+ *   (check-github-config-cli-binaries.mjs);
+ * - the nightly pnpm audit (audit-nightly.yml) runs on its schedule and by dispatch alone, one run
+ *   at a time, in an audit step pinned line by line, so pnpm gets exactly
+ *   `audit --audit-level high --json` (every dependency, the owner's level), refusing the plain
+ *   ways to narrow it and continue-on-error, in a job that holds contents: read, and writes its
+ *   issue for the main branch alone, from a job that runs no package manager
+ *   (check-github-config-audit.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -75,6 +81,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { parse } from "yaml"
+import { checkAuditNightly } from "./check-github-config-audit.mjs"
 import { checkCliBinaryRunners } from "./check-github-config-cli-binaries.mjs"
 import { checkEnginesResult } from "./check-github-config-engines.mjs"
 import { checkAlwaysOnGuards } from "./check-github-config-guards.mjs"
@@ -1970,6 +1977,7 @@ export function checkRepo(root) {
     ...checkVscodeE2e(workflows, textOf(ENGINE_SCRIPT)),
     ...checkEnginesResult(workflows.get(CI_WORKFLOW)),
     ...checkCliBinaryRunners(workflows),
+    ...checkAuditNightly(workflows, textOf),
   ]
 }
 
@@ -1994,7 +2002,7 @@ if (isMain) {
       "image, the starter's mirror), no build next to a credential, the actions' commit pins, " +
       "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
       "the guards over Markdown on every pull request, the scripts tests on Node 24, " +
-      "the Camunda 8 legs, Pulse for VS Code's e2e jobs, the Engines check and the CLI binaries " +
-      "without an Intel Mac hold.",
+      "the Camunda 8 legs, Pulse for VS Code's e2e jobs, the Engines check, the CLI binaries " +
+      "without an Intel Mac and the nightly audit hold.",
   )
 }

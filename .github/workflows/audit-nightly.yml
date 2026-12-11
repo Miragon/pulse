@@ -1,0 +1,117 @@
+name: Audit (nightly)
+
+# `pnpm audit` over pnpm-lock.yaml every night (owner decision 2026-12-10): a high or critical
+# advisory fails the run, and one issue, labelled dependency-audit, lists every such advisory with
+# its paths and the versions that fix it until a night finds none, which closes it. Before #914
+# twelve advisories stood open that no gate reported: transitive ones Dependabot's version
+# updates did not raise.
+#
+# Dev dependencies count: the artifacts bundle code their manifests declare as dev dependencies
+# (the web app's page its React and pulse-ui, the docs site its Mermaid with DOMPurify), and the
+# toolchain builds every artifact. On the lockfile before #914, --prod reported three of its six
+# high and critical advisories and missed ws, minimatch and DOMPurify.
+#
+# No pull request runs it and no check requires it: an advisory published overnight would turn
+# every open pull request red, whatever it changed. The audit installs no dependency (pnpm reads
+# the lockfile and asks the registry), and the job that holds issues: write runs no package
+# manager, only Node and the GitHub CLI on the report the audit job uploads
+# (scripts/audit-nightly.mjs). A registry error fails the audit job and sets no outcome, so the
+# issue stays as it was. Only the main branch's runs write the issue: a dispatch on another branch
+# audits its lockfile, reads the issue and logs what it would send. `pnpm lint:github` pins this
+# shape, the audit's command and the repository's pnpm settings that would narrow it
+# (scripts/check-github-config-audit.mjs).
+on:
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+# One run at a time, so two runs never open two issues.
+concurrency:
+  group: audit-nightly
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  audit:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      outcome: ${{ steps.audit.outputs.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # pnpm exits 1 on an advisory at the audit level and on a registry error alike; the report
+      # tells them apart, and sets the outcome only for a report it can read.
+      - id: audit
+        name: Audit the lockfile
+        run: |
+          mkdir -p reports/audit
+          status=0
+          pnpm audit --audit-level high --json > reports/audit/audit.json || status=$?
+          node scripts/audit-nightly.mjs report reports/audit/audit.json "$status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-report
+          path: reports/audit/
+          retention-days: 14
+
+      # Fails on a finding, and on a night that set no outcome at all.
+      - name: Fail unless the lockfile is clean
+        if: steps.audit.outputs.outcome != 'clean'
+        run: |
+          echo "::error::A high or critical advisory (the step Audit the lockfile lists it); the job Audit issue keeps its issue"
+          exit 1
+
+  issue:
+    name: Audit issue
+    needs: audit
+    # On the audit's outcome, not its result: a finding fails that job, and this one still writes
+    # the issue. No outcome (a registry error, a report it could not read) runs nothing here.
+    if: ${{ !cancelled() && needs.audit.outputs.outcome != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: audit-report
+          path: reports/audit
+
+      # Writes for the main branch alone (a schedule runs there): a dispatch on another branch
+      # is a dry run, so a branch's lockfile never closes or opens the main branch's issue.
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AUDIT_ISSUE_WRITES: ${{ github.ref == 'refs/heads/main' }}
+        run: node scripts/audit-nightly.mjs issue reports/audit/findings.json

@@ -650,7 +650,9 @@ const DOCS_BUDGETS = {
   "mcp/getting-started.md": 360,
   "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
-  "mcp/developer.md": 800,
+  // 840 since it names the nightly dependency audit beside mutation testing (owner decision
+  // 2026-12-10).
+  "mcp/developer.md": 840,
   // Raised for what a cluster's readOnly means, its default and a server without OAuth (#842 S1),
   // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
   // a cluster takes in operations and the reference its records carry (#842 S5), for the keys
