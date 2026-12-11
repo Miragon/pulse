@@ -85,9 +85,15 @@ function expectedSpec(anchor: Manifest, name: string, peer: boolean): string | u
   return peer ? (anchor.peerDependencies?.[name] ?? exact) : exact
 }
 
+/** A version's major, minor and patch. */
+type Version = readonly [major: number, minor: number, patch: number]
+
 /** Whether `range`, a caret range `^M.m.p` with M >= 1, admits the exact `version` `M.m.p`. */
 function caretAdmits(range: string, version: string): boolean {
-  const parts = (pattern: RegExp, value: string) => pattern.exec(value)?.slice(1).map(Number)
+  const parts = (pattern: RegExp, value: string): Version | undefined => {
+    const match = pattern.exec(value)
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined
+  }
   const low = parts(/^\^(\d+)\.(\d+)\.(\d+)$/, range)
   const at = parts(/^(\d+)\.(\d+)\.(\d+)$/, version)
   if (!low || !at || low[0] === 0 || low[0] !== at[0]) return false

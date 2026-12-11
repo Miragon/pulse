@@ -17,11 +17,10 @@ const ENV_EXAMPLE = path.join(import.meta.dirname, "..", "..", ".env.example")
 
 /** `FOO=…` lines as name and value, commented-out (`# FOO=…`) examples included. */
 function documented(content: string): Array<[name: string, value: string]> {
-  return content
-    .split("\n")
-    .map((line) => /^#?\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(line))
-    .filter((match): match is RegExpExecArray => match !== null)
-    .map((match) => [match[1], match[2]])
+  return content.split("\n").flatMap((line): Array<[name: string, value: string]> => {
+    const [, name, value] = /^#?\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(line) ?? []
+    return name === undefined || value === undefined ? [] : [[name, value]]
+  })
 }
 
 /** Keys from `FOO=…` lines, commented-out (`# FOO=…`) examples included. */
