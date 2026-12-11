@@ -655,9 +655,11 @@ const DOCS_BUDGETS = {
   // for the write audit line: what it holds and what it never holds (#842 S3), and for the retry
   // a cluster takes in operations and the reference its records carry (#842 S5), for the keys
   // that sign a destructive write's plan and what its plan's call logs (#842 S7), for the
-  // variable change a cluster takes beside the retry (#842 S9), and for its cancel in admin (#842
-  // S8).
-  "mcp/operations.md": 3500,
+  // variable change a cluster takes beside the retry (#842 S9), for its cancel in admin (#842
+  // S8), and for a plan's token, which confirms its plan again within its five minutes, what the
+  // engine does with a second send and when a client reads the engine before it (owner decision
+  // 2026-12-10).
+  "mcp/operations.md": 3660,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
@@ -774,8 +776,10 @@ const DOCS_BUDGETS = {
   // its call, #842 S7, for the contract's variable change on every dialect, #842 S9, and for its
   // cancel of a root instance with a reason, #842 S8, and for the three writes a cluster takes
   // and that it writes only on a server with OAuth, with its one client's grants, which the
-  // multi-engine section left unsaid after #842 S9 and S8) and the common settings.
-  "mcp/reference.md": 2310,
+  // multi-engine section left unsaid after #842 S9 and S8, and for a plan's token, which confirms
+  // its plan on each call within its five minutes, owner decision 2026-12-10) and the common
+  // settings.
+  "mcp/reference.md": 2320,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
