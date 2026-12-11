@@ -817,14 +817,15 @@ const DOCS_BUDGETS = {
   // The CLI's pages (docs/cli/).
   "cli/index.md": 190,
   "cli/getting-started.md": 660,
-  // (raised for its shell completion section: the scripts of four shells, where they go and what
-  // they leave out)
-  "cli/installation.md": 850,
+  // Raised for its shell completion: the scripts of four shells, where they go, what they complete
+  // and what they leave out (#524).
+  "cli/installation.md": 940,
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
   // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
   // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841).
   "cli/workflow-commands.md": 650,
-  "cli/commands.md": 700,
+  // Raised for how to find a command, with Tab or without it (#494).
+  "cli/commands.md": 760,
   "cli/recipes.md": 410,
   // Output, errors and exit codes (raised for DIALECT_NOT_SERVED: each command names the APIs it
   // runs on and refuses an engine of another before it reads stdin or sends a request, #841 L1;

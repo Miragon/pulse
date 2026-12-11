@@ -230,6 +230,19 @@ engine stores.
 the docs tests key on `CLI_NAME` and fail on a code block that runs `pulse-cli`, which they would
 skip.
 
+## Shell completion
+
+`@bomb.sh/tab` reads the program as `createProgram` builds it for the run
+(`apps/cli/src/cli/completion.ts`): `pulse completion <shell>` prints the script of a shell for
+`pulse`, and the script asks the hidden `pulse complete -- <words>`, whose words name the group to
+register as a run's do (`addressedCommand`). Both read no engine and name both dialects. tab lists
+a command's `description()`, so `useSummaryAsDescription` makes that the one-line summary while
+the help keeps the full text, and an option with a fixed set of values carries them through
+`offerValues` (`apps/cli/src/cli/help.ts`), never commander's `.choices()`, which would refuse a
+value before the CLI's own USAGE error and list the values twice in the help.
+`apps/cli/src/cli/completion.test.ts` holds what it completes. tab ends every answer with "no
+file completion", so a path after `deploy`, `--config` or `@` is typed, as `docs/cli/` says.
+
 ## Docs move with the code
 
 A change to a command, an option, an output or an error changes, in the same commit, the guide

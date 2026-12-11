@@ -22,6 +22,9 @@ The command is `pulse` (`pulse-cli` is a second name of the same program).
 - **Standalone executable** (Linux, Apple silicon Macs, Windows, no Node.js) or **container image**
   `ghcr.io/miragon/pulse-cli`: see [Installation](https://miragon.github.io/pulse/cli/installation),
   which also covers proxies and certificates.
+- **Tab completion** for bash, zsh, fish and PowerShell: `pulse completion <shell>` prints the
+  script, and the Homebrew formula installs it
+  ([Shell completion](https://miragon.github.io/pulse/cli/installation#shell-completion)).
 
 ## Get started
 

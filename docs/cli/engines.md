@@ -27,7 +27,7 @@ A cluster from 8.9 on speaks the Orchestration Cluster REST API, which the CLI r
 catalog of its own (the [decision](adr/002-camunda-8-is-a-separate-api.md)). `pulse ping` reads
 its topology and prints its version, and `pulse status` gives the status the MCP server's
 `engine_status` gives ([Workflow commands](workflow-commands.md)); `commands`, `describe`, `guide`,
-`config`, `auth status` and `auth logout` run too, and every other command fails with
+`config`, `completion`, `auth status` and `auth logout` run too, and every other command fails with
 `DIALECT_NOT_SERVED` before it sends anything.
 
 ```sh

@@ -115,24 +115,35 @@ docker run --rm -it --user "$(id -u):$(id -g)" -v "$HOME/.config/pulse-cli:/conf
   `gh attestation verify oci://ghcr.io/miragon/pulse-cli:<version> --repo Miragon/pulse` verifies
   it.
 
+## Shell completion
+
+`pulse completion <shell>` prints the completion script of bash, zsh, fish or PowerShell. Save it
+where your shell loads it; the Homebrew formula does that for bash, zsh and fish.
+
+```sh
+mkdir -p ~/.zfunc && pulse completion zsh > ~/.zfunc/_pulse
+mkdir -p ~/.local/share/bash-completion/completions
+pulse completion bash > ~/.local/share/bash-completion/completions/pulse
+mkdir -p ~/.config/fish/completions
+pulse completion fish > ~/.config/fish/completions/pulse.fish
+```
+
+PowerShell loads it from a file beside your profile:
+
+```powershell
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+pulse completion powershell > (Join-Path (Split-Path $PROFILE) pulse-completion.ps1)
+Add-Content $PROFILE '. (Join-Path (Split-Path $PROFILE) pulse-completion.ps1)'
+```
+
+After an upgrade, run your `pulse completion` line again. For zsh, add `fpath=(~/.zfunc $fpath)` to
+`~/.zshrc` before `compinit`. The bash script needs bash 4 or later and the bash-completion package.
+Tab then completes the groups, the commands and their options, and the values of an option with a
+fixed set, such as `--output`, `--flavor` or `--auth`. It never asks the engine, so it offers no
+ids, and it offers no profile names or file names either: after `deploy`, `--config` or `@`, type
+the path. It completes `pulse`, not the second name `pulse-cli`.
+
 ## Compatibility
 
 The CLI works with Operaton, CIB seven and Camunda 7. The tested versions and how to choose the
 engine: [Engines](engines.md).
-
-## Shell completion
-
-`pulse completion <bash|zsh|fish|powershell>` prints a completion script for commands, options
-and fixed values. It never contacts the engine, so ids, profile names and file names are not
-completed: after `deploy`, `--config` or `@`, type the path. The second name `pulse-cli` gets no
-completion.
-
-```sh
-mkdir -p ~/.zfunc && pulse completion zsh > ~/.zfunc/_pulse
-pulse completion bash > ~/.local/share/bash-completion/completions/pulse
-pulse completion fish > ~/.config/fish/completions/pulse.fish
-pulse completion powershell >> $PROFILE
-```
-
-For zsh add `fpath=(~/.zfunc $fpath)` to `~/.zshrc` before `compinit`. The bash script needs bash
-4 or later and the bash-completion package.
