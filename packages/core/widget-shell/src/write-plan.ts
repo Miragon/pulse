@@ -17,6 +17,7 @@ import { askToRun, declinedAnswer, elicitsPlan, planAnswer } from "./plan-elicit
 import type { PlanBinding, PlanSigner } from "./plan-token.js"
 import { PLAN_TOKEN, PLANNED, type PlanFacts, type PlannedRequest } from "./protocol/write-plan.js"
 import { getMcpRequestInfo } from "./request-context.js"
+import type { ToolShape } from "./tool-registrar.js"
 import type { WriteAudit } from "./write-audit.js"
 
 // What a plan names is the tree both halves share (src/protocol/): a view reads it from the answer.
@@ -38,8 +39,6 @@ export interface WritePlan<TClient, TArgs> {
   readonly routedBy?: string
 }
 
-type ZodRawShape = Record<string, z.ZodType>
-
 type Handler<TClient, TArgs> = (
   client: TClient,
   args: TArgs,
@@ -50,7 +49,7 @@ type Handler<TClient, TArgs> = (
 export interface PlannedTool<TClient, TArgs> {
   readonly name: string
   readonly annotations?: ToolAnnotations
-  readonly inputSchema?: ZodRawShape
+  readonly inputSchema?: ToolShape
   readonly outputSchema?: unknown
   readonly audit?: WriteAudit<TArgs>
   readonly plan?: WritePlan<TClient, TArgs>
@@ -82,7 +81,7 @@ export function needsPlan(tool: PlannedTool<unknown, never>): boolean {
 }
 
 /** The input of a tool that plans: its own and the token, which carries no text of its own. */
-export function plannedInput(shape: ZodRawShape = {}): ZodRawShape {
+export function plannedInput(shape: ToolShape = {}): ToolShape {
   return { ...shape, [PLAN_TOKEN]: z.string().optional() }
 }
 
