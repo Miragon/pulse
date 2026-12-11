@@ -58,14 +58,13 @@ export function engineScreenOf(engine: string, place: Place): PageScreen | undef
  * process's id can be a segment of its address: in the tenant the place names (a process's, or the
  * one its list is narrowed to, which a process whose key holds others opens; none for null, the
  * process without one), its running instances listed, with its incidents in focus those with
- * incident. At the engine's incidents narrowed to a process, a place of the same shape, the incident
- * screen narrowed to the engine and the process (#671 S7b).
+ * incident; none at another view of the same shape (the jobs of a process).
  */
 export function processScreenOf(engine: string, place: Place): PageScreen | undefined {
   const { view, focus, processDefinitionKey: process } = place
   const tenantId = place.tenantId ?? place.onlyTenant
   const instances = view === "process-instances" && focus === undefined
-  if (view !== "process-detail" && !instances) return engineIncidentsScreenOf(place)
+  if (view !== "process-detail" && !instances) return undefined
   if (!isSegment(process)) return undefined
   const inTenant = typeof tenantId === "string" && tenantId !== "" ? { tenantId } : {}
   if (focus === undefined) {

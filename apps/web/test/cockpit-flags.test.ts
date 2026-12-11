@@ -3,17 +3,16 @@ import { routeOf } from "../src/router/routes.js"
 import { cockpitProperties } from "./cockpit-tool.js"
 
 /**
- * The cockpit's query (the address of every view before the page's own addresses, which the page
- * still reads) reaches `engine_open_cockpit` one argument per parameter, as text, but for the
- * arguments that take no text (src/router/routes.ts, `COCKPIT_FLAGS`): those read `true` and
- * `false`. The list copies the tool's input schema, so this holds it to the schema as the tool
- * registers it: a boolean the connector adds fails here until the page reads it, and the page reads
- * no other argument as one.
+ * The cockpit's query (the address of a place no other address names whole) reaches
+ * `engine_open_cockpit` one argument per parameter, as text, but for the arguments that take no
+ * text (src/router/routes.ts, `COCKPIT_FLAGS`): those read `true` and `false`. The list copies the
+ * tool's input schema, so this holds it to the schema as the tool registers it: a boolean the
+ * connector adds fails here until the page reads it, and the page reads no other argument as one.
  */
 
-/** The argument the page makes of `?<key>=<value>` on the cockpit's old page, beside a view. */
+/** The argument the page makes of `?<key>=<value>` in the cockpit's query, beside a view. */
 function argumentOf(key: string, value: string): unknown {
-  const search = key === "view" ? `?view=${value}` : `?view=overview&${key}=${value}`
+  const search = key === "view" ? `?view=${value}` : `?view=nowhere&${key}=${value}`
   const route = routeOf({ pathname: "/app/cockpit", search })
   return route.kind === "view" ? route.place[key] : undefined
 }

@@ -32,9 +32,9 @@ export const NAV_SECTIONS: Readonly<Record<NavDialect, readonly NavSection[]>> =
 
 /**
  * Whether the page finds an incident of a dialect's engine by its id alone (a drill of the cockpit
- * to one, an old address of one): through the cockpit's incident view (`incident-detail`), whose
- * feed reads Camunda 7's, and which `engine_open_cockpit` opens at the instance that holds a
- * Camunda 8 cluster's (#767 C7, `INCIDENT_AT_INSTANCE`). Held by `test/nav-sections.test.tsx` to
+ * to one, its address in the cockpit's query): through the cockpit's incident view
+ * (`incident-detail`), whose feed reads Camunda 7's, and which `engine_open_cockpit` opens at the
+ * instance that holds a Camunda 8 cluster's (#767 C7, `INCIDENT_AT_INSTANCE`). Held by `test/nav-sections.test.tsx` to
  * the views `engine_open_cockpit` offers each dialect alone.
  */
 export const INCIDENT_BY_ID: Readonly<Record<NavDialect, boolean>> = { c7: true, c8: true }

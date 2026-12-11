@@ -154,7 +154,7 @@ const sameScreen = (one: PageScreen, other: PageScreen | undefined): boolean =>
  * state of its own (its list's filter) rides in the address's query: a change names the current
  * entry anew (`refine`), and a move between two entries of the screen the page shows keeps it,
  * which takes the entry's state. An address that names no view (the signed-out page's) loads anew.
- * An old address is replaced by its canonical one in its entry.
+ * Another spelling of an address is replaced by its canonical one in its entry.
  */
 export function createPageRouter(env: RouterEnv, first: ViewRoute): PageRouter {
   const listeners = new Set<() => void>()

@@ -269,10 +269,11 @@ test.describe("the cockpit as a page", () => {
  * The page's address follows the cockpit (N1) and the page navigates itself: every view has its
  * canonical address (`/app/engines/<engine>/…`), a drill and a section are each a new entry of the
  * browser's history; Back and Forward are the entries around it, the trail as it was left there and
- * no second call of the view tool; a reload and a sign-in show the view the address names; an old
- * address (`/app/cockpit?view=…`) gives way to the view's own in its entry; a section and an
- * engine of the page's navigation are each an entry, marked current through Back and Forward; an
- * address that left the pages (/app/fleet, a cause's old one) is the server's 404; the
+ * no second call of the view tool; a reload and a sign-in show the view the address names; a section
+ * and an engine of the page's navigation are each an entry, marked current through Back and
+ * Forward; an address that left the pages (/app/fleet, a cause's old one) is the server's 404, and
+ * one that left under a page that stays (the cockpit's query of a view with an address of its own,
+ * the engine's instances of a process) the page's start page or the engine's instances; the
  * navigation's Start leads to /app in the page.
  */
 test.describe("the page's address", () => {
@@ -444,58 +445,41 @@ test.describe("the page's address", () => {
     }
   })
 
-  test("an old address gives way to the view's own in its entry, and Back skips it", async ({
+  // The old addresses that left in 0.41.0 lie under pages that stay, so the server serves the page
+  // there: the cockpit's query of a view with an address of its own names no page (the start page
+  // at /app), and the engine's instances read no process (the engine's own list).
+  test("an old address that left in 0.41.0 opens the start page or the engine's instances, a reload too", async ({
     page,
   }) => {
-    await signIn(page, "/app")
-    await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
+    await signIn(page, OVERVIEW)
+    await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
     const old = (query: string) => `/app/cockpit?${query}&engine=${HEALTHY_ENGINE}`
-    const cause = `${INCIDENTS(HEALTHY_ENGINE)}?element=chargeCard&type=failedJob&signature=declined`
     for (const [address, canonical, heading] of [
-      [old("view=overview"), OVERVIEW, HEALTHY_ENGINE],
-      // The cockpit's query of an engine's incidents and of a cause gives way to the incident
-      // screen's address (#671 S7b), which a reload keeps.
-      [
-        old("view=incidents&processDefinitionKey=invoice&incidentType=failedJob"),
-        `${INCIDENTS(HEALTHY_ENGINE)}?process=invoice&type=failedJob`,
-        `${HEALTHY_ENGINE} · Incidents`,
-      ],
+      [old("view=overview"), "/app", LANDING],
+      [old("view=process-detail&processDefinitionKey=invoice"), "/app", LANDING],
       [
         old(
           "view=cluster-detail&activityId=chargeCard&incidentType=failedJob&messageSignature=declined",
         ),
-        cause,
-        "chargeCard",
+        "/app",
+        LANDING,
       ],
-      [
-        old("view=jobs&failedOnly=true"),
-        `${OVERVIEW}/jobs?failed=true`,
-        `${HEALTHY_ENGINE} · Jobs`,
-      ],
-      [`/app/cockpit?engine=${HEALTHY_ENGINE}`, OVERVIEW, HEALTHY_ENGINE],
-      // The list of a process's instances is the process screen at the process's own address.
-      [`${OVERVIEW}/instances?process=invoice`, PROCESS, "Invoice Receipt"],
+      [old("view=jobs&failedOnly=true"), "/app", LANDING],
+      [`/app/cockpit?engine=${HEALTHY_ENGINE}`, "/app", LANDING],
+      [`${OVERVIEW}/instances?process=invoice`, `${OVERVIEW}/instances`, "Running instances"],
     ] as const) {
-      const before = await entries(page)
       await page.goto(`${originOf()}${address}`)
       await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
       expect(here(page), address).toBe(canonical)
-      expect(await entries(page), address).toBe(before + 1)
       await page.reload()
       await expect(h1(page, heading), address).toBeVisible({ timeout: 15_000 })
       expect(here(page), address).toBe(canonical)
     }
-    await page.goBack()
-    await expect(h1(page, HEALTHY_ENGINE)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe(OVERVIEW)
-    await page.goBack()
-    await expect(h1(page, `${HEALTHY_ENGINE} · Jobs`)).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe(`${OVERVIEW}/jobs?failed=true`)
   })
 
   // An engine's own address starts on the landing; an engine the server does not configure is still
   // a refused start there, as the tool refuses it at any other address of it: the address stays.
-  test("an engine the server does not configure is a refused start at its address, an old one's too", async ({
+  test("an engine the server does not configure is a refused start at its address", async ({
     page,
   }) => {
     const calls = recordCalls(page)
@@ -517,15 +501,12 @@ test.describe("the page's address", () => {
     await page.reload()
     await expect(heading).toBeVisible({ timeout: 15_000 })
     expect(here(page)).toBe(address)
-    await page.goto(`${originOf()}/app/cockpit?view=overview&engine=no-such-engine`)
-    await expect(heading).toBeVisible({ timeout: 15_000 })
-    expect(here(page)).toBe(address)
     await alert.getByRole("link", { name: "Go to the start page" }).click()
     await expect(h1(page, LANDING)).toBeVisible({ timeout: 15_000 })
     expect(here(page)).toBe("/app")
   })
 
-  test("a sign-in returns to a deep address with its query, and to an old one's own", async ({
+  test("a sign-in returns to a deep address with its query, and to another spelling's own", async ({
     page,
   }) => {
     const deep = `${PROCESS}?scope=incident`
@@ -533,7 +514,7 @@ test.describe("the page's address", () => {
     await expect(h1(page, "Invoice Receipt")).toBeVisible({ timeout: 15_000 })
     expect(here(page)).toBe(deep)
     await page.context().clearCookies()
-    await page.goto(`${originOf()}${`/app/cockpit?view=jobs&engine=${HEALTHY_ENGINE}`}`)
+    await page.goto(`${originOf()}${OVERVIEW}/jobs?utm_source=mail`)
     await chooseUser(page)
     await page.waitForURL(`${originOf()}${OVERVIEW}/jobs`)
     await expect(h1(page, `${HEALTHY_ENGINE} · Jobs`)).toBeVisible({ timeout: 15_000 })
@@ -756,7 +737,7 @@ test.describe("a page whose engine doesn't answer", () => {
 
 test.describe("the cockpit's pages on a Camunda 8 engine", () => {
   // A Camunda 8 engine's own address: the page's engine screen, never a view of the cockpit's; a
-  // reload keeps it, and the old address leads there.
+  // reload keeps it.
   test("/app/engines/<a Camunda 8 engine> opens its engine screen, a reload too", async ({
     page,
   }) => {
@@ -786,8 +767,6 @@ test.describe("the cockpit's pages on a Camunda 8 engine", () => {
     expect(errors).toEqual([])
     await expectNoAxeFinding(page)
     await page.reload()
-    await expect(processes).toBeVisible({ timeout: 15_000 })
-    await page.goto(`${originOf("camunda8")}/app/cockpit?engine=${C8_ENGINE}`)
     await expect(processes).toBeVisible({ timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe(address)
   })

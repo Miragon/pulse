@@ -37,12 +37,6 @@ const table = (page: Page) => page.getByRole("table", { name: "Instances" })
 const rows = (page: Page) => table(page).locator("tbody > tr")
 const scope = (page: Page, name: RegExp) => page.getByRole("radio", { name })
 
-/** The path and query the page's address shows. */
-const here = (page: Page) => {
-  const url = new URL(page.url())
-  return `${url.pathname}${url.search}`
-}
-
 /** The entries of the tab's history. */
 const entries = (page: Page) => page.evaluate(() => history.length)
 
@@ -285,15 +279,5 @@ test.describe("the process screen", () => {
       .toBe(true)
     await expect(latest.first()).toBeInViewport()
     await german.close()
-  })
-
-  test("replaces the old address of a process's instances by the process's own", async ({
-    page,
-  }) => {
-    await signIn(page, ENGINE, { deployment: "chain" })
-    await page.goto(`${originOf("chain")}${ENGINE}/instances?process=pulse-dispatch`)
-    await expect(page).toHaveURL(new RegExp(`${DISPATCH}$`), { timeout: 15_000 })
-    await expect(heading(page)).toHaveText("Dispatch order")
-    expect(here(page)).toBe(DISPATCH)
   })
 })

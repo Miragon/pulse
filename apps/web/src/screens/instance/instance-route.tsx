@@ -73,11 +73,11 @@ export function InstanceRoute({
 }
 
 /**
- * An incident the page knows by its id alone (a drill of the cockpit to one, an old address of one):
- * the page leads on to the instance that holds its root, found through the cockpit's incident feed
- * (Camunda 7's) or its start, which opens a Camunda 8 cluster's at its instance, where the engine's
- * dialect has either (`INCIDENT_BY_ID`), else the cockpit's view, which says why it does not read
- * the engine or shows its one state.
+ * An incident the page knows by its id alone (a drill of the cockpit to one, its address in the
+ * cockpit's query): the page leads on to the instance that holds its root, found through the
+ * cockpit's incident feed (Camunda 7's) or its start, which opens a Camunda 8 cluster's at its
+ * instance, where the engine's dialect has either (`INCIDENT_BY_ID`), else the cockpit's view,
+ * which says why it does not read the engine or shows its one state.
  */
 export function IncidentRoute({
   engine,

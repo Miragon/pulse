@@ -18,8 +18,8 @@ import { instantOf, wallClockOf } from "./wall-clock.js"
  * (running, the default, left out), `element`, `key` (the exact business key) and `var` once per
  * variable condition, `name~operator~value` (`operator.type` where the condition names the type it
  * compares as, a `~` or `%` of the name escaped, a date the instant it names with its offset, read
- * on this browser's wall clock; an old address's wall clock read as it is and written as its
- * instant).
+ * on this browser's wall clock; a date without its offset, the condition dialog's own form, read
+ * as this browser's wall clock and written as its instant).
  */
 
 /** A tab of the instance screen, in the editors' order: its path, its incidents, its waits, its variables. */

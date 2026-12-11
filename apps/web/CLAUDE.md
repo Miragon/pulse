@@ -68,11 +68,15 @@ page and the image holds it, `docs/web/architecture.md`.
   server over the build to hold both to each other).
 - An address is public and stable from the first release that ships it (owner decision of
   2026-11-19): a change keeps the old one readable and replaces it by the new one in its entry
-  for the transition (`test/routes.test.ts`, `test/router.test.ts`). `/app/fleet` and a cause's
-  `incidents/cause` left `src/pages.ts` one minor version after the release that replaced them
-  (#671 S10), and the server answers them with 404 as any address no page names
-  (`test/pages-manifest.test.ts`); `/app/cockpit` leaves `src/pages.ts` only once the places it
-  still names have another address.
+  for the transition (`test/routes.test.ts`, `test/router.test.ts`), and the old one leaves one
+  minor version after the release that replaced it (owner decision of 2026-12-10). A path that
+  leaves goes from `src/pages.ts`, and the server answers it with 404 as any address no page names
+  (`/app/fleet`, a cause's `incidents/cause`, #671 S10; `test/pages-manifest.test.ts`); an old
+  query under a page that stays is no longer read: the cockpit's query of a place with an address
+  of its own names no page, and `instances?process=…` is the engine's instances
+  (`test/addresses-left.test.ts`). `/app/cockpit` leaves `src/pages.ts` only once the places it
+  still names (an id no segment takes, an argument no address carries, an incident by its id
+  alone) have another address.
 - A link of the page is a real `<a href>` through `src/router/page-link.tsx`, so Ctrl or Cmd,
   Shift, Alt and the middle button stay the browser's, and the page moves by its router, never by
   a reload (D10's point 6; `test/page.test.tsx`, `test/router.test.ts`).

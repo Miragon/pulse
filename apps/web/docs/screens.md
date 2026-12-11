@@ -1,9 +1,11 @@
 # The web app's screens
 
 - Status: accepted
-- Last reviewed: 2026-12-10 (`/app/fleet` and a cause's old address leave the pages, the
-  server's 404 there, #671 S10); 2026-12-09, last (the start page's, the process screen's and an
-  incident's ways into the incident screen, #671 S8); 2026-12-09, later (an engine's incidents and a cause in the
+- Last reviewed: 2026-12-11 (the cockpit's query of a place with an address of its own and
+  `instances?process=…` are no longer read, owner decision of 2026-12-10); 2026-12-10
+  (`/app/fleet` and a cause's old address leave the pages, the server's 404 there, #671 S10);
+  2026-12-09, last (the start page's, the process screen's and an incident's ways into the
+  incident screen, #671 S8); 2026-12-09, later (an engine's incidents and a cause in the
   incident screen, #671 S7b); 2026-12-09 (the incident screen over every engine, #671 S7a; moved here from the
   web app's agent file on 2026-12-08, #838: what the page shows and how it moves, as built)
 
@@ -62,9 +64,11 @@ address of a view (`src/pages.ts`):
     names it, and where that is a tenant's process the address gives way to its `?tenant=` in
     its entry, `src/screens/process/tenant-address.ts`), the version, the instance list's scope,
     element, exact business key and variable conditions (a date as its instant with its
-    offset), `scope=incident` the old address of its incidents in focus too;
-  - `instances`: the engine's instances; `?process=<key>` with the `&tenant=<id>` a cockpit's
-    drill names, the old address of a process's instances, gives way to the process's own;
+    offset), `scope=incident` also the address of the cockpit's process view with its incidents in
+    focus; the page claims that view and the cockpit's list of a process's instances, both written
+    to this address (`urlOf`, the list's tenant the process's);
+  - `instances`: the engine's instances, the cockpit's view, which reads no process (an old
+    `?process=<key>&tenant=<id>` is dropped as any parameter it does not read);
   - `instances/<id>`: the instance screen (below); `?tab=history|incidents|waiting|variables`:
     its tab, `?tab=history` the cockpit's history;
   - `instances/<id>/incidents/<id>`: the instance screen with that root incident in focus;
@@ -72,33 +76,38 @@ address of a view (`src/pages.ts`):
     query, at the place of the engine's section Incidents, `{ view: "incidents", engine }`,
     whatever it is narrowed to; the page claims that place and a cause's, `{ view:
 "cluster-detail", engine, activityId, incidentType, messageSignature }`, both written to this
-    address (`urlOf`); the cockpit's query of either
-    (`/app/cockpit?view=incidents|cluster-detail&…`) reads as the screen's place with its cause
-    (the `activityId` its element as it is, which the cause list's feed reads as its element where
-    it names a Camunda 7 multi-instance body) and gives way to its address in its entry, before the
-    session is read and on Back and Forward;
+    address (`urlOf`, the `activityId` the element as it is, which the cause list's feed reads as
+    its element where it names a Camunda 7 multi-instance body);
   - `jobs` (`?process=<key>&failed=true`).
 - The server's own `/app/signed-out?reason=…`.
 
 Ids are path segments (`encodeURIComponent`), the query carries a view's state alone, its
 defaults left out. The addresses are public and stay stable from the first release that ships
 them: a change keeps the old address readable and replaces it by the new one in its entry for the
-transition period (owner decision of 2026-11-19). `/app/fleet`, the cross-engine overview's old
-address, and `incidents/cause?activity=…&type=…&signature=…`, a cause's, left `src/pages.ts` one
-minor version after the release that replaced them (#671 S10), so the server answers them with
-404, as any address under `/app` that names no page.
+transition period (owner decision of 2026-11-19), and the old one leaves one minor version after
+the release that replaced it (owner decision of 2026-12-10). `/app/fleet`, the cross-engine
+overview's old address, and `incidents/cause?activity=…&type=…&signature=…`, a cause's, left
+`src/pages.ts` so (#671 S10), and the server answers them with 404, as any address under `/app`
+that names no page. The old addresses under a page that stays left in 0.41.0, and the server still
+serves the page there (`test/addresses-left.test.ts`): the cockpit's query of a place with an
+address of its own (below) and the engine's instances narrowed to a process, which the process
+screen has shown at the process's own address since 0.30.0 (its tenant since 0.35.0), though the
+cockpit's drill to them still wrote the old address until 0.40.0.
 
 A place no address names whole keeps the cockpit's query under `/app/cockpit` (one argument of
 `engine_open_cockpit` per parameter, so the tool refuses one it does not take and the page shows
-why): an id that can be no segment (empty, `.`, `..`) for good, and an incident the cockpit names
-without its instance, which the page then leads on to the instance that holds its root, the entry
+why): an id that can be no segment (empty, `.`, `..`) for good, an argument no address carries
+(one without a value, null, is left out, so the place is named without it), and an incident the
+cockpit names without its instance, which the page then leads on to the instance that holds its root, the entry
 named anew (`src/screens/instance/incident-resolve.tsx`: through `engine_incident_detail_data`,
 Camunda 7's, a copy at a call activity to its root in the instance it called; a Camunda 8
 cluster's through the cockpit's start of its incident view, which opens at the instance that
-holds it, `INCIDENT_AT_INSTANCE`). `/app/cockpit?view=…`, every view's address before, still
-opens its view and is replaced by the view's own address in its entry before the session is read,
-and `/app/cockpit` leaves `src/pages.ts` only once the places it still names have another
-address.
+holds it, `INCIDENT_AT_INSTANCE`). The page reads `/app/cockpit`'s query only where it is the
+place's own address (`readCockpit`): a query of a place with an address of its own, every view's
+address before the page's own (0.30.0), names no page, so the
+page reads it as the start page at `/app`, in its entry before the session is read and on Back
+and Forward. `/app/cockpit` leaves `src/pages.ts` only once the places it still names have
+another address.
 
 `src/router/routes.ts` reads a route and writes a place's address (`urlOf`);
 `test/routes.test.ts` leads every place of the cockpit's routes through its address and back. The
@@ -694,6 +703,7 @@ comfortable on touch: all of it the view runtime's, which the frame shares.
   `/app/incidents` (S7a) and, narrowed to an engine, in the place of the cockpit's incidents and
   cause, which the page no longer embeds (S7b); the start page's and the process screen's ways
   into it and the instance screen's cause in its process came with S8, a cause's old address
-  left `src/pages.ts` with S10, beside `/app/fleet`, and each step updates this record. The bar narrowed to an
+  left `src/pages.ts` with S10, beside `/app/fleet`, the cockpit's query of either in 0.41.0, and
+  each step updates this record. The bar narrowed to an
   engine still offers the engine's web app and not a named process's page there, which only the
   process screen's feed answers on the server (open, #671).

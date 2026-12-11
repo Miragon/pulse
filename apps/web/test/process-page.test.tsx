@@ -17,10 +17,9 @@ import {
 
 /**
  * The page's process screen on the page (src/app.tsx, the router): a process's address shows it
- * for an engine the page's screens serve, the cockpit's view for any other; the old address of a
- * process's instances gives way to it, and so does an address naming a key alone to the address of
- * the tenant its screen shows; a filter names the entry anew and another version is a new entry,
- * which Back leaves again.
+ * for an engine the page's screens serve, the cockpit's view for any other; an address naming a key
+ * alone gives way to the address of the tenant its screen shows; a filter names the entry anew and
+ * another version is a new entry, which Back leaves again.
  */
 
 afterEach(stopPage)
@@ -93,13 +92,6 @@ describe("the process screen on the page", () => {
       { engine: "prod-a", process: "pulse-order" },
     ])
     expect(callsOf(env.fetch, "engine_open_cockpit")).toEqual([])
-  })
-
-  it("replaces the old address of a process's instances by the process's own", async () => {
-    const env = await start("/app/engines/prod-a/instances?process=pulse-order", server(), VIEWS)
-    expect(await screen.findByRole("heading", { level: 1, name: "Order fulfillment" })).toBeTruthy()
-    expect(env.browser.location.pathname).toBe("/app/engines/prod-a/processes/pulse-order")
-    expect(env.browser.location.search).toBe("")
   })
 
   it("gives an address naming a key alone way to the tenant the screen shows, read once", async () => {

@@ -14,14 +14,13 @@ import {
  * deployment, whose one engine replays an Operaton run of the conformance world (chain-engine.ts):
  * DSP-3001 waits at its call activity for the root incident of the "Print label" instance it
  * called, a failed job whose stack trace names its root cause. The journey follows that failure
- * from the process's instance list (the process screen, from the list's old address) to the
- * instance, where its incident card
+ * from the process's instance list (the process screen) to the instance, where its incident card
  * says where the failure lies ("Located in"), on to the called instance with the incident in focus
  * (its card open, its stack trace read in place with the root cause line marked, its element
  * selected on the diagram), to the caller and Back. An ended instance opens from its history, an
  * instance the engine does not know is a refusal without Try again, the tab rides in the address,
- * the separator moves by keyboard, each address shows its screen after a reload and an old one
- * gives way to it, an old incident address leads to the instance that holds its root, nothing offers
+ * the separator moves by keyboard, each address shows its screen after a reload, an incident's
+ * address by its id alone leads to the instance that holds its root, nothing offers
  * a write or a hand-off, in German, dark and at 320 px axe finds nothing (the card in focus scrolled
  * into sight under the heading that holds the focus), and under forced colours an element already
  * done is drawn and explained apart from a wait.
@@ -68,9 +67,8 @@ test.describe("the instance screen", () => {
     test.setTimeout(90_000)
     const errors = collectErrors(page)
     const calls = recordCalls(page)
-    await signIn(page, `${ENGINE}/instances?process=pulse-dispatch`, { deployment: "chain" })
-    // The process's instances, the old address of the list now the process screen: its row opens
-    // the instance.
+    await signIn(page, `${ENGINE}/processes/pulse-dispatch`, { deployment: "chain" })
+    // The process's instances on its process screen: its row opens the instance.
     const row = page.getByRole("row", { name: /DSP-3001/ })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await row.click()
@@ -151,9 +149,7 @@ test.describe("the instance screen", () => {
     expect(errors).toEqual([])
   })
 
-  test("shows the screen at each of its addresses and after a reload, an old address giving way", async ({
-    page,
-  }) => {
+  test("shows the screen at each of its addresses and after a reload", async ({ page }) => {
     test.setTimeout(90_000)
     await signIn(page, ENGINE, { deployment: "chain" })
     for (const [address, title, selected] of [
@@ -169,21 +165,6 @@ test.describe("the instance screen", () => {
       await expect(tab(page, selected), address).toHaveAttribute("aria-selected", "true")
       expect(here(page), address).toBe(address)
     }
-    // The cockpit's old addresses of an instance and its history: replaced in their entry.
-    const old = (query: string) => `/app/cockpit?${query}&engine=${CHAIN_ENGINE}`
-    for (const [address, canonical] of [
-      [old(`view=instance-detail&processInstanceId=${DISPATCH}`), instanceUrl(DISPATCH)],
-      [old(`view=history&processInstanceId=${DISPATCH}`), `${instanceUrl(DISPATCH)}?tab=history`],
-    ] as const) {
-      const before = await page.evaluate(() => history.length)
-      await page.goto(`${originOf("chain")}${address}`)
-      await expect(heading(page), address).toHaveText("DSP-3001", { timeout: 15_000 })
-      expect(here(page), address).toBe(canonical)
-      expect(await page.evaluate(() => history.length), address).toBe(before + 1)
-    }
-    await page.goBack()
-    await expect(page).toHaveURL(new RegExp(`${instanceUrl(DISPATCH)}$`))
-    await expect(heading(page)).toHaveText("DSP-3001")
   })
 
   test("opens an ended instance from its history, on its history", async ({ page }) => {
@@ -234,10 +215,12 @@ test.describe("the instance screen", () => {
     expect(here(page)).toBe(`${instanceUrl(DISPATCH)}?tab=variables`)
   })
 
-  test("leads an old incident address to the instance that holds its root", async ({ page }) => {
-    const old = `/app/cockpit?view=incident-detail&engine=${CHAIN_ENGINE}&incidentId=${COPY_INCIDENT}`
+  test("leads an incident's address by its id alone to the instance that holds its root", async ({
+    page,
+  }) => {
+    const byId = `/app/cockpit?view=incident-detail&engine=${CHAIN_ENGINE}&incidentId=${COPY_INCIDENT}`
     await signIn(page, ENGINE, { deployment: "chain" })
-    await page.goto(`${originOf("chain")}${old}`)
+    await page.goto(`${originOf("chain")}${byId}`)
     await expect(page).toHaveURL(new RegExp(`${incidentUrl(LABEL, ROOT_INCIDENT)}$`), {
       timeout: 15_000,
     })
