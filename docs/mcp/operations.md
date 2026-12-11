@@ -120,5 +120,5 @@ A plan's token binds the tool, its arguments, the engine and the caller (without
 format), the CIB seven example, the brand checks, the CLI and the C7 adapter of Pulse for VS Code
 and Pulse for Orca against CIB seven and Operaton, the CLI's binaries, image and plugin, the
 extension in VS Code and as a .vsix, and the Orca plugin in a pinned Orca release.
-A push to `main` runs every job, a pull request those its changes need (`scripts/ci-scopes.mjs`); mutation testing runs nightly.
-`docs.yml` checks the docs kit, builds the site on pull requests touching `docs/` (a dead link fails it) and publishes it with each release: `release-please.yml` calls it on `main` after the approval.
+A push to `main` runs every job, a pull request those its changes need (`scripts/ci-scopes.mjs`); [mutation testing, the dependency audit](developer.md#common-tasks) and [Camunda 8's Elasticsearch and OIDC legs](camunda8.md#what-is-tested) run nightly.
+`docs.yml` checks the docs kit, builds the site on pull requests touching `docs/` (a dead link fails it) and publishes it with each release after its approval (`release-please.yml`).

@@ -71,11 +71,12 @@ three writes where its profile says `"readOnly": false` on a server with login, 
 rights of the server's own client: the retry of an incident and the change of a variable under
 `operations`, the cancel of a root instance with a reason under `admin`
 ([Camunda 8](camunda8.md#a-profile)). Each of those `admin` writes
-runs in two steps: its first call sends nothing and answers a plan (the requests, the IDs, the
-engine and its environment), and only a second call with the plan's token, for the same user within
-five minutes, writes; a chat app with MCP elicitation (protocol 2026-07-28) shows you the plan
-within the first call instead and writes on your yes. Whether your chat app asks you before each
-call is up to its tool-approval settings; the server marks every destructive tool
+runs in two steps: its first call sends nothing and answers a plan (the requests, IDs, engine and
+environment), and each call with the plan's arguments and token, from the same user within five
+minutes, writes, or fails where an earlier one ended its target
+([Operations](operations.md#observability)); a chat app with MCP elicitation (protocol 2026-07-28)
+shows you the plan within the first call instead and writes on your yes. Whether your chat app asks
+you before each call is up to its tool-approval settings; the server marks every destructive tool
 (`destructiveHint`) so it can. A widget button that cancels, suspends or resolves asks first and
 names what it acts on (instance, business key, engine), and a cancel then sends both steps itself (a
 chat app with elicitation asks you once more); after any action the view reloads what it changed:
