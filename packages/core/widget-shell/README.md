@@ -102,8 +102,9 @@ any other failure of the yes. The person's no where their chat app asked them, a
 back and a refused token each say that nothing was sent (`describeError`). Only the first call's
 answer is read so, in the server's own shapes (its no names the plan declined), so a write's own
 answer that says `declined` stays its outcome. A write that plans nothing runs on `run`, as
-`useToolMutation` runs it, which reads a plan as the write's answer and so suits only a write that
-never plans.
+`useToolMutation` runs it, which suits only a write that never plans: a plan fails its call with
+no `onSuccess`, says that nothing was sent, and names `useConfirmedWrite` on the console and under
+Details; the person's no and an ask handed back fail it as this hook's first call.
 
 Views render in German for a host locale whose language is `de` and in English otherwise; the
 design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`, and so do the

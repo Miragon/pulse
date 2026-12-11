@@ -104,8 +104,8 @@ with `useConfirmedWrite(tool, { feedback, invalidateKeys })`. A write
 annotated `destructiveHint: true`, or whose `audit.targets` name a list,
 answers its first call with a plan (`{ status: "planned", plan, planToken }`)
 and sends nothing (the `create-module` skill, Step 4); `useToolMutation`
-would read that plan as the write's answer and say it was done. The hook
-does the plan's step: `run(args)` sends the first call, the plan waits in
+fails on that plan, with no `onSuccess`, and the console names this hook,
+which does the plan's step: `run(args)` sends the first call, the plan waits in
 `plan` for the person's yes in a `ConfirmDialog`, which may show what it
 says (`plan.targets`, `plan.environment`), and `confirm` sends the same
 arguments with the plan's `planToken`; that call's answer is the outcome,

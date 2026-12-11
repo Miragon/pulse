@@ -26,11 +26,12 @@ import type { FollowUp } from "./view-host.js"
  * server cannot read as it is set up, a URL that is no REST API root first ({@link MISCONFIGURED}),
  * never a missing entry, `rejected` a write the engine contract refused in its target's state
  * (`[rejected]`: an incident a retry does not take or no longer open, a cluster's 404 or 409), and
- * three ways a write's plan ran nothing (W7 (c) of #842): `planDeclined` the person's no where
+ * four ways a write's plan ran nothing (W7 (c) of #842): `planDeclined` the person's no where
  * their chat app asked them to run it and `planUnanswered` an ask it handed back unanswered
- * (`useConfirmedWrite`'s codes, {@link PLAN_DECLINED_CODE}), `planRefused` a token the server
- * refused (`[PLAN_TOKEN_EXPIRED]` and its siblings: expired, another plan's, engine's or caller's,
- * or not signed by a key it holds).
+ * (the write hooks' codes, {@link PLAN_DECLINED_CODE}), `planRefused` a token the server refused
+ * (`[PLAN_TOKEN_EXPIRED]` and its siblings: expired, another plan's, engine's or caller's, or not
+ * signed by a key it holds), and `planUnconfirmed` a plan `useToolMutation` met, which only
+ * `useConfirmedWrite` runs ({@link PLAN_UNCONFIRMED_CODE}).
  */
 export const ERROR_KINDS = [
   "profileRefused",
@@ -55,6 +56,7 @@ export const ERROR_KINDS = [
   "planDeclined",
   "planUnanswered",
   "planRefused",
+  "planUnconfirmed",
   "notFound",
   "failed",
   "unknown",
@@ -259,18 +261,25 @@ const NAMED_KINDS: ReadonlyArray<readonly [RegExp, ErrorKind]> = [
 export const OTHER_CONNECTOR_CODE = "other_connector"
 
 /**
- * The codes `useConfirmedWrite` sets on a write whose plan ran nothing where the person's chat app
- * asked them within the call: their no (`declined`), and an ask it handed back unanswered
- * (`input_required`). No text carries them, as {@link OTHER_CONNECTOR_CODE}.
+ * The codes the write hooks (`useConfirmedWrite`, `useToolMutation`; `plan-not-run.ts`) set on a
+ * write whose plan ran nothing where the person's chat app asked them within the call: their no
+ * (`declined`), and an ask it handed back unanswered (`input_required`). No text carries them, as
+ * {@link OTHER_CONNECTOR_CODE}.
  */
 export const PLAN_DECLINED_CODE = "plan_declined"
 export const PLAN_UNANSWERED_CODE = "plan_unanswered"
+/**
+ * The code `useToolMutation` sets where its write answered with a plan (`plan-not-run.ts`): the
+ * write plans first, which only `useConfirmedWrite` runs, so nothing was sent.
+ */
+export const PLAN_UNCONFIRMED_CODE = "plan_unconfirmed"
 
 /** The kinds a host's or a hook's code names (`kindOfCode`), past the session's. */
 const CODE_KINDS: ReadonlyMap<unknown, ErrorKind> = new Map<unknown, ErrorKind>([
   [OTHER_CONNECTOR_CODE, "otherConnector"],
   [PLAN_DECLINED_CODE, "planDeclined"],
   [PLAN_UNANSWERED_CODE, "planUnanswered"],
+  [PLAN_UNCONFIRMED_CODE, "planUnconfirmed"],
 ])
 
 /** The code a refusal carries (`WebApiError.code`, {@link OTHER_CONNECTOR_CODE}), no text. */
@@ -345,8 +354,9 @@ export function classifyError(error: unknown): ErrorFacts {
  * until its user signs in again; a board the server does not show, a call that names no engine of
  * several or one the server does not have, a process no version of which is deployed there, and
  * arguments the tool does not take, fail the same call alike every time; a call that names a
- * connector its host does not reach is refused alike every time, before anything is sent; and an
- * answer the page cannot show is the same answer again on a retry, which the page's reads keep 30 s.
+ * connector its host does not reach is refused alike every time, before anything is sent; an
+ * answer the page cannot show is the same answer again on a retry, which the page's reads keep 30 s;
+ * and a write that plans first answers its plan again to `useToolMutation`, which runs no plan.
  */
 const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "profileRefused",
@@ -361,6 +371,7 @@ const PERMANENT_KINDS: ReadonlySet<ErrorKind> = new Set([
   "invalidArguments",
   "otherConnector",
   "unexpectedAnswer",
+  "planUnconfirmed",
 ])
 
 /** A failure the view neither retries by itself nor offers Try again for: its hint says the way out. */

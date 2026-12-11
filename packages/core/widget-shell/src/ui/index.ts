@@ -140,7 +140,7 @@ export {
   planTokenOf,
 } from "../protocol/write-plan.js"
 // A widget's registrar write that may plan first: its plan waits in the widget's dialog for the
-// person's yes, then goes back with its token, never read as done as `useToolMutation` reads it.
+// person's yes, then goes back with its token, never read as done (`useToolMutation` fails on it).
 export {
   useConfirmedWrite,
   type ConfirmedWrite,

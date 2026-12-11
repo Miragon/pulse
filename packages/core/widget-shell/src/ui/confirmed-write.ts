@@ -16,16 +16,10 @@
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { decodeToolResult } from "../protocol/tool-result.js"
-import {
-  isDeclinedPlan,
-  isUnansweredPlan,
-  PLAN_TOKEN,
-  planFactsOf,
-  planTokenOf,
-  type PlanFacts,
-} from "../protocol/write-plan.js"
+import { PLAN_TOKEN, planFactsOf, planTokenOf, type PlanFacts } from "../protocol/write-plan.js"
 import { useActionFeedback } from "./action-feedback.js"
-import { classifyError, PLAN_DECLINED_CODE, PLAN_UNANSWERED_CODE } from "./describe-error.js"
+import { classifyError } from "./describe-error.js"
+import { askNotRun } from "./plan-not-run.js"
 import { useViewHost } from "./view-host.js"
 
 export interface ConfirmedWriteOptions<TArgs, TResult> {
@@ -69,34 +63,6 @@ export interface ConfirmedWrite<TArgs> {
   readonly pending: boolean
   /** Why the plan's write failed after the person's yes, for its dialog (`ConfirmDialog`'s `error`). */
   readonly error: Error | null
-}
-
-/** A plan's answer that ran nothing: the person's no, or an ask their chat app handed back. */
-class PlanNotRunError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-    this.name = "PlanNotRunError"
-  }
-}
-
-/** The answer as the failure it is where it ran nothing; undefined for any other. */
-function notRun(answer: unknown): PlanNotRunError | undefined {
-  if (isDeclinedPlan(answer)) {
-    return new PlanNotRunError(
-      PLAN_DECLINED_CODE,
-      "The person said no where their chat app asked them to run the plan (declined): nothing was sent.",
-    )
-  }
-  if (isUnansweredPlan(answer)) {
-    return new PlanNotRunError(
-      PLAN_UNANSWERED_CODE,
-      "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
-    )
-  }
-  return undefined
 }
 
 interface Waiting<TArgs> {
@@ -167,7 +133,7 @@ export function useConfirmedWrite<
   function settle(answer: unknown, args: TArgs, step: Step) {
     // Only the first call plans or asks; the token's call answers the write.
     const waiting = step === "run" ? waitingOf(answer, args) : undefined
-    const nothing = step === "run" ? notRun(answer) : undefined
+    const nothing = step === "run" ? askNotRun(answer) : undefined
     if (waiting) {
       setState({ waiting, pending: false, error: null })
     } else if (nothing) {

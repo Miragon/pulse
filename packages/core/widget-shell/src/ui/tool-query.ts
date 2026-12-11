@@ -17,6 +17,7 @@ import {
 } from "@tanstack/react-query"
 import { decodeToolResult } from "../protocol/tool-result.js"
 import { classifyError, isPermanentError } from "./describe-error.js"
+import { refusePlanStep } from "./plan-not-run.js"
 import { readCall, type ReadContext } from "./read-call.js"
 import { useViewHost, type ViewHost } from "./view-host.js"
 
@@ -143,8 +144,12 @@ export interface ToolMutationOptions {
 }
 
 /**
- * Calls `tool` as a write; on success it invalidates `invalidateKeys` before resolving. Its call
- * takes no signal: a write sent is never cancelled.
+ * Calls `tool` as a write that never plans; on success it invalidates `invalidateKeys` before
+ * resolving. Its call takes no signal: a write sent is never cancelled. A write's plan (W7 (c) of
+ * #842) sent nothing, so it fails the call, worded by `describeError`, and the console names
+ * `useConfirmedWrite`, which runs the plan: no `onSuccess`, nothing invalidated. Where the
+ * person's chat app asked them within the call, their no and an ask it handed back fail the call
+ * as that hook's first call does (`plan-not-run.ts`).
  */
 export function useToolMutation<TData = unknown, TArgs extends object = Record<string, unknown>>(
   tool: string,
@@ -154,7 +159,11 @@ export function useToolMutation<TData = unknown, TArgs extends object = Record<s
   const client = useQueryClient()
   const keys = options?.invalidateKeys
   return useMutation<TData, Error, TArgs>({
-    mutationFn: async (args) => decodeToolResult<TData>(await callTool(tool, args)),
+    mutationFn: async (args) => {
+      const answer = decodeToolResult<TData>(await callTool(tool, args))
+      refusePlanStep(tool, answer)
+      return answer
+    },
     onSuccess: async () => {
       if (!keys) return
       await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })))
