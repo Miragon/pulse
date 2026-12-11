@@ -1,10 +1,13 @@
 import { decodeText, type Http, type HttpAnswer, type Intent, joinUrl } from "@miragon/pulse-http"
+import { TokenFailure } from "@miragon/pulse-http/oauth"
 import { LosslessJson } from "../views/lossless-json.js"
 import { UnexpectedAnswerError } from "../views/unexpected-answer-error.js"
 import { EngineRequestError } from "./engine-request-error.js"
 import { EngineWire, type EngineWireOptions } from "./engine-wire.js"
-import { ErrorAnswers } from "./error-answers.js"
+import { type AnswerContext, ErrorAnswers } from "./error-answers.js"
 import { HttpFailures } from "./http-failures.js"
+import { SecretTexts } from "./secret-texts.js"
+import { TokenFailures } from "./token-failures.js"
 
 export type Query = Readonly<Record<string, string | undefined>>
 
@@ -23,11 +26,21 @@ interface EngineRequest {
 
 export class EngineHttp {
   private readonly wire: Http | EngineRequestError
-  private readonly loginSent: boolean
+  private readonly context: AnswerContext
+  private readonly tokenEndpoint: string | undefined
+  private readonly secrets: SecretTexts
 
   constructor(options: EngineHttpOptions) {
+    const { credentials } = options
     this.wire = EngineWire.of(options)
-    this.loginSent = options.credentials.kind !== "none"
+    this.secrets = SecretTexts.of(credentials)
+    this.tokenEndpoint =
+      credentials.kind === "clientCredentials" ? credentials.tokenEndpoint : undefined
+    this.context = {
+      loginSent: credentials.kind !== "none",
+      tokenSent: this.tokenEndpoint !== undefined,
+      secrets: this.secrets,
+    }
   }
 
   async read(path: string, query: Query = {}, body?: unknown): Promise<unknown> {
@@ -82,7 +95,7 @@ export class EngineHttp {
   private async answer(request: EngineRequest): Promise<string> {
     const answer = await this.exchange(request)
     if (answer.status >= 400) {
-      throw ErrorAnswers.errorOf(answer, { loginSent: this.loginSent })
+      throw ErrorAnswers.errorOf(answer, this.context)
     }
     return decodeText(answer)
   }
@@ -101,8 +114,27 @@ export class EngineHttp {
         ...(request.body === undefined ? {} : { body: request.body }),
       })
     } catch (error: unknown) {
-      throw HttpFailures.errorOf(error)
+      throw this.failureOf(error)
     }
+  }
+
+  private failureOf(error: unknown): unknown {
+    const tokenEndpoint = this.tokenEndpoint
+    if (tokenEndpoint === undefined) {
+      return HttpFailures.errorOf(error, this.context)
+    }
+    if (error instanceof TokenFailure) {
+      return TokenFailures.errorOf(error, tokenEndpoint, this.secrets)
+    }
+    if (error instanceof RangeError) {
+      return EngineRequestError.unusable(
+        `The token endpoint URL cannot be used: ${error.message}`,
+        {
+          cause: error,
+        },
+      )
+    }
+    return HttpFailures.errorOf(error, this.context)
   }
 
   private static headersOf(request: EngineRequest): Record<string, string> {

@@ -42,18 +42,21 @@ a status names its phrase (HTTP 401 Unauthorized), an engine text reads the requ
 as `***` and is cut after 500 characters on one line, and TLS and DNS name their own reason and
 what to check. Only the seven cases with a 15 below changed. Step 3.10 of the Camunda 8 plan of
 #617 added the hint to add a login with Set credentials to a 401 without one, as on every surface.
+#929 gave the adapter client credentials, as the C8 adapter has them: a case with a token gets it
+from a token endpoint on the same loopback engine (`token-answers.ts` beside the case file), and
+its golden shows the token request with its form.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
 | `redirect` | pinned | a 302 to a login page: `misconfigured`, its target without the query and the hint to the REST root, nothing followed; for `describeEngine` and `getInstanceDetail` | 15 (root hint, status phrase) |
 | `unauthorized-none` | pinned | 401: `unauthorized` "HTTP 401 Unauthorized" with the hint to add a login with Set credentials; for `describeEngine` and `getInstanceDetail` | 15 (status phrase), 3.10 (the hint) |
 | `unauthorized-basic` | pinned | the same to Basic `demo`/`demo-secret`, the header as sent | 15 (status phrase) |
-| `unauthorized-bearer` | not reachable | the adapter knows only no credentials and Basic (`EngineCredentials`); a token profile is refused before any adapter runs | |
+| `unauthorized-bearer` | pinned | client credentials: the token endpoint issues a token, the engine refuses it with a 401: `unauthorized` "HTTP 401 Unauthorized" with the hint to check that the engine accepts the tokens of the profile's token endpoint and audience, and to enter a changed client ID or secret with Set credentials. A token younger than 30 s is not renewed, so one request goes out | #929 (client credentials) |
 | `unauthorized-passthrough` | not reachable | the extension has no caller whose token it could forward: passthrough is the MCP server's alone | |
 | `wrong-rest-root` | pinned | the URL lacks `/engine-rest`, the product read and its version fallback both get the container's HTML 404: `misconfigured` "HTTP 404 Not Found" with the root hint; the same for `getInstanceDetail` | 15 (root hint, status phrase) |
 | `missing-resource` | pinned | 404 `InvalidRequestException` for runtime and history: `getInstanceDetail` returns no detail | none planned |
 | `engine-text-echoes-secret-basic` | pinned | a 500 whose message echoes the Basic value, the password and a token: `engineFailure`, the configured password and Basic value read `***`, the other token stays, the message on one line and cut after 500 characters | 15 (masked, cut) |
-| `engine-text-echoes-secret-bearer` | not reachable | no bearer credential in the adapter (see `unauthorized-bearer`) | |
+| `engine-text-echoes-secret-bearer` | pinned | the same 500 to the token the endpoint issued: the token reads `***`, the Basic value and the password are no credential of this connection and stay | #929 (client credentials) |
 | `deadline-exceeded` | pinned | an engine that never answers: `unreachable`. The test turns the transport's timer of 60000 ms into one of 300 ms, so the text names the adapter's own 60000 ms; for `describeEngine` and `getInstanceDetail` | none planned |
 | `unreachable` | pinned | a closed loopback port: `unreachable`, ECONNREFUSED | none planned |
 | `tls-failure` | pinned | a self-signed certificate: `unreachable`, the failed TLS handshake with the code and the certificate hint | 15 (TLS as its own reason) |
@@ -62,6 +65,6 @@ what to check. Only the seven cases with a 15 below changed. Step 3.10 of the Ca
 | `basic-password-euro` | pinned | Basic as UTF-8: the read succeeds, the header as sent | none planned |
 | `path-value-dot` | pinned | the ids "." and ".." are refused before anything is sent, and `getInstanceDetail` reads the refusal as no detail | none planned |
 | `double-slash-root` | pinned | an endpoint ending in `//`: the slashes are trimmed, the read succeeds | none planned |
-| `token-line-break-inside` | not reachable | no bearer credential in the adapter (see `unauthorized-bearer`) | |
-| `token-line-break-trailing` | not reachable | no bearer credential in the adapter (see `unauthorized-bearer`) | |
+| `token-line-break-inside` | pinned | the token endpoint issues a token with a line break inside: no Bearer token (RFC 6750), so `unexpectedResponse`, and nothing goes to the engine | #929 (client credentials) |
+| `token-line-break-trailing` | pinned | a token that ends in a line break is refused alike: the adapter takes a token as the endpoint issues it and trims none | #929 (client credentials) |
 | `integer-beyond-2-53` | pinned | a Long variable 9223372036854775807 keeps its digits in the variable's `valueJson` | none planned |

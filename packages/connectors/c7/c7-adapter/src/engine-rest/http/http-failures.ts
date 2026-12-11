@@ -1,9 +1,9 @@
 import { type FailureReason, HttpFailure } from "@miragon/pulse-http"
 import { UnexpectedAnswerError } from "../views/unexpected-answer-error.js"
 import { EngineRequestError } from "./engine-request-error.js"
-import { ErrorAnswers } from "./error-answers.js"
+import { type AnswerContext, ErrorAnswers } from "./error-answers.js"
 
-type Worded = (failure: HttpFailure) => Error
+type Worded = (failure: HttpFailure, context: AnswerContext) => Error
 
 const REDIRECT_HINT =
   "Pulse never follows a redirect: point the engine URL at the REST API root itself (https:// if the engine redirects from http://). A redirect to a login page means the credentials are missing or expired."
@@ -39,8 +39,8 @@ export class HttpFailures {
         { cause: failure },
       ),
     redirect: (failure) => HttpFailures.redirected(failure),
-    unauthorized: (failure) => HttpFailures.answered(failure),
-    status: (failure) => HttpFailures.answered(failure),
+    unauthorized: (failure, context) => HttpFailures.answered(failure, context),
+    status: (failure, context) => HttpFailures.answered(failure, context),
     "invalid-answer": (failure) =>
       new UnexpectedAnswerError("the engine answered no JSON", { cause: failure }),
     "invalid-request": (failure) => HttpFailures.unsendable(failure),
@@ -55,8 +55,8 @@ export class HttpFailures {
       }),
   }
 
-  static errorOf(error: unknown): unknown {
-    return error instanceof HttpFailure ? HttpFailures.WORDING[error.reason](error) : error
+  static errorOf(error: unknown, context: AnswerContext = {}): unknown {
+    return error instanceof HttpFailure ? HttpFailures.WORDING[error.reason](error, context) : error
   }
 
   private static unreached(failure: HttpFailure, reason: string, hint?: string): Error {
@@ -74,9 +74,9 @@ export class HttpFailures {
     return EngineRequestError.answered(status, message, { hint: REDIRECT_HINT, cause: failure })
   }
 
-  private static answered(failure: HttpFailure): Error {
+  private static answered(failure: HttpFailure, context: AnswerContext): Error {
     if (failure.answer !== undefined) {
-      return ErrorAnswers.errorOf(failure.answer, { cause: failure })
+      return ErrorAnswers.errorOf(failure.answer, { ...context, cause: failure })
     }
     const status = failure.status ?? 0
     return EngineRequestError.answered(status, ErrorAnswers.statusLine(status), { cause: failure })

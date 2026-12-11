@@ -12,7 +12,12 @@ import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
 import { C7BpmnDialect } from "./c7-bpmn-dialect.js"
 import { C7ProcessCommands } from "./c7-process-commands.js"
 import { PulseCli } from "./cli/pulse-cli.js"
-import { EngineHttp, HttpEngineTransport, RestEngineWriter } from "./engine-rest/index.js"
+import {
+  ClientTokens,
+  EngineHttp,
+  HttpEngineTransport,
+  RestEngineWriter,
+} from "./engine-rest/index.js"
 import { ErrorTranslation } from "./errors/error-translation.js"
 import { CockpitWebUi } from "./web-ui/cockpit-web-ui.js"
 
@@ -20,7 +25,14 @@ export class C7Adapter implements EngineAdapter {
   readonly bpmn: BpmnDialect = new C7BpmnDialect()
   readonly localEndpoint = "http://localhost:8080/engine-rest"
 
-  constructor(private readonly send: typeof fetch = fetch) {}
+  private readonly tokens: ClientTokens
+
+  constructor(
+    private readonly send: typeof fetch = fetch,
+    now: () => number = () => Date.now(),
+  ) {
+    this.tokens = new ClientTokens(send, now)
+  }
 
   runtime(connection: EngineConnection): ProcessRuntime {
     return C7Runtime.over(this.portOf(connection), {
@@ -53,6 +65,7 @@ export class C7Adapter implements EngineAdapter {
       credentials: connection.credentials,
       writes,
       send: this.send,
+      tokens: this.tokens,
       ...(connection.timeoutMs === undefined ? {} : { timeoutMs: connection.timeoutMs }),
     })
   }

@@ -13,6 +13,7 @@ import {
 } from "./error-cases.js"
 import { assertGolden, expectReadmeMatches } from "./golden.js"
 import { inspectWorld } from "./inspect-world.js"
+import { clientCredentials, issuing } from "./token-answers.js"
 import {
   closedPort,
   sentLines,
@@ -40,7 +41,7 @@ const ROUNDS: Readonly<Record<Probe, number>> = {
 interface PinnedCase {
   readonly name: ErrorPathCase
   readonly engine: () => Promise<Engine>
-  readonly credentials?: EngineCredentials
+  readonly credentials?: EngineCredentials | ((origin: string) => EngineCredentials)
   readonly shortDeadline?: true
   readonly probes?: readonly Probe[]
 }
@@ -77,6 +78,11 @@ const PINNED: readonly PinnedCase[] = [
   { name: "unauthorized-none", engine: restRoot(unauthorized), probes: BOTH_PATHS },
   { name: "unauthorized-basic", engine: restRoot(unauthorized), credentials: basic("demo-secret") },
   {
+    name: "unauthorized-bearer",
+    engine: restRoot(issuing("tok-demo-123", unauthorized)),
+    credentials: clientCredentials,
+  },
+  {
     name: "wrong-rest-root",
     engine: restRoot(outsideRestApp(inspectWorld), ""),
     probes: BOTH_PATHS,
@@ -90,6 +96,11 @@ const PINNED: readonly PinnedCase[] = [
     name: "engine-text-echoes-secret-basic",
     engine: restRoot(echoesSecrets),
     credentials: basic("demo-secret"),
+  },
+  {
+    name: "engine-text-echoes-secret-bearer",
+    engine: restRoot(issuing("tok-demo-123", echoesSecrets)),
+    credentials: clientCredentials,
   },
   {
     name: "deadline-exceeded",
@@ -132,11 +143,29 @@ const PINNED: readonly PinnedCase[] = [
   },
   { name: "double-slash-root", engine: restRoot(inspectWorld, "/engine-rest//") },
   {
+    name: "token-line-break-inside",
+    engine: restRoot(issuing("tok-demo\n123", inspectWorld)),
+    credentials: clientCredentials,
+  },
+  {
+    name: "token-line-break-trailing",
+    engine: restRoot(issuing("tok-demo-123\n", inspectWorld)),
+    credentials: clientCredentials,
+  },
+  {
     name: "integer-beyond-2-53",
     engine: restRoot(withBigLong(inspectWorld)),
     probes: ["getInstanceDetail pi-1"],
   },
 ]
+
+function credentialsOf(pinned: PinnedCase, endpoint: string): EngineCredentials {
+  const { credentials } = pinned
+  if (typeof credentials === "function") {
+    return credentials(new URL(endpoint).origin)
+  }
+  return credentials ?? { kind: "none" }
+}
 
 function call(runtime: ProcessRuntime, probe: Probe): Promise<unknown> {
   if (probe === "describeEngine") {
@@ -186,7 +215,7 @@ async function goldenOf(pinned: PinnedCase): Promise<Record<string, unknown>> {
   const engine = await pinned.engine()
   const connection = {
     endpoint: engine.endpoint,
-    credentials: pinned.credentials ?? { kind: "none" },
+    credentials: credentialsOf(pinned, engine.endpoint),
   }
   try {
     const runtime = new C7Adapter(fetch).runtime(connection)

@@ -95,12 +95,17 @@ dialect it implements.
   answer, Basic as UTF-8 from
   the selected target only, the request's password (of four characters or more) and Basic value
   masked in each error answer the engine sends back (an answer that succeeds comes as the engine
-  sent it). A connection for reads is the transport's `readOnly` and refuses every write
-  before it leaves (`unsupported`, below); `C7Adapter.commands` builds the writer on its own
-  connection, a test holds both. A URL or credentials the transport cannot use (a user name with a colon) fail
-  each call as `misconfigured`, sending nothing, and so do client credentials, which only the C8
-  adapter takes ([c8-adapter.md](c8-adapter.md)). Only the wire imports the transport, by its
-  main entry (`http-only-in-the-wire`, `http-by-its-main-entry` in
+  sent it). Client credentials (#929) take a bearer token from the profile's token endpoint
+  through the transport's OAuth client (`clientCredentialsTokens` of `@miragon/pulse-http/oauth`,
+  as the C8 adapter does, [c8-adapter.md](c8-adapter.md)): `C7Adapter` keeps one token source per
+  engine, token endpoint and client across reloads (`ClientTokens`), a refusal holds a minute, a
+  401 renews only a token at least 30 s old and earns one more attempt, the client secret and the
+  token read `***` in every text, and a failure of the token endpoint reads in the adapter's own
+  words (`TokenFailures`). A connection for reads is the transport's `readOnly` and refuses every
+  write before it leaves (`unsupported`, below); `C7Adapter.commands` builds the writer on its own
+  connection, a test holds both. A URL or credentials the transport cannot use (a user name with
+  a colon) fail each call as `misconfigured`, sending nothing. Only the wire imports the
+  transport, by its main entry and `./oauth` (`http-only-in-the-wire`, `http-by-its-entries` in
   `packages/connectors/c7/c7-adapter/.dependency-cruiser.cjs`); the runtime view and the
   hosts never do (the repository's `http-consumers`). The wire passes the transport's
   `TRANSPORT_CASES` it can express against their loopback engine
