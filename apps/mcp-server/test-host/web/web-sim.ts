@@ -23,7 +23,9 @@ import { ENGINE_CONTROL_ENV } from "../engines.js"
  * `search` over the stub engine, the Camunda 8 cluster and a refused Camunda 8
  * profile, which the search across engines asks each; `incidents` over the medium Camunda 7 world
  * of the request-count goldens (its cause list's read stops), the Camunda 8 cluster, the broken
- * engine and a refused Camunda 8 profile, which the incident screen reads each of.
+ * engine and a refused Camunda 8 profile, which the incident screen reads each of; `tenants` over
+ * the stub's tenant engine alone (`tenant-engine.ts`: a key without a tenant and in one, each with
+ * jobs of its own), without boards.
  */
 export const DEPLOYMENTS = {
   main: "WEB_SIM_URL",
@@ -37,6 +39,7 @@ export const DEPLOYMENTS = {
   search: "WEB_SIM_SEARCH_URL",
   noHistory: "WEB_SIM_NO_HISTORY_URL",
   incidents: "WEB_SIM_INCIDENTS_URL",
+  tenants: "WEB_SIM_TENANTS_URL",
 } as const
 export type Deployment = keyof typeof DEPLOYMENTS
 

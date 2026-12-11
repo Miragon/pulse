@@ -50,11 +50,13 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
   it("on clusters alone names every id, since every route of one engine is offered", () => {
     const cockpit = inputsOn([C8])(ENGINE_OPEN_COCKPIT)
     // A cause (C7) takes its activity, its type and its message signature, an incident by its id
-    // (opened at its instance, C7) its id, the jobs (#841 J4) their failedOnly.
+    // (opened at its instance, C7) its id, the jobs (#841 J4) their failedOnly and a key's tenant
+    // (onlyTenant), as a cluster's reads narrow them.
     expect(Object.keys(cockpit)).toEqual([
       "view",
       "processDefinitionKey",
       "tenantId",
+      "onlyTenant",
       "focus",
       "activityId",
       "incidentType",
@@ -67,6 +69,9 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
     ])
     expect(cockpit.processInstanceId?.description).toBe("instance-detail, history (required).")
     expect(cockpit.incidentId?.description).toBe("incident-detail (required).")
+    expect(cockpit.onlyTenant?.description).toBe(
+      "jobs: the key's jobs in this tenant, null: in none.",
+    )
     expect(cockpit.board?.description).toBe(
       "board (required): its id, as engine_list_engines lists the boards.",
     )

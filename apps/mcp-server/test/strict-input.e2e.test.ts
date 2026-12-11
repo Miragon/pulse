@@ -90,6 +90,35 @@ describe("strict tool inputs on the wire (full surface)", () => {
     expect(offenders).toEqual([])
   })
 
+  // A list of a key's runs narrowed to one tenant has one name on every tool that takes it, a
+  // tenant's id or null for the runs in none: the cockpit's start of its jobs (owner decision
+  // 2026-12-11) as the feeds of its lists, so a page's address of the list reopens it with the
+  // arguments its feed read. A process's tenant is another concept with a name of its own,
+  // `tenantId` (the module instructions: a key's process in that tenant, without it a view's or a
+  // screen's the key's process without one), so a call that names the cockpit's jobs by it, as
+  // engine_get_screen's jobs name their process, hears the name the list takes.
+  it("takes a list's tenant as onlyTenant on the cockpit and its lists' feeds, never as tenantId", async () => {
+    const taking = tools.filter((tool) => "onlyTenant" in (tool.inputSchema.properties ?? {}))
+    expect(taking.map(({ name }) => name).sort()).toEqual([
+      "engine_jobs_data",
+      "engine_open_cockpit",
+      "engine_process_instances_data",
+    ])
+    for (const tool of taking) {
+      expect(tool.inputSchema.properties?.onlyTenant, tool.name).toMatchObject({
+        anyOf: [{ minLength: 1, type: "string" }, { type: "null" }],
+      })
+    }
+    const result = await server.client.callTool({
+      name: "engine_open_cockpit",
+      arguments: { view: "jobs", processDefinitionKey: "invoice", tenantId: "north" },
+    })
+    expect(result.isError).toBe(true)
+    expect(errorText(result)).toContain(
+      'tenantId: view "jobs" takes no tenantId (it takes processDefinitionKey, onlyTenant, failedOnly).',
+    )
+  })
+
   // A plan's token has one name on every tool that answers a plan first (W7 (c) of #842). The wire
   // shows the destructive half of the rule; which writes are bulk only their registrations say, so
   // the engine module's set is held by `needsPlan` over them (write-plans.wire.test.ts).

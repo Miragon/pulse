@@ -16,6 +16,7 @@ import { BOARD_ID } from "../board-files.js"
 import { buildCockpitStart, cockpitFacts, isAppView } from "../data/cockpit-start.js"
 import { namedReads } from "../data/feeds.js"
 import { COCKPIT_ROUTES, type StartParam } from "../data/routes.js"
+import { listTenantParam } from "../schemas/index.js"
 import { ENGINE_OPEN_COCKPIT } from "../tool-names.js"
 import { webAppUrlOf } from "../lib/engine/cockpit-url.js"
 import {
@@ -41,6 +42,7 @@ const startViewShape = {
     .optional()
     .describe("process-detail (required), process-instances, jobs."),
   tenantId: z.string().min(1).optional().describe("process-detail."),
+  onlyTenant: listTenantParam.describe("jobs: the key's jobs in this tenant, null: in none."),
   focus: z
     .enum(["incidents"])
     .optional()
@@ -150,6 +152,22 @@ function checkStartView(
         : `view "${view}" takes no ${param} (it takes ${accepted.join(", ")}).`
     ctx.addIssue({ code: "custom", path: [param], message })
   }
+  checkListTenant(input, view, ctx)
+}
+
+/**
+ * A list's tenant narrows a key's runs, so a view that takes it takes it beside the key alone: a
+ * list of every process spans every tenant, and its feed would read it without the tenant, never
+ * as the list a call named.
+ */
+function checkListTenant(input: StartIds, view: CockpitSection, ctx: z.RefinementCtx) {
+  const named = acceptedBy(view).includes("onlyTenant") && given(input.onlyTenant)
+  if (!named || given(input.processDefinitionKey)) return
+  ctx.addIssue({
+    code: "custom",
+    path: ["onlyTenant"],
+    message: `view "${view}" takes onlyTenant only beside processDefinitionKey.`,
+  })
 }
 
 /** The route the ids name; `checkStartView` already held them to the view's needs. */

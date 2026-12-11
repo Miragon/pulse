@@ -1792,6 +1792,18 @@
           "description": "cluster-detail: a failure message signature (the overview's topCluster); omitted: all.",
           "type": "string"
         },
+        "onlyTenant": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "jobs: the key's jobs in this tenant, null: in none."
+        },
         "processDefinitionKey": {
           "description": "process-detail (required), process-instances, jobs.",
           "type": "string"

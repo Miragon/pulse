@@ -14,7 +14,8 @@ import { routerAt } from "./router.test-support.js"
  * names, the engine's instances), so the page reads them: the cockpit's query as an address that
  * names no page, the start page at `/app`; the engine's instances without the process they no
  * longer read. What the page writes never is such a query, a place with an argument without a
- * value included.
+ * value included. The jobs of a key in a tenant got their address in 0.41.0, so their cockpit's
+ * query stays until 0.42.0 (test/jobs-tenant-address.test.ts).
  */
 
 /** The view route a URL opens. */
@@ -93,27 +94,24 @@ describe("the engine's instances narrowed to a process", () => {
   })
 })
 
-describe("a place with an argument without a value (null), which no address and no query carries", () => {
-  // The process's jobs in no tenant, as the cockpit's process view drills to them where the key
-  // holds other tenants' processes (`onlyTenant: null`): the jobs address of the key, as the
-  // page read the cockpit's query without the argument back before, never a query that left.
-  const jobs = { view: "jobs", engine: "prod-a", processDefinitionKey: "invoice" }
-  const url = "/app/engines/prod-a/jobs?process=invoice"
-
+describe("a place with an argument without a value (null) its address does not carry", () => {
+  // The jobs in no tenant carry it beside their process (`tenant=`, test/jobs-tenant-address.test.ts);
+  // any other place is written at the address of the place without it, as the page read the
+  // cockpit's query without the argument back before, never a query that left.
   it.each([
-    [{ ...jobs, onlyTenant: null }, url],
-    [{ ...jobs, onlyTenant: null, failedOnly: true }, `${url}&failed=true`],
+    [{ view: "jobs", engine: "prod-a", onlyTenant: null }, "/app/engines/prod-a/jobs"],
     [{ view: "landing", onlyTenant: null }, "/app"],
   ])("writes %o at the address of the place without it, which reads back to %s", (args, to) => {
     expect(urlOf(args)).toBe(to)
     expect(viewAt(to).url).toBe(to)
   })
 
-  it("keeps the cockpit's drill to them at that address, never the start page", () => {
-    const { router, push } = routerAt("/app/engines/prod-a/jobs")
+  it("keeps the cockpit's report of one at that address, never the start page", () => {
+    const { router, push } = routerAt("/app/engines/prod-a/jobs?failed=true")
+    const jobs = { view: "jobs", engine: "prod-a" }
     router.state().shown.location.report({ args: { ...jobs, onlyTenant: null } }, "push")
-    expect(push).toHaveBeenLastCalledWith(null, "", url)
-    expect(router.state().route).toMatchObject({ place: jobs, url })
+    expect(push).toHaveBeenLastCalledWith(null, "", "/app/engines/prod-a/jobs")
+    expect(router.state().route).toMatchObject({ place: jobs, url: "/app/engines/prod-a/jobs" })
   })
 })
 

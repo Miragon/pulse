@@ -234,7 +234,7 @@ describe("engine_open_cockpit: the input rules", () => {
       [
         [
           "activityId",
-          'view "jobs" takes no activityId (it takes processDefinitionKey, failedOnly).',
+          'view "jobs" takes no activityId (it takes processDefinitionKey, onlyTenant, failedOnly).',
         ],
       ],
     ],
@@ -271,7 +271,7 @@ describe("engine_open_cockpit: the input rules", () => {
     const issues = await parse({ processDefinitionId: "order:1:x" })
     expect(issues).toHaveLength(1)
     expect(issues[0][1]).toBe(
-      'Unknown key "processDefinitionId". Valid keys: "view", "processDefinitionKey", "tenantId", "focus", "activityId", "incidentType", "messageSignature", "processInstanceId", "incidentId", "failedOnly", "board", "engine".',
+      'Unknown key "processDefinitionId". Valid keys: "view", "processDefinitionKey", "tenantId", "onlyTenant", "focus", "activityId", "incidentType", "messageSignature", "processInstanceId", "incidentId", "failedOnly", "board", "engine".',
     )
   })
 

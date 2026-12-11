@@ -10,6 +10,8 @@ export const BROKEN_ENGINE = "down"
 export const REALISTIC_ENGINE = "realistic"
 /** The stub's chain engine (`chain-engine.ts`), test:web's `chain` deployment's one engine. */
 export const CHAIN_ENGINE = "shop"
+/** The stub's tenant engine (`tenant-engine.ts`), test:web's `tenants` deployment's one engine. */
+export const TENANT_ENGINE = "labels"
 /** The stub's engine at history level NONE, test:web's `noHistory` deployment's one engine. */
 export const NO_HISTORY_ENGINE = "lean"
 /**

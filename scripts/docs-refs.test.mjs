@@ -778,10 +778,11 @@ const DOCS_BUDGETS = {
   // its call, #842 S7, for the contract's variable change on every dialect, #842 S9, and for its
   // cancel of a root instance with a reason, #842 S8, and for the three writes a cluster takes
   // and that it writes only on a server with OAuth, with its one client's grants, which the
-  // multi-engine section left unsaid after #842 S9 and S8, and for a plan's token, which confirms
-  // its plan on each call within its five minutes, owner decision 2026-12-10) and the common
-  // settings.
-  "mcp/reference.md": 2320,
+  // multi-engine section left unsaid after #842 S9 and S8, for a plan's token, which confirms
+  // its plan on each call within its five minutes, owner decision 2026-12-10, and for the cockpit's
+  // jobs of a key in one tenant or in none, a list's `onlyTenant` beside a process's `tenantId`,
+  // owner decision 2026-12-11) and the common settings.
+  "mcp/reference.md": 2360,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -804,9 +805,11 @@ const DOCS_BUDGETS = {
   // cluster's incidents page, #767 C2, for how the version picker takes a key, #838, for the
   // incidents across engines at /app/incidents, its navigation entry and its reads, #671 S7a, for
   // an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671 S7b,
-  // which raised the architecture's too, and for the ways into it from the start page's bar, a
-  // process's bar and an incident's cause in its process, #671 S8).
-  "web/index.md": 1550,
+  // which raised the architecture's too, for the ways into it from the start page's bar, a
+  // process's bar and an incident's cause in its process, #671 S8, and for the address of a
+  // process's jobs in a tenant or in none and the cockpit's query that names them until 0.42.0,
+  // owner decision 2026-12-11).
+  "web/index.md": 1580,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1640,
   // The CLI's pages (docs/cli/).

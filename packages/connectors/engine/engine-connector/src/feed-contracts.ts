@@ -1,5 +1,10 @@
 import { z } from "zod"
-import { listIncidentsInput, listProcessInstancesInput, pagingShape } from "./schemas/index.js"
+import {
+  listIncidentsInput,
+  listProcessInstancesInput,
+  listTenantParam,
+  pagingShape,
+} from "./schemas/index.js"
 
 /** Single source for both tool schemas and (type-only, no runtime zod) the builders and widgets. */
 
@@ -31,12 +36,9 @@ export const processScopeShape = {
  * name of its own, so `tenantId` keeps its one meaning, a process's tenant.
  */
 const listTenantShape = {
-  onlyTenant: z
-    .string()
-    .min(1)
-    .nullable()
-    .optional()
-    .describe("Beside processDefinitionKey: the runs in this tenant, null: in none."),
+  onlyTenant: listTenantParam.describe(
+    "Beside processDefinitionKey: the runs in this tenant, null: in none.",
+  ),
 }
 
 const processInstancesFilterShape = {

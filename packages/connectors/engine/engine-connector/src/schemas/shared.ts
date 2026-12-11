@@ -33,6 +33,14 @@ export const wholeVariableParam = z
   .describe("Return only this variable, whole (never cut)")
 
 /**
+ * The tenant a list of a key's runs is narrowed to (`onlyTenant`, the view models' `ListTenant`):
+ * a tenant's id, null for the runs in none; omitted, the key spans every tenant. One schema on
+ * every tool that takes it (the cockpit's start of its jobs, the feeds of its lists), each
+ * describing it in its own words. A name of its own: `tenantId` is a process's tenant.
+ */
+export const listTenantParam = z.string().min(1).nullable().optional()
+
+/**
  * The largest page any list/query tool returns. One page is what a model
  * reads in one turn: an uncapped `maxResults` let a single call pull an
  * engine's whole history into the context. More rows are one `nextOffset`
