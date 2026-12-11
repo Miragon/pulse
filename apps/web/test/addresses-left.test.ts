@@ -14,8 +14,9 @@ import { routerAt } from "./router.test-support.js"
  * names, the engine's instances), so the page reads them: the cockpit's query as an address that
  * names no page, the start page at `/app`; the engine's instances without the process they no
  * longer read. What the page writes never is such a query, a place with an argument without a
- * value included. The jobs of a key in a tenant got their address in 0.41.0, so their cockpit's
- * query stays until 0.42.0 (test/jobs-tenant-address.test.ts).
+ * value included. The jobs of a key in a tenant got their address in 0.41.0
+ * (test/jobs-tenant-address.test.ts), so their cockpit's query left one minor version later, in
+ * 0.42.0, as the others did.
  */
 
 /** The view route a URL opens. */
@@ -66,6 +67,27 @@ describe("the cockpit's query of a place with an address of its own", () => {
     expect(route.url).toBe(url)
     expect(route).not.toHaveProperty("screen")
     expect(route.start).toEqual({ view: COCKPIT_VIEW, args: route.place })
+  })
+})
+
+describe("the cockpit's query of the jobs of a key in a tenant, which left in 0.42.0", () => {
+  // The query the page wrote for the cockpit's drill to them from 0.35.0 to 0.40.0, which the tool
+  // refused then, read as their address in 0.41.0, the release that gave them one.
+  const OLD = "/app/cockpit?view=jobs&engine=prod-a&processDefinitionKey=invoice&onlyTenant=north"
+
+  it.each([
+    ["them", OLD],
+    ["those without retries", `${OLD}&failedOnly=true`],
+  ])("names no page for %s: the start page at /app", (_, url) => {
+    expect(viewAt(url)).toMatchObject(NO_PAGE)
+  })
+
+  it("names no page on Back either, its entry named /app", () => {
+    const { router, back, replace, here } = routerAt("/app/engines/prod-a/jobs")
+    back(OLD, { trail: 2 })
+    expect(replace).toHaveBeenLastCalledWith({ trail: 2 }, "", "/app")
+    expect(here()).toBe("/app")
+    expect(router.state().shown.screen).toEqual({ kind: "start" })
   })
 })
 

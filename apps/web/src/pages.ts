@@ -19,9 +19,10 @@
  * incident until the instance screen finds its instance. So taking it out of the pages needs
  * another home for those first. Its query of a place with an address of its own (every view's
  * address before this scheme) and the engine's `instances?process=…` (the list of a process's
- * instances, which the process screen replaced) left in 0.41.0: the server still serves those
- * pages, and the page reads such an address as one that names no page, or drops the parameter it
- * no longer reads (src/router/routes.ts). The signed-out page, `/app/signed-out`, is a route of the
+ * instances, which the process screen replaced) left in 0.41.0, its query of the jobs of a key in
+ * a tenant, whose address came in 0.41.0, in 0.42.0: the server still serves those pages, and the
+ * page reads such an address as one that names no page, or drops the parameter it no longer reads
+ * (src/router/routes.ts). The signed-out page, `/app/signed-out`, is a route of the
  * server's own, which serves the same page without a session: no page of the build names it.
  */
 export const PAGES = {

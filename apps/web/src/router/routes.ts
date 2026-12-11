@@ -18,7 +18,6 @@ import {
 } from "./place-screens.js"
 import { engineIncidentsScreenOf, incidentsQueryOf } from "./incidents-address.js"
 import { ownPlaceAt, ownUrlOf, type OwnPlace } from "./own-addresses.js"
-import { inTransition } from "./transition.js"
 import {
   filterOf,
   filterQueryOf,
@@ -362,13 +361,13 @@ const NOWHERE: Read = { place: LANDING, url: PAGES.app }
  * The place the cockpit's query names where the query is the place's own address (`urlOf`: a
  * place no other address names whole); any other query names no page. Every view's address before
  * the page's own (0.30.0) was such a query, and those that name a place with an address of its own
- * left the page in 0.41.0 (owner decision of 2026-12-10), but for a place whose address came in
- * 0.41.0 (`inTransition`): its query names it, replaced by its address in its entry, until 0.42.0.
+ * left the page in 0.41.0 (owner decision of 2026-12-10); the jobs of a key in a tenant, whose
+ * address came in 0.41.0, one minor version later, in 0.42.0.
  */
 function readCockpit(search: string): Read {
   const place = cockpitArgs(search)
   const url = urlOf(place)
-  return url.startsWith(PAGES.cockpit) || inTransition(place) ? { place, url } : NOWHERE
+  return url.startsWith(PAGES.cockpit) ? { place, url } : NOWHERE
 }
 
 /**

@@ -1,7 +1,9 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-11 (executed, D10's point 6 for the rest of the page's old addresses:
+- Last reviewed: 2026-12-11 (executed, D10's point 6 for the last old address: the cockpit's
+  query of the jobs of a key in a tenant leaves in 0.42.0, one minor version after their address
+  came, the start page there; executed, D10's point 6 for the rest of the page's old addresses:
   the cockpit's query of a place with an address of its own and the engine's instances narrowed to
   a process leave, the start page and the engine's instances there; amended and executed, D10's
   point 5 by the owner's decision of 2026-12-10: a confirm follows the destructive marker, so the
@@ -732,6 +734,9 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      2026-12-11 (owner decision of 2026-12-10, every old address leaves one minor version after
      the release that replaced it): the page reads `/app/cockpit?view=…` only for those places, any
      other such query as its start page, and `…/instances?process=…` as the engine's instances.
+     The jobs of a key in a tenant got their address in 0.41.0 (owner decision of 2026-12-11), so
+     the cockpit's query the page wrote for them before still named them for that one minor
+     version. Executed for its end on 2026-12-11, in 0.42.0: that query opens the start page too.
   7. **The diagram follows the theme**, in the web app and in the chat's widgets, as the webview's
      canvas does in the editors (dark, high contrast), instead of light paper in every theme. The
      labels stay bpmn-js's Arial (D9's point 6), and the badges and markers keep their contrast on

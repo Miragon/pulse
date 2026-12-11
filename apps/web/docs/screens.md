@@ -93,11 +93,11 @@ transition period (owner decision of 2026-11-19), and the old one leaves one min
 the release that replaced it (owner decision of 2026-12-10). `/app/fleet`, the cross-engine
 overview's old address, and `incidents/cause?activity=…&type=…&signature=…`, a cause's, left
 `src/pages.ts` so (#671 S10), and the server answers them with 404, as any address under `/app`
-that names no page. The old addresses under a page that stays left in 0.41.0, and the server still
-serves the page there (`test/addresses-left.test.ts`): the cockpit's query of a place with an
-address of its own (below) and the engine's instances narrowed to a process, which the process
-screen has shown at the process's own address since 0.30.0 (its tenant since 0.35.0), though the
-cockpit's drill to them still wrote the old address until 0.40.0.
+that names no page. The old addresses under a page that stays left in 0.41.0, the last of them in
+0.42.0, and the server still serves the page there (`test/addresses-left.test.ts`): the cockpit's
+query of a place with an address of its own (below) and the engine's instances narrowed to a
+process, which the process screen has shown at the process's own address since 0.30.0 (its tenant
+since 0.35.0), though the cockpit's drill to them still wrote the old address until 0.40.0.
 
 A place no address names whole keeps the cockpit's query under `/app/cockpit` (one argument of
 `engine_open_cockpit` per parameter, so the tool refuses one it does not take and the page shows
@@ -112,11 +112,11 @@ holds it, `INCIDENT_AT_INSTANCE`). The page reads `/app/cockpit`'s query only wh
 place's own address (`readCockpit`): a query of a place with an address of its own, every view's
 address before the page's own (0.30.0), names no page, so the
 page reads it as the start page at `/app`, in its entry before the session is read and on Back
-and Forward. The one in transition is the jobs of a key in a tenant: their address came in 0.41.0
-(owner decision of 2026-12-11), so the cockpit's query the page wrote for them from 0.35.0 to
+and Forward. The last to leave was the jobs of a key in a tenant: their address came in 0.41.0
+(owner decision of 2026-12-11), when the cockpit's query the page wrote for them from 0.35.0 to
 0.40.0 (`view=jobs&…&processDefinitionKey=<key>&onlyTenant=<id>`, which the tool refused then)
-names them, replaced by their address in its entry, until it leaves in 0.42.0
-(`src/router/transition.ts`, `test/jobs-tenant-address.test.ts`). `/app/cockpit` leaves
+still named them, replaced by their address in its entry; it left in 0.42.0, one minor version
+later, and names no page since (`test/addresses-left.test.ts`). `/app/cockpit` leaves
 `src/pages.ts` only once the places it still names have another address.
 
 `src/router/routes.ts` reads a route and writes a place's address (`urlOf`);

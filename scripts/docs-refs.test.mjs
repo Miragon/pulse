@@ -807,9 +807,8 @@ const DOCS_BUDGETS = {
   // an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671 S7b,
   // which raised the architecture's too, for the ways into it from the start page's bar, a
   // process's bar and an incident's cause in its process, #671 S8, and for the address of a
-  // process's jobs in a tenant or in none and the cockpit's query that names them until 0.42.0,
-  // owner decision 2026-12-11).
-  "web/index.md": 1580,
+  // process's jobs in a tenant or in none, owner decision 2026-12-11).
+  "web/index.md": 1570,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1640,
   // The CLI's pages (docs/cli/).

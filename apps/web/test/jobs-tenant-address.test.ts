@@ -10,7 +10,7 @@ import { routerAt } from "./router.test-support.js"
  * writes it and reads it on a load and a reload, so the list reopens narrowed as it was and the
  * cockpit starts it with the same arguments (`engine_open_cockpit` takes `onlyTenant` on the jobs
  * since then). The address carries a tenant beside a process alone, as the incident screen's does.
- * The cockpit's query the page wrote for them before stays readable until 0.42.0.
+ * The cockpit's query the page wrote for them before left in 0.42.0 (test/addresses-left.test.ts).
  */
 
 /** The view route a URL opens. */
@@ -58,29 +58,6 @@ describe("the jobs of a key narrowed to a tenant", () => {
     expect(urlOf({ ...JOBS, onlyTenant: "" })).toBe(
       "/app/cockpit?view=jobs&engine=prod-a&processDefinitionKey=invoice&onlyTenant=",
     )
-  })
-
-  // The cockpit's query the page wrote for the cockpit's drill to them from 0.35.0 to 0.40.0, which
-  // the tool refused then: it names them until 0.42.0, one minor version after the release that
-  // gave them their address, replaced by that address in its entry (src/router/transition.ts), as
-  // the page's start writes a route's address and Back does here.
-  it.each([
-    ["them", "", { onlyTenant: "north" }, `${URL_OF_JOBS}&tenant=north`],
-    [
-      "those without retries",
-      "&failedOnly=true",
-      { onlyTenant: "north", failedOnly: true },
-      `${URL_OF_JOBS}&tenant=north&failed=true`,
-    ],
-  ])("reads the cockpit's query of %s until 0.42.0, at their address", (_, more, narrowed, url) => {
-    const old = `/app/cockpit?view=jobs&engine=prod-a&processDefinitionKey=invoice&onlyTenant=north${more}`
-    const place = { ...JOBS, ...narrowed }
-    expect(viewAt(old)).toMatchObject({ place, url, start: { view: COCKPIT_VIEW, args: place } })
-    const { router, back, replace, here } = routerAt("/app/engines/prod-a/jobs")
-    back(old, { trail: 2 })
-    expect(replace).toHaveBeenLastCalledWith({ trail: 2 }, "", url)
-    expect(here()).toBe(url)
-    expect(router.state().route).toMatchObject({ place, url })
   })
 
   it.each([
