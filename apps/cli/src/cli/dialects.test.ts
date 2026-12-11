@@ -3,7 +3,7 @@
  * whose engine speaks another: DIALECT_NOT_SERVED (exit 3) before the action, so nothing reads
  * stdin, opens a session, writes a file or sends a request. A Camunda 8 cluster (the camunda8
  * adapter) runs `ping`, `status` and the commands that read no engine (`commands`, `describe`,
- * `guide`, `config`); every other command refuses it.
+ * `guide`, `config`, `completion`); every other command refuses it.
  */
 
 import type { Command } from "commander"
@@ -28,6 +28,8 @@ const BOTH = [
   "pulse auth logout",
   "pulse auth status",
   "pulse commands",
+  "pulse complete",
+  "pulse completion",
   "pulse config delete",
   "pulse config list",
   "pulse config path",

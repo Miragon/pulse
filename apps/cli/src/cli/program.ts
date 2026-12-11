@@ -3,7 +3,6 @@
  * description, but operation commands only for the group addressed on the command line.
  */
 
-import tab from "@bomb.sh/tab/commander"
 import { Command } from "commander"
 import { findGroup, operationsInGroup } from "../catalog/catalog.js"
 import type { Catalog } from "../catalog/types.js"
@@ -13,6 +12,7 @@ import { VERSION } from "../version.js"
 import { addressedCommand } from "./argv.js"
 import { commandGroup } from "./command.js"
 import { UTILITY_COMMANDS } from "./commands/index.js"
+import { registerCompletion } from "./completion.js"
 import type { CliContext } from "./context.js"
 import { refuseUnserved } from "./dialects.js"
 import { exitHandler } from "./errors.js"
@@ -83,6 +83,6 @@ export function createProgram(args: readonly string[], context: CliContext): Com
   registerWorkflowCommands(program, context)
   registerGroups(program, context, addressedCommand(args))
   useSummaryAsDescription(program)
-  tab(program, { completionCommandName: "completion" })
+  registerCompletion(program)
   return program
 }

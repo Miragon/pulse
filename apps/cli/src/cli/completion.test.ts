@@ -3,13 +3,13 @@ import { execute, fakeRuntime } from "../../test/support/fake-runtime.js"
 import { FLAVORS } from "../config/types.js"
 import { run } from "./run.js"
 
-async function candidates(words: readonly string[]): Promise<string[]> {
+async function candidates(words: readonly string[], runtime = fakeRuntime()): Promise<string[]> {
   const printed: string[] = []
   vi.spyOn(console, "log").mockImplementation((line: unknown) => {
     printed.push(String(line))
   })
-  const result = await execute(run, ["complete", "--", ...words], fakeRuntime())
-  expect(result.code).toBe(0)
+  const result = await execute(run, ["complete", "--", ...words], runtime)
+  expect(result.code, result.stderr).toBe(0)
   return printed.filter((line) => !line.startsWith(":"))
 }
 
@@ -62,5 +62,31 @@ describe("shell completion scripts", () => {
     const result = await execute(run, ["completion", shell], fakeRuntime())
     expect(result.code).toBe(0)
     expect(printed.join("\n")).toMatch(/pulse complete '?--/)
+  })
+
+  it("names the completion command in a usage error", async () => {
+    const result = await execute(run, ["completion", "tcsh"], fakeRuntime())
+    expect(result.code).toBe(2)
+    expect(JSON.parse(result.stderr)).toMatchObject({
+      error: { code: "USAGE", hint: 'Run "pulse completion --help" for the usage.' },
+    })
+  })
+})
+
+describe("shell completion on a Camunda 8 cluster", () => {
+  const cluster = () => fakeRuntime({ env: { PULSE_CLI_FLAVOR: "camunda8" } })
+
+  it("prints the scripts and completes the commands, which read no engine", async () => {
+    const printed: string[] = []
+    vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      printed.push(String(line))
+    })
+    const result = await execute(run, ["completion", "bash"], cluster())
+    expect(result.code, result.stderr).toBe(0)
+    expect(printed.join("\n")).toContain("complete -F __pulse_complete pulse")
+    vi.restoreAllMocks()
+    expect(await candidates(["pi"], cluster())).toEqual([
+      "ping\tCheck the connection to the engine",
+    ])
   })
 })
