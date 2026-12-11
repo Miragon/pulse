@@ -466,7 +466,9 @@ suite seeds it after every other check, since a write changes the world the read
 package's test holds it to a fake port (`test/testing/seed-retries.test.ts`).
 `C8VariableSeed.seed(engine, plan)` starts the variable part alike (`WORLD_VARIABLE_INSTANCES`:
 `CMD-EDIT`, which waits at its review, and `CMD-ENDED`, which ends at once) and waits until the
-secondary storage shows every variable of each (`test/testing/seed-variables.test.ts`).
+secondary storage shows every variable of each and the search shows each as it waits or ended,
+since on Elasticsearch the instances can show later than their variables
+(`test/testing/seed-variables.test.ts`).
 `C8CancelSeed.seed(engine, plan)` starts the cancel world (`WORLD_CANCEL_INSTANCES`: `CMD-CANCEL`
 failed at its charge as the retry part is, `CMD-CALLER` and `CMD-CHAIN` on `dispatch@1`, `CMD-DONE`
 ended at once) and waits until the search shows each as it waits or ended and each caller's called
