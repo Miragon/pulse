@@ -90,22 +90,28 @@ jobs:
     if: ${{ needs.packages.outputs.packages != '[]' }}
     runs-on: ubuntu-latest
     # A cold or forced run of a package mutates its whole allowlist; the other nights re-run only
-    # what changed. c7-core runs cold in about 2 min on 8 local workers, the transport
-    # (packages/core/http with its OAuth client ./oauth, about 2,550 mutants, its conformance
-    # cases on loopback sockets included) in about 2 min on 17, the neutral core's three rule
-    # files (packages/connectors/engine/engine-core, 115 mutants) in about 10 s on 17 and 15 s
-    # on 4, the profile format (packages/core/profile, 1,168 mutants) in about 3 min on 4 local
-    # workers, the board format and builder (packages/core/board, 1,083 mutants) in about 40 s on
-    # 11 and 70 s on 4, the screens' format and builder (packages/core/screens, 110 mutants) in
-    # about 5 s on 11 and 25 s on 4, the web app's server rules, the gate's JWT verifier, the discovery, the
-    # generic provider and the Entra ID provider (packages/core/widget-shell, 1,987 mutants over
-    # src/web's and the OAuth suites alone, 328 of them in static.ts, which every suite runs) in
-    # about 8 min on 11 and 10 min on 4, c8-core's
-    # rules (packages/connectors/c8/c8-core, 537 mutants) in about 30 s on 11 and 40 s on 4,
-    # pulse-ui's chart data helpers (packages/core/ui, 60 mutants) in about 10 s on 2, so
-    # 30 min leaves room for a hosted runner's 4 and the build before it. A package that joins
+    # what changed. A leg runs cold when its cache key's fingerprint changed (below; c7-core's did
+    # on 5 of the 10 nights to 2026-12-11) or when the night before saved nothing. Cold on a hosted
+    # runner with 4 test runners, Stryker took on 2026-12-11 (run 48696114071, every leg cold): the
+    # transport (packages/core/http with its OAuth client ./oauth, its conformance cases on loopback
+    # sockets included, 2,737 mutants) 17 min 40 s, widget-shell's web and OAuth rules, a page's
+    # reads and a Claude artifact's caller (packages/core/widget-shell, 2,621) 16 min 57 s, the
+    # profile format (packages/core/profile, 1,367) 8 min 26 s, the screens' format and builder
+    # (packages/core/screens, 2,186) 6 min 13 s, the board format and builder (packages/core/board,
+    # 1,590) 4 min 2 s, c8-core's rules (packages/connectors/c8/c8-core, 1,873) 3 min 26 s, the
+    # neutral core's rules (packages/connectors/engine/engine-core, 224) 1 min 5 s and pulse-ui's
+    # chart data helpers (packages/core/ui, 93) 10 s. c7-core (packages/connectors/c7/c7-core) sizes
+    # the leg: cold it took 15 min 37 s to 27 min 1 s where it finished (6,809 and 7,190 mutants,
+    # 2026-12-02 to 2026-12-09) and was cancelled after 28 min on 2026-12-08 and 2026-12-11 (7,190
+    # and 7,323 mutants, the latter about 31 min by Stryker's own estimate); a third of its test
+    # time goes to the 905 static mutants that do not time out, which run every suite that imports
+    # their file and come last, a third to the 50 that time out (a cold run of 34 min on 4 workers
+    # of a busy local machine). Stryker gets STRYKER_MINUTES, 50 (the Stryker step), about 1.6
+    # times that estimate and 1.85 times c7-core's slowest finished cold run; timeout-minutes stays
+    # at least 10 above it, for the install and build before the Stryker step and the save after
+    # it (pnpm lint:github, scripts/check-github-config-mutation.mjs). A package that joins
     # MUTATED_PACKAGES brings its own measured time here.
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -150,17 +156,31 @@ jobs:
           key: ${{ steps.cache-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ${{ steps.cache-key.outputs.prefix }}
 
+      # At STRYKER_MINUTES `timeout --foreground` sends SIGINT to Stryker alone and waits for it,
+      # since its bin execs node (pnpm exec would answer the SIGINT with SIGTERM to Stryker and
+      # exit at once, so the step would end and the save start before Stryker wrote its file).
+      # Stryker writes the mutants it tested into its incremental file and restores the sources
+      # it mutated in place. The step then fails, the run is not cancelled, so the next step saves
+      # the file and the next night resumes from it. A job timeout instead would skip that step:
+      # the leg would save nothing and start cold again every night.
       - name: Stryker
         env:
           DIR: ${{ matrix.dir }}
           FORCE: ${{ inputs.force == true }}
+          STRYKER_MINUTES: 50
         run: |
           args=()
           if [ "$FORCE" = true ]; then args+=(--force); fi
-          pnpm --fail-if-no-match --filter "./${DIR}" exec stryker run "${args[@]}"
+          cd "$DIR"
+          status=0
+          timeout --foreground --signal=INT --kill-after=1m "${STRYKER_MINUTES}m" node_modules/.bin/stryker run "${args[@]}" || status=$?
+          if [ "$status" -eq 124 ]; then
+            echo "::error::Stryker ran past ${STRYKER_MINUTES} min and saved the mutants it tested: the next run resumes from them."
+          fi
+          exit "$status"
 
       # Saved after a red leg too: Stryker writes the file before it checks thresholds.break, and
-      # the next night then starts from it.
+      # when it runs past its time, and the next night then starts from it.
       - if: ${{ !cancelled() }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

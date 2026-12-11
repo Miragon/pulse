@@ -69,7 +69,11 @@
  *   `audit --audit-level high --json` (every dependency, the owner's level), refusing the plain
  *   ways to narrow it and continue-on-error, in a job that holds contents: read, and writes its
  *   issue for the main branch alone, from a job that runs no package manager
- *   (check-github-config-audit.mjs).
+ *   (check-github-config-audit.mjs);
+ * - each nightly mutation leg (mutation-nightly.yml) gives Stryker STRYKER_MINUTES, at least ten
+ *   under its job's timeout-minutes, stops it with SIGINT then and saves the incremental file, so
+ *   a leg past its time resumes the next night instead of starting cold again
+ *   (check-github-config-mutation.mjs).
  *
  * The test (check-github-config.test.mjs) also RUNS the bash steps of the npm publish workflow
  * against stub npm and curl executables.
@@ -85,6 +89,7 @@ import { checkAuditNightly } from "./check-github-config-audit.mjs"
 import { checkCliBinaryRunners } from "./check-github-config-cli-binaries.mjs"
 import { checkEnginesResult } from "./check-github-config-engines.mjs"
 import { checkAlwaysOnGuards } from "./check-github-config-guards.mjs"
+import { checkMutationNightly } from "./check-github-config-mutation.mjs"
 import { checkScriptsTests } from "./check-github-config-scripts-tests.mjs"
 import { checkVscodeE2e, ENGINE_SCRIPT } from "./check-github-config-vscode-e2e.mjs"
 import { SCOPES } from "./ci-scopes.mjs"
@@ -1978,6 +1983,7 @@ export function checkRepo(root) {
     ...checkEnginesResult(workflows.get(CI_WORKFLOW)),
     ...checkCliBinaryRunners(workflows),
     ...checkAuditNightly(workflows, textOf),
+    ...checkMutationNightly(workflows),
   ]
 }
 
@@ -2003,6 +2009,6 @@ if (isMain) {
       "Dependabot's auto-merge, the extension's release path, the docs deploy, the CI scopes, " +
       "the guards over Markdown on every pull request, the scripts tests on Node 24, " +
       "the Camunda 8 legs, Pulse for VS Code's e2e jobs, the Engines check, the CLI binaries " +
-      "without an Intel Mac and the nightly audit hold.",
+      "without an Intel Mac, the nightly audit and the mutation legs' stop hold.",
   )
 }
