@@ -26,14 +26,11 @@ export class TargetLogin {
   }
 
   private static withoutLogin(target: EngineTarget): string {
-    const types = EditorAuth.signingInWith(target.engine)
     const { source } = target
     if (source.kind === "default") {
-      return `${target.name} has no profile, so Pulse sends no login. Add a profile with auth.type ${types} to ${ProjectFile.NAME} or your CLI config.`
+      return `${target.name} has no profile, so Pulse sends no login. ${EditorAuth.addLoginWayOut(target, `${ProjectFile.NAME} or your CLI config`)}`
     }
     const file = ProfileSource.of(source.kind).inSentence(source.path)
-    return TargetHosts.inClearText(target.endpoint)
-      ? `The profile ${target.name} uses auth.type none, so Pulse sends no login, and over plain HTTP it sends none: give it an https url and auth.type ${types} in ${file}.`
-      : `The profile ${target.name} uses auth.type none, so Pulse sends no login. Set its auth.type to ${types} in ${file}.`
+    return `The profile ${target.name} uses auth.type none, so Pulse sends no login. ${EditorAuth.setLoginWayOut(target, file)}`
   }
 }

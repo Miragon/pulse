@@ -86,10 +86,6 @@ export class EditorAuth {
     return auth.clientId === undefined ? CLIENT_LOGIN : SECRET_ONLY
   }
 
-  static signingInWith(dialect: Dialect): string {
-    return EditorAuth.anyOf(SIGNING_IN.filter((type) => EditorAuth.takes(dialect, type)))
-  }
-
   static authKeysWayOut(): string {
     const everywhere = CONNECTING.filter((type) =>
       EditorAuth.DIALECTS.every((dialect) => EditorAuth.takes(dialect, type)),
@@ -133,6 +129,18 @@ export class EditorAuth {
     })
   }
 
+  static addLoginWayOut(target: EngineTarget, files: string): string {
+    const https = TargetHosts.inClearText(target.endpoint) ? "an https url and " : ""
+    return `Add a profile with ${https}auth.type ${EditorAuth.signingInWith(target.engine)} to ${files}.`
+  }
+
+  static setLoginWayOut(target: EngineTarget, file: string): string {
+    const https = TargetHosts.inClearText(target.endpoint)
+      ? "its url to an https endpoint and "
+      : ""
+    return `Set ${https}its auth.type to ${EditorAuth.signingInWith(target.engine)} in ${file}.`
+  }
+
   static sendsLoginInClearText(profile: Profile): boolean {
     return credentialsInClearText(profile.url ?? "", authTypeOf(profile))
   }
@@ -163,6 +171,10 @@ export class EditorAuth {
       ...(scopes === undefined ? {} : { scopes }),
       namesClientSecret: clientSecret !== undefined || clientSecretEnv !== undefined,
     }
+  }
+
+  private static signingInWith(dialect: Dialect): string {
+    return EditorAuth.anyOf(SIGNING_IN.filter((type) => EditorAuth.takes(dialect, type)))
   }
 
   private static oauthUrlsInClearText(type: AuthType, urls: OAuthUrls): string[] {

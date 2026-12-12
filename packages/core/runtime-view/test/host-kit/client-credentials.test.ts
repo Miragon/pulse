@@ -254,12 +254,17 @@ describe("the login a target asks for", () => {
     [
       "a profile without a login over plain http beyond this machine",
       { ...SHOP, endpoint: "http://shop.example.com/engine-rest", auth: { kind: "none" } },
-      "The profile shop-prod uses auth.type none, so Pulse sends no login, and over plain HTTP it sends none: give it an https url and auth.type basic or clientCredentials in .pulse.json.",
+      "The profile shop-prod uses auth.type none, so Pulse sends no login. Set its url to an https endpoint and its auth.type to basic or clientCredentials in .pulse.json.",
     ],
     [
       "the default engine",
       LOCAL_TARGET,
       "local has no profile, so Pulse sends no login. Add a profile with auth.type basic or clientCredentials to .pulse.json or your CLI config.",
+    ],
+    [
+      "a default engine toward plain HTTP beyond this machine",
+      { ...LOCAL_TARGET, endpoint: "http://engine.example.com/engine-rest" },
+      "local has no profile, so Pulse sends no login. Add a profile with an https url and auth.type basic or clientCredentials to .pulse.json or your CLI config.",
     ],
     [
       "an OAuth login of a person",
