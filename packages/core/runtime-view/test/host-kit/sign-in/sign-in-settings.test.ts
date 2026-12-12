@@ -4,10 +4,15 @@ import { SignInSettings } from "../../../src/host-kit/connections/sign-in/sign-i
 
 const ISSUER = "https://login.example.com/realms/ops"
 const LOGIN: OAuthLogin = { issuer: ISSUER, clientId: "pulse", namesClientSecret: false }
+const ENGINE = "https://engine.example.com/engine-rest"
+
+function settingsOf(login: OAuthLogin, endpoint = ENGINE) {
+  return SignInSettings.of("sso", login, endpoint)
+}
 
 describe("what a profile's OAuth keys sign a person in with", () => {
   test("the CLI's defaults: openid and offline_access, any free port", () => {
-    expect(SignInSettings.of("sso", LOGIN)).toEqual({
+    expect(settingsOf(LOGIN)).toEqual({
       clientId: "pulse",
       issuer: ISSUER,
       scopes: ["openid", "offline_access"],
@@ -26,7 +31,7 @@ describe("what a profile's OAuth keys sign a person in with", () => {
       redirectPort: 8765,
       namesClientSecret: false,
     }
-    expect(SignInSettings.of("sso", login)).toMatchObject({
+    expect(settingsOf(login)).toMatchObject({
       authorizationEndpoint: "https://login.example.com/authorize",
       tokenEndpoint: "https://login.example.com/token",
       scopes: ["api://engine/.default"],
@@ -37,7 +42,7 @@ describe("what a profile's OAuth keys sign a person in with", () => {
 
   test("a sign-in of another client, scope or audience is another sign-in", () => {
     const identity = (login: OAuthLogin) => {
-      const settings = SignInSettings.of("sso", login)
+      const settings = settingsOf(login)
       return "identity" in settings ? settings.identity : settings.refused
     }
     const identities = [
@@ -54,7 +59,7 @@ describe("what a profile's OAuth keys sign a person in with", () => {
     [
       "a client secret",
       { ...LOGIN, namesClientSecret: true },
-      'Profile "sso" names a client secret, and Pulse signs in as a public client with PKCE alone. Keep this profile for the CLI, and add one without the client secret for this client.',
+      'Profile "sso" names a client secret, and Pulse signs in as a public client with PKCE alone. Keep this profile for the CLI, and add a profile without the client secret for this client.',
     ],
     [
       "no client",
@@ -82,12 +87,27 @@ describe("what a profile's OAuth keys sign a person in with", () => {
       'auth.tokenEndpoint of profile "sso" must not contain credentials.',
     ],
   ])("refuses %s, saying why", (_case, login, refused) => {
-    expect(SignInSettings.of("sso", login)).toEqual({ refused })
+    expect(settingsOf(login)).toEqual({ refused })
+  })
+
+  test("keeps a profile with a client secret for the CLI, and its way out follows plain http", () => {
+    const secret = { ...LOGIN, namesClientSecret: true }
+    const why = `Profile "sso" names a client secret, and Pulse signs in as a public client with PKCE alone.`
+    const keep = "keep this profile for the CLI, and add a profile"
+    expect(settingsOf(secret, "http://engine.example.com/engine-rest")).toEqual({
+      refused: `${why} K${keep.slice(1)} with auth.type none for this client.`,
+    })
+    expect(settingsOf(secret, "http://localhost:8080/engine-rest")).toEqual({
+      refused: `${why} K${keep.slice(1)} without the client secret for this client.`,
+    })
+    expect(settingsOf({ ...secret, issuer: "http://login.example.com/realms/ops" })).toEqual({
+      refused: `${why} Use https in auth.issuer, ${keep} without the client secret for this client.`,
+    })
   })
 
   test("takes an issuer on this machine over plain http, as a mock issuer runs", () => {
-    expect(
-      SignInSettings.of("sso", { ...LOGIN, issuer: "http://localhost:8099/default" }),
-    ).toMatchObject({ issuer: "http://localhost:8099/default" })
+    expect(settingsOf({ ...LOGIN, issuer: "http://localhost:8099/default" })).toMatchObject({
+      issuer: "http://localhost:8099/default",
+    })
   })
 })

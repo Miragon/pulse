@@ -930,7 +930,7 @@ const DOCS_BUDGETS = {
   "orca/index.md": 310,
   "orca/installation.md": 270,
   // Raised for an oauth profile, which Pulse for Orca keeps for the CLI (#929).
-  "orca/configuration.md": 590,
+  "orca/configuration.md": 580,
   "orca/usage.md": 430,
   "orca/architecture.md": 390,
   // The UI kit's pages (docs/kit/, a group and no client, K10 of #768): the packages a page of

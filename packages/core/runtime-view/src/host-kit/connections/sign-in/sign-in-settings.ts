@@ -1,6 +1,6 @@
 import { oauthUrlProblem, type OAuthUrlProblem } from "@miragon/pulse-http/oauth"
 import { isLoopbackHost } from "@miragon/pulse-profile"
-import type { Refused } from "../editor-auth.js"
+import { EditorAuth, type Refused } from "../editor-auth.js"
 import type { OAuthLogin } from "../engine-target.js"
 
 export interface SignInLogin {
@@ -27,8 +27,8 @@ const URL_PROBLEMS: Readonly<Record<OAuthUrlProblem, string>> = {
 }
 
 export class SignInSettings {
-  static of(name: string, login: OAuthLogin): SignInLogin | Refused {
-    const refused = SignInSettings.refusalOf(name, login)
+  static of(name: string, login: OAuthLogin, endpoint: string): SignInLogin | Refused {
+    const refused = SignInSettings.refusalOf(name, login, endpoint)
     if (refused !== undefined) {
       return { refused }
     }
@@ -45,9 +45,9 @@ export class SignInSettings {
     }
   }
 
-  private static refusalOf(name: string, login: OAuthLogin): string | undefined {
+  private static refusalOf(name: string, login: OAuthLogin, endpoint: string): string | undefined {
     if (login.namesClientSecret) {
-      return `Profile "${name}" names a client secret, and Pulse signs in as a public client with PKCE alone. Keep this profile for the CLI, and add one without the client secret for this client.`
+      return `Profile "${name}" names a client secret, and Pulse signs in as a public client with PKCE alone. ${EditorAuth.publicClientWayOut(endpoint, login)}`
     }
     if (login.clientId === undefined) {
       return `Profile "${name}" names no auth.clientId, the client Pulse signs you in as.`

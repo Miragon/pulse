@@ -32,11 +32,21 @@ const SSO: EngineTarget = {
 const WORDING = { setting: "the writes setting", enableOnRemote: "Allow writes on remote engines" }
 
 describe("a target a person signs in to", () => {
-  test("connects once signed in, and over https alone", () => {
+  test("connects once signed in, and over https alone, never asking a sign-in it would refuse", () => {
+    const plain = { ...SSO, endpoint: "http://shop.example.com/engine-rest" }
+    const tokensInClearText =
+      "shop-sso would send its tokens over plain HTTP. Use an https endpoint."
+    const savedFor = "https://shop.example.com"
+
     expect(TargetPolicy.refusal(SSO, SIGNED_IN)).toBeUndefined()
-    expect(
-      TargetPolicy.refusal({ ...SSO, endpoint: "http://shop.example.com/engine-rest" }, SIGNED_IN),
-    ).toBe("shop-sso would send its tokens over plain HTTP. Use an https endpoint.")
+    expect(TargetPolicy.refusal(plain, SIGNED_IN)).toBe(tokensInClearText)
+    expect(TargetPolicy.refusal(plain, { kind: "signedOut" })).toBe(tokensInClearText)
+    expect(TargetPolicy.refusal(plain, { kind: "savedForAnotherEndpoint", savedFor })).toBe(
+      tokensInClearText,
+    )
+    expect(TargetPolicy.refusal(plain, { kind: "none" })).toBe(
+      'Profile "shop-sso" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none for this client.',
+    )
   })
 
   test("asks for a sign-in where the host signs in, and keeps the profile for the CLI where not", () => {

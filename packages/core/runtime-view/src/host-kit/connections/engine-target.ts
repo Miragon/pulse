@@ -39,4 +39,5 @@ export interface EngineTarget {
   readonly readOnly?: true
   readonly timeoutMs?: number
   readonly environment?: string
+  readonly onlyOfItsFile?: true
 }

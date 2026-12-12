@@ -8,6 +8,7 @@ import {
 } from "@miragon/pulse-http/oauth"
 import type { EngineTarget } from "../engine-target.js"
 import { TargetHosts } from "../target-hosts.js"
+import { TargetPolicy } from "../target-policy.js"
 import { type CallbackOutcome, LoopbackCallback } from "./loopback-callback.js"
 import type { SignInEntries } from "./sign-in-entries.js"
 import { SignInServer, type SignInServerEndpoints } from "./sign-in-server.js"
@@ -45,7 +46,11 @@ export class EngineSignIn {
     if (target.auth.kind !== "oauth2") {
       return { failed: `${target.name} signs in with no login of a person.` }
     }
-    const login = SignInSettings.of(target.name, target.auth.login)
+    const clearText = TargetPolicy.tokensInClearText(target)
+    if (clearText !== undefined) {
+      return { failed: clearText }
+    }
+    const login = SignInSettings.of(target.name, target.auth.login, target.endpoint)
     if ("refused" in login) {
       return { failed: login.refused }
     }

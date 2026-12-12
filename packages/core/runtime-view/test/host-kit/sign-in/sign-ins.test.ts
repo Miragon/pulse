@@ -39,7 +39,9 @@ function target(clientId = "pulse"): EngineTarget {
 
 function identityOf(engine: EngineTarget): string {
   const login =
-    engine.auth.kind === "oauth2" ? SignInSettings.of(engine.name, engine.auth.login) : undefined
+    engine.auth.kind === "oauth2"
+      ? SignInSettings.of(engine.name, engine.auth.login, engine.endpoint)
+      : undefined
   if (login === undefined || "refused" in login) {
     throw new Error("no login")
   }

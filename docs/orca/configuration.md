@@ -12,7 +12,7 @@ credential, sets `headers` or that the format refuses shows as a problem in the 
 other profiles still list engines. A note on the file itself (a `defaultProfile` that names no
 profile, a key the format does not know) shows as a warning. Pulse for Orca signs no one in: a
 profile with `auth.type` `oauth` lists its engine and says to keep the profile for the CLI and add
-one with `none`, `basic` or `clientCredentials`.
+one Pulse connects with.
 
 The plugin takes the project file its setting names, else the `.pulse.json` at the root of the
 focused workspace. It reads your CLI config too, the file of your own engines that the CLI and
@@ -32,7 +32,7 @@ it, and never creates it. A workspace that holds the project file only under its
 even the one on `localhost:8080`; the gear opens that file and creates no second one.
 
 Credentials go in with the login form of the panel, which opens when an engine needs one: a
-username and password, or a Camunda 8 client's ID and secret. They live in Orca's secret storage,
+username and password, or a client's ID and secret. They live in Orca's secret storage,
 in the OS key store, bound to the file's path and the engine's address, and a client's also to its
 token endpoint; Pulse reads none of the credentials your CLI config holds for the CLI.
 
