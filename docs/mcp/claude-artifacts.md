@@ -21,7 +21,7 @@ later and pnpm 10.32.1:
 <!-- x-release-please-start-version -->
 
 ```sh
-git clone --depth 1 --branch v0.41.0 https://github.com/Miragon/pulse
+git clone --depth 1 --branch v0.42.0 https://github.com/Miragon/pulse
 cp -r pulse/templates/claude-artifact my-dashboard
 cd my-dashboard
 pnpm install
