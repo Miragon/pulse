@@ -12,6 +12,7 @@ const CLIENT = SecretMask.of({
 const TOKEN: WireReason = {
   kind: "token",
   trouble: "client",
+  sender: "client",
   endpoint: "https://login.example.com/token",
   status: 401,
   code: "invalid_client:reader+secret",

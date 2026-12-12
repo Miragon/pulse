@@ -30,6 +30,7 @@ function reasonOf(trouble: TokenReason["trouble"], capBytes?: number, holdMs = 5
   return {
     kind: "token",
     trouble,
+    sender: "client",
     endpoint: TOKEN_URL,
     status: undefined,
     code: undefined,

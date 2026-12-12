@@ -1,7 +1,7 @@
 import type { CamundaTokenProblem, CamundaTokenTrouble } from "@miragon/pulse-c8-core"
 import { HttpFailure } from "@miragon/pulse-http"
 import type { AnswerProblem, TokenFailure, TokenFailureKind } from "@miragon/pulse-http/oauth"
-import type { TokenReason } from "./wire-reason.js"
+import type { TokenReason, TokenSender } from "./wire-reason.js"
 
 const TROUBLES: Readonly<Record<TokenFailureKind, CamundaTokenTrouble>> = {
   client: "client",
@@ -18,6 +18,13 @@ const TROUBLES: Readonly<Record<TokenFailureKind, CamundaTokenTrouble>> = {
   expired: "expired",
 }
 
+const SIGN_IN_ENDS: ReadonlySet<CamundaTokenTrouble> = new Set([
+  "client",
+  "grant",
+  "scope",
+  "expired",
+])
+
 const PROBLEMS: Readonly<Record<AnswerProblem, CamundaTokenProblem>> = {
   "not-json": "not-json",
   "no-token": "no-token",
@@ -26,10 +33,11 @@ const PROBLEMS: Readonly<Record<AnswerProblem, CamundaTokenProblem>> = {
 }
 
 export class TokenReasons {
-  static of(failure: TokenFailure, tokenEndpoint: string): TokenReason {
+  static of(failure: TokenFailure, tokenEndpoint: string, sender: TokenSender): TokenReason {
     return {
       kind: "token",
       trouble: TROUBLES[failure.kind],
+      sender,
       endpoint: TokenReasons.shown(tokenEndpoint),
       status: failure.status,
       code: failure.code,
@@ -38,6 +46,10 @@ export class TokenReasons {
       capBytes: TokenReasons.capOf(failure),
       cause: failure,
     }
+  }
+
+  static endsSignIn(reason: TokenReason): boolean {
+    return reason.sender === "signIn" && SIGN_IN_ENDS.has(reason.trouble)
   }
 
   private static capOf(failure: TokenFailure): number | undefined {

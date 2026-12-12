@@ -1,5 +1,6 @@
 import type { CamundaFailure } from "@miragon/pulse-c8-core"
 import { CredentialError, HttpFailure } from "@miragon/pulse-http"
+import { TokenReasons } from "./token-reasons.js"
 import type { WireReason } from "./wire-reason.js"
 
 export class WireFailures {
@@ -8,7 +9,7 @@ export class WireFailures {
       case "token":
         return {
           kind: "token",
-          trouble: reason.trouble,
+          trouble: TokenReasons.endsSignIn(reason) ? "expired" : reason.trouble,
           status: reason.status,
           code: reason.code,
           problem: reason.problem,

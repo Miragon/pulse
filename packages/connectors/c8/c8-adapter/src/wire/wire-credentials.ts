@@ -6,6 +6,7 @@ import {
 } from "@miragon/pulse-http"
 import type { EngineConnection, EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import type { ClientCredentialsSources } from "./client-credentials-sources.js"
+import type { TokenSent } from "./wire-reason.js"
 
 export class WireCredentials {
   static of(
@@ -26,9 +27,14 @@ export class WireCredentials {
     }
   }
 
-  static tokenEndpointOf(credentials: EngineCredentials): string | undefined {
-    return credentials.kind === "clientCredentials" || credentials.kind === "signedIn"
-      ? credentials.tokenEndpoint
-      : undefined
+  static tokenOf(credentials: EngineCredentials): TokenSent | undefined {
+    switch (credentials.kind) {
+      case "clientCredentials":
+        return { endpoint: credentials.tokenEndpoint, sender: "client" }
+      case "signedIn":
+        return { endpoint: credentials.tokenEndpoint, sender: "signIn" }
+      default:
+        return undefined
+    }
   }
 }
