@@ -1,4 +1,12 @@
-import { cn, Icon, TONE_DOT, TONE_ICON, type ToneVariant } from "@miragon/pulse-ui"
+import {
+  cn,
+  Icon,
+  READ_FAILURE_TONES,
+  TONE_DOT,
+  TONE_ICON,
+  type ReadFailure,
+  type ToneVariant,
+} from "@miragon/pulse-ui"
 import {
   Ban,
   CircleDashed,
@@ -9,18 +17,13 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import type { EngineHealthStatus } from "../../view-models.js"
-import {
-  HEALTH_FAILURE_TONE,
-  healthFailureOf,
-  isHealthFailure,
-  type HealthFailure,
-} from "../lib/health-verdict.js"
+import { isReadFailure, readFailureOf } from "../lib/health-verdict.js"
 
 /** In words, so colour is never the only signal. */
 export type EngineStatusKind =
   | "loading"
   | "notLoaded"
-  | HealthFailure
+  | ReadFailure
   | "empty"
   /** A Camunda 8 cluster that lists no process to the server: none deployed, or none it may read. */
   | "unjudged"
@@ -33,7 +36,7 @@ export type EngineStatusKind =
 
 /**
  * #322 U15, from the same live health as the engine's overview. A profile the server refused and
- * an engine that refused the server's login are states of their own (`healthFailureOf`): the
+ * an engine that refused the server's login are states of their own (`readFailureOf`): the
  * server never asks the one, and the other answered, so neither is unreachable. A page whose
  * session ended asked no engine: the row keeps what it last read, and says it read nothing where
  * it read nothing yet (`notLoaded`, no tone); the page's frame says the session ended. An engine
@@ -63,7 +66,7 @@ export function engineStatusKind(health: {
       }
     | undefined
 }): EngineStatusKind {
-  const failure = health.failure && healthFailureOf(health.failure)
+  const failure = health.failure && readFailureOf(health.failure)
   if (failure) return failure
   const s = health.summary
   if (!s) return health.failure ? "notLoaded" : "loading"
@@ -76,7 +79,7 @@ export function engineStatusKind(health: {
 }
 
 /** A refused login is the server's key, whether the engine rejected it (401) or its access (403). */
-const FAILURE_ICON: Readonly<Record<HealthFailure, LucideIcon>> = {
+const FAILURE_ICON: Readonly<Record<ReadFailure, LucideIcon>> = {
   unreachable: Unplug,
   refused: Ban,
   unauthorized: KeyRound,
@@ -86,14 +89,14 @@ const FAILURE_ICON: Readonly<Record<HealthFailure, LucideIcon>> = {
 /**
  * CI §3.7; the dot is the engine's one live verdict, the overview badge's tone, on the landing
  * and in the cross-engine view alike. A failed read has no verdict: its icon of its own shape in
- * `HEALTH_FAILURE_TONE` (an unreachable engine danger) takes the dot's place.
+ * `READ_FAILURE_TONES` (an unreachable engine danger) takes the dot's place.
  */
 export function StatusMark({ kind, tone }: { kind: EngineStatusKind; tone: ToneVariant }) {
   if (kind === "loading") {
     return <Icon icon={LoaderCircle} className="text-muted-foreground motion-safe:animate-spin" />
   }
-  if (isHealthFailure(kind)) {
-    return <Icon icon={FAILURE_ICON[kind]} className={TONE_ICON[HEALTH_FAILURE_TONE[kind]]} />
+  if (isReadFailure(kind)) {
+    return <Icon icon={FAILURE_ICON[kind]} className={TONE_ICON[READ_FAILURE_TONES[kind]]} />
   }
   if (kind === "empty" || kind === "unjudged") {
     return <Icon icon={CircleDashed} className="text-muted-foreground" />

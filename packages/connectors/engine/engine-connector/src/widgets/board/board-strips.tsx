@@ -19,8 +19,8 @@ type ReadyEngine = Extract<BoardEngine, { state: "ready" }>
 /**
  * The failures `describeError` words for an engine, with their tone: one that does not answer is
  * an outage (danger), a refused profile or login waits for whoever runs the server (warning, as
- * the landing's `HEALTH_FAILURE_TONE`). Its other kinds speak of an entry or a request, not of
- * an engine, so the board says it could not read the engine instead.
+ * the landing tones a failed read, pulse-ui's `READ_FAILURE_TONES`). Its other kinds speak of an
+ * entry or a request, not of an engine, so the board says it could not read the engine instead.
  */
 const ENGINE_FAILURE_TONE: Partial<Record<DescribedError["kind"], StatusStripTone>> = {
   unreachable: "danger",

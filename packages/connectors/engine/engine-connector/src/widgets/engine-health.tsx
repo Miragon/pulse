@@ -25,7 +25,7 @@ import type { EngineDialect, EngineHealthData, EngineHealthStatus } from "../vie
 import { useNav, type OnNavigate } from "./navigation.js"
 import { ENGINE_HEALTH_DATA } from "../tool-names.js"
 import { useHandOff, useHandOffsShown, type HandOff, type ViewContext } from "./lib/hand-off.js"
-import { healthFailureOf, VERDICT_TONE } from "./lib/health-verdict.js"
+import { readFailureOf, VERDICT_TONE } from "./lib/health-verdict.js"
 import { outsideFacts } from "../lib/shared/outside-facts.js"
 import { ClustersSection } from "./engine-health-clusters.js"
 import { HealthKpis, Throughput24h } from "./engine-health-kpis.js"
@@ -121,7 +121,7 @@ function triageHandOff(data: EngineHealthData, engine: string): HandOff {
  * quoted, never inlined.
  */
 function diagnoseHandOff(engine: string, error: Error): HandOff {
-  const failure = healthFailureOf(error)
+  const failure = readFailureOf(error)
   return {
     intent:
       failure === "unauthorized" || failure === "forbidden"
@@ -161,7 +161,7 @@ function HealthUnavailable({
       {/* An unreachable engine or a refused login is a failure to understand too: the
           chat can look for the cause while the operator retries. A refused profile has
           its reason on screen, and only the operator can fix it. */}
-      {error && healthFailureOf(error) !== "refused" && (
+      {error && readFailureOf(error) !== "refused" && (
         <HandOffButton action="findCause" prompt={ask(diagnoseHandOff(engine, error))} />
       )}
     </div>
