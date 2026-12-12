@@ -40,9 +40,9 @@ export type Flavor = (typeof FLAVORS)[number]
 export const DEFAULT_FLAVOR: Flavor = "camunda7"
 
 /**
- * The auth types the CLI authenticates with, each on the engines of the dialects that take it
- * (surface.ts): an OAuth login on Camunda 7, the client credentials grant on both. A
- * profile's `passthrough` is the MCP server's.
+ * The auth types the CLI authenticates with, each on the engines of both dialects (surface.ts):
+ * an OAuth login of a person and the client credentials grant too. A profile's `passthrough` is
+ * the MCP server's.
  */
 export const AUTH_TYPES = [
   "none",

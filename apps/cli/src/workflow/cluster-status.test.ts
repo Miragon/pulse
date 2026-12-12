@@ -97,7 +97,7 @@ describe("pulse status on a cluster", () => {
 
       expect(failure).toMatchObject({
         code: "CHECK_FAILED",
-        message: `The cluster lists no process to this client, so it has no status to check against --fail-on ${failOn}`,
+        message: `The cluster lists no process to this login, so it has no status to check against --fail-on ${failOn}`,
         details: { data: { status: null, findings: [] } },
       })
       expect(failure?.details.hint).toContain("READ_PROCESS_DEFINITION")

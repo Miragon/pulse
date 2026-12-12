@@ -50,7 +50,7 @@ cluster, each mapped to the API dialect it speaks in `FLAVORS`), `environment`, 
 `timeout`, `headers` and `readOnly`. `auth.type` is `none`, `basic`, `bearer`, `oauth` (a person's
 login), `clientCredentials` (the client's own token from `tokenEndpoint`, which it needs) or
 `passthrough` (an MCP server forwards its caller's token). Each dialect takes its own auth types
-(`DIALECT_AUTH_TYPES`): client credentials on every flavor, an OAuth login and `passthrough`
+(`DIALECT_AUTH_TYPES`): client credentials and an OAuth login on every flavor, `passthrough`
 only on the Camunda 7 flavors. A reader still decides which dialects it serves (`refusalsOn`).
 
 `"readOnly": true` refuses every write through a profile, and `false` allows them. Left out, the

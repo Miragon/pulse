@@ -1,9 +1,9 @@
 /**
  * `pulse config set|unset|show` on a Camunda 8 profile of the user's config file through `run()`:
  * the settings of its client credentials change one by one and `config show` masks the secret,
- * they never stand beside an Authorization header, no edit gives it an auth type its flavor does
- * not take, the CLI never sends a person to log in to a profile it refuses, and the way out of the
- * MCP server's passthrough leads to a profile the CLI uses.
+ * they never stand beside an Authorization header, a person's login is stored as on Camunda 7,
+ * no edit gives it an auth type its flavor does not take (the MCP server's passthrough), and the
+ * way out of the MCP server's passthrough leads to a profile the CLI uses.
  */
 
 import { describe, expect, it } from "vitest"
@@ -26,7 +26,7 @@ const PROFILES = {
     },
     open: { url: C8_URL, flavor: "camunda8" },
     headed: { url: C8_URL, flavor: "camunda8", headers: { Authorization: "Bearer abc" } },
-    legacy: { url: C8_URL, flavor: "camunda8", auth: { type: "oauth", issuer: ISSUER } },
+    login: { url: C8_URL, flavor: "camunda8", auth: { type: "oauth", issuer: ISSUER } },
     gateway: { url: "http://engine:8080/engine-rest", auth: { type: "passthrough" } },
   },
 }
@@ -143,7 +143,7 @@ describe("config set and unset on a Camunda 8 profile", () => {
     })
   })
 
-  it("gives it no OAuth login, which its flavor does not take", async () => {
+  it("stores a person's login, which its flavor takes, and names the login to run", async () => {
     const result = await cli([
       "config",
       "set",
@@ -152,20 +152,45 @@ describe("config set and unset on a Camunda 8 profile", () => {
       ISSUER,
       "--oauth-client-id",
       "pulse-cli",
+      "--oauth-audience",
+      "orchestration-api",
     ])
+    expect([result.code, result.stderr]).toEqual([
+      0,
+      "Next: run `pulse auth login --profile open` in a terminal to log in.\n",
+    ])
+    expect(JSON.parse(result.file ?? "{}").profiles.open).toEqual({
+      url: C8_URL,
+      flavor: "camunda8",
+      auth: { type: "oauth", issuer: ISSUER, clientId: "pulse-cli", audience: "orchestration-api" },
+    })
+  })
+
+  it("sends a person to pulse auth login for a login the file holds, which a command uses", async () => {
+    const runtime = fakeRuntime({ files: { [CONFIG_PATH]: TEXT } })
+    const set = await cli(["config", "set", "login", "--oauth-client-id", "pulse-cli"], runtime)
+    expect([set.code, set.stderr]).toEqual([
+      0,
+      "Next: run `pulse auth login --profile login` in a terminal to log in.\n",
+    ])
+    const shown = await cli(["config", "show", "--profile", "login", "-o", "json"], runtime)
+    expect(shown.code).toBe(0)
+    expect((JSON.parse(shown.stdout) as { values: object }).values).toMatchObject({
+      auth: { value: "oauth", source: "profile" },
+      clientId: { value: "pulse-cli", source: "profile" },
+    })
+  })
+
+  it("gives it no passthrough, which its flavor does not take, also by turning the flavor", async () => {
+    const result = await cli(["config", "set", "gateway", "--flavor", "camunda8"])
     expect(result.code).toBe(3)
     expect(errorOf(result.stderr)).toMatchObject({
       code: "CONFIG",
-      message: 'Profile "open" would sign in with oauth, which its flavor camunda8 does not take',
+      message:
+        'Profile "gateway" would sign in with passthrough, which its flavor camunda8 does not take',
+      hint: "On flavor camunda8 pulse signs in with none, basic, oauth, bearer, clientCredentials: choose one of them with --auth, or remove all auth settings with `pulse config unset gateway auth` first.",
     })
     expect(result.file).toBe(TEXT)
-  })
-
-  it("sends no one to pulse auth login for a profile it refuses", async () => {
-    const result = await cli(["config", "set", "legacy", "--oauth-client-id", "pulse-cli"])
-    expect(result.code).toBe(0)
-    expect(result.stderr).toContain("auth.type does not fit the API of the flavor")
-    expect(result.stderr).not.toContain("pulse auth login")
   })
 })
 

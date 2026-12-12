@@ -50,7 +50,7 @@
           }
         },
         "flavor": {
-          "description": "The product behind the URL; camunda7 when absent. camunda7, cibseven and operaton speak the Camunda 7 REST API, camunda8 the REST API of a Camunda 8 cluster, which takes other auth types: client credentials, but no OAuth login and no passthrough.",
+          "description": "The product behind the URL; camunda7 when absent. camunda7, cibseven and operaton speak the Camunda 7 REST API, camunda8 the REST API of a Camunda 8 cluster, which takes the same auth types but passthrough.",
           "enum": ["camunda7", "camunda8", "cibseven", "operaton"]
         },
         "environment": {
@@ -99,7 +99,7 @@
       },
       "allOf": [
         {
-          "description": "The auth types a flavor's API takes, client credentials on every flavor, an OAuth login and passthrough only on the Camunda 7 flavors, and what readOnly means when left out: a camunda8 profile reads only.",
+          "description": "The auth types a flavor's API takes, client credentials and an OAuth login on every flavor, passthrough only on the Camunda 7 flavors, and what readOnly means when left out: a camunda8 profile reads only.",
           "if": {
             "type": "object",
             "properties": {
@@ -116,7 +116,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "enum": ["none", "basic", "bearer", "clientCredentials"]
+                    "enum": ["none", "basic", "bearer", "oauth", "clientCredentials"]
                   }
                 }
               },

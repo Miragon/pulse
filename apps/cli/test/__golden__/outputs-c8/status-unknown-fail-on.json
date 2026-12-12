@@ -16,14 +16,14 @@
     "POST /v2/process-definitions/statistics/process-instances"
   ],
   "stderrLines": [
-    "Error: The cluster lists no process to this client, so it has no status to check against --fail-on critical",
+    "Error: The cluster lists no process to this login, so it has no status to check against --fail-on critical",
     "  Details: {\"status\":null,\"findings\":[]}",
-    "  Hint: Deploy a process, or give the client READ_PROCESS_DEFINITION and READ_PROCESS_INSTANCE on the resource PROCESS_DEFINITION: without them the cluster answers with empty lists.",
+    "  Hint: Deploy a process, or give the user or client pulse signs in with READ_PROCESS_DEFINITION and READ_PROCESS_INSTANCE on the resource PROCESS_DEFINITION: without them the cluster answers with empty lists. A person's login reads with the user's authorizations only where the cluster takes its token as the user's, which `pulse guide auth` explains.",
     ""
   ],
   "stdoutLines": [
     "Engine  http://127.0.0.1:<port>/v2 (version 8.9.28, 0ms)",
-    "Status  unknown: the cluster lists no process to this client",
+    "Status  unknown: the cluster lists no process to this login",
     "Read    as exported: a new incident may show on a later run only",
     "",
     "Tasks      unknown open",

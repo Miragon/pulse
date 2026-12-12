@@ -15,7 +15,6 @@ import { identityOf, sameIdentity } from "../../auth/oauth/identity.js"
 import { login } from "../../auth/oauth/login.js"
 import type { LoginDeps } from "../../auth/oauth/types.js"
 import { MAX_TIMEOUT_MS } from "../../config/resolve.js"
-import { dialectOfFlavor } from "../../config/surface.js"
 import type { BearerAuthConfig, ClientCredentialsConfig, Dialect } from "../../config/types.js"
 import { usageError } from "../../errors.js"
 import type { Runtime } from "../../runtime.js"
@@ -24,7 +23,7 @@ import type { CliContext } from "../context.js"
 import { addGlobalOptions } from "../globals.js"
 import { type Session, sessionAuthDeps, sessionOAuthDeps } from "../session.js"
 import { bearerStatusView, expiredError } from "./auth-bearer.js"
-import { clientStatus, clusterStatusError } from "./auth-client.js"
+import { clientStatus } from "./auth-client.js"
 import { runLogout } from "./auth-logout.js"
 import { printView, safeStderr, withWidth } from "./auth-output.js"
 import { authSession, oauthOf } from "./auth-session.js"
@@ -117,13 +116,12 @@ async function clientCredentialsStatus(
 
 /**
  * `auth status` of a token pulse keeps without a login (a bearer token, a client's), true when it
- * printed one; on a cluster any other type fails, since a cluster takes no login.
+ * printed one; any other type is a login's, on an engine of either dialect.
  */
 async function statusWithoutLogin(session: Session, runtime: Runtime): Promise<boolean> {
-  const { auth, flavor } = session.config
+  const { auth } = session.config
   if (auth.type === "bearer") await bearerStatus(auth, session, runtime)
   else if (auth.type === "clientCredentials") await clientCredentialsStatus(auth, session, runtime)
-  else if (dialectOfFlavor(flavor) === "c8") throw clusterStatusError(session.config)
   else return false
   return true
 }
@@ -146,19 +144,11 @@ async function runStatus(command: Command, context: CliContext): Promise<void> {
   printView(loginView(cached, config, use, now), withWidth(session, runtime), runtime)
 }
 
-/** The dialects each command of `pulse auth` serves (its mark, ../dialects.ts). */
-const AUTH_DIALECTS: Readonly<Record<"login" | "status" | "logout", readonly Dialect[]>> = {
-  login: ["c7"],
-  status: ["c7", "c8"],
-  logout: ["c7", "c8"],
-}
+/** The dialects every command of `pulse auth` serves (its mark, ../dialects.ts). */
+const AUTH_DIALECTS: readonly Dialect[] = ["c7", "c8"]
 
-function authSubcommand(
-  parent: Command,
-  name: keyof typeof AUTH_DIALECTS,
-  description: string,
-): Command {
-  return subcommand(parent, name, AUTH_DIALECTS[name]).description(description)
+function authSubcommand(parent: Command, name: string, description: string): Command {
+  return subcommand(parent, name, AUTH_DIALECTS).description(description)
 }
 
 function registerLogin(auth: Command, context: CliContext): void {

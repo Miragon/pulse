@@ -21,7 +21,7 @@ export interface AuthDeps extends OAuthDeps {
    * file's directory, else the working directory (`tokenScope` of src/cli/session.ts).
    */
   readonly scope: string
-  /** The dialect of the engine the run reads: a client's refused token names a cluster or an engine. */
+  /** The dialect of the engine the run reads: a refused token's hint names a cluster or an engine. */
   readonly dialect?: Dialect
 }
 
@@ -38,7 +38,7 @@ export function createAuthProvider(config: AuthConfig, deps: AuthDeps): AuthProv
     case "basic":
       return basicAuth(config)
     case "oauth":
-      return oauthAuth(config, deps)
+      return oauthAuth(config, deps, deps.dialect === "c8" ? "cluster" : "engine")
     case "clientCredentials":
       return clientCredentialsAuth(config, deps, deps.dialect === "c7" ? "engine" : "cluster")
     case "bearer":

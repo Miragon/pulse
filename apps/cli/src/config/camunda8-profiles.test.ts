@@ -1,12 +1,12 @@
 /**
  * Camunda 8 profiles in a file the CLI reads: the file loads, a command reaches the cluster of one
- * without auth, with Basic auth, a bearer token or client credentials and fails with the CLI's way
- * out on one with a process engine or without a token endpoint (profile-problems.ts); `config
- * set` and `config unset` edit the settings of client credentials one by one, never with a
- * login's, the MCP server's passthrough (it holds no setting) and a type no client knows stay
- * repairable, no edit gives a profile an auth type its flavor does not take, and the client
- * credentials of a Camunda 7 profile stay as uneditable as before (edit.ts, auth-edit.ts,
- * oauth-edit.ts).
+ * without auth, with Basic auth, a person's login, a bearer token or client credentials and fails
+ * with the CLI's way out on one with a process engine or without a token endpoint
+ * (profile-problems.ts); `config set` and `config unset` edit the settings of client credentials
+ * one by one, never with a login's, and set up a person's login, the MCP server's passthrough (it
+ * holds no setting) and a type no client knows stay repairable, no edit gives a profile an auth
+ * type its flavor does not take (passthrough on camunda8), and the client credentials of a flavor
+ * no client knows stay as uneditable as before (edit.ts, auth-edit.ts, oauth-edit.ts).
  */
 
 import { describe, expect, it } from "vitest"
@@ -127,16 +127,23 @@ describe("config set and unset on client credentials", () => {
 })
 
 describe("an auth type the flavor of a profile does not take", () => {
-  it("refuses config set that gives a camunda8 profile an OAuth login", () => {
-    const error = failure(() =>
-      setProfile(FILE, "open", { oauthIssuer: "https://login.example.com", oauthClientId: "p" }),
-    )
+  it("sets up a person's login on a camunda8 profile, which its flavor takes", () => {
+    const changes = { oauthIssuer: "https://login.example.com", oauthClientId: "p" }
+    expect(setProfile(FILE, "open", changes).profiles.open?.auth).toEqual({
+      type: "oauth",
+      issuer: "https://login.example.com",
+      clientId: "p",
+    })
+  })
+
+  it("refuses config set --flavor camunda8 on the MCP server's passthrough", () => {
+    const error = failure(() => setProfile(FILE, "gateway", { flavor: "camunda8" }))
     expect(error.code).toBe("CONFIG")
     expect(error.message).toBe(
-      'Profile "open" would sign in with oauth, which its flavor camunda8 does not take',
+      'Profile "gateway" would sign in with passthrough, which its flavor camunda8 does not take',
     )
     expect(error.details.hint).toBe(
-      "On flavor camunda8 pulse signs in with none, basic, bearer, clientCredentials: choose one of them with --auth, or remove all auth settings with `pulse config unset open auth` first.",
+      "On flavor camunda8 pulse signs in with none, basic, oauth, bearer, clientCredentials: choose one of them with --auth, or remove all auth settings with `pulse config unset gateway auth` first.",
     )
   })
 
@@ -190,12 +197,13 @@ describe("an auth type the flavor of a profile does not take", () => {
 
   it("keeps a profile the file holds that way editable", () => {
     const file = parseConfigFile(
-      JSON.stringify({ profiles: { p: { flavor: "camunda8", auth: { type: "oauth" } } } }),
+      JSON.stringify({ profiles: { p: { flavor: "camunda8", auth: { type: "passthrough" } } } }),
       "/home/me/config.json",
     )
-    expect(setProfile(file, "p", { oauthAudience: "a" }).profiles.p).toEqual({
+    expect(setProfile(file, "p", { url: C8_URL }).profiles.p).toEqual({
+      url: C8_URL,
       flavor: "camunda8",
-      auth: { type: "oauth", audience: "a" },
+      auth: { type: "passthrough" },
     })
   })
 })
@@ -207,10 +215,15 @@ function useError(profiles: Readonly<Record<string, unknown>>, name: string) {
 }
 
 describe("a command that uses a Camunda 8 profile", () => {
-  it("reaches the cluster without auth, with Basic auth, a bearer token or client credentials", () => {
+  it("reaches the cluster without auth, with Basic auth, a login, a bearer token or client credentials", () => {
     const profiles = {
       open: { url: C8_URL, flavor: "camunda8" },
       basic: { url: C8_URL, flavor: "camunda8", auth: { username: "demo", password: "pw" } },
+      login: {
+        url: C8_URL,
+        flavor: "camunda8",
+        auth: { type: "oauth", issuer: "https://login.example.com", clientId: "pulse" },
+      },
       token: { url: C8_URL, flavor: "camunda8", auth: { type: "bearer", tokenEnv: "C8_TOKEN" } },
       client: {
         url: C8_URL,
@@ -223,6 +236,7 @@ describe("a command that uses a Camunda 8 profile", () => {
     for (const [name, type] of [
       ["open", "none"],
       ["basic", "basic"],
+      ["login", "oauth"],
       ["token", "bearer"],
       ["client", "clientCredentials"],
     ] as const) {
@@ -242,7 +256,7 @@ describe("a command that uses a Camunda 8 profile", () => {
   })
 
   it("names the way out of an auth type the flavor does not take, in the project file too", () => {
-    const profiles = { p: { flavor: "camunda8", auth: { type: "oauth", issuer: TOKEN_ENDPOINT } } }
+    const profiles = { p: { flavor: "camunda8", auth: { type: "passthrough" } } }
     expect(useError(profiles, "p").details.hint).toBe(
       "Fix auth.type or flavor in the file, or remove all auth settings with `pulse config unset p auth`.",
     )
@@ -270,7 +284,7 @@ describe("a command that uses a Camunda 8 profile", () => {
   it("names the auth types of a cluster for an unknown type of a cluster's profile", () => {
     const profiles = { c8: { url: C8_URL, flavor: "camunda8", auth: { type: "kerberos" } } }
     expect(useError(profiles, "c8").details.hint).toBe(
-      "The CLI authenticates with none, basic, bearer, clientCredentials: `pulse config set c8 --auth <type>`. A bearer token itself goes into PULSE_CLI_TOKEN or --auth-token-stdin.",
+      "The CLI authenticates with none, basic, oauth, bearer, clientCredentials: `pulse config set c8 --auth <type>`. A bearer token itself goes into PULSE_CLI_TOKEN or --auth-token-stdin.",
     )
   })
 })

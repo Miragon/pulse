@@ -758,8 +758,10 @@ const DOCS_BUDGETS = {
   // raised for a cluster's cancel, #842 S8: the third write in the intro and the table, its plan,
   // its reason the audit line keeps, a called instance refused naming its root, the cockpit's
   // Cancel, its grant, its read first and the laws its legs prove; raised for a number past 2^53,
-  // #919: the JSON the model's reads give beside its value, written back as it was read).
-  "mcp/camunda8.md": 3880,
+  // #919: the JSON the model's reads give beside its value, written back as it was read; raised
+  // for a person's login (oauth) the server refuses by name while the editors and the CLI take it,
+  // owner decisions 2026-12-12).
+  "mcp/camunda8.md": 3910,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -841,8 +843,11 @@ const DOCS_BUDGETS = {
   // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2), and its
   // client credentials: their keys, the token runs share, the hold of a failed request, the exit
   // codes, auth status and logout, and how the CLI differs from the server (#841 L3), and for
-  // client credentials on an engine of the Camunda 7 REST API, a section of their own (#929).
-  "cli/authentication.md": 1830,
+  // client credentials on an engine of the Camunda 7 REST API, a section of their own (#929), and
+  // for a person's login on a cluster: what its operator sets up (OIDC, a client, the audience,
+  // the client ID claim, the user's authorizations), SaaS on client credentials, and one login
+  // across an engine's and a cluster's profiles (owner decisions 2026-12-12).
+  "cli/authentication.md": 1960,
   // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2), and for its
   // status beside its ping and the versions its loopback answers come from (#841 L4).
   "cli/engines.md": 480,
@@ -859,8 +864,9 @@ const DOCS_BUDGETS = {
   // Raised for the port of a cluster beside the engine port (#841 L2).
   "cli/adr/001-engines-as-adapters.md": 460,
   // Raised for a cluster's client credentials and the token and hold runs share (#841 L3), and for
-  // pulse status on a cluster, the server's status builder (#841 L4).
-  "cli/adr/002-camunda-8-is-a-separate-api.md": 450,
+  // pulse status on a cluster, the server's status builder (#841 L4), and for the dated line that
+  // pulse auth login reaches a cluster (owner decision 2026-12-12).
+  "cli/adr/002-camunda-8-is-a-separate-api.md": 480,
   // The VS Code extension's pages (docs/vscode/).
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "vscode/index.md": 350,
@@ -888,8 +894,10 @@ const DOCS_BUDGETS = {
   // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
   // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9, and for the
   // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
-  // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919).
-  "vscode/camunda8.md": 2030,
+  // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919, and for a
+  // person's sign-in to a Self-Managed cluster with oauth: what its operator sets up, SaaS on client
+  // credentials, the sign-in's tokens and the manual check of 2026-12-12, owner decisions that day).
+  "vscode/camunda8.md": 2380,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,

@@ -68,7 +68,7 @@ Next:
   exported, so a new incident may show on a later run only. Past 10,000 processes it lists those
   it read (`definitionsAtLeast`); named ones it reads alone. A lower bound is marked `atLeast`, a
   count it could not read is `null`, and what only Camunda 7 reads is `null` and named in
-  `unread`. Where the cluster lists no process to the client there is no status (`null`), and
+  `unread`. Where the cluster lists no process to the login there is no status (`null`), and
   `--fail-on` fails with exit 9. `--process-definition-key` names BPMN process IDs,
   `--stale-after` is a usage error, and `--dry-run` shows the requests no answer shapes.
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.

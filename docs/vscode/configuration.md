@@ -25,9 +25,10 @@ and the CLI see the same engines. They live in two files:
 
 Pulse reads `url`, `flavor` (`camunda7`, `cibseven` or `operaton`, `camunda7` when absent, or
 [`camunda8`](./camunda8.md)), `engine` (the default engine only), `auth.type` (`none`, `basic`,
-`clientCredentials`, and `oauth` on the Camunda 7 flavors; without a type a `username` means
-`basic`), `cockpitUrl` and `readOnly` (no writes from Pulse either), by the rules of the CLI
-and the MCP server: one profile format, `@miragon/pulse-profile`. URLs lose trailing slashes. Pulse
+`clientCredentials` and, beyond Camunda 8 [SaaS](./camunda8.md#signing-in-as-a-person), `oauth`;
+without a type a `username` means `basic`), `cockpitUrl` and `readOnly` (no writes from
+Pulse either), by the rules of the CLI and the MCP server: one profile format,
+`@miragon/pulse-profile`. URLs lose trailing slashes. Pulse
 reads profile by profile: a profile that sets `headers`, uses a key or value the format refuses, the
 auth type `bearer` or `passthrough`, lacks its `url` (Pulse reads no `PULSE_CLI_*` variable but
 `PULSE_CLI_CONFIG`) or, in a project file, names a credential (a password, a token or the variable

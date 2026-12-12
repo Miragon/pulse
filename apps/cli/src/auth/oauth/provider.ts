@@ -1,5 +1,6 @@
 /**
- * The OAuth AuthProvider: Bearer tokens from the cache of `pulse auth login`, renewed by
+ * The OAuth AuthProvider on an engine of the Camunda 7 REST API or a Camunda 8 cluster: Bearer
+ * tokens from the cache of `pulse auth login`, renewed by
  * @miragon/pulse-http/oauth's `refreshingTokens` on the cache file (store.ts) under the shared
  * policy: shortly before they expire (one of unknown expiry never), and after a 401 when the token
  * is old enough for a new one to help. It never starts a login: without a usable token a command
@@ -15,6 +16,7 @@ import type { OAuthConfig } from "../../config/types.js"
 import { PulseCliError } from "../../errors.js"
 import type { AuthPreview, AuthProvider, Principal } from "../types.js"
 import { cachePath, clientAuthOf } from "./cache.js"
+import type { Engine } from "./client-provider.js"
 import {
   cannotRefresh,
   inTerminal,
@@ -46,19 +48,40 @@ function who(login: CachedLogin | undefined): string {
   return login?.user ?? login?.subject ?? "an unknown user"
 }
 
-function rejectedHint(
-  config: OAuthConfig,
-  login: CachedLogin | undefined,
-  renewed: boolean,
-  status: number,
-): string | undefined {
-  const user = `${who(login)} ${profileNote(config.profile)}`
-  if (status === 403) {
-    return `The gateway or the engine refused the OAuth access token of ${user}. A JWT gateway answers 403 when the token's audience or scopes do not fit (e.g. "Audiences in Jwt are not allowed"): check the audience mapper or auth.audience and auth.scopes; otherwise the user lacks an engine authorization.`
+/** A token the server refused: whose login, whether a 401 renewed it, which server refused it. */
+interface Refusal {
+  readonly config: OAuthConfig
+  readonly login: CachedLogin | undefined
+  readonly renewed: boolean
+  readonly engine: Engine
+}
+
+/** The hint of a 403: an engine's gateway or authorization, a cluster's authorization of the user. */
+function forbiddenHint(refusal: Refusal, user: string): string {
+  if (refusal.engine === "cluster") {
+    return `The cluster refused this read to the login of ${user}: grant the user the read of the cluster's resources, and check that the cluster takes the token as the user's, not the client's. \`pulse guide auth\` says how.`
   }
-  if (status !== 401) return undefined
+  return `The gateway or the engine refused the OAuth access token of ${user}. A JWT gateway answers 403 when the token's audience or scopes do not fit (e.g. "Audiences in Jwt are not allowed"): check the audience mapper or auth.audience and auth.scopes; otherwise the user lacks an engine authorization.`
+}
+
+/** The hint of a 401: whose issuer, and on a cluster which audience, the server must accept. */
+function unauthorizedHint({ config, renewed, engine }: Refusal, user: string): string {
   const again = renewed ? ", also after refreshing it" : ""
-  return `The engine (or the gateway in front of it) rejected the OAuth access token of ${user}${again}. The authorization server issued it, but it is not accepted here: the gateway must expect exactly the issuer pulse logged in with (auth.issuer: ${config.issuer ?? "not set"}; localhost and 127.0.0.1 are different issuers), and its clock must agree; \`${statusCommand(config)}\` shows scopes and expiry. If the login was revoked, run ${inTerminal(config)}.`
+  const issuer = `exactly the issuer pulse logged in with (auth.issuer: ${config.issuer ?? "not set"}; localhost and 127.0.0.1 are different issuers)`
+  const [server, expects] =
+    engine === "cluster"
+      ? [
+          "The cluster",
+          `the cluster must accept the tokens of ${issuer} for one of its audiences (an audience mapper of the client, or auth.audience where the identity provider takes it)`,
+        ]
+      : ["The engine (or the gateway in front of it)", `the gateway must expect ${issuer}`]
+  return `${server} rejected the OAuth access token of ${user}${again}. The authorization server issued it, but it is not accepted here: ${expects}, and its clock must agree; \`${statusCommand(config)}\` shows scopes and expiry. If the login was revoked, run ${inTerminal(config)}.`
+}
+
+function rejectedHint(refusal: Refusal, status: number): string | undefined {
+  const user = `${who(refusal.login)} ${profileNote(refusal.config.profile)}`
+  if (status === 403) return forbiddenHint(refusal, user)
+  return status === 401 ? unauthorizedHint(refusal, user) : undefined
 }
 
 /**
@@ -105,6 +128,7 @@ class OAuthProvider implements AuthProvider {
   constructor(
     private readonly config: OAuthConfig,
     private readonly deps: OAuthDeps,
+    private readonly engine: Engine,
   ) {
     this.loginStatusCommand = statusCommand(config)
   }
@@ -216,10 +240,15 @@ class OAuthProvider implements AuthProvider {
   }
 
   rejectedHint(status: number): string | undefined {
-    return rejectedHint(this.config, this.store?.current, this.renewed, status)
+    const { config, renewed, engine } = this
+    return rejectedHint({ config, login: this.store?.current, renewed, engine }, status)
   }
 }
 
-export function oauthAuth(config: OAuthConfig, deps: OAuthDeps): AuthProvider {
-  return new OAuthProvider(config, deps)
+export function oauthAuth(
+  config: OAuthConfig,
+  deps: OAuthDeps,
+  engine: Engine = "engine",
+): AuthProvider {
+  return new OAuthProvider(config, deps, engine)
 }

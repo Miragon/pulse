@@ -1,8 +1,8 @@
 /**
  * The session of `pulse auth login|status` and the auth type these commands need: OAuth for login (CONFIG `needs OAuth, but profile "p" uses basic` otherwise, with
- * how to switch stored or exported OAuth settings on), OAuth or a bearer token for status, and no
- * login or logout for a bearer token from elsewhere (USAGE). `auth` commands have no `--auth`
- * option, so hints never suggest one.
+ * how to switch stored or exported OAuth settings on), OAuth, client credentials or a bearer token
+ * for status, on an engine of either dialect, and no login or logout for a bearer token from
+ * elsewhere (USAGE). `auth` commands have no `--auth` option, so hints never suggest one.
  */
 
 import type { Command } from "commander"
@@ -11,6 +11,7 @@ import { noProfileAdvice, withoutTheUrl } from "../../config/no-profile.js"
 import type { Env } from "../../config/pick.js"
 import { selectedAuth } from "../../config/resolve-auth.js"
 import { unusedToken, unusedTokenNote } from "../../config/resolve-bearer.js"
+import { CLIENT_CREDENTIALS_SETUP } from "../../config/resolve-client-credentials.js"
 import { oauthEnvVariable } from "../../config/resolve-oauth.js"
 import { selectProfile } from "../../config/resolve.js"
 import { ENV, type OAuthConfig, type ResolvedConfig, type Source } from "../../config/types.js"
@@ -87,9 +88,9 @@ function notOAuthHint(state: NotOAuth, env: Env): string {
 }
 
 /**
- * The hint of `auth status`, which also shows bearer tokens: a token that is set but not used,
- * stored bearer settings switched off by type none, else the OAuth hint plus how to check a
- * bearer token.
+ * The hint of `auth status`, which also shows client credentials and bearer tokens: a token that
+ * is set but not used, stored bearer settings switched off by type none, else the OAuth hint plus
+ * how to set up client credentials and how to check a bearer token.
  */
 function statusHint(state: NotOAuth, env: Env): string {
   if (state.unused !== undefined) return state.unused
@@ -103,14 +104,14 @@ function statusHint(state: NotOAuth, env: Env): string {
   const hint = notOAuthHint(state, env)
   // switched-off OAuth settings: switching them on is the answer
   if (state.off?.includes("OAuth") === true) return hint
-  return `${hint}. For a bearer token from elsewhere: ${ENV.auth}=bearer with ${ENV.token} or --auth-token-stdin.`
+  return `${hint}. For client credentials: ${CLIENT_CREDENTIALS_SETUP}. For a bearer token from elsewhere: ${ENV.auth}=bearer with ${ENV.token} or --auth-token-stdin.`
 }
 
 export function notOAuth(command: string, state: NotOAuth, env: Env) {
   const owner = state.profile === undefined ? "the configuration" : `profile "${state.profile}"`
   if (command === "status") {
     return configError(
-      `pulse auth status needs OAuth or a bearer token, but ${owner} uses ${state.type}`,
+      `pulse auth status needs OAuth, client credentials or a bearer token, but ${owner} uses ${state.type}`,
       statusHint(state, env),
     )
   }

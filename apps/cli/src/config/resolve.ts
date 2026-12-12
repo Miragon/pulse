@@ -332,7 +332,7 @@ export function resolveConfig(
     // Unset, the dialect's default (the profile format's `isReadOnly`): a cluster reads only.
     readOnly: readOnly.value ?? DIALECT_READ_ONLY[dialectOfFlavor(flavor.value)],
   }
-  const auth = resolveAuth(flags, env, selected, { ...options, flavor: flavor.value })
+  const auth = resolveAuth(flags, env, selected, options)
   refuseEngineOn(flavor.value, values.engine, engine.source)
   const conflict = authorizationConflict(
     auth.auth,

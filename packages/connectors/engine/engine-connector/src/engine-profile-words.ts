@@ -24,6 +24,20 @@ const SIGNS_IN: Readonly<Record<Dialect, string>> = {
 const C7_CLIENT_CREDENTIALS =
   "This server cannot sign in to an engine of the Camunda 7 REST API with clientCredentials, which Pulse for VS Code, Pulse for Orca and the CLI take: it signs in there with none, basic, bearer or passthrough."
 
+/**
+ * A person's login on Camunda 8: Pulse for VS Code and the CLI sign a person in to a cluster
+ * (owner decision 2026-12-12), this server does not, since it signs in to a cluster as itself,
+ * with one client for every caller (W5 of #842), so the refusal names why and who does.
+ */
+const C8_OAUTH =
+  "This server cannot sign in to a Camunda 8 engine with oauth, a person's login, which Pulse for VS Code and the CLI take: it signs in there with none, basic or clientCredentials, whose tokens it gets itself."
+
+/** The auth types of each dialect the format takes and this server refuses by name. */
+const REFUSED_BY_NAME: Readonly<Record<Dialect, Partial<Record<AuthType, string>>>> = {
+  c7: { clientCredentials: C7_CLIENT_CREDENTIALS },
+  c8: { oauth: C8_OAUTH },
+}
+
 /** The REST root of each dialect, as a missing `url` names it. */
 const REST_ROOTS: Readonly<Record<Dialect, string>> = {
   c7: "http://localhost:8080/engine-rest",
@@ -40,7 +54,7 @@ export const NOT_SERVED: Readonly<
   Record<string, (key: string | undefined, dialect: Dialect, type?: AuthType) => string>
 > = {
   "auth-type-not-served": (_key, dialect, type) =>
-    dialect === "c7" && type === "clientCredentials" ? C7_CLIENT_CREDENTIALS : SIGNS_IN[dialect],
+    (type === undefined ? undefined : REFUSED_BY_NAME[dialect][type]) ?? SIGNS_IN[dialect],
   "url-missing": (_key, dialect) =>
     `url is missing: this server needs the REST API root, a URL such as ${REST_ROOTS[dialect]}.`,
   "process-engine-not-served": () =>

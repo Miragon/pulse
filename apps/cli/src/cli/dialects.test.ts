@@ -2,8 +2,8 @@
  * Every command that runs names the API dialects it serves (its mark), and one rule refuses a run
  * whose engine speaks another: DIALECT_NOT_SERVED (exit 3) before the action, so nothing reads
  * stdin, opens a session, writes a file or sends a request. A Camunda 8 cluster (the camunda8
- * adapter) runs `ping`, `status` and the commands that read no engine (`commands`, `describe`,
- * `guide`, `config`, `completion`); every other command refuses it.
+ * adapter) runs `ping`, `status`, `auth` and the commands that read no engine (`commands`,
+ * `describe`, `guide`, `config`, `completion`); every other command refuses it.
  */
 
 import type { Command } from "commander"
@@ -23,8 +23,9 @@ import { reportError } from "./errors.js"
 import { registerOperation } from "./operation.js"
 import { createProgram, hasSubcommands } from "./program.js"
 
-/** The commands that serve a cluster too: ping, status, and those that read no engine. */
+/** The commands that serve a cluster too: ping, status, auth, and those that read no engine. */
 const BOTH = [
+  "pulse auth login",
   "pulse auth logout",
   "pulse auth status",
   "pulse commands",
@@ -89,7 +90,7 @@ describe("the marks", () => {
     expect(unmarked(planted)).toEqual(["pulse raw"])
   })
 
-  it("name Camunda 7's REST API on every command, and Camunda 8's on ping, status, auth status and logout and those that read none", () => {
+  it("name Camunda 7's REST API on every command, and Camunda 8's on ping, status, auth login, status and logout and those that read none", () => {
     const marks = new Set(running.map(([, command]) => JSON.stringify(dialectsOf(command))))
     expect([...marks].sort()).toEqual(['["c7","c8"]', '["c7"]'])
     const both = running.filter(([, command]) => dialectsOf(command)?.includes("c8") === true)
@@ -154,7 +155,6 @@ describe("a command on an engine of a dialect it does not serve", () => {
     [["api", "GET", "/version"], "pulse api"],
     [["wait", "abc"], "pulse wait"],
     [["inspect", "abc"], "pulse inspect"],
-    [["auth", "login"], "pulse auth login"],
   ])(
     "refuses %j on a cluster with DIALECT_NOT_SERVED, exit 3, sending nothing",
     async (argv, line) => {

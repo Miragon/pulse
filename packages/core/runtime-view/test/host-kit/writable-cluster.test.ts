@@ -13,11 +13,21 @@ import type {
   EngineConnection,
   IncidentRetryRule,
 } from "../../src/ports/index.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 
 const WORDING = { setting: "the writes setting", enableOnRemote: "Allow writes on remote engines" }
 const LOGIN: Credentials = { kind: "basic", username: "ops", password: "ops-secret" }
 const CLIENT: Credentials = { kind: "clientCredentials", clientId: "pulse", clientSecret: "s" }
+const SIGNED_IN: Credentials = {
+  kind: "signedIn",
+  tokens: {
+    renewable: true,
+    token: () => Promise.resolve("t"),
+    rejected: () => Promise.resolve(false),
+  },
+  tokenEndpoint: "https://login.example.com/token",
+  identity: "demo",
+}
 const READS_ONLY = "Read-only. Pulse reads this engine and changes no data on it."
 
 const PROD: EngineTarget = {
@@ -32,6 +42,7 @@ const PROD_CLIENT: EngineTarget = {
   ...PROD,
   auth: { kind: "clientCredentials", tokenEndpoint: "https://login.example.com/token" },
 }
+const PROD_SIGN_IN: EngineTarget = { ...PROD, auth: { kind: "oauth2", login: OAUTH_LOGIN } }
 const LOCAL_CLUSTER: EngineTarget = { ...PROD, endpoint: "http://localhost:8088/v2" }
 const TAKES = (incidentType: string) => incidentType.endsWith("_NO_RETRIES")
 
@@ -103,6 +114,27 @@ describe("a cluster whose adapter answers the retry port where its profile write
 
   test("writes nothing on a remote cluster signed in with client credentials, which is no person's login", () => {
     const { connection } = connect(PROD_CLIENT, CLIENT, "enabled")
+
+    expect(connection.commands).toBeUndefined()
+    expect(connection.badge.access).toEqual({
+      writable: false,
+      note: "Read-only. c8-prod needs a login before Pulse writes, so that the engine records who changed what.",
+    })
+  })
+
+  test("offers the retry on a remote cluster a person signs in to, naming who writes", () => {
+    const { connection } = connect(PROD_SIGN_IN, SIGNED_IN, "enabled")
+
+    expect(connection.badge.access).toEqual({
+      writable: true,
+      note: "Pulse may retry incidents on c8-prod. Turn this off with the writes setting.",
+    })
+    expect(connection.commands).toHaveProperty("retryIncident")
+    expect(connection.identity).toBe("demo")
+  })
+
+  test("writes nothing on a remote cluster before its sign-in", () => {
+    const { connection } = connect(PROD_SIGN_IN, { kind: "signedOut" }, "enabled")
 
     expect(connection.commands).toBeUndefined()
     expect(connection.badge.access).toEqual({

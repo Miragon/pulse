@@ -36,12 +36,12 @@ export const AUTH_TYPES = [
 export type AuthType = (typeof AUTH_TYPES)[number]
 
 /**
- * The auth types a profile of each dialect may name: client credentials on both, an OAuth login
- * of a person and the caller's own token (`passthrough`) only on Camunda 7.
+ * The auth types a profile of each dialect may name: client credentials and an OAuth login of a
+ * person on both, the caller's own token (`passthrough`) only on Camunda 7.
  */
 export const DIALECT_AUTH_TYPES = {
   c7: ["none", "basic", "bearer", "oauth", "clientCredentials", "passthrough"],
-  c8: ["none", "basic", "bearer", "clientCredentials"],
+  c8: ["none", "basic", "bearer", "oauth", "clientCredentials"],
 } as const satisfies Readonly<Record<Dialect, readonly AuthType[]>>
 
 /**

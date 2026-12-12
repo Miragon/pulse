@@ -323,7 +323,7 @@ adapter once per process.
   The runtime view's connection leaves the cancel out, since its panels cancel in bulk, which a
   cluster does not take ([writes.md](writes.md)), so no panel calls it, only its tests.
   The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
-  before a write beyond this machine, so a cluster signed in with client credentials writes
+  or sign-in before a write beyond this machine, so a cluster signed in with client credentials writes
   nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8
   cluster, where the CLI reads only its ping and status. `webUi(webUiUrl)` gives
   `OperateWebUi`, the links into Operate, for a URL whose path ends in `/operate` (on SaaS

@@ -8,8 +8,9 @@ domain (`@miragon/pulse-c7-core`, shared with the CLI and the MCP server, bundle
 instance, an incident's retry target and cause and a variable's type, and with the contract's rule
 for a failure's root cause (`RootCauses`, c7-core applies it too). The C8 adapter reads Camunda 8
 over its Orchestration Cluster REST API, with client credentials from the transport's OAuth
-client, and where a profile writes it retries an incident and changes a variable; its cancel of a
-root instance no panel offers. It shares no code with the C7 adapter. A new dialect family is one more adapter
+client or a person's sign-in, and where a profile writes it retries an incident and changes a
+variable; its cancel of a root instance no panel offers. It shares no code with the C7 adapter. A
+new dialect family is one more adapter
 package with its BPMN vocabulary, proven by the conformance kit on a real engine (the C8 adapter's
 runs in CI since [#531](https://github.com/Miragon/pulse/issues/531),
 [Camunda 8](./camunda8.md#what-is-tested)), and one entry per composition root.

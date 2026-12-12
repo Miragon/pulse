@@ -106,8 +106,9 @@ describe("pulse auth login", () => {
     })
     const none = await execute(run, ["auth", "status"], fakeRuntime())
     expect(errorOf(none.stderr)).toMatchObject({
-      message: "pulse auth status needs OAuth or a bearer token, but the configuration uses none",
-      hint: "Configure it: pulse config set <profile> --url <url> --auth oauth --oauth-issuer <url> --oauth-client-id <id>. For a bearer token from elsewhere: PULSE_CLI_AUTH=bearer with PULSE_CLI_TOKEN or --auth-token-stdin.",
+      message:
+        "pulse auth status needs OAuth, client credentials or a bearer token, but the configuration uses none",
+      hint: "Configure it: pulse config set <profile> --url <url> --auth oauth --oauth-issuer <url> --oauth-client-id <id>. For client credentials: `pulse config set <profile> --auth clientCredentials --oauth-token-endpoint <url> --oauth-client-id <id> --oauth-client-secret-env <VAR>`. For a bearer token from elsewhere: PULSE_CLI_AUTH=bearer with PULSE_CLI_TOKEN or --auth-token-stdin.",
     })
   })
 
@@ -183,10 +184,10 @@ describe("pulse auth login", () => {
       for (const command of ["login", "status"]) {
         const result = await execute(run, ["auth", command], fakeRuntime({ files: basic(auth) }))
         expect(result.code).toBe(3)
-        const needs = command === "status" ? "OAuth or a bearer token" : "OAuth"
+        const needs = command === "status" ? "OAuth, client credentials or a bearer token" : "OAuth"
         const bearer =
           command === "status"
-            ? ". For a bearer token from elsewhere: PULSE_CLI_AUTH=bearer with PULSE_CLI_TOKEN or --auth-token-stdin."
+            ? ". For client credentials: `pulse config set <profile> --auth clientCredentials --oauth-token-endpoint <url> --oauth-client-id <id> --oauth-client-secret-env <VAR>`. For a bearer token from elsewhere: PULSE_CLI_AUTH=bearer with PULSE_CLI_TOKEN or --auth-token-stdin."
             : ""
         expect(errorOf(result.stderr)).toMatchObject({
           code: "CONFIG",

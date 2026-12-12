@@ -10,8 +10,8 @@ import type { ClusterStatusView } from "./cluster-status.js"
 import { formatElapsed, headerBlock, section, type SectionTable } from "./text.js"
 import { findingLines, withTenant } from "./text-views.js"
 
-/** Why a cluster's status is `null`: it lists no process to this client. */
-const NO_STATUS = "unknown: the cluster lists no process to this client"
+/** Why a cluster's status is `null`: it lists no process to this login. */
+const NO_STATUS = "unknown: the cluster lists no process to this login"
 /** A cluster's searches lag behind it. */
 const AS_EXPORTED = "as exported: a new incident may show on a later run only"
 
