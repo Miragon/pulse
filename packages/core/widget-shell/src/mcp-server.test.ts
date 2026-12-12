@@ -174,6 +174,47 @@ describe("McpHttpApp", () => {
   })
 })
 
+// Hono's own handler prints a route's error as it is, so a caller's text in its message could
+// start a line of the log (#942): the app writes it as every failure, by the log's failureText.
+describe("McpHttpApp: a route that throws", () => {
+  const forged = "bad host\n[app-test] forged entry x"
+
+  it.each([true, false])(
+    "answers 500 and logs the error on one entry of the server's, log %s",
+    async (logged) => {
+      const failed = vi.spyOn(console, "error").mockImplementation(() => {})
+      const app = appOf({ log: logged }).get("/boom", () => {
+        throw new Error(forged)
+      })
+      const response = await app.fetch(new Request("http://localhost/boom"))
+      expect(response.status).toBe(500)
+      expect(await response.text()).toBe("Internal Server Error")
+      expect(failed).toHaveBeenCalledTimes(1)
+      const args: unknown[] = failed.mock.calls[0] ?? []
+      expect(args).toHaveLength(1)
+      const [head, second, ...stack] = String(args[0]).split("\n")
+      expect(head).toBe("[app-test] route failed: Error: bad host")
+      expect(second).toBe("  [app-test] forged entry\\u2028x")
+      expect(stack.length).toBeGreaterThan(0)
+      expect(stack.every((line) => line.startsWith("  "))).toBe(true)
+    },
+  )
+
+  it("keeps the answer of an error that carries its own and logs nothing, as hono does", async () => {
+    const failed = vi.spyOn(console, "error").mockImplementation(() => {})
+    const refusal = Object.assign(new Error("teapot"), {
+      getResponse: () => new Response("short and stout", { status: 418 }),
+    })
+    const app = appOf({ log: false }).get("/teapot", () => {
+      throw refusal
+    })
+    const response = await app.fetch(new Request("http://localhost/teapot"))
+    expect(response.status).toBe(418)
+    expect(await response.text()).toBe("short and stout")
+    expect(failed).not.toHaveBeenCalled()
+  })
+})
+
 // The listener's 405 names what a path takes: it reads the router's own patterns, so a route
 // with a parameter or a wildcard is named like a literal one, and a POST route like a GET route.
 describe("McpHttpApp.allowedMethods", () => {
