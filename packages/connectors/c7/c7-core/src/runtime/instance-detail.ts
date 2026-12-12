@@ -123,7 +123,7 @@ function waitStateOf(
 /**
  * The detail of `view`, its incidents with the version of the instance each was raised in
  * (`definitions`), its variables the typed ones of every scope (`typed`) while it runs, else
- * the inspection's.
+ * those of the inspection's variable map, each with its engine type.
  */
 export function instanceDetailOf(
   view: InspectView,
@@ -140,7 +140,7 @@ export function instanceDetailOf(
       (incident) => incidentOf(incident, { view, definitions, waitStates }) ?? [],
     ),
     calledInstances: view.children.map((child) => calledInstanceOf(child, view.timeline)),
-    variables: variablesOf(instance.state, view.variables, typed),
+    variables: variablesOf(instance.state, view.variableMap, typed),
     truncated: {
       path: false,
       incidents: view.truncated === true,

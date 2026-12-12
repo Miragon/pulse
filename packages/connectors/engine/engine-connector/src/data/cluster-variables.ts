@@ -10,9 +10,10 @@
  * - The variables of its scope as the cluster stores them, by name, an ended instance's too, which
  *   Camunda 7's runtime read does not find; `type` null, since a cluster stores a value as JSON and
  *   no type (the instructions say so once), the value parsed from its JSON (`clusterValueOf`: an
- *   integer beyond 2^53 its digits), cut past 2,000 characters as Camunda 7's answer cuts
- *   (`truncated`, `valueLength`); one the cluster cut to its preview marked `truncated`, a string
- *   its own characters.
+ *   integer beyond 2^53 its digits, the cluster's JSON text beside it as `valueJson`, which
+ *   `engine_change_variable` takes back unchanged, #919), cut past 2,000 characters as Camunda
+ *   7's answer cuts (`truncated`, `valueLength`); one the cluster cut to its preview marked
+ *   `truncated`, a string its own characters.
  * - With `variableName` that one alone and whole; a name its scope lacks is refused with Camunda
  *   7's words, which name the call that lists them all.
  * - An instance the cluster does not know is a NOT_FOUND that says the cluster answers as exported

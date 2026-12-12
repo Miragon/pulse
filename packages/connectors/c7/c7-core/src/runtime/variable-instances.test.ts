@@ -150,3 +150,45 @@ describe("inspectedVariablesOf", () => {
     expect(inspectedVariablesOf({})).toStrictEqual([])
   })
 })
+
+describe("a whole number's digits (#919)", () => {
+  it.each(["Short", "Integer", "Long"])(
+    "are the JSON of a %s whose wire hands them as a string, a BigInt or raw JSON",
+    (type) => {
+      expect(
+        inspectedVariablesOf({
+          text: { type, value: BEYOND_2_53 },
+          big: { type, value: BigInt(BEYOND_2_53) },
+          raw: { type, value: rawJson(BEYOND_2_53) },
+          negative: { type, value: "-42" },
+        }).map(({ valueJson }) => valueJson),
+      ).toStrictEqual([BEYOND_2_53, BEYOND_2_53, BEYOND_2_53, "-42"])
+    },
+  )
+
+  it("are the typed rows' JSON too", async () => {
+    const { rows } = readOver([row("ledger", "p1", { type: "Long", value: BEYOND_2_53 })])
+
+    expect(await rows).toStrictEqual([{ name: "ledger", valueJson: BEYOND_2_53, type: "Long" }])
+  })
+
+  it("leave every other value as JSON writes it: a String of digits, a text beyond a Long's range", () => {
+    expect(
+      inspectedVariablesOf({
+        text: { type: "String", value: BEYOND_2_53 },
+        untyped: BEYOND_2_53,
+        decimal: { type: "Double", value: "1.5" },
+        aboveLong: { type: "Long", value: "9223372036854775808" },
+        word: { type: "Long", value: "many" },
+        bigint: BigInt(BEYOND_2_53),
+      }),
+    ).toStrictEqual([
+      { name: "text", valueJson: `"${BEYOND_2_53}"`, type: "String" },
+      { name: "untyped", valueJson: `"${BEYOND_2_53}"` },
+      { name: "decimal", valueJson: '"1.5"', type: "Double" },
+      { name: "aboveLong", valueJson: '"9223372036854775808"', type: "Long" },
+      { name: "word", valueJson: '"many"', type: "Long" },
+      { name: "bigint", valueJson: BEYOND_2_53 },
+    ])
+  })
+})

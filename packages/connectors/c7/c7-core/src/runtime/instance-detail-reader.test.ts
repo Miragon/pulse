@@ -189,7 +189,7 @@ describe("InstanceDetailReader.read", () => {
       },
     ],
     ["the engine lists no variables", () => ({ variables: [] })],
-  ])("takes the inspection's variables when %s", async (_name, variables) => {
+  ])("takes the inspection's variables, each with its type, when %s", async (_name, variables) => {
     const { reader } = approveReader({ getVariableInstances: variables })
 
     expect((await reader.read(InstanceId(P)))?.variables).toStrictEqual([
@@ -199,6 +199,7 @@ describe("InstanceDetailReader.read", () => {
         valueJson: "250",
         truncated: false,
         kind: "integer",
+        type: "Integer",
       },
     ])
   })

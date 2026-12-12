@@ -82,11 +82,15 @@ describe("plainVariables", () => {
           const plain = plainVariables(map)
           expect(Object.keys(plain).sort()).toEqual(Object.keys(map).sort())
           for (const [name, typed] of Object.entries(map)) {
-            const expected = ["Date", "Json", "Xml", "Object", "File", "Bytes", "Custom"].includes(
-              typed.type,
-            )
-              ? { type: typed.type, value: typed.value }
-              : typed.value
+            // A whole number as a string, the form only the MCP server's wire gives one past 2^53
+            // in (the CLI's wire gives a BigInt), keeps its type, apart from a String (#919).
+            const wholeAsText =
+              ["Integer", "Short", "Long"].includes(typed.type) && typeof typed.value === "string"
+            const expected =
+              wholeAsText ||
+              ["Date", "Json", "Xml", "Object", "File", "Bytes", "Custom"].includes(typed.type)
+                ? { type: typed.type, value: typed.value }
+                : typed.value
             expect(plain[name]).toEqual(expected)
           }
         },

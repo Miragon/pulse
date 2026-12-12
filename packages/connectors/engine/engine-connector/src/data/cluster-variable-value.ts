@@ -5,15 +5,20 @@
  * (`truncated`, `valueLength`: a string's characters, any other value's JSON), unless read whole;
  * one the cluster cut to its preview marked `truncated` either way, its length unknown, a string
  * its own characters as far as the preview holds them whole, any other value its JSON's start.
+ * Where the parse changed a whole value (a number past 2^53 read as a string, at any depth), the
+ * cluster's JSON text stands beside it (`valueJson`, #919): a cluster keeps no type, so that text
+ * alone tells a number from a string, and written back as it is, the cluster keeps the number.
  */
 
 import type { Variable } from "@miragon/pulse-engine-core"
-import { parseExactJson } from "../lib/engine/exact-json.js"
+import { changedByParse, parseExactJson } from "../lib/engine/exact-json.js"
 import { MAX_VARIABLE_VALUE_CHARS, truncateVariable } from "../lib/mcp/variable-truncation.js"
 
 /** A value for the model: whole, or cut and marked, with its length where it is known. */
 export interface ClusterValue {
   readonly value: unknown
+  /** The cluster's JSON text, where the parse of a whole value changed it. */
+  readonly valueJson?: string
   readonly truncated?: true
   readonly valueLength?: number
 }
@@ -53,9 +58,10 @@ export function clusterValueOf({ valueJson, truncated }: Variable, whole = false
     return { value: whole ? preview : preview.slice(0, MAX_VARIABLE_VALUE_CHARS), truncated: true }
   }
   const value = parsedOf(valueJson)
-  if (whole) return { value }
-  if (typeof value === "string") return truncateVariable({ value })
-  if (valueJson.length <= MAX_VARIABLE_VALUE_CHARS) return { value }
+  const exact = changedByParse(valueJson) ? { valueJson } : {}
+  if (whole) return { value, ...exact }
+  if (typeof value === "string" && !("valueJson" in exact)) return truncateVariable({ value })
+  if (valueJson.length <= MAX_VARIABLE_VALUE_CHARS) return { value, ...exact }
   return {
     value: valueJson.slice(0, MAX_VARIABLE_VALUE_CHARS),
     truncated: true,

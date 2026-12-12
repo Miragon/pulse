@@ -80,7 +80,7 @@ const SABOTAGES: readonly (readonly [string, Sabotage, readonly CommandCaseName[
           throw new RuntimeError("engineFailure", "boom")
         }),
     }),
-    [COMMAND_CASE.variableRejected],
+    [COMMAND_CASE.variableEndedLossless, COMMAND_CASE.variableRejected],
   ],
   [
     "a move cancels its source without starting its target",

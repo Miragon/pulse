@@ -95,11 +95,16 @@ dialect, though a cluster keeps it nowhere (W11 (a)). The retry laws read
 the command world's retry part alone (`IncidentRetryWorld`: `CMD-RETRY`, `CMD-TWICE` and `CMD-KEEP`
 of `WORLD_RETRY_INSTANCES`, each failing at its charge, and an unknown incident), and the variable
 laws its variable part alone (`VariableChangeWorld`: `CMD-EDIT`, which waits, and `CMD-ENDED` of
-`WORLD_VARIABLE_INSTANCES`, and an unknown instance), so a harness that answers only one of those
-ports seeds only its part, after the read laws ran. `registerVariableChangeLaws` takes a subset of
+`WORLD_VARIABLE_INSTANCES`, which ended holding a Long beyond 2^53, a world value of its own
+(`{ long }`, its digits, which a seeder sends digit for digit), and an unknown instance), so a
+harness that answers only one of those ports seeds only its part, after the read laws ran. The read
+of that Long, every digit and of kind `integer`, comes with the variable change laws
+(`variableEndedLossless`, #919): the law has its change refused first, since every law of a write
+port calls its port, so a harness that answers no `VariableChanges`, or registers a subset without
+it, reads no ended instance's Long. `registerVariableChangeLaws` takes a subset of
 its laws as a second argument, as `registerRuntimeLaws` does; a subset admits nothing by the
 admission rule, which counts a set only where a dialect registers it whole. The kit proves itself:
-244 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
+249 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
 its port's and those it holds with another port (the package's `test/`).
 
 ## What it provides
@@ -151,8 +156,8 @@ its port's and those it holds with another port (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 16 command laws, a
-  set per write port, 2 incident retry, 3 variable change, 3 token move, 4 bulk cancellation and 3
+- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 17 command laws, a
+  set per write port, 2 incident retry, 4 variable change, 3 token move, 4 bulk cancellation and 3
   instance migration laws, and 1 migration stop law the migration and the bulk port hold together,
   4 instance cancellation laws beside them over `WORLD_CANCEL_INSTANCES`,
   8 tenant laws and 2 job laws), its fixed world (`WORLD_*`, the three neutral diagrams
@@ -615,9 +620,14 @@ wire through `engine_retry_incident` on 2026-12-09 (S5); and the variable change
 W8 (a)), a port of its own since S2, so no breaking change, its three laws passing on the fake, on
 Operaton and CIB seven over the C7 adapter's wire and on a local Camunda 8 cluster, 8.9.28 and
 8.10.9 on H2 with Basic and a writer grant, over the C8 adapter's wire and the MCP server's through
-`engine_change_variable`, which passes two of them on Operaton and CIB seven too (the server's
-Camunda 7 read gives a Long past 2^53 as text): one variable in the instance's own scope, its
-value's text as written, and a type refused, since a cluster keeps none; and the cancel of a root
+`engine_change_variable`, which passed two of them on Operaton and CIB seven too (the server's
+Camunda 7 read gave a Long past 2^53 as text until #919): one variable in the instance's own scope,
+its value's text as written, and a type refused, since a cluster keeps none; and its fourth law,
+the read of the ended instance's Long beyond 2^53 (`variableEndedLossless`), on 2026-12-11 (#919),
+over a world value of its own (`{ long }` of `WorldValue`), a breaking change for a seeder outside
+this repository, every variable law passing on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over
+the C7 adapter's wire and the MCP server's and on a local Camunda 8 cluster, 8.10.9 on H2, over the
+C8 adapter's wire and the MCP server's; and the cancel of a root
 instance (`InstanceCancellations`) on 2026-12-09 (S8 of #842, the owner's answers W8 (a), W10 (a)
 and W11 (a)), a new port outside `ProcessCommands`, so no breaking change, its four laws passing
 on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over the MCP server's wire through

@@ -1,4 +1,5 @@
 import { useRef } from "react"
+import { JsonText } from "@miragon/pulse-blocks"
 import { Button, TableEmptyState, Td } from "@miragon/pulse-ui"
 import { ListTable } from "@miragon/pulse-widget-shell/widgets"
 
@@ -16,14 +17,6 @@ import {
   type VariableWriter,
 } from "./variable-editor.js"
 
-function prettyJson(serialized: string): string {
-  try {
-    return JSON.stringify(JSON.parse(serialized), null, 2)
-  } catch {
-    return serialized
-  }
-}
-
 // Omitted, `true`/`false` as the engine writes it.
 interface BooleanLabels {
   yes: string
@@ -37,8 +30,11 @@ function formatVariableValue(value: unknown, type?: string, booleans?: BooleanLa
 
 function valueText(value: unknown, type?: string): string {
   if (value === null || value === undefined) return "—"
-  // The feeds read variables serialized: Json/Object values arrive as strings.
-  if ((type === "Json" || type === "Object") && typeof value === "string") return prettyJson(value)
+  // The feeds read variables serialized: Json/Object values arrive as strings, laid out without
+  // parsing their numbers, so one past 2^53 keeps every digit (#919), as the web app and the editors.
+  if ((type === "Json" || type === "Object") && typeof value === "string") {
+    return JsonText.pretty(value)
+  }
   if (type === "Json" || type === "Object" || typeof value === "object") {
     return JSON.stringify(value, null, 2)
   }

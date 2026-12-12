@@ -258,8 +258,12 @@ missing.
   the history, which holds no instance at history level NONE or after its cleanup; its wait states
   and root incidents at the element of the diagram, a multi-instance body's at the activity it
   repeats, a user task's wait named by its task's id, creation and priority from the task rows the
-  rounds read (`inspectedTasksOf`), with no request more; each value as `JSON.stringify` writes it, so an integer the wire kept as raw JSON keeps
-  its digits; beyond the contract, `getInstanceDetailWithCauses` gives the same detail with each root
+  rounds read (`inspectedTasksOf`), with no request more; each variable with its engine type and
+  the kind that type names, on the inspection's map as on the typed rows, since the inspection
+  hands the detail the map as the engine answered it (`InspectView.variableMap`), and each value as
+  `JSON.stringify` writes it but a whole number (`Short`, `Integer`, `Long`), which keeps its
+  digits whether the wire read it as raw JSON, a BigInt or a string of its digits; beyond the
+  contract, `getInstanceDetailWithCauses` gives the same detail with each root
   incident's cause as the cockpit's cause view takes it, `causeKeyOf` over the incident as the
   engine names it, a body's by its own id), `InstanceVariableReader` (an instance's own variables,
   `getInstanceVariables`: while it runs the runtime's map of its process scope, raw, with a name
@@ -490,9 +494,11 @@ package.
   history query by incident with `unrecordedIncidents`. Its
   engine suite runs `C7Runtime` over the server's own wire, the generated SDK through its engine
   port, against the conformance kit's read laws on real engines; no tool runs the runtime. On that
-  wire an integer beyond 2^53 arrives as a string of its exact digits, so `InstanceDetailReader`
-  writes such a variable's value as a JSON string there, where the adapter's wire keeps it a
-  number; no read law reads one.
+  wire an integer beyond 2^53 arrives as a string of its exact digits, which `InstanceDetailReader`
+  writes as the same number the adapter's wire gives, the variable laws `variableLossless` and
+  `variableEndedLossless` reading such a Long on a running and on an ended instance, and
+  `plainVariables` keeps such a whole number as `{ type, value }`, so the model's
+  `engine_inspect_process_instance` tells it from a String.
 - Pulse for VS Code and Pulse for Orca bundle it in their C7 adapter: its `C7Runtime` answers
   every read of the engine contract over the adapter's wire, whose failures the adapter words (an
   instance's panel through `loadInstance`), its commands read what they check before a write
@@ -527,8 +533,8 @@ the C7 adapter's suite seeds it into an engine of its own, the engine connector'
 for one case and removes it. `seedC7World` and `seedC7CommandWorld` seed the conformance world of
 `@miragon/pulse-engine-core/testing` into a Camunda 7 engine of the family over its REST API: they
 take the engine's REST root, a fetch-shaped `send` (`fetch` itself fits), a `wait` between polls,
-the world's plan (engine-core's `WORLD_*` values fit its types as they are) and the diagram text of
-each process, and answer the engine's ids as plain strings, which your harness brands into
+the world's plan (engine-core's `WORLD_*` values fit its types as they are, a Long beyond 2^53,
+`{ long }`, sent as raw JSON of type `Long`) and the diagram text of each process, and answer the engine's ids as plain strings, which your harness brands into
 engine-core's `SeededWorld` and `CommandWorld`; its unknown ids are fixed. `seedC7JobWorld` seeds
 the kit's job world (`WORLD_JOB`, `WORLD_JOB_INSTANCES`) from `world/invoice.bpmn`, whose one task
 runs as a job and fails while its instance's `outcome` is not `completed`, retried an hour later

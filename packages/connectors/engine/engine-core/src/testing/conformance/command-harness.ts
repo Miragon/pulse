@@ -65,6 +65,8 @@ export const INCIDENT_RETRY_CASE = {
 export const VARIABLE_CHANGE_CASE = {
   variableReadsBack: "variable changes: a changed variable reads back with its new value and kind",
   variableLossless: "variable changes: large integers and JSON structures survive a change",
+  variableEndedLossless:
+    "variable changes: an ended instance's large integer is refused a change and reads with every digit, as an integer",
   variableRejected:
     "variable changes: changing a variable of an unknown or ended instance is rejected",
 } as const

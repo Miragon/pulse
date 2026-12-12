@@ -108,7 +108,7 @@ describe("engine_get_process_instance_variables on a cluster: what it reads", ()
       ])
     const { read } = serverOver({ getInstanceVariables })
     expect(await read({ processInstanceId: ORD_1002 })).toEqual({
-      big: { type: null, value: "9223372036854775807" },
+      big: { type: null, value: "9223372036854775807", valueJson: "9223372036854775807" },
       note: { type: null, value: LONG.slice(0, 2_000), truncated: true, valueLength: 2_500 },
       order: {
         type: null,

@@ -61,7 +61,8 @@ export { useProcessList } from "./screens/process-list.js"
 export { ProcessTable, type ProcessTableProps } from "./screens/process-table.js"
 // An instance's blocks over the instance screen's JSON form: its facts, its head strip, its
 // incident cards and their text, its tables of waits, path and variables, the menu of the
-// instances it called and the legend of its markers. JsonText lays out a variable's value.
+// instances it called and the legend of its markers. JsonText lays out a variable's value without
+// parsing its numbers, as the chat's cockpit lays out one too (no screen block: format/).
 // A process's blocks over the process screen's and the instance list's JSON forms: its version
 // picker, the notice that older versions still run, the filter bar of its instance list with its
 // scopes, chips and variable condition dialog, the instance table and its next page, the notice of a
@@ -131,7 +132,7 @@ export {
   type InstanceFactsData,
   type InstanceFactsProps,
 } from "./screens/instance/instance-facts.js"
-export { JsonText } from "./screens/instance/json-text.js"
+export { JsonText } from "./format/json-text.js"
 export {
   MarkerLegend,
   type MarkerLegendProps,

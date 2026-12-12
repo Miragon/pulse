@@ -37,10 +37,21 @@ function isEmpty(value: unknown): boolean {
   )
 }
 
+const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set(["integer", "short", "long"])
+
+/**
+ * Whether a plain type's value reads alone as what it is: any but a whole number the wire handed
+ * as a string, the form the MCP server's SDK wire reads an integer beyond 2^53 in, which flat would
+ * read as a String of the same digits (#919).
+ */
+function readsFlat(type: string, value: unknown): boolean {
+  return PLAIN_TYPES.has(type) && !(WHOLE_NUMBER_TYPES.has(type) && typeof value === "string")
+}
+
 function plainValue(typed: unknown): unknown {
   if (!isRecord(typed)) return typed
   const type = typeof typed.type === "string" ? typed.type : ""
-  if (PLAIN_TYPES.has(type.toLowerCase())) return typed.value ?? null
+  if (readsFlat(type.toLowerCase(), typed.value)) return typed.value ?? null
   return {
     type,
     value: typed.value ?? null,
@@ -50,8 +61,9 @@ function plainValue(typed: unknown): unknown {
 
 /**
  * A variable map (`{name: {type, value, valueInfo}}`) with String, Boolean, Integer, Short, Long,
- * Double and Null values flattened (Long stays exact), others as `{type, value, valueInfo?}`;
- * sorted by name.
+ * Double and Null values flattened (a Long's JSON number, BigInt or raw JSON stays exact), others
+ * as `{type, value, valueInfo?}`, a whole number of the string of its digits too (`{ type: "Long",
+ * value: "9223372036854775807" }`), so it reads apart from a String; sorted by name.
  */
 export function plainVariables(map: unknown): Record<string, unknown> {
   if (!isRecord(map)) return {}

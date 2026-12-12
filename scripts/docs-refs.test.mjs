@@ -757,8 +757,9 @@ const DOCS_BUDGETS = {
   // reads a value and holds the saved one, its grant, its refusals and the laws its legs prove;
   // raised for a cluster's cancel, #842 S8: the third write in the intro and the table, its plan,
   // its reason the audit line keeps, a called instance refused naming its root, the cockpit's
-  // Cancel, its grant, its read first and the laws its legs prove).
-  "mcp/camunda8.md": 3840,
+  // Cancel, its grant, its read first and the laws its legs prove; raised for a number past 2^53,
+  // #919: the JSON the model's reads give beside its value, written back as it was read).
+  "mcp/camunda8.md": 3880,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -781,8 +782,9 @@ const DOCS_BUDGETS = {
   // multi-engine section left unsaid after #842 S9 and S8, for a plan's token, which confirms
   // its plan on each call within its five minutes, owner decision 2026-12-10, and for the cockpit's
   // jobs of a key in one tenant or in none, a list's `onlyTenant` beside a process's `tenantId`,
-  // owner decision 2026-12-11) and the common settings.
-  "mcp/reference.md": 2360,
+  // owner decision 2026-12-11, and for a variable written back in the form it was read, #919) and
+  // the common settings.
+  "mcp/reference.md": 2380,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -879,8 +881,8 @@ const DOCS_BUDGETS = {
   // #842 S4, and for the change of a variable there: its scope, its JSON and the digits it keeps,
   // what it offers no editor for and refuses, and the legs that ran its laws, #842 S9, and for the
   // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
-  // ran its laws, #842 S8).
-  "vscode/camunda8.md": 2010,
+  // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919).
+  "vscode/camunda8.md": 2030,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,

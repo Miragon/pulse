@@ -1,4 +1,5 @@
-export type C8WorldValue = string | number | null | { readonly date: string }
+export type C8WorldValue =
+  string | number | null | { readonly date: string } | { readonly long: string }
 
 export interface C8WorldDeployment<Alias extends string = string> {
   readonly alias: Alias

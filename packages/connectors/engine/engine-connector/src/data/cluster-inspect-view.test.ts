@@ -261,7 +261,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
     expect(Object.keys(variables)).toHaveLength(100)
     expect(variables).not.toHaveProperty("aLocal")
     expect(variables).toMatchObject({
-      big: "9223372036854775807",
+      big: { value: "9223372036854775807", valueJson: "9223372036854775807" },
       cut: { value: '{"items": "yyy', truncated: true },
       cutText: { value: "zzz\nzz", truncated: true },
       small: { a: [1, 2] },

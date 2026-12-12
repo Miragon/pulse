@@ -1,8 +1,10 @@
 /**
  * The variables of an instance's detail as the engine contract's `Variable`s: the typed ones of
  * every scope while the instance runs and the engine could list them, else those of the
- * inspection's map; each with its scope, its value as JSON text (a Json variable's own JSON) and
- * the kind its engine type names, by name (`localeCompare`, the order the editors always showed).
+ * inspection's variable map as the engine answered it, each value with its type; each with its
+ * scope, its value as JSON text (a Json variable's own JSON, a whole number's digits on every
+ * wire) and the kind its engine type names, by name (`localeCompare`, the order the editors always
+ * showed).
  * The variables of one scope's map (`getInstanceVariables`) are made alike. Pure.
  */
 

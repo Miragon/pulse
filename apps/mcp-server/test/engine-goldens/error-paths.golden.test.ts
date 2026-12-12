@@ -23,7 +23,7 @@ import {
   type EngineAnswer,
   type SentRequest,
 } from "./fake-engines.js"
-import { ERROR_PATH_DIR, expectReadmeMatches, modelResult, sentLines } from "./goldens.js"
+import { ERROR_PATH_DIR, expectReadmeMatches, modelResult, NOW, sentLines } from "./goldens.js"
 import { worldAnswer } from "./world.js"
 
 /**
@@ -72,6 +72,25 @@ const READING_POSTS: Probe[] = [
   { tool: "engine_process_instances_data", arguments: {}, round: 4 },
 ]
 
+/** The instance screen as JSON: the engine contract's detail, typed reads beside the inspection. */
+const INSTANCE_SCREEN: Probe = {
+  tool: "engine_get_screen",
+  arguments: { screen: "instance", processInstanceId: "pi-1" },
+  round: 4,
+}
+
+/**
+ * `answer`, and the path the history recorded, which the instance screen reads and no case of the
+ * shared list does: none, so the world needs no answer of it on the other surfaces.
+ */
+const withoutPath =
+  (answer: EngineAnswer): EngineAnswer =>
+  (request) =>
+    request.method === "POST" &&
+    new URL(request.target, "http://engine").pathname === "/engine-rest/history/activity-instance"
+      ? { body: [] }
+      : answer(request)
+
 /** A real write on a POST, the counter-check of the reading ones. */
 const START: Probe = {
   tool: "engine_start_process_instance",
@@ -93,6 +112,8 @@ interface PinnedCase {
   engine: () => Promise<Engine>
   env?: Record<string, string>
   probes?: Probe[]
+  /** Read under the goldens' clock: a screen's form says when it was read. */
+  heldClock?: true
 }
 
 const at = (suffix: string, answer: EngineAnswer) => async (): Promise<Engine> => {
@@ -202,8 +223,13 @@ const PINNED: PinnedCase[] = [
   },
   {
     name: "integer-beyond-2-53",
-    engine: restRoot(withBigLong(worldAnswer)),
-    probes: [{ ...INSPECT, arguments: { processInstanceId: "pi-1", includeVariables: true } }],
+    engine: restRoot(withoutPath(withBigLong(worldAnswer))),
+    // The inspection and the instance screen, which reads it through the engine contract (#919).
+    probes: [
+      { ...INSPECT, arguments: { processInstanceId: "pi-1", includeVariables: true } },
+      INSTANCE_SCREEN,
+    ],
+    heldClock: true,
   },
 ]
 
@@ -268,6 +294,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
 })
@@ -280,6 +307,7 @@ async function resultOf(res: Response): Promise<unknown> {
 
 describe("what the model reads when an engine call fails", () => {
   it.each(PINNED.map((c) => [c.name, c] as const))("%s", async (name, pinned) => {
+    if (pinned.heldClock) vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     assertGolden(name, withoutPorts(await goldenOf(pinned)), ERROR_PATH_DIR)
   })
 

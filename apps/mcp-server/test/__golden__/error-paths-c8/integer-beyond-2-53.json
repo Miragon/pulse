@@ -86,6 +86,192 @@
     },
     {
       "arguments": {
+        "engine": "c8",
+        "processInstanceId": "9007199254740993",
+        "screen": "instance"
+      },
+      "failure": null,
+      "matches": "getInstanceDetail 9007199254740993",
+      "result": {
+        "_meta": {
+          "mimeType": "application/json"
+        },
+        "content": [
+          {
+            "textLines": [
+              "{",
+              "  \"screen\": \"instance\",",
+              "  \"formatVersion\": 2,",
+              "  \"data\": {",
+              "    \"engine\": \"c8\",",
+              "    \"asOf\": \"2026-11-15T09:00:00.000Z\",",
+              "    \"instance\": {",
+              "      \"id\": \"9007199254740993\",",
+              "      \"definition\": {",
+              "        \"id\": \"2251799813685326\",",
+              "        \"bpmnProcessId\": \"pulse-order\",",
+              "        \"version\": 2,",
+              "        \"name\": \"Order fulfillment\"",
+              "      },",
+              "      \"state\": \"running\",",
+              "      \"hasIncident\": false,",
+              "      \"businessKey\": \"ORD-1001\",",
+              "      \"startedAt\": \"2026-11-15T08:41:12.345Z\"",
+              "    },",
+              "    \"caller\": null,",
+              "    \"headline\": null,",
+              "    \"markers\": [",
+              "      {",
+              "        \"elementId\": \"Activity_ChargePayment\",",
+              "        \"kind\": \"waiting\"",
+              "      },",
+              "      {",
+              "        \"elementId\": \"Event_OrderReceived\",",
+              "        \"kind\": \"completed\"",
+              "      }",
+              "    ],",
+              "    \"calls\": [],",
+              "    \"incidents\": [],",
+              "    \"waits\": [",
+              "      {",
+              "        \"elementId\": \"Activity_ChargePayment\",",
+              "        \"kind\": \"workerTask\",",
+              "        \"elementName\": \"Charge payment\",",
+              "        \"since\": \"2026-11-15T08:41:12.345Z\",",
+              "        \"taskType\": \"charge-payment\",",
+              "        \"retriesLeft\": 3,",
+              "        \"liesIn\": null",
+              "      }",
+              "    ],",
+              "    \"path\": [",
+              "      {",
+              "        \"elementId\": \"Event_OrderReceived\",",
+              "        \"startedAt\": \"2026-11-15T08:41:12.345Z\",",
+              "        \"state\": \"completed\",",
+              "        \"elementName\": \"Order received\",",
+              "        \"endedAt\": \"2026-11-15T08:41:12.345Z\",",
+              "        \"durationMs\": 0",
+              "      },",
+              "      {",
+              "        \"elementId\": \"Activity_ChargePayment\",",
+              "        \"startedAt\": \"2026-11-15T08:41:12.345Z\",",
+              "        \"state\": \"active\",",
+              "        \"elementName\": \"Charge payment\"",
+              "      }",
+              "    ],",
+              "    \"variables\": [",
+              "      {",
+              "        \"name\": \"big\",",
+              "        \"valueJson\": \"9223372036854775807\",",
+              "        \"truncated\": false,",
+              "        \"kind\": \"integer\"",
+              "      }",
+              "    ],",
+              "    \"truncated\": false,",
+              "    \"unread\": [",
+              "      \"diagram\",",
+              "      \"calledProcesses\"",
+              "    ]",
+              "  }",
+              "}"
+            ],
+            "type": "text"
+          }
+        ],
+        "structuredContent": {
+          "data": {
+            "asOf": "2026-11-15T09:00:00.000Z",
+            "caller": null,
+            "calls": [],
+            "engine": "c8",
+            "headline": null,
+            "incidents": [],
+            "instance": {
+              "businessKey": "ORD-1001",
+              "definition": {
+                "bpmnProcessId": "pulse-order",
+                "id": "2251799813685326",
+                "name": "Order fulfillment",
+                "version": 2
+              },
+              "hasIncident": false,
+              "id": "9007199254740993",
+              "startedAt": "2026-11-15T08:41:12.345Z",
+              "state": "running"
+            },
+            "markers": [
+              {
+                "elementId": "Activity_ChargePayment",
+                "kind": "waiting"
+              },
+              {
+                "elementId": "Event_OrderReceived",
+                "kind": "completed"
+              }
+            ],
+            "path": [
+              {
+                "durationMs": 0,
+                "elementId": "Event_OrderReceived",
+                "elementName": "Order received",
+                "endedAt": "2026-11-15T08:41:12.345Z",
+                "startedAt": "2026-11-15T08:41:12.345Z",
+                "state": "completed"
+              },
+              {
+                "elementId": "Activity_ChargePayment",
+                "elementName": "Charge payment",
+                "startedAt": "2026-11-15T08:41:12.345Z",
+                "state": "active"
+              }
+            ],
+            "truncated": false,
+            "unread": [
+              "diagram",
+              "calledProcesses"
+            ],
+            "variables": [
+              {
+                "kind": "integer",
+                "name": "big",
+                "truncated": false,
+                "valueJson": "9223372036854775807"
+              }
+            ],
+            "waits": [
+              {
+                "elementId": "Activity_ChargePayment",
+                "elementName": "Charge payment",
+                "kind": "workerTask",
+                "liesIn": null,
+                "retriesLeft": 3,
+                "since": "2026-11-15T08:41:12.345Z",
+                "taskType": "charge-payment"
+              }
+            ]
+          },
+          "formatVersion": 2,
+          "screen": "instance"
+        }
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-definitions/2251799813685326/xml",
+        "GET /v2/process-definitions/2251799813685326/xml",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/element-instances/search",
+        "POST /v2/element-instances/search",
+        "POST /v2/incidents/search",
+        "POST /v2/jobs/search",
+        "POST /v2/message-subscriptions/search",
+        "POST /v2/process-instances/search",
+        "POST /v2/user-tasks/search",
+        "POST /v2/variables/search"
+      ],
+      "tool": "engine_get_screen"
+    },
+    {
+      "arguments": {
         "businessKey": "ORD-1001",
         "engine": "c8",
         "includeVariables": true
@@ -125,7 +311,10 @@
               "  \"incidents\": [],",
               "  \"children\": [],",
               "  \"variables\": {",
-              "    \"big\": \"9223372036854775807\"",
+              "    \"big\": {",
+              "      \"value\": \"9223372036854775807\",",
+              "      \"valueJson\": \"9223372036854775807\"",
+              "    }",
               "  },",
               "  \"unread\": [",
               "    \"waitingAt.activityType\",",
@@ -154,7 +343,10 @@
             "waitingAt.jobId"
           ],
           "variables": {
-            "big": "9223372036854775807"
+            "big": {
+              "value": "9223372036854775807",
+              "valueJson": "9223372036854775807"
+            }
           },
           "waitingAt": [
             {
@@ -203,7 +395,8 @@
               "{",
               "  \"big\": {",
               "    \"type\": null,",
-              "    \"value\": \"9223372036854775807\"",
+              "    \"value\": \"9223372036854775807\",",
+              "    \"valueJson\": \"9223372036854775807\"",
               "  }",
               "}"
             ],
@@ -213,7 +406,8 @@
         "structuredContent": {
           "big": {
             "type": null,
-            "value": "9223372036854775807"
+            "value": "9223372036854775807",
+            "valueJson": "9223372036854775807"
           }
         }
       },

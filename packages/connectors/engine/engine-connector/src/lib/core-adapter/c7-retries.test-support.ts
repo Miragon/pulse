@@ -6,8 +6,8 @@
  * the C7 adapter's port proves there. `engine_retry_incident` (#842 S5): the job's retries set to
  * 1 close exactly that incident, and an unknown or retried incident is rejected.
  * `engine_change_variable` (#842 S9): a changed variable reads back with its value, kind and type,
- * and an unknown or ended instance's change is rejected; the law of a number past 2^53 waits for
- * the server's own read of such a Long, which gives its digits as text.
+ * a number past 2^53 with every digit, an integer, on a running and an ended instance (#919), and
+ * an unknown or ended instance's change is rejected.
  * `engine_cancel_process_instance` (#842 S8): on the kit's cancel world, seeded apart after them
  * (`seedC7CancelWorld`), a root ends with what it called and a called instance is refused, naming
  * its root, as a cluster refuses one.
@@ -26,11 +26,9 @@ import {
 } from "@miragon/pulse-engine-core"
 import {
   type CommandHarness,
-  ConformanceKit,
   type IncidentRetryWorld,
   type InstanceCancelWorld,
   type SeededWorld,
-  VARIABLE_CHANGE_CASE,
   type VariableChangeWorld,
   WORLD_BULK_INSTANCES,
   WORLD_CANCEL_INSTANCES,
@@ -56,14 +54,6 @@ interface Prepared {
 type SeededCommands = Awaited<ReturnType<typeof seedC7CommandWorld>>
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-/**
- * The variable laws the server's Camunda 7 read holds: every one but that of a number past 2^53,
- * which its wire reads back as its digits in a string (the follow-up of #842 S9).
- */
-export const C7_TOOL_VARIABLE_LAWS = ConformanceKit.variableChangeLaws().filter(
-  ({ name }) => name !== VARIABLE_CHANGE_CASE.variableLossless,
-)
 
 /** The engine's profile as the boot reads it, under the name `writes`. */
 const configOf = ({ url, flavor }: StartedEngine) =>

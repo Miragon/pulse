@@ -59,7 +59,7 @@ class VariableCluster implements C8SeedEngine {
   }
 
   private exported() {
-    const all = ["pi-CMD-ENDED", "pi-CMD-EDIT", "pi-CMD-EDIT", "pi-CMD-EDIT"]
+    const all = ["pi-CMD-EDIT", "pi-CMD-EDIT", "pi-CMD-EDIT", "pi-CMD-ENDED", "pi-CMD-ENDED"]
     const searches = this.sent.filter(({ line }) => line === VARIABLES).length
     return all
       .slice(0, searches * this.exportedPerSearch)
@@ -93,10 +93,10 @@ describe("the seed of the command world's variable part", () => {
         processDefinitionKey: "order-2",
         tenantId: "<default>",
         businessId: "CMD-ENDED",
-        variables: { route: "express" },
+        variables: { route: "express", ledger: expect.any(Number) as unknown },
       },
     ])
-    expect(cluster.bodiesOf(VARIABLES)).toHaveLength(4)
+    expect(cluster.bodiesOf(VARIABLES)).toHaveLength(5)
     expect(cluster.bodiesOf(VARIABLES)[0]).toStrictEqual({
       filter: { processInstanceKey: { $in: ["pi-CMD-EDIT", "pi-CMD-ENDED"] } },
       page: { limit: 100 },
@@ -116,7 +116,7 @@ describe("the seed of the command world's variable part", () => {
       [EDIT_WAITS, { ...EDIT_WAITS, processInstanceKey: "pi-CMD-ENDED" }],
       SETTLED,
     ]
-    const cluster = new VariableCluster(4, instanceIndexLagging)
+    const cluster = new VariableCluster(5, instanceIndexLagging)
 
     await C8VariableSeed.seed(cluster, PLAN)
 
@@ -129,7 +129,7 @@ describe("the seed of the command world's variable part", () => {
   })
 
   test("gives up when the instance search never shows them", async () => {
-    await expect(C8VariableSeed.seed(new VariableCluster(4, [[]]), PLAN)).rejects.toThrow(
+    await expect(C8VariableSeed.seed(new VariableCluster(5, [[]]), PLAN)).rejects.toThrow(
       `the cluster did not show each variable instance as it waits or ended within ${String(C8_WORLD.settledWithinMs)} ms`,
     )
   })

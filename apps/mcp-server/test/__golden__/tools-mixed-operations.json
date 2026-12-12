@@ -224,7 +224,7 @@
       "idempotentHint": true,
       "openWorldHint": true
     },
-    "description": "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps no type. Never write back a value read with truncated: true. It is incomplete; read it whole first (variableName).",
+    "description": "Set one variable in a running process instance's own scope to a JSON value. Camunda 7 keeps the variable's type and refuses a value it cannot hold; a Camunda 8 cluster keeps no type. Write a value back in the form it was read: a read's valueJson unchanged, a Long's digit string unquoted. Never write back a value read with truncated: true. It is incomplete; read it whole first (variableName).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

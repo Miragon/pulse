@@ -63,7 +63,7 @@ describe("the variable part of the command world", () => {
       ConformanceKit.variableChangeLaws().map(({ name }) => `conformance: ${name}`),
     )
     expect(failed).toEqual([])
-    expect(changed).toHaveLength(6)
+    expect(changed).toHaveLength(7)
   })
 
   test("registers the laws a suite names, as the read laws take a subset", () => {
@@ -78,6 +78,7 @@ describe("the variable part of the command world", () => {
 
     expect(names).toEqual([
       `conformance: ${VARIABLE_CHANGE_CASE.variableReadsBack}`,
+      `conformance: ${VARIABLE_CHANGE_CASE.variableEndedLossless}`,
       `conformance: ${VARIABLE_CHANGE_CASE.variableRejected}`,
     ])
   })

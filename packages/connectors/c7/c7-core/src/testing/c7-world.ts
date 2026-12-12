@@ -5,8 +5,12 @@
  * SeededWorld and CommandWorld.
  */
 
-/** A variable's value in the world; a date is `{ date }`, an ISO 8601 instant in UTC. */
-export type C7WorldValue = string | number | null | { readonly date: string }
+/**
+ * A variable's value in the world; a date is `{ date }`, an ISO 8601 instant in UTC, a whole number
+ * a double cannot hold `{ long }`, its digits.
+ */
+export type C7WorldValue =
+  string | number | null | { readonly date: string } | { readonly long: string }
 
 /** A deployment of the world: its alias (`order@1`) and the process whose diagram it deploys. */
 export interface C7WorldDeployment<Alias extends string = string> {

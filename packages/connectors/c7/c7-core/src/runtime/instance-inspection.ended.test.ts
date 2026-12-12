@@ -71,6 +71,9 @@ describe("InstanceInspection of an instance that is not running", () => {
     expect(inspectedVariablesOf((await view)?.variables)).toEqual([
       { name: "route", valueJson: '"review"' },
     ])
+    expect(inspectedVariablesOf((await view)?.variableMap)).toEqual([
+      { name: "route", valueJson: '"review"', type: "String" },
+    ])
     expect(pathReads(port.calls)).toHaveLength(2)
   })
 

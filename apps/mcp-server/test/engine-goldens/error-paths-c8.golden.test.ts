@@ -279,9 +279,10 @@ const SHARED: readonly PinnedCase[] = [
     name: "integer-beyond-2-53",
     engine: restRoot(always(namingVariables(listingTheInstance))),
     // Inspected by its business key, the instance and its variable keep their digits (#841 M1), as
-    // its variables do, a name it lacks refused (M3).
+    // its variables do, a name it lacks refused (M3), and its instance screen (#919).
     probes: [
       board(undefined, DETAIL),
+      INSTANCE_PROBE,
       inspectProbe({ businessKey: "ORD-1001", includeVariables: true }, DETAIL),
       ...LISTED_VARIABLES,
     ],
