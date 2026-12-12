@@ -1,8 +1,16 @@
 import type { CamundaTokenProblem, CamundaTokenTrouble } from "@miragon/pulse-c8-core"
 
+export type TokenSender = "client" | "signIn"
+
+export interface TokenSent {
+  readonly endpoint: string
+  readonly sender: TokenSender
+}
+
 export interface TokenReason {
   readonly kind: "token"
   readonly trouble: CamundaTokenTrouble
+  readonly sender: TokenSender
   readonly endpoint: string
   readonly status: number | undefined
   readonly code: string | undefined

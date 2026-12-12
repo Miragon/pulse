@@ -20,7 +20,9 @@
   searched and counted, those without retries apart, ahead of the contract; 2026-12-08: the
   adapter answers the retry port where its target's profile writes, which reverses the decision of
   2026-11-05 that it writes nothing; 2026-12-09: it answers the variable port beside it, and later
-  that day the cancel of one root instance too, which the runtime view's connection leaves out)
+  that day the cancel of one root instance too, which the runtime view's connection leaves out;
+  2026-12-12: a person's sign-in reads as its own, its end a call to sign in again and the
+  cluster's 401 to its token with a hint of its own)
 
 ## Context
 
@@ -117,6 +119,17 @@ adapter once per process.
   like the issued token, in its message and title and in a token endpoint's error code
   (`SecretMask`), though the secret goes to the token endpoint alone (owner's delegate,
   2026-11-15).
+- **A person's sign-in.** A host that signs a person in hands the connection renewing tokens
+  (`signedIn`), which the wire sends as a bearer token, renewed once after a 401, as any wire
+  takes them. Its reasons carry who sent the token (`TokenReason.sender`): a token failure that
+  ends a sign-in (a refused client, grant or scope, a token expired) reads "Your sign-in to this
+  cluster ended" or "expired" with "Sign in again with Set credentials." alone, and reaches c8-core
+  as an expired token, which it takes as `unauthorized`, so the panel offers Set credentials. No
+  text of a sign-in names the token endpoint's hold, which only a client's token source keeps. A
+  cluster's 401 to the token names the issuer and audience to check and that Pulse signs in to
+  Camunda 8 SaaS with client credentials only. Its 403 keeps the cluster's words and c8-core's
+  hints (secondary storage, a write's permission): whether a cluster takes the token as the person's
+  or as the client of the sign-in depends on its claim settings, which Pulse cannot see.
 - **The transport port (c8-core's `src/port`).** The REST client sends through
   `CamundaTransport`, which the adapter's `CamundaHttp` implements over the wire: `get` and `post`
   resolve the JSON of an answer, read losslessly, `text` its text, every request a read, and
@@ -512,3 +525,13 @@ adapter once per process.
   cluster and no panel calls it, only its tests. Its laws pass on 8.9.28 and 8.10.9 with H2, Basic
   and the writer's `CANCEL_PROCESS_INSTANCE`, so `InstanceCancellations` entered engine-core by the
   rule.
+- 2026-12-12: a person's sign-in reads as its own (the owner's decisions of that day on a
+  `camunda8` profile with `oauth`, the sign-in of #929 for a cluster in Pulse for VS Code and the
+  CLI). The wire sent `signedIn` tokens since #937, worded as a client's; now its end asks to sign
+  in again and reaches c8-core as an expired token, and the cluster's 401 gets a hint of its own.
+  A probe on 8.9.28 and 8.10.9 with Keycloak 26.8.2 found that a cluster takes a person's PKCE
+  token as a user where its client ID claim is `client_id`, reads and writes what the user's
+  authorizations allow, and takes the same token as the client `azp` names where that is the
+  claim, with empty lists and a 403 on a write; Camunda's `prefer-username-claim` makes a token
+  that holds both claims a user's. A 403 keeps c8-core's hints, since the adapter cannot tell
+  which of these a cluster does.

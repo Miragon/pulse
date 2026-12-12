@@ -1,4 +1,5 @@
 import type { C8Words, CamundaTokenProblem, CamundaTokenTrouble } from "@miragon/pulse-c8-core"
+import { TokenReasons } from "../wire/token-reasons.js"
 import type { TokenReason } from "../wire/wire-reason.js"
 
 type Wording = (reason: TokenReason) => C8Words
@@ -11,6 +12,7 @@ const REQUEST_HINT =
 const GRANT_HINT =
   "Check that the login service lets this client get a token for the audience and the scopes in the profile."
 const CLIENT_HINT = "Check the client ID and the secret you entered for this engine."
+const SIGN_IN_AGAIN = "Sign in again with Set credentials."
 
 const ANSWER_PROBLEMS: Readonly<Record<CamundaTokenProblem, string>> = {
   "not-json": "The token endpoint answered without a token.",
@@ -30,7 +32,10 @@ export class TokenTexts {
       hint: GRANT_HINT,
     }),
     "rate-limited": (reason) => ({
-      message: `The token endpoint limits requests from this address. ${TokenTexts.again(reason)}`,
+      message: TokenTexts.withAgain(
+        "The token endpoint limits requests from this address.",
+        reason,
+      ),
     }),
     unavailable: (reason) => ({
       message: `The token endpoint failed with HTTP ${String(reason.status ?? 0)}.`,
@@ -55,8 +60,23 @@ export class TokenTexts {
   }
 
   static wordsOf(reason: TokenReason): C8Words {
+    if (TokenReasons.endsSignIn(reason)) {
+      return TokenTexts.signInEnded(reason)
+    }
     const { message, hint } = TokenTexts.WORDING[reason.trouble](reason)
-    return { message, hint: hint === undefined ? undefined : `${hint} ${TokenTexts.again(reason)}` }
+    return { message, hint: hint === undefined ? undefined : TokenTexts.withAgain(hint, reason) }
+  }
+
+  private static withAgain(text: string, reason: TokenReason): string {
+    return reason.sender === "signIn" ? text : `${text} ${TokenTexts.again(reason)}`
+  }
+
+  private static signInEnded(reason: TokenReason): C8Words {
+    const why =
+      reason.trouble === "expired"
+        ? "expired"
+        : `ended (${reason.code ?? `HTTP ${String(reason.status ?? 400)}`})`
+    return { message: `Your sign-in to this cluster ${why}.`, hint: SIGN_IN_AGAIN }
   }
 
   private static again(reason: TokenReason): string {

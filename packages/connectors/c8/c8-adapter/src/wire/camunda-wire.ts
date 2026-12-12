@@ -20,7 +20,7 @@ import { SecretMask } from "./secret-mask.js"
 import { TokenReasons } from "./token-reasons.js"
 import { WireCredentials } from "./wire-credentials.js"
 import type { WirePlatform } from "./wire-platform.js"
-import type { AnsweredReason, WireReason } from "./wire-reason.js"
+import type { AnsweredReason, TokenSent, WireReason } from "./wire-reason.js"
 
 export interface WireRequest {
   readonly method: "GET" | CamundaWriteMethod
@@ -37,6 +37,9 @@ const TIMEOUT_MS = 60_000
 const REFUSED_TOKEN_HINT =
   "The cluster refused this client's token. Check that the client has the rights to read the cluster and that the profile names the audience the cluster expects. If the client ID or secret changed, enter them again with Set credentials."
 
+const SIGNED_IN_HINT =
+  "The cluster refused the token of your sign-in. Check that the cluster accepts the tokens of the profile's issuer and audience, then sign in again with Set credentials. On Camunda 8 SaaS, Pulse signs in with client credentials only."
+
 const NO_LOGIN_HINT =
   "The cluster asks for a login, and Pulse sent none. Add one with Set credentials."
 
@@ -49,7 +52,7 @@ const CREDENTIAL_PROBLEMS: Readonly<Record<CredentialProblem, string>> = {
 export class CamundaWire {
   private constructor(
     private readonly http: Http | WireReason,
-    private readonly tokenEndpoint: string | undefined,
+    private readonly token: TokenSent | undefined,
     private readonly mask: SecretMask,
     private readonly loginSent: boolean,
   ) {}
@@ -60,10 +63,10 @@ export class CamundaWire {
     platform: WirePlatform,
     writes = false,
   ): CamundaWire {
-    const tokenEndpoint = WireCredentials.tokenEndpointOf(connection.credentials)
+    const token = WireCredentials.tokenOf(connection.credentials)
     const http = CamundaWire.httpOf(connection, sources, platform, writes)
     const mask = SecretMask.of(connection.credentials)
-    return new CamundaWire(http, tokenEndpoint, mask, connection.credentials.kind !== "none")
+    return new CamundaWire(http, token, mask, connection.credentials.kind !== "none")
   }
 
   async exchange(request: WireRequest): Promise<WireOutcome> {
@@ -92,8 +95,9 @@ export class CamundaWire {
     if (answer.status !== 401) {
       return reason
     }
-    if (this.tokenEndpoint !== undefined) {
-      return { ...reason, hint: REFUSED_TOKEN_HINT }
+    if (this.token !== undefined) {
+      const signedIn = this.token.sender === "signIn"
+      return { ...reason, hint: signedIn ? SIGNED_IN_HINT : REFUSED_TOKEN_HINT }
     }
     return this.loginSent
       ? reason
@@ -109,7 +113,7 @@ export class CamundaWire {
       return HttpReasons.of(error, this.mask)
     }
     if (error instanceof TokenFailure) {
-      return TokenReasons.of(error, this.tokenEndpoint ?? "")
+      return TokenReasons.of(error, this.token?.endpoint ?? "", this.token?.sender ?? "client")
     }
     if (error instanceof RangeError) {
       const message = `The token endpoint URL cannot be used: ${error.message}`

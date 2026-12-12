@@ -27,10 +27,10 @@ into Operate, `bpmn` the vocabulary of Camunda 8's BPMN files (`C8BpmnDialect`, 
 the connection says its profile writes (`readOnly: false`), nothing on any other. It
 holds the wire (`src/wire`: `CamundaWire` over `@miragon/pulse-http`, the profile's `timeout`
 (else 60 s; a token request at most 30 s) and 64 MiB on a read-only connection, one that writes
-for the commands alone, none, Basic or
+for the commands alone, none, Basic,
 a bearer token from `clientCredentialsTokens` of `@miragon/pulse-http/oauth`, one token source
 per cluster and client kept by
-`ClientCredentialsSources`), the transport c8-core's REST client sends through (`src/rest`:
+`ClientCredentialsSources`, or the renewing tokens of a person's sign-in, which the host hands it), the transport c8-core's REST client sends through (`src/rest`:
 `CamundaHttp`, which implements c8-core's `CamundaTransport` and copies the fields of each
 failure, and `CamundaRequestError`, the wire's error with its words, which say that a write cut
 after it left may have applied, as the transport said) and the words of failures

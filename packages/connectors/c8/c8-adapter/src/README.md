@@ -55,7 +55,7 @@ flowchart LR
 2. The core asks through the `ProcessRuntime` port; the runtime checks the version floor and hands the question to its reader.
 3. The reader (c8-core) asks the REST client for what it needs, e.g. "the open incidents of instance X".
 4. The REST client turns that into requests to the transport port, which `CamundaHttp` implements over the wire: a GET, a search as a reading POST, or a diagram's XML.
-5. With client credentials the wire gets a token from the connection's token source, one per cluster and client.
+5. With client credentials the wire gets a token from the connection's token source, one per cluster and client; with a person's sign-in from the renewing tokens the host hands it, whose end its reasons tell from a client's.
 6. It sends the request on a read-only connection (the commands' connection writes), never follows a redirect, stops after the profile's `timeout` (60 s without one; a token request at most 30 s) or 64 MiB.
 7. It answers with the text or with a reason, data that names no type of the transport; `CamundaHttp` reads JSON losslessly or throws a `CamundaRequestError`, whose fields (`CamundaFailure`) the port hands c8-core, which reads a missing resource from them.
 8. The REST client checks each field it reads.
