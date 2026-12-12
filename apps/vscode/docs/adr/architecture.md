@@ -179,7 +179,7 @@ there, a person's sign-in before its browser opens (`TargetPolicy.tokensInClearT
 format keeps as written, are the parser's, since the client secret goes there: an http or https
 URL without credentials and fragment, trimmed, a query kept. `EditorAuth` (`packages/core/runtime-view/src/host-kit/connections/editor-auth.ts`) words
 every way out, on reading and on connecting, once, next to the auth kinds and
-`EditorAuth.connectsAs`. The move refusal's way out through the CLI is the core's: `CliWayOut`
+`EditorAuth.sendsLoginInClearText`. The move refusal's way out through the CLI is the core's: `CliWayOut`
 words it, the adapter's `EngineCli` gives the command. The format owns its JSON Schema and the
 shared fixtures (the `./testing` entry of the package); the runtime view owns what it makes of each, in
 `packages/core/runtime-view/test/host-kit/project-file-fixtures.expected.json`, so rewording a

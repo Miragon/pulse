@@ -133,10 +133,8 @@ export class EditorAuth {
     })
   }
 
-  static connectsAs(profile: Profile): boolean {
-    const type = authTypeOf(profile)
-    const inClearText = profile.url !== undefined && TargetHosts.inClearText(profile.url)
-    return inClearText ? WITHOUT_A_SECRET.includes(type) : EditorAuth.AUTH_TYPES.includes(type)
+  static sendsLoginInClearText(profile: Profile): boolean {
+    return credentialsInClearText(profile.url ?? "", authTypeOf(profile))
   }
 
   private static clientCredentials(auth: ProfileAuth): TargetAuth | Refused {

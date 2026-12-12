@@ -57,6 +57,19 @@ describe("a way out toward plain http beyond this machine", () => {
     ])
   })
 
+  test("keeps an oauth profile with headers for the CLI and asks for one without them, none alone over plain http", () => {
+    const sso = { type: "oauth", issuer: "https://login.example.com/realms/ops", clientId: "pulse" }
+    expect(
+      problemsOf({
+        sso: { url: HTTPS, auth: sso, headers: HEADERS },
+        plain: { url: PLAIN, auth: sso, headers: HEADERS },
+      }),
+    ).toEqual([
+      `profile "sso": ${NO_HEADERS} Keep this profile for the CLI, ${WITHOUT_HEADERS}`,
+      `profile "plain": ${NO_HEADERS} Keep this profile for the CLI, and add a profile without headers and with auth.type none for this client.`,
+    ])
+  })
+
   test("asks for https where a host that cannot sign in refuses an oauth profile with a plain http issuer", () => {
     const sso = { type: "oauth", issuer: "http://login.example.com/realms/ops", clientId: "pulse" }
     expect(refusalOnConnecting({ sso: { url: HTTPS, auth: sso } })).toBe(

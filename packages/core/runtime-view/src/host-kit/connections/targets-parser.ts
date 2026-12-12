@@ -130,7 +130,7 @@ export class TargetsParser {
       return []
     }
     const unserved: Unserved = {
-      authType: !EditorAuth.connectsAs(profile),
+      authType: refused("auth-type-not-served") || EditorAuth.sendsLoginInClearText(profile),
       headers,
       withUrlAndDefaultEngine: !refused("url-missing") && !refused("process-engine-not-served"),
       onlyOfItsFile,
