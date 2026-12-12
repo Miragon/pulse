@@ -22,7 +22,8 @@
   2026-11-05 that it writes nothing; 2026-12-09: it answers the variable port beside it, and later
   that day the cancel of one root instance too, which the runtime view's connection leaves out;
   2026-12-12: a person's sign-in reads as its own, its end a call to sign in again and the
-  cluster's 401 to its token with a hint of its own)
+  cluster's 401 to its token with a hint of its own; later that day the suite signs a person in on
+  the OIDC stack, whose client ID claim is `client_id`)
 
 ## Context
 
@@ -425,7 +426,9 @@ adapter once per process.
   over that world, the wait states an instance names (message, timer, signal), and per login what it
   reads: nothing without credentials or with a wrong secret (`unauthorized`), empty lists without
   permissions, one token across rebuilt connections and parallel reads, one token request after a
-  refused secret, a short-lived token renewed without a failure. Its stack
+  refused secret, a short-lived token renewed without a failure, and with OIDC on one tenant a
+  person's PKCE sign-in, which reads and writes by the user's grants and renews by its refresh token,
+  and a user without grants, who reads nothing. Its stack
   (`packages/connectors/c8/c8-adapter/test/support/cluster-settings.json`) runs `camunda/camunda`
   8.9 and 8.10 on H2 or Elasticsearch, without security, with Basic or with OIDC (Keycloak); the
   suite skips unless `PULSE_ENGINE_IMAGE` names `camunda/camunda`, so one leg runs at a time.
@@ -535,3 +538,11 @@ adapter once per process.
   claim, with empty lists and a 403 on a write; Camunda's `prefer-username-claim` makes a token
   that holds both claims a user's. A 403 keeps c8-core's hints, since the adapter cannot tell
   which of these a cluster does.
+- 2026-12-12, later that day: the OIDC legs hold the probe (owner decision that day). The shared
+  stack takes a token's client from `client_id` instead of `azp`, not a security variant of its
+  own: Keycloak 26.8.2 writes `client_id` into a client's token alone, so the clients stay clients
+  and a person's token is the user's. Its realm holds a public client with PKCE and two users,
+  alice with a user's grant to read and change and bob without one; on one tenant the suite signs
+  them in as Pulse for VS Code does, posting Keycloak's login form to the mapped port, since the
+  form names the frontend the cluster checks a token's issuer by. They pass on 8.9.28 and 8.10.9;
+  with tenants they skip, since no tenant holds the users.
