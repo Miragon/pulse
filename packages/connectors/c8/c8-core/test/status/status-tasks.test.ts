@@ -1,8 +1,17 @@
-import { BpmnProcessId, type TaskCount, type TaskFilter } from "@miragon/pulse-engine-core"
+import {
+  BpmnProcessId,
+  type DefinitionSummary,
+  type TaskCount,
+  type TaskFilter,
+} from "@miragon/pulse-engine-core"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ClusterStatus, type ClusterStatusReads } from "../../src/status/cluster-status.js"
-import { StatusTasks } from "../../src/status/status-tasks.js"
-import { OPTIONS, processOf, THRESHOLDS, worldRuntime } from "../support/status-rows.js"
+import {
+  type CountProcessTasks,
+  type NamedProcess,
+  StatusTasks,
+} from "../../src/status/status-tasks.js"
+import { incident, OPTIONS, processOf, THRESHOLDS, worldRuntime } from "../support/status-rows.js"
 
 function counter(answer: (filter: TaskFilter) => Promise<TaskCount>) {
   return vi.fn(answer)
@@ -94,3 +103,95 @@ describe("a cluster's open user tasks in its status", () => {
     expect(status.unread).not.toContain("tasks")
   })
 })
+
+describe("a status of named processes whose surface counts each process", () => {
+  const ORDER_ROWS = [processOf("pulse-order", { running: 3 })]
+
+  function readsWith(countProcessTasks: CountProcessTasks): ClusterStatusReads {
+    const reads = readsCounting(counter(() => Promise.reject(new Error("not asked"))))
+    return {
+      ...reads,
+      definitions: () =>
+        Promise.resolve([
+          ...ORDER_ROWS,
+          processOf("pulse-order", { running: 1, tenantId: "pulse-north" }),
+          processOf("pulse-label", { running: 2 }),
+        ]),
+      countProcessTasks,
+    }
+  }
+
+  test("counts each named key once over its rows of every tenant, summed", async () => {
+    const count = vi.fn<CountProcessTasks>(() => Promise.resolve({ count: 2 }))
+    const reads = readsWith(count)
+
+    const status = await statusOf(reads, ["pulse-order", "pulse-nowhere", "pulse-order"])
+
+    expect(status.tasks).toStrictEqual({ open: 4 })
+    expect(status.unread).not.toContain("tasks")
+    expect(count.mock.calls.map(([named]) => namedOf(named))).toEqual([
+      ["pulse-order", ["pulse-order@none", "pulse-order@pulse-north"], false],
+      ["pulse-nowhere", [], false],
+    ])
+    expect(reads.countTasks).not.toHaveBeenCalled()
+  })
+
+  test("tells each count whether the status scanned an open incident of its key, rows or none", async () => {
+    const count = vi.fn<CountProcessTasks>(() => Promise.resolve({ count: 0 }))
+    const reads: ClusterStatusReads = {
+      ...readsWith(count),
+      scan: (key) =>
+        Promise.resolve({
+          items: key === "pulse-order" ? [] : [incident(1, { process: "pulse-unlisted" })],
+          truncated: false,
+        }),
+    }
+
+    const status = await statusOf(reads, ["pulse-order", "pulse-unlisted"])
+
+    expect(status.tasks).toStrictEqual({ open: 0 })
+    expect(count.mock.calls.map(([named]) => namedOf(named))).toEqual([
+      ["pulse-order", ["pulse-order@none", "pulse-order@pulse-north"], false],
+      ["pulse-unlisted", [], true],
+    ])
+  })
+
+  test("are unknown, named in unread once, where a key's count is", async () => {
+    const label: TaskCount = { count: 10_000, atLeast: true }
+    const reads = readsWith(({ key }) => Promise.resolve(key === "pulse-label" ? label : null))
+
+    const status = await statusOf(reads, ["pulse-order", "pulse-label"])
+
+    expect(status.tasks).toBeNull()
+    expect(status.status).toBe("ok")
+    expect(status.unread.filter((path) => path === "tasks")).toEqual(["tasks"])
+    expect(status.unread[0]).toBe("tasks")
+  })
+
+  test("are unknown but not unread where a key's count failed", async () => {
+    const reads = readsWith(() => Promise.reject(new Error("refused")))
+
+    const status = await statusOf(reads, ["pulse-order"])
+
+    expect(status.tasks).toBeNull()
+    expect(status.unread).not.toContain("tasks")
+  })
+
+  test("leave the whole cluster to its one count", async () => {
+    const count = vi.fn<CountProcessTasks>(() => Promise.resolve(null))
+    const reads = { ...readsWith(count), countTasks: counter(() => Promise.resolve({ count: 5 })) }
+
+    const status = await statusOf(reads)
+
+    expect(status.tasks).toStrictEqual({ open: 5 })
+    expect(count).not.toHaveBeenCalled()
+  })
+})
+
+function rowOf({ latest }: DefinitionSummary): string {
+  return `${latest.bpmnProcessId}@${latest.tenantId ?? "none"}`
+}
+
+function namedOf({ key, rows, incidents }: NamedProcess) {
+  return [key, rows.map(rowOf), incidents]
+}

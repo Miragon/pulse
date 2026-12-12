@@ -5,11 +5,12 @@
  * statistics' 20 pages, a lower bound named in `truncated`, and counts and judges by the cluster's
  * own count of its open incidents, while the engine screen still fails at the cap; that answer
  * stands on its floor of 30 s, so a status within it reads none of the pages again; a status of a
- * named process reads that process's versions and its statistics by version alone, and none of the
- * 20 pages. The web app's verdict feed judges past the cap as the status does (owner decision B of
- * #941), and the views that fail there (the engine screen, the chat's overview and its health) find
- * the failure on the list's floor for its 30 s (Q1 of #941), sending none of the 20 pages within
- * them, while a failure that is not the cap's is read again.
+ * named process reads that process's versions and its statistics by version alone, and its diagram
+ * for its open user tasks (#941 call 2), and none of the 20 pages. The web app's verdict feed
+ * judges past the cap as the status does (owner decision B of #941), and the views that fail there
+ * (the engine screen, the chat's overview and its health) find the failure on the list's floor for
+ * its 30 s (Q1 of #941), sending none of the 20 pages within them, while a failure that is not the
+ * cap's is read again.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -34,6 +35,13 @@ const VERSION = {
   name: "Process 7",
   tenantId: "<default>",
 }
+
+/** The named process's diagram: no user task, so no task can wait in it. */
+const NAMED_DIAGRAM =
+  '<?xml version="1.0" encoding="UTF-8"?>' +
+  '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs">' +
+  `<bpmn:process id="${NAMED}" isExecutable="true"><bpmn:startEvent id="Start"/>` +
+  '<bpmn:serviceTask id="Work"/><bpmn:endEvent id="End"/></bpmn:process></bpmn:definitions>'
 
 const OPEN_TASKS = ["CREATING", "CREATED", "ASSIGNING", "UPDATING", "COMPLETING", "CANCELING"]
 const OLDEST_FIRST = [{ field: "creationDate", order: "ASC" }]
@@ -123,23 +131,29 @@ const answersOf = (open: number, pages = 20) => [
       },
     ],
   ),
-  ...[{}, { processDefinitionId: NAMED }].flatMap((filter) => [
+  ...[{}, { processDefinitionId: NAMED }].map((filter) =>
     search(
       "/v2/incidents/search",
       { filter: { ...filter, state: "ACTIVE" }, sort: NEWEST_FIRST, page: { limit: 100 } },
       [],
     ),
-    search(
-      "/v2/user-tasks/search",
-      { filter: { ...filter, state: { $in: OPEN_TASKS } }, sort: OLDEST_FIRST, page: { limit: 0 } },
-      [],
-    ),
-    search(
-      "/v2/jobs/search",
-      { filter: { ...filter, ...WORKER_TASKS }, sort: FEWEST_RETRIES_FIRST, page: { limit: 0 } },
-      [],
-    ),
-  ]),
+  ),
+  search(
+    "/v2/user-tasks/search",
+    { filter: { state: { $in: OPEN_TASKS } }, sort: OLDEST_FIRST, page: { limit: 0 } },
+    [],
+  ),
+  search(
+    "/v2/jobs/search",
+    { filter: WORKER_TASKS, sort: FEWEST_RETRIES_FIRST, page: { limit: 0 } },
+    [],
+  ),
+  {
+    method: "GET",
+    path: `/v2/process-definitions/${VERSION.processDefinitionKey}/xml`,
+    text: NAMED_DIAGRAM,
+    contentType: "text/xml",
+  },
 ]
 
 let cluster: RecordedEngine
@@ -212,10 +226,12 @@ describe("engine_status on a cluster past 10,000 processes with running instance
 
     const status = await server.status([NAMED])
 
+    // Its diagram draws no user task, so its open user tasks are 0 without a count.
     expect(status).toMatchObject({
       status: "ok",
       definitions: [{ key: NAMED, instances: 1 }],
       rootIncidentsTotal: 0,
+      tasks: { open: 0 },
     })
     expect(status).not.toHaveProperty("definitionsAtLeast")
     expect(sentTo(STATISTICS)).toBe(0)

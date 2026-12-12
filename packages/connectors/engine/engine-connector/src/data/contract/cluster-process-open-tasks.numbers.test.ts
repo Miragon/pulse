@@ -9,8 +9,11 @@
  * the review runs its two tokens (a client without the READ_USER_TASK grant, or an exporter that
  * lags: decision 13), `engine_process_stats` says none is known (null), never 0, as the review does
  * on `engine_activity_counts`: the process's sum is null where an element of it is. `engine_status`
- * of its key counts what the cluster lists, 0 there, and its rule says so: decision 13 guards an
- * element and a process, not the status's total, which the issue leaves to the documented grant.
+ * of its key says null too, named in `unread` (#941 call 2), and its rule says so: decision 13
+ * guards an element, a process and a status of named keys, not the whole cluster's total, which
+ * the issue leaves to the documented grant. The CLI's `pulse status` of the same keys over the same
+ * answers keeps counting what the cluster lists, 0 there (its
+ * src/cli/status-world-c8.unlisted-tasks.numbers.test.ts), where the two part.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -44,13 +47,20 @@ const ofOrder = (recorded: RecordedAnswer) =>
   recorded.path === "/v2/user-tasks/search" &&
   filterOf(recorded).processDefinitionId === "pulse-order"
 
+/** Whether `recorded` is a search of user tasks, the whole cluster's among them. */
+const ofAny = (recorded: RecordedAnswer) => recorded.path === "/v2/user-tasks/search"
+
+/** The recording's answers, every search `matches` names answered as listing none. */
+const listingNone =
+  (matches: (recorded: RecordedAnswer) => boolean) => (answers: readonly RecordedAnswer[]) =>
+    answers.map((recorded) => {
+      if (!matches(recorded) || !("answer" in recorded)) return recorded
+      const answer = recorded.answer as { readonly page: Record<string, unknown> }
+      return { ...recorded, answer: { items: [], page: { ...answer.page, totalItems: 0 } } }
+    })
+
 /** The recording's answers, every search of pulse-order's user tasks answered as listing none. */
-const noneListed = (answers: readonly RecordedAnswer[]) =>
-  answers.map((recorded) => {
-    if (!ofOrder(recorded) || !("answer" in recorded)) return recorded
-    const answer = recorded.answer as { readonly page: Record<string, unknown> }
-    return { ...recorded, answer: { items: [], page: { ...answer.page, totalItems: 0 } } }
-  })
+const noneListed = listingNone(ofOrder)
 
 /** pulse-order's open user tasks on its numbers and at its review. */
 async function orderTasks(read: Read) {
@@ -80,7 +90,7 @@ describe("a process's open user tasks on the recorded cluster", () => {
     expect(engine.unanswered).toEqual([])
   })
 
-  it("are unknown where the cluster lists none while a Camunda user task runs, as at the element, the status counting what it lists", async () => {
+  it("are unknown where the cluster lists none while a Camunda user task runs, as at the element and in the status of its key", async () => {
     const { engine, read } = await bootRecordedCluster(noneListed)
 
     const { process, review } = await orderTasks(read)
@@ -91,6 +101,21 @@ describe("a process's open user tasks on the recorded cluster", () => {
     expect(process.openTasks).toBeNull()
     expect(process).not.toHaveProperty("openTasksAtLeast")
     expect(review).toMatchObject({ running: 2, openTasks: null })
+    expect(status.tasks).toBeNull()
+    expect(status.unread).toContain("tasks")
+    expect(status.statusRule).toContain(
+      "with keys it counts each key as engine_process_stats does where its versions run, else " +
+        "what the cluster lists of it: tasks null, named in unread, where a key's running " +
+        "instance may wait at a Camunda user task and the cluster lists none of them",
+    )
+    expect(engine.unanswered).toEqual([])
+  })
+
+  it("leave the whole cluster's status counting what it lists where it lists none of them", async () => {
+    const { engine, read } = await bootRecordedCluster(listingNone(ofAny))
+
+    const status = await read<StatusTasks>(ENGINE_STATUS, {})
+
     expect(status.tasks).toEqual({ open: 0 })
     expect(status.unread).not.toContain("tasks")
     expect(status.statusRule).toContain(

@@ -342,7 +342,15 @@ reads and gives one failure the same kind.
   where a count failed they are `null`, and where the cluster lists no process `null` unread, named
   in `unread` beside the total. They are the tasks the cluster lists: a client without the
   `READ_USER_TASK` grant counts none of its Camunda user tasks, which decision 13 of #841 says as
-  `null` only at an element and a process, whose running versions the status does not read. The
+  `null` at an element and a process, whose running versions the whole cluster's status does not
+  read. A surface that counts a named process so passes its count of each named key
+  (`countProcessTasks`, #941 call 2), which c8-core hands the key's rows and whether the status
+  scanned an open incident of it (`NamedProcess`) and which may say `null`: the MCP server's is
+  `engine_process_stats`' count, with decision 13's guard, and of a key without a row or a running
+  version what the cluster lists of it, `null` where none of its Camunda user tasks is listed while
+  that incident, or a task listed, shows its instances run. One `null` makes the status's tasks
+  `null`, named in `unread`, never a count that leaves them out. The CLI passes none, so its named
+  keys keep the count of what the cluster lists. The
   scan is `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the
   largest page the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`,
   what it counts then a lower bound. Its options (`IncidentScanOptions`) set another `limit` and

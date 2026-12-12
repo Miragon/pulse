@@ -6,6 +6,7 @@ import type {
   VerdictThresholds,
 } from "@miragon/pulse-engine-core"
 import type { ClusterProcesses } from "../model/cluster-processes.js"
+import type { ScannedIncident } from "../model/scanned-incidents.js"
 import { MOST_ROWS } from "../rest/index.js"
 import {
   type ClusterJudgement,
@@ -17,7 +18,13 @@ import { type CountJobs, FailedJobs } from "./failed-jobs.js"
 import type { ClusterIncidentGroup } from "./incident-groups.js"
 import { type ClusterIncidentScan, IncidentScans } from "./incident-scans.js"
 import type { ClusterFinding } from "./status-findings.js"
-import { type ClusterTasks, type CountTasks, StatusTasks } from "./status-tasks.js"
+import {
+  type ClusterTasks,
+  type CountProcessTasks,
+  type CountTasks,
+  StatusTasks,
+  type StatusTasksRead,
+} from "./status-tasks.js"
 
 export interface ClusterStatusReads {
   readonly runtime: ProcessRuntime
@@ -26,6 +33,7 @@ export interface ClusterStatusReads {
   readonly scan: (bpmnProcessId?: string) => Promise<ClusterIncidentScan>
   readonly countJobs: CountJobs
   readonly countTasks: CountTasks
+  readonly countProcessTasks?: CountProcessTasks
 }
 
 export interface ClusterStatusAsk {
@@ -67,7 +75,7 @@ interface StatusAnswers {
   readonly judged: ClusterJudgement
   readonly listed: readonly DefinitionSummary[]
   readonly failedJobs: readonly JobCount[] | null
-  readonly tasks: ClusterTasks | null
+  readonly tasks: StatusTasksRead
 }
 
 const UNREAD = [
@@ -80,6 +88,8 @@ const UNREAD = [
 ] as const
 
 const OUTSIDE_ANY_PROCESS = { count: 0, atLeast: false } as const
+
+const NO_STATUS: StatusTasksRead = { tasks: null, unread: true }
 
 const CUT_NOTE = `definitions: those of the first ${MOST_ROWS.toLocaleString("en-US")} processes, more not read`
 
@@ -95,11 +105,12 @@ export class ClusterStatus {
       ClusterStatus.processesOf(reads, keys),
       ClusterStatus.scanned(reads, keys),
     ])
+    const incidents = IncidentScans.incidentsOf(scan)
     const judged = ClusterJudgements.judge(
       {
         definitions: processes.definitions,
         keys,
-        incidents: IncidentScans.incidentsOf(scan),
+        incidents,
         thresholds: asked.thresholds,
         listed: processes.listed,
         openIncidents: processes.openIncidents,
@@ -109,7 +120,7 @@ export class ClusterStatus {
     const listed = DefinitionRows.listed(judged.inScope, keys)
     const [failedJobs, tasks] = await Promise.all([
       FailedJobs.of(listed.slice(0, asked.shownRows), reads.countJobs).catch(() => null),
-      ClusterStatus.tasksOf(reads, keys, judged),
+      ClusterStatus.tasksOf(reads, keys, judged, incidents),
     ])
     const { cut } = processes
     return ClusterStatus.viewOf({ engine, keys, cut, scan, judged, listed, failedJobs, tasks })
@@ -131,11 +142,18 @@ export class ClusterStatus {
     reads: ClusterStatusReads,
     keys: readonly string[],
     judged: ClusterJudgement,
-  ): Promise<ClusterTasks | null> {
+    incidents: readonly ScannedIncident[],
+  ): Promise<StatusTasksRead> {
     if (judged.status === null) {
-      return Promise.resolve(null)
+      return Promise.resolve(NO_STATUS)
     }
-    return StatusTasks.of(keys, reads.countTasks).catch(() => null)
+    return StatusTasks.read({
+      keys,
+      rows: judged.inScope,
+      incidents,
+      count: reads.countTasks,
+      countProcess: reads.countProcessTasks,
+    })
   }
 
   private static keysOf(keys: readonly string[]): string[] {
@@ -174,11 +192,19 @@ export class ClusterStatus {
       propagated: null,
       externalTasks: null,
       jobs: null,
-      tasks: answers.tasks,
+      tasks: answers.tasks.tasks,
       batches: null,
-      unread: judged.status === null ? ["rootIncidentsTotal", "tasks", ...UNREAD] : UNREAD,
+      unread: ClusterStatus.unreadOf(judged, answers.tasks),
       ...(notes.length > 0 ? { truncated: notes } : {}),
     }
+  }
+
+  private static unreadOf({ status }: ClusterJudgement, { unread }: StatusTasksRead): string[] {
+    return [
+      ...(status === null ? ["rootIncidentsTotal"] : []),
+      ...(unread ? ["tasks"] : []),
+      ...UNREAD,
+    ]
   }
 
   private static rootIncidentsOf({

@@ -77,9 +77,12 @@ const CLUSTER_FINDING_CODES: readonly string[] = ["INCIDENTS_CRITICAL", "INCIDEN
  * incidents alone, as exported, none where it lists no process to the server, and what its counts
  * and nulls mean, `outsideAnyProcess` none since a cluster raises every incident in a process
  * instance. Its open user tasks are those the cluster lists to the server (#841 U4): decision 13's
- * `null`, where a Camunda user task runs and none is listed, guards an element and a process, not
- * this total, which would read every running process's versions to tell, so the rule says what a
- * client without the READ_USER_TASK grant counts, as the issue's totals rely on that grant.
+ * `null`, where a Camunda user task runs and none is listed, guards an element, a process and so a
+ * status of named keys (#941 call 2), each key counted as `engine_process_stats` counts it, a key
+ * without a row or a running version as the cluster lists it, `null` where its instances run and
+ * none of its Camunda user tasks is listed; not the whole cluster's total, which would read every
+ * running process's versions to tell, so the rule says what a client without the READ_USER_TASK
+ * grant counts there, as the issue's totals rely on that grant.
  */
 export function clusterStatusRule(thresholds: VerdictThresholds): string {
   const says = (severity: "critical" | "warning") =>
@@ -95,9 +98,11 @@ export function clusterStatusRule(thresholds: VerdictThresholds): string {
     "every incident in a process instance; the incident groups count the newest incidents " +
     "loaded; tasks.open counts the open user tasks the cluster lists to the server, job-worker " +
     "ones among them, none of its Camunda user tasks for a client without the READ_USER_TASK " +
-    "grant (engine_process_stats says null for a process whose running Camunda user task it " +
-    "lists none of), at least that many where tasks.openAtLeast, tasks null where the count " +
-    "failed; unread names what a cluster has no read for, each null."
+    "grant; with keys it counts each key as engine_process_stats does where its versions run, " +
+    "else what the cluster lists of it: tasks null, named in unread, where a key's running " +
+    "instance may wait at a Camunda user task and the cluster lists none of them; at least that " +
+    "many where tasks.openAtLeast, tasks null where a count failed; unread names what a cluster " +
+    "has no read for, each null."
   )
 }
 

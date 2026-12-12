@@ -23,6 +23,16 @@
  * job-worker tasks alone: a client without the READ_USER_TASK grant (8.10 filters silently) or an
  * exporter that lags lists none. A tenant null makes the process null. Every read is primary, as on
  * Camunda 7: a failed one fails the call.
+ *
+ * A status of named processes (`engine_status` with keys, #941 call 2) counts each key so
+ * (`readKeyOpenTasks`): its versions in the tenants its rows name, the newest one's diagram, read
+ * as `engine_process_stats` reads it, an enrichment judged as a diagram that cannot tell where it
+ * failed, so the status of a key says what the key's numbers say, null where they do. A key it
+ * judges by no running version, as it lists no process of it (a client without the grant to read
+ * its definitions, or a key the cluster lacks) or none of its versions there runs, counts what the
+ * cluster lists of it in every tenant, never 0 without a read: the guard judges it as on a diagram
+ * and statistics that cannot tell, so it is null where the cluster lists none of its Camunda user
+ * tasks while its instances run, by an open incident the status scanned of it or a task listed.
  */
 
 import { mapLimit } from "@miragon/pulse-c7-core"
@@ -35,8 +45,12 @@ import {
   type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { bpmnCamundaUserTaskIds, bpmnTagsById } from "../../lib/bpmn/bpmn-parse.js"
+import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
+import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { countedVersionsIn } from "./counted-versions.js"
 import { readVersionStatistics } from "./element-counts.js"
 import { kindsOf } from "./element-open-tasks.js"
+import { enrichment, type Missed } from "./enrichment.js"
 
 /** Counts read at once, as the jobs without retries are. */
 const COUNTS_AT_ONCE = 8
@@ -96,6 +110,20 @@ async function runsCamundaTask(
   )
 }
 
+/**
+ * Decision 13 where a Camunda user task may wait: `counted` where the cluster lists one of them,
+ * else null where `runs` says one may hold a running token, never a count that leaves them out.
+ */
+async function guarded(
+  runtime: ProcessRuntime,
+  filter: TaskFilter,
+  counted: TaskCount,
+  runs: () => Promise<boolean>,
+): Promise<ProcessTasks> {
+  if (await listsOne(runtime, filter, counted)) return counted
+  return (await runs()) ? null : counted
+}
+
 /** One tenant's open user tasks: 0 unread where none can wait, null where none are listed. */
 async function tenantTasks(
   runtime: ProcessRuntime,
@@ -106,8 +134,23 @@ async function tenantTasks(
   const drawn = drawnOf(diagram, held)
   if (!drawn.task) return NONE
   const counted = await runtime.countOpenTasks(filter)
-  if (!drawn.camunda || (await listsOne(runtime, filter, counted))) return counted
-  return (await runsCamundaTask(runtime, held, diagram.xml)) ? null : counted
+  if (!drawn.camunda) return counted
+  return guarded(runtime, filter, counted, () => runsCamundaTask(runtime, held, diagram.xml))
+}
+
+/**
+ * The open user tasks of a named key judged by no running version: what the cluster lists of it in
+ * every tenant, null where it lists none of its Camunda user tasks while its instances run, by an
+ * open incident the status scanned of it (`incidents`) or a task listed.
+ */
+async function unjudgedTasks(
+  runtime: ProcessRuntime,
+  key: string,
+  incidents: boolean,
+): Promise<ProcessTasks> {
+  const filter: TaskFilter = { bpmnProcessId: BpmnProcessId(key) }
+  const counted = await runtime.countOpenTasks(filter)
+  return guarded(runtime, filter, counted, () => Promise.resolve(incidents || counted.count > 0))
 }
 
 /** The tenants `summaries` span, each with its versions that run something. */
@@ -152,4 +195,47 @@ export async function readProcessOpenTasks({
   return summed(
     await mapLimit(tenants, COUNTS_AT_ONCE, (tenant) => tenantTasks(runtime, tenant, diagram)),
   )
+}
+
+/** A key's open user tasks, and whether every part of them was read (the diagram an enrichment). */
+export interface KeyTasks {
+  readonly tasks: ProcessTasks
+  readonly complete: boolean
+}
+
+/**
+ * What a status of named processes knows of a key: the tenants its rows name it in, and whether it
+ * scanned an open incident of it.
+ */
+export interface KeyScope {
+  readonly key: string
+  readonly tenants: readonly (TenantId | null)[]
+  readonly incidents: boolean
+}
+
+/**
+ * The open user tasks of the key's process in each of `tenants`, as `engine_process_stats` counts
+ * them without a tenant, read through the call's `runtime`; where it names no tenant or none of
+ * the key's versions there runs something, what the cluster lists of the key, guarded, without the
+ * diagram's read.
+ */
+export async function readKeyOpenTasks(
+  engine: ResolvedContractEngine,
+  runtime: ProcessRuntime,
+  { key, tenants, incidents }: KeyScope,
+): Promise<KeyTasks> {
+  const counted = tenants.length === 0 ? null : await countedVersionsIn(runtime, key, tenants)
+  if (counted === null || counted.held.length === 0) {
+    return { tasks: await unjudgedTasks(runtime, key, incidents), complete: true }
+  }
+  const missed: Missed = { part: false }
+  const { id } = counted.diagram
+  const xml = await enrichment(diagramXmlOf(engine, id, runtime), missed)
+  const tasks = await readProcessOpenTasks({
+    runtime,
+    key,
+    summaries: counted.summaries,
+    diagram: { id, xml },
+  })
+  return { tasks, complete: !missed.part }
 }

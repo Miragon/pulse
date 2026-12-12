@@ -6,9 +6,10 @@
  * `readEngineProcesses`), folded and listed in `tenants`; with `version` that number in each tenant
  * that has it, on the first one's diagram. Each version's running counts say which versions run
  * something, the only ones whose elements count anything, and whether one runs an instance with
- * an incident; summed, they are the key's numbers now (`engine_process_stats`, #767 B4). PRIMARY:
- * an unknown key, a tenant without it or a number the scope does not hold is refused, never a view
- * of zeros.
+ * an incident; summed, they are the key's numbers now (`engine_process_stats`, #767 B4). A status
+ * of named processes names the key's tenants itself, its rows' (`countedVersionsIn`, #941 call 2),
+ * so it reads no list of the whole cluster. PRIMARY: an unknown key, a tenant without it or a
+ * number the scope does not hold is refused, never a view of zeros.
  */
 
 import {
@@ -55,6 +56,21 @@ const versionOf = ({ definition }: VersionSummary): DefinitionVersion => ({
 })
 
 /**
+ * The key's versions in each of `tenants` newest first, the processes of none before each tenant's
+ * on a version number.
+ */
+async function versionsIn(
+  runtime: ProcessRuntime,
+  key: string,
+  tenants: readonly (TenantId | null)[],
+): Promise<VersionSummary[]> {
+  const process = BpmnProcessId(key)
+  const each = [...new Set(tenants)].sort(byTenant)
+  const lists = await Promise.all(each.map((tenant) => runtime.listVersions(process, tenant)))
+  return lists.flat().sort((left, right) => right.definition.version - left.definition.version)
+}
+
+/**
  * The key's versions newest first, the processes of none before each tenant's on a version number:
  * its process's in `tenantId` where named, else in every tenant the engine's processes name it in.
  */
@@ -63,16 +79,15 @@ async function versionsOf(
   runtime: ProcessRuntime,
   { processDefinitionKey: key, tenantId }: ActivityCountsArgs,
 ): Promise<VersionSummary[]> {
-  const process = BpmnProcessId(key)
-  if (tenantId !== undefined) return [...(await runtime.listVersions(process, TenantId(tenantId)))]
+  if (tenantId !== undefined) {
+    return [...(await runtime.listVersions(BpmnProcessId(key), TenantId(tenantId)))]
+  }
   const { definitions } = await readEngineProcesses(engine, { runtime })
-  const tenants = [
-    ...new Set(
-      definitions.flatMap(({ latest }) => (latest.bpmnProcessId === key ? [latest.tenantId] : [])),
-    ),
-  ].sort(byTenant)
-  const lists = await Promise.all(tenants.map((tenant) => runtime.listVersions(process, tenant)))
-  return lists.flat().sort((left, right) => right.definition.version - left.definition.version)
+  return versionsIn(
+    runtime,
+    key,
+    definitions.flatMap(({ latest }) => (latest.bpmnProcessId === key ? [latest.tenantId] : [])),
+  )
 }
 
 /** What the counts of `args` on `engine` count, read through the call's `runtime`. */
@@ -81,8 +96,27 @@ export async function countedVersionsOf(
   runtime: ProcessRuntime,
   args: ActivityCountsArgs,
 ): Promise<CountedVersions> {
+  return countedOf(args, await versionsOf(engine, runtime, args))
+}
+
+/**
+ * What the counts of the key count in each of `tenants`, its every version there, read through the
+ * call's `runtime`: a status of named processes names the tenants of its rows.
+ */
+export async function countedVersionsIn(
+  runtime: ProcessRuntime,
+  key: string,
+  tenants: readonly (TenantId | null)[],
+): Promise<CountedVersions> {
+  return countedOf({ processDefinitionKey: key }, await versionsIn(runtime, key, tenants))
+}
+
+/** What the counts of `args` count among the key's versions `summaries`, newest first. */
+function countedOf(
+  args: ActivityCountsArgs,
+  summaries: readonly VersionSummary[],
+): CountedVersions {
   const key = args.processDefinitionKey
-  const summaries = await versionsOf(engine, runtime, args)
   if (args.tenantId !== undefined && summaries.length === 0) {
     throw unknownProcessError(key, args.tenantId)
   }
