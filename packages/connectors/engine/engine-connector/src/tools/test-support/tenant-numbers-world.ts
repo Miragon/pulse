@@ -95,7 +95,10 @@ const ANSWERS: Readonly<Record<string, (query: Record<string, string>) => unknow
   }),
   "/process-instance": () => [{ id: "running-1" }],
   "/job/count": (query) => ({ count: sum(inTenant(query), (v) => v.incidents) }),
-  "/task/count": (query) => ({ count: sum(inTenant(query), (v) => v.running) }),
+  // A task per run at the user task, none at the render, whose tokens wait at failed jobs.
+  "/task/count": (query) => ({
+    count: query.taskDefinitionKey === "render" ? 0 : sum(inTenant(query), (v) => v.running),
+  }),
   "/task": () => [{ id: "t-1", created: "2026-11-20T08:00:00.000+0000" }],
   "/history/process-instance/count": () => ({ count: 0 }),
   "/history/process-instance": () => [{ id: "running-1" }],

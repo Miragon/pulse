@@ -11,10 +11,10 @@
           "GET /process-definition/{id}/statistics": 19,
           "GET /process-definition/{id}/xml": 18,
           "GET /task": 1,
-          "GET /task/count": 1
+          "GET /task/count": 4
         }
       },
-      "total": 60
+      "total": 63
     },
     "engine_activity_incidents_data": {
       "requests": {
@@ -35,10 +35,10 @@
           "GET /process-definition/statistics": 1,
           "GET /process-definition/{id}/statistics": 19,
           "GET /process-definition/{id}/xml": 17,
-          "GET /task/count": 1
+          "GET /task/count": 4
         }
       },
-      "total": 56
+      "total": 59
     },
     "engine_activity_statistics_data:history": {
       "requests": {

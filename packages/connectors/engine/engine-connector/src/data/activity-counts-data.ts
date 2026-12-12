@@ -30,7 +30,7 @@ import {
   fetchDefinitionVersions,
   fetchDefinitionXml,
 } from "./definition-info.js"
-import { type ElementCounts, readElementCounts } from "./element-counts.js"
+import { type ElementCounts, readElementCountsWithHolders } from "./element-counts.js"
 import { optional } from "./engine-reads.js"
 import { fetchRootCauses, type IncidentRow, mergedScans, scanIncidents } from "./incident-scan.js"
 import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
@@ -45,8 +45,10 @@ import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
  * number in each tenant that has it, the tenants named, on the first one's diagram (the version of
  * none first, then by tenant). Per element the tokens without those a root incident raised there holds, the
  * open root incidents raised there and, apart, the incidents of the instances it called, its jobs
- * without retries (`readElementCounts`, on its floor of 30 s per caller), and its open user tasks
- * with the oldest (a count per user task that holds a token). The decorations are the screens'
+ * without retries (`readElementCountsWithHolders`, on its floor of 30 s per caller), and its open
+ * user tasks with the oldest (a count per element whose token may wait at one, `taskElementsOf`:
+ * a user task of the diagram or an element it cannot tell, a root incident's token among them, and
+ * an element where another version's tokens lie). The decorations are the screens'
  * diagram form (`DiagramDecorations` over `DiagramBadges`, an incident inside a collapsed
  * subprocess on its shape too) without call links. No XML: the definition id names the diagram.
  * This is Camunda 7's read; a Camunda 8 cluster answers in the same form through the engine
@@ -344,18 +346,18 @@ async function readActivityCounts(
   const { diagram } = counted
   const ids = counted.versions.map((version) => version.id)
   const [elements, xml] = await Promise.all([
-    readElementCounts(client, ids),
+    readElementCountsWithHolders(client, ids),
     // Enrichment: an unread diagram names nothing and rolls nothing up to a collapsed shape.
     optional(fetchDefinitionXml(client, diagram.id)),
   ])
-  const held = [...elements].filter(([, counts]) => holdsAny(counts))
+  const held = [...elements.counts].filter(([, counts]) => holdsAny(counts))
   const withIncidents = held.some(
     ([, counts]) => counts.incidents + counts.incidentsInCalledInstances > 0,
   )
   const [scan, tasksBy] = await Promise.all([
     // Enrichment: the newest incidents name each element's latest; unread, they are unknown.
     withIncidents ? optional(scanOf(client, counted)) : Promise.resolve(null),
-    openTasksOf(client, counted.tasks, taskElementsOf(held, xml)),
+    openTasksOf(client, counted.tasks, taskElementsOf(elements, { id: diagram.id, xml })),
   ])
   const latestBy = latestIncidents(scan?.rows ?? [])
   // Enrichment: a copy holds no message; its root incident's, each read once, names the failure.

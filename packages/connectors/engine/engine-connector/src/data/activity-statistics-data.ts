@@ -8,7 +8,7 @@ import type {
 import { placeOnDiagram, readDiagramXml } from "./activity-diagram.js"
 import { readActivityThroughput } from "./activity-throughput.js"
 import { readProcessVersions } from "./cockpit-process.js"
-import { readElementCounts, type ElementCounts } from "./element-counts.js"
+import { type ElementCounts, readElementCountsWithHolders } from "./element-counts.js"
 import { readRunningOpenTasks } from "./running-open-tasks.js"
 
 type Counts = Pick<
@@ -45,17 +45,18 @@ function countsPerElement(
 
 /**
  * The process flow's "Running": what runs at each element of a process (a key in one tenant,
- * `readProcessVersions`, its every version and its latest in one read) now. Old versions keep running after a redeploy, so every version of the
- * process is read (#335 N60) and summed per element onto its latest version's diagram; an element
- * only an older version has says so (`inDiagram: false`). Each
- * version's counts are the shared process screen's (`readElementCounts`, one statistics read with
- * the jobs without retries and every incident at an element, and the incidents at its call
- * activities whole, four versions at once, on the floor of 30 s per caller): the tokens without
- * those a root incident holds, the root incidents raised there
- * and, apart, the incidents of the instances a call activity called, and its jobs without retries.
- * Each element's open user tasks are those `engine_activity_counts` counts there, in the process's
- * runs (`readRunningOpenTasks`, an enrichment on a floor of its own, 30 s per caller or until a
- * write), as a cluster's flow shows them (#941).
+ * `readProcessVersions`, its every version and its latest in one read) now. Old versions keep
+ * running after a redeploy, so every version of the process is read (#335 N60) and summed per
+ * element onto its latest version's diagram; an element only an older version has says so
+ * (`inDiagram: false`). Each version's counts are the shared process screen's
+ * (`readElementCountsWithHolders`, one statistics read with the jobs without retries and every
+ * incident at an element, and the incidents at its call activities whole, four versions at once, on
+ * the floor of 30 s per caller): the tokens without those a root incident holds, the root incidents
+ * raised there and, apart, the incidents of the instances a call activity called, and its jobs
+ * without retries. Each element's open user tasks are those `engine_activity_counts` counts there,
+ * in the process's runs, by its rule over the versions that hold each element's tokens
+ * (`readRunningOpenTasks`, an enrichment on a floor of its own, 30 s per caller or until a write),
+ * as a cluster's flow shows them (#941).
  */
 async function readRunning(
   client: Client,
@@ -67,12 +68,12 @@ async function readRunning(
   const { latest: diagram, versions } = process
   const versionIds = versions.map((version) => version.id)
   const [elements, bpmnXml] = await Promise.all([
-    readElementCounts(client, versionIds),
+    readElementCountsWithHolders(client, versionIds),
     readDiagramXml(client, diagram),
   ])
   const tasks = await readRunningOpenTasks(client, process, elements, bpmnXml)
   const place = placeOnDiagram(bpmnXml)
-  const activities = [...countsPerElement(elements, tasks)]
+  const activities = [...countsPerElement(elements.counts, tasks)]
     .map(([activityId, counts]) => ({ activityId, ...place(activityId), ...counts }))
     .sort(
       (a, b) =>

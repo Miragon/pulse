@@ -8,9 +8,13 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { tenantQuery } from "@miragon/pulse-c7-core"
 import { createCallerCache } from "../lib/engine/per-engine.js"
-import { openTaskCountsOf, taskElementsOf, type TaskScope } from "./activity-open-tasks.js"
+import {
+  type HeldElements,
+  openTaskCountsOf,
+  taskElementsOf,
+  type TaskScope,
+} from "./activity-open-tasks.js"
 import type { CockpitProcess } from "./cockpit-process.js"
-import type { ElementCounts } from "./element-counts.js"
 import { optional } from "./engine-reads.js"
 import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
 
@@ -45,19 +49,21 @@ function runsOf(process: CockpitProcess): TaskScope {
 }
 
 /**
- * The open user tasks at the process's elements (`elements`, its versions' counts summed), by the
- * tool's rule: one count in the process's runs at each element that holds a token where tasks can
- * wait (`taskElementsOf`, which the diagram `xml` tells), every other element none without a read.
- * An ENRICHMENT, on its floor: where a count fails, null for every element, the view's other counts
- * as read.
+ * The open user tasks at the process's elements (`elements`, its versions' counts summed, with the
+ * versions whose tokens lie at each), by the tool's rule: one count in the process's runs at each
+ * element that holds a token where tasks can wait (`taskElementsOf`, which the latest version's
+ * diagram `xml` tells of its own tokens, never of another version's), every other element none
+ * without a read. An ENRICHMENT, on its floor: where a count fails, null for every element, the
+ * view's other counts as read.
  */
 export async function readRunningOpenTasks(
   client: Client,
   process: CockpitProcess,
-  elements: ReadonlyMap<string, ElementCounts>,
+  elements: HeldElements,
   xml: string | null,
 ): Promise<ReadonlyMap<string, number> | null> {
-  const counted = taskElementsOf(elements, xml).sort((a, b) => a.localeCompare(b, "en"))
+  const diagram = { id: process.latest.id, xml }
+  const counted = taskElementsOf(elements, diagram).sort((a, b) => a.localeCompare(b, "en"))
   if (counted.length === 0) return new Map()
   const runs = runsOf(process)
   const id = JSON.stringify([runs, counted])

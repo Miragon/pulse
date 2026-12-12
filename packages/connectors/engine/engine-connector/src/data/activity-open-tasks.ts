@@ -30,8 +30,8 @@ export interface OpenTasks {
 }
 
 /**
- * Whether open tasks can wait at `activityId`: a user task of the diagram, or an element the
- * diagram cannot tell (unread, or only another version has it).
+ * Whether open tasks can wait at `activityId` by the diagram's own version: a user task of the
+ * diagram, or an element the diagram cannot tell (unread, or only another version has it).
  */
 function mayHoldTasks(xml: string | null): (activityId: string) => boolean {
   if (xml === null) return () => true
@@ -40,16 +40,37 @@ function mayHoldTasks(xml: string | null): (activityId: string) => boolean {
   return (activityId) => userTasks.has(activityId) || !drawn.has(activityId)
 }
 
+/** The diagram the counts are summed onto: its version's id, and its XML (null where unread). */
+export interface TaskDiagram {
+  readonly id: string
+  readonly xml: string | null
+}
+
 /**
- * The elements whose open tasks are read, of `elements` with what each holds: those with a token
- * where tasks can wait (`mayHoldTasks`); every other one holds none, counted 0 without a read.
+ * What each element holds, and the versions whose tokens lie there
+ * (`readElementCountsWithHolders`).
  */
-export function taskElementsOf(
-  elements: Iterable<readonly [string, { readonly active: number }]>,
-  xml: string | null,
-): string[] {
-  const tasksAt = mayHoldTasks(xml)
-  return [...elements].flatMap(([id, held]) => (held.active > 0 && tasksAt(id) ? [id] : []))
+export interface HeldElements {
+  readonly counts: ReadonlyMap<string, { readonly active: number; readonly incidents: number }>
+  readonly holders: ReadonlyMap<string, readonly string[]>
+}
+
+/**
+ * The elements whose open tasks are read, of `held` summed onto `diagram`: those with a token,
+ * running or held by a root incident raised there (a custom incident leaves its task open, as a
+ * cluster counts it), where tasks can wait. The diagram tells that of its own version's tokens
+ * (`mayHoldTasks`); another version's it cannot tell, since a redeploy may give an id another type
+ * (a user task in one version, a service task in the next), so an element where they lie is read
+ * too, and its count, never the diagram, says whether tasks wait there. Every other element holds
+ * none, counted 0 without a read.
+ */
+export function taskElementsOf(held: HeldElements, diagram: TaskDiagram): string[] {
+  const tasksAt = mayHoldTasks(diagram.xml)
+  const elsewhere = (id: string) =>
+    (held.holders.get(id) ?? []).some((version) => version !== diagram.id)
+  return [...held.counts].flatMap(([id, counts]) =>
+    counts.active + counts.incidents > 0 && (tasksAt(id) || elsewhere(id)) ? [id] : [],
+  )
 }
 
 /** The query of the open tasks at `activityId` in `scope`. */
