@@ -1,6 +1,7 @@
 import {
   type AuthType,
   authTypeOf,
+  credentialsInClearText,
   type Dialect,
   DIALECT_AUTH_TYPES,
   describeProblem,
@@ -32,6 +33,11 @@ export interface Unserved {
 
 type Keeper = "CLI" | "MCP server"
 
+interface Keeping {
+  readonly onlyOfItsFile?: boolean
+  readonly inClearText?: readonly string[]
+}
+
 const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
   none: { kind: "none" },
   basic: { kind: "basic" },
@@ -41,6 +47,8 @@ const CONNECTING: readonly AuthType[] = ["none", "basic", "clientCredentials"]
 const SIGNING_IN: readonly AuthType[] = ["basic", "clientCredentials"]
 const WITHOUT_A_SECRET: readonly AuthType[] = ["none"]
 const SERVED_BY_THE_SERVER_ALONE: AuthType = "passthrough"
+const OAUTH_URLS = ["issuer", "authorizationEndpoint", "tokenEndpoint"] as const
+type OAuthUrls = Readonly<Partial<Record<(typeof OAUTH_URLS)[number], string>>>
 const CLI: Keeper = "CLI"
 const MCP_SERVER: Keeper = "MCP server"
 const BASIC_LOGIN: LoginFields = { identity: "Username", secret: "Password" }
@@ -102,12 +110,18 @@ export class EditorAuth {
       ...(unserved.headers ? ["without headers"] : []),
       ...(unserved.authType ? [`with auth.type ${types}`] : []),
     ]
-    return EditorAuth.keepFor(keeper, unserved.onlyOfItsFile, wants.join(" and "))
+    return EditorAuth.keepFor(keeper, wants.join(" and "), {
+      onlyOfItsFile: unserved.onlyOfItsFile,
+      inClearText: EditorAuth.oauthUrlsInClearText(authTypeOf(profile), profile.auth ?? {}),
+    })
   }
 
-  static keepForTheCli(target: EngineTarget): string {
+  static keepForTheCli(target: EngineTarget, login: OAuthLogin): string {
     const types = EditorAuth.connectingTo(target.endpoint, target.engine)
-    return EditorAuth.keepFor(CLI, target.onlyOfItsFile === true, `with auth.type ${types}`)
+    return EditorAuth.keepFor(CLI, `with auth.type ${types}`, {
+      onlyOfItsFile: target.onlyOfItsFile === true,
+      inClearText: EditorAuth.oauthUrlsInClearText("oauth", login),
+    })
   }
 
   static connectsAs(profile: Profile): boolean {
@@ -144,6 +158,12 @@ export class EditorAuth {
     }
   }
 
+  private static oauthUrlsInClearText(type: AuthType, urls: OAuthUrls): string[] {
+    return OAUTH_URLS.filter((key) => credentialsInClearText(urls[key] ?? "", type)).map(
+      (key) => `auth.${key}`,
+    )
+  }
+
   private static connectingTo(url: string | undefined, dialect: Dialect): string {
     const inClearText = url !== undefined && TargetHosts.inClearText(url)
     return EditorAuth.anyOf(inClearText ? WITHOUT_A_SECRET : EditorAuth.connectingIn(dialect))
@@ -174,8 +194,13 @@ export class EditorAuth {
     return served ? MCP_SERVER : undefined
   }
 
-  private static keepFor(keeper: Keeper, onlyOfItsFile: boolean, wants: string): string {
+  private static keepFor(keeper: Keeper, wants: string, keeping: Keeping): string {
+    const { onlyOfItsFile = false, inClearText = [] } = keeping
+    const keep =
+      inClearText.length === 0
+        ? "Keep"
+        : `Use https in ${new Intl.ListFormat("en").format(inClearText)}, keep`
     const naming = onlyOfItsFile ? ", name it in defaultProfile," : ","
-    return `Keep this profile for the ${keeper}${naming} and add a profile ${wants} for this client.`
+    return `${keep} this profile for the ${keeper}${naming} and add a profile ${wants} for this client.`
   }
 }

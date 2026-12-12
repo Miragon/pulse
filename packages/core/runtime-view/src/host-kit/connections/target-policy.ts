@@ -1,6 +1,6 @@
 import type { Credentials } from "./connection.js"
 import { EditorAuth } from "./editor-auth.js"
-import type { EngineTarget } from "./engine-target.js"
+import type { EngineTarget, OAuthLogin } from "./engine-target.js"
 import { TargetHosts } from "./target-hosts.js"
 
 const SIGNING_IN: ReadonlySet<Credentials["kind"]> = new Set([
@@ -13,7 +13,7 @@ const SIGNING_IN: ReadonlySet<Credentials["kind"]> = new Set([
 export class TargetPolicy {
   static refusal(target: EngineTarget, credentials: Credentials): string | undefined {
     if (target.auth.kind === "oauth2") {
-      return TargetPolicy.signInRefusal(target, credentials)
+      return TargetPolicy.signInRefusal(target, target.auth.login, credentials)
     }
     if (EditorAuth.loginOf(target.auth) === undefined) {
       return undefined
@@ -30,9 +30,13 @@ export class TargetPolicy {
       : undefined
   }
 
-  private static signInRefusal(target: EngineTarget, credentials: Credentials): string | undefined {
+  private static signInRefusal(
+    target: EngineTarget,
+    login: OAuthLogin,
+    credentials: Credentials,
+  ): string | undefined {
     if (!SIGNING_IN.has(credentials.kind)) {
-      return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target)}`
+      return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target, login)}`
     }
     const clearText = TargetPolicy.tokensInClearText(target)
     if (clearText !== undefined) {
