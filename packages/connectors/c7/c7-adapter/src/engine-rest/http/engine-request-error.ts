@@ -1,6 +1,16 @@
 import { isMissing } from "@miragon/pulse-c7-core"
 
-export type EngineRequestFailure = "refused" | "readOnly" | "unusable" | "unanswered" | "answered"
+export type EngineRequestFailure =
+  | "refused"
+  | "readOnly"
+  | "unusable"
+  | "unanswered"
+  | "answered"
+  | "tokenRefused"
+  | "tokenForbidden"
+  | "tokenLimited"
+
+export type TokenRequestFailure = Exclude<EngineRequestFailure, "refused" | "readOnly" | "answered">
 
 export interface EngineRequestDetails {
   readonly engineType?: string
@@ -40,6 +50,14 @@ export class EngineRequestError extends Error {
 
   static unanswered(message: string, details: EngineRequestDetails = {}): EngineRequestError {
     return new EngineRequestError(message, "unanswered", undefined, details)
+  }
+
+  static token(
+    failure: TokenRequestFailure,
+    message: string,
+    details: EngineRequestDetails = {},
+  ): EngineRequestError {
+    return new EngineRequestError(message, failure, undefined, details)
   }
 
   static answered(

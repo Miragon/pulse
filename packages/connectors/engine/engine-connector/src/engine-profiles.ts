@@ -21,6 +21,8 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   AUTH_KEYS,
+  type AuthType,
+  authTypeOf,
   describeProblem,
   type Dialect,
   dialectOf,
@@ -42,6 +44,7 @@ import {
   FILE_SECRETS,
   type SecretSources,
   SINGLE_SECRETS,
+  singleAuthRefusal,
   surfaceOf,
 } from "./engine-profile-auth.js"
 import { credentialProblemOf } from "./lib/engine/credentials.js"
@@ -65,6 +68,14 @@ import {
 } from "./engine-profile-words.js"
 
 type Refusal = Problem | SecretProblem | ClearTextProblem
+
+/** What a refusal's words depend on: the profile's dialect and auth type. */
+interface Served {
+  readonly dialect: Dialect
+  readonly type?: AuthType
+}
+
+const C7: Served = { dialect: "c7" }
 
 /** Where the zero-config engine is: the starter's compose.yaml and the playground serve there. */
 export const LOCAL_ENGINE_URL = "http://localhost:8410/engine-rest"
@@ -211,10 +222,10 @@ function unnamedKeyProblem({ code, key = "" }: Problem): string {
  * profile's `dialect`) and for its token endpoint. The operator's names every key the parser
  * names; the model's only the format's own keys.
  */
-function problemSentence(problem: Problem, forModel: boolean, dialect: Dialect = "c7"): string {
+function problemSentence(problem: Problem, forModel: boolean, served: Served = C7): string {
   const { code, key } = problem
   if (forModel && key !== undefined && !FORMAT_KEYS.has(key)) return unnamedKeyProblem(problem)
-  if (Object.hasOwn(NOT_SERVED, code)) return NOT_SERVED[code](key, dialect)
+  if (Object.hasOwn(NOT_SERVED, code)) return NOT_SERVED[code](key, served.dialect, served.type)
   return (
     (key === "auth.tokenEndpoint" ? tokenEndpointSentence(code) : undefined) ??
     describeProblem(problem)
@@ -226,9 +237,9 @@ function problemSentence(problem: Problem, forModel: boolean, dialect: Dialect =
  * the operator's names a variable in its conventional form (a name in another form may be a
  * secret pasted into the wrong place).
  */
-function refusalSentence(problem: Refusal, forOperator: boolean, dialect: Dialect): string {
+function refusalSentence(problem: Refusal, forOperator: boolean, served: Served): string {
   if (isClearTextProblem(problem)) return CLEAR_TEXT[problem.key]
-  if (!isSecretProblem(problem)) return problemSentence(problem, !forOperator, dialect)
+  if (!isSecretProblem(problem)) return problemSentence(problem, !forOperator, served)
   const { variable } = problem
   const shown =
     forOperator && variable !== undefined && isConventionalVariable(variable) ? variable : undefined
@@ -237,8 +248,9 @@ function refusalSentence(problem: Refusal, forOperator: boolean, dialect: Dialec
 
 /** Every reason of a refused profile in one line, each sentence once. */
 function reasonsOf({ problems, profile }: Judged, forOperator: boolean): string {
-  const dialect = profile === undefined ? "c7" : dialectOf(profile)
-  const sentences = problems.map((problem) => refusalSentence(problem, forOperator, dialect))
+  const served =
+    profile === undefined ? C7 : { dialect: dialectOf(profile), type: authTypeOf(profile) }
+  const sentences = problems.map((problem) => refusalSentence(problem, forOperator, served))
   return [...new Set(sentences)].join(" ")
 }
 
@@ -443,11 +455,14 @@ const isFlavor = (value: string): value is Flavor => Object.hasOwn(FLAVORS, valu
 
 /**
  * The single engine's variables describe a Camunda 7 engine: ENGINE_FLAVOR of another dialect
- * fails the boot, naming where such an engine goes, a profile file.
+ * fails the boot, naming where such an engine goes, a profile file, and so does an auth type the
+ * server does not serve there although the format takes it (`singleAuthRefusal`).
  */
 function checkSingleDialect(env: NodeJS.ProcessEnv): void {
   const flavor = env.ENGINE_FLAVOR?.trim() ?? ""
   if (isFlavor(flavor) && FLAVORS[flavor] !== "c7") throw new Error(singleDialectSentence(flavor))
+  const refused = singleAuthRefusal(env)
+  if (refused !== undefined) throw new Error(refused)
 }
 
 function single(env: NodeJS.ProcessEnv): EngineProfiles {

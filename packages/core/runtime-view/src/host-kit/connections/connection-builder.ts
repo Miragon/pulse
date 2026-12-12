@@ -109,6 +109,9 @@ export class ConnectionBuilder {
   }
 
   private static identityOf(target: EngineTarget, credentials: Credentials): string | undefined {
+    if (target.auth.kind === "oauth2" && credentials.kind === "signedIn") {
+      return credentials.identity
+    }
     return target.auth.kind === "basic" && credentials.kind === "basic"
       ? credentials.username
       : undefined

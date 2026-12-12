@@ -5,6 +5,8 @@ export const COMMAND = {
   goToInstance: "pulse.goToInstance",
   switchEngine: "pulse.switchEngine",
   setCredentials: "pulse.setCredentials",
+  signIn: "pulse.signIn",
+  signOut: "pulse.signOut",
   addEngine: "pulse.addEngine",
   openTargetsFile: "pulse.openTargetsFile",
   showRuntimeData: "pulse.showRuntimeData",

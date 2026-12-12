@@ -8,6 +8,12 @@ import type {
 import type { BpmnDialect } from "./bpmn-dialect.js"
 import type { EngineCommands } from "./engine-commands.js"
 
+export interface AccessTokens {
+  readonly renewable: boolean
+  token(): Promise<string | undefined>
+  rejected(sent: string): Promise<boolean>
+}
+
 export type EngineCredentials =
   | { readonly kind: "none" }
   | { readonly kind: "basic"; readonly username: string; readonly password: string }
@@ -18,6 +24,11 @@ export type EngineCredentials =
       readonly clientSecret: string
       readonly audience?: string
       readonly scopes?: readonly string[]
+    }
+  | {
+      readonly kind: "signedIn"
+      readonly tokens: AccessTokens
+      readonly tokenEndpoint: string
     }
 
 export interface EngineConnection {

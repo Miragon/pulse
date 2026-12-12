@@ -1367,11 +1367,12 @@ const SUITES = [
       // Of the CLI's APIs only the cluster's, c8-core's transport port over the CLI's wire.
       [`${CLI}/src/api/camunda7-rest/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${CLI}/src/api/camunda8-restx/http.ts`, HTTP_NAME, [HTTP_USERS]],
-      // The editor hosts and the runtime view send nothing: the family adapters do.
+      // The editor hosts and the runtime view but its sign-in send nothing: the adapters do.
       [`${EXT}/src/host/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${ORCA}/src/worker/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${RUNTIME_VIEW}/src/core/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [`${RUNTIME_VIEW}/src/host-kit/http.ts`, HTTP_NAME, [HTTP_USERS]],
+      [`${RUNTIME_VIEW}/src/host-kit/connections/http.ts`, HTTP_NAME, [HTTP_USERS]],
       [
         `${SERVER}/src/escape-http.ts`,
         "../../../packages/core/http/src/target.ts",
@@ -1394,6 +1395,8 @@ const SUITES = [
       [`${ENGINE_CONNECTOR}/src/tools/http.test.ts`, HTTP_NAME, []],
       [`${ENGINE_CONNECTOR}/src/http.test.ts`, `${HTTP_NAME}/testing`, []],
       [`${SHELL}/src/http.test.ts`, HTTP_NAME, []],
+      // The runtime view's sign-in, a person's sign-in to an engine in an editor (#929).
+      [`${RUNTIME_VIEW}/src/host-kit/connections/sign-in/tokens.ts`, `${HTTP_NAME}/oauth`, []],
       // widget-shell's web sign-in and its provider's discovery
       // (widget-shell-oauth-by-the-oauth-entry narrows them to ./oauth); no other file of it.
       [`${SHELL}/src/web/oauth-client.ts`, `${HTTP_NAME}/oauth`, []],

@@ -162,9 +162,9 @@ describe("a profile the server cannot use is refused on its own", () => {
     ],
     ["an unknown flavor", { url: B, flavor: "flowable" }, "flavor must be one of"],
     [
-      "client credentials on a Camunda 7 profile",
+      "client credentials on a Camunda 7 profile, which the editors and the CLI take",
       { url: B, auth: { type: "clientCredentials", tokenEndpoint: "https://login.example.com/t" } },
-      "auth.type does not fit the API of the flavor",
+      "This server cannot sign in to an engine of the Camunda 7 REST API with clientCredentials, which Pulse for VS Code, Pulse for Orca and the CLI take: it signs in there with none, basic, bearer or passthrough.",
     ],
     [
       "an unknown key",

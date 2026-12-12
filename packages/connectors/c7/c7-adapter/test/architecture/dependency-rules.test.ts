@@ -39,6 +39,8 @@ const ADAPTER: Readonly<Record<string, string>> = {
     "import { createHttp } from '../../../../../../core/http/src/http.ts';\nexport const send = createHttp;\n",
   "src/reading/sends-itself.ts":
     "import { createHttp } from '@miragon/pulse-http';\nexport const send = createHttp;\n",
+  "src/reading/reads-oauth.ts":
+    "import { requestToken } from '@miragon/pulse-http/oauth';\nexport const asks = requestToken;\n",
   "src/mapping/reads-http-subpath.ts":
     "import { attempt } from '@miragon/pulse-http/attempt';\nexport const tried = attempt;\n",
   "src/errors/escapes-into-http.ts":
@@ -89,22 +91,22 @@ describe("the dependency rules", () => {
     const httpSource = "packages/core/http/src/http.ts"
     expect(adapter.violations()).toEqual([
       `engine-test-runs-the-conformance-kit: ${at("test/c7.engine.test.ts")} -> ${at("test/c7.engine.test.ts")}`,
-      `http-by-its-main-entry: ${at("src/engine-rest/http/escapes-into-http.ts")} -> ${httpSource}`,
-      `http-by-its-main-entry: ${at("src/engine-rest/http/reads-an-unexported-file.ts")} -> ${httpSubpath}`,
-      `http-by-its-main-entry: ${at("src/engine-rest/http/reads-oauth.ts")} -> ${oauth}`,
-      `http-by-its-main-entry: ${at("src/engine-rest/http/sends-a-test-engine.ts")} -> ${loopback}`,
+      `http-by-its-entries: ${at("src/engine-rest/http/escapes-into-http.ts")} -> ${httpSource}`,
+      `http-by-its-entries: ${at("src/engine-rest/http/reads-an-unexported-file.ts")} -> ${httpSubpath}`,
+      `http-by-its-entries: ${at("src/engine-rest/http/sends-a-test-engine.ts")} -> ${loopback}`,
       `http-only-in-the-wire: ${at("src/errors/escapes-into-http.ts")} -> ${httpSource}`,
       `http-only-in-the-wire: ${at("src/mapping/reads-http-subpath.ts")} -> ${httpSubpath}`,
+      `http-only-in-the-wire: ${at("src/reading/reads-oauth.ts")} -> ${oauth}`,
       `http-only-in-the-wire: ${at("src/reading/sends-itself.ts")} -> ${http}`,
       `moddle-descriptor-only-in-the-bpmn-dialect: ${at("src/mapping/reads-a-descriptor.ts")} -> ${descriptor}`,
       `not-in-allowed: ${at("src/engine-rest/http/escapes-into-http.ts")} -> ${httpSource}`,
       `not-in-allowed: ${at("src/engine-rest/http/reads-an-unexported-file.ts")} -> ${httpSubpath}`,
-      `not-in-allowed: ${at("src/engine-rest/http/reads-oauth.ts")} -> ${oauth}`,
       `not-in-allowed: ${at("src/engine-rest/http/sends-a-test-engine.ts")} -> ${loopback}`,
       `not-in-allowed: ${at("src/errors/escapes-into-http.ts")} -> ${httpSource}`,
       `not-in-allowed: ${at("src/mapping-uses-node.ts")} -> child_process`,
       `not-in-allowed: ${at("src/mapping/reads-a-descriptor.ts")} -> ${descriptor}`,
       `not-in-allowed: ${at("src/mapping/reads-http-subpath.ts")} -> ${httpSubpath}`,
+      `not-in-allowed: ${at("src/reading/reads-oauth.ts")} -> ${oauth}`,
       `not-in-allowed: ${at("src/reading/sends-itself.ts")} -> ${http}`,
       `not-in-allowed: ${at("src/reads-c7-routes.ts")} -> ${c7Routes}`,
       `not-in-allowed: ${at("src/reads-the-client.ts")} -> @miragon/pulse-c7-client`,

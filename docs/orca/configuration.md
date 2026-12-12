@@ -10,7 +10,9 @@ cluster, read-only unless it says `"readOnly": false`), `engine`, `auth.type`, `
 `readOnly`, and a profile that names a
 credential, sets `headers` or that the format refuses shows as a problem in the panel while the
 other profiles still list engines. A note on the file itself (a `defaultProfile` that names no
-profile, a key the format does not know) shows as a warning.
+profile, a key the format does not know) shows as a warning. Pulse for Orca signs no one in: a
+profile with `auth.type` `oauth` lists its engine and says to keep the profile for the CLI and add
+one with `none`, `basic` or `clientCredentials`.
 
 The plugin takes the project file its setting names, else the `.pulse.json` at the root of the
 focused workspace. It reads your CLI config too, the file of your own engines that the CLI and

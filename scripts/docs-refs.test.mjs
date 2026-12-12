@@ -782,9 +782,10 @@ const DOCS_BUDGETS = {
   // multi-engine section left unsaid after #842 S9 and S8, for a plan's token, which confirms
   // its plan on each call within its five minutes, owner decision 2026-12-10, and for the cockpit's
   // jobs of a key in one tenant or in none, a list's `onlyTenant` beside a process's `tenantId`,
-  // owner decision 2026-12-11, and for a variable written back in the form it was read, #919) and
-  // the common settings.
-  "mcp/reference.md": 2380,
+  // owner decision 2026-12-11, for a variable written back in the form it was read, #919, and for a
+  // Camunda 7 profile's client credentials, which it refuses while the editors and the CLI take
+  // them, #929) and the common settings.
+  "mcp/reference.md": 2400,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -831,13 +832,14 @@ const DOCS_BUDGETS = {
   // instead of failing, decision 26 of #841).
   "cli/output-and-errors.md": 750,
   "cli/safety.md": 350,
-  // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), and
-  // for the client credentials pulse config stores (#841 L3).
-  "cli/configuration.md": 1090,
+  // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), for
+  // the client credentials pulse config stores (#841 L3), and for those of an engine (#929).
+  "cli/configuration.md": 1100,
   // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2), and its
   // client credentials: their keys, the token runs share, the hold of a failed request, the exit
-  // codes, auth status and logout, and how the CLI differs from the server (#841 L3).
-  "cli/authentication.md": 1750,
+  // codes, auth status and logout, and how the CLI differs from the server (#841 L3), and for
+  // client credentials on an engine of the Camunda 7 REST API, a section of their own (#929).
+  "cli/authentication.md": 1830,
   // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2), and for its
   // status beside its ping and the versions its loopback answers come from (#841 L4).
   "cli/engines.md": 480,
@@ -861,8 +863,10 @@ const DOCS_BUDGETS = {
   "vscode/index.md": 350,
   "vscode/installation.md": 240,
   // Raised for the CLI releases that read a camunda8 profile's cluster with pulse ping and
-  // pulse status (#841 L4).
-  "vscode/configuration.md": 890,
+  // pulse status (#841 L4), and for client credentials on the Camunda 7 flavors, a refusal that
+  // keeps a profile the CLI signs in with and a person's sign-in with an oauth profile, which
+  // holds for the engine it was made for (#929).
+  "vscode/configuration.md": 990,
   // A cluster's profile and login, what differs (the process and version lists that fail past
   // 10,000 rows among it, in the words a view shows) and the conformance matrix, a row per leg
   // (raised for the legs that ran the read laws added with the verdict, #767 B5, for its Counts
@@ -922,7 +926,8 @@ const DOCS_BUDGETS = {
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "orca/index.md": 310,
   "orca/installation.md": 270,
-  "orca/configuration.md": 550,
+  // Raised for an oauth profile, which Pulse for Orca keeps for the CLI (#929).
+  "orca/configuration.md": 590,
   "orca/usage.md": 430,
   "orca/architecture.md": 390,
   // The UI kit's pages (docs/kit/, a group and no client, K10 of #768): the packages a page of

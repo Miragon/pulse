@@ -6,7 +6,12 @@ export {
 } from "./connections/confirmation-policy.js"
 export { ConnectionBuilder, type ConnectionSettings } from "./connections/connection-builder.js"
 export type { Credentials, Connection, EngineFactories } from "./connections/connection.js"
-export { CredentialStore, type Login, type SecretStorage } from "./connections/credential-store.js"
+export {
+  CredentialStore,
+  type Login,
+  type SecretStorage,
+  type SignedInCredentials,
+} from "./connections/credential-store.js"
 export { EndpointPath } from "./connections/endpoint-path.js"
 export { EngineBadges } from "./connections/engine-badges.js"
 export { EngineLanes, type LaneRequest } from "./connections/engine-lanes.js"
@@ -20,7 +25,14 @@ export type {
 } from "./connections/engine-setup.js"
 export { EngineSetups } from "./connections/setup/engine-setups.js"
 export type { LoginFields, Refused } from "./connections/editor-auth.js"
-export type { TargetAuth, EngineTarget } from "./connections/engine-target.js"
+export type { OAuthLogin, TargetAuth, EngineTarget } from "./connections/engine-target.js"
+export {
+  EngineSignIn,
+  type SignInBrowser,
+  type SignInOutcome,
+} from "./connections/sign-in/engine-sign-in.js"
+export { SignInEntries, type SignInSecrets } from "./connections/sign-in/sign-in-entries.js"
+export { SignIns } from "./connections/sign-in/sign-ins.js"
 export { EnvironmentClassifier } from "./connections/environment-classifier.js"
 export type { EnvironmentSettings } from "./connections/environment-settings.js"
 export { LivePolicy } from "./connections/live-policy.js"

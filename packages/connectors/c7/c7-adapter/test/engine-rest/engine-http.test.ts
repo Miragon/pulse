@@ -263,16 +263,6 @@ describe("the engine's HTTP connection", () => {
       httpWith({ kind: "basic", username: "demo", password: "s3\ncret" }),
       "The user name or password holds a control character",
     ],
-    [
-      "client credentials, which only Camunda 8 takes",
-      httpWith({
-        kind: "clientCredentials",
-        tokenEndpoint: "https://login.example.com/oauth/token",
-        clientId: "pulse",
-        clientSecret: "s3cret",
-      }),
-      "This engine takes no client credentials: sign in to it with basic authentication or none",
-    ],
   ])(
     "refuses every call on a connection with %s, sending nothing",
     async (_name, http, message) => {

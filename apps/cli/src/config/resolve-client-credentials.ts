@@ -1,5 +1,6 @@
 /**
- * Resolves the client credentials grant of a Camunda 8 cluster. Each value comes from its
+ * Resolves the client credentials grant of a Camunda 8 cluster or of an engine of the Camunda 7
+ * REST API that accepts only bearer tokens (#929). Each value comes from its
  * PULSE_CLI_OAUTH_* variable before the profile: the token endpoint (https, or http on a loopback
  * host), the client id, the client secret (PULSE_CLI_OAUTH_CLIENT_SECRET > the variable named by
  * auth.clientSecretEnv > auth.clientSecret), the audience and the scopes (none unless set). The
@@ -29,7 +30,7 @@ const LOGIN_VARIABLES: readonly string[] = [
   ENV.oauthRedirectPort,
 ]
 
-/** Whether `variable` is one of a person's login, which a cluster never reads. */
+/** Whether `variable` is one of a person's login, which the grant never reads. */
 export const isLoginVariable = (variable: string): boolean => LOGIN_VARIABLES.includes(variable)
 
 /** What the grant needs, how a message names it and where it is looked up. */

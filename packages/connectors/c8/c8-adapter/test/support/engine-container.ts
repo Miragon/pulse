@@ -165,6 +165,9 @@ export async function authorizationOf(
     const pair = `${credentials.username}:${credentials.password}`
     return { Authorization: `Basic ${Buffer.from(pair).toString("base64")}` }
   }
+  if (credentials.kind === "signedIn") {
+    return { Authorization: `Bearer ${String(await credentials.tokens.token())}` }
+  }
   return { Authorization: await bearerOf(credentials) }
 }
 

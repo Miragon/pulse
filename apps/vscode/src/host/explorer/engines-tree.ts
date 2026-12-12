@@ -171,7 +171,8 @@ export class EnginesTree
     item.description = [environment, product ?? connection.badge.host].filter(Boolean).join(" · ")
     item.id = `engine|${connection.target.name}`
     item.iconPath = new vscode.ThemeIcon(isActive ? "vm-active" : "server-environment")
-    item.contextValue = "pulse.engine"
+    item.contextValue =
+      connection.target.auth.kind === "oauth2" ? "pulse.engine.signIn" : "pulse.engine"
     item.resourceUri = IncidentDecorations.engineUri(
       connection.target.name,
       connection.badge.environment === "production",

@@ -786,6 +786,9 @@ importers:
       '@miragon/pulse-engine-core':
         specifier: workspace:*
         version: link:../../connectors/engine/engine-core
+      '@miragon/pulse-http':
+        specifier: workspace:*
+        version: link:../http
       '@miragon/pulse-migration-plan':
         specifier: workspace:*
         version: link:../migration-plan

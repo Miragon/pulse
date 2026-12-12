@@ -234,9 +234,11 @@ describe("the single engine's variables describe a Camunda 7 engine", () => {
     )
   })
 
-  it("refuses the client credentials grant there as the format does: it is Camunda 8's", () => {
+  it("refuses the client credentials grant there, which the server serves on Camunda 8 alone", () => {
     expect(() =>
-      loadEngineProfiles({ ENGINE_BASE_URL: CLUSTER, ENGINE_AUTH_TYPE: "clientCredentials" }),
-    ).toThrow("ENGINE_AUTH_TYPE: auth.type does not fit the API of the flavor")
+      loadEngineProfiles({ ENGINE_BASE_URL: CLUSTER, ENGINE_AUTH_TYPE: " clientCredentials " }),
+    ).toThrow(
+      "ENGINE_AUTH_TYPE: This server cannot sign in to an engine of the Camunda 7 REST API with clientCredentials, which Pulse for VS Code, Pulse for Orca and the CLI take",
+    )
   })
 })

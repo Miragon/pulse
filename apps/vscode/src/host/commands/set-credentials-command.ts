@@ -28,6 +28,10 @@ export class SetCredentialsCommand implements Command {
     if (chosen === undefined) {
       return
     }
+    if (chosen.target.auth.kind === "oauth2") {
+      await vscode.commands.executeCommand(COMMAND.signIn, { connection: chosen })
+      return
+    }
     const login = TargetLogin.of(chosen.target)
     if ("refused" in login) {
       await this.explain(chosen.target, login.refused)

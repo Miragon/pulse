@@ -2,6 +2,7 @@ import { HttpFailure } from "@miragon/pulse-http"
 import {
   type CaseCapability,
   type CaseConnection,
+  type CaseCredential,
   caseFindings,
   casesFor,
   type Observed,
@@ -10,7 +11,7 @@ import {
   type TransportCase,
 } from "@miragon/pulse-http/testing"
 import { startCaseEngine } from "@miragon/pulse-http/testing/loopback"
-import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
+import type { AccessTokens, EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import { describe, expect, test, vi } from "vitest"
 import {
   EngineHttp,
@@ -20,7 +21,8 @@ import {
 } from "../../src/engine-rest/index.js"
 import { RequestArguments } from "../../src/engine-rest/request-arguments.js"
 
-const ADAPTER: readonly CaseCapability[] = ["basic", "read-only"]
+const ADAPTER: readonly CaseCapability[] = ["basic", "bearer", "renewal", "read-only"]
+const TOKEN_ENDPOINT = "https://login.example.com/token"
 
 const ADAPTER_DEADLINE_MS = 60_000
 const CAP = "the adapter's cap is 64 MiB on every connection; its golden too-large-response pins it"
@@ -40,11 +42,37 @@ interface Exchange {
   status?: number
 }
 
+function renewing(tokens: readonly string[]): AccessTokens {
+  let at = 0
+  return {
+    renewable: true,
+    token: () => Promise.resolve(tokens[at]),
+    rejected: (sent) => {
+      const renews = sent === tokens[at] && at + 1 < tokens.length
+      at += renews ? 1 : 0
+      return Promise.resolve(renews)
+    },
+  }
+}
+
+function tokensOf(credential: CaseCredential): AccessTokens | undefined {
+  if (credential.type === "renewable") {
+    return renewing(credential.tokens)
+  }
+  return credential.type === "bearer"
+    ? { ...renewing([credential.token]), renewable: false }
+    : undefined
+}
+
 function credentialsOf(connection: CaseConnection): EngineCredentials {
   const { credential } = connection
-  return credential.type === "basic"
-    ? { kind: "basic", username: credential.username, password: credential.password }
-    : { kind: "none" }
+  if (credential.type === "basic") {
+    return { kind: "basic", username: credential.username, password: credential.password }
+  }
+  const tokens = tokensOf(credential)
+  return tokens === undefined
+    ? { kind: "none" }
+    : { kind: "signedIn", tokens, tokenEndpoint: TOKEN_ENDPOINT }
 }
 
 function ownOutcome(error: unknown): Pick<Observed, "outcome" | "status"> {
@@ -134,7 +162,7 @@ async function observe(kase: TransportCase, origin: string): Promise<Observed> {
 describe("the C7 adapter's wiring of the transport", () => {
   const expressed = casesFor(ADAPTER).filter((kase) => !Object.hasOwn(DECIDED_OTHERWISE, kase.name))
 
-  test("names the cases it leaves out: a token, a caller's abort, its fixed cap, a write caveat", () => {
+  test("names the cases it leaves out: a caller's token and abort, its fixed cap, a write caveat", () => {
     const left = TRANSPORT_CASES.filter((kase) => !expressed.includes(kase))
     expect(left.map((kase) => kase.name)).toEqual([
       "deadline-exceeded-write",
@@ -144,14 +172,7 @@ describe("the C7 adapter's wiring of the transport", () => {
       "too-large-response",
       "too-large-announced",
       "too-large-write",
-      "unauthorized-bearer",
       "unauthorized-passthrough",
-      "unauthorized-renewed",
-      "unauthorized-after-the-one-retry",
-      "unauthorized-renewed-write",
-      "engine-text-echoes-secret-bearer",
-      "token-line-break-inside",
-      "token-line-break-trailing",
       "invalid-answer-write",
     ])
   })

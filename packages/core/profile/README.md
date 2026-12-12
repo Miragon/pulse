@@ -50,7 +50,7 @@ cluster, each mapped to the API dialect it speaks in `FLAVORS`), `environment`, 
 `timeout`, `headers` and `readOnly`. `auth.type` is `none`, `basic`, `bearer`, `oauth` (a person's
 login), `clientCredentials` (the client's own token from `tokenEndpoint`, which it needs) or
 `passthrough` (an MCP server forwards its caller's token). Each dialect takes its own auth types
-(`DIALECT_AUTH_TYPES`): client credentials only on `camunda8`, an OAuth login and `passthrough`
+(`DIALECT_AUTH_TYPES`): client credentials on every flavor, an OAuth login and `passthrough`
 only on the Camunda 7 flavors. A reader still decides which dialects it serves (`refusalsOn`).
 
 `"readOnly": true` refuses every write through a profile, and `false` allows them. Left out, the
@@ -58,8 +58,8 @@ dialect decides (`DIALECT_READ_ONLY`): a Camunda 7 profile writes, and a `camund
 only until it says `"readOnly": false`, so a new release never turns a cluster writable. The MCP
 server, the CLI and the editors decide by `isReadOnly(profile)`, never by `readOnly === true`.
 A reader may ask more before a write: the MCP server writes to a cluster only with OAuth of its
-own, the editors write beyond this machine only with a person's Basic login, and the CLI writes to
-no cluster.
+own, the editors write beyond this machine only with a person's Basic login or sign-in, and the
+CLI writes to no cluster.
 
 Where a file comes from decides what it may hold of credentials, the `credentials` policy you
 parse it under:

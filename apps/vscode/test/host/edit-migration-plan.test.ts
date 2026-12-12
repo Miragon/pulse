@@ -20,7 +20,7 @@ import { MigrationPlanEditors } from "../../src/host/plans/migration-plan-editor
 import { PlanEngines } from "../../src/host/plans/plan-engines.js"
 import { ConnectionLive } from "./support/connection-live.js"
 import { FakeRegistry } from "./support/fake-registry.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 import {
   FakeTextDocument,
   TabInputCustom,
@@ -78,8 +78,16 @@ const CLUSTER = built({
   engine: "c8",
   endpoint: "http://localhost:8088/v2",
 })
-const SHOP_SSO = built({ ...LOCAL_TARGET, name: "shop-sso", auth: { kind: "oauth2" } })
-const SHOP_LEGACY = built({ ...LOCAL_TARGET, name: "shop-legacy", auth: { kind: "oauth2" } })
+const SHOP_SSO = built({
+  ...LOCAL_TARGET,
+  name: "shop-sso",
+  auth: { kind: "oauth2", login: OAUTH_LOGIN },
+})
+const SHOP_LEGACY = built({
+  ...LOCAL_TARGET,
+  name: "shop-legacy",
+  auth: { kind: "oauth2", login: OAUTH_LOGIN },
+})
 const CLUSTER_SSO = built({
   ...LOCAL_TARGET,
   name: "cluster-sso",

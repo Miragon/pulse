@@ -50,8 +50,8 @@ pulse ping --profile prod
 - Links to Cockpit: take `values.cockpitUrl` from `pulse config show -o json`; when it is null,
   ask the user for the Cockpit URL instead of guessing it from the engine URL.
 - Profiles, project files, environment variables, named engines and headers:
-  `pulse guide config`. Basic auth, bearer tokens, token commands, OAuth logins and a cluster's
-  client credentials: `pulse guide auth`.
+  `pulse guide config`. Basic auth, bearer tokens, token commands, OAuth logins and client
+  credentials: `pulse guide auth`.
 
 ## Discover, describe, preview, run
 

@@ -8,6 +8,7 @@ export interface SentRequest {
   readonly method: string
   readonly target: string
   readonly authorization?: string
+  readonly form?: string
 }
 
 export interface EngineReply {
@@ -109,13 +110,21 @@ function barrier() {
 
 type Barrier = ReturnType<typeof barrier>
 
+const FORM = "application/x-www-form-urlencoded"
+
 function handler(answer: EngineAnswer, requests: SentRequest[], gate: Barrier) {
   return (req: IncomingMessage, res: ServerResponse) => {
-    const request = recorded(req)
-    requests.push(request)
+    const arrived = recorded(req)
+    const at = requests.push(arrived) - 1
+    const parts: Buffer[] = []
     gate.arrive()
-    req.resume()
+    req.on("data", (part: Buffer) => parts.push(part))
     req.on("end", () => {
+      const form = req.headers["content-type"]?.startsWith(FORM)
+        ? Buffer.concat(parts).toString("utf8")
+        : undefined
+      const request = form === undefined ? arrived : { ...arrived, form }
+      requests[at] = request
       gate.answer(() => {
         reply(res, answer(request))
       })
@@ -224,8 +233,10 @@ export function withoutPorts<T>(value: T): T {
 }
 
 export function sentLines(requests: readonly SentRequest[], inArrivalOrder: boolean): string[] {
-  const lines = requests.map(({ method, target, authorization }) =>
-    authorization === undefined ? `${method} ${target}` : `${method} ${target} [${authorization}]`,
+  const lines = requests.map(({ method, target, authorization, form }) =>
+    [method, target, authorization === undefined ? "" : `[${authorization}]`, form ?? ""]
+      .filter(Boolean)
+      .join(" "),
   )
   return inArrivalOrder ? lines : lines.sort()
 }

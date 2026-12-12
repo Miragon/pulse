@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { EngineBadges } from "../../src/host-kit/connections/engine-badges.js"
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 import { EnvironmentClassifier } from "../../src/host-kit/connections/environment-classifier.js"
 import { TargetPolicy } from "../../src/host-kit/connections/target-policy.js"
 import { TargetsParser } from "../../src/host-kit/connections/targets-parser.js"
@@ -101,12 +101,15 @@ describe("parsing the profiles of .pulse.json", () => {
     const parsed = new TargetsParser(FILE).parse(content)
 
     expect(parsed.targets.map((target) => target.name)).toEqual(["ok"])
-    expect(parsed.targets[0]?.auth).toEqual({ kind: "oauth2" })
+    expect(parsed.targets[0]?.auth).toEqual({
+      kind: "oauth2",
+      login: { namesClientSecret: false },
+    })
     expect(parsed.problems.map((problem) => problem.detail())).toEqual([
       `${FILE}: profile "cluster": This client does not apply headers, so it refuses the profile rather than ignore it. Remove headers from this profile, or use one without them.`,
       `${FILE}: profile "named": engine names a process engine this client does not reach: it reaches only "default".`,
       `${FILE}: profile "bad-url": url is no URL: use a URL such as http://localhost:8080/engine-rest.`,
-      `${FILE}: profile "bearer": This client cannot authenticate with this auth.type. Set auth.type to none or basic, or keep this profile for the CLI.`,
+      `${FILE}: profile "bearer": This client cannot authenticate with this auth.type. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.`,
       `${FILE}: profile "nonsense": The profile must be a JSON object.`,
     ])
   })
@@ -280,11 +283,11 @@ describe("the target policy", () => {
   test("refuses OAuth2 and names the way out, promising nothing", () => {
     expect(
       TargetPolicy.refusal(
-        { ...remote("o", "https://o.example.com"), auth: { kind: "oauth2" } },
+        { ...remote("o", "https://o.example.com"), auth: { kind: "oauth2", login: OAUTH_LOGIN } },
         { kind: "none" },
       ),
     ).toBe(
-      'Profile "o" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+      'Profile "o" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     )
   })
 })

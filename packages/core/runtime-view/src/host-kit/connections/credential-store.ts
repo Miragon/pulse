@@ -27,10 +27,20 @@ const FIELDS: Readonly<Record<SigningIn, Fields>> = {
 }
 const NONE: Credentials = { kind: "none" }
 
+export interface SignedInCredentials {
+  credentialsOf(target: EngineTarget): Promise<Credentials>
+}
+
 export class CredentialStore {
-  constructor(private readonly secrets: SecretStorage) {}
+  constructor(
+    private readonly secrets: SecretStorage,
+    private readonly signIns?: SignedInCredentials,
+  ) {}
 
   async read(target: EngineTarget): Promise<Credentials> {
+    if (target.auth.kind === "oauth2") {
+      return this.signIns === undefined ? NONE : this.signIns.credentialsOf(target)
+    }
     const kind = CredentialStore.signingIn(target)
     if (kind === undefined) {
       return NONE

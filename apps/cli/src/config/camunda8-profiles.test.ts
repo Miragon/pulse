@@ -142,48 +142,51 @@ describe("an auth type the flavor of a profile does not take", () => {
 
   it.each([
     ["config set --flavor", () => setProfile(FILE, "c8", { flavor: "operaton" }), "operaton"],
-    ["config unset flavor", () => unsetProfileKeys(FILE, "c8", ["flavor"]), "camunda7"],
-  ])("refuses %s that leaves client credentials on Camunda 7", (_, edit, flavor) => {
-    expect(failure(edit).message).toBe(
-      `Profile "c8" would sign in with clientCredentials, which its flavor ${flavor} does not take`,
-    )
-  })
+    ["config unset flavor", () => unsetProfileKeys(FILE, "c8", ["flavor"]), undefined],
+  ])(
+    "keeps client credentials when %s turns the profile to Camunda 7 (#929)",
+    (_, edit, flavor) => {
+      const edited = edit().profiles.c8
+      expect(edited?.flavor).toBe(flavor)
+      expect(edited?.auth?.type).toBe("clientCredentials")
+    },
+  )
 
-  it.each([
-    ["Camunda 7", {}],
-    ["no client knows", { flavor: "zeebe" }],
-  ])("edits no client credentials of a flavor %s, as before, and stores a header", (_, flavor) => {
-    const url = "http://localhost:8080/engine-rest"
-    const file = parseConfigFile(
-      JSON.stringify({ profiles: { p: { url, ...flavor, auth: CLIENT } } }),
-      "/home/me/config.json",
-    )
-    for (const edit of [
-      () => setProfile(file, "p", { oauthClientId: "other" }),
-      () => setProfile(file, "p", { oauthTokenEndpoint: "https://other.example.com/token" }),
-      () => setProfile(file, "p", { oauthIssuer: "https://login.example.com" }),
-      () => setProfile(file, "p", { auth: "basic", authUser: "demo" }),
-      () => setProfile(file, "p", { auth: "clientCredentials" }),
-      () => unsetProfileKeys(file, "p", ["clientId"]),
-      () => unsetProfileKeys(file, "p", ["auth.audience"]),
-    ]) {
-      const error = failure(edit)
-      expect([error.code, error.message, error.details.hint]).toEqual([
-        "CONFIG",
-        'Profile "p" signs in with clientCredentials, which the CLI does not edit',
-        "Edit its auth in the file, or remove all its auth settings with `pulse config unset p auth`.",
-      ])
-    }
-    const header = setProfile(file, "p", { headers: ["Authorization: Basic eA=="] })
-    expect(header.profiles.p).toEqual({
-      url,
-      ...flavor,
-      auth: CLIENT,
-      headers: { Authorization: "Basic eA==" },
-    })
-    expect(unsetProfileKeys(file, "p", ["auth"]).profiles.p).toEqual({ url, ...flavor })
-    expect(setProfile(file, "p", { flavor: "camunda8" }).profiles.p?.auth).toEqual(CLIENT)
-  })
+  it.each([["no client knows", { flavor: "zeebe" }]])(
+    "edits no client credentials of a flavor %s, as before, and stores a header",
+    (_, flavor) => {
+      const url = "http://localhost:8080/engine-rest"
+      const file = parseConfigFile(
+        JSON.stringify({ profiles: { p: { url, ...flavor, auth: CLIENT } } }),
+        "/home/me/config.json",
+      )
+      for (const edit of [
+        () => setProfile(file, "p", { oauthClientId: "other" }),
+        () => setProfile(file, "p", { oauthTokenEndpoint: "https://other.example.com/token" }),
+        () => setProfile(file, "p", { oauthIssuer: "https://login.example.com" }),
+        () => setProfile(file, "p", { auth: "basic", authUser: "demo" }),
+        () => setProfile(file, "p", { auth: "clientCredentials" }),
+        () => unsetProfileKeys(file, "p", ["clientId"]),
+        () => unsetProfileKeys(file, "p", ["auth.audience"]),
+      ]) {
+        const error = failure(edit)
+        expect([error.code, error.message, error.details.hint]).toEqual([
+          "CONFIG",
+          'Profile "p" signs in with clientCredentials, which the CLI does not edit',
+          "Edit its auth in the file, or remove all its auth settings with `pulse config unset p auth`.",
+        ])
+      }
+      const header = setProfile(file, "p", { headers: ["Authorization: Basic eA=="] })
+      expect(header.profiles.p).toEqual({
+        url,
+        ...flavor,
+        auth: CLIENT,
+        headers: { Authorization: "Basic eA==" },
+      })
+      expect(unsetProfileKeys(file, "p", ["auth"]).profiles.p).toEqual({ url, ...flavor })
+      expect(setProfile(file, "p", { flavor: "camunda8" }).profiles.p?.auth).toEqual(CLIENT)
+    },
+  )
 
   it("keeps a profile the file holds that way editable", () => {
     const file = parseConfigFile(
@@ -239,7 +242,7 @@ describe("a command that uses a Camunda 8 profile", () => {
   })
 
   it("names the way out of an auth type the flavor does not take, in the project file too", () => {
-    const profiles = { p: { auth: { type: "clientCredentials", tokenEndpoint: TOKEN_ENDPOINT } } }
+    const profiles = { p: { flavor: "camunda8", auth: { type: "oauth", issuer: TOKEN_ENDPOINT } } }
     expect(useError(profiles, "p").details.hint).toBe(
       "Fix auth.type or flavor in the file, or remove all auth settings with `pulse config unset p auth`.",
     )

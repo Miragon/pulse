@@ -15,7 +15,7 @@ import type {
 import type { Credentials } from "../../src/host-kit/connections/connection.js"
 import { EngineRoot } from "../../src/host-kit/connections/engine-root.js"
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 
 const NO_LOGIN: Credentials = { kind: "none" }
 const LOGIN: Credentials = { kind: "basic", username: "demo", password: "demo" }
@@ -179,7 +179,7 @@ describe("the engine root both editor hosts build from their adapters", () => {
   test("says whether the adapter of a target's dialect plans migrations, also for a refused target", () => {
     const { c7, root } = rootOver()
     Object.assign(c7.runtimeOfIt, { checkMigration: () => Promise.resolve({ problems: [] }) })
-    const oauth: EngineTarget = { ...SHOP, auth: { kind: "oauth2" } }
+    const oauth: EngineTarget = { ...SHOP, auth: { kind: "oauth2", login: OAUTH_LOGIN } }
 
     expect(root.plans(SHOP)).toBe(true)
     expect(root.plans(oauth)).toBe(true)
@@ -189,12 +189,12 @@ describe("the engine root both editor hosts build from their adapters", () => {
 
   test("gives a refused target a failing runtime with the reason and no commands", async () => {
     const { c7, root } = rootOver()
-    const oauth: EngineTarget = { ...SHOP, auth: { kind: "oauth2" } }
+    const oauth: EngineTarget = { ...SHOP, auth: { kind: "oauth2", login: OAUTH_LOGIN } }
 
     await expect(root.runtime(oauth, NO_LOGIN).listDefinitions()).rejects.toMatchObject({
       failure: "misconfigured",
       message:
-        'Profile "shop" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+        'Profile "shop" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     })
     expect(root.commands(oauth, NO_LOGIN)).toBeUndefined()
     expect(c7.connections).toEqual([])

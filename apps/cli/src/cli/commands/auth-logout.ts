@@ -2,10 +2,9 @@
  * `pulse auth logout`: revokes and removes the cached OAuth login of the
  * selected profile, found from its stored settings also when they no longer resolve, and names
  * every profile that shared it. A token command's cached token is removed (auth-bearer.ts), and so
- * is the token of a cluster's client credentials with its hold (auth-client.ts), whose file is
- * named by the client's secret too, so client credentials that do not resolve fail as they do on
- * a cluster; on Camunda 7, which takes none, logout finds the stored login as before. A bearer
- * token from elsewhere has nothing to log out.
+ * is the token of client credentials with its hold (auth-client.ts), whose file is named by the
+ * client's secret too, so client credentials that do not resolve fail as they do on a run. A
+ * bearer token from elsewhere has nothing to log out.
  */
 
 import type { Command } from "commander"
@@ -84,7 +83,7 @@ function targetOf(
 
 /**
  * A token pulse keeps without a login: of the token command of a resolved configuration, with the
- * deps of its token cache (`scope`: tokenScope), or of a cluster's client credentials.
+ * deps of its token cache (`scope`: tokenScope), or of client credentials.
  */
 type KeptTarget =
   | { readonly client: ClientCredentialsConfig; readonly deps: OAuthDeps }
@@ -112,9 +111,9 @@ function keptTarget(
 }
 
 /**
- * Whether client credentials are selected where they are served, on the cluster of the run's
- * flavor, whose file only their resolved secret finds. On Camunda 7 they are only refused, so
- * logout finds the stored login as for any settings that do not resolve.
+ * Whether client credentials are selected where they are served, on the engine of the run's
+ * flavor (every dialect since #929), whose file only their resolved secret finds; where a dialect
+ * refused them, logout would find the stored login as for any settings that do not resolve.
  */
 function selectsClient(globals: GlobalOptions, env: Env, selected: SelectedProfile): boolean {
   const flags = configFlags(globals)

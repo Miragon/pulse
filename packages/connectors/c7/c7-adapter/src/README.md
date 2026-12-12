@@ -34,7 +34,7 @@ flowchart LR
 
 1. The core asks a question through the `ProcessRuntime` port, e.g. "details of instance X".
 2. c7-core's `C7Runtime`, which `C7Adapter` builds over the adapter's port, hands it to one of its readers, which turns it into one or more engine calls and runs them in parallel where it can.
-3. `engine-rest` sends them through the transport with the connection's credentials: it never follows a redirect, stops after 60 s or 64 MiB, masks the credentials in the engine's error answers (a password of four characters or more); a connection for reads refuses every write before it leaves, as `unsupported` ("Read-only."), never as a missing resource.
+3. `engine-rest` sends them through the transport with the connection's credentials (Basic, or a bearer token of the client credentials grant, which it gets from the token endpoint and keeps per client): it never follows a redirect, stops after 60 s or 64 MiB, masks the credentials and the client secret in the engine's error answers (a secret of four characters or more); a connection for reads refuses every write before it leaves, as `unsupported` ("Read-only."), never as a missing resource.
 4. It parses the JSON without losing digits; the reader checks each field it reads with c7-core's `JsonView`.
 5. The reader turns these views into the contract's read model; a failure of the wire becomes a `RuntimeError` in the adapter's words (`ErrorTranslation.runtimeError`).
 
@@ -49,12 +49,12 @@ reads through c7-core's reads of `./runtime` over the port of the read connectio
 - `packages/connectors/c7/c7-adapter/src/writing`, `packages/connectors/c7/c7-adapter/src/errors`: the bodies of a variable change and a move, the token a move cancels; failures to `RuntimeError`
 - `packages/connectors/c7/c7-adapter/src/web-ui`: `CockpitWebUi`: links into Cockpit or the CIB seven webclient
 - `packages/connectors/c7/c7-adapter/src/engine-rest`: the writes (`RestEngineWriter`: one method per write the commands send, a started batch's reference and an incident's root incident read by c7-core's `JsonView`, the root by its rule `rootIdOfCopy`, ids checked by c7-core's `isEngineId`); the wire's lossless JSON in `views`
-- `packages/connectors/c7/c7-adapter/src/engine-rest/http`: the wire: `EngineHttp` over the transport, and how each of its failures reads
+- `packages/connectors/c7/c7-adapter/src/engine-rest/http`: the wire: `EngineHttp` over the transport, the tokens of client credentials (`ClientTokens`), and how each of its failures reads (`HttpFailures`, `TokenFailures`)
 - `packages/connectors/c7/c7-adapter/src/engine-rest/inspect`: c7-core's port over `EngineHttp` (`HttpEngineTransport`, the routes of `CORE_ROUTES`, each sent by its method: a reading `GET`, or a reading `POST` with its body), which c7-core's readers and its inspection of an instance run on
 
 ## Rules
 
-- `packages/connectors/c7/c7-adapter/src` imports only the main entry of `@miragon/pulse-engine-core` (the contract), the main entry and `./runtime` of `@miragon/pulse-c7-core`, the runtime view's ports, in its BPMN dialect the descriptor of `camunda-bpmn-moddle`, in its wire (`src/engine-rest/http`) the main entry of `@miragon/pulse-http`, and no Node built-in (dependency-cruiser); no other layer of the editor hosts imports c7-core or the transport
+- `packages/connectors/c7/c7-adapter/src` imports only the main entry of `@miragon/pulse-engine-core` (the contract), the main entry and `./runtime` of `@miragon/pulse-c7-core`, the runtime view's ports, in its BPMN dialect the descriptor of `camunda-bpmn-moddle`, in its wire (`src/engine-rest/http`) the main entry and `./oauth` of `@miragon/pulse-http`, and no Node built-in (dependency-cruiser); no other layer of the editor hosts imports c7-core or the transport
 - Engine words are allowed here, not in contract, core or webview; classes, no comments (ESLint)
 
 ## Proven on

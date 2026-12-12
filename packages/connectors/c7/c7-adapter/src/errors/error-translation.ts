@@ -16,6 +16,9 @@ const WITHOUT_STATUS: Readonly<Record<EngineRequestFailure, RuntimeFailure>> = {
   unusable: "misconfigured",
   unanswered: "unreachable",
   answered: "misconfigured",
+  tokenRefused: "unauthorized",
+  tokenForbidden: "forbidden",
+  tokenLimited: "engineFailure",
 }
 
 export class ErrorTranslation {

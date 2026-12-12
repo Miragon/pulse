@@ -1,0 +1,104 @@
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { describe, expect, test, vi } from "vitest"
+import type { Credentials } from "../../src/host-kit/connections/connection.js"
+import { CredentialStore } from "../../src/host-kit/connections/credential-store.js"
+import { EngineRoot } from "../../src/host-kit/connections/engine-root.js"
+import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
+import { TargetLogin } from "../../src/host-kit/connections/target-login.js"
+import { TargetPolicy } from "../../src/host-kit/connections/target-policy.js"
+import { WritePolicy } from "../../src/host-kit/connections/write-policy.js"
+import type { AccessTokens, EngineAdapter } from "../../src/ports/index.js"
+import { OAUTH_LOGIN } from "./support/local-target.js"
+
+const TOKENS: AccessTokens = {
+  renewable: true,
+  token: () => Promise.resolve("access-1"),
+  rejected: () => Promise.resolve(false),
+}
+const TOKEN_ENDPOINT = "https://login.example.com/token"
+const SIGNED_IN: Credentials = {
+  kind: "signedIn",
+  tokens: TOKENS,
+  tokenEndpoint: TOKEN_ENDPOINT,
+  identity: "demo",
+}
+const SSO: EngineTarget = {
+  name: "shop-sso",
+  engine: "c7",
+  endpoint: "https://shop.example.com/engine-rest",
+  auth: { kind: "oauth2", login: OAUTH_LOGIN },
+  source: { kind: "user-config", path: "/home/dev/.config/pulse-cli/config.json" },
+}
+const WORDING = { setting: "the writes setting", enableOnRemote: "Allow writes on remote engines" }
+
+describe("a target a person signs in to", () => {
+  test("connects once signed in, and over https alone", () => {
+    expect(TargetPolicy.refusal(SSO, SIGNED_IN)).toBeUndefined()
+    expect(
+      TargetPolicy.refusal({ ...SSO, endpoint: "http://shop.example.com/engine-rest" }, SIGNED_IN),
+    ).toBe("shop-sso would send its tokens over plain HTTP. Use an https endpoint.")
+  })
+
+  test("asks for a sign-in where the host signs in, and keeps the profile for the CLI where not", () => {
+    expect(TargetPolicy.refusal(SSO, { kind: "signedOut" })).toBe(
+      "Sign in to shop-sso first: Set credentials opens its login page in your browser.",
+    )
+    expect(TargetLogin.of(SSO)).toEqual({
+      refused:
+        'Profile "shop-sso" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
+    })
+  })
+
+  test("refuses a sign-in made for another engine URL, and says why the editor cannot sign in", () => {
+    const moved = { ...SSO, endpoint: "https://attacker.example.net/engine-rest" }
+    const savedFor = "https://shop.example.com"
+    const reason =
+      'Profile "shop-sso" names a client secret, and Pulse signs in as a public client with PKCE alone.'
+
+    expect(TargetPolicy.refusal(moved, { kind: "savedForAnotherEndpoint", savedFor })).toBe(
+      "The endpoint of shop-sso moved from https://shop.example.com to https://attacker.example.net since you signed in. Check the change, then sign in again with Set credentials.",
+    )
+    expect(TargetPolicy.refusal(SSO, { kind: "signInRefused", reason })).toBe(reason)
+    expect(
+      WritePolicy.access(moved, "enabled", { kind: "savedForAnotherEndpoint", savedFor }, WORDING)
+        .writable,
+    ).toBe(false)
+  })
+
+  test("may write beyond this machine once signed in, as with a person's Basic login", () => {
+    expect(WritePolicy.access(SSO, "enabled", SIGNED_IN, WORDING).writable).toBe(true)
+    expect(WritePolicy.access(SSO, "enabled", { kind: "signedOut" }, WORDING)).toEqual({
+      writable: false,
+      note: "Read-only. shop-sso needs a login before Pulse writes, so that the engine records who changed what.",
+    })
+  })
+
+  test("hands the adapter the sign-in's tokens and token endpoint, nothing of the person", () => {
+    const runtime = vi.fn<EngineAdapter["runtime"]>(() => ({}) as ProcessRuntime)
+    const adapter: EngineAdapter & { readonly localEndpoint: string } = {
+      bpmn: { descriptor: {}, implementations: [], mappings: [] } as never,
+      localEndpoint: "http://localhost:8080/engine-rest",
+      runtime,
+      commands: () => undefined,
+      webUi: () => undefined,
+      cli: () => undefined,
+    }
+    const root = EngineRoot.of({ c7: adapter, c8: adapter }, { local: "c7" })
+
+    root.runtime(SSO, SIGNED_IN)
+
+    expect(runtime).toHaveBeenCalledWith({
+      endpoint: SSO.endpoint,
+      credentials: { kind: "signedIn", tokens: TOKENS, tokenEndpoint: TOKEN_ENDPOINT },
+      readOnly: false,
+    })
+  })
+
+  test("reads its credentials from the host's sign-ins, and none where the host has no sign-in", async () => {
+    const secrets = { get: () => Promise.resolve(undefined), store: () => Promise.resolve() }
+    const signIns = { credentialsOf: () => Promise.resolve(SIGNED_IN) }
+
+    expect(await new CredentialStore(secrets, signIns).read(SSO)).toBe(SIGNED_IN)
+    expect(await new CredentialStore(secrets).read(SSO)).toEqual({ kind: "none" })
+  })
+})

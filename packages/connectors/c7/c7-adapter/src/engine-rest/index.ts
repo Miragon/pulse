@@ -1,6 +1,7 @@
 export { Present } from "./present.js"
 export { LosslessJson } from "./views/lossless-json.js"
 export { UnexpectedAnswerError } from "./views/unexpected-answer-error.js"
+export { ClientTokens } from "./http/client-tokens.js"
 export { EngineHttp } from "./http/engine-http.js"
 export { EngineRequestError } from "./http/engine-request-error.js"
 export type { EngineRequestFailure } from "./http/engine-request-error.js"

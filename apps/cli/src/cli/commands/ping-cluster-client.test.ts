@@ -180,14 +180,4 @@ describe("client credentials that cannot sign in", () => {
     expect(errorOf(result.stderr)).toMatchObject({ code: "CONFIG", message })
     expect([result.forms, result.requests]).toEqual([[], []])
   })
-
-  it("is refused on an engine of the Camunda 7 REST API", async () => {
-    const result = await ping([], { ...CLIENT_ENV, PULSE_CLI_FLAVOR: "camunda7" })
-    expect(result.code).toBe(3)
-    expect(errorOf(result.stderr)).toMatchObject({
-      message:
-        "An engine of the Camunda 7 REST API takes no clientCredentials sign-in (from PULSE_CLI_AUTH)",
-      hint: "On such an engine the CLI signs in with none, basic, oauth, bearer: choose one with --auth or PULSE_CLI_AUTH, or another profile.",
-    })
-  })
 })

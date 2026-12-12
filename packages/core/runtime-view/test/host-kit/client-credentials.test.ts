@@ -6,7 +6,7 @@ import {
 import type { EngineTarget } from "../../src/host-kit/connections/engine-target.js"
 import { TargetLogin } from "../../src/host-kit/connections/target-login.js"
 import { TargetPolicy } from "../../src/host-kit/connections/target-policy.js"
-import { LOCAL_TARGET } from "./support/local-target.js"
+import { LOCAL_TARGET, OAUTH_LOGIN } from "./support/local-target.js"
 
 const FILE = "/work/.pulse.json"
 const OWN = "/home/dev/.config/pulse-cli/config.json"
@@ -164,7 +164,10 @@ describe("a saved client secret", () => {
     const { stored, store } = memorySecrets()
 
     await store.write(LOCAL_TARGET, { identity: "demo", secret: "demo" })
-    await store.write({ ...SHOP, auth: { kind: "oauth2" } }, { identity: "demo", secret: "demo" })
+    await store.write(
+      { ...SHOP, auth: { kind: "oauth2", login: OAUTH_LOGIN } },
+      { identity: "demo", secret: "demo" },
+    )
 
     expect(stored.size).toBe(0)
   })
@@ -246,17 +249,17 @@ describe("the login a target asks for", () => {
     [
       "a Camunda 7 profile of the CLI's config without a login",
       { ...SHOP, auth: { kind: "none" }, source: { kind: "user-config", path: OWN } },
-      "The profile shop-prod uses auth.type none, so Pulse sends no login. Set its auth.type to basic in your CLI config.",
+      "The profile shop-prod uses auth.type none, so Pulse sends no login. Set its auth.type to basic or clientCredentials in your CLI config.",
     ],
     [
       "the default engine",
       LOCAL_TARGET,
-      "local has no profile, so Pulse sends no login. Add a profile with auth.type basic to .pulse.json or your CLI config.",
+      "local has no profile, so Pulse sends no login. Add a profile with auth.type basic or clientCredentials to .pulse.json or your CLI config.",
     ],
     [
       "an OAuth login of a person",
-      { ...SHOP, name: "shop-sso", auth: { kind: "oauth2" } },
-      'Profile "shop-sso" uses auth.type oauth, which this client cannot authenticate with. Set auth.type to none, or to basic without the OAuth keys, or keep this profile for the CLI.',
+      { ...SHOP, name: "shop-sso", auth: { kind: "oauth2", login: OAUTH_LOGIN } },
+      'Profile "shop-sso" uses auth.type oauth, which this client cannot sign in with. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.',
     ],
     [
       "a login it would send over plain HTTP",

@@ -41,7 +41,7 @@ export const DEFAULT_FLAVOR: Flavor = "camunda7"
 
 /**
  * The auth types the CLI authenticates with, each on the engines of the dialects that take it
- * (surface.ts): an OAuth login on Camunda 7, the client credentials grant on a cluster. A
+ * (surface.ts): an OAuth login on Camunda 7, the client credentials grant on both. A
  * profile's `passthrough` is the MCP server's.
  */
 export const AUTH_TYPES = [
@@ -156,7 +156,7 @@ export interface LoginKey {
 
 /**
  * The client credentials grant of a client without a person (RFC 6749 §4.4), on a Camunda 8
- * cluster: its tokens come from the token endpoint, asked with the client's id and secret in the
+ * cluster or an engine of the Camunda 7 REST API: its tokens come from the token endpoint, asked with the client's id and secret in the
  * form (client_secret_post, as the MCP server asks), and are kept in the token directory, so runs
  * share one token (src/auth/oauth/client-store.ts).
  */

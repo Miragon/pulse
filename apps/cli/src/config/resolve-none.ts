@@ -43,8 +43,11 @@ function unusedSettings(context: NoneContext): string | undefined {
   const variable = oauthEnvVariable(context.env)
   if (variable === undefined) return undefined
   const set = `OAuth settings are set (from ${variable})`
-  if (context.dialect !== "c8") {
+  if (context.dialect !== "c8" && isLoginVariable(variable)) {
     return `${set}, but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
+  }
+  if (context.dialect !== "c8") {
+    return `${set}, but no auth type selects OAuth or client credentials; set ${ENV.auth}=oauth or ${ENV.auth}=clientCredentials, or --auth with one of them`
   }
   return isLoginVariable(variable)
     ? `${set}, but a Camunda 8 cluster takes no OAuth login`

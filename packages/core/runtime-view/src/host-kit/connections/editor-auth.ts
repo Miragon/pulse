@@ -7,11 +7,10 @@ import {
   describeProblem,
   dialectOf,
   FLAVORS,
-  flavorsOf,
   type Profile,
   type ProfileAuth,
 } from "@miragon/pulse-profile"
-import type { TargetAuth } from "./engine-target.js"
+import type { OAuthLogin, TargetAuth } from "./engine-target.js"
 import type { ProfileSource } from "./profile-source.js"
 import { TokenEndpoint } from "./token-endpoint.js"
 
@@ -27,13 +26,10 @@ export interface Refused {
 const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
   none: { kind: "none" },
   basic: { kind: "basic" },
-  oauth: { kind: "oauth2" },
 }
 
 const CONNECTING: readonly AuthType[] = ["none", "basic", "clientCredentials"]
 const SIGNING_IN: readonly AuthType[] = ["basic", "clientCredentials"]
-const TAKING_OAUTH_KEYS: ReadonlySet<AuthType> = new Set(["oauth", "clientCredentials"])
-const SWITCHING_OAUTH_KEYS_OFF = "none"
 const CLI_DIALECT: Dialect = FLAVORS[DEFAULT_FLAVOR]
 const BASIC_LOGIN: LoginFields = { identity: "Username", secret: "Password" }
 const CLIENT_LOGIN: LoginFields = { identity: "Client ID", secret: "Client secret" }
@@ -46,18 +42,18 @@ export class EditorAuth {
 
   static of(profile: Profile): TargetAuth | Refused {
     const type = authTypeOf(profile)
+    const auth = profile.auth ?? {}
     if (type === "clientCredentials") {
-      return EditorAuth.clientCredentials(profile.auth ?? {})
+      return EditorAuth.clientCredentials(auth)
+    }
+    if (type === "oauth") {
+      return { kind: "oauth2", login: EditorAuth.oauthLogin(auth) }
     }
     return (
       KINDS[type] ?? {
         refused: describeProblem({ code: "auth-type-not-served", key: "auth.type" }),
       }
     )
-  }
-
-  static connectsWith(auth: TargetAuth): boolean {
-    return auth.kind !== "oauth2"
   }
 
   static loginOf(auth: TargetAuth): LoginFields | undefined {
@@ -75,28 +71,21 @@ export class EditorAuth {
   }
 
   static authKeysWayOut(): string {
-    const shared = CONNECTING.filter((type) =>
+    const everywhere = CONNECTING.filter((type) =>
       EditorAuth.DIALECTS.every((dialect) => EditorAuth.takes(dialect, type)),
     )
-    const own = EditorAuth.DIALECTS.flatMap((dialect) => {
-      const types = EditorAuth.connectingIn(dialect).filter((type) => !shared.includes(type))
-      return types.length === 0
-        ? []
-        : [`${EditorAuth.anyOf(types)} on ${flavorsOf(dialect).join(", ")}`]
-    })
-    return `This client connects with auth.type ${EditorAuth.anyOf([...shared, ...own])}: use one of them.`
+    return `This client connects with auth.type ${EditorAuth.anyOf(everywhere)}: use one of them.`
   }
 
   static authTypeWayOut(profile: Profile, source: ProfileSource): string {
     const dialect = dialectOf(profile)
-    const setType = `Set auth.type to ${EditorAuth.anyOf(EditorAuth.connectingIn(dialect))}`
-    if (dialect !== CLI_DIALECT) {
-      return `${setType}.`
-    }
     if (authTypeOf(profile) !== "passthrough") {
-      return `${setType}, ${EditorAuth.keepFor("CLI")}`
+      return EditorAuth.keepForTheCli(dialect)
     }
-    return source.isUserConfig() ? `${setType}.` : `${setType}, ${EditorAuth.keepFor("MCP server")}`
+    const setType = `Set auth.type to ${EditorAuth.anyOf(EditorAuth.connectingIn(dialect))}`
+    return source.isUserConfig()
+      ? `${setType}.`
+      : `${setType}, or keep this profile for the MCP server.`
   }
 
   static headersWayOut(profile: Profile, source: ProfileSource): string {
@@ -105,12 +94,9 @@ export class EditorAuth {
       : "Remove headers from this profile, or use one without them."
   }
 
-  static oauthWayOut(dialect: Dialect): string {
-    const withoutKeys = EditorAuth.connectingIn(dialect).filter(
-      (type) => type !== SWITCHING_OAUTH_KEYS_OFF && !TAKING_OAUTH_KEYS.has(type),
-    )
-    const keep = dialect === CLI_DIALECT ? `, ${EditorAuth.keepFor("CLI")}` : "."
-    return `Set auth.type to ${SWITCHING_OAUTH_KEYS_OFF}, or to ${EditorAuth.anyOf(withoutKeys)} without the OAuth keys${keep}`
+  static keepForTheCli(dialect: Dialect): string {
+    const types = EditorAuth.anyOf(EditorAuth.connectingIn(dialect))
+    return `Keep this profile for the CLI, and add a profile with auth.type ${types} for this client.`
   }
 
   private static clientCredentials(auth: ProfileAuth): TargetAuth | Refused {
@@ -128,6 +114,19 @@ export class EditorAuth {
     }
   }
 
+  private static oauthLogin(auth: ProfileAuth): OAuthLogin {
+    const { issuer, authorizationEndpoint, tokenEndpoint, clientId } = auth
+    const { scopes, audience, redirectPort, clientSecret, clientSecretEnv } = auth
+    const set = { issuer, authorizationEndpoint, tokenEndpoint, clientId, audience, redirectPort }
+    return {
+      ...(Object.fromEntries(
+        Object.entries(set).filter(([, value]) => value !== undefined),
+      ) as Partial<OAuthLogin>),
+      ...(scopes === undefined ? {} : { scopes }),
+      namesClientSecret: clientSecret !== undefined || clientSecretEnv !== undefined,
+    }
+  }
+
   private static connectingIn(dialect: Dialect): AuthType[] {
     return CONNECTING.filter((type) => EditorAuth.takes(dialect, type))
   }
@@ -139,9 +138,5 @@ export class EditorAuth {
 
   private static anyOf(types: readonly string[]): string {
     return new Intl.ListFormat("en", { type: "disjunction" }).format(types)
-  }
-
-  private static keepFor(surface: string): string {
-    return `or keep this profile for the ${surface}.`
   }
 }
