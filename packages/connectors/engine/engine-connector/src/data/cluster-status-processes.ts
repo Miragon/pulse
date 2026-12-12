@@ -8,12 +8,12 @@
  * - a status of the whole cluster lists the engine screen's processes (`readEngineProcesses`, on
  *   its floor); where that list stops at the cluster's cap of 10,000 rows, it lists those c8-core
  *   read past it, a lower bound (`cut`), with the cluster's own count of its open incidents, while
- *   the engine screen fails as before. Only that cut answer stands on the status's floor of its
- *   own (`keep`), 30 s per engine for every caller, so a call within it reads neither the failing
- *   list nor c8-core's again, and an answer of the list stays the list's floor's alone. The web
- *   app's verdict feed judges the whole cluster's processes so too (`wholeClusterProcesses`, owner
- *   decision B of #941), so past the cap it answers the verdict `engine_status` answers, where the
- *   engine screen fails.
+ *   the engine screen fails as before, that failure kept on the list's floor (Q1 of #941). Only
+ *   that cut answer stands on the status's floor of its own (`keep`), 30 s per engine for every
+ *   caller, so a call within it reads neither the failing list nor c8-core's again, and an answer
+ *   of the list stays the list's floor's alone. The web app's verdict feed judges the whole
+ *   cluster's processes so too (`wholeClusterProcesses`, owner decision B of #941), so past the cap
+ *   it answers the verdict `engine_status` answers, where the engine screen fails.
  *
  * A runtime that is not c8-core's (the kit's fake world in the tests) has no such read: its status
  * reads the engine screen's list, named or not, as before #876's open points were decided.

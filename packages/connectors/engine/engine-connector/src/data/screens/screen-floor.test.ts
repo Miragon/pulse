@@ -2,14 +2,17 @@
  * The screens' floor per engine and caller: a Camunda 7 engine's answers stay each caller's, since
  * under passthrough auth the engine decides per token what a caller may read; a Camunda 8
  * cluster's are every caller's alike (owner decision Q9 of #767), since every caller reads it
- * through the server's one client, so a second caller within 30 s reads nothing again.
+ * through the server's one client, so a second caller within 30 s reads nothing again. A failure
+ * stays only where the floor keeps it (`keepFailure`, a cluster's list past its cap, Q1 of #941),
+ * as an answer does: for 30 s, or until a write on its engine where the floor drops on one.
  */
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Client } from "@miragon/pulse-c7-client"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
+import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine, ResolvedEngine } from "../../lib/engine/resolve-engine.js"
-import { screenFloor } from "./screen-floor.js"
+import { SCREEN_FLOOR_MS, screenFloor } from "./screen-floor.js"
 
 /** `call` as the caller `user`, signed in with a token of its own. */
 const as = <T>(user: string, call: () => Promise<T>) =>
@@ -57,5 +60,61 @@ describe("screenFloor", () => {
     expect(reads()).toBe(1)
     // Another cluster reads its own.
     expect(await readAs("ada", cluster())).toBe("read 2")
+  })
+})
+
+/** A failure the floor keeps, as a cluster's list past its cap stands for it here. */
+class AtTheCap extends Error {}
+
+/** A floor that keeps `AtTheCap` and drops on a write, over reads that fail as `failure` says. */
+function failing(failure: () => Error) {
+  const floor = screenFloor<string>({
+    dropOnWrite: true,
+    keepFailure: (error) => error instanceof AtTheCap,
+  })
+  let reads = 0
+  const read = () => {
+    reads++
+    return Promise.reject(failure())
+  }
+  return { read: (engine: ResolvedContractEngine) => floor(engine, {}, read), reads: () => reads }
+}
+
+describe("screenFloor: a failed read", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("stays for 30 s where the floor keeps its failure, so a call within them reads nothing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    const { read, reads } = failing(() => new AtTheCap("past the cap"))
+    const engine = cluster()
+
+    await expect(read(engine)).rejects.toThrow("past the cap")
+    await expect(read(engine)).rejects.toThrow("past the cap")
+    expect(reads()).toBe(1)
+
+    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS)
+    await expect(read(engine)).rejects.toThrow("past the cap")
+    expect(reads()).toBe(2)
+  })
+
+  it("goes with a write on its engine, as the floor's answers go", async () => {
+    const { read, reads } = failing(() => new AtTheCap("past the cap"))
+    const engine = cluster()
+
+    await expect(read(engine)).rejects.toThrow("past the cap")
+    dropAfterWrite(engine.backend)
+    await expect(read(engine)).rejects.toThrow("past the cap")
+    expect(reads()).toBe(2)
+  })
+
+  it("is read again on every call where the floor keeps no such failure", async () => {
+    const { read, reads } = failing(() => new Error("503 Service Unavailable"))
+    const engine = cluster()
+
+    await expect(read(engine)).rejects.toThrow("503")
+    await expect(read(engine)).rejects.toThrow("503")
+    expect(reads()).toBe(2)
   })
 })

@@ -202,12 +202,13 @@ redirect says whose host it points to; each failure names its engine. A diagram 
 note says (on Camunda 7 too); its elements with an incident, and a container with over 10,000 of its
 own, show their incidents together, running a lower bound. Its open incidents take a search per
 process with an instance with incident, eight at once; one that fails fails the read of its
-processes, as a failed statistics read does. An instance's read looks up by key, eight at once, each
+processes. An instance's read looks up by key, eight at once, each
 scope of its first 1,000 variables it lacks, unless over 20 predate its newest 10,000 steps: those it
 finds among its oldest 10,000 element instances, 500 a request. Past 10,000 processes or
 10,000 versions of one, its lists fail rather than show a part, with
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
-`[unexpectedResponse]` and the web app's screens show under Details, with no verdict.
+`[unexpectedResponse]` and the web app's screens show under Details, with no verdict; the
+processes' failure is kept 30 s.
 
 A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
 needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the

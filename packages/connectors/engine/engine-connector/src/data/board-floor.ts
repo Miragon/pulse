@@ -9,14 +9,24 @@
  * `board-reads.ts`), in every host, whether or not its transport is aborted: on the server the
  * SDK aborts a call's reads once the call answered, a host without a request signal lets the read
  * run on. So the next build asks that engine anew, and a late answer is kept nowhere. A failed
- * read is not kept, and neither is a count that is only a lower bound, which a counter's threshold
- * may leave undecided (a build that holds an undecided reading reads it again). A diagram's XML is
- * no read of this floor: it goes through the one XML cache, kept for good. Each answer carries when
- * its read started, so a build says how old its oldest number is (`asOf`). A board built now
- * (`buildBoardData`) reads through none of it (`NO_FLOORS`).
+ * read is not kept, but a cluster's list of processes past its cap of 10,000 rows, which a build
+ * within the floor would only fail again, its 20 pages of statistics sent anew (owner decision Q1
+ * of #941, `kept-failures.ts`); neither is a count that is only a lower bound, which a counter's
+ * threshold may leave undecided (a build that holds an undecided reading reads it again). A
+ * diagram's XML is no read of this floor: it goes through the one XML cache, kept for good. Each
+ * answer carries when its read started, so a build says how old its oldest number is (`asOf`). A
+ * board built now (`buildBoardData`) reads through none of it (`NO_FLOORS`).
  */
 
 import type { BoardReads } from "@miragon/pulse-board/builder"
+import { pastTheCap } from "../lib/engine/cluster-judgement.js"
+import {
+  answerOf,
+  KEEPS_NO_FAILURE,
+  type KeepsFailure,
+  outcomeOf,
+  outcomeOptions,
+} from "../lib/engine/kept-failures.js"
 import { createHeldCache, type HeldRead, runtimeEngineKey } from "../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 
@@ -90,26 +100,49 @@ export const NO_FLOORS: BoardReadFloors = {
   searchIncidents: readNow,
 }
 
-function boardReadFloor<T>(keep: (value: T) => boolean = () => true): BoardReadFloor<T> {
-  const cached = createHeldCache<FlooredAnswer<T>>({
-    maxEntries: BOARD_READ_ENTRIES,
-    maxCallers: BOARD_READ_CALLERS,
-    ttlMs: BOARD_FLOOR_MS,
-    now: () => Date.now(),
-    keep: ({ value }) => keep(value),
-  })
-  return (engine, args, read) =>
-    cached(runtimeEngineKey(engine), JSON.stringify(args), async () => {
-      const at = Date.now()
-      return { value: await read(), at }
-    })
+/** How the floor of one read keeps: the answers that stay, and the failures that stay. */
+interface BoardReadKeeping<T> {
+  readonly keep?: (value: T) => boolean
+  readonly keepFailure?: KeepsFailure
+}
+
+/** `read`'s answer, and when its read started. */
+async function answeredAt<T>(read: () => Promise<T>): Promise<FlooredAnswer<T>> {
+  const at = Date.now()
+  return { value: await read(), at }
+}
+
+function boardReadFloor<T>({
+  keep = () => true,
+  keepFailure = KEEPS_NO_FAILURE,
+}: BoardReadKeeping<T> = {}): BoardReadFloor<T> {
+  const cached = createHeldCache(
+    outcomeOptions<FlooredAnswer<T>>({
+      maxEntries: BOARD_READ_ENTRIES,
+      maxCallers: BOARD_READ_CALLERS,
+      ttlMs: BOARD_FLOOR_MS,
+      now: () => Date.now(),
+      keep: ({ value }) => keep(value),
+    }),
+  )
+  return (engine, args, read) => {
+    const held = cached(runtimeEngineKey(engine), JSON.stringify(args), () =>
+      outcomeOf(() => answeredAt(read), keepFailure),
+    )
+    return {
+      read: held.read.then(answerOf),
+      release: () => {
+        held.release()
+      },
+    }
+  }
 }
 
 /** The floor of each read a board's build keeps (`cachedBoardData`). */
 export const BOARD_READ_FLOORS: BoardReadFloors = {
   describeEngine: boardReadFloor(),
-  listDefinitions: boardReadFloor(),
-  countInstances: boardReadFloor((count) => count.atLeast !== true),
+  listDefinitions: boardReadFloor({ keepFailure: pastTheCap }),
+  countInstances: boardReadFloor({ keep: (count) => count.atLeast !== true }),
   searchInstances: boardReadFloor(),
   getElementStatistics: boardReadFloor(),
   searchIncidents: boardReadFloor(),

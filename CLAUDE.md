@@ -640,7 +640,8 @@ for every workspace package.
      (its elements' jobs without retries and open user tasks read with it) and
      `engine_process_stats` (its open user tasks read with it) per engine and arguments for every
      caller, who all read it through the
-     server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
+     server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part,
+     nor a failure but a cluster's list of processes past its cap of 10,000 rows (Q1 of #941);
      each answer of those counts reads anew the statistics of the versions its version list counts
      running, kept with it alone; the statistics, the health and `engine_process_stats` age from
      their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; on
