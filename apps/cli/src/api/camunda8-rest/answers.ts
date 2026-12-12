@@ -20,7 +20,7 @@ import { compact, isRecord } from "../../util.js"
 const MAX_DETAIL_LENGTH = 500
 
 const UNAUTHENTICATED =
-  "Sign in with Basic auth (--auth basic --auth-user <name> with the password piped into --auth-password-stdin, or PULSE_CLI_USERNAME and PULSE_CLI_PASSWORD), with a token of the cluster's identity provider (--auth bearer with PULSE_CLI_TOKEN, PULSE_CLI_TOKEN_COMMAND or --auth-token-stdin), or with the client credentials of an API client (--auth clientCredentials with PULSE_CLI_OAUTH_TOKEN_ENDPOINT, PULSE_CLI_OAUTH_CLIENT_ID and PULSE_CLI_OAUTH_CLIENT_SECRET)."
+  "Sign in with Basic auth (--auth basic --auth-user <name> with the password piped into --auth-password-stdin, or PULSE_CLI_USERNAME and PULSE_CLI_PASSWORD), with a person's login (PULSE_CLI_AUTH=oauth with PULSE_CLI_OAUTH_ISSUER and PULSE_CLI_OAUTH_CLIENT_ID, after `pulse auth login` in a terminal), with a token of the cluster's identity provider (--auth bearer with PULSE_CLI_TOKEN, PULSE_CLI_TOKEN_COMMAND or --auth-token-stdin), or with the client credentials of an API client (--auth clientCredentials with PULSE_CLI_OAUTH_TOKEN_ENDPOINT, PULSE_CLI_OAUTH_CLIENT_ID and PULSE_CLI_OAUTH_CLIENT_SECRET)."
 const REJECTED =
   "The cluster rejected the Authorization header of -H, PULSE_CLI_HEADERS or the profile headers (`pulse config show` shows which): check the token."
 const FORBIDDEN =

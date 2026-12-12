@@ -1,12 +1,11 @@
 /**
  * The auth of a run that sends no credentials, and why when that may surprise: an explicit none
  * switching stored settings off, a password without a username, or OAuth variables no type
- * selects, which Camunda 7 takes for a login and a cluster for client credentials, never a
- * login's. resolve-auth.ts selects the type; this module words what none leaves unused. Messages
- * never show a value.
+ * selects, which an engine of either dialect takes for a login or for client credentials.
+ * resolve-auth.ts selects the type; this module words what none leaves unused. Messages never
+ * show a value.
  */
 
-import type { Dialect } from "@miragon/pulse-profile"
 import { hasBearerKeys } from "./bearer.js"
 import { hasOAuthKeys } from "./oauth.js"
 import type { Env } from "./pick.js"
@@ -18,8 +17,6 @@ import { ENV, type NoAuthConfig, type SelectedProfile } from "./types.js"
 interface NoneContext extends BearerContext {
   readonly env: Env
   readonly selected: SelectedProfile
-  /** The dialect of the engine the run reads; Camunda 7's REST API without one. */
-  readonly dialect?: Dialect
 }
 
 /** A password value: blank counts as unset. */
@@ -43,15 +40,9 @@ function unusedSettings(context: NoneContext): string | undefined {
   const variable = oauthEnvVariable(context.env)
   if (variable === undefined) return undefined
   const set = `OAuth settings are set (from ${variable})`
-  if (context.dialect !== "c8" && isLoginVariable(variable)) {
-    return `${set}, but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
-  }
-  if (context.dialect !== "c8") {
-    return `${set}, but no auth type selects OAuth or client credentials; set ${ENV.auth}=oauth or ${ENV.auth}=clientCredentials, or --auth with one of them`
-  }
   return isLoginVariable(variable)
-    ? `${set}, but a Camunda 8 cluster takes no OAuth login`
-    : `${set}, but no auth type selects client credentials; set ${ENV.auth}=clientCredentials or --auth clientCredentials`
+    ? `${set}, but no auth type selects OAuth; set ${ENV.auth}=oauth or --auth oauth`
+    : `${set}, but no auth type selects OAuth or client credentials; set ${ENV.auth}=oauth or ${ENV.auth}=clientCredentials, or --auth with one of them`
 }
 
 /**

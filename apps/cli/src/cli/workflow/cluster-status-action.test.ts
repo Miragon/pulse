@@ -86,7 +86,7 @@ describe("pulse status on a cluster", () => {
       code: "CHECK_FAILED",
       exitCode: 9,
       message:
-        "The cluster lists no process to this client, so it has no status to check against --fail-on warning",
+        "The cluster lists no process to this login, so it has no status to check against --fail-on warning",
     })
   })
 

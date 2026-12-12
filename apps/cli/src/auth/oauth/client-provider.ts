@@ -138,7 +138,7 @@ class ClientCredentialsProvider implements AuthProvider {
   }
 }
 
-/** What a 401's hint calls the server that refused the client's token. */
+/** What the hint of a refused token, a client's or a login's, calls the server that refused it. */
 export type Engine = "cluster" | "engine"
 
 export function clientCredentialsAuth(

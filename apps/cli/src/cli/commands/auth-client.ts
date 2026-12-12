@@ -20,9 +20,7 @@ import {
 } from "../../auth/oauth/client-store.js"
 import { iso } from "../../auth/oauth/errors.js"
 import type { OAuthDeps } from "../../auth/oauth/types.js"
-import { configError } from "../../config/config-error.js"
-import { CLIENT_CREDENTIALS_SETUP } from "../../config/resolve-client-credentials.js"
-import { type ClientCredentialsConfig, ENV, type ResolvedConfig } from "../../config/types.js"
+import type { ClientCredentialsConfig } from "../../config/types.js"
 import type { PulseCliError } from "../../errors.js"
 import type { LogoutView } from "./auth-view.js"
 
@@ -85,13 +83,4 @@ export async function logoutClient(
   const tokenCache = await clientTokenPath(config, deps)
   const removed = await removeClientFile(tokenCache, deps)
   return { profile: config.profile ?? null, tokenCache, removed, revoked: null }
-}
-
-/** `auth status` on a cluster whose configuration signs in with neither a client nor a token. */
-export function clusterStatusError(config: ResolvedConfig): PulseCliError {
-  const owner = config.profile === undefined ? "the configuration" : `profile "${config.profile}"`
-  return configError(
-    `pulse auth status needs client credentials or a bearer token on a Camunda 8 cluster, but ${owner} uses ${config.auth.type}`,
-    `Configure client credentials with ${CLIENT_CREDENTIALS_SETUP}, or set ${ENV.auth}=bearer with ${ENV.token}.`,
-  )
 }

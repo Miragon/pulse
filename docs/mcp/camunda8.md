@@ -137,7 +137,10 @@ your login service needs them). A secret never sits in the file: `passwordEnv` a
 caller's own token (`passthrough`), a URL with credentials or a fragment and a credential sent over
 plain `http` beyond this machine (`localhost`, `127.0.0.1` and `[::1]` may take it), to `url` or
 the token endpoint, refuse the profile on its own: the server warns at startup, and
-`engine_list_engines` lists it under `refused`. A Camunda 7 profile keeps its rules.
+`engine_list_engines` lists it under `refused`. So does a person's login (`oauth`), which
+[Pulse for VS Code](../vscode/camunda8.md) and the CLI take: the server signs in to a cluster as
+itself, with [one client](#one-client-per-server) for every caller. A Camunda 7 profile keeps its
+rules.
 
 A cluster's profile is read-only unless it says `"readOnly": false`, and a server without
 OAuth keeps every cluster read-only whatever its profile says, which the startup warning names.

@@ -183,12 +183,12 @@ describe("pulse auth with a bearer token", () => {
     expect(fileText(result.runtime, TOKEN_FILE)).toBeUndefined()
   })
 
-  it("says that auth status needs OAuth or a bearer token, and how to use one that is set", async () => {
+  it("says that auth status needs OAuth, client credentials or a bearer token, and how to use one that is set", async () => {
     const result = await cli(["auth", "status"], {
       env: { PULSE_CLI_USERNAME: "demo", PULSE_CLI_PASSWORD: "x" },
     })
     expect(errorOf(result.stderr).message).toBe(
-      "pulse auth status needs OAuth or a bearer token, but the configuration uses basic",
+      "pulse auth status needs OAuth, client credentials or a bearer token, but the configuration uses basic",
     )
     const files = {
       [CONFIG_PATH]: profiles({
@@ -202,7 +202,8 @@ describe("pulse auth with a bearer token", () => {
     expect(await status("b2", { CI_PW: "x", PULSE_CLI_TOKEN: "abc" })).toEqual({
       code: "CONFIG",
       exitCode: 3,
-      message: 'pulse auth status needs OAuth or a bearer token, but profile "b2" uses basic',
+      message:
+        'pulse auth status needs OAuth, client credentials or a bearer token, but profile "b2" uses basic',
       hint: 'A bearer token is set (from PULSE_CLI_TOKEN) but not used: Basic auth is selected by the auth.type of profile "b2"; use it with PULSE_CLI_AUTH=bearer.',
     })
     // the password variable is not set: still about the token, not about the password

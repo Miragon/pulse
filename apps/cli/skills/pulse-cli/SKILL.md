@@ -146,7 +146,7 @@ accepted date forms, ...); for unknown names it starts with "Did you mean ...?".
 followed: a 3xx answer is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). A command
 on an engine of an API it does not run on is `DIALECT_NOT_SERVED` (exit 3), and nothing was sent:
 choose another profile. On a Camunda 8 cluster only `ping`, `status`, `commands`, `describe`,
-`guide`, `help`, `config`, `auth status` and `auth logout` run; there `status` prints `null` for
+`guide`, `help`, `config` and `auth` (`auth login` too) run; there `status` prints `null` for
 what it cannot read, and `--fail-on` fails (exit 9) where the cluster lists no process. Camunda 7
 engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is already claimed: read
 `engineMessage` and fix the cause instead of retrying. On exit 4: `pulse guide auth`.

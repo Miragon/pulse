@@ -66,26 +66,26 @@ function refusedLabels(file: ConfigFile) {
   })
 }
 
-/** The auth types the CLI signs in with: a login on Camunda 7 alone, client credentials on both. */
-const ENGINE_AUTH_TYPES: readonly unknown[] = [
+/** The auth types the CLI signs in with on both dialects: a person's login and a client's too. */
+const SERVED_AUTH_TYPES: readonly unknown[] = [
   "none",
   "basic",
   "oauth",
   "bearer",
   "clientCredentials",
 ]
-const CLUSTER_AUTH_TYPES: readonly unknown[] = ["none", "basic", "bearer", "clientCredentials"]
 
 /**
  * What the CLI refuses of a profile the format takes, whose dialect it speaks whatever its flavor
- * (FLAVORS holds them all): an auth type it lacks on that dialect, a process engine of a cluster.
+ * (FLAVORS holds them all): an auth type it lacks (the MCP server's passthrough), a process engine
+ * of a cluster.
  */
 function cliRefusals(profile: Profile | undefined): string[] {
   const flavor = profile?.flavor ?? "camunda7"
   expect(FLAVORS).toContain(flavor)
-  const types = flavor === "camunda8" ? CLUSTER_AUTH_TYPES : ENGINE_AUTH_TYPES
+  const served = SERVED_AUTH_TYPES.includes(profile?.auth?.type ?? "none")
   return [
-    ...(types.includes(profile?.auth?.type ?? "none") ? [] : ["auth-type-not-served auth.type"]),
+    ...(served ? [] : ["auth-type-not-served auth.type"]),
     ...engineRefusals(flavor, profile?.engine),
   ]
 }

@@ -383,9 +383,9 @@ describe("workflow command help", () => {
       cluster's count of its open incidents, and a status of named processes reads
       only theirs. What only Camunda 7 reads (external tasks, the job executor's jobs,
       batches, every open incident and the copies) is null and named in unread. Where
-      the cluster lists no process to the client the status is null and --fail-on
-      fails (exit 9). --process-definition-key names BPMN process ids; --stale-after
-      is a usage error. --dry-run shows the requests no answer shapes.
+      the cluster lists no process to the login the status is null and --fail-on fails
+      (exit 9). --process-definition-key names BPMN process ids; --stale-after is a
+      usage error. --dry-run shows the requests no answer shapes.
 
       Requests on a cluster: GET /v2/topology, then the processes (POST
       /v2/process-definitions/search and

@@ -32,15 +32,22 @@ const SSO: EngineTarget = {
   name: "shop-sso",
   auth: { kind: "oauth2", login: OAUTH_LOGIN },
 }
+const CLUSTER_SSO: EngineTarget = {
+  ...SSO,
+  name: "c8-sso",
+  engine: "c8",
+  endpoint: "https://camunda.example.com/v2",
+}
 const SSO_CONNECTION = { target: SSO } as unknown as Connection
+const CLUSTER_CONNECTION = { target: CLUSTER_SSO } as unknown as Connection
 const LOCAL_CONNECTION = { target: LOCAL_TARGET } as unknown as Connection
 
-function parts(outcome: SignInOutcome = { signedIn: "Signed in to shop-sso as demo." }) {
+function parts(
+  outcome: SignInOutcome = { signedIn: "Signed in to shop-sso as demo." },
+  connections: readonly Connection[] = [LOCAL_CONNECTION, SSO_CONNECTION],
+) {
   const reload = vi.fn<ConnectionRegistry["reload"]>(() => Promise.resolve())
-  const registry = {
-    reload,
-    all: () => [LOCAL_CONNECTION, SSO_CONNECTION],
-  } as unknown as ConnectionRegistry
+  const registry = { reload, all: () => connections } as unknown as ConnectionRegistry
   const pick = vi.fn<ConnectionPicker["pick"]>(() => Promise.resolve(SSO_CONNECTION))
   const signIn = vi.fn<EngineSignIn["signIn"]>(() => Promise.resolve(outcome))
   const signOut = vi.fn<SignIns["signOut"]>(() =>
@@ -84,6 +91,20 @@ describe("Sign In", () => {
     )
     expect(reload).toHaveBeenCalledOnce()
     expect(window.showInformationMessage).toHaveBeenCalledWith("Signed in to shop-sso as demo.")
+  })
+
+  test("offers a cluster a person signs in to beside an engine of the Camunda 7 API", async () => {
+    const { signInCommand, pick, signIn } = parts(undefined, [
+      LOCAL_CONNECTION,
+      SSO_CONNECTION,
+      CLUSTER_CONNECTION,
+    ])
+    pick.mockResolvedValueOnce(CLUSTER_CONNECTION)
+
+    await signInCommand.run()
+
+    expect(pick).toHaveBeenCalledExactlyOnceWith("Sign In", [SSO_CONNECTION, CLUSTER_CONNECTION])
+    expect(signIn).toHaveBeenCalledExactlyOnceWith(CLUSTER_SSO, expect.any(AbortSignal))
   })
 
   test("stops the sign-in when the person cancels the notification", async () => {

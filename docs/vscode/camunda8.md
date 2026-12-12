@@ -36,11 +36,12 @@ In VS Code, _Pulse: Add Engine…_ asks for each value (for SaaS those Camunda H
 it, lists all for review and appends the profile to `.pulse.json`: a file's only profile so far
 stays the default, named in `defaultProfile`.
 
-| The cluster's API                  | `auth.type` in the profile                                                              | _Set Credentials_ asks for                                                      |
-| ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Unprotected                        | `none`, or no `auth`                                                                    | nothing, Pulse sends no credentials                                             |
-| Basic authentication               | `basic`                                                                                 | a username and a password                                                       |
-| OIDC (Keycloak, Entra ID, Okta, …) | `clientCredentials` with `tokenEndpoint`; `clientId`, `audience` and `scopes` as needed | the client ID and secret, or the secret alone when the profile names `clientId` |
+| The cluster's API                               | `auth.type` in the profile                                                              | _Set Credentials_ asks for                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Unprotected                                     | `none`, or no `auth`                                                                    | nothing, Pulse sends no credentials                                             |
+| Basic authentication                            | `basic`                                                                                 | a username and a password                                                       |
+| OIDC (Keycloak, Entra ID, Okta, …)              | `clientCredentials` with `tokenEndpoint`; `clientId`, `audience` and `scopes` as needed | the client ID and secret, or the secret alone when the profile names `clientId` |
+| OIDC, [signing you in](#signing-in-as-a-person) | `oauth` with `issuer`, or `authorizationEndpoint` and `tokenEndpoint`, and `clientId`   | nothing: Pulse for VS Code opens the login page in your browser                 |
 
 `audience` and `scopes` (a list, each scope once) go to the token endpoint as you write them; Entra
 ID, for example, needs a `.default` scope. A secret never sits in `.pulse.json`, and Pulse reads
@@ -50,11 +51,33 @@ when either moves. Pulse sends it over `https` only, or to this machine (`localh
 `[::1]`), and refuses a token endpoint that is no `http` or `https` URL or carries credentials or a
 fragment.
 
+## Signing in as a person
+
+In Pulse for VS Code a profile with `oauth` signs you in to a Self-Managed cluster with OIDC as on
+[Camunda 7](./configuration.md#engines): in your browser, as a public client with PKCE (a profile
+that names a client secret is refused), the tokens kept in VS Code's secret storage. Camunda 8 SaaS
+gives Pulse no client for that: use `clientCredentials` there, as _Add Engine_ writes it. Pulse for
+Orca signs no one in. The cluster's operator sets up:
+
+- a public client: standard flow, PKCE `S256`, the redirect URI `http://127.0.0.1/callback` (Pulse
+  listens on any free port, or on `redirectPort` for a login service that checks it);
+- the cluster's audience in the token: Keycloak ignores `audience`, so add an audience mapper;
+- `offline_access` for the refresh (Pulse asks for `openid offline_access` unless `scopes` says
+  otherwise; on Keycloak the realm's default roles hold it);
+- claims that make the token the user's, not its client's: a client ID claim a user's token lacks
+  (`client-id-claim` under `camunda.security.authentication.oidc`), on Keycloak `client_id`, not
+  `azp`, which a user's token holds too. `prefer-username-claim`, which Camunda's guide for Entra ID
+  sets, takes every token with a username as a user's, on Keycloak a service account's too;
+- the user's [authorizations](#what-the-login-may-read).
+
+Taken as its client's, the token reads empty lists and a write gets 403. A signed-in person writes
+where the profile says `"readOnly": false`.
+
 ## What the login may read
 
 With authorizations on, Pulse needs `READ_PROCESS_DEFINITION`, `READ_PROCESS_INSTANCE` and
-`READ_USER_TASK` on the resource `PROCESS_DEFINITION` with the id `*`, and never more, so give it a
-client or user of its own. Without them the cluster answers searches with empty lists, not an
+`READ_USER_TASK` on the resource `PROCESS_DEFINITION` with the id `*`, and a client or Basic login
+never more, so give it a client or user of its own; a person signed in reads with their own. Without them the cluster answers searches with empty lists, not an
 error, so Pulse can't tell "nothing deployed" from "not allowed" and says both. Both writes need
 `UPDATE_PROCESS_INSTANCE` on the same resource; without it the cluster refuses with 403, and the
 problem names that permission.
@@ -63,10 +86,10 @@ problem names that permission.
 
 A cluster profile is read-only unless it says `"readOnly": false`. Then _Retry_ on an incident
 follows the rules of every [write](./usage.md#writes): beyond this machine only with a person's
-Basic login, never with client credentials. It retries an incident whose job ran out of retries
-(`JOB_NO_RETRIES`, its listener and ad-hoc sub-process kinds): Pulse sets the job's retries to 1
-and resolves the incident, both requests under one `operationReference`, and a worker runs the job
-again once it activates it. Any other incident offers no _Retry_: fix its cause, then resolve it
+Basic login or sign-in, never with client credentials. It retries an incident whose job ran out of
+retries (`JOB_NO_RETRIES`, its listener and ad-hoc sub-process kinds): Pulse sets the job's retries
+to 1 and resolves the incident, both requests under one `operationReference`, and a worker runs the
+job again once it activates it. Any other incident offers no _Retry_: fix its cause, then resolve it
 in Operate. If resolving fails after the retries were set, the problem says so, also of an incident
 resolved already that the export still showed open. A 504 may have applied, and the problem says
 so; a 503 or 504 is never sent again.
@@ -86,12 +109,15 @@ several instances at once, which a cluster's single cancel is not.
 
 ## Tokens
 
-Pulse keeps one token per cluster and client in memory and renews it shortly before it expires. A
-refused token request is not repeated for a minute unless the client, its secret, audience or
-scopes change; a login service that fails or times out (5xx, 408, 425) is asked again after 5 s, a
-rate limit after its `Retry-After`; a token request waits the profile's `timeout`, 30 s at most.
-The problem says what to check (the client ID or secret, the token endpoint, audience or scopes)
-and when Pulse asks again. A client secret or token a cluster quotes in an error shows as `***`.
+With client credentials Pulse keeps one token per cluster and client in memory and renews it
+shortly before it expires. A refused token request is not repeated for a minute unless the client,
+its secret, audience or scopes change; a login service that fails or times out (5xx, 408, 425) is
+asked again after 5 s, a rate limit after its `Retry-After`; a token request waits the profile's
+`timeout`, 30 s at most. The problem says what to check (the client ID or secret, the token
+endpoint, audience or scopes) and when Pulse asks again. A client secret or token a cluster quotes
+in an error shows as `***`. A sign-in's tokens Pulse renews with the refresh token before they
+expire; a refresh token the login service refused is never sent again: sign in again with _Set
+Credentials_.
 
 ## What differs from Camunda 7
 
@@ -161,8 +187,11 @@ tenant world last. On 2026-11-29 the MCP server's own wire passed its 60 on each
 runs it on ([its tests](../mcp/camunda8.md#what-is-tested)).
 
 That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster,
-which takes the same profile with its API client's token endpoint and audience, untested. CI runs
-the legs since [#531](https://github.com/Miragon/pulse/issues/531) (`Engines (Camunda 8)`), beside
+which takes the same profile with its API client's token endpoint and audience, untested. No leg
+signs a person in: the adapter's tests send a sign-in's tokens to a fake REST API, and by hand on
+2026-12-12 8.9.28 and 8.10.9 took a Keycloak 26.8.2 user's PKCE token as the user's with the client
+ID claim `client_id` and as the client's with `azp`. CI runs the legs since
+[#531](https://github.com/Miragon/pulse/issues/531) (`Engines (Camunda 8)`), beside
 a fake REST API and the transport's loopback engine, and the e2e below: OIDC on 8.10 for a pull
 request; nightly none and Basic on 8.10, OIDC on 8.9. A pull request from a fork runs none.
 

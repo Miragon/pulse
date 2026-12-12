@@ -199,9 +199,9 @@ A call routes to its `engine` argument, else to `ENGINE_DEFAULT`, else to `defau
 the only profile, else fails with `ENGINE_NOT_SELECTED`; a default that names no profile fails the
 boot, and a tool refuses a default of a dialect it does not read (`ENGINE_DIALECT_NOT_SERVED`). The
 server `instructions` state it once. A profile the server cannot use (an unknown key, an unset
-variable, a literal secret, `headers`, a process engine name, OAuth, client credentials on the
-Camunda 7 REST API, which Pulse for VS Code, Pulse for Orca and the CLI take, a URL with
-credentials) is refused on its own: the boot warns, `engine_list_engines` lists it under `refused` with the reason,
+variable, a literal secret, `headers`, a process engine name, a person's login (`oauth`), client
+credentials on the Camunda 7 REST API, which Pulse for VS Code, Pulse for Orca and the CLI take, a
+URL with credentials) is refused on its own: the boot warns, `engine_list_engines` lists it under `refused` with the reason,
 and a call to it fails with `ENGINE_PROFILE_REFUSED`, also as the default, never rerouted. The boot
 fails only when the file gives no profile, none is usable or a default names no profile.
 

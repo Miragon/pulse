@@ -137,11 +137,11 @@ export function checkClientOffCluster(profile: Profile | undefined, name: string
 }
 
 /**
- * Refuses an edit that gives a profile an auth type the API of its flavor does not take (an OAuth
- * login on camunda8), which every Pulse client would refuse. A profile the file already holds that
- * way stays editable, so an edit can repair it, but for the auth options of client credentials on
- * a flavor that takes none (`checkClientOffCluster`). The hint names the types `--auth` gives a
- * profile of the flavor, which the CLI signs in with.
+ * Refuses an edit that gives a profile an auth type the API of its flavor does not take (the MCP
+ * server's passthrough on camunda8), which every Pulse client would refuse. A profile the file
+ * already holds that way stays editable, so an edit can repair it, but for the auth options of
+ * client credentials on a flavor that takes none (`checkClientOffCluster`). The hint names the
+ * types `--auth` gives a profile of the flavor, which the CLI signs in with.
  */
 export function checkDialect(before: Profile | undefined, after: Profile, name: string): void {
   const outside = outsideDialect(after)

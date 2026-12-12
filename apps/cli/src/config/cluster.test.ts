@@ -1,8 +1,8 @@
 /**
  * What the CLI serves of each dialect (surface.ts) and a run that resolves a Camunda 8 cluster:
- * its default root `/v2`, none, Basic or a bearer token, and no process engine, which a flag, a
- * variable or a profile names in vain: CONFIG, never ignored; read-only where nothing says
- * `false`, as the profile format's `isReadOnly` reads a cluster's profile.
+ * its default root `/v2`, every auth type an engine takes, a person's login too, and no process
+ * engine, which a flag, a variable or a profile names in vain: CONFIG, never ignored; read-only
+ * where nothing says `false`, as the profile format's `isReadOnly` reads a cluster's profile.
  */
 
 import { describe, expect, it } from "vitest"
@@ -12,7 +12,7 @@ import { resolveConfig } from "./resolve.js"
 import { defaultUrlOf, storedDialect, surfaceOf } from "./surface.js"
 
 describe("the surface of each dialect", () => {
-  it("serves Camunda 7's five auth types and any engine, a cluster's four and none", () => {
+  it("serves the five auth types on both, any engine on Camunda 7 and none on a cluster", () => {
     expect(surfaceOf("c7")).toEqual({
       dialects: ["c7"],
       authTypes: ["none", "basic", "oauth", "bearer", "clientCredentials"],
@@ -22,7 +22,7 @@ describe("the surface of each dialect", () => {
     })
     expect(surfaceOf("c8")).toEqual({
       dialects: ["c8"],
-      authTypes: ["none", "basic", "bearer", "clientCredentials"],
+      authTypes: ["none", "basic", "oauth", "bearer", "clientCredentials"],
       urlRequired: false,
       defaultEngineOnly: true,
       refusedKeys: [],
@@ -78,7 +78,9 @@ describe("a run on a cluster", () => {
       "/home/me/config.json",
     )
     const turned = failure(() => resolveConfig({ profile: "local", flavor: "camunda8" }, {}, file))
-    expect(turned.message).toBe("A Camunda 8 cluster takes no oauth sign-in (from the profile)")
+    expect(turned.message).toBe(
+      'A Camunda 8 cluster has no process engine "other" (from the profile)',
+    )
   })
 
   it("reads only unless a flag, a variable or the profile says otherwise, as the format's default", () => {

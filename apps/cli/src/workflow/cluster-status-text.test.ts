@@ -113,7 +113,7 @@ describe("pulse status on a cluster as a table", () => {
 
     expect(clusterStatusText(view, 120).split("\n")).toEqual([
       "Engine  http://localhost:8080/v2 (version 8.10.9, 12ms)",
-      "Status  unknown: the cluster lists no process to this client",
+      "Status  unknown: the cluster lists no process to this login",
       "Read    as exported: a new incident may show on a later run only",
       "",
       "Tasks      unknown open",

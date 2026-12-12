@@ -10,8 +10,9 @@ import { loginFileName } from "../../auth/oauth/cache.js"
 import type { OAuthDeps } from "../../auth/oauth/types.js"
 import { loginProfiles, selectedLoginKey } from "../../config/login-key.js"
 import { findProfile } from "../../config/resolve.js"
+import { defaultUrlOf } from "../../config/surface.js"
 import {
-  DEFAULT_URL,
+  DEFAULT_FLAVOR,
   type LoadedConfig,
   type LoginKey,
   type SelectedProfile,
@@ -35,6 +36,12 @@ function others(profiles: readonly string[], profile: string | undefined): strin
   return profiles.filter((name) => name !== profile)
 }
 
+/** Where profile `name` sends the login: its URL, else the default of its flavor. */
+function urlOf(file: LoadedConfig | undefined, name: string): string {
+  const profile = findProfile(file, name)
+  return profile?.url ?? defaultUrlOf(profile?.flavor ?? DEFAULT_FLAVOR)
+}
+
 /** `"a"`, `"a" and "b"`, `"a", "b" and "c"`. */
 export function quotedNames(names: readonly string[]): string {
   const list = names.map((name) => `"${name}"`)
@@ -55,9 +62,7 @@ export function sharedLoginLines(
   const count = rest.length === 1 ? "another profile" : `${String(rest.length)} other profiles`
   return [
     `The login also serves ${count} with the same issuer, client, audience and scopes:`,
-    ...rest.map(
-      (name) => `  ${name.padEnd(width)}  ${findProfile(file, name)?.url ?? DEFAULT_URL}`,
-    ),
+    ...rest.map((name) => `  ${name.padEnd(width)}  ${urlOf(file, name)}`),
   ]
 }
 

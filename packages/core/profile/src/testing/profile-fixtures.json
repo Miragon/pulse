@@ -2570,18 +2570,117 @@
     }
   },
   {
-    "name": "auth-type-not-in-dialect",
-    "about": "An auth type the flavor's API does not take: an OAuth login and passthrough only on the Camunda 7 flavors; a flavor the format does not know says only that.",
+    "name": "camunda8-oauth",
+    "about": "A person's OAuth login on camunda8, as on the Camunda 7 flavors: a cluster behind Keycloak, one with its endpoints and a fixed redirect port, one that writes, and one that names the variable of its client secret, which a file others share never names.",
     "file": {
       "profiles": {
-        "c8-oauth": {
-          "url": "https://c8.example.com/v2",
+        "c8-keycloak": {
+          "url": "https://camunda.example.com/v2",
           "flavor": "camunda8",
           "auth": {
             "type": "oauth",
-            "issuer": "https://login.example.com/realms/camunda"
+            "issuer": "https://login.example.com/realms/camunda",
+            "clientId": "pulse",
+            "audience": "orchestration-api",
+            "scopes": ["openid"]
           }
         },
+        "c8-endpoints": {
+          "url": "https://camunda.example.com/v2",
+          "flavor": "camunda8",
+          "auth": {
+            "type": "oauth",
+            "authorizationEndpoint": "https://login.example.com/realms/camunda/protocol/openid-connect/auth",
+            "tokenEndpoint": "https://login.example.com/realms/camunda/protocol/openid-connect/token",
+            "clientId": "pulse",
+            "redirectPort": 53682
+          }
+        },
+        "c8-writes": {
+          "url": "https://camunda.example.com/v2",
+          "flavor": "camunda8",
+          "readOnly": false,
+          "auth": {
+            "type": "oauth",
+            "issuer": "https://login.example.com/realms/camunda",
+            "clientId": "pulse"
+          }
+        },
+        "c8-secret": {
+          "url": "https://camunda.example.com/v2",
+          "flavor": "camunda8",
+          "auth": {
+            "type": "oauth",
+            "issuer": "https://login.example.com/realms/camunda",
+            "clientId": "pulse-cli",
+            "clientSecretEnv": "ENGINE_SECRET_C8_LOGIN"
+          }
+        }
+      }
+    },
+    "schema": true,
+    "outcomes": {
+      "none": {
+        "profiles": [
+          {
+            "name": "c8-keycloak"
+          },
+          {
+            "name": "c8-endpoints"
+          },
+          {
+            "name": "c8-writes"
+          },
+          {
+            "name": "c8-secret",
+            "problems": ["credential-in-shared-file auth.clientSecretEnv"]
+          }
+        ]
+      },
+      "env": {
+        "profiles": [
+          {
+            "name": "c8-keycloak"
+          },
+          {
+            "name": "c8-endpoints"
+          },
+          {
+            "name": "c8-writes"
+          },
+          {
+            "name": "c8-secret"
+          }
+        ]
+      },
+      "env-or-literal": {
+        "profiles": [
+          {
+            "name": "c8-keycloak"
+          },
+          {
+            "name": "c8-endpoints"
+          },
+          {
+            "name": "c8-writes"
+          },
+          {
+            "name": "c8-secret"
+          }
+        ]
+      }
+    },
+    "readOnly": {
+      "c8-keycloak": true,
+      "c8-endpoints": true,
+      "c8-writes": false
+    }
+  },
+  {
+    "name": "auth-type-not-in-dialect",
+    "about": "An auth type the flavor's API does not take: passthrough only on the Camunda 7 flavors; a flavor the format does not know says only that.",
+    "file": {
+      "profiles": {
         "c8-passthrough": {
           "url": "https://c8.example.com/v2",
           "flavor": "camunda8",
@@ -2618,10 +2717,6 @@
     "schema": false,
     "outcome": {
       "profiles": [
-        {
-          "name": "c8-oauth",
-          "problems": ["auth-type-not-in-dialect auth.type"]
-        },
         {
           "name": "c8-passthrough",
           "problems": ["auth-type-not-in-dialect auth.type"]

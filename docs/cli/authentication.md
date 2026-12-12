@@ -46,10 +46,11 @@ pulse config set staging --url https://staging.example.com/engine-rest --auth ba
 
 ## OAuth
 
-A person logs in once with `pulse auth login` in a terminal; other commands use and refresh the
-cached tokens. Without a usable login they fail with `LOGIN_REQUIRED` (exit 4) and name the command
-to run, so agents never wait for a browser. The device flow is not supported; a client without a
-person signs in with [client credentials](#client-credentials).
+A person logs in once with `pulse auth login` in a terminal, to an engine or a
+[Camunda 8 cluster](#camunda-8); other commands use and refresh the cached tokens. Without a
+usable login they fail with `LOGIN_REQUIRED` (exit 4) and name the command to run, so agents never
+wait for a browser. The device flow is not supported; a client without a person signs in with
+[client credentials](#client-credentials).
 
 ```sh
 pulse config set sso --url https://camunda.example.com/engine-rest --auth oauth --oauth-issuer https://login.example.com/realms/camunda --oauth-client-id pulse-cli --oauth-audience engine-rest
@@ -97,8 +98,8 @@ $ pulse process-instance list --profile sso
 ### Shared logins
 
 One `pulse auth login` serves every OAuth profile of the same origin that stores the same issuer
-(or token endpoint), client id, audience and scopes. A repository with an engine per service needs
-one login, not one per profile.
+(or token endpoint), client id, audience and scopes, an engine's or a cluster's. A repository with
+an engine per service needs one login, not one per profile.
 
 - The origin is your config file, a file named by `--config` or `PULSE_CLI_CONFIG`, or the
   repository of a [project file](configuration.md#project-file), including all its worktrees.
@@ -222,7 +223,19 @@ pulse ping --profile saas
 
 ## Camunda 8
 
-A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth, a bearer token from
-`PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of your single sign-on, say),
-and [client credentials](#client-credentials). `--auth oauth` on a cluster is a configuration
-error.
+A [Camunda 8 cluster](engines.md#camunda-8) takes none, Basic auth, a person's [OAuth](#oauth)
+login, a bearer token from `PULSE_CLI_TOKEN`, a token command or `--auth-token-stdin` (a token of
+your single sign-on, say), and [client credentials](#client-credentials).
+
+A login needs a Self-Managed cluster with OIDC:
+
+- Its identity provider gives the CLI a client, registered as for [OAuth](#oauth).
+- The token carries an audience of the cluster's `camunda.security.authentication.oidc.audiences`;
+  Keycloak needs an Audience mapper.
+- The cluster takes the token as the user's: its client ID claim is one a person's token lacks (on
+  Keycloak `client_id`, not `azp`). `prefer-username-claim`, which Camunda's guide for Entra ID
+  sets, takes every token with a username as a user's, on Keycloak a service account's too.
+- The user holds the authorizations of the reads. A user without them, or a token taken as a
+  client's, gets empty lists, not an error.
+
+Camunda 8 SaaS gives Pulse no client for a person's login: use client credentials there.

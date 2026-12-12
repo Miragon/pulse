@@ -87,9 +87,9 @@ naming the target; point `--url` at the REST API root itself (e.g. `https://`).
 
 Each command names the APIs it runs on. On an engine of another API it fails with
 `DIALECT_NOT_SERVED` before it reads stdin or sends a request: on a
-[Camunda 8 cluster](engines.md#camunda-8) only `ping`, `status`, `auth status`, `auth logout` and
-the commands that read no engine run, and `status --fail-on` fails with `CHECK_FAILED` (exit 9)
-where the cluster lists no process to the client. A failed read of a cluster exits as on Camunda 7;
+[Camunda 8 cluster](engines.md#camunda-8) only `ping`, `status`, `auth` and the commands that
+read no engine run, and `status --fail-on` fails with `CHECK_FAILED` (exit 9) where the cluster
+lists no process to the login. A failed read of a cluster exits as on Camunda 7;
 a cluster below 8.9 or without secondary storage, an answer of another shape and a read past 10,000
 rows are `CONFIG` (exit 3), but for a status, which lists the processes it read
 (`definitionsAtLeast`). When the token endpoint of its client credentials refuses the client,

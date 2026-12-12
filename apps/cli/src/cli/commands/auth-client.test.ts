@@ -3,8 +3,8 @@
  * its stored token's receipt and expiry without network access and never the token, then fails
  * as the next run would while a failed token request holds (a run that still sends the stored
  * token exits 0); logout removes the token and the hold, so the next run asks at once, and fails
- * as the settings do when they do not resolve; and status names a cluster's sign-ins for any
- * other type.
+ * as the settings do when they do not resolve; and status names for any other type the sign-ins
+ * it shows, as on an engine of the Camunda 7 REST API.
  */
 
 import { describe, expect, it } from "vitest"
@@ -144,16 +144,20 @@ describe("pulse auth status of a cluster's client", () => {
     })
   })
 
-  it("names a cluster's sign-ins for a configuration of another type", async () => {
+  it("names the sign-ins it shows for a configuration of another type, as on Camunda 7", async () => {
     const { runtime } = machine([], { PULSE_CLI_FLAVOR: "camunda8" })
     const status = await cli(runtime, ["auth", "status"])
     expect(status.code).toBe(3)
+    const engine = await cli(machine([], {}).runtime, ["auth", "status"])
+    expect(errorOf(status.stderr)).toEqual(errorOf(engine.stderr))
     expect(errorOf(status.stderr)).toMatchObject({
       code: "CONFIG",
       message:
-        "pulse auth status needs client credentials or a bearer token on a Camunda 8 cluster, but the configuration uses none",
-      hint: "Configure client credentials with `pulse config set <profile> --auth clientCredentials --oauth-token-endpoint <url> --oauth-client-id <id> --oauth-client-secret-env <VAR>`, or set PULSE_CLI_AUTH=bearer with PULSE_CLI_TOKEN.",
+        "pulse auth status needs OAuth, client credentials or a bearer token, but the configuration uses none",
     })
+    expect(errorOf(status.stderr).hint).toContain(
+      "For client credentials: `pulse config set <profile> --auth clientCredentials --oauth-token-endpoint <url> --oauth-client-id <id> --oauth-client-secret-env <VAR>`.",
+    )
   })
 })
 

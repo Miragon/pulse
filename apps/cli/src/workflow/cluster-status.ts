@@ -61,9 +61,9 @@ export function clusterCheckFailure(
   if (view.status !== null) return checkFailure(view.status, view.findings, failOn)
   return new PulseCliError(
     "CHECK_FAILED",
-    `The cluster lists no process to this client, so it has no status to check against --fail-on ${failOn}`,
+    `The cluster lists no process to this login, so it has no status to check against --fail-on ${failOn}`,
     {
-      hint: "Deploy a process, or give the client READ_PROCESS_DEFINITION and READ_PROCESS_INSTANCE on the resource PROCESS_DEFINITION: without them the cluster answers with empty lists.",
+      hint: "Deploy a process, or give the user or client pulse signs in with READ_PROCESS_DEFINITION and READ_PROCESS_INSTANCE on the resource PROCESS_DEFINITION: without them the cluster answers with empty lists. A person's login reads with the user's authorizations only where the cluster takes its token as the user's, which `pulse guide auth` explains.",
       data: { status: null, findings: [] },
     },
   )

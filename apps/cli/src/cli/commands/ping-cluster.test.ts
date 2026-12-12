@@ -1,8 +1,9 @@
 /**
  * `pulse ping` on a Camunda 8 cluster through `run()`: GET /v2/topology behind c8-core's version
  * floor, printed as Camunda 7's ping prints where it has a meaning (url, version, latency, the
- * sign-in), its preview, and the failures of a cluster: below 8.9, a root without /v2, and what a
- * cluster cannot take (a process engine, an OAuth login) before anything is sent.
+ * sign-in), its preview, and the failures of a cluster: below 8.9, a root without /v2, a process
+ * engine, which a cluster cannot take, and an OAuth login no person ran yet, before anything is
+ * sent.
  */
 
 import { describe, expect, it } from "vitest"
@@ -115,7 +116,7 @@ describe("pulse ping on a cluster", () => {
     expect(result.requests).toEqual([])
   })
 
-  it("refuses an OAuth login from the environment as CONFIG", async () => {
+  it("asks a person to log in for an OAuth login from the environment, before sending", async () => {
     const result = await ping(C8, {
       env: {
         PULSE_CLI_AUTH: "oauth",
@@ -123,11 +124,10 @@ describe("pulse ping on a cluster", () => {
         PULSE_CLI_OAUTH_CLIENT_ID: "pulse",
       },
     })
-    expect(result.code).toBe(3)
+    expect(result.code).toBe(4)
     expect(result.error).toMatchObject({
-      code: "CONFIG",
-      message: "A Camunda 8 cluster takes no oauth sign-in (from PULSE_CLI_AUTH)",
-      hint: "On a cluster the CLI signs in with none, basic, bearer, clientCredentials: choose one with --auth or PULSE_CLI_AUTH, or another profile.",
+      code: "LOGIN_REQUIRED",
+      message: "Not logged in: the environment configuration has no OAuth login",
     })
     expect(result.requests).toEqual([])
   })

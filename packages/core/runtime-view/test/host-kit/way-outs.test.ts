@@ -26,7 +26,7 @@ const UNKNOWN_TYPE =
 const C8 = { url: "https://c8.example.com/v2", flavor: "camunda8" }
 const GRANT = { type: "clientCredentials", tokenEndpoint: "https://login.example.com/token" }
 const NOT_IN_DIALECT =
-  "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, clientCredentials, passthrough; camunda8: none, basic, bearer, clientCredentials)."
+  "auth.type does not fit the API of the flavor (camunda7, cibseven, operaton: none, basic, bearer, oauth, clientCredentials, passthrough; camunda8: none, basic, bearer, oauth, clientCredentials)."
 const READER_CODES = PROBLEM_CODES.slice(PROBLEM_CODES.indexOf("auth-type-not-served"))
 const REFUSED_BY_THIS_CLIENT: Record<string, readonly [Record<string, unknown>, string]> = {
   "auth-type-not-served": [
@@ -161,13 +161,17 @@ describe("the way out of a profile the extension refuses", () => {
     expect(
       problemsOf({
         "c7-grant": { url: URL, auth: GRANT },
-        "c8-oauth": { ...C8, auth: { type: "oauth" } },
+        "c8-login": {
+          ...C8,
+          auth: { type: "oauth", issuer: "https://login.example.com/realms/c8" },
+        },
+        "c8-passthrough": { ...C8, auth: { type: "passthrough" } },
         "c8-token": { ...C8, auth: { type: "bearer" } },
       }),
     ).toEqual({
-      targets: ["c7-grant"],
+      targets: ["c7-grant", "c8-login"],
       problems: [
-        [`profile "c8-oauth": ${NOT_IN_DIALECT} ${AUTH_KEYS_WAY_OUT}`, undefined],
+        [`profile "c8-passthrough": ${NOT_IN_DIALECT} ${AUTH_KEYS_WAY_OUT}`, undefined],
         [`profile "c8-token": ${NOT_SERVED} ${KEEP_FOR_THE_CLI}`, undefined],
       ],
     })
