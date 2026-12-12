@@ -174,12 +174,18 @@ describe("engineModule.instructions", () => {
       expect(unwritten).not.toContain("engine_retry_incident")
       expect(unwritten).not.toContain("engine_change_variable")
     }
-    // Beside a Camunda 7 engine that takes it, the retry refuses a cluster kept read-only.
+    // Beside a Camunda 7 engine that takes it, the retry refuses a cluster kept read-only, as the
+    // default and named alike: a write's enum offers it (owner decision 2026-12-09, #942).
     const kept = rules([TWO[0], { ...c8, readOnly: true }], "admin")
     expect(kept).not.toContain(write)
     expect(kept).toContain(
       "other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED, engine_retry_incident, " +
-        "engine_change_variable and engine_cancel_process_instance a read-only one: ENGINE_READ_ONLY.",
+        "engine_change_variable and engine_cancel_process_instance a read-only one, named or " +
+        "not: ENGINE_READ_ONLY.",
+    )
+    expect(rules([TWO[0], { ...c8, readOnly: true }], "operations")).toContain(
+      ", engine_retry_incident and engine_change_variable a read-only one, named or not: " +
+        "ENGINE_READ_ONLY.",
     )
     expect(rules([c8], "admin", false).split("\n")[0]).toBe("engine (Camunda 8, read-only):")
   })
