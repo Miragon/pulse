@@ -24,14 +24,16 @@ written for the MCP server, so this file holds the CLI's own. The pages for peop
   `pulse plan-migration` writes), the Camunda 8 family's core, `@miragon/pulse-c8-core`
   (`packages/connectors/c8/c8-core`), and the engine family's core, `@miragon/pulse-engine-core`
   (the contract c8-core answers in and c7-core's one dependency), are devDependencies that tsdown
-  bundles; everything else that ships is the code in `apps/cli/src/`. The built bundle imports only
-  commander and Node built-ins (`scripts/published-imports.test.mjs` reads `apps/cli/dist`), and
-  stays within its shrink-only ceiling (`apps/cli/test/__golden__/bundle-budget.json`, the root's
-  Contracts). The npm bundle leaves out every
-  comment of the sources but legal ones and is not minified (owner decision 2026-11-12), so a
-  comment that is not a legal one costs the budget nothing; the line rolldown writes where each
-  module starts (`// src/errors.ts`) stays, so a new source file costs one. The standalone
-  bundle keeps the same comments (`apps/cli/scripts/bundles.test.ts` holds both).
+  bundles; everything else that ships is the code in `apps/cli/src/`. `@bomb.sh/tab`, which reads
+  the commander program for shell completion (`pulse completion <shell>`, the hidden
+  `pulse complete -- <words>`), is a devDependency that tsdown bundles too. The built bundle
+  imports only commander and Node built-ins (`scripts/published-imports.test.mjs` reads
+  `apps/cli/dist`), and stays within its shrink-only ceiling
+  (`apps/cli/test/__golden__/bundle-budget.json`, the root's Contracts). The npm bundle leaves
+  out every comment of the sources but legal ones and is not minified (owner decision
+  2026-11-12), so a comment that is not a legal one costs the budget nothing; the line rolldown
+  writes where each module starts (`// src/errors.ts`) stays, so a new source file costs one. The
+  standalone bundle keeps the same comments (`apps/cli/scripts/bundles.test.ts` holds both).
 
 ## Layers
 
@@ -151,7 +153,10 @@ version, a text), so a bump of commander or tsdown (rolldown) regenerates it in 
 pull request. Every module is a package's under node_modules,
 a virtual module of the bundler or a file of this repository, Miragon's under MIT like each of
 Pulse's packages in a bundle; anything else fails the generator, and so does a work without a
-licence file or one that keeps its licence texts in a folder. A module of the CLI that carries
+licence file or one that keeps its licence texts in a folder. A package that names its licence
+but ships no file of it gets a copy of the text in a folder of the CLI, which `licenceFiles` of
+`CLI_LAYOUT` names with its version and where the copy comes from; the test fails on a copy no
+bundled version reads, so a bump to a release that ships its own file drops the copy. A module of the CLI that carries
 another work's text names that work in `CLI_LAYOUT` of `apps/cli/scripts/licenses/bundles.ts`,
 as a new virtual module does: the catalog carries the Operaton spec's descriptions (Apache-2.0,
 its `LICENSE` and `NOTICE` in `packages/connectors/c7/c7-core/spec/`), and the file says that
@@ -223,6 +228,22 @@ engine stores.
 `apps/cli/src/product-name.test.ts` the shipped text to `pulse` outside its named exceptions, and
 the docs tests key on `CLI_NAME` and fail on a code block that runs `pulse-cli`, which they would
 skip.
+
+## Shell completion
+
+`@bomb.sh/tab` reads the program as `createProgram` builds it for the run
+(`apps/cli/src/cli/completion.ts`): `pulse completion <shell>` prints the script of a shell for
+`pulse`, and the script asks the hidden `pulse complete -- <words>`, whose words name the group to
+register as a run's do (`addressedCommand`). tab takes the word after an option it does not know
+for its value, `--profile=dev` among them, so `completionWords` detaches a global option's value
+before tab reads the words. Both read no engine and name both dialects. tab lists
+a command's `description()`, so `useSummaryAsDescription` makes that its summary, or the first
+clause of its description where it has none (the commands of `config` and `auth`), while the help
+keeps the full text, and an option with a fixed set of values carries them through
+`offerValues` (`apps/cli/src/cli/help.ts`), never commander's `.choices()`, which would refuse a
+value before the CLI's own USAGE error and list the values twice in the help.
+`apps/cli/src/cli/completion.test.ts` holds what it completes. tab ends every answer with "no
+file completion", so a path after `deploy`, `--config` or `@` is typed, as `docs/cli/` says.
 
 ## Docs move with the code
 

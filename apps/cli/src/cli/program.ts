@@ -12,10 +12,17 @@ import { VERSION } from "../version.js"
 import { addressedCommand } from "./argv.js"
 import { commandGroup } from "./command.js"
 import { UTILITY_COMMANDS } from "./commands/index.js"
+import { registerCompletion } from "./completion.js"
 import type { CliContext } from "./context.js"
 import { refuseUnserved } from "./dialects.js"
 import { exitHandler } from "./errors.js"
-import { helpConfiguration, outputConfiguration, ROOT_DESCRIPTION, rootFooter } from "./help.js"
+import {
+  helpConfiguration,
+  outputConfiguration,
+  ROOT_DESCRIPTION,
+  rootFooter,
+  useSummaryAsDescription,
+} from "./help.js"
 import { registerOperation } from "./operation.js"
 import { registerWorkflowCommands } from "./workflow/index.js"
 
@@ -75,5 +82,7 @@ export function createProgram(args: readonly string[], context: CliContext): Com
   for (const utility of UTILITY_COMMANDS) utility.register(program, context)
   registerWorkflowCommands(program, context)
   registerGroups(program, context, addressedCommand(args))
+  useSummaryAsDescription(program)
+  registerCompletion(program)
   return program
 }

@@ -6,7 +6,7 @@
  * src/cli/command-lines.test.ts checks them against the catalog; this test runs them.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { DOC_PAGES } from "../../test/support/doc-pages.js"
 import { asksCluster, fakeCluster } from "../../test/support/fake-cluster.js"
 import {
@@ -208,6 +208,9 @@ describe("documented command lines run in the CLI", () => {
 
   it.each(DOC_PAGES)("runs the commands of %s in order", async (_, text) => {
     const page = fencedCommands(text)
+    // @bomb.sh/tab prints the scripts of `pulse completion` with console.log, past the runtime
+    // (restoreMocks of vitest.config.ts puts it back)
+    vi.spyOn(console, "log").mockImplementation(() => undefined)
     expect(await failures(page, documentedRuntime(page.flat(), READER_CONFIG))).toEqual([])
   })
 

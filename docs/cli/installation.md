@@ -26,7 +26,8 @@ pulse --version
 ```
 
 The formula installs the [standalone executable](#standalone-executable) (no Node.js needed) as
-`pulse-cli` and links `pulse` to it. `brew upgrade pulse-cli` updates it.
+`pulse-cli` and links `pulse` to it. `brew upgrade pulse-cli` updates it. It also installs the
+[shell completion](#shell-completion).
 
 ## Standalone executable
 
@@ -113,6 +114,34 @@ docker run --rm -it --user "$(id -u):$(id -g)" -v "$HOME/.config/pulse-cli:/conf
 - Each image carries an SBOM and SLSA provenance;
   `gh attestation verify oci://ghcr.io/miragon/pulse-cli:<version> --repo Miragon/pulse` verifies
   it.
+
+## Shell completion
+
+`pulse completion <shell>` prints the completion script of bash, zsh, fish or PowerShell. Save it
+where your shell loads it; the Homebrew formula does that for bash, zsh and fish.
+
+```sh
+mkdir -p ~/.zfunc && pulse completion zsh > ~/.zfunc/_pulse
+mkdir -p ~/.local/share/bash-completion/completions
+pulse completion bash > ~/.local/share/bash-completion/completions/pulse
+mkdir -p ~/.config/fish/completions
+pulse completion fish > ~/.config/fish/completions/pulse.fish
+```
+
+PowerShell loads it from a file beside your profile:
+
+```powershell
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+pulse completion powershell > (Join-Path (Split-Path $PROFILE) pulse-completion.ps1)
+Add-Content $PROFILE '. (Join-Path (Split-Path $PROFILE) pulse-completion.ps1)'
+```
+
+After an upgrade, run your `pulse completion` line again. For zsh, add `fpath=(~/.zfunc $fpath)` to
+`~/.zshrc` before `compinit`. The bash script needs bash 4 or later and the bash-completion package.
+Tab then completes the groups, the commands and their options, and the values of an option with a
+fixed set, such as `--output`, `--flavor` or `--auth`. It never asks the engine, so it offers no
+ids, and it offers no profile names or file names either: after `deploy`, `--config` or `@`, type
+the path. It completes `pulse`, not the second name `pulse-cli`.
 
 ## Compatibility
 

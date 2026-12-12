@@ -13,7 +13,15 @@ pulse api <METHOD> <path> [--query key=value]... [--body <json|@file|->]
 pulse ping
 pulse guide [topic] | --list
 pulse config path | show | list | set | unset | use | delete
+pulse completion bash | zsh | fish | powershell
 ```
+
+## Find a command
+
+With the [completion script](installation.md#shell-completion) installed, Tab completes groups,
+commands and options. Without it, `pulse commands --search <words>` finds the commands whose name,
+summary or path holds every word, `pulse commands <group>` lists a group, `--help` and
+`pulse describe` explain a command, and a mistyped name answers with the names it is close to.
 
 ## Names
 

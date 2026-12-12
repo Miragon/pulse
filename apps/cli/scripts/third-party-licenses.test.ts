@@ -51,6 +51,17 @@ describe("THIRD_PARTY_LICENSES.txt", () => {
     expect(licenceFindings(readFileSync(LICENCES_FILE, "utf8"), inventory, CLI_TEXT)).toEqual([])
   })
 
+  // A published version never gains a file, so the list's own check of a copy (a package that
+  // ships a licence file now) cannot fire on a pin: a bump to a release that ships one leaves the
+  // copy unread, and this fails until it goes; a bump to one without fails the list until the
+  // copy names the new version.
+  it("keeps a licence copy only for a bundled work that ships no licence file of its own", () => {
+    const copied = inventory.thirdParty
+      .filter((work) => work.textsFrom !== undefined)
+      .map((work) => `${work.name}@${work.version}`)
+    expect(Object.keys(CLI_LAYOUT.licenceFiles ?? {})).toEqual(copied)
+  })
+
   it("finds the spec's texts only in the modules that name the spec, and lists it", () => {
     const spec: unknown = JSON.parse(readFileSync(join(SPEC_DIR, "api.json"), "utf8"))
     // each text as it is and as a JSON or TypeScript string holds it

@@ -3,7 +3,13 @@
  * texts of the root help (intro, exit codes) and the examples section of operation commands.
  */
 
-import type { Command, HelpConfiguration, Option, OutputConfiguration } from "commander"
+import {
+  type Command,
+  Help,
+  type HelpConfiguration,
+  type Option,
+  type OutputConfiguration,
+} from "commander"
 import { EXIT_CODES } from "../errors.js"
 import type { Runtime } from "../runtime.js"
 import { terminalColumns } from "./output-format.js"
@@ -12,6 +18,42 @@ import { terminalColumns } from "./output-format.js"
 const DEFAULT_HELP_WIDTH = 80
 
 const HELP_TERMS = new WeakMap<Option, string>()
+
+const FULL_DESCRIPTIONS = new WeakMap<Command, string>()
+
+const VALUES_IN_DESCRIPTION = new WeakSet<Option>()
+
+/**
+ * Offers the allowed values of an option to shell completion. The CLI validates them itself, and
+ * the description already names them, so the help does not list them a second time.
+ */
+export function offerValues(option: Option, values: readonly string[]): void {
+  option.argChoices = [...values]
+  VALUES_IN_DESCRIPTION.add(option)
+}
+
+/** The first clause of a description: the text before its first `: `, `; ` or `. `. */
+function firstClause(description: string): string {
+  return description.split(/[.:;]\s/, 1)[0] ?? description
+}
+
+/**
+ * Makes `description()` one line, what shell completion lists: the summary of a command, or the
+ * first clause of its description where it has none (the commands of `config` and `auth`). The
+ * help still shows the full text, in the command's own help and in its group's.
+ */
+export function useSummaryAsDescription(parent: Command): void {
+  for (const command of parent.commands) {
+    const description = command.description()
+    const summary = command.summary()
+    const line = summary === "" ? firstClause(description) : summary
+    if (line !== description) {
+      FULL_DESCRIPTIONS.set(command, description)
+      command.description(line)
+    }
+    useSummaryAsDescription(command)
+  }
+}
 
 /** Shows `term` instead of the commander flags in the help, e.g. `--[no-]skip-io-mappings`. */
 export function setHelpTerm(option: Option, term: string): void {
@@ -34,6 +76,12 @@ export function commandPath(command: Command): string {
 export function helpConfiguration(): HelpConfiguration {
   return {
     optionTerm: (option) => HELP_TERMS.get(option) ?? option.flags,
+    optionDescription: (option) =>
+      VALUES_IN_DESCRIPTION.has(option) ? option.description : new Help().optionDescription(option),
+    commandDescription: (command) => FULL_DESCRIPTIONS.get(command) ?? command.description(),
+    // commander lists a command by its summary, else its description, which is the full text
+    subcommandDescription: (command) =>
+      command.summary() || (FULL_DESCRIPTIONS.get(command) ?? command.description()),
     // the usage line shows the command name only; aliases are listed in the description
     commandUsage: (command) => [commandPath(command), command.usage()].join(" ").trimEnd(),
     // command lists show `claim <id>`: no aliases and no "[options]" (commander adds both, which
