@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.42.0](https://github.com/Miragon/pulse/compare/v0.41.0...v0.42.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **c7-core,engine-core,engine-connector:** the conformance kit's world values gain a Long, { long } with its digits: WorldValue of @miragon/pulse-engine-core/testing, C7WorldValue of @miragon/pulse-c7-core/testing and C8WorldValue of @miragon/pulse-c8-core/testing. The command world's ended instance CMD-ENDED holds one, and the variable change laws gain variableEndedLossless, so a seeder outside this repository sends that Long digit for digit and its dialect reads it whole and refuses its change.
+* **web:** the web app no longer reads the cockpit's query of the jobs of a key in a tenant, /app/cockpit?view=jobs&engine=<engine>&processDefinitionKey=<key>&onlyTenant=<id> (with &failedOnly=true too), which the page wrote from 0.35.0 to 0.40.0 and read through 0.41.0. It opens the start page at /app; the address of those jobs is /app/engines/<engine>/jobs?process=<key>&tenant=<id> (&failed=true for those without retries).
+
+### Features
+
+* **cli:** bring back shell completion through [@bomb](https://github.com/bomb).sh/tab ([#524](https://github.com/Miragon/pulse/issues/524)) ([4ef764b](https://github.com/Miragon/pulse/commit/4ef764bdbd1e38ee162050eddcdabff68467ed43))
+* **vscode,cli:** a Camunda 7 engine that takes only bearer tokens connects through client credentials or a sign-in ([#937](https://github.com/Miragon/pulse/issues/937)) ([aa4c76b](https://github.com/Miragon/pulse/commit/aa4c76bd6f4009018ebe06f9315373a6fa571754))
+
+
+### Bug Fixes
+
+* **c7-core,engine-core,engine-connector:** a Long beyond 2^53 keeps its digits and its type on every read ([#936](https://github.com/Miragon/pulse/issues/936)) ([d47d242](https://github.com/Miragon/pulse/commit/d47d242876c18449e14dd06e900116de2e01ae9c))
+* **engine-connector,blocks,widget-shell:** a definition's version, the history's row keys and the words of a few outcomes ([#934](https://github.com/Miragon/pulse/issues/934)) ([be86bb8](https://github.com/Miragon/pulse/commit/be86bb88187491048fb4209355b98f5852b804cd))
+
+
+### Code Refactoring
+
+* **web:** the cockpit's old query of a tenant's jobs leaves the page ([#933](https://github.com/Miragon/pulse/issues/933)) ([fbf3fc3](https://github.com/Miragon/pulse/commit/fbf3fc386402491ea2d55f9e0e4df7d6dcc95663))
+
 ## [0.41.0](https://github.com/Miragon/pulse/compare/v0.40.0...v0.41.0) (2026-12-11)
 
 
