@@ -243,6 +243,35 @@ describe("a destructive write's second call", () => {
     ])
   })
 
+  // The server spends no token (docs/mcp/operations.md, #942): the same caller sends the same
+  // write with it again within its five minutes, each send with its own audit line, none after.
+  it("confirms its plan again within its five minutes, each send its own line", async () => {
+    const planned = Date.parse("2026-12-12T10:00:00.000Z")
+    vi.useFakeTimers({ toFake: ["Date"], now: planned })
+    try {
+      const { call, sent } = registered()
+      const { planToken } = json(await call({ processInstanceId: "pi-1" }))
+      await call({ processInstanceId: "pi-1", planToken })
+      vi.setSystemTime(planned + 5 * 60 * 1000 - 1)
+      const again = await call({ processInstanceId: "pi-1", planToken })
+      expect(json(again)).toEqual({ success: true, processInstanceId: "pi-1" })
+      vi.setSystemTime(planned + 5 * 60 * 1000)
+      const late = await call({ processInstanceId: "pi-1", planToken })
+      expect(late.content[0].text).toMatch(/^\[PLAN_TOKEN_EXPIRED\] planToken expired at /)
+      expect(sent).toEqual([{ processInstanceId: "pi-1" }, { processInstanceId: "pi-1" }])
+      const done = 'done ref=N engine="prod-a" caller="alice" processInstanceId="pi-1"'
+      expect(stableLines()).toEqual([
+        `write engine_delete_process_instance ${done}`,
+        `write engine_delete_process_instance ${done}`,
+        expect.stringMatching(/^write engine_delete_process_instance refused ref=N /),
+      ])
+      const refs = log.mock.calls.map(([line]) => / ref=(\d+) /.exec(String(line))?.[1])
+      expect(new Set(refs).size).toBe(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("binds where the call routes, not how: the default engine named or not is one plan", async () => {
     const { call, sent } = registered()
     const { planToken } = json(await call({ processInstanceId: "pi-1" }))
