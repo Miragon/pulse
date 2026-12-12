@@ -280,7 +280,7 @@ function identityOf(target: EngineTarget): string {
   if (target.auth.kind !== "oauth2") {
     throw new Error("no login")
   }
-  const login = SignInSettings.of(target.name, target.auth.login)
+  const login = SignInSettings.of(target.name, target.auth.login, target.endpoint)
   if ("refused" in login) {
     throw new Error(login.refused)
   }

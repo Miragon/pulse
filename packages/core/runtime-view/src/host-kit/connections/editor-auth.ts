@@ -124,6 +124,15 @@ export class EditorAuth {
     })
   }
 
+  static publicClientWayOut(endpoint: string, login: OAuthLogin): string {
+    const wants = TargetHosts.inClearText(endpoint)
+      ? `with auth.type ${EditorAuth.anyOf(WITHOUT_A_SECRET)}`
+      : "without the client secret"
+    return EditorAuth.keepFor(CLI, wants, {
+      inClearText: EditorAuth.oauthUrlsInClearText("oauth", login),
+    })
+  }
+
   static connectsAs(profile: Profile): boolean {
     const type = authTypeOf(profile)
     const inClearText = profile.url !== undefined && TargetHosts.inClearText(profile.url)
