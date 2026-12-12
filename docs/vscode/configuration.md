@@ -27,22 +27,23 @@ Pulse reads `url`, `flavor` (`camunda7`, `cibseven` or `operaton`, `camunda7` wh
 [`camunda8`](./camunda8.md)), `engine` (the default engine only), `auth.type` (`none`, `basic`,
 `clientCredentials`, and `oauth` on the Camunda 7 flavors; without a type a `username` means
 `basic`), `cockpitUrl` and `readOnly` (no writes from Pulse either), by the rules of the CLI
-and the MCP server: one profile format, `@miragon/pulse-profile`. URLs lose trailing slashes, and a
-profile with a value the format refuses never becomes an engine. Pulse reads profile by profile: a
-profile that sets `headers`, uses a key the format does not know, the auth type `bearer` or
-`passthrough`, lacks its `url` (Pulse reads no `PULSE_CLI_*` variable but `PULSE_CLI_CONFIG`) or,
-in a project file, names a credential (a password, a token or the variable that holds one) shows
-up as a problem in the Engines view instead of connecting, and the problem says what to change,
-never one that breaks a profile for the CLI or the MCP server; the file's other profiles still list
-engines. A profile with `oauth` (an `issuer`, or both endpoints, and a `clientId`) signs you
-in from Pulse: _Pulse: Sign In…_, or _Set Credentials…_ on such an engine, opens the login page in
-your browser and takes its answer on `http://127.0.0.1:<port>/callback`, the port of
-`redirectPort` or any free one, as the CLI's `pulse auth login` does. Pulse signs in as a public
-client with PKCE, keeps the tokens in VS Code's secret storage apart from the CLI's, renews them
-before they expire, and _Pulse: Sign Out…_ ends the sign-in. A sign-in holds for the engine it
-was made for: once `url` names another host, Pulse asks you to check the change and sign in again.
-A signed-in person may write beyond this machine, as with Basic auth. Pulse applies `timeout` to each call and reads `environment`
-(below), not `output`, yet a value of `output` the format refuses is a problem too.
+and the MCP server: one profile format, `@miragon/pulse-profile`. URLs lose trailing slashes. Pulse
+reads profile by profile: a profile that sets `headers`, uses a key or value the format refuses, the
+auth type `bearer` or `passthrough`, lacks its `url` (Pulse reads no `PULSE_CLI_*` variable but
+`PULSE_CLI_CONFIG`) or, in a project file, names a credential (a password, a token or the variable
+that holds one) shows up as a problem in the Engines view instead of connecting, and the problem
+says what to change: never one that breaks a profile for the CLI or the MCP server, nor, as with
+signing in and _Set Credentials…_, a login Pulse refuses over plain http beyond this machine; the
+file's other profiles still list engines. A profile with `oauth` (an `issuer`, or both endpoints,
+and a `clientId`) signs you in from Pulse: _Pulse: Sign In…_, or _Set Credentials…_ on such an
+engine, opens the login page in your browser and takes its answer on
+`http://127.0.0.1:<port>/callback` (`redirectPort`, else any free port), as `pulse auth login` does.
+Pulse signs in as a public client with PKCE, keeps the tokens in VS Code's secret storage apart from
+the CLI's, renews them before they expire, and _Pulse: Sign Out…_ ends the sign-in. A sign-in holds
+for the engine it was made for: once `url` names another host, Pulse asks you to check the change
+and sign in again. A signed-in person may write beyond this machine, as with Basic auth. Pulse
+applies `timeout` to each call and reads `environment` (below), not `output`, yet a value of
+`output` the format refuses is a problem too.
 
 Your CLI config sits where the CLI looks for it (`$XDG_CONFIG_HOME/pulse-cli/` for an absolute
 `XDG_CONFIG_HOME`, `%APPDATA%\pulse-cli\` on Windows); a remote window (SSH, WSL, Dev Container)
