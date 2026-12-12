@@ -19,7 +19,7 @@ import { Ban, CornerLeftUp, Pause, Play, Workflow } from "lucide-react"
 
 import type { EngineDialect, InstanceDetailData } from "../../view-models.js"
 import { type T, useT } from "../../messages/use-t.js"
-import { useFixAllowed } from "../lib/engine-action.js"
+import { useFixReach, type FixReach } from "../lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 
 export interface InstanceStatus {
@@ -55,25 +55,30 @@ export function instanceStatus(
 
 /**
  * A plan, never an execution; the business key is quoted. Where no fix can run on the engine
- * (`canFix` false: a read-only engine, a Camunda 8 cluster whose retry takes none of the
- * incidents, a deployment without writes, a page), the diagnosis says so and drafts a ticket
- * instead of a plan.
+ * (`reach` not `fix`: a read-only engine, a Camunda 8 cluster whose retry takes none of the
+ * incidents, a deployment without writes, a page), the diagnosis says what this connection can
+ * change (a writable cluster's variables, else nothing) and drafts a ticket instead of a plan.
  */
 function diagnoseInstanceHandOff({
   instance,
   engineId,
   activeActivityIds,
   incidentActivityIds,
-  canFix,
+  reach,
 }: {
   instance: InstanceDetailData["instance"]
   engineId: string | undefined
   activeActivityIds: string[]
   incidentActivityIds: string[]
-  canFix: boolean
+  reach: FixReach
 }): HandOff {
   return {
-    intent: canFix ? "askAi.instance.diagnose" : "askAi.instance.diagnoseReadOnly",
+    intent:
+      reach === "fix"
+        ? "askAi.instance.diagnose"
+        : reach === "variables"
+          ? "askAi.instance.diagnoseVariables"
+          : "askAi.instance.diagnoseReadOnly",
     ids: {
       engine: engineId,
       processInstanceId: instance.id,
@@ -209,7 +214,7 @@ interface InstanceHeaderActions extends InstanceActionProps {
   instance: InstanceDetailData["instance"]
   callerInstanceId: string | null
   engineId?: string
-  /** The engine's dialect, whose retry decides whether a fix can run (`useFixAllowed`). */
+  /** The engine's dialect, whose retry decides whether a fix can run (`useFixReach`). */
   dialect?: EngineDialect | undefined
   /** Its open incidents' types: on a cluster a fix runs only where its retry takes one. */
   incidentTypes: readonly string[]
@@ -270,7 +275,7 @@ function InstanceActions(props: InstanceHeaderActions) {
 
 /**
  * The chat's hand-off to find the cause: a plan where a fix can run on the engine (the retry of its
- * dialect's gate, on a cluster one its incidents' types take, `useFixAllowed`, as the cause view's),
+ * dialect's gate, on a cluster one its incidents' types take, `useFixReach`, as the cause view's),
  * else a diagnosis that drafts a ticket; none on an ended instance, which is stuck nowhere.
  */
 function FindCauseButton(
@@ -285,13 +290,13 @@ function FindCauseButton(
   >,
 ) {
   const { ask } = useHandOff()
-  const canFix = useFixAllowed(props.engineId, props.dialect, props.incidentTypes)
+  const reach = useFixReach(props.engineId, props.dialect, props.incidentTypes)
   if (props.instance.ended) return null
   return (
     <HandOffButton
       action="findCause"
       variant="toolbar"
-      prompt={ask(diagnoseInstanceHandOff({ ...props, engineId: props.engineId, canFix }))}
+      prompt={ask(diagnoseInstanceHandOff({ ...props, engineId: props.engineId, reach }))}
     />
   )
 }

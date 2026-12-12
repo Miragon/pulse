@@ -42,26 +42,44 @@ import {
   clusterScanComplete,
   remediationHandOff,
 } from "./remediation.js"
-import { useFixAllowed, useRetryRuns } from "./lib/engine-action.js"
+import { useClusterCancelRuns, useFixReach, useRetryRuns } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type ViewContext } from "./lib/hand-off.js"
 import { useT } from "../messages/use-t.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 
-/** What the model hears of a Camunda 8 cluster: read-only, or one that takes the retry (#842 S6). */
+/**
+ * What the model hears of a Camunda 8 cluster: read-only, or one that takes the contract's writes,
+ * the retry (#842 S6) and the variable change (S9), under admin the cancel of a root instance too
+ * (S8), as the cockpit's and an instance's contexts say them; a cause's remediation proposes the
+ * first two. Static text, which `scripts/hand-off-refs.test.mjs` reads.
+ */
 const CLUSTER_READ_ONLY =
   "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, which Pulse reads and never changes: its incidents, each by its instance. Explain it; draft a ticket if it needs a fix."
+const CLUSTER_PROPOSALS =
+  ": its incidents, each by its instance. Propose a retry or a variable change only scoped to this cluster where one helps; draft a ticket if it needs another fix."
 const CLUSTER_RETRIES =
-  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries and changes nothing else: its incidents, each by its instance. Propose a retry only scoped to this cluster where one helps; draft a ticket if it needs another fix."
+  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries or sets an instance's own variable, and changes nothing else" +
+  CLUSTER_PROPOSALS
+const CLUSTER_CANCELS =
+  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries, sets an instance's own variable or cancels a root instance, and changes nothing else" +
+  CLUSTER_PROPOSALS
+
+/** Which of the contract's writes run on the cluster here: the retry, and with it the variable change, and the cancel. */
+interface ClusterWrites {
+  writable: boolean
+  cancels: boolean
+}
 
 /**
  * Grounding context; the sample message is engine text, quoted, never inlined. A Camunda 8 cluster
- * (`dialect` c8) is read-only unless it takes the retry here (`writable`, the retry's gate): the
- * model is offered a diagnosis, or a retry, never another remediation it would run.
+ * (`dialect` c8) is read-only unless it takes the retry here (`writes.writable`, the retry's
+ * gate): the model is offered a diagnosis, or a retry or a variable change, never another
+ * remediation it would run.
  */
 export function describeCluster(
   data: ClusterDetailData,
   dialect?: EngineDialect,
-  writable = false,
+  writes: ClusterWrites = { writable: false, cancels: false },
 ): ViewContext {
   const cluster = dialect === "c8"
   // The scanned incidents' keys ("(unknown)" dropped) scope only while the
@@ -69,8 +87,10 @@ export function describeCluster(
   const keys = clusterKeyParts(data, data.processDefinitionKeys)
   return {
     summary: cluster
-      ? writable
-        ? CLUSTER_RETRIES
+      ? writes.writable
+        ? writes.cancels
+          ? CLUSTER_CANCELS
+          : CLUSTER_RETRIES
         : CLUSTER_READ_ONLY
       : "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. Propose remediation only scoped to this cluster.",
     ids: {
@@ -92,7 +112,7 @@ export function describeCluster(
       firstSeen: data.firstSeen,
       latestIncident: data.latestIncident,
       listCoversNewest: listCapped(data) ? data.scannedIncidentCount : undefined,
-      ...(cluster ? { dialect, readOnly: !writable } : {}),
+      ...(cluster ? { dialect, readOnly: !writes.writable } : {}),
     },
     untrusted: [{ label: "sampleMessage", text: data.representativeMessage }],
   }
@@ -154,8 +174,9 @@ function ClusterHeader({
   const handOffs = useHandOffsShown()
   // The one process the cluster lies in, its key in its versions' tenant; none for several.
   const { process } = data
-  // On a cluster a fix runs only where its retry takes the cause's type (c8-core's rule).
-  const canFix = useFixAllowed(engineId, dialect, [data.incidentType])
+  // On a cluster a fix runs only where its retry takes the cause's type (c8-core's rule), else a
+  // writable cluster's diagnosis may propose a variable's change.
+  const reach = useFixReach(engineId, dialect, [data.incidentType])
   const handOff = remediationHandOff(
     {
       activityId: data.activityId,
@@ -168,7 +189,7 @@ function ClusterHeader({
       representativeMessage: data.representativeMessage,
     },
     engineId,
-    canFix,
+    reach,
   )
   return (
     <WidgetHeader
@@ -218,7 +239,7 @@ function ClusterHeader({
               </Button>
             )}
             <HandOffButton
-              action={canFix ? "planFix" : "explainError"}
+              action={reach === "fix" ? "planFix" : "explainError"}
               variant="toolbar"
               prompt={ask(handOff)}
             />
@@ -393,8 +414,9 @@ function ClusterModelContext({
 }) {
   const { context } = useHandOff()
   const writable = useRetryRuns(data.engineId, dialect)
+  const cancels = useClusterCancelRuns(data.engineId, dialect)
   return (
-    <HostModelContext content={context(describeCluster(data, dialect, writable))}>
+    <HostModelContext content={context(describeCluster(data, dialect, { writable, cancels }))}>
       {null}
     </HostModelContext>
   )

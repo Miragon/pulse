@@ -33,7 +33,9 @@ import { ProcessDefinitionView } from "./process-incidents/view.js"
  * answer: the process's Running context says Pulse retries an incident there, as the cockpit's
  * own context does, never that it only reads; and a plan-a-fix hand-off (a cause, the overview's
  * top failures, an instance's Find cause) only where the retry takes the incidents' type, by the
- * rule a row's Retry follows (the gate feed's `clusterRetryTypes`, c8-core's), else the diagnosis.
+ * rule a row's Retry follows (the gate feed's `clusterRetryTypes`, c8-core's), else the diagnosis,
+ * which says what this connection changes there: an instance's variables, never "nothing", and that
+ * the incidents are then resolved in Operate, since no retry of Pulse's clears them (#942).
  */
 
 vi.mock("./bpmn-diagram.js", async (importOriginal) => ({
@@ -73,6 +75,19 @@ function sent(button: HTMLElement, prompts: () => string[]): string {
 }
 
 const PLAN = "Show me the plan"
+
+/** What a diagnosis says this connection changes: nothing, or a cluster's variables. */
+const CHANGES_NOTHING = "This connection cannot change the engine"
+const CLUSTER_VARIABLES =
+  "This connection can change an instance's variables but cannot retry these incidents"
+/** The step after a change of a cluster's variables: the incidents stay open until resolved. */
+const RESOLVED_IN_OPERATE = "propose a change, then I resolve them in Operate; else draft a ticket"
+
+/** What a writable cluster's contexts say Pulse changes there, under operations and admin. */
+const OPERATIONS_WRITES =
+  "where Pulse retries an incident of a job without retries or sets an instance's own variable, and changes nothing else"
+const ADMIN_WRITES =
+  "where Pulse retries an incident of a job without retries, sets an instance's own variable or cancels a root instance, and changes nothing else"
 
 /** The gate answered: the view's model context says the cluster takes the retry. */
 const answered = (contexts: string[]) =>
@@ -114,7 +129,7 @@ describe("a cluster that takes the retry, to the chat", RENDER, () => {
       [ENGINE_BPMN_XML_DATA]: { processDefinitionId: process.diagramDefinitionId, bpmnXml: "<x/>" },
     }
     for (const [writes, heard, never] of [
-      [true, "where Pulse retries an incident of a job without retries", "never changes"],
+      [true, ADMIN_WRITES, "never changes"],
       [false, "which Pulse reads and never changes", "retries an incident"],
     ] as const) {
       const { contexts } = renderUnder(
@@ -152,6 +167,10 @@ describe("a cluster that takes the retry, to the chat", RENDER, () => {
       const name = plans ? /^Plan a fix in chat/ : /^Explain error in chat/
       const prompt = sent(await screen.findByRole("button", { name }), prompts)
       expect(prompt.includes(PLAN), type).toBe(plans)
+      // The diagnosis says what this connection changes on the cluster: its variables (#942).
+      expect(prompt.includes(CLUSTER_VARIABLES), type).toBe(!plans)
+      expect(prompt.includes(RESOLVED_IN_OPERATE), type).toBe(!plans)
+      expect(prompt).not.toContain(CHANGES_NOTHING)
       cleanup()
     }
   })
@@ -177,7 +196,11 @@ describe("a cluster that takes the retry, to the chat", RENDER, () => {
     const mapped = await rowOf("Activity_Map")
     expect(within(mapped).queryByRole("button", { name: /^Plan a fix in chat/ })).toBeNull()
     const explained = within(mapped).getByRole("button", { name: /^Explain error in chat/ })
-    expect(sent(explained, prompts)).not.toContain(PLAN)
+    const explanation = sent(explained, prompts)
+    expect(explanation).not.toContain(PLAN)
+    expect(explanation).toContain(CLUSTER_VARIABLES)
+    expect(explanation).toContain(RESOLVED_IN_OPERATE)
+    expect(explanation).not.toContain(CHANGES_NOTHING)
   })
 
   it("plans no fix of an instance whose incidents the retry does not take", async () => {
@@ -196,5 +219,51 @@ describe("a cluster that takes the retry, to the chat", RENDER, () => {
     const prompt = sent(await screen.findByRole("button", { name: /^Find cause in chat/ }), prompts)
     expect(prompt).not.toContain(PLAN)
     expect(prompt).toContain("draft a ticket")
+    expect(prompt).toContain(
+      "This connection can change its variables but cannot retry its incidents",
+    )
+    expect(prompt).toContain("propose a change, then I resolve it in Operate")
+    expect(prompt).not.toContain(CHANGES_NOTHING)
+  })
+})
+
+describe("what a cause's chat hears this connection changes on a cluster", RENDER, () => {
+  /** The cause no retry takes, on the cluster `c8` under `gate`: its context and its diagnosis. */
+  async function diagnosisUnder(gate: Gate) {
+    const cause = causeOf("UNHANDLED_ERROR_EVENT")
+    const { contexts, prompts } = renderUnder(
+      gate,
+      <ClusterDetailWidget
+        data={cause}
+        engine="c8"
+        activityId={cause.activityId}
+        incidentType={cause.incidentType}
+        dialect="c8"
+      />,
+    )
+    const button = await screen.findByRole("button", { name: /^Explain error in chat/ })
+    return { contexts, prompt: () => sent(button, prompts) }
+  }
+
+  it("names every write that runs there in its context: the cancel under admin alone", async () => {
+    for (const [toolset, heard] of [
+      ["operations", OPERATIONS_WRITES],
+      ["admin", ADMIN_WRITES],
+    ] as const) {
+      const { contexts } = await diagnosisUnder(await gateWhere(true, toolset))
+      await answered(contexts)
+      expect(contexts.at(-1), toolset).toContain(heard)
+      expect(contexts.at(-1)).toContain("Propose a retry or a variable change only scoped to")
+      cleanup()
+    }
+  })
+
+  it("hands off a diagnosis that changes nothing where the cluster is read-only", async () => {
+    const { contexts, prompt } = await diagnosisUnder(await gateWhere(false))
+    expect(contexts.at(-1)).toContain("which Pulse reads and never changes")
+    const diagnosis = prompt()
+    expect(diagnosis).toContain(CHANGES_NOTHING)
+    expect(diagnosis).not.toContain(CLUSTER_VARIABLES)
+    expect(diagnosis).not.toContain("Operate")
   })
 })
