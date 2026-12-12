@@ -103,9 +103,14 @@ wording the owner has not settled; the fix that settles it rewrites the golden w
 
 The cases of Camunda 8 alone: a token endpoint that refuses or holds, the renewal of a refused
 token, the version floor, the `/v2` hint for Operate's address, a cluster without secondary
-storage, a read past the 10,000 rows c8-core reads at once, and a write the cluster refuses
-(`retryIncident` of the world's open incident over a connection that writes, its job's update
-answered with an error, `test/goldens/write-paths.golden.test.ts`).
+storage, a read past the 10,000 rows c8-core reads at once, and the writes a cluster refuses over
+a connection that writes (`test/goldens/write-paths.golden.test.ts`), each from a `commands` of its
+own: `retryIncident` of the world's open incident, its job's update answered with an error, then
+`setVariable` (`amount` to 250) and `cancelInstance` of the world's instance, each of which reads
+the instance running before its write gets the same error. A cluster answers no 409 to a change of
+an instance's own variables (camunda/camunda 8.9 refuses a variable update with `INVALID_STATE`
+only on a user task), so `write-conflict` holds the retry and the cancel, the cancel's 409 the one
+8.9 gives an instance it is already terminating.
 
 | Case | Status | What the golden shows, or why there is none | Changes in step |
 | ---- | ------ | ------------------------------------------- | --------------- |
@@ -117,8 +122,8 @@ answered with an error, `test/goldens/write-paths.golden.test.ts`).
 | `url-of-operate` | pinned | the profile's url is Operate's address (`/operate`, as the profile's cockpitUrl): the cluster's 404 and the `/v2` hint | none planned |
 | `no-secondary-storage` | pinned | the cluster answers its version, so `describeEngine` succeeds, and every other read with a 403: `misconfigured` with the secondary storage hint, never `forbidden` | none planned |
 | `statistics-past-10000-rows` | pinned | the instance statistics of every process hold more than 10,000 rows: `listDefinitions` reads 20 pages of 500 and fails as `unexpectedResponse`, saying so, never a list cut at 10,000; `describeEngine` succeeds | none planned |
-| `write-forbidden` | pinned | the job's update answered 403: `forbidden`, the hint naming the grant `UPDATE_PROCESS_INSTANCE`, not applied, and no resolution sent | #842 S5: the case |
-| `write-conflict` | pinned | the job's update answered 409 `INVALID_STATE`: `rejected` with the cluster's detail, not applied | #842 S5: the case |
-| `write-backpressure` | pinned | the job's update answered 503 `RESOURCE_EXHAUSTED`: `engineFailure`, not applied, nothing sent again | #842 S5: the case |
-| `write-timeout` | pinned | the job's update answered 504: `engineFailure`, saying once that the cluster may have applied it, nothing sent again | #842 S5: the case |
-| `write-read-only` | not reachable | a connection that only reads gets no retry: `commands` answers none | |
+| `write-forbidden` | pinned | each write answered 403: `forbidden`, the hint naming the grant the write needs (`UPDATE_PROCESS_INSTANCE` for the retry and the variable change, `CANCEL_PROCESS_INSTANCE` for the cancel), not applied, and the retry sends no resolution | #842 S5: the case; #942: the variable change and the cancel |
+| `write-conflict` | pinned | the job's update and the cancel answered 409 `INVALID_STATE`: `rejected` with the cluster's detail, not applied; the variable change gets no 409 from a cluster | #842 S5: the case; #942: the cancel |
+| `write-backpressure` | pinned | each write answered 503 `RESOURCE_EXHAUSTED`: `engineFailure`, not applied, nothing sent again | #842 S5: the case; #942: the variable change and the cancel |
+| `write-timeout` | pinned | each write answered 504: `engineFailure`, saying once that the cluster may have applied it, nothing sent again | #842 S5: the case; #942: the variable change and the cancel |
+| `write-read-only` | not reachable | a connection that only reads gets no write: `commands` answers none | |

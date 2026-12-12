@@ -6,8 +6,9 @@ import { ERROR_PATH_C8_DIR } from "./goldens.js"
 import { WRITE_CASES, writeGoldenOf } from "./write-cases-c8.js"
 
 /**
- * Error-path goldens of a Camunda 8 cluster's write (#842 S5): what the model reads when a cluster
- * refuses `engine_retry_incident`, through the real app under OAuth against a loopback cluster
+ * Error-path goldens of a Camunda 8 cluster's writes (#842 S5, #942): what the model reads when a
+ * cluster refuses `engine_retry_incident`, `engine_change_variable` or
+ * `engine_cancel_process_instance`, through the real app under OAuth against a loopback cluster
  * (write-cases-c8.ts), with the audit line of each call and the requests in the order they left.
  * The README of `__golden__/error-paths-c8` lists them in its second table, which
  * error-paths-c8.golden.test.ts holds to the golden files.

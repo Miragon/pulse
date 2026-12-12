@@ -21,6 +21,34 @@
         "GET /v2/incidents/2251799813685387",
         "PATCH /v2/jobs/2251799813685388"
       ]
+    },
+    {
+      "call": "setVariable 9007199254740993",
+      "outcome": {
+        "failure": "forbidden",
+        "hint": "This change needs the permission UPDATE_PROCESS_INSTANCE on the cluster: grant it to the user or client Pulse signs in with.",
+        "mayHaveApplied": false,
+        "message": "HTTP 403 Forbidden: Insufficient permissions to perform operation 'UPDATE_PROCESS_INSTANCE' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "PUT /v2/element-instances/9007199254740993/variables"
+      ]
+    },
+    {
+      "call": "cancelInstance 9007199254740993",
+      "outcome": {
+        "failure": "forbidden",
+        "hint": "This change needs the permission CANCEL_PROCESS_INSTANCE on the cluster: grant it to the user or client Pulse signs in with.",
+        "mayHaveApplied": false,
+        "message": "HTTP 403 Forbidden: Insufficient permissions to perform operation 'CANCEL_PROCESS_INSTANCE' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/process-instances/9007199254740993/cancellation"
+      ]
     }
   ]
 }
