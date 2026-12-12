@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.43.0](https://github.com/Miragon/pulse/compare/v0.42.0...v0.43.0) (2026-12-12)
+
+
+### Features
+
+* **c8-adapter:** a person's sign-in reads as its own on a cluster ([#944](https://github.com/Miragon/pulse/issues/944)) ([b27a16d](https://github.com/Miragon/pulse/commit/b27a16de62f79376d5bffdc305e02d4e3ff3b397))
+* **profile,cli,vscode:** a person signs in to a Camunda 8 cluster with auth.type oauth ([#945](https://github.com/Miragon/pulse/issues/945)) ([53b5301](https://github.com/Miragon/pulse/commit/53b5301c8dd9e1e5849c6b98df6b2017715ad638))
+
+
+### Bug Fixes
+
+* **runtime-view:** a refused profile's way out keeps it for the client that uses it ([#935](https://github.com/Miragon/pulse/issues/935)) ([9198f92](https://github.com/Miragon/pulse/commit/9198f92a1d7ccaeac82975c0f702919e818100a9))
+* **runtime-view:** Add Engine keeps a file's only profile as the default of the CLI and the MCP server ([#943](https://github.com/Miragon/pulse/issues/943)) ([0ebe42d](https://github.com/Miragon/pulse/commit/0ebe42d911c1bca96142f3569f5cf75f53c03d1d))
+
 ## [0.42.0](https://github.com/Miragon/pulse/compare/v0.41.0...v0.42.0) (2026-12-12)
 
 
