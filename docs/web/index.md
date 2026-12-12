@@ -22,8 +22,7 @@ chat's toolset, engine routing and numbers. It only reads: no write control, no 
 Each view you open (an entry, a row, the trail) has its own URL, stable from the release that ships
 it: Back returns to the view before, a reload or a copied link (**Copy link** in a screen's bar)
 shows it again, and the page never loads anew. An earlier release's `/app/cockpit?view=…` opens
-the start page unless no other URL names its view (an incident's leads to its instance) or, until
-0.42.0, names a key's jobs in a tenant (`&onlyTenant=…`), opened at their URL;
+the start page unless no other URL names its view (an incident's leads to its instance);
 `…/instances?process=…` lists all instances; `/app/fleet`, a cause's
 `…/incidents/cause?activity=…` and `/app/` are a 404. The page speaks the browser's German or
 English, follows the system's light or dark theme (its diagrams too), compact, comfortable on touch.

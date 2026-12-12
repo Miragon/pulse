@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { TENANT_ENGINE } from "../engines.js"
+import { HEALTHY_ENGINE, TENANT_ENGINE } from "../engines.js"
 import { JOBS_IN, TENANT, TENANT_KEY } from "../tenant-engine.js"
 import { collectErrors, originOf, recordCalls, signIn, type PageCall } from "./web-sim.js"
 
@@ -12,7 +12,7 @@ import { collectErrors, originOf, recordCalls, signIn, type PageCall } from "./w
  * narrowed as it was, the cockpit started with the tenant (`onlyTenant`), never the key's jobs in
  * every tenant nor the tool's refusal of an argument it did not take. The scope a reader picks
  * keeps the tenant in the address it writes, and a reload keeps both. The cockpit's query the page
- * wrote for the jobs in a tenant before (0.35.0 to 0.40.0) opens them at their address until 0.42.0.
+ * wrote for the jobs in a tenant before (0.35.0 to 0.40.0) left in 0.42.0: it names no page.
  */
 
 const JOBS = `/app/engines/${TENANT_ENGINE}/jobs?process=${TENANT_KEY}`
@@ -84,24 +84,38 @@ test.describe("the jobs of a process in one tenant", () => {
     expect(here(page)).toBe(JOBS)
   })
 
-  test("in a tenant open from the cockpit's query the page wrote before, at their address", async ({
+  // The cockpit's query the page wrote for them from 0.35.0 to 0.40.0 named them in 0.41.0, the
+  // release that gave them their address, and left in 0.42.0, as the other old addresses did
+  // (page.spec.ts): it names no page, so it opens the start page at /app, loaded and on Back to an
+  // entry that holds it. On the main deployment, whose start page shows every engine, which the
+  // stub's tenant engine cannot feed.
+  test("in a tenant no longer open from the cockpit's query the page wrote before", async ({
     page,
   }) => {
-    await signIn(page, JOBS, { deployment: "tenants" })
-    await expect(jobRows(page)).toHaveCount(JOBS_IN.every, { timeout: 15_000 })
+    const engine = `/app/engines/${HEALTHY_ENGINE}`
+    await signIn(page, engine)
+    await expect(heading(page)).toHaveText(HEALTHY_ENGINE, { timeout: 15_000 })
     const errors = collectErrors(page)
     const calls = recordCalls(page)
-    const url = `${JOBS}&tenant=${TENANT}`
-    const old = `/app/cockpit?view=jobs&engine=${TENANT_ENGINE}&processDefinitionKey=${TENANT_KEY}&onlyTenant=${TENANT}`
-    await page.goto(`${originOf("tenants")}${old}`)
-    await showsJobs(page, url, JOBS_IN.north)
-    await page.reload()
-    await showsJobs(page, url, JOBS_IN.north)
-    const onlyTenant = TENANT
-    expect(starts(calls)).toEqual([
-      { ...ARGS, onlyTenant },
-      { ...ARGS, onlyTenant },
-    ])
+    const old = `/app/cockpit?view=jobs&engine=${HEALTHY_ENGINE}&processDefinitionKey=invoice&onlyTenant=${TENANT}`
+    await page.goto(`${originOf()}${old}`)
+    await expect(heading(page)).toHaveText("All engines", { timeout: 15_000 })
+    await expect(page).toHaveURL(`${originOf()}/app`)
+    // Back from the engine's page to an entry of the page's own that holds the query, which the
+    // address moving under the page reads as a load does.
+    await page.goto(`${originOf()}${engine}`)
+    await expect(heading(page)).toHaveText(HEALTHY_ENGINE, { timeout: 15_000 })
+    await page.evaluate(
+      ([entry, here]) => {
+        history.pushState(null, "", entry)
+        history.pushState(null, "", here)
+      },
+      [old, engine],
+    )
+    await page.goBack()
+    await expect(heading(page)).toHaveText("All engines", { timeout: 15_000 })
+    await expect(page).toHaveURL(`${originOf()}/app`)
+    expect(starts(calls)).not.toContainEqual(expect.objectContaining({ view: "jobs" }))
     expect(errors).toEqual([])
   })
 })
