@@ -958,7 +958,10 @@ request) over the rules that run on every surface: c7-core, the transport, engin
 the profile format, the board and the screens, widget-shell's web and OAuth rules, a page's
 calls and a Claude artifact's caller, c8-core's rules, and a chart's data helpers in pulse-ui's
 `./format` (owner decision 2026-11-30), each package's files in its `stryker.config.json`. A package joins only by an owner decision, as an entry in
-`MUTATED_PACKAGES` (`scripts/check-package-scripts.mjs`). Locally:
+`MUTATED_PACKAGES` (`scripts/check-package-scripts.mjs`). A leg gives Stryker `STRYKER_MINUTES`,
+at least ten under its job's `timeout-minutes`, and stops it with SIGINT then, so a cold run past
+its time saves the mutants it tested and the next night resumes from them
+(`scripts/check-github-config-mutation.mjs`). Locally:
 `pnpm --fail-if-no-match --filter <package> exec stryker run`.
 
 **The dependency audit** runs nightly too (`.github/workflows/audit-nightly.yml`, owner decision
