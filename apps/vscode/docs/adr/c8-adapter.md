@@ -97,7 +97,7 @@ adapter once per process.
   request its caller does not mark as a read before sending it. The REST client marks each of its
   requests, each `POST …/search` included, as a read. The credential is the transport's: none,
   Basic as UTF-8, or a bearer credential over the token source of the connection's client
-  credentials. A URL or credentials the transport cannot use (a user name with a colon) fail each
+  credentials or the renewing tokens of a person's sign-in. A URL or credentials the transport cannot use (a user name with a colon) fail each
   call as `misconfigured`, sending nothing. The wire turns every failure into an adapter-local
   reason, data that names no type of the transport: `HttpFailure` by its reason (`HttpReasons`, the
   hints to the host name, the certificate, the network path and the REST root after a redirect),
