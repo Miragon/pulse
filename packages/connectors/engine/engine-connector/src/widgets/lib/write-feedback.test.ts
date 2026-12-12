@@ -72,8 +72,17 @@ describe("writeFeedback: every write names its object (U9)", () => {
     )
   })
 
-  it("a variable", () => {
-    expect(writeFeedback.variable(de, "amount").success).toBe("Variable amount gespeichert")
+  // A variable's change asks nothing on either dialect, so its toast names the instance too, as a
+  // cluster's does (an open point of #921).
+  it("a variable, in its instance", () => {
+    expect(writeFeedback.variable(en, "amount", "ORD-1001")).toEqual({
+      success: "Variable amount saved in instance ORD-1001",
+      failure: "Couldn't save variable amount in instance ORD-1001",
+    })
+    expect(writeFeedback.variable(de, "amount", "ORD-1001")).toEqual({
+      success: "Variable amount in Instanz ORD-1001 gespeichert",
+      failure: "Variable amount in Instanz ORD-1001 konnte nicht gespeichert werden",
+    })
   })
 
   // A cluster's variable change asks nothing (owner decision 2026-12-10): its toast names the

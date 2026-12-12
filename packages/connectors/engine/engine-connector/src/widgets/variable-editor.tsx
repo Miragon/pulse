@@ -8,7 +8,7 @@ import { coerceValue, isBeyondLong, LONG_BOUNDS } from "./lib/coerce-value.js"
 import type { EngineAction } from "./lib/engine-action.js"
 import { isEnterToSend } from "./lib/enter-sends.js"
 import { WriteError } from "./lib/write-error.js"
-import { writeFeedback } from "./lib/write-feedback.js"
+import { instanceName, writeFeedback } from "./lib/write-feedback.js"
 import type { T } from "../messages/use-t.js"
 
 export interface SetVariableArgs extends Record<string, unknown> {
@@ -55,16 +55,25 @@ export interface VariableWriter {
   /** What `name` shows: the value a write saved until fresh data replaces it. */
   shown(name: string, original: VariableValue): VariableValue
   pending(name: string): boolean
-  error(name: string): string | null
+  /** The failure of the write to `name`, its code kept (`EngineAction.error`). */
+  error(name: string): Error | null
   errorSaid(name: string): boolean
 }
 
-/** Camunda 7's writer: the entry read by the variable's type and written back with it. */
+/**
+ * Camunda 7's writer: the entry read by the variable's type and written back with it, its toast
+ * naming the instance by its business key, else its short id.
+ */
 export function typedVariableWriter(
   t: T,
   action: EngineAction<SetVariableArgs, unknown>,
-  { instanceId, engine }: { instanceId: string; engine: string | undefined },
+  {
+    instanceId,
+    businessKey,
+    engine,
+  }: { instanceId: string; businessKey?: string | null; engine: string | undefined },
 ): VariableWriter {
+  const instance = instanceName(instanceId, businessKey)
   return {
     allowed: action.allowed,
     entryOf: (variable) => editText(variable.value),
@@ -79,7 +88,7 @@ export function typedVariableWriter(
       const args = { processInstanceId: instanceId, variableName: name, value, engine }
       action.run(
         { ...args, type: variable.type, valueInfo: variable.valueInfo },
-        { feedback: writeFeedback.variable(t, name), onSuccess },
+        { feedback: writeFeedback.variable(t, name, instance), onSuccess },
       )
       return null
     },
@@ -105,7 +114,7 @@ export interface VariableEdit {
   readonly editing: boolean
   readonly entry: string
   readonly error: string | null
-  readonly serverError: string | null
+  readonly serverError: Error | null
   /** The save's toast said its failure aloud already (`errorSaid`). */
   readonly serverErrorSaid: boolean
   readonly saving: boolean

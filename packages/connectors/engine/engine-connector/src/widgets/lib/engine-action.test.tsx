@@ -164,7 +164,7 @@ describe("useEngineAction: the write", () => {
     await waitFor(() => expect(result.current.allowed).toBe(true))
 
     act(() => result.current.run({ jobId: "job-1", retries: 1 }, { onError, feedback: FEEDBACK }))
-    await waitFor(() => expect(result.current.error("job-1")).toBe("job gone"))
+    await waitFor(() => expect(result.current.error("job-1")?.message).toBe("job gone"))
     expect(result.current.error("job-2")).toBeNull()
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "job gone" }))
     expect(invalidate).not.toHaveBeenCalled()
@@ -285,12 +285,12 @@ describe("useEngineAction: a write that asks first", () => {
     await waitFor(() => expect(result.current.allowed).toBe(true))
     act(() => result.current.run({ incidentId: "inc-1" }, { confirm: CONFIRM, feedback: FEEDBACK }))
     act(() => result.current.confirm())
-    await waitFor(() => expect(result.current.error("inc-1")).toBe("not resolvable"))
+    await waitFor(() => expect(result.current.error("inc-1")?.message).toBe("not resolvable"))
     expect(result.current.confirmation).not.toBeNull()
 
     act(() => result.current.dismiss())
     expect(result.current.confirmation).toBeNull()
-    expect(result.current.error("inc-1")).toBe("not resolvable")
+    expect(result.current.error("inc-1")?.message).toBe("not resolvable")
 
     // Asking again starts a fresh question: the old failure does not greet it.
     act(() => result.current.run({ incidentId: "inc-1" }, { confirm: CONFIRM, feedback: FEEDBACK }))
@@ -381,7 +381,7 @@ describe("useEngineAction: the feedback (U9: a write is never silent)", () => {
     const { result } = action()
     await waitFor(() => expect(result.current.allowed).toBe(true))
     act(() => result.current.run({ jobId: "job-1", retries: 1 }, { feedback: FEEDBACK }))
-    await waitFor(() => expect(result.current.error("job-1")).toBe(refusal))
+    await waitFor(() => expect(result.current.error("job-1")?.message).toBe(refusal))
     expect(write).toHaveBeenCalledTimes(1)
     expect(document.querySelector(`[data-slot="toast"]`)).toBeNull()
   })
@@ -394,7 +394,7 @@ describe("useEngineAction: the feedback (U9: a write is never silent)", () => {
     await waitFor(() => expect(result.current.allowed).toBe(true))
     act(() => result.current.run({ incidentId: "inc-1" }, { confirm: CONFIRM, feedback: FEEDBACK }))
     act(() => result.current.confirm())
-    await waitFor(() => expect(result.current.error("inc-1")).toBe("not resolvable"))
+    await waitFor(() => expect(result.current.error("inc-1")?.message).toBe("not resolvable"))
     expect(document.querySelector(`[data-slot="toast"]`)).toBeNull()
   })
 })

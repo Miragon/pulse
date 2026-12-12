@@ -50,7 +50,11 @@ import {
 } from "./cockpit-process.js"
 import { fetchDefinitionXml, type KeyStats } from "./definition-info.js"
 import { optional } from "./engine-reads.js"
-import { fetchBusinessKeys, type IncidentRow, toIncidentInstance } from "./incident-scan.js"
+import {
+  fetchBusinessKeys,
+  toIncidentInstance,
+  type VersionedIncidentRow,
+} from "./incident-scan.js"
 import { activityIncidentCounts } from "./process-incidents-data.js"
 import { readStatistics } from "./statistics-floor.js"
 
@@ -135,9 +139,13 @@ async function statsRead(
   return needed ? statsOfProcess((await readStatistics(client)).rows, process) : undefined
 }
 
-/** A root incident as the connector's incident views read a row: the engine's row it was read from. */
-function rowOf({ row }: IncidentWithRow): IncidentRow {
+/**
+ * A root incident as the connector's incident views read a row: the engine's row it was read from,
+ * with the number of its version, which the search read by the version's id.
+ */
+function rowOf({ incident, row }: IncidentWithRow): VersionedIncidentRow {
   return {
+    version: incident.definition.version,
     id: row.id,
     processDefinitionId: row.processDefinitionId,
     processInstanceId: row.processInstanceId,

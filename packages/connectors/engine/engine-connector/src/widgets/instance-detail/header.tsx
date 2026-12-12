@@ -21,7 +21,6 @@ import type { EngineDialect, InstanceDetailData } from "../../view-models.js"
 import { type T, useT } from "../../messages/use-t.js"
 import { useFixAllowed } from "../lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
-import { definitionVersionOf } from "../lib/identity.js"
 
 export interface InstanceStatus {
   label: string
@@ -189,11 +188,11 @@ function InstanceBarFacts({
   instance: InstanceDetailData["instance"]
   processName: string | null
   startTime: string | null
-  /** The version where its id names none (a Camunda 8 cluster's bare key). */
+  /** The number of its version, as the server read it (`InstanceDetailData.definitionVersion`). */
   definitionVersion?: number
 }) {
   const t = useT()
-  const version = definitionVersionOf(instance.definitionId) ?? definitionVersion ?? null
+  const version = definitionVersion ?? null
   return (
     <>
       <span className="inline-flex items-center gap-1.5">
@@ -314,7 +313,7 @@ export function InstanceHeader({
   /** `openIncidentCount` is a lower bound (a Camunda 8 cluster cut the incidents of the tree). */
   openIncidentCountAtLeast?: boolean
   startTime: string | null
-  /** The version where its id names none (a Camunda 8 cluster's bare key). */
+  /** The number of its version, as the server read it; none where it read none. */
   definitionVersion?: number
   /** When the server read the instance; none in an older payload, which shows no stamp. */
   fetchedAt?: string

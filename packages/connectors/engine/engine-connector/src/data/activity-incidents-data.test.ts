@@ -299,9 +299,9 @@ describe("buildActivityIncidentsData: a page of an activity's root incidents by 
     expect(unnamed.data.incidents.map((i) => i.businessKey)).toEqual([null])
   })
 
-  it("links a row on a bare generated definition id by the view's key, never its UUID", async () => {
-    // A key over ~25 characters with UUID ids: the engine stores a bare id
-    // that names no key (and no version), but the rows still run on the queried key.
+  it("links a row on a bare generated definition id by the view's key and its version (#348)", async () => {
+    // A key over ~25 characters with UUID ids: the engine stores a bare id that names no key and
+    // no version, but the rows still run on the queried key, and the search read their version.
     const longKey = "customerOnboardingApprovalProcess"
     const uuid = "6f1c2a9e-0b7d-4c33-9a51-3d2e8f40b7aa"
     const { data, requests } = await pageOn(
@@ -310,8 +310,8 @@ describe("buildActivityIncidentsData: a page of an activity's root incidents by 
     )
 
     const url = data.incidents[0].cockpitInstanceUrl
-    // The CIB seven route by key; an unknown version is left out (latest).
-    expect(url).toContain(`/process/${longKey}/pi-assess-0?tab=incidents`)
+    // The CIB seven route by key and the row's own version (v2), never its UUID.
+    expect(url).toContain(`/process/${longKey}/2/pi-assess-0?tab=incidents`)
     expect(url).not.toContain(uuid)
     // The key's latest diagram, read once by the key, and the versions the page's rows name, read
     // once by their ids: never a definition lookup per row.

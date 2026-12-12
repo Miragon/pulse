@@ -32,6 +32,7 @@ export function InstanceTab({ data, engineId }: { data: IncidentDetailData; engi
           instanceId={data.processInstanceId}
           engine={engineId}
           readOnly={data.instance.ended}
+          businessKey={data.businessKey}
         />
       </div>
     </div>

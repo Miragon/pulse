@@ -3,7 +3,7 @@ import { cleanup, render, within } from "@testing-library/react"
 import { LocaleProvider, setFormatLocale } from "@miragon/pulse-ui"
 import type { PathRowData } from "@miragon/pulse-screens"
 import { WORLD_SCREENS } from "@miragon/pulse-screens/testing"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { HistoryTable } from "./history-table.js"
 import { SURFACES } from "./instance-slots.test-support.js"
 
@@ -59,6 +59,42 @@ describe.each(SURFACES)("an instance's history with %s", (_surface, slotsOf) => 
     ])
     expect(rows[1]?.[2]).toMatch(/^(\w{3} \d{1,2}, )?08:00:00\.000 · /)
     expect(rows[2]?.[3]).toBe("—")
+  })
+
+  // A parallel multi-instance activity starts its runs at one instant: the same element and start.
+  it("keeps each run of an element that started at one instant apart, through a refresh", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const started = "2026-10-21T08:00:01.000Z"
+    const run: PathRowData = {
+      elementId: "Activity_PrintShippingLabel",
+      startedAt: started,
+      state: "active",
+    }
+    const ended: PathRowData = {
+      ...run,
+      endedAt: "2026-10-21T08:00:02.000Z",
+      state: "completed",
+      durationMs: 1000,
+    }
+    const table = (path: readonly PathRowData[]) => (
+      <LocaleProvider locale="en">
+        <HistoryTable path={path} nameOf={nameOf} slots={slotsOf().slots} />
+      </LocaleProvider>
+    )
+    const { container, rerender } = render(table([run, run, run]))
+    const rows = [...container.querySelectorAll("tbody tr")]
+    rerender(table([ended, run, run]))
+    const states = [...container.querySelectorAll("tbody tr td:nth-child(2)")].map(
+      (cell) => cell.textContent,
+    )
+
+    expect(states).toEqual(["Completed", "Running", "Running"])
+    // The read keeps the order of one start's runs, so each run keeps its row's node.
+    const refreshed = [...container.querySelectorAll("tbody tr")]
+    expect(refreshed).toHaveLength(3)
+    refreshed.forEach((row, index) => expect(row).toBe(rows[index]))
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
   })
 
   it("says that the engine has no history where the path is empty, in English and German", () => {

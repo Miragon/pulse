@@ -8,6 +8,7 @@ import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/se
 import { buildInstanceCockpitUrl } from "../lib/engine/cockpit-url.js"
 import type { EngineProvider } from "../engine-provider.js"
 import {
+  type DefinitionById,
   definitionKeyInId,
   definitionVersionFromId,
   fetchDefinitionsById,
@@ -45,33 +46,57 @@ async function readBpmnXml(
   }
 }
 
-/** The process of the version an instance runs on: its key, and its tenant where it has one. */
+/**
+ * The version an instance runs on: its process's key, its tenant where it has one, and its number
+ * where its id or its read by id names one.
+ */
 interface InstanceProcess {
   key: string | null
   tenantId?: string
+  version: number | null
 }
 
 /**
- * ENRICHMENT, for the drill to the process and the cockpit links: a bare generated id costs one
- * read of that one definition (never the engine-wide statistics, since an instance has one key);
- * a failed read is no drill and no link, never the UUID as a key. The process's tenant is its
- * version's, never the instance's (a shared version runs instances a tenant id provider gave a
- * tenant): an instance of no tenant runs a version of none, and only an instance that names one
- * costs that read of its version, so an engine without tenants is asked nothing more; a failed
- * read names no tenant, so the drill names the key alone.
+ * ENRICHMENT, for the drill to the process, the version in the bar and the cockpit links: a bare
+ * generated id costs one read of that one definition (never the engine-wide statistics, since an
+ * instance has one key), which names its key and its number (#348); a failed read is no drill, no
+ * number and no link, never the UUID as a key. The process's tenant is its version's, never the
+ * instance's (a shared version runs instances a tenant id provider gave a tenant): an instance of
+ * no tenant runs a version of none, and only an instance that names one costs that read of its
+ * version, so an engine without tenants and long keys is asked nothing more; a failed read names
+ * no tenant, so the drill names the key alone.
  */
 async function instanceProcess(
   client: Client,
   definitionId: string | undefined,
   instanceTenantId: string | null | undefined,
 ): Promise<InstanceProcess> {
-  if (!definitionId) return { key: null }
-  const inId = definitionKeyInId(definitionId)
-  if (inId !== null && !instanceTenantId) return { key: inId }
+  if (!definitionId) return { key: null, version: null }
+  const inId = {
+    key: definitionKeyInId(definitionId),
+    version: definitionVersionFromId(definitionId),
+  }
+  if (inId.key !== null && !instanceTenantId) return inId
   const byId = await optional(fetchDefinitionsById(client, [definitionId]))
-  const version = byId?.get(definitionId)
-  const key = inId ?? (version?.key || null)
-  return version?.tenantId ? { key, tenantId: version.tenantId } : { key }
+  return processOfRead(byId?.get(definitionId), inId)
+}
+
+/** The process its version's read by id names, over what its id names; none read, the id's alone. */
+function processOfRead(
+  read: DefinitionById | undefined,
+  inId: { key: string | null; version: number | null },
+): InstanceProcess {
+  const process = { key: inId.key ?? (read?.key || null), version: read?.version || inId.version }
+  return read?.tenantId ? { ...process, tenantId: read.tenantId } : process
+}
+
+/** What the view names of the instance's process: its key, its tenant and its version's number. */
+function processFieldsOf({ key, tenantId, version }: InstanceProcess) {
+  return {
+    definitionKey: key,
+    ...(tenantId === undefined ? {} : { tenantId }),
+    ...(version === null ? {} : { definitionVersion: version }),
+  }
 }
 
 /**
@@ -93,10 +118,10 @@ function elementNameOf(
 function incidentsLinkOf(
   urls: InstanceUrls | undefined,
   instanceId: string,
-  { key, definitionId }: { key: string | null; definitionId: string | undefined },
+  { key, version }: InstanceProcess,
+  definitionId: string | undefined,
 ): string | null {
   if (!urls || !key) return null
-  const version = definitionVersionFromId(definitionId)
   const ref = { key, version, definitionId: definitionId ?? null, instanceId }
   return buildInstanceCockpitUrl(urls, ref, { tab: "incidents" })
 }
@@ -177,14 +202,13 @@ export async function buildInstanceDetailData(
   // The diagram names the process and each incident's element (no extra read).
   const diagramNames = bpmnXml ? readBpmnNames(bpmnXml) : null
   const defKey = process.key
-  const cockpitInstanceUrl = incidentsLinkOf(urls, id, { key: defKey, definitionId })
+  const cockpitInstanceUrl = incidentsLinkOf(urls, id, process, definitionId)
 
   return {
     instance: reads.instance,
     // Its own name, else its pool's.
     processDefinitionName: diagramNames && defKey ? bpmnProcessNameOf(diagramNames, defKey) : null,
-    definitionKey: defKey,
-    ...(process.tenantId === undefined ? {} : { tenantId: process.tenantId }),
+    ...processFieldsOf(process),
     callerInstanceId: historic.callerInstanceId,
     startTime: historic.startTime,
     activityTree: reads.activityTree,

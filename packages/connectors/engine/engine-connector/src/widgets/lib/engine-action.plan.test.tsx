@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ReactNode } from "react"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { createTestQueryClient, TestViewHost } from "@miragon/pulse-widget-shell/widgets"
+import {
+  createTestQueryClient,
+  describeError,
+  TestViewHost,
+} from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_WIDGET_ACTIONS_DATA } from "../../tool-names.js"
 import { useEngineAction, type ActionConfirmation } from "./engine-action.js"
 
@@ -124,7 +128,9 @@ describe("useEngineAction: a destructive write on its plan", () => {
       result.current.run({ processInstanceId: "pi-1" }, { confirm: CONFIRM, feedback: FEEDBACK }),
     )
     act(() => result.current.confirm())
-    await waitFor(() => expect(result.current.error("pi-1")).toMatch(/PLAN_TOKEN_OTHER_PLAN/))
+    await waitFor(() =>
+      expect(result.current.error("pi-1")?.message).toMatch(/PLAN_TOKEN_OTHER_PLAN/),
+    )
     expect(result.current.errorSaid("pi-1")).toBe(true)
     expect(result.current.done.size).toBe(0)
     expect(sent).toHaveBeenCalledTimes(2)
@@ -173,8 +179,12 @@ describe("useEngineAction: a destructive write on its plan", () => {
         expect(result.current.error("pi-1")).toBeNull()
         expect(result.current.confirmation).toBeNull()
       } else {
-        expect(result.current.error("pi-1")).toMatch(error)
+        expect(result.current.error("pi-1")?.message).toMatch(error)
         expect(result.current.errorSaid("pi-1")).toBe(true)
+        // The dialog words it as widget-shell does an ask handed back, never an unknown failure.
+        expect(describeError(result.current.error("pi-1"), "en").title).toBe(
+          "Nothing was sent because your chat app didn't ask you",
+        )
       }
       expect(sent).toHaveBeenCalledTimes(1)
     },

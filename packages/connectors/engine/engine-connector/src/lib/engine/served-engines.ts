@@ -1,5 +1,4 @@
-import type { z } from "zod"
-import type { ToolConfig, ToolRegistrar } from "@miragon/pulse-widget-shell/server"
+import type { ToolConfig, ToolRegistrar, ToolShape } from "@miragon/pulse-widget-shell/server"
 import type { EngineDialect } from "../../view-models.js"
 import {
   backendFor,
@@ -133,8 +132,6 @@ export function cockpitEngineId(
     throw e
   }
 }
-
-type ToolShape = Record<string, z.ZodType>
 
 /** A tool of the engine module: the registrar's config with its mark beside its annotations. */
 export interface EngineToolConfig<TShape extends ToolShape = ToolShape> extends ToolConfig<

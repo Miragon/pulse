@@ -2,18 +2,31 @@ import { countOf, humanized, isOne, type Message } from "./message.js"
 import type { InstanceWordKey } from "./instance-en.js"
 
 /**
- * The German words of the incident types the engines raise themselves; any other type reads in the
- * engine's own words. The words of the open incidents by cause (`causes-de.ts`) name them alike.
+ * The German words of the incident types the engines raise themselves, Camunda 7's two and every
+ * one of a Camunda 8 cluster (the engine module's `cluster-incident-types.test.tsx` holds them to
+ * c8-core's list); any other type reads in the engine's own words. The words of the open incidents
+ * by cause (`causes-de.ts`) name them alike.
  */
 export const INCIDENT_TYPES: Readonly<Record<string, string>> = {
   failedJob: "Fehlgeschlagener Job",
   failedExternalTask: "Fehlgeschlagene externe Aufgabe",
-  JOB_NO_RETRIES: "Job ohne Versuche",
-  UNHANDLED_ERROR_EVENT: "Unbehandeltes Fehlerereignis",
+  AD_HOC_SUB_PROCESS_NO_RETRIES: "Ad-hoc-Unterprozess ohne Versuche",
+  CALLED_DECISION_ERROR: "Fehler bei der aufgerufenen Entscheidung",
   CALLED_ELEMENT_ERROR: "Fehler beim aufgerufenen Element",
-  IO_MAPPING_ERROR: "Fehler im Input- oder Output-Mapping",
   CONDITION_ERROR: "Fehler in einer Bedingung",
+  DECISION_EVALUATION_ERROR: "Fehler beim Auswerten einer Entscheidung",
+  EXECUTION_LISTENER_NO_RETRIES: "Execution Listener ohne Versuche",
   EXTRACT_VALUE_ERROR: "Fehler beim Lesen eines Werts",
+  FORM_NOT_FOUND: "Formular nicht gefunden",
+  IO_MAPPING_ERROR: "Fehler im Input- oder Output-Mapping",
+  JOB_NO_RETRIES: "Job ohne Versuche",
+  MESSAGE_SIZE_EXCEEDED: "Nachricht zu groß",
+  RESOURCE_NOT_FOUND: "Ressource nicht gefunden",
+  SECRET_RESOLUTION_ERROR: "Fehler beim Auflösen eines Secrets",
+  TASK_LISTENER_NO_RETRIES: "Task Listener ohne Versuche",
+  UNHANDLED_ERROR_EVENT: "Unbehandeltes Fehlerereignis",
+  UNKNOWN: "Unbekannter Fehler",
+  UNSPECIFIED: "Fehler ohne Angabe",
 }
 
 /** The German words of an instance's blocks, one entry for every English key (brand-tone: du). */

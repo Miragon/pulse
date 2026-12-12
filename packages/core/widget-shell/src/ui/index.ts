@@ -139,6 +139,8 @@ export {
   PLAN_TOKEN,
   planTokenOf,
 } from "../protocol/write-plan.js"
+// Such an answer as the failure the write hooks report, which `describeError` words by its code.
+export { askNotRun } from "./plan-not-run.js"
 // A widget's registrar write that may plan first: its plan waits in the widget's dialog for the
 // person's yes, then goes back with its token, never read as done (`useToolMutation` fails on it).
 export {

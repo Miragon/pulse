@@ -66,9 +66,3 @@ export function InstanceLabel({
     </span>
   )
 }
-
-/** Null for a bare generated id; the widget twin of the data layer's parse, which the bundle doesn't import. */
-export function definitionVersionOf(definitionId: string | null | undefined): number | null {
-  const segment = definitionId?.split(":")[1]
-  return segment && /^\d+$/.test(segment) ? Number(segment) : null
-}

@@ -329,7 +329,7 @@ describe("buildInstanceDetailData", () => {
       )
 
       const url = data.incidents[0]?.cockpitInstanceUrl
-      expect(url).toContain(`/process/${LONG_KEY}/p1?tab=incidents`)
+      expect(url).toContain(`/process/${LONG_KEY}/1/p1?tab=incidents`)
       expect(url).not.toContain(UUID)
       expect(data.definitionKey).toBe(LONG_KEY)
       expect(mockedDefinitions).toHaveBeenCalledTimes(1)

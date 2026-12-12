@@ -13,11 +13,7 @@ import { getIncident, getIncidents, getProcessInstances } from "@miragon/pulse-c
 import type { IncidentInstance, IncidentRootCause } from "../view-models.js"
 import type { EngineProvider } from "../engine-provider.js"
 import { buildInstanceCockpitUrl } from "../lib/engine/cockpit-url.js"
-import {
-  definitionVersionFromId,
-  elementNameIn,
-  fetchNamesByDefinition,
-} from "./definition-info.js"
+import { elementNameIn, fetchNamesByDefinition } from "./definition-info.js"
 import { INCIDENT_SCAN_LIMIT, optional, rowsOf } from "./engine-reads.js"
 
 /**
@@ -210,12 +206,18 @@ export interface IncidentLinkContext {
   processDefinitionKey: string
 }
 
+/** A row with the number of the version it was raised in, as that version's read by id names it. */
+export interface VersionedIncidentRow extends IncidentRow {
+  version: number
+}
+
 /**
- * The cockpit link uses the view's key (a bare definition id names none) and the
- * row's OWN version, not the key's latest: no definition lookup per page.
+ * The cockpit link uses the view's key (a bare definition id names none) and the row's OWN
+ * version, not the key's latest: the number the page's read of its versions by id gave (#348), so
+ * a bare id links to its version too.
  */
 export function toIncidentInstance(
-  r: IncidentRow,
+  r: VersionedIncidentRow,
   ctx: IncidentLinkContext,
   businessKeys?: Map<string, string | null> | null,
   activityName: string | null = null,
@@ -234,7 +236,7 @@ export function toIncidentInstance(
       ctx,
       {
         key: ctx.processDefinitionKey,
-        version: definitionVersionFromId(r.processDefinitionId),
+        version: r.version,
         definitionId: r.processDefinitionId,
         instanceId: r.processInstanceId,
       },

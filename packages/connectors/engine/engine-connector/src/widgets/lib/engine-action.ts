@@ -1,10 +1,10 @@
 import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
+  askNotRun,
   decodeToolResult,
   isDeclinedPlan,
   isPermanentError,
-  isUnansweredPlan,
   PLAN_TOKEN,
   planTokenOf,
   useActionFeedback,
@@ -81,7 +81,11 @@ export interface EngineAction<TArgs, TResult> {
   pending: (target?: string) => boolean
   /** Optimistic state until fresh server data (`resetOn`) replaces it. */
   readonly done: ReadonlyMap<string, { args: TArgs; result: TResult }>
-  error: (target?: string) => string | null
+  /**
+   * The failure of the write on `target` as it was thrown, its code kept, which `describeError`
+   * words (`WriteError`, the dialog): an ask the chat app handed back reads as one.
+   */
+  error: (target?: string) => Error | null
   /**
    * Whether the failure on `target` was said aloud already, by its toast or by the dialog that
    * confirmed the write: the control's own error line then shows it on screen only, never as a
@@ -101,9 +105,9 @@ interface Asked<TArgs, TResult> {
   confirmation: { target: string; spec: ActionConfirmation }
 }
 
-/** A failed write's words, and whether a toast or its dialog said them aloud. */
+/** A failed write's error, and whether a toast or its dialog said it aloud. */
 interface Failure {
-  message: string
+  error: Error
   said: boolean
 }
 
@@ -141,7 +145,9 @@ function withoutMember<K>(set: ReadonlySet<K>, key: K): Set<K> {
  * plan's call first and asks on its plan; the cockpit asks before any call (test-host's
  * destructive-writes.spec.ts) and takes a declined plan as a dismissed dialog, so it keeps its
  * own step and calls the host itself: `useToolMutation` suits only a write that never plans.
- * Neither call takes a signal, since a write sent is never cancelled; an `isError` answer throws.
+ * Neither call takes a signal, since a write sent is never cancelled; an `isError` answer throws,
+ * and so does an ask handed back, as widget-shell's failure (`askNotRun`), whose code
+ * `describeError` words.
  */
 async function writeThrough<TResult>(
   callTool: ViewHost["callTool"],
@@ -152,11 +158,8 @@ async function writeThrough<TResult>(
   const answer = await send(args)
   const token = planTokenOf(answer)
   const result = token === undefined ? answer : await send({ ...args, [PLAN_TOKEN]: token })
-  if (isUnansweredPlan(result)) {
-    throw new Error(
-      "The chat app handed back its ask to run the plan (input_required): nothing was sent.",
-    )
-  }
+  const unanswered = isDeclinedPlan(result) ? undefined : askNotRun(result)
+  if (unanswered) throw unanswered
   return result as TResult
 }
 
@@ -285,7 +288,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
         setState((s) => ({
           ...s,
           pending: withoutMember(s.pending, key),
-          errors: withEntry(s.errors, key, { message: error.message, said }),
+          errors: withEntry(s.errors, key, { error, said }),
         }))
         if (toasted) toasts.failed(feedback.failure, error)
         runOptions.onError?.(error)
@@ -318,7 +321,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
     run,
     pending: (key) => (key === undefined ? state.pending.size > 0 : state.pending.has(key)),
     done: state.done,
-    error: (key = SINGLE) => state.errors.get(key)?.message ?? null,
+    error: (key = SINGLE) => state.errors.get(key)?.error ?? null,
     errorSaid: (key = SINGLE) => state.errors.get(key)?.said ?? false,
     confirmation: asked?.confirmation ?? null,
     confirm: (added) => {
