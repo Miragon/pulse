@@ -10,7 +10,7 @@ const SET_TYPE = "Set auth.type to none, basic, or clientCredentials"
 const KEEP_FOR_THE_CLI =
   "Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client."
 const AUTH_KEYS_WAY_OUT =
-  "This client connects with auth.type none, basic, or clientCredentials: use one of them."
+  "This client connects with auth.type none, basic, or clientCredentials, and with none alone over plain http beyond this machine: use one of them."
 const HEADERS =
   "This client does not apply headers, so it refuses the profile rather than ignore it."
 const KEEP_HEADERLESS =
@@ -131,7 +131,7 @@ describe("the way out of a profile the extension refuses", () => {
       ).toContain(`add a profile with auth.type ${listed} for this client.`)
     }
     expect(problemsOf({ p: { url: URL, auth: { type: "kerberos" } } }).problems[0]?.[0]).toContain(
-      `connects with auth.type ${listed}:`,
+      `connects with auth.type ${listed}, and with none alone over plain http`,
     )
     expect(problemsOf({ p: { url: URL, auth: { type: "oauth" } } })).toEqual({
       targets: ["p"],

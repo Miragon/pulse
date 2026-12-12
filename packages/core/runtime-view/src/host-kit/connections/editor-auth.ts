@@ -86,7 +86,8 @@ export class EditorAuth {
     const everywhere = CONNECTING.filter((type) =>
       EditorAuth.DIALECTS.every((dialect) => EditorAuth.takes(dialect, type)),
     )
-    return `This client connects with auth.type ${EditorAuth.anyOf(everywhere)}: use one of them.`
+    const plain = EditorAuth.anyOf(WITHOUT_A_SECRET)
+    return `This client connects with auth.type ${EditorAuth.anyOf(everywhere)}, and with ${plain} alone over plain http beyond this machine: use one of them.`
   }
 
   static unservedWayOut(profile: Profile, source: ProfileSource, unserved: Unserved): string {
