@@ -38,7 +38,19 @@ export class ProjectFileEdit {
       ([name]) => name === entry.name || name !== replacing,
     )
     const next = { ...Object.fromEntries(kept), [entry.name]: entry.profile }
-    return { text: profileFileText({ ...root, profiles: next }) }
+    const only = ProjectFileEdit.onlyProfileOf(root, profiles, replacing)
+    const named = only === undefined ? {} : { defaultProfile: only }
+    return { text: profileFileText({ ...root, ...named, profiles: next }) }
+  }
+
+  private static onlyProfileOf(
+    root: Root,
+    profiles: Root,
+    replacing: string | undefined,
+  ): string | undefined {
+    const [only, ...more] = Object.keys(profiles)
+    const untouched = root.defaultProfile !== undefined || more.length > 0 || only === replacing
+    return untouched ? undefined : only
   }
 
   private static rootOf(text: string): Root | string {
