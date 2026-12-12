@@ -33,7 +33,8 @@ a problem naming its version. The MCP server reads one
 problem that says so. `cockpitUrl` adds _Open in Operate_ when it ends in `/operate`, on SaaS
 `https://<region>.api.camunda.io/<cluster id>/operate`; `*.operate.camunda.io` is due to go in 8.10.
 In VS Code, _Pulse: Add Engine…_ asks for each value (for SaaS those Camunda Hub shows), checks
-it, lists all for review and appends the profile to `.pulse.json`, never as the default.
+it, lists all for review and appends the profile to `.pulse.json`: a file's only profile so far
+stays the default, named in `defaultProfile`.
 
 | The cluster's API                  | `auth.type` in the profile                                                              | _Set Credentials_ asks for                                                      |
 | ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

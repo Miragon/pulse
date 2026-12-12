@@ -18,7 +18,7 @@ describe("adding a profile to the project file", () => {
     )
   })
 
-  test("appends it, keeps the other profiles as they are and never touches the default", () => {
+  test("appends it, keeps the other profiles as they are and the default the file names", () => {
     const current = JSON.stringify({
       profiles: { local: { url: "http://localhost:8080/engine-rest", auth: { type: "basic" } } },
       defaultProfile: "local",
@@ -109,5 +109,73 @@ describe("adding a profile to the project file", () => {
     expect(ProjectFileEdit.withProfile(current, { ...SAAS, name: "local" }, "saas-bru-2")).toEqual({
       problem: "It already has a profile named local.",
     })
+  })
+})
+
+describe("the default the file gives the CLI and the MCP server", () => {
+  const LOCAL = { url: "http://localhost:8080/engine-rest" }
+
+  test("names the file's only profile in defaultProfile, so it stays their default beside the new one", () => {
+    const current = JSON.stringify({ $schema: SCHEMA, profiles: { local: LOCAL } })
+
+    expect(ProjectFileEdit.withProfile(current, SAAS)).toEqual(
+      written({
+        $schema: SCHEMA,
+        defaultProfile: "local",
+        profiles: { local: LOCAL, "saas-bru-2": SAAS.profile },
+      }),
+    )
+  })
+
+  test("names an only profile the format refuses too, since the CLI takes it as its default all the same", () => {
+    const current = JSON.stringify({ profiles: { local: { auth: { type: "basic" } } } })
+
+    expect(ProjectFileEdit.withProfile(current, SAAS)).toEqual(
+      written({
+        defaultProfile: "local",
+        profiles: { local: { auth: { type: "basic" } }, "saas-bru-2": SAAS.profile },
+      }),
+    )
+  })
+
+  test("names an only profile without a valid name too, so the CLI keeps refusing a default there", () => {
+    const current = JSON.stringify({ profiles: { "local engine": LOCAL } })
+
+    expect(ProjectFileEdit.withProfile(current, SAAS)).toEqual(
+      written({
+        defaultProfile: "local engine",
+        profiles: { "local engine": LOCAL, "saas-bru-2": SAAS.profile },
+      }),
+    )
+  })
+
+  test.each([
+    ["no profile", { profiles: {} }],
+    ["several profiles and no default", { profiles: { a: LOCAL, b: LOCAL } }],
+    ["a default of its own", { defaultProfile: "b", profiles: { a: LOCAL, b: LOCAL } }],
+    ["a default that names no profile", { defaultProfile: "gone", profiles: { a: LOCAL } }],
+    ["a default that is no name", { defaultProfile: 7, profiles: { a: LOCAL } }],
+    ["a default that is null", { defaultProfile: null, profiles: { a: LOCAL } }],
+  ])("leaves the default of a file with %s as it stands", (_, file) => {
+    const { profiles, ...rest } = file
+
+    expect(ProjectFileEdit.withProfile(JSON.stringify(file), SAAS)).toEqual(
+      written({ ...rest, profiles: { ...profiles, "saas-bru-2": SAAS.profile } }),
+    )
+  })
+
+  test("never names the profile it wrote itself on an earlier try", () => {
+    const own = JSON.stringify({ profiles: { "saas-bru-2": {} } })
+    const beside = JSON.stringify({
+      defaultProfile: "local",
+      profiles: { local: LOCAL, "saas-bru-2": {} },
+    })
+
+    expect(ProjectFileEdit.withProfile(own, { ...SAAS, name: "saas" }, "saas-bru-2")).toEqual(
+      written({ profiles: { saas: SAAS.profile } }),
+    )
+    expect(ProjectFileEdit.withProfile(beside, SAAS, "saas-bru-2")).toEqual(
+      written({ defaultProfile: "local", profiles: { local: LOCAL, "saas-bru-2": SAAS.profile } }),
+    )
   })
 })
