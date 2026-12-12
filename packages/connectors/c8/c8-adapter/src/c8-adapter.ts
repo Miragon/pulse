@@ -1,4 +1,10 @@
-import { C8Commands, C8Runtime, type C8RuntimeOptions, IncidentTypes } from "@miragon/pulse-c8-core"
+import {
+  C8Commands,
+  C8Runtime,
+  type C8RuntimeOptions,
+  type CamundaTransport,
+  IncidentTypes,
+} from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type {
   BpmnDialect,
@@ -37,16 +43,7 @@ export class C8Adapter implements EngineAdapter {
     if (connection.readOnly !== false) {
       return undefined
     }
-    const commands = C8Commands.over(this.transports.writing(connection), {
-      ...this.options,
-      operationReference: () => this.references.mint(),
-    })
-    return {
-      retryIncident: (incidentId) => commands.retryIncident(incidentId),
-      retriesIncidentType: (incidentType) => IncidentTypes.retried(incidentType),
-      setVariable: (instanceId, change) => commands.setVariable(instanceId, change),
-      cancelInstance: (instanceId, reason) => commands.cancelInstance(instanceId, reason),
-    }
+    return this.commandsOver(this.transports.writing(connection), () => this.references.mint())
   }
 
   webUi(webUiUrl: string): EngineWebUi | undefined {
@@ -55,5 +52,19 @@ export class C8Adapter implements EngineAdapter {
 
   cli(): EngineCli | undefined {
     return undefined
+  }
+
+  private commandsOver(
+    transport: CamundaTransport,
+    operationReference: () => number,
+  ): EngineCommands {
+    const commands = C8Commands.over(transport, { ...this.options, operationReference })
+    return {
+      retryIncident: (incidentId) => commands.retryIncident(incidentId),
+      retriesIncidentType: (incidentType) => IncidentTypes.retried(incidentType),
+      setVariable: (instanceId, change) => commands.setVariable(instanceId, change),
+      cancelInstance: (instanceId, reason) => commands.cancelInstance(instanceId, reason),
+      withOperationReference: (reference) => this.commandsOver(transport, () => reference),
+    }
   }
 }

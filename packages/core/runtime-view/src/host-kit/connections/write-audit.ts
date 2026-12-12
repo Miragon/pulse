@@ -2,6 +2,7 @@ import { RuntimeError } from "@miragon/pulse-engine-core"
 import type { BulkOutcomeReport, PanelEnd } from "../../core/index.js"
 import type { Environment } from "../../core/protocol/index.js"
 import type { EngineTarget } from "./engine-target.js"
+import { OperationReferences } from "./operation-references.js"
 
 export interface AuditLog {
   info(message: string): void
@@ -15,7 +16,8 @@ export interface AuditedEngine {
 export interface AuditedWrite<Result> {
   readonly operation: string
   readonly fields: string
-  run(): Promise<Result>
+  readonly sendsReference?: boolean
+  run(operationReference?: number): Promise<Result>
   resultFields?(result: Result): string
 }
 
@@ -30,12 +32,17 @@ export interface ConfirmationAnswer {
 const IDS_PER_LINE = 100
 
 export class WriteAudit {
-  constructor(private readonly log: AuditLog) {}
+  constructor(
+    private readonly log: AuditLog,
+    private readonly references = new OperationReferences(),
+  ) {}
 
   async recordWrite<Result>(engine: AuditedEngine, write: AuditedWrite<Result>): Promise<Result> {
-    const line = `${write.operation} ${this.engineFields(engine)} ${write.fields}`
+    const reference = write.sendsReference === true ? this.references.mint() : undefined
+    const named = reference === undefined ? "" : ` ref=${String(reference)}`
+    const line = `${write.operation}${named} ${this.engineFields(engine)} ${write.fields}`
     try {
-      const result = await write.run()
+      const result = await write.run(reference)
       const extra = write.resultFields?.(result)
       this.log.info(`${line} result=done${extra === undefined ? "" : ` ${extra}`}`)
       return result
