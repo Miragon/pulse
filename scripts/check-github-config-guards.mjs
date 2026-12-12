@@ -22,6 +22,8 @@ export const ALWAYS_ON_GUARDS = [
   "scripts/docs-refs.test.mjs",
   "scripts/old-names.test.mjs",
   "scripts/camunda8-scope.test.mjs",
+  // What the Markdown says a cluster writes, beside what it says a cluster shows.
+  "scripts/camunda8-scope.writes.test.mjs",
   "scripts/verification-claims.test.mjs",
   "scripts/markdown-tables.test.mjs",
   // The pages under docs/ against the sidebar of the site's config.
