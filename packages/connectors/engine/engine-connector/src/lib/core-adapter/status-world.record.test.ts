@@ -18,8 +18,9 @@
  * changes (the process screen of pulse-status-approval, its version's instances at the
  * multi-instance user task, the instance screen of APR-139-2, a board with a diagram of that
  * process and a counter at that task) and writes their answers and what the feeds gave, then the
- * model's job lists beside the cockpit's jobs (#841 M6) and its task lists beside the process and
- * instance screens of the same tasks (U6), whose answers the lists' numbers tests replay. It fails
+ * model's job lists beside the cockpit's jobs (#841 M6), its task lists beside the process and
+ * instance screens of the same tasks (U6) and the open user tasks per element of the tool and the
+ * process flow beside them (#941), whose answers the numbers tests replay. It fails
  * where the recorded engine could not replay an answer (recording-proxy.test-support.ts).
  */
 
@@ -70,9 +71,10 @@ const SCREENS_ABOUT =
   "its instances at Activity_ApproveEach, at asOf, and what the MCP server's feeds give of " +
   "them, which the editors' C7 adapter builds alike, recorded by pnpm record:status-world; " +
   "beside them, without an expected form, the cockpit's jobs beside the model's job lists, " +
-  "the model's incident list narrowed by each of its filters and its task lists beside the " +
-  "process and instance screens of the same tasks, whose numbers tests hold each to the other " +
-  "over the same answers."
+  "the model's incident list narrowed by each of its filters, its task lists beside the " +
+  "process and instance screens of the same tasks, and engine_activity_counts and the process " +
+  "flow's Running of pulse-status-approval beside its task list, whose numbers tests hold each " +
+  "to the other over the same answers."
 
 /** What the server's surfaces give of one engine, by default and at the world's edge. */
 interface Judged {

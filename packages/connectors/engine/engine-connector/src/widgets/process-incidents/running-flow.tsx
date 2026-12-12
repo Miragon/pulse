@@ -106,6 +106,12 @@ export function RunningFlow({
               value: (a) => a.failedJobs,
               hideBelow: "sm",
             },
+            // As on a cluster's flow (#941): the tool's count, "—" where it failed.
+            {
+              label: t("procIncFlow.valuesColOpenTasks"),
+              value: (a) => a.openTasks,
+              hideBelow: "sm",
+            },
           ]}
         />
       )}

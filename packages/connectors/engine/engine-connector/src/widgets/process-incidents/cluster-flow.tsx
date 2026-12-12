@@ -25,8 +25,8 @@ import { ActivityValues, type ValueColumn } from "./activity-values.js"
  * diagram they were summed onto, in the one badge scheme. "Incidents" draws each element's open
  * root incidents and an undivided container's incidents together as one quiet badge; "Running"
  * every count with the values per activity, each element's jobs without retries among them as on
- * Camunda 7 (#841 J6) and its open user tasks (U3), a lower bound shown as one; "Throughput" says
- * why a cluster has none.
+ * Camunda 7 (#841 J6) and its open user tasks (U3, on Camunda 7 too since #941), a lower bound
+ * shown as one; "Throughput" says why a cluster has none.
  */
 
 /** How many elements the model context names: the ones with the most running. */

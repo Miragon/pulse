@@ -76,6 +76,7 @@ const RUNNING: ActivityStatisticsData = {
       inDiagram: true,
       running: 7,
       failedJobs: 0,
+      openTasks: 0,
       incidents: 0,
       incidentsInCalledInstances: 0,
     },
@@ -85,6 +86,7 @@ const RUNNING: ActivityStatisticsData = {
       inDiagram: true,
       running: 3,
       failedJobs: 1,
+      openTasks: 3,
       incidents: 1,
       incidentsInCalledInstances: 0,
     },
@@ -95,6 +97,7 @@ const RUNNING: ActivityStatisticsData = {
       inDiagram: true,
       running: 2,
       failedJobs: 2,
+      openTasks: 0,
       incidents: 0,
       incidentsInCalledInstances: 2,
     },
@@ -104,6 +107,7 @@ const RUNNING: ActivityStatisticsData = {
       inDiagram: false,
       running: 1,
       failedJobs: 0,
+      openTasks: 0,
       incidents: 0,
       incidentsInCalledInstances: 0,
     },
@@ -209,20 +213,41 @@ describe("definition view flow: Running", () => {
 
     const table = await screen.findByRole("region", { name: "Values per activity" })
     const rows = within(table).getAllByRole("row").slice(1)
-    // Running, incidents, incidents in called instances, jobs without retries.
+    // Running, incidents, incidents in called instances, jobs without retries, open user tasks.
     expect(rows.map((row) => row.textContent)).toEqual([
-      "Send policy sendPolicy7000",
-      "Assess assess3101",
-      "notify2022",
-      "Legacy check legacyCheck · only in older versions1000",
+      "Send policy sendPolicy70000",
+      "Assess assess31013",
+      "notify20220",
+      "Legacy check legacyCheck · only in older versions10000",
     ])
     // Its head beside the incidents', kept at every width: the quiet badge's words. A narrow
-    // region drops the jobs without retries alone (their cells' rule, which happy-dom cannot
-    // apply).
+    // region drops the jobs without retries and the open user tasks alone (their cells' rule,
+    // which happy-dom cannot apply), as a cluster's flow does.
     expect(table.querySelector("thead")?.textContent).toContain("IncidentsIn called instances")
     const rules = table.closest("[data-list-table]")?.querySelector("style")?.textContent ?? ""
     expect(rules).not.toContain(":nth-child(4) { display: none; }")
     expect(rules).toContain(":nth-child(5) { display: none; }")
+    expect(rules).toContain(":nth-child(6) { display: none; }")
+  })
+
+  // #941: the column a cluster's flow shows, its header the count term, "—" where the count failed.
+  it("counts each element's open user tasks, an unknown count as —", async () => {
+    renderFlow(props, {
+      ...RUNNING,
+      activities: RUNNING.activities.map((a) => ({ ...a, openTasks: null })),
+    })
+    await chooseRunning()
+
+    const table = await screen.findByRole("region", { name: "Values per activity" })
+    const head = [...table.querySelectorAll("th")].map((cell) => cell.textContent)
+    expect(head.at(-1)).toBe("Open user tasks")
+    const rows = within(table).getAllByRole("row").slice(1)
+    expect(rows.map((row) => row.querySelectorAll("td")[5]?.textContent)).toEqual([
+      "—",
+      "—",
+      "—",
+      "—",
+    ])
   })
 
   it("has no column for incidents in called instances where no element has one", async () => {
@@ -234,7 +259,7 @@ describe("definition view flow: Running", () => {
 
     const table = await screen.findByRole("region", { name: "Values per activity" })
     expect(table.querySelector("thead")?.textContent).toBe(
-      "ActivityRunningIncidentsJobs without retries",
+      "ActivityRunningIncidentsJobs without retriesOpen user tasks",
     )
   })
 

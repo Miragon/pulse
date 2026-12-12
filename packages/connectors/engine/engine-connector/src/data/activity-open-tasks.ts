@@ -1,9 +1,11 @@
 /**
  * The open user tasks of `engine_activity_counts`: per element that holds a token where tasks can
- * wait, the open tasks and the oldest's creation, summed over the scopes the counts read (a
- * version's, the key's runs, or a version number's in each tenant that has it). A Camunda 8 cluster
- * counts its own through the engine contract (contract/element-open-tasks.ts) and sums them by the
- * same rule (`summed`), its lower bounds and unknown oldest with them.
+ * wait (`taskElementsOf`), the open tasks and the oldest's creation, summed over the scopes the
+ * counts read (a version's, the key's runs, or a version number's in each tenant that has it). The
+ * process flow's "Running" counts its process's by the same rule (`openTaskCountsOf`), without the
+ * oldest, which it does not show (#941). A Camunda 8 cluster counts its own through the engine
+ * contract (contract/element-open-tasks.ts) and sums them by the same rule (`summed`), its lower
+ * bounds and unknown oldest with them.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
@@ -31,11 +33,34 @@ export interface OpenTasks {
  * Whether open tasks can wait at `activityId`: a user task of the diagram, or an element the
  * diagram cannot tell (unread, or only another version has it).
  */
-export function mayHoldTasks(xml: string | null): (activityId: string) => boolean {
+function mayHoldTasks(xml: string | null): (activityId: string) => boolean {
   if (xml === null) return () => true
   const userTasks = new Set(bpmnUserTaskIds(xml))
   const drawn = new Set(bpmnActivityIds(xml))
   return (activityId) => userTasks.has(activityId) || !drawn.has(activityId)
+}
+
+/**
+ * The elements whose open tasks are read, of `elements` with what each holds: those with a token
+ * where tasks can wait (`mayHoldTasks`); every other one holds none, counted 0 without a read.
+ */
+export function taskElementsOf(
+  elements: Iterable<readonly [string, { readonly active: number }]>,
+  xml: string | null,
+): string[] {
+  const tasksAt = mayHoldTasks(xml)
+  return [...elements].flatMap(([id, held]) => (held.active > 0 && tasksAt(id) ? [id] : []))
+}
+
+/** The query of the open tasks at `activityId` in `scope`. */
+const tasksQuery = (scope: TaskScope, activityId: string): TaskScope => ({
+  ...scope,
+  taskDefinitionKey: activityId,
+})
+
+/** How many open tasks wait at `activityId` in `scope`: the one count of both readers. */
+function countOpenTasksAt(client: Client, scope: TaskScope, activityId: string): Promise<number> {
+  return getTasksCount({ client, query: tasksQuery(scope, activityId) }).then(countOf)
 }
 
 /** The open tasks at `activityId` in `scope`: their count, and the oldest's creation where any. */
@@ -44,8 +69,8 @@ async function openTasksAt(
   scope: TaskScope,
   activityId: string,
 ): Promise<OpenTasks> {
-  const query = { ...scope, taskDefinitionKey: activityId }
-  const count = await getTasksCount({ client, query }).then(countOf)
+  const query = tasksQuery(scope, activityId)
+  const count = await countOpenTasksAt(client, scope, activityId)
   if (count === 0) return { count, oldest: null }
   const [oldest] = rowsOf<{ created?: string | null }>(
     await getTasks({
@@ -86,4 +111,20 @@ export async function openTasksOf(
   const tasks = new Map<string, OpenTasks>()
   for (const { id, open } of read) tasks.set(id, summed(tasks.get(id), open))
   return tasks
+}
+
+/**
+ * The open tasks at each of `elements` in `scope`, counted alone, `PARALLEL` reads at a time: the
+ * process flow's, whose column shows no oldest.
+ */
+export async function openTaskCountsOf(
+  client: Client,
+  scope: TaskScope,
+  elements: readonly string[],
+): Promise<Map<string, number>> {
+  const read = await mapLimit(elements, PARALLEL, async (id) => ({
+    id,
+    count: await countOpenTasksAt(client, scope, id),
+  }))
+  return new Map(read.map(({ id, count }) => [id, count]))
 }

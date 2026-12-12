@@ -99,6 +99,10 @@ function routes(overrides: FakeRoutes = {}): FakeRoutes {
           (row as { activityId: string }).activityId === r.query.activityId,
       ),
     }),
+    // A task waits at the user task for each of its five tokens.
+    "GET /task/count": (r: RecordedRequest) => ({
+      body: { count: r.query.taskDefinitionKey === "assess" ? 5 : 0 },
+    }),
     ...overrides,
   }
 }
@@ -131,6 +135,7 @@ describe("buildActivityStatisticsData", () => {
           inDiagram: true,
           running: 5,
           failedJobs: 0,
+          openTasks: 5,
           incidents: 0,
           incidentsInCalledInstances: 0,
         },
@@ -142,6 +147,7 @@ describe("buildActivityStatisticsData", () => {
           inDiagram: true,
           running: 2,
           failedJobs: 0,
+          openTasks: 0,
           incidents: 0,
           incidentsInCalledInstances: 2,
         },
@@ -152,6 +158,7 @@ describe("buildActivityStatisticsData", () => {
           inDiagram: true,
           running: 1,
           failedJobs: 2,
+          openTasks: 0,
           incidents: 3,
           incidentsInCalledInstances: 0,
         },
@@ -162,6 +169,7 @@ describe("buildActivityStatisticsData", () => {
           inDiagram: false,
           running: 0,
           failedJobs: 1,
+          openTasks: 0,
           incidents: 1,
           incidentsInCalledInstances: 0,
         },

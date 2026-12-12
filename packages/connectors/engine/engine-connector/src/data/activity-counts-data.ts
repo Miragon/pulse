@@ -11,7 +11,12 @@ import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/se
 import { createCallerCache } from "../lib/engine/per-engine.js"
 import { boundFailureText } from "../lib/mcp/failure-text.js"
 import { placeOnDiagram } from "./activity-diagram.js"
-import { mayHoldTasks, type OpenTasks, openTasksOf, type TaskScope } from "./activity-open-tasks.js"
+import {
+  type OpenTasks,
+  openTasksOf,
+  taskElementsOf,
+  type TaskScope,
+} from "./activity-open-tasks.js"
 import {
   type CountScope,
   countScopeOf,
@@ -347,12 +352,10 @@ async function readActivityCounts(
   const withIncidents = held.some(
     ([, counts]) => counts.incidents + counts.incidentsInCalledInstances > 0,
   )
-  const tasksAt = mayHoldTasks(xml)
-  const taskElements = held.flatMap(([id, counts]) => (counts.active > 0 && tasksAt(id) ? id : []))
   const [scan, tasksBy] = await Promise.all([
     // Enrichment: the newest incidents name each element's latest; unread, they are unknown.
     withIncidents ? optional(scanOf(client, counted)) : Promise.resolve(null),
-    openTasksOf(client, counted.tasks, taskElements),
+    openTasksOf(client, counted.tasks, taskElementsOf(held, xml)),
   ])
   const latestBy = latestIncidents(scan?.rows ?? [])
   // Enrichment: a copy holds no message; its root incident's, each read once, names the failure.

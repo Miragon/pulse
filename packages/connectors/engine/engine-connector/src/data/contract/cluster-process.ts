@@ -21,9 +21,9 @@
  *   cluster left undivided holds its incidents together, its own and its called instances' split
  *   null (B1), never a false split. Each element's jobs without retries are among them (#841 J6),
  *   the column the flow's values show as on Camunda 7, and its open user tasks (U3), a column
- *   Camunda 7's flow, whose feed reads none, does not show. Its affected activities are counted
- *   from them as Camunda 7 counts its own: those of the latest diagram, and those over every
- *   version, so an activity only older versions have is named apart, never lost.
+ *   Camunda 7's flow shows too since #941, each counted by the tool's rule. Its affected
+ *   activities are counted from them as Camunda 7 counts its own: those of the latest diagram, and
+ *   those over every version, so an activity only older versions have is named apart, never lost.
  * - Its incidents per activity (`activities`, slice C7) are told from those counts, an undivided
  *   container's own as its group's first page counts them (cluster-activities.ts), kept 30 s per
  *   engine for every caller as the screens' reads are (`containerFloor`); where they are read, its

@@ -12,8 +12,8 @@
  * the engine gives them, derived below from the
  * recorded answers (`COCKPIT_ANSWERS`: the root incidents and failed jobs from the recorded
  * incidents by c7-core's rule, and from the incidents a version's recorded statistics count at an
- * element whose incidents no screen reads, since it is no call activity), and the engine answers no
- * request beside them.
+ * element whose incidents no screen reads, since it is no call activity, and the open tasks at a
+ * user task from its tokens), and the engine answers no request beside them.
  */
 
 import { afterEach, describe, expect, it } from "vitest"
@@ -27,6 +27,7 @@ import {
   startRecordedEngine,
 } from "@miragon/pulse-http/testing/loopback"
 import type { ElementBadgeData, EngineScreenData, ProcessScreenData } from "@miragon/pulse-screens"
+import { bpmnUserTaskIds } from "../lib/bpmn/bpmn-parse.js"
 import { engineModule } from "../module.js"
 import {
   ENGINE_ACTIVITY_STATISTICS_DATA,
@@ -82,6 +83,7 @@ interface RecordedIncident {
 
 interface RecordedElement {
   readonly id: string
+  readonly instances: number
   readonly incidents: ReadonlyArray<{
     readonly incidentType: string
     readonly incidentCount: number
@@ -203,6 +205,27 @@ const get = (
   answer: unknown,
 ): RecordedAnswer => ({ method: "GET", path: `${ROOT}${path}`, query, answer })
 
+/**
+ * The open tasks at each user task of a key's latest diagram, as the engine counts them in the
+ * key's runs (the process flow's "Running", #941): one a token there over its versions, since
+ * Camunda 7 opens a user task's task as its token arrives.
+ */
+function openTasksOf(key: string, versions: readonly RecordedDefinition[]): RecordedAnswer[] {
+  const xml = answerAt(`${ROOT}/process-definition/${versions[0].id}/xml`) as { bpmn20Xml: string }
+  return bpmnUserTaskIds(xml.bpmn20Xml).map((activityId) =>
+    get(
+      "/task/count",
+      { processDefinitionKey: key, taskDefinitionKey: activityId },
+      {
+        count: versions
+          .flatMap((version) => elementsOf(version.id))
+          .filter((element) => element.id === activityId)
+          .reduce((sum, element) => sum + element.instances, 0),
+      },
+    ),
+  )
+}
+
 /** What the cockpit reads of a key beyond the screens' reads, as the engine answers it. */
 function keyAnswers(key: string): RecordedAnswer[] {
   const versions = versionsOf(key)
@@ -250,6 +273,7 @@ function keyAnswers(key: string): RecordedAnswer[] {
         })),
       ),
     ),
+    ...openTasksOf(key, versions),
   ]
 }
 
