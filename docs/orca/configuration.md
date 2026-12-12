@@ -32,7 +32,7 @@ it, and never creates it. A workspace that holds the project file only under its
 even the one on `localhost:8080`; the gear opens that file and creates no second one.
 
 Credentials go in with the login form of the panel, which opens when an engine needs one: a
-username and password, or a Camunda 8 client's ID and secret. They live in Orca's secret storage,
+username and password, or a client's ID and secret. They live in Orca's secret storage,
 in the OS key store, bound to the file's path and the engine's address, and a client's also to its
 token endpoint; Pulse reads none of the credentials your CLI config holds for the CLI.
 
