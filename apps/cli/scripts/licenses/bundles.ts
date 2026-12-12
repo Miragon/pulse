@@ -74,16 +74,6 @@ export const CLI_LAYOUT: Layout = {
           "https://github.com/operaton/operaton-mcp (resources/operaton-rest-api.json)",
       }),
   },
-  // the copy of a licence a bundled package names but ships no file of (owner decision 2026-12-11)
-  licenceFiles: {
-    "@bomb.sh/tab@0.0.22": {
-      dir: "apps/cli/licences/@bomb.sh/tab",
-      from:
-        "none in its npm package, whose package.json names MIT; the LICENSE that " +
-        "https://github.com/bombshell-dev/tab/pull/168 adds (commit dcf7c170), which its " +
-        "maintainers approved and no release of tab holds yet",
-    },
-  },
 }
 
 /** The modules one bundle holds code of: tsdown's module graph of it, without empty modules. */

@@ -154,10 +154,9 @@ pull request. Every module is a package's under node_modules,
 a virtual module of the bundler or a file of this repository, Miragon's under MIT like each of
 Pulse's packages in a bundle; anything else fails the generator, and so does a work without a
 licence file or one that keeps its licence texts in a folder. A package that names its licence
-but ships no file of it (`@bomb.sh/tab`, owner decision 2026-12-11) gets a copy of the text under
-`apps/cli/licences/`, named with its version and where the copy comes from in `licenceFiles` of
-`CLI_LAYOUT`; the test fails on a copy no bundled version reads, so a bump to a release that ships
-its own file drops the copy. A module of the CLI that carries
+but ships no file of it gets a copy of the text in a folder of the CLI, which `licenceFiles` of
+`CLI_LAYOUT` names with its version and where the copy comes from; the test fails on a copy no
+bundled version reads, so a bump to a release that ships its own file drops the copy. A module of the CLI that carries
 another work's text names that work in `CLI_LAYOUT` of `apps/cli/scripts/licenses/bundles.ts`,
 as a new virtual module does: the catalog carries the Operaton spec's descriptions (Apache-2.0,
 its `LICENSE` and `NOTICE` in `packages/connectors/c7/c7-core/spec/`), and the file says that

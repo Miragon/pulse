@@ -62,7 +62,7 @@
     "commander": "15.1.0"
   },
   "devDependencies": {
-    "@bomb.sh/tab": "0.0.22",
+    "@bomb.sh/tab": "0.0.24",
     "@miragon/pulse-c7-core": "workspace:*",
     "@miragon/pulse-c8-core": "workspace:*",
     "@miragon/pulse-engine-core": "workspace:*",
