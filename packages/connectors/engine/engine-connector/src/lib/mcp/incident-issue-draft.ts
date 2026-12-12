@@ -45,8 +45,8 @@ export interface IncidentIssueInput {
   /** The process's key: Camunda 7's definition key, a cluster's BPMN process ID. */
   readonly definitionKey?: string | null
   /**
-   * The business key of the incident's instance: no row where the dialect's draft names none,
-   * "unknown" for null, `NO_VALUE` where the instance holds none.
+   * The business key of the incident's instance, on both dialects (#941): no row where the
+   * incident has no instance, "unknown" for null, `NO_VALUE` where the instance holds none.
    */
   readonly businessKey?: string | null
   readonly stacktrace?: string | null
