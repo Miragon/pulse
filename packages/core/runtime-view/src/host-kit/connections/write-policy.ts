@@ -1,3 +1,4 @@
+import { DIALECT_READ_ONLY } from "@miragon/pulse-profile"
 import type { WriteOffers } from "../../core/index.js"
 import type { EngineAccess } from "../../core/protocol/index.js"
 import type { Credentials } from "./connection.js"
@@ -35,9 +36,7 @@ export class WritePolicy {
       return WritePolicy.denied(`Writes are turned off with ${wording.setting}.`)
     }
     if (target.readOnly === true) {
-      return WritePolicy.denied(
-        `${target.name} is a read-only profile in ${WritePolicy.fileOf(target)}.`,
-      )
+      return WritePolicy.denied(WritePolicy.readOnlyNote(target))
     }
     const loopback = TargetHosts.isLoopback(target)
     if (!loopback && setting === "localOnly") {
@@ -61,6 +60,13 @@ export class WritePolicy {
           writable: true,
           note: `Pulse may ${WritePolicy.listed(writes)} on ${target.name}. Turn this off with ${wording.setting}.`,
         }
+  }
+
+  private static readOnlyNote(target: EngineTarget): string {
+    const file = WritePolicy.fileOf(target)
+    return DIALECT_READ_ONLY[target.engine]
+      ? `${target.name} in ${file} does not say "readOnly": false, and a profile of its flavor is read-only without it.`
+      : `${target.name} is a read-only profile in ${file}.`
   }
 
   private static namesAPerson(target: EngineTarget, credentials: Credentials): boolean {
