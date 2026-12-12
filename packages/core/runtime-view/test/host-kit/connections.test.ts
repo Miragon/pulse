@@ -106,7 +106,7 @@ describe("parsing the profiles of .pulse.json", () => {
       login: { namesClientSecret: false },
     })
     expect(parsed.problems.map((problem) => problem.detail())).toEqual([
-      `${FILE}: profile "cluster": This client does not apply headers, so it refuses the profile rather than ignore it. Remove headers from this profile, or use one without them.`,
+      `${FILE}: profile "cluster": This client does not apply headers, so it refuses the profile rather than ignore it. Keep this profile for the CLI, and add a profile without headers for this client.`,
       `${FILE}: profile "named": engine names a process engine this client does not reach: it reaches only "default".`,
       `${FILE}: profile "bad-url": url is no URL: use a URL such as http://localhost:8080/engine-rest.`,
       `${FILE}: profile "bearer": This client cannot authenticate with this auth.type. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.`,

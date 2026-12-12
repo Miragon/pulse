@@ -97,7 +97,7 @@
     "targets": ["none", "basic", "oauth", "endpoints", "client-credentials", "absent"],
     "problems": [
       "profile \"bearer\": This client cannot authenticate with this auth.type. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.",
-      "profile \"passthrough\": This client cannot authenticate with this auth.type. Set auth.type to none, basic, or clientCredentials."
+      "profile \"passthrough\": This client cannot authenticate with this auth.type. Set auth.type to none."
     ]
   },
   "auth-token": {

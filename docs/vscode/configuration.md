@@ -33,8 +33,8 @@ profile that sets `headers`, uses a key the format does not know, the auth type 
 `passthrough`, lacks its `url` (Pulse reads no `PULSE_CLI_*` variable but `PULSE_CLI_CONFIG`) or,
 in a project file, names a credential (a password, a token or the variable that holds one) shows
 up as a problem in the Engines view instead of connecting, and the problem says what to change,
-never a change that breaks a profile the CLI signs in with; the other profiles of the file still
-list engines. A profile with `oauth` (an `issuer`, or both endpoints, and a `clientId`) signs you
+never one that breaks a profile for the CLI or the MCP server; the file's other profiles still list
+engines. A profile with `oauth` (an `issuer`, or both endpoints, and a `clientId`) signs you
 in from Pulse: _Pulse: Sign In…_, or _Set Credentials…_ on such an engine, opens the login page in
 your browser and takes its answer on `http://127.0.0.1:<port>/callback`, the port of
 `redirectPort` or any free one, as the CLI's `pulse auth login` does. Pulse signs in as a public

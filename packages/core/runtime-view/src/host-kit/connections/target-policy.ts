@@ -3,6 +3,13 @@ import { EditorAuth } from "./editor-auth.js"
 import type { EngineTarget } from "./engine-target.js"
 import { TargetHosts } from "./target-hosts.js"
 
+const SIGNING_IN: ReadonlySet<Credentials["kind"]> = new Set([
+  "signedIn",
+  "signedOut",
+  "signInRefused",
+  "savedForAnotherEndpoint",
+])
+
 export class TargetPolicy {
   static refusal(target: EngineTarget, credentials: Credentials): string | undefined {
     if (target.auth.kind === "oauth2") {
@@ -17,12 +24,21 @@ export class TargetPolicy {
     return TargetPolicy.clearText(target)
   }
 
+  static tokensInClearText(target: EngineTarget): string | undefined {
+    return TargetHosts.inClearText(target.endpoint)
+      ? `${target.name} would send its tokens over plain HTTP. Use an https endpoint.`
+      : undefined
+  }
+
   private static signInRefusal(target: EngineTarget, credentials: Credentials): string | undefined {
+    if (!SIGNING_IN.has(credentials.kind)) {
+      return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target)}`
+    }
+    const clearText = TargetPolicy.tokensInClearText(target)
+    if (clearText !== undefined) {
+      return clearText
+    }
     switch (credentials.kind) {
-      case "signedIn":
-        return TargetHosts.inClearText(target.endpoint)
-          ? `${target.name} would send its tokens over plain HTTP. Use an https endpoint.`
-          : undefined
       case "signedOut":
         return `Sign in to ${target.name} first: Set credentials opens its login page in your browser.`
       case "signInRefused":
@@ -30,7 +46,7 @@ export class TargetPolicy {
       case "savedForAnotherEndpoint":
         return `The endpoint of ${target.name} moved from ${credentials.savedFor} to ${TargetHosts.credentialOrigins(target)} since you signed in. Check the change, then sign in again with Set credentials.`
       default:
-        return `Profile "${target.name}" uses auth.type oauth, which this client cannot sign in with. ${EditorAuth.keepForTheCli(target.engine)}`
+        return undefined
     }
   }
 
@@ -44,6 +60,6 @@ export class TargetPolicy {
     }
     return auth.kind === "basic"
       ? `${target.name} would send basic credentials over plain HTTP. Use an https endpoint.`
-      : `${target.name} would send its tokens over plain HTTP. Use an https endpoint.`
+      : TargetPolicy.tokensInClearText(target)
   }
 }

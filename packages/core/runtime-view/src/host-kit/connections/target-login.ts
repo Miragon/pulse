@@ -32,6 +32,8 @@ export class TargetLogin {
       return `${target.name} has no profile, so Pulse sends no login. Add a profile with auth.type ${types} to ${ProjectFile.NAME} or your CLI config.`
     }
     const file = ProfileSource.of(source.kind).inSentence(source.path)
-    return `The profile ${target.name} uses auth.type none, so Pulse sends no login. Set its auth.type to ${types} in ${file}.`
+    return TargetHosts.inClearText(target.endpoint)
+      ? `The profile ${target.name} uses auth.type none, so Pulse sends no login, and over plain HTTP it sends none: give it an https url and auth.type ${types} in ${file}.`
+      : `The profile ${target.name} uses auth.type none, so Pulse sends no login. Set its auth.type to ${types} in ${file}.`
   }
 }

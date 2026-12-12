@@ -149,6 +149,16 @@ describe("a person's sign-in from the editor", () => {
     expect(secrets.values.size).toBe(0)
   })
 
+  test("refuses a sign-in toward plain http beyond this machine before it opens the browser", async () => {
+    const browser = new FakeBrowser(service)
+    const target = { ...targetWith(), endpoint: "http://shop.example.com/engine-rest" }
+
+    expect(await signIn(browser, target)).toEqual({
+      failed: "shop-sso would send its tokens over plain HTTP. Use an https endpoint.",
+    })
+    expect(service.authorizations).toEqual([])
+  })
+
   test("says when the browser does not open", async () => {
     expect(await signIn(new FakeBrowser(service, () => [], false))).toEqual({
       failed: "Pulse could not open your browser at the login page.",

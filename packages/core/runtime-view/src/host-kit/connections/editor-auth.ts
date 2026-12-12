@@ -1,7 +1,6 @@
 import {
   type AuthType,
   authTypeOf,
-  DEFAULT_FLAVOR,
   type Dialect,
   DIALECT_AUTH_TYPES,
   describeProblem,
@@ -10,8 +9,9 @@ import {
   type Profile,
   type ProfileAuth,
 } from "@miragon/pulse-profile"
-import type { OAuthLogin, TargetAuth } from "./engine-target.js"
+import type { EngineTarget, OAuthLogin, TargetAuth } from "./engine-target.js"
 import type { ProfileSource } from "./profile-source.js"
+import { TargetHosts } from "./target-hosts.js"
 import { TokenEndpoint } from "./token-endpoint.js"
 
 export interface LoginFields {
@@ -23,6 +23,15 @@ export interface Refused {
   readonly refused: string
 }
 
+export interface Unserved {
+  readonly authType: boolean
+  readonly headers: boolean
+  readonly withUrlAndDefaultEngine: boolean
+  readonly onlyOfItsFile: boolean
+}
+
+type Keeper = "CLI" | "MCP server"
+
 const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
   none: { kind: "none" },
   basic: { kind: "basic" },
@@ -30,7 +39,10 @@ const KINDS: Readonly<Partial<Record<AuthType, TargetAuth>>> = {
 
 const CONNECTING: readonly AuthType[] = ["none", "basic", "clientCredentials"]
 const SIGNING_IN: readonly AuthType[] = ["basic", "clientCredentials"]
-const CLI_DIALECT: Dialect = FLAVORS[DEFAULT_FLAVOR]
+const WITHOUT_A_SECRET: readonly AuthType[] = ["none"]
+const SERVED_BY_THE_SERVER_ALONE: AuthType = "passthrough"
+const CLI: Keeper = "CLI"
+const MCP_SERVER: Keeper = "MCP server"
 const BASIC_LOGIN: LoginFields = { identity: "Username", secret: "Password" }
 const CLIENT_LOGIN: LoginFields = { identity: "Client ID", secret: "Client secret" }
 const SECRET_ONLY: LoginFields = { secret: "Client secret" }
@@ -77,26 +89,30 @@ export class EditorAuth {
     return `This client connects with auth.type ${EditorAuth.anyOf(everywhere)}: use one of them.`
   }
 
-  static authTypeWayOut(profile: Profile, source: ProfileSource): string {
-    const dialect = dialectOf(profile)
-    if (authTypeOf(profile) !== "passthrough") {
-      return EditorAuth.keepForTheCli(dialect)
+  static unservedWayOut(profile: Profile, source: ProfileSource, unserved: Unserved): string {
+    const types = EditorAuth.connectingTo(profile.url, dialectOf(profile))
+    const keeper = EditorAuth.keeperOf(profile, source, unserved)
+    if (keeper === undefined) {
+      return unserved.headers
+        ? `Remove headers and set auth.type to ${types}.`
+        : `Set auth.type to ${types}.`
     }
-    const setType = `Set auth.type to ${EditorAuth.anyOf(EditorAuth.connectingIn(dialect))}`
-    return source.isUserConfig()
-      ? `${setType}.`
-      : `${setType}, or keep this profile for the MCP server.`
+    const wants = [
+      ...(unserved.headers ? ["without headers"] : []),
+      ...(unserved.authType ? [`with auth.type ${types}`] : []),
+    ]
+    return EditorAuth.keepFor(keeper, unserved.onlyOfItsFile, wants.join(" and "))
   }
 
-  static headersWayOut(profile: Profile, source: ProfileSource): string {
-    return source.isUserConfig() && dialectOf(profile) === CLI_DIALECT
-      ? "Keep this profile for the CLI, and add a profile without headers for this client."
-      : "Remove headers from this profile, or use one without them."
+  static keepForTheCli(target: EngineTarget): string {
+    const types = EditorAuth.connectingTo(target.endpoint, target.engine)
+    return EditorAuth.keepFor(CLI, target.onlyOfItsFile === true, `with auth.type ${types}`)
   }
 
-  static keepForTheCli(dialect: Dialect): string {
-    const types = EditorAuth.anyOf(EditorAuth.connectingIn(dialect))
-    return `Keep this profile for the CLI, and add a profile with auth.type ${types} for this client.`
+  static connectsAs(profile: Profile): boolean {
+    const type = authTypeOf(profile)
+    const inClearText = profile.url !== undefined && TargetHosts.inClearText(profile.url)
+    return inClearText ? WITHOUT_A_SECRET.includes(type) : EditorAuth.AUTH_TYPES.includes(type)
   }
 
   private static clientCredentials(auth: ProfileAuth): TargetAuth | Refused {
@@ -127,6 +143,11 @@ export class EditorAuth {
     }
   }
 
+  private static connectingTo(url: string | undefined, dialect: Dialect): string {
+    const inClearText = url !== undefined && TargetHosts.inClearText(url)
+    return EditorAuth.anyOf(inClearText ? WITHOUT_A_SECRET : EditorAuth.connectingIn(dialect))
+  }
+
   private static connectingIn(dialect: Dialect): AuthType[] {
     return CONNECTING.filter((type) => EditorAuth.takes(dialect, type))
   }
@@ -138,5 +159,22 @@ export class EditorAuth {
 
   private static anyOf(types: readonly string[]): string {
     return new Intl.ListFormat("en", { type: "disjunction" }).format(types)
+  }
+
+  private static keeperOf(
+    profile: Profile,
+    source: ProfileSource,
+    unserved: Unserved,
+  ): Keeper | undefined {
+    if (authTypeOf(profile) !== SERVED_BY_THE_SERVER_ALONE) {
+      return CLI
+    }
+    const served = unserved.withUrlAndDefaultEngine && !unserved.headers && !source.isUserConfig()
+    return served ? MCP_SERVER : undefined
+  }
+
+  private static keepFor(keeper: Keeper, onlyOfItsFile: boolean, wants: string): string {
+    const naming = onlyOfItsFile ? ", name it in defaultProfile," : ","
+    return `Keep this profile for the ${keeper}${naming} and add a profile ${wants} for this client.`
   }
 }

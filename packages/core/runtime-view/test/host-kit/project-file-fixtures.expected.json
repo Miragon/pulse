@@ -108,7 +108,7 @@
     "targets": ["none", "basic", "oauth", "endpoints", "client-credentials", "absent"],
     "problems": [
       "profile \"bearer\": This client cannot authenticate with this auth.type. Keep this profile for the CLI, and add a profile with auth.type none, basic, or clientCredentials for this client.",
-      "profile \"passthrough\": This client cannot authenticate with this auth.type. Set auth.type to none, basic, or clientCredentials, or keep this profile for the MCP server."
+      "profile \"passthrough\": This client cannot authenticate with this auth.type. Keep this profile for the MCP server, and add a profile with auth.type none for this client."
     ]
   },
   "auth-token": {
@@ -313,7 +313,7 @@
   "every-profile-key": {
     "targets": [],
     "problems": [
-      "profile \"shop\": This client does not apply headers, so it refuses the profile rather than ignore it. Remove headers from this profile, or use one without them."
+      "profile \"shop\": This client does not apply headers, so it refuses the profile rather than ignore it. Keep this profile for the CLI, name it in defaultProfile, and add a profile without headers for this client."
     ]
   },
   "flavor-not-string": {
@@ -341,7 +341,7 @@
   "header-boundaries": {
     "targets": [],
     "problems": [
-      "profile \"local\": This client does not apply headers, so it refuses the profile rather than ignore it. Remove headers from this profile, or use one without them."
+      "profile \"local\": This client does not apply headers, so it refuses the profile rather than ignore it. Keep this profile for the CLI, name it in defaultProfile, and add a profile without headers for this client."
     ]
   },
   "header-invalid": {
@@ -387,7 +387,7 @@
       "profile \"local\": auth.passwordEnv is set, but a file others share names no credential, neither a secret nor the variable that holds one.",
       "profile \"prod-a\": auth.passwordEnv is set, but a file others share names no credential, neither a secret nor the variable that holds one.",
       "profile \"prod-b\": auth.tokenEnv is set, but a file others share names no credential, neither a secret nor the variable that holds one.",
-      "profile \"staging\": This client cannot authenticate with this auth.type. Set auth.type to none, basic, or clientCredentials, or keep this profile for the MCP server.",
+      "profile \"staging\": This client cannot authenticate with this auth.type. Keep this profile for the MCP server, and add a profile with auth.type none, basic, or clientCredentials for this client.",
       "profile \"dev.sso\": engine names a process engine this client does not reach: it reaches only \"default\"."
     ]
   },

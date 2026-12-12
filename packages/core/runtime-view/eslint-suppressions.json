@@ -44,11 +44,6 @@
       "count": 1
     }
   },
-  "test/host-kit/targets-parser.test.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/webview/board-screen.test.tsx": {
     "max-lines": {
       "count": 1

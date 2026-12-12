@@ -1,4 +1,5 @@
 import {
+  defaultProfileOf,
   describeProblem,
   dialectOf,
   isReadOnly,
@@ -10,7 +11,7 @@ import {
   refusalsOn,
   type Surface,
 } from "@miragon/pulse-profile"
-import { EditorAuth } from "./editor-auth.js"
+import { EditorAuth, type Unserved } from "./editor-auth.js"
 import type { EngineTarget } from "./engine-target.js"
 import { ProfileSource } from "./profile-source.js"
 import { TargetsProblem } from "./targets-problem.js"
@@ -49,8 +50,12 @@ export class TargetsParser {
     }
     const targets: EngineTarget[] = []
     const problems = file.notes.map((note) => this.problem(describeProblem(note), "warning"))
+    const onlyOfItsFile =
+      !this.source.isUserConfig() &&
+      file.defaultProfile === undefined &&
+      defaultProfileOf(file) !== undefined
     for (const verdict of file.profiles) {
-      const target = this.targetOf(verdict)
+      const target = this.targetOf(verdict, onlyOfItsFile)
       if (target instanceof TargetsProblem) {
         problems.push(target)
       } else {
@@ -61,14 +66,14 @@ export class TargetsParser {
     return { names, targets, problems }
   }
 
-  private targetOf(verdict: ProfileVerdict): EngineTarget | TargetsProblem {
+  private targetOf(verdict: ProfileVerdict, onlyOfItsFile: boolean): EngineTarget | TargetsProblem {
     const { name, profile } = verdict
     if (profile === undefined || name === undefined) {
-      return this.refusal(verdict, verdict.problems)
+      return this.refusal(verdict, verdict.problems, onlyOfItsFile)
     }
     const refusals = refusalsOn(profile, SURFACE)
     if (refusals.length > 0 || profile.url === undefined) {
-      return this.refusal(verdict, refusals)
+      return this.refusal(verdict, refusals, onlyOfItsFile)
     }
     const auth = EditorAuth.of(profile)
     if ("refused" in auth) {
@@ -81,6 +86,7 @@ export class TargetsParser {
       auth,
       source: { kind: this.source.kind, path: this.path },
       ...this.optionalsOf(profile),
+      ...(onlyOfItsFile ? { onlyOfItsFile } : {}),
     }
   }
 
@@ -95,32 +101,49 @@ export class TargetsParser {
     }
   }
 
-  private refusal(verdict: ProfileVerdict, problems: readonly Problem[]): TargetsProblem {
+  private refusal(
+    verdict: ProfileVerdict,
+    problems: readonly Problem[],
+    onlyOfItsFile: boolean,
+  ): TargetsProblem {
     const sentences = problems.map((problem) => describeProblem(problem))
-    const waysOut = problems.flatMap((problem) => this.wayOut(problem, verdict.profile) ?? [])
+    const waysOut = this.waysOut(problems, verdict.profile, onlyOfItsFile)
     return this.problem(
-      `${TargetsParser.subjectOf(verdict)}: ${[...sentences, ...new Set(waysOut)].join(" ")}`,
+      `${TargetsParser.subjectOf(verdict)}: ${[...sentences, ...waysOut].join(" ")}`,
     )
   }
 
-  private wayOut(problem: Problem, profile: Profile | undefined): string | undefined {
-    const { code, key } = problem
-    if (AUTH_KEY_CODES.has(code) || (code === "invalid" && key === "auth.type")) {
-      return EditorAuth.authKeysWayOut()
+  private waysOut(
+    problems: readonly Problem[],
+    profile: Profile | undefined,
+    onlyOfItsFile: boolean,
+  ): string[] {
+    if (problems.some((problem) => TargetsParser.isAuthKeyProblem(problem))) {
+      return [EditorAuth.authKeysWayOut()]
     }
     if (profile === undefined) {
-      return undefined
+      return []
     }
-    if (code === "key-not-served") {
-      return key === "headers" ? EditorAuth.headersWayOut(profile, this.source) : undefined
+    const refused = (wanted: ProblemCode) => problems.some(({ code }) => code === wanted)
+    const headers = problems.some(({ code, key }) => code === "key-not-served" && key === "headers")
+    if (!refused("auth-type-not-served") && !headers) {
+      return []
     }
-    return code === "auth-type-not-served"
-      ? EditorAuth.authTypeWayOut(profile, this.source)
-      : undefined
+    const unserved: Unserved = {
+      authType: !EditorAuth.connectsAs(profile),
+      headers,
+      withUrlAndDefaultEngine: !refused("url-missing") && !refused("process-engine-not-served"),
+      onlyOfItsFile,
+    }
+    return [EditorAuth.unservedWayOut(profile, this.source, unserved)]
   }
 
   private problem(message: string, severity?: "warning"): TargetsProblem {
     return new TargetsProblem(this.path, message, severity, this.source)
+  }
+
+  private static isAuthKeyProblem({ code, key }: Problem): boolean {
+    return AUTH_KEY_CODES.has(code) || (code === "invalid" && key === "auth.type")
   }
 
   private static subjectOf(verdict: ProfileVerdict): string {
