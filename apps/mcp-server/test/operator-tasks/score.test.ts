@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { CAMUNDA_7_READS } from "./camunda7-reads.js"
 import { CAMUNDA_7_WRITES } from "./camunda7-writes.js"
 import { CAMUNDA_8_TASKS } from "./camunda8-tasks.js"
+import { CAMUNDA_8_WRITES } from "./camunda8-writes.js"
 import {
   type Args,
   type ListedTool,
@@ -21,7 +22,12 @@ import { expectScored, readScore } from "./score.js"
  * on.
  */
 
-const TASKS: readonly OperatorTask[] = [...CAMUNDA_7_READS, ...CAMUNDA_7_WRITES, ...CAMUNDA_8_TASKS]
+const TASKS: readonly OperatorTask[] = [
+  ...CAMUNDA_7_READS,
+  ...CAMUNDA_7_WRITES,
+  ...CAMUNDA_8_TASKS,
+  ...CAMUNDA_8_WRITES,
+]
 const SCORE = readScore()
 
 describe("the score", () => {

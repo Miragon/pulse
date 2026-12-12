@@ -26,5 +26,8 @@
   "camunda8/refused-mails": "passes",
   "camunda8/jobs-without-retries": "passes",
   "camunda8/waiting-user-tasks": "passes",
-  "camunda8/largest-cause": "passes"
+  "camunda8/largest-cause": "passes",
+  "camunda8/retry-a-failed-charge": "passes",
+  "camunda8/correct-an-amount": "passes",
+  "camunda8/cancel-a-withdrawn-order": "passes"
 }

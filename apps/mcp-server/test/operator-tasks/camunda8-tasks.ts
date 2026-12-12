@@ -24,7 +24,8 @@ export const FLEET_BOARD = {
   rows: [{ row: [{ widget: "incidentSummary", props: { groupBy: "process" } }] }],
 }
 
-const FAILED = { version: CLUSTER.versionsOf("process-28")[0], n: 6, ended: false }
+/** Order n=6 of process-28's latest version: running, its charge failed for good. */
+export const FAILED = { version: CLUSTER.versionsOf("process-28")[0], n: 6, ended: false }
 const ORDER = CLUSTER.keyOf(FAILED)
 const INCIDENT = CLUSTER.keyOf(FAILED, PART.incident)
 const CARD_DECLINED = "Card declined: insufficient funds"

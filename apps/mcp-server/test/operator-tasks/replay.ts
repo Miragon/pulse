@@ -22,7 +22,8 @@ export type Kept = Readonly<Record<string, unknown>>
 
 /**
  * One request an engine took while a step ran: its operation, a Camunda 7 engine's query and body,
- * a cluster's filter fields and orders its search asked by (`filter.elementId`).
+ * a cluster's filter fields and orders its search asked by (`filter.elementId`), and a cluster's
+ * write its body and the key its path names (`key`), the object it went to.
  */
 export interface Sent {
   readonly engine: string
@@ -30,6 +31,7 @@ export interface Sent {
   readonly query?: Readonly<Record<string, string>>
   readonly body?: Readonly<Record<string, unknown>>
   readonly asked?: readonly string[]
+  readonly key?: string
 }
 
 /** A step's answer as the model reads it, and what reached the engines on the way. */
