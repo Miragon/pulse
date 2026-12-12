@@ -309,7 +309,7 @@ export const ALSO_READ_BY = [
       "^apps/cli/(?:" +
         [
           "test/integration/camunda8(?:\\.it\\.test\\.ts$|/)",
-          "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace)\\.ts$",
+          "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace|keycloak|login|secrets|token-cache)\\.ts$",
           "(?:package\\.json|tsdown\\.config\\.ts|vitest\\.integration\\.config\\.ts)$",
           "src/(?![\\w./-]*\\.test\\.ts(?:\\.snap)?$)",
         ].join("|") +
