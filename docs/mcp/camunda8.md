@@ -191,8 +191,8 @@ different processes, run a server for each group. Tokens renew and wait as in th
 
 ## When a cluster fails
 
-A board shows a cluster that fails in its place, with the reason and what to check, beside the other
-engines. A cluster below 8.9 names its version, one without secondary storage says it has nothing to
+A board shows a cluster that fails in its place, with the reason and what to check. A cluster
+below 8.9 names its version, one without secondary storage says it has nothing to
 read, and a 404 at the root says that `url` must end in `/v2`; the web app's screens say the first
 two with their fix, a refused login (a token endpoint's too) as on Camunda 7. What the model reads
 names the profile's keys and the `ENGINE_SECRET_*` family, never a variable's name, the token
@@ -207,7 +207,7 @@ scope of its first 1,000 variables it lacks, unless over 20 predate its newest 1
 finds among its oldest 10,000 element instances, 500 a request. Past 10,000 processes or
 10,000 versions of one, its lists fail rather than show a part, with
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
-`[unexpectedResponse]` and the web app's screens show under Details.
+`[unexpectedResponse]` and the web app's screens show under Details, with no verdict.
 
 A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
 needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the

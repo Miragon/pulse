@@ -6,7 +6,8 @@
  * own count of its open incidents, while the engine screen still fails at the cap; that answer
  * stands on its floor of 30 s, so a status within it reads none of the pages again; a status of a
  * named process reads that process's versions and its statistics by version alone, and none of the
- * 20 pages.
+ * 20 pages. The web app's verdict feed judges past the cap as the status does (owner decision B of
+ * #941).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -208,4 +209,26 @@ describe("engine_status on a cluster past 10,000 processes with running instance
     expect(sentTo(STATISTICS)).toBe(0)
     expect(cluster.unanswered).toEqual([])
   })
+})
+
+describe("the web app's verdict feed on a cluster past 10,000 processes", () => {
+  it.each([
+    [0, "ok"],
+    [3, "warning"],
+    [60, "critical"],
+  ] as const)(
+    "judges from %i open incidents as engine_status does: %s, the 20 pages read once for both",
+    async (open, verdict) => {
+      await countingCluster(open)
+      const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+      const judged = await server.verdict()
+      const status = await server.status()
+
+      expect(judged).toEqual({ status: verdict })
+      expect(status).toMatchObject({ status: verdict, definitionsAtLeast: true })
+      expect(sentTo(STATISTICS)).toBe(20)
+      expect(cluster.unanswered).toEqual([])
+    },
+  )
 })

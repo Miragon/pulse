@@ -130,9 +130,12 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
   Camunda 7 the overview's scan, with the root incidents outside any process it judged
   (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
-  carries them, which no process counts; on a Camunda 8 cluster its newest 1,000 incidents, which
-  `engine_status` shares, as exported, none (`null`) where the cluster lists no process to the
-  server. No view of the cockpit reads them; the server's web app renders them.
+  carries them, which no process counts; on a Camunda 8 cluster the processes as `engine_status`
+  lists them, past 10,000 with the cluster's count of its open incidents (no page asks for that
+  verdict: the web app reads one once the engine screen's figures or the cause list answered, and
+  both fail past the cap), and its newest 1,000 incidents, which `engine_status` shares, as
+  exported, none (`null`) where the cluster lists no process to the server. No view of the cockpit
+  reads them; the server's web app renders them.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the
