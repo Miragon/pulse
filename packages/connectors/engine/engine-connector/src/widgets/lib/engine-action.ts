@@ -15,7 +15,11 @@ import {
   type QueryClient,
   type ViewHost,
 } from "@miragon/pulse-widget-shell/widgets"
-import { ENGINE_CANCEL_PROCESS_INSTANCE, type EngineWidgetAction } from "../../tool-names.js"
+import {
+  ENGINE_CANCEL_PROCESS_INSTANCE,
+  ENGINE_CHANGE_VARIABLE,
+  type EngineWidgetAction,
+} from "../../tool-names.js"
 import type { EngineDialect } from "../../view-models.js"
 import { useCanRun, useClusterRetryTypes } from "../widget-actions.js"
 import { useWriteFocus } from "./write-focus.js"
@@ -185,7 +189,8 @@ export function useActionAllowed(tool: EngineWidgetAction, engine: string | unde
 /**
  * Whether the retry of `engine`'s dialect runs there: Camunda 7's job retries, a cluster's contract
  * retry (#842 S6). Where it does not, a cluster's model context says Pulse reads it and never
- * changes it; where it does, that Pulse retries an incident there and changes nothing else.
+ * changes it; where it does, that Pulse retries an incident there and sets an instance's variable,
+ * under admin cancels a root instance too (`useClusterCancelRuns`), and changes nothing else.
  */
 export function useRetryRuns(
   engine: string | undefined,
@@ -211,10 +216,11 @@ export function useClusterCancelRuns(
 /**
  * The gate of a plan-a-fix hand-off on incidents of `incidentTypes`: the retry runs on `engine`
  * (`useRetryRuns`), and on a cluster it takes one of those types (the gate feed's
- * `clusterRetryTypes`, c8-core's rule, which a row's Retry follows too), since nothing else Pulse
- * writes reaches a cluster. Where none runs, a view hands off a diagnosis that drafts a ticket.
+ * `clusterRetryTypes`, c8-core's rule, which a row's Retry follows too), since the retry is the one
+ * fix of a cause Pulse runs on a cluster. Where none runs, a view hands off a diagnosis that drafts
+ * a ticket (`useFixReach`).
  */
-export function useFixAllowed(
+function useFixAllowed(
   engine: string | undefined,
   dialect: EngineDialect | undefined,
   incidentTypes: readonly string[],
@@ -222,6 +228,30 @@ export function useFixAllowed(
   const runs = useRetryRuns(engine, dialect)
   const retried = useClusterRetryTypes(useHostWrites())
   return runs && (dialect !== "c8" || incidentTypes.some((type) => retried.includes(type)))
+}
+
+/**
+ * What a hand-off of a cause may propose on an engine: its fix (`useFixAllowed`), else a change of
+ * an instance's variables, else nothing, so its words say what this connection can change.
+ */
+export type FixReach = "fix" | "variables" | "none"
+
+/**
+ * The reach of a hand-off on incidents of `incidentTypes`: where no fix runs on a cluster, its
+ * variable change may (the contract's, #842 S9), as on a writable cluster whose retry takes none of
+ * those types. Such an incident stays open after the change until someone resolves it in Operate
+ * (c8-core's hint), which the hand-off says. On Camunda 7 the retry and the variable change run on
+ * the same engines, so a fix runs wherever a change does.
+ */
+export function useFixReach(
+  engine: string | undefined,
+  dialect: EngineDialect | undefined,
+  incidentTypes: readonly string[],
+): FixReach {
+  const fixes = useFixAllowed(engine, dialect, incidentTypes)
+  const sets = useActionAllowed(ENGINE_CHANGE_VARIABLE, engine)
+  if (fixes) return "fix"
+  return dialect === "c8" && sets ? "variables" : "none"
 }
 
 /** The one in-widget write primitive (`src/widget-actions.test.ts`); fail-closed until the gate feed answered. */

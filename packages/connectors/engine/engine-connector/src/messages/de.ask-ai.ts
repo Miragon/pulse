@@ -18,6 +18,8 @@ export const deAskAi: Record<EngineAskAiKey, string> = {
     "Hilf mir, diesen Incident-Cluster zu beheben: Bestätige die Ursache und schlag dann eine Behebung genau für diesen Cluster vor. Zeig mir den Plan und wie viele Instanzen betroffen sind, und führ nichts aus, bevor ich bestätige.",
   "askAi.cluster.diagnose":
     "Erklär diesen Incident-Cluster in einfachen Worten: Bestätige die Ursache und sag, ob ein neuer Versuch hilft. Diese Verbindung kann die Engine nicht ändern, also entwirf ein Ticket, falls eine Behebung nötig ist.",
+  "askAi.cluster.diagnoseVariables":
+    "Erklär diesen Incident-Cluster und bestätige die Ursache. Diese Verbindung kann Variablen einer Instanz ändern, seine Incidents nicht neu versuchen: Verursacht sie ein falscher Wert, schlag eine Änderung vor, dann markiere ich sie in Operate als gelöst; sonst entwirf ein Ticket. Ändere noch nichts.",
   "askAi.history.explainInstance":
     "Erklär, wo diese Prozessinstanz ihre Zeit verbracht hat: der längste Schritt, Warten oder Arbeiten, und ob dieser Durchlauf auffällig ist.",
   "askAi.history.explainActivity":
@@ -42,6 +44,8 @@ export const deAskAi: Record<EngineAskAiKey, string> = {
     "Erklär und prüf die Variablen dieser Instanz: Markier Werte, die fehlen, kaputt oder widersprüchlich wirken und ihre Incidents erklären könnten. Diese Verbindung kann die Engine nicht ändern.",
   "askAi.instance.diagnoseReadOnly":
     "Finde heraus, warum diese Prozessinstanz hängt: die Ursache jedes offenen Incidents und ob andere Instanzen genauso fehlschlagen. Diese Verbindung kann die Engine nicht ändern, also entwirf ein Ticket, falls eine Behebung nötig ist.",
+  "askAi.instance.diagnoseVariables":
+    "Finde die Ursache jedes offenen Incidents dieser Prozessinstanz. Diese Verbindung kann ihre Variablen ändern, ihre Incidents nicht neu versuchen: Verursacht einen ein falscher Wert, schlag eine Änderung vor, dann markiere ich ihn in Operate als gelöst; sonst entwirf ein Ticket. Ändere noch nichts.",
   "askAi.incident.diagnose":
     "Finde die Ursache dieses Incidents: die wahrscheinliche Ursache, ob ein einfacher neuer Versuch gelingt, und die Behebung, die du empfiehlst (neuer Versuch, Datenkorrektur, Änderung der Instanz oder Eskalation).",
   "askAi.incident.explainError":

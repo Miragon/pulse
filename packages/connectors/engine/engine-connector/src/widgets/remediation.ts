@@ -1,6 +1,7 @@
 // The prompt carries only ids and facts; the playbook lives in the module instructions, gated by
 // the same toolset. A widget never one-clicks a destructive batch.
 import type { Count } from "@miragon/pulse-ui"
+import type { FixReach } from "./lib/engine-action.js"
 import type { HandOff } from "./lib/hand-off.js"
 
 import type { ClusterCounts } from "../view-models.js"
@@ -58,18 +59,25 @@ export function clusterKeyParts(
   return keys.length === 1 ? { processDefinitionKey: keys[0] } : { processDefinitionKeyIn: keys }
 }
 
-// `engine` is a boot-time enum, so a placeholder would be a refused call. `canFix` is the gate
-// of the retry write (`useActionAllowed`: the host writes, a page does not, and the deployment
-// offers it): fail-closed, so an unanswered gate offers the diagnosis, and the caller's button
-// says which hand-off it is.
+// `engine` is a boot-time enum, so a placeholder would be a refused call. `reach` is what this
+// connection can change for the cause (`useFixReach`: its fix, where the retry runs and on a
+// cluster takes its type, else a cluster's variable change, after which its incidents are resolved
+// in Operate, else nothing; a page writes nothing):
+// fail-closed, so an unanswered gate offers the diagnosis that changes nothing, and the caller's
+// button says which hand-off it is.
 export function remediationHandOff(
   cluster: RemediationCluster,
   engine: string | undefined,
-  canFix: boolean,
+  reach: FixReach,
 ): HandOff {
   const keys = clusterKeyParts(cluster, cluster.processDefinitionKeys)
   return {
-    intent: canFix ? "askAi.cluster.fix" : "askAi.cluster.diagnose",
+    intent:
+      reach === "fix"
+        ? "askAi.cluster.fix"
+        : reach === "variables"
+          ? "askAi.cluster.diagnoseVariables"
+          : "askAi.cluster.diagnose",
     ids: {
       engine,
       activityId: cluster.activityId,

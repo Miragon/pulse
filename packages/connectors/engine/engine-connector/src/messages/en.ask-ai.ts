@@ -20,6 +20,8 @@ export const enAskAi = {
     "Help me fix this incident cluster: confirm the root cause, then propose a fix for exactly this cluster. Show me the plan and how many instances it affects, and run nothing until I confirm.",
   "askAi.cluster.diagnose":
     "Explain this incident cluster in plain language: confirm the root cause and whether a retry would help. This connection cannot change the engine, so draft a ticket if it needs a fix.",
+  "askAi.cluster.diagnoseVariables":
+    "Explain this incident cluster and confirm the root cause. This connection can change an instance's variables but cannot retry these incidents: where a wrong value causes them, propose a change, then I resolve them in Operate; else draft a ticket. Change nothing yet.",
   "askAi.history.explainInstance":
     "Explain where this process instance spent its time: the longest step, waiting versus working, and whether this run is unusual.",
   "askAi.history.explainActivity":
@@ -44,6 +46,8 @@ export const enAskAi = {
     "Explain and check this instance's variables: flag values that look missing, malformed or contradictory and could explain its incidents. This connection cannot change the engine.",
   "askAi.instance.diagnoseReadOnly":
     "Find out why this process instance is stuck: the root cause of each open incident and whether other instances fail the same way. This connection cannot change the engine, so draft a ticket if it needs a fix.",
+  "askAi.instance.diagnoseVariables":
+    "Find the root cause of each open incident of this process instance. This connection can change its variables but cannot retry its incidents: where a wrong value causes one, propose a change, then I resolve it in Operate; else draft a ticket. Change nothing yet.",
   "askAi.incident.diagnose":
     "Find the root cause of this incident: the likely cause, whether a plain retry will succeed, and the fix you recommend (retry, data correction, instance modification or escalation).",
   "askAi.incident.explainError":

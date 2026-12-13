@@ -6,11 +6,11 @@
   "tools-c8-read-only": 11723,
   "tools-c8-writable-admin": 14152,
   "tools-c8-writable-operations": 13302,
-  "tools-mixed-admin": 44465,
-  "tools-mixed-operations": 33820,
+  "tools-mixed-admin": 44479,
+  "tools-mixed-operations": 33834,
   "tools-mixed-read-only": 26352,
-  "tools-mixed-writable-admin": 44650,
-  "tools-mixed-writable-operations": 33949,
+  "tools-mixed-writable-admin": 44664,
+  "tools-mixed-writable-operations": 33963,
   "tools-operations": 32166,
   "tools-read-only": 24792
 }

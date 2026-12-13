@@ -49,9 +49,12 @@ const writesListed = (toolset: string) => {
   const writes = camunda8WritesIn(toolset)
   return `${writes.slice(0, -1).join(", ")} and ${writes.at(-1) ?? ""}`
 }
-/** What the call net answers a write of either dialect on a read-only cluster (`engineServing`). */
+/**
+ * What the call net answers a write of either dialect on a read-only cluster, as the default or
+ * named (`engineServing`).
+ */
 const readOnlyRefusal = (toolset: string) =>
-  `${writesListed(toolset)} a read-only one: ${new EngineReadOnlyError(C8.id).code}.`
+  `${writesListed(toolset)} a read-only one, named or not: ${new EngineReadOnlyError(C8.id).code}.`
 
 /** A registry over `engines`, where `boards` name the cluster, on a server with OAuth or none. */
 function registryOver(
@@ -160,7 +163,7 @@ describe("the Camunda 8 scope, as the marks serve it", () => {
         const label = `${toolset} ${String(writes)}`
         expect(namesIn(alone), label).toEqual(writes && toolsetWrites ? writingIn(toolset) : scoped)
         // Beside Camunda 7, where the toolset writes, the line says what the write of either
-        // dialect answers a cluster default the server keeps read-only, as the call net does.
+        // dialect answers a cluster the server keeps read-only, named or not, as the call net does.
         expect(namesIn(mixed), label).toEqual(toolsetWrites ? writingIn(toolset) : scoped)
         expect(mixed.includes(readOnlyRefusal(toolset)), label).toBe(toolsetWrites)
         for (const line of [mixed, alone]) {
