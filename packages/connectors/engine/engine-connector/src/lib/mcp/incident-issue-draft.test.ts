@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest"
 import { buildIncidentIssuePayload, NO_VALUE } from "./incident-issue-draft.js"
 
 /**
- * The draft from neutral input (#841 M4), which each dialect's branch maps its reads onto: a row a
- * dialect reads none of stays out of the table, a value it gave none for reads "unknown", or "—"
- * where none is a value of its own, and the engine's web app is a section of its own name that the
- * prefilled URL leaves out.
+ * The draft from neutral input (#841 M4), which each dialect's branch maps its reads onto: the
+ * business key's row stays out of the table where the incident has no instance, a value the dialect
+ * gave none for reads "unknown", or "—" where none is a value of its own, and the engine's web app
+ * is a section of its own name that the prefilled URL leaves out.
  */
 
 const INPUT = {
@@ -18,7 +18,7 @@ const INPUT = {
 const rowsOf = (body: string) => body.split("\n").filter((line) => line.startsWith("| "))
 
 describe("buildIncidentIssuePayload", () => {
-  it("leaves the business key out of the table where the dialect's draft names none", () => {
+  it("leaves the business key out of the table where it is given none", () => {
     const { body } = buildIncidentIssuePayload(INPUT)
     expect(rowsOf(body).map((row) => row.split(" | ")[0])).toEqual([
       "| Field",

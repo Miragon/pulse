@@ -19,6 +19,7 @@ import {
   buildIncidentIssuePayload,
   type IncidentIssueInput,
   type IncidentIssuePayload,
+  NO_VALUE,
 } from "../lib/mcp/incident-issue-draft.js"
 import { buildInstanceCockpitUrl, type EngineLink } from "../lib/engine/cockpit-url.js"
 import {
@@ -44,6 +45,7 @@ export interface IncidentIssueConfig {
 /** What Camunda 7's REST API answers for an incident, as the draft takes it. */
 interface C7IssueInput {
   incident: IncidentDto
+  /** The incident's instance, whose business key the draft names; none outside any instance. */
   processInstance?: ProcessInstanceDto | null
   processDefinition?: ProcessDefinitionDto | null
   stacktrace?: string | null
@@ -70,9 +72,13 @@ function buildIssueCockpitLink(input: C7IssueInput): string | null {
     : null
 }
 
-/** Camunda 7's answers as the draft's neutral input: its cockpit is the engine's web app. */
+/**
+ * Camunda 7's answers as the draft's neutral input: its cockpit is the engine's web app, and the
+ * business key its instance's as a cluster's draft names it (#941), `NO_VALUE` where the instance
+ * holds none; an incident outside any instance (a timer start event's job) has no row of it.
+ */
 function c7IssueInput(input: C7IssueInput): IncidentIssueInput {
-  const { incident, processDefinition, engine } = input
+  const { incident, processInstance, processDefinition, engine } = input
   const cockpitLink = buildIssueCockpitLink(input)
   return {
     incident: {
@@ -87,6 +93,7 @@ function c7IssueInput(input: C7IssueInput): IncidentIssueInput {
       rootCauseIncidentId: incident.rootCauseIncidentId,
     },
     definitionKey: processDefinition?.key,
+    businessKey: processInstance ? (processInstance.businessKey ?? NO_VALUE) : undefined,
     stacktrace: input.stacktrace,
     stacktraceError: input.stacktraceError,
     webApp: cockpitLink === null ? null : { name: "Cockpit", url: cockpitLink },

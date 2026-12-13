@@ -16,11 +16,12 @@ import { instanceIdOf, MediumWorld } from "./medium-world.js"
  * repository the operator configures (`ENGINE_INCIDENT_ISSUE_REPO`) and the engine's web app the
  * profile names (`cockpitUrl`), so the draft holds its link and its prefilled URL. Camunda 7's from
  * the medium engine of the request-count golden (medium-world.ts): the failed charge of process-28's
- * latest version, its stacktrace condensed; the requests it sent, by operation, sorted. A Camunda 8
- * cluster's (#841 M4) from the medium cluster of its request-count golden (medium-c8-world.ts)
- * behind the client credentials grant: the same order's failed charge by its incident's key, read
- * through the engine contract, its business key, Operate's address and no stacktrace, its error
- * text a line alone, named in `unread`; the requests the cluster and its token endpoint saw. Intended change:
+ * latest version, its instance's business key, its stacktrace condensed; the requests it sent, by
+ * operation, sorted. A Camunda 8 cluster's (#841 M4) from the medium cluster of its request-count
+ * golden (medium-c8-world.ts) behind the client credentials grant: the same order's failed charge
+ * by its incident's key, read through the engine contract, its business key, Operate's address and
+ * no stacktrace, its error text a line alone, named in `unread`; the requests the cluster and its
+ * token endpoint saw. Intended change:
  * `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
