@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.44.0](https://github.com/Miragon/pulse/compare/v0.43.0...v0.44.0) (2026-12-13)
+
+
+### Features
+
+* **engine-connector:** Camunda 7's process flow counts open user tasks per element, as a cluster's does ([#949](https://github.com/Miragon/pulse/issues/949)) ([2d92f89](https://github.com/Miragon/pulse/commit/2d92f89e8b3bc2ae258317270b5d1fcaba6ca32d))
+* **engine-connector:** engine_format_incident_issue names a Camunda 7 instance's business key ([#950](https://github.com/Miragon/pulse/issues/950)) ([d370cbb](https://github.com/Miragon/pulse/commit/d370cbb970d8a82863ace3bcf798a3f69529bf05))
+* **runtime-view,c8-adapter:** the editors' line of a cluster write names its operation reference ([#954](https://github.com/Miragon/pulse/issues/954)) ([f41d4e9](https://github.com/Miragon/pulse/commit/f41d4e98ed5ff00423f2c09497f09632aedca66f))
+
+
+### Bug Fixes
+
+* **c8-core,engine-connector:** engine_status of named processes says null for open user tasks it cannot count on a cluster ([#948](https://github.com/Miragon/pulse/issues/948)) ([4c5f9a8](https://github.com/Miragon/pulse/commit/4c5f9a84255332aa74e222f4f1a049343c5eb7eb))
+* **engine-connector,widget-shell:** a writable cluster's hand-off, a named read-only cluster in the instructions, and a route's error in the log ([#953](https://github.com/Miragon/pulse/issues/953)) ([cda5b27](https://github.com/Miragon/pulse/commit/cda5b27da8c46b1e810946192220faa95987ba3f))
+* **engine-connector:** past 10,000 processes a cluster's verdict feed follows its status, and the cap's failure stays on its floor ([#947](https://github.com/Miragon/pulse/issues/947)) ([ea55feb](https://github.com/Miragon/pulse/commit/ea55febedfb02429e720c776db8e375dc5b13d86))
+
 ## [0.43.0](https://github.com/Miragon/pulse/compare/v0.42.0...v0.43.0) (2026-12-12)
 
 
