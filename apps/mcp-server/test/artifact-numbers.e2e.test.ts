@@ -65,10 +65,14 @@ interface Badge {
   incidentsInCalledInstances: number
 }
 
-/** An activity's figures, its jobs without retries too, as the cockpit's Running lists them. */
+/**
+ * An activity's figures, its jobs without retries and open user tasks too, as the cockpit's Running
+ * lists them (its open user tasks since #941).
+ */
 interface Figures extends Badge {
   activityId: string
   failedJobs: number
+  openTasks: number | null
 }
 
 interface Stats {
@@ -120,12 +124,13 @@ const sum = <T>(rows: readonly T[], pick: (row: T) => number) =>
 
 const figuresOf = (rows: readonly Figures[]) =>
   rows
-    .map(({ activityId, running, incidents, incidentsInCalledInstances, failedJobs }) => ({
-      activityId,
-      running,
-      incidents,
-      incidentsInCalledInstances,
-      failedJobs,
+    .map((row) => ({
+      activityId: row.activityId,
+      running: row.running,
+      incidents: row.incidents,
+      incidentsInCalledInstances: row.incidentsInCalledInstances,
+      failedJobs: row.failedJobs,
+      openTasks: row.openTasks,
     }))
     .sort((a, b) => (a.activityId < b.activityId ? -1 : 1))
 

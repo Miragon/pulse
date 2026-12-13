@@ -95,7 +95,9 @@ const incidentDetailEnrichment = {
     data.job.stacktrace,
 }
 
-// The diagram names the elements and says which of them it draws.
+// The diagram names the elements and says which of them it draws. Running's open user tasks are
+// counted where v1's root incident holds a token, which v2's diagram cannot tell (#941): unknown
+// where the count fails.
 const activityStatistics = (source: "runtime" | "history"): Case => ({
   run: (client) => buildActivityStatisticsData(client, { processDefinitionKey: WORLD.key, source }),
   unknown: { read: VERSIONS_LOOKUP, reply: NO_ROWS },
@@ -103,6 +105,13 @@ const activityStatistics = (source: "runtime" | "history"): Case => ({
     [`GET /process-definition/${WORLD.latestDefinitionId}/xml`]: (data: {
       activities: Array<{ inDiagram: unknown; activityName: unknown }>
     }) => data.activities[0]?.inDiagram ?? data.activities[0]?.activityName,
+    ...(source === "runtime"
+      ? {
+          "GET /task/count?processDefinitionKey&taskDefinitionKey": (data: {
+            activities: Array<{ openTasks: unknown }>
+          }) => data.activities[0]?.openTasks,
+        }
+      : {}),
   },
   ...(source === "runtime" ? { fallback: V1_CALL_ACTIVITIES } : {}),
 })

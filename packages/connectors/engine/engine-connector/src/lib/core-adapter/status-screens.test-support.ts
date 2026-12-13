@@ -20,7 +20,9 @@
  * #841 M5), and the model's open user tasks of the engine, of pulse-status-approval, at its
  * multi-instance user task and of its version there, and of each listed instance beside its
  * instance screen (`STATUS_TASK_LISTS`, task-lists.test-support.ts), alike for the task list's
- * (task-list-data.numbers.test.ts, U6).
+ * (task-list-data.numbers.test.ts, U6), and last `engine_activity_counts` and the process flow's
+ * "Running" of pulse-status-approval beside its task list (element-tasks.test-support.ts), alike
+ * for the open user tasks per element (data/running-open-tasks.numbers.test.ts, #941).
  */
 
 import fs from "node:fs"
@@ -37,6 +39,7 @@ import {
   ENGINE_SCREEN_PROCESS_DATA,
 } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
+import { readElementTasks } from "./element-tasks.test-support.js"
 import { readIncidentFilters, screenCallOf } from "./incident-filters.test-support.js"
 import { type JobsAsked, readEachJobList } from "./job-lists.test-support.js"
 import { readTaskLists, type TasksAsked } from "./task-lists.test-support.js"
@@ -149,6 +152,7 @@ export async function readStatusScreens(
     await readEachJobList(read, STATUS_JOB_LISTS)
     await readIncidentFilters(screenCallOf(read))
     await readTaskLists(read, STATUS_TASK_LISTS)
+    await readElementTasks(read, STATUS_TASK_LISTS)
     return {
       process: without(process, "webApp"),
       instances,

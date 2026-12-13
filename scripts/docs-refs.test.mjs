@@ -672,8 +672,9 @@ const DOCS_BUDGETS = {
   // jobs without retries in its status, #841 J5, and for the retry of an incident by its id on
   // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
   // that may ask within the first, #842 S7, and for the three writes a cluster takes, where and
-  // under whose rights, which #842 S9 and S8 left unsaid there).
-  "mcp/usage.md": 1930,
+  // under whose rights, which #842 S9 and S8 left unsaid there, and for the open user tasks of
+  // Camunda 7's process flow, #941).
+  "mcp/usage.md": 1940,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -933,8 +934,9 @@ const DOCS_BUDGETS = {
   // called instance's incident where its caller lists it (#842, S6), 6170 since both change an
   // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
   // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
-  // the cancel while the extension offers none there (#842, S8).
-  "vscode/parity.md": 6220,
+  // the cancel while the extension offers none there (#842, S8), 6250 since Camunda 7's process
+  // flow counts each element's open user tasks too, a row of its own beside the cluster's (#941).
+  "vscode/parity.md": 6250,
   // The Orca plugin's pages (docs/orca/).
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "orca/index.md": 310,

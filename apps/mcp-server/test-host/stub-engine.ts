@@ -3,6 +3,7 @@ import http from "node:http"
 import type { AddressInfo } from "node:net"
 import path from "node:path"
 import { CHAIN_PREFIX, chainRoute } from "./chain-engine.js"
+import { invoiceTaskRoute } from "./invoice-tasks.js"
 import { createOrderInstance } from "./order-instance.js"
 import { REALISTIC_PREFIX, realisticRoute } from "./realistic-engine.js"
 import { TENANT_PREFIX, tenantRoute } from "./tenant-engine.js"
@@ -601,7 +602,8 @@ function createSearchHolds() {
  * server ACTUALLY builds (view envelope, data shape, engine id) from a fixed
  * engine response (`fixtures/process-definitions.json` with their statistics,
  * no open incident, the `invoice` diagram `fixtures/invoice.bpmn` with two instances at
- * `approveInvoice`, twelve started in the last 30 days in its history, sixteen failed jobs, and
+ * `approveInvoice`, each with its open task there (`invoice-tasks.ts`), twelve started in the last
+ * 30 days in its history, sixteen failed jobs, and
  * one invoice instance with two open incidents that only its own reads and a read by an
  * incident's id see, one more whose variable and task the forms write, `order-instance.ts`, and
  * the reads of a board over it, `boardRoute`).
@@ -661,6 +663,7 @@ export async function startStubEngine(): Promise<StubEngine> {
           jobRoute(method, url, requestBody, jobs) ??
           searchRoute(method, url, requestBody) ??
           boardRoute(method, url, requestBody) ??
+          invoiceTaskRoute(method, url) ??
           route(url)
         holds.answer(term, () => send(reply.status, reply.body, reply.contentType))
       }

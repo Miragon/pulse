@@ -131,9 +131,9 @@ tool results the assistant reads are English; it still answers you in your langu
   only the diagram is one version, and it says which. Its flow shows the open root incidents per
   element or, under **Running**, how many instances are at each element now, its root incidents and
   apart the incidents of the instances it called, counted as the web app's process screen counts a
-  version (the server keeps them 30 seconds per user). **Throughput · 30 days** colours each element
-  by how often the instances started in the last 30 days passed it (the ones still there count as
-  running), read from the engine's history (history level `activity` or higher): instances started
+  version, and its open user tasks (the server keeps them 30 seconds per user). **Throughput · 30
+  days** colours each element by how often the instances started in the last 30 days passed it
+  (the ones still there count as running), read from the engine's history (history level `activity` or higher): instances started
   earlier count nowhere, and a shorter history time to live shortens the window, which the view then
   says. The first open per hour reads the engine's database, so it can take seconds; the server keeps
   the read for an hour. With two engines or more, the cross-engine overview shows each engine's health

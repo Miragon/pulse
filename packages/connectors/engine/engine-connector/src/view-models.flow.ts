@@ -18,6 +18,12 @@ export interface ActivityStatisticsActivity {
   running: number
   /** Jobs there with no retries left. */
   failedJobs: number
+  /**
+   * Open user tasks there, as `engine_activity_counts` counts them in the process's runs (#941):
+   * none read where nothing may wait for one; null where a count failed, an enrichment of the view
+   * that leaves the other counts as read.
+   */
+  openTasks: number | null
   /** Open root incidents raised there, every type. */
   incidents: number
   /**
