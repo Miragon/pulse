@@ -95,14 +95,14 @@ and verdict the cluster's count of open incidents; named processes it reads alon
 the cluster lists no process to the server, there is no verdict and no total (`null`): it may hold
 none, or the client may not read them. A process counts its jobs without retries, one count a
 process with an instance with incident or an open incident (eight at once, kept 30 s for every
-caller, `null` where one failed). Its open user tasks, job-worker ones among them, are one count of
-the cluster or one a named key, kept alike, of the tasks it lists: without `READ_USER_TASK` none of
-its Camunda user tasks, while `engine_process_stats` says `null` for a process that runs one. The
-job executor's backlog (`jobs`), external tasks and batches stay `null`, named in `unread`; no
-incident lies outside a process (`outsideAnyProcess` 0). The model's task list counts job-worker
-user tasks it cannot list, so there each page says its rows may miss some (`part`). The CLI's
-[`pulse status`](../cli/workflow-commands.md) gives the same status by the same rules and the
-default thresholds.
+caller, `null` where one failed). Its open user tasks, job-worker ones among them, are one count,
+kept alike, of those the cluster lists, without `READ_USER_TASK` no Camunda user task; a named
+process's count `null` in `unread` where one may run unlisted, as in `engine_process_stats`
+(`pulse status`: as listed). The job executor's backlog (`jobs`), external tasks and batches stay
+`null`, named in `unread`; no incident lies outside a process (`outsideAnyProcess` 0). The model's
+task list counts job-worker user tasks it cannot list, so there each page says its rows may miss
+some (`part`). The CLI's [`pulse status`](../cli/workflow-commands.md) gives the same status by the
+same rules and the default thresholds.
 
 ## A profile
 
