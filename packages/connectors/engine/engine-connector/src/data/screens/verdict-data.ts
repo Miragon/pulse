@@ -17,13 +17,17 @@
  * history cleanup's failed job, which no process row counts), so the page shows them as a line of
  * their own without a read of its own (owner decision of 2026-11-26, `scanVerdict`).
  *
- * A Camunda 8 cluster's (owner decision Q1 of #767) reads the same list of processes and the
- * cluster's own scan of its newest incidents (`scanClusterIncidents`), which `engine_status` shares,
- * and answers the status of the one judgement `engine_status` answers (c8-core's, through
+ * A Camunda 8 cluster's (owner decision Q1 of #767) reads the whole cluster's processes as
+ * `engine_status` lists them (`wholeClusterProcesses`, owner decision B of #941): the same list of
+ * processes, and past the cluster's cap of 10,000 rows, where that list fails, those c8-core read
+ * with the cluster's own count of its open incidents, on the status's floor. Beside them it reads
+ * the cluster's own scan of its newest incidents (`scanClusterIncidents`), which `engine_status`
+ * shares, and answers the status of the one judgement `engine_status` answers (c8-core's, through
  * `judgeCluster` of lib/engine/cluster-judgement.ts), its findings in the verdict's input as there,
- * so the two judge alike whichever read is the newer: as exported, none (`status` null) where the
- * cluster lists no process to the server. A cluster holds no incident outside a process, so it
- * answers the verdict alone.
+ * so the two judge alike whichever read is the newer, past the cap too: as exported, none (`status`
+ * null) where the cluster lists no process to the server. A cluster holds no incident outside a
+ * process, so it answers the verdict alone. Past the cap no page asks for it: the web app reads a
+ * verdict once the engine screen's figures or the cause list answered, and both fail there.
  *
  * The verdict stands on a floor of 30 s of its own (`screen-floor.ts`), per caller on Camunda 7
  * and for every caller on a cluster, so a page's Refresh within it reads nothing again. A failed
@@ -40,6 +44,7 @@ import type {
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { scanOpenIncidents } from "../cluster-scan.js"
+import { wholeClusterProcesses } from "../cluster-status-processes.js"
 import { type ScanVerdict, scanVerdict } from "../scan-verdict.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
 import { screenFloor } from "./screen-floor.js"
@@ -67,18 +72,19 @@ async function engineVerdictOf(engine: ResolvedEngine, thresholds: VerdictThresh
   return scanVerdict(ofProcesses, incidents, thresholds)
 }
 
-/** The verdict of a cluster over the engine screen's processes and the cluster's scan. */
+/** The verdict of a cluster over its processes as `engine_status` lists them and its scan. */
 async function clusterVerdictOf(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
 ): Promise<ClusterVerdictData> {
   const runtime = runtimeOf(engine)
-  const [{ definitions }, scan] = await Promise.all([
-    readEngineProcesses(engine, { runtime }),
+  const [{ definitions, listed, openIncidents }, scan] = await Promise.all([
+    wholeClusterProcesses(engine, runtime),
     scanClusterIncidents(engine, { runtime }),
   ])
   const incidents = scannedIncidents(scan)
-  const { status } = judgeCluster({ definitions, keys: [], incidents, thresholds })
+  const judged = { definitions, keys: [], incidents, thresholds, listed, openIncidents }
+  const { status } = judgeCluster(judged)
   return { status }
 }
 

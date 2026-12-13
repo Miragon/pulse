@@ -9,13 +9,21 @@
  * (`createOwnerCache` over `callerCacheKey`: a renewed token reads anew, under passthrough auth the
  * engine decides per token what a caller may read), as a board's build does; a Camunda 8 cluster's
  * per engine alone (`shared`, owner decision Q9 of #767), since every caller reads it through the
- * server's one client and would read the same answer again. A failed read is not kept, and neither
+ * server's one client and would read the same answer again. A failed read is not kept, but one
+ * `keepFailure` keeps (a cluster's list of processes past its cap, `kept-failures.ts`), and neither
  * is an answer `keep` refuses (one an enrichment is missing from). A floor made with `dropOnWrite`
  * goes for every caller after a write tool answered on its engine, as the statistics and the health
  * do: the engine screen's processes and the incident list's first page, which the model reads to
  * check what its write did (`engine_get_screen`).
  */
 
+import {
+  answerOf,
+  KEEPS_NO_FAILURE,
+  type KeepsFailure,
+  outcomeOf,
+  outcomeOptions,
+} from "../../lib/engine/kept-failures.js"
 import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 
@@ -48,6 +56,8 @@ export interface ScreenFloorOptions<T> {
   readonly dropOnWrite?: boolean
   /** When the oldest read an answer holds was sent, which it ages from; default: its own start. */
   readonly readAt?: (value: T) => number
+  /** Whether a failed read stays for the floor as an answer does; default: none. */
+  readonly keepFailure?: KeepsFailure
 }
 
 /**
@@ -58,8 +68,9 @@ export function screenFloor<T>({
   keep = () => true,
   dropOnWrite = false,
   readAt,
+  keepFailure = KEEPS_NO_FAILURE,
 }: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
-  const options = {
+  const options = outcomeOptions<T>({
     maxEntries: SCREEN_FLOOR_ENTRIES,
     maxCallers: SCREEN_FLOOR_CALLERS,
     ttlMs: SCREEN_FLOOR_MS,
@@ -67,13 +78,15 @@ export function screenFloor<T>({
     keep,
     dropOnWrite,
     ...(readAt === undefined ? {} : { readAt }),
-  }
-  const perCaller = createOwnerCache<T>(options)
-  const perEngine = createOwnerCache<T>({ ...options, shared: true })
-  return (engine, args, read) =>
-    ("client" in engine ? perCaller : perEngine)(
-      runtimeEngineKey(engine),
-      JSON.stringify(args),
-      read,
+  })
+  const perCaller = createOwnerCache(options)
+  const perEngine = createOwnerCache({ ...options, shared: true })
+  return async (engine, args, read) =>
+    answerOf(
+      await ("client" in engine ? perCaller : perEngine)(
+        runtimeEngineKey(engine),
+        JSON.stringify(args),
+        () => outcomeOf(read, keepFailure),
+      ),
     )
 }
