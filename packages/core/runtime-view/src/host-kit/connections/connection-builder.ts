@@ -73,7 +73,7 @@ export class ConnectionBuilder {
     writes: WritesSetting,
   ): Writes {
     if (!this.engines.canWrite(target)) {
-      return { access: ConnectionBuilder.withoutCommands(target, credentials) }
+      return { access: this.withoutCommands(target, credentials, writes) }
     }
     const policy = WritePolicy.access(target, writes, credentials, this.wording)
     const commands = policy.writable
@@ -81,7 +81,7 @@ export class ConnectionBuilder {
       : undefined
     if (commands === undefined) {
       return {
-        access: policy.writable ? ConnectionBuilder.withoutCommands(target, credentials) : policy,
+        access: policy.writable ? this.withoutCommands(target, credentials, writes) : policy,
       }
     }
     const signedIn = ConnectionBuilder.identityOf(target, credentials) !== undefined
@@ -97,9 +97,23 @@ export class ConnectionBuilder {
     }
   }
 
-  private static withoutCommands(target: EngineTarget, credentials: Credentials): EngineAccess {
+  private withoutCommands(
+    target: EngineTarget,
+    credentials: Credentials,
+    writes: WritesSetting,
+  ): EngineAccess {
     const refusal = TargetPolicy.refusal(target, credentials)
-    return { writable: false, note: `Read-only. ${refusal ?? READS_ONLY}` }
+    if (refusal !== undefined) {
+      return { writable: false, note: `Read-only. ${refusal}` }
+    }
+    return this.writesOnceItsProfileDoes(target)
+      ? WritePolicy.access(target, writes, credentials, this.wording)
+      : { writable: false, note: `Read-only. ${READS_ONLY}` }
+  }
+
+  private writesOnceItsProfileDoes(target: EngineTarget): boolean {
+    const { readOnly, ...writable } = target
+    return readOnly === true && this.engines.canWrite(writable)
   }
 
   private static cliTargetOf(target: EngineTarget): CliTarget {

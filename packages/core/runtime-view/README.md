@@ -162,7 +162,12 @@ here: the credential store's refusal of a login saved for another origin (`saved
 in engine text (`test/host-kit/notification-text.test.ts`); so does the connection builder, which
 names a refused target's way out as its read-only note, that of an engine whose adapter brings no
 commands too, and else says that Pulse only reads such an engine
-(`test/host-kit/connection-builder.test.ts`). The client
+(`test/host-kit/connection-builder.test.ts`), but for a cluster's profile without
+`"readOnly": false`, whose note the write policy words as for a Camunda 7 profile that says
+`"readOnly": true`: the writes setting where it turns writes off, else that key
+(`test/host-kit/read-only-cluster.test.ts`). The write line of an adapter that sends an
+`operationReference` names the one the host kit minted and handed to that write, and no caller
+(`test/host-kit/write-references.test.ts`). The client
 credentials of a Camunda 8 profile have theirs too: a client secret bound to the origins of the
 cluster and the token endpoint, never sent over plain HTTP beyond this machine, and the login a
 target asks for (`TargetLogin`: the client ID and secret, or the secret alone), or why it asks

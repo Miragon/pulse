@@ -102,6 +102,9 @@ the editor holds, every digit of a number past 2^53 kept. A value the cluster cu
 and an instance that ended is refused. The list shows the new value once the cluster has exported
 it, a few seconds later.
 
+A write's line in the output channel "Pulse" names the `operationReference` it sends to the cluster,
+as `ref=`.
+
 The C8 adapter answers the cancel of a root instance too, with the rules of the chat's
 [`engine_cancel_process_instance`](../mcp/camunda8.md#a-profile), and its suite proves it with
 `CANCEL_PROCESS_INSTANCE`; the editors offer no cancel on a cluster yet, since theirs cancels

@@ -184,7 +184,7 @@ describe("a cluster a person signs in to", () => {
     expect(WritePolicy.access(WRITING_CLUSTER, "enabled", SIGNED_IN, WORDING).writable).toBe(true)
     expect(WritePolicy.access(CLUSTER, "enabled", SIGNED_IN, WORDING)).toEqual({
       writable: false,
-      note: "Read-only. c8-sso is a read-only profile in .pulse.json.",
+      note: 'Read-only. c8-sso in .pulse.json does not say "readOnly": false, and a profile of its flavor is read-only without it.',
     })
     expect(WritePolicy.access(clientCredentials, "enabled", client, WORDING)).toEqual({
       writable: false,

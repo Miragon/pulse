@@ -896,8 +896,9 @@ const DOCS_BUDGETS = {
   // cancel the C8 adapter answers while the editors offer none on a cluster, and the legs that
   // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919, and for a
   // person's sign-in to a Self-Managed cluster with oauth: what its operator sets up, SaaS on client
-  // credentials, the sign-in's tokens and the manual check of 2026-12-12, owner decisions that day).
-  "vscode/camunda8.md": 2380,
+  // credentials, the sign-in's tokens and the manual check of 2026-12-12, owner decisions that day,
+  // and for the `ref=` a write's line names, #942).
+  "vscode/camunda8.md": 2400,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,

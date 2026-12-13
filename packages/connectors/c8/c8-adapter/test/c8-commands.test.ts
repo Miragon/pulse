@@ -48,7 +48,7 @@ function retryOver(routes: readonly RestRoute[], connection: EngineConnection = 
 }
 
 describe("the C8 adapter's commands on a connection that writes", () => {
-  test("answer the retry, the variable and the cancel port, no other", () => {
+  test("answer the retry, the variable and the cancel port, no other, and take a reference to send", () => {
     const { commands } = retryOver([])
 
     expect(Object.keys(commands ?? {}).sort()).toEqual([
@@ -56,6 +56,7 @@ describe("the C8 adapter's commands on a connection that writes", () => {
       "retriesIncidentType",
       "retryIncident",
       "setVariable",
+      "withOperationReference",
     ])
   })
 
