@@ -196,8 +196,9 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   overview, incidents, a cause, process, instance list, an instance, an incident at its instance,
   its history, board and landing), the two JSON tools, the XML tool, the triage, the counts per
   element, a process's numbers, an instance's inspection and its variables, an incident's ticket
-  draft and its prompt `draft_incident_ticket`, the retry and the cockpit's gate of it where a
-  cluster takes writes, and the feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
+  draft and its prompt `draft_incident_ticket`, the retry, the variable change and, under admin,
+  the cancel, with the cockpit's gate of them, where a cluster takes writes, and the feeds of the
+  board, the XML, the screens and those seven views. The instructions, the refusal
   and the boot's warning name what reads it (the instructions also what writes it), the cockpit's
   model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by

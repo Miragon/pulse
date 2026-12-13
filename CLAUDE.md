@@ -116,7 +116,9 @@ Three axes decide where code goes, and they stay apart:
   goldens that keeps Camunda 8, or a view the chat's cockpit shows it in (every one since its
   jobs), to boards in a phrase `scripts/camunda8-scope.mjs` lists, says the cockpit shows it no
   view, says the chat reads it on boards and as JSON without naming one, or says the chat reads it
-  as JSON where no tool does).
+  as JSON where no tool does; `scripts/camunda8-scope.writes.test.mjs` fails on one that lists
+  what a cluster writes in a phrase `scripts/camunda8-scope-writes.mjs` lists and misses a write
+  of the server's three or of the editors' two, or names one that is not theirs).
   `DIALECT_FAMILIES` and `ENGINE_DIALECTS` in `.dependency-cruiser.cjs` name them. A new dialect
   is a family, never an MCP server app or a module of its own.
 - **Interface** (how a person or an agent reaches an engine): an app under `apps/` with its own
