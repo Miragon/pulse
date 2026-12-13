@@ -273,11 +273,11 @@ The State shows its mark of its own shape in the kit's verdict tone (an ok engin
 degraded one's triangle, a critical one's crossed circle, the mark alone under 28rem of the
 table) and its word (Stable, Degraded, Critical, Empty for an ok engine with nothing deployed, as
 the chat's overview badge says it), a failed read's icon and word in the engine module's words
-and tones of a failed read (`healthFailureOf`, pulse-ui's `READ_FAILURE_TONES`), never the
-verdict read before it, its figures kept; a cluster that lists the server no process a dash that
-says there is no process to judge (the feed's `status` null, the blocks' `unjudged`,
-`test/cluster-verdict.test.tsx`), never Stable or Empty; a page's ended session a quiet dash. The
-page never decides a verdict.
+of a failed read (`readFailureOf`) and pulse-ui's name and tones of one (`ReadFailure`,
+`READ_FAILURE_TONES`), never the verdict read before it, its figures kept; a cluster that lists
+the server no process a dash that says there is no process to judge (the feed's `status` null,
+the blocks' `unjudged`, `test/cluster-verdict.test.tsx`), never Stable or Empty; a page's ended
+session a quiet dash. The page never decides a verdict.
 
 The root incidents outside any process a verdict judged (the feed's `outsideAnyProcess`,
 `outsideOf`) show under the bar, one strip per engine named by it (the blocks'

@@ -161,9 +161,9 @@ const READ_SHAPES =
  * input shape, which a generic over `ToolConfig` names), each exported since. The engine module,
  * the starter's third library and no kit package, is held alike over its entries by
  * scripts/unexported-types.test.mjs (owner decision 2026-12-10), which found `HealthFailure`
- * (exported from `./widgets` since) and `CockpitAppData`. Listing is the reversible choice: a name
- * exported from an entry the kit holds whole leaves only after a release whose golden marked it
- * deprecated.
+ * (exported from `./widgets` since, deprecated for pulse-ui's `ReadFailure` on 2026-12-12) and
+ * `CockpitAppData`. Listing is the reversible choice: a name exported from an entry the kit holds
+ * whole leaves only after a release whose golden marked it deprecated.
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
  */
 export const UNEXPORTED_TYPES = {

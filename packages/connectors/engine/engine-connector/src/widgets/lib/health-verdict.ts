@@ -1,4 +1,9 @@
-import { READ_FAILURE_TONES, type ToneVariant, VERDICT_TONES } from "@miragon/pulse-ui"
+import {
+  READ_FAILURE_TONES,
+  type ReadFailure,
+  type ToneVariant,
+  VERDICT_TONES,
+} from "@miragon/pulse-ui"
 import { describeError, isSessionEnded } from "@miragon/pulse-widget-shell/widgets"
 import type { EngineHealthStatus } from "../../view-models.js"
 
@@ -13,7 +18,8 @@ export const VERDICT_TONE: Readonly<Record<EngineHealthStatus, ToneVariant>> = V
 
 /**
  * Why an engine's live health could not be read, as the landing and the cross-engine view's rows
- * name it (#322 U15) and the overview's hand-off asks it: a profile the server refused
+ * name it (#322 U15) and the overview's hand-off asks it, in the kit's one name of a failed read
+ * (`ReadFailure`, toned by `READ_FAILURE_TONES`): a profile the server refused
  * (ENGINE_PROFILE_REFUSED: it never asks that engine, so only the operator can fix it), an engine
  * that answered but refused the server's login (HTTP 401, its credentials, or 403, its access:
  * describeError's kinds and words), or one that did not answer as asked. Only the last is
@@ -21,11 +27,7 @@ export const VERDICT_TONE: Readonly<Record<EngineHealthStatus, ToneVariant>> = V
  * (`isSessionEnded`): its failure says nothing about one, so it is none of these (null), and the
  * page's frame says the session ended.
  */
-const HEALTH_FAILURES = ["unreachable", "refused", "unauthorized", "forbidden"] as const
-
-export type HealthFailure = (typeof HEALTH_FAILURES)[number]
-
-export function healthFailureOf(error: unknown): HealthFailure | null {
+export function readFailureOf(error: unknown): ReadFailure | null {
   if (isSessionEnded(error)) return null
   const { kind } = describeError(error, undefined)
   if (kind === "profileRefused") return "refused"
@@ -33,15 +35,7 @@ export function healthFailureOf(error: unknown): HealthFailure | null {
   return "unreachable"
 }
 
-export function isHealthFailure(kind: string): kind is HealthFailure {
-  return (HEALTH_FAILURES as readonly string[]).includes(kind)
+/** Whether a state is a failed read, one `READ_FAILURE_TONES` tones. */
+export function isReadFailure(kind: string): kind is ReadFailure {
+  return Object.hasOwn(READ_FAILURE_TONES, kind)
 }
-
-/**
- * The tone of a failed read, the kit's table (`READ_FAILURE_TONES`), which the web app's verdict
- * reads too. These are no situations on the engine (`SITUATION_TONES` tones those) but the
- * server's way to it: an engine that does not answer may be down, an outage, so danger; a refused
- * profile or login leaves the engine running and waits only for whoever runs the server to fix its
- * configuration, a degraded engine, so warning.
- */
-export const HEALTH_FAILURE_TONE: Readonly<Record<HealthFailure, ToneVariant>> = READ_FAILURE_TONES

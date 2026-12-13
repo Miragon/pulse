@@ -811,7 +811,9 @@ for every workspace package.
   declared types (only its `golden:update` writes it), and `pnpm lint:ratchets` lets a name leave
   only after a release whose golden marks it `@deprecated`, so a rename keeps the old name as a
   deprecated re-export for a release, and a breaking change still takes `!` and a
-  `BREAKING CHANGE:` footer.
+  `BREAKING CHANGE:` footer. The engine module's entries keep a renamed name so too, its
+  `@deprecated` naming what to use and the release it leaves in, and no code of the repository
+  names it but its declaration (`scripts/deprecated-aliases.test.mjs`).
 - **What an engine read gives and how it fails is a golden on every interface**, against
   loopback engines: the MCP server's `apps/mcp-server/test/engine-goldens/`, the CLI's
   `apps/cli/src/cli/goldens/` and one shared list of failure cases in every surface's error-path
