@@ -47,6 +47,13 @@ async function ready(result: { current: ReturnType<typeof useConfirmedWrite<Args
   return () => result.current as ReturnType<typeof useConfirmedWrite<Args>>
 }
 
+// A toast, or a widget's onSuccess, comes at the commit, but renderHook hands over the hook's state
+// only in an effect after it, which on a loaded run can come after waitFor returns: a test that
+// waited for either waits for the call to end before it reads the hook.
+async function settled(write: () => ReturnType<typeof useConfirmedWrite<Args>>) {
+  await waitFor(() => expect(write().pending).toBe(false))
+}
+
 beforeEach(() => {
   actions = []
 })
@@ -68,6 +75,7 @@ describe("useConfirmedWrite: a write's own answer", () => {
       const write = await ready(result)
       act(() => write().run({ requestId: "r-1" }))
       await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(answer, { requestId: "r-1" }))
+      await settled(write)
       expect(toastWith("Request declined")?.getAttribute("data-tone")).toBe("success")
       expect(toastWith("Couldn't decline the request")).toBeFalsy()
       expect(write().plan).toBeNull()
