@@ -21,6 +21,20 @@
         "GET /v2/incidents/2251799813685387",
         "PATCH /v2/jobs/2251799813685388"
       ]
+    },
+    {
+      "call": "cancelInstance 9007199254740993",
+      "outcome": {
+        "failure": "rejected",
+        "hint": null,
+        "mayHaveApplied": false,
+        "message": "HTTP 409 Conflict: Expected to cancel a process instance with key '9007199254740993', but it is already being terminated"
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/process-instances/9007199254740993/cancellation"
+      ]
     }
   ]
 }

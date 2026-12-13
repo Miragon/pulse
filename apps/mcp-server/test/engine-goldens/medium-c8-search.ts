@@ -17,7 +17,8 @@ import {
  * golden finds a field or an order the world answers that no counted call asks for; its `shape`
  * names the fields, their operators and the order together (medium-c8-shapes.ts). A page is a
  * cluster's: its rows, 10,000 at most by cursor, the total counted to 10,000 and
- * `hasMoreTotalItems` beyond, and cursors that are the rows' offsets.
+ * `hasMoreTotalItems` beyond, and cursors that are the rows' offsets. A write's body is read by its
+ * parts (`part`, medium-c8-writes.ts), each part it did not read in `unread` too.
  */
 
 type Json = Readonly<Record<string, unknown>>
@@ -207,6 +208,12 @@ export class SearchBody {
     return at
   }
 
+  /** A part of a write's body, read whole (`changeset`, `operationReference`). */
+  part(name: string): unknown {
+    this.read.add(name)
+    return this.body[name]
+  }
+
   /** A page by cursor: its limit, up to 10,000, and where the cursor of the page before it ended. */
   cursor(): Window {
     const { limit = DEFAULT_LIMIT, after } = this.page
@@ -235,7 +242,7 @@ export class SearchBody {
   /** What the route did not read: a field of the filter or the page, a sort, any other part. */
   unread(): string[] {
     const parts = Object.keys(this.body).filter(
-      (part) => part !== "filter" && part !== "page" && !(part === "sort" && this.read.has(part)),
+      (part) => part !== "filter" && part !== "page" && !this.read.has(part),
     )
     const fields = (part: string, json: Json) =>
       Object.keys(json)

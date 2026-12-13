@@ -54,9 +54,14 @@ export interface ClusterOperation {
   readonly unread: readonly string[]
   readonly answerable: readonly string[]
   readonly asked: readonly string[]
+  /** A write's body as it reached the cluster (medium-c8-writes.ts); a read records none. */
+  readonly body?: Readonly<Record<string, unknown>>
+  /** The key a write's path names, the object it went to; a read records none. */
+  readonly key?: string
 }
 
-type Route = (search: SearchBody, key: string) => EngineReply
+/** A route: its answer to a request's body, read as a search, and the key its path names. */
+export type Route = (search: SearchBody, key: string) => EngineReply
 
 const TOPOLOGY = topologyOf("8.9.28")
 
@@ -423,16 +428,28 @@ export function answerOf(
 /** The operations a cluster answers, by method and path template. */
 export const clusterOperations = (cluster: MediumCluster) => Object.keys(routesOf(cluster))
 
-/** The answer of the cluster `engine`, each request recorded in `sent`. */
+/**
+ * The answer of the cluster `engine`, each request recorded in `sent`; with `writes`, the routes of
+ * the writes it takes too (medium-c8-writes.ts), each write recorded with its body and the key its
+ * path names.
+ */
 export function clusterAnswer(
   cluster: MediumCluster,
   engine: string,
   sent: ClusterOperation[],
+  writes: Readonly<Record<string, Route>> = {},
 ): EngineAnswer {
-  const routes = routesOf(cluster)
+  const routes = { ...routesOf(cluster), ...writes }
   return (request) => {
     const { reply, ...answered } = answerOf(cluster, request, routes)
-    sent.push({ engine, status: reply.status ?? 200, ...answered })
+    const written = Object.hasOwn(writes, answered.operation)
+    const write = written
+      ? {
+          body: JSON.parse(request.body ?? "{}") as Record<string, unknown>,
+          key: operationOf(request.method, request.target).key,
+        }
+      : {}
+    sent.push({ engine, status: reply.status ?? 200, ...answered, ...write })
     return reply
   }
 }

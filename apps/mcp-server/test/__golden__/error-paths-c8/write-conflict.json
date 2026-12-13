@@ -26,6 +26,34 @@
         "PATCH /v2/jobs/2251799813685388 {\"changeset\":{\"retries\":1},\"operationReference\":<ref>}"
       ],
       "tool": "engine_retry_incident"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "planToken": "<plan token>",
+        "processInstanceId": "9007199254740993",
+        "reason": "The customer withdrew the order."
+      },
+      "audit": "write engine_cancel_process_instance failed ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\" reason=\"The customer withdrew the order.\"",
+      "failure": "rejected",
+      "matches": "cancelInstance 9007199254740993",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[rejected] [409 INVALID_STATE] Expected to cancel a process instance with key '9007199254740993', but it is already being terminated (engine c8)"
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/process-instances/9007199254740993/cancellation {\"operationReference\":<ref>}"
+      ],
+      "tool": "engine_cancel_process_instance"
     }
   ],
   "profiles": {
